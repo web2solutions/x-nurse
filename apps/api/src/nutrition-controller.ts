@@ -353,7 +353,9 @@ export default class NutritionController {
         dietChoice: await services.diets.choice(memberId).then((choice) => ({
           dietSlug: choice.dietSlug,
           fastingWindow: choice.fastingWindow,
+          fastingLowDays: choice.fastingLowDays,
         })),
+        recipeDiets: await services.diets.tags(memberId),
       });
     });
   }

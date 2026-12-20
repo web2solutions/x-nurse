@@ -34,8 +34,8 @@ describe('public food diets (023/FR-004)', () => {
       `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) VALUES ('${recipeId}', 'vegana')`,
     );
     await database.query(
-      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-       VALUES ('${recipeId}', 1, '${foodId}', 200)`,
+      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+       VALUES ('${recipeId}', 1, '${foodId}', 'Tofu', 200)`,
     );
     store = new PostgresFoodStore(database);
   }, 60_000);

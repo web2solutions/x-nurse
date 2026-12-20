@@ -662,7 +662,15 @@ export const nutritionExportSchema = z.object({
   dietChoice: z.object({
     dietSlug: z.string().nullable(),
     fastingWindow: z.enum(['16/8', '5/2']).nullable(),
+    fastingLowDays: z.array(z.number().int().min(1).max(7)).max(2),
   }),
+  recipeDiets: z.array(z.object({
+    id: z.uuid(),
+    diets: z.array(z.enum([
+      'cetogenica', 'low-carb', 'mediterranea', 'jejum-intermitente', 'paleo',
+      'vegana', 'iifym', 'detox', 'dash', 'atkins',
+    ])),
+  })),
 });
 
 export const dietSlugs = [
@@ -677,6 +685,7 @@ const dietOccasion = z.enum(dietOccasions);
 export const dietChoiceInputSchema = z.object({
   dietSlug: dietSlug.nullable(),
   fastingWindow: z.enum(['16/8', '5/2']).nullable(),
+  fastingLowDays: z.array(z.number().int().min(1).max(7)).max(2).optional(),
 });
 export const dietTagsInputSchema = z.object({
   diets: z.array(dietSlug).max(10),
@@ -688,10 +697,12 @@ export const recipeSummarySchema = z.object({
   occasion: dietOccasion,
   yieldPortions: z.number(),
   diets: z.array(dietSlug),
-  calories: z.number(),
-  protein: z.number(),
-  carbohydrate: z.number(),
-  fat: z.number(),
+  calories: z.number().nullable(),
+  protein: z.number().nullable(),
+  carbohydrate: z.number().nullable(),
+  fat: z.number().nullable(),
+  phase: z.number().int().min(1).max(4)
+    .nullable(),
 });
 export const dietListSchema = z.object({
   diets: z.array(z.object({
@@ -700,6 +711,7 @@ export const dietListSchema = z.object({
   choice: z.object({
     dietSlug: dietSlug.nullable(),
     fastingWindow: z.enum(['16/8', '5/2']).nullable(),
+    fastingLowDays: z.array(z.number().int().min(1).max(7)).max(2),
   }),
   suggestion: z.object({
     dietSlug,
@@ -718,13 +730,14 @@ export const dietPageSchema = z.object({
     dayKind: z.enum(['training', 'rest']),
     occasion: dietOccasion,
     recipe: recipeSummarySchema,
+    serveAt: z.string().nullable(),
   })),
 });
 export const dietRecipeListSchema = z.object({ recipes: z.array(recipeSummarySchema) });
 export const dietRecipeSchema = recipeSummarySchema.extend({
   steps: z.array(z.string()),
   items: z.array(z.object({
-    foodId: z.uuid(), foodName: z.string(), grams: z.number(),
+    foodId: z.uuid(), foodName: z.string(), grams: z.number(), retired: z.boolean(),
   })),
 });
 export const dietCopySchema = z.object({ id: z.uuid() });

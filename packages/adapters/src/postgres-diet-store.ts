@@ -25,24 +25,31 @@ export type RecipeSummary = {
   occasion: string;
   yieldPortions: number;
   diets: string[];
-  calories: number;
-  protein: number;
-  carbohydrate: number;
-  fat: number;
+  calories: number | null;
+  protein: number | null;
+  carbohydrate: number | null;
+  fat: number | null;
+  phase: number | null;
 };
 
 export type RecipeDetail = RecipeSummary & {
   steps: string[];
-  items: { foodId: string; foodName: string; grams: number }[];
+  items: { foodId: string; foodName: string; grams: number; retired: boolean }[];
 };
 
 export type DietChoice = {
   dietSlug: string | null;
   fastingWindow: '16/8' | '5/2' | null;
+  fastingLowDays: number[];
   suggestionDismissed: boolean;
   suggestionGoal: string | null;
   suggestionHasPlan: boolean | null;
 };
+
+export type CopyResult =
+  | { kind: 'missing' }
+  | { kind: 'retired'; foodName: string }
+  | { kind: 'copied'; id: string };
 
 type NutrientRow = {
   recipe_id: string;
@@ -56,6 +63,7 @@ type NutrientRow = {
 const blankChoice: DietChoice = {
   dietSlug: null,
   fastingWindow: null,
+  fastingLowDays: [],
   suggestionDismissed: false,
   suggestionGoal: null,
   suggestionHasPlan: null,
@@ -90,7 +98,7 @@ export default class PostgresDietStore {
   ): Promise<RecipeSummary[]> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `SELECT r.id, r.slug, r.name, r.occasion, r.yield_portions
+        `SELECT r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
          FROM catalog_recipes r
          WHERE (:diet::text IS NULL OR EXISTS (
            SELECT 1 FROM catalog_recipe_diets d
@@ -110,6 +118,7 @@ export default class PostgresDietStore {
       );
       return this.#summaries(transaction, rows as {
         id: string; slug: string; name: string; occasion: string; yield_portions: string;
+        phase: number | null;
       }[]);
     });
   }
@@ -117,21 +126,22 @@ export default class PostgresDietStore {
   async readRecipe(memberId: string, id: string): Promise<RecipeDetail | null> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `SELECT id, slug, name, occasion, yield_portions, steps
+        `SELECT id, slug, name, occasion, yield_portions, steps, phase
          FROM catalog_recipes WHERE id = :id`,
         { replacements: { id }, transaction },
       );
       const row = rows[0] as {
         id: string; slug: string; name: string; occasion: string; yield_portions: string;
-        steps: unknown;
+        steps: unknown; phase: number | null;
       } | undefined;
       if (row === undefined) {
         return null;
       }
       const [items] = await this.#sequelize.query(
-        `SELECT i.food_id, f.name_pt AS food_name, i.grams
+        `SELECT i.food_id, i.food_name, i.grams,
+                COALESCE(s.retired, true) AS retired
          FROM catalog_recipe_items i
-         JOIN foods f ON f.id = i.food_id
+         LEFT JOIN LATERAL catalog_food_status(i.food_id) s ON true
          WHERE i.recipe_id = :id
          ORDER BY i.position`,
         { replacements: { id }, transaction },
@@ -144,10 +154,13 @@ export default class PostgresDietStore {
       return {
         ...built,
         steps,
-        items: (items as { food_id: string; food_name: string; grams: string }[]).map((item) => ({
+        items: (items as {
+          food_id: string; food_name: string; grams: string; retired: boolean;
+        }[]).map((item) => ({
           foodId: item.food_id,
           foodName: item.food_name,
           grams: Number(item.grams),
+          retired: item.retired,
         })),
       };
     });
@@ -179,17 +192,20 @@ export default class PostgresDietStore {
     const [row] = await this.#query<{
       diet_slug: string | null;
       fasting_window: '16/8' | '5/2' | null;
+      fasting_low_days: number[] | string | null;
       suggestion_dismissed: boolean;
       suggestion_goal: string | null;
       suggestion_has_plan: boolean | null;
     }>(
       memberId,
-      `SELECT diet_slug, fasting_window, suggestion_dismissed, suggestion_goal, suggestion_has_plan
+      `SELECT diet_slug, fasting_window, fasting_low_days, suggestion_dismissed,
+              suggestion_goal, suggestion_has_plan
        FROM member_diet_choices WHERE account_id = :memberId`,
     );
     return row === undefined ? blankChoice : {
       dietSlug: row.diet_slug,
       fastingWindow: row.fasting_window,
+      fastingLowDays: PostgresDietStore.#days(row.fasting_low_days),
       suggestionDismissed: row.suggestion_dismissed,
       suggestionGoal: row.suggestion_goal,
       suggestionHasPlan: row.suggestion_has_plan,
@@ -198,22 +214,35 @@ export default class PostgresDietStore {
 
   async saveChoice(
     memberId: string,
-    choice: { dietSlug: string | null; fastingWindow: '16/8' | '5/2' | null },
+    choice: {
+      dietSlug: string | null;
+      fastingWindow: '16/8' | '5/2' | null;
+      fastingLowDays?: number[] | undefined;
+    },
   ): Promise<void> {
     const current = await this.choice(memberId);
+    const fasting = choice.dietSlug === 'jejum-intermitente';
+    const window = fasting ? choice.fastingWindow : null;
+    const lowDays = window === '5/2'
+      ? PostgresDietStore.#uniqueDays(choice.fastingLowDays ?? current.fastingLowDays)
+      : [];
     await this.#query(
       memberId,
       `INSERT INTO member_diet_choices (
-         account_id, diet_slug, fasting_window, suggestion_dismissed, suggestion_goal, suggestion_has_plan
+         account_id, diet_slug, fasting_window, fasting_low_days,
+         suggestion_dismissed, suggestion_goal, suggestion_has_plan
        ) VALUES (
-         :memberId, :dietSlug, :fastingWindow, :dismissed, :goal, :hasPlan
+         :memberId, :dietSlug, :fastingWindow, CAST(:fastingLowDays AS smallint[]),
+         :dismissed, :goal, :hasPlan
        )
        ON CONFLICT (account_id) DO UPDATE SET
          diet_slug = EXCLUDED.diet_slug,
-         fasting_window = EXCLUDED.fasting_window`,
+         fasting_window = EXCLUDED.fasting_window,
+         fasting_low_days = EXCLUDED.fasting_low_days`,
       {
         dietSlug: choice.dietSlug,
-        fastingWindow: choice.dietSlug === 'jejum-intermitente' ? choice.fastingWindow : null,
+        fastingWindow: window,
+        fastingLowDays: `{${lowDays.join(',')}}`,
         dismissed: current.suggestionDismissed,
         goal: current.suggestionGoal,
         hasPlan: current.suggestionHasPlan,
@@ -293,10 +322,14 @@ export default class PostgresDietStore {
     });
   }
 
-  async copyRecipe(memberId: string, recipeId: string): Promise<string | null> {
+  async copyRecipe(memberId: string, recipeId: string): Promise<CopyResult> {
     const recipe = await this.readRecipe(memberId, recipeId);
     if (recipe === null) {
-      return null;
+      return { kind: 'missing' };
+    }
+    const retired = recipe.items.find((item) => item.retired);
+    if (retired !== undefined) {
+      return { kind: 'retired', foodName: retired.foodName };
     }
     const mealId = randomUUID();
     await this.#account(memberId, async (transaction) => {
@@ -341,7 +374,7 @@ export default class PostgresDietStore {
         );
       }, Promise.resolve());
     });
-    return mealId;
+    return { kind: 'copied', id: mealId };
   }
 
   async tags(memberId: string): Promise<{ id: string; diets: string[] }[]> {
@@ -388,6 +421,23 @@ export default class PostgresDietStore {
     await this.#query(memberId, 'DELETE FROM member_diet_choices WHERE account_id = :memberId');
   }
 
+  static #days(value: number[] | string | null): number[] {
+    if (Array.isArray(value)) {
+      return PostgresDietStore.#uniqueDays(value.map(Number));
+    }
+    if (typeof value !== 'string') {
+      return [];
+    }
+    return PostgresDietStore.#uniqueDays(
+      value.replace(/[{}]/gu, '').split(',').filter(Boolean).map(Number),
+    );
+  }
+
+  static #uniqueDays(days: number[]): number[] {
+    const unique = [...new Set(days.filter((day) => day >= 1 && day <= 7))];
+    return unique.sort((left, right) => left - right).slice(0, 2);
+  }
+
   static #steps(value: unknown): string[] {
     if (Array.isArray(value)) {
       return value.map(String);
@@ -408,7 +458,10 @@ export default class PostgresDietStore {
 
   async #summaries(
     transaction: Transaction,
-    rows: { id: string; slug: string; name: string; occasion: string; yield_portions: string }[],
+    rows: {
+      id: string; slug: string; name: string; occasion: string; yield_portions: string;
+      phase?: number | null;
+    }[],
   ): Promise<RecipeSummary[]> {
     if (rows.length === 0) {
       return [];
@@ -434,10 +487,19 @@ export default class PostgresDietStore {
     return rows.map((row) => {
       const yieldPortions = Number(row.yield_portions);
       const parts = (nutrients as NutrientRow[]).filter((item) => item.recipe_id === row.id);
-      const sum = (key: 'calories' | 'protein' | 'carbohydrate' | 'fat') => parts.reduce(
-        (total, item) => total + (Number(item[key] ?? 0) * Number(item.grams)) / 100,
-        0,
-      ) / yieldPortions;
+      const sum = (key: 'calories' | 'protein' | 'carbohydrate' | 'fat'): number | null => {
+        if (parts.length === 0 || parts.some((item) => item[key] === null)) {
+          return null;
+        }
+        return parts.reduce(
+          (total, item) => total + (Number(item[key]) * Number(item.grams)) / 100,
+          0,
+        ) / yieldPortions;
+      };
+      const calories = sum('calories');
+      const protein = sum('protein');
+      const carbohydrate = sum('carbohydrate');
+      const fat = sum('fat');
       return {
         id: row.id,
         slug: row.slug,
@@ -446,10 +508,11 @@ export default class PostgresDietStore {
         yieldPortions,
         diets: (tags as { recipe_id: string; diet_slug: string }[])
           .filter((tag) => tag.recipe_id === row.id).map((tag) => tag.diet_slug),
-        calories: Math.round(sum('calories')),
-        protein: Math.round(sum('protein') * 10) / 10,
-        carbohydrate: Math.round(sum('carbohydrate') * 10) / 10,
-        fat: Math.round(sum('fat') * 10) / 10,
+        calories: calories === null ? null : Math.round(calories),
+        protein: protein === null ? null : Math.round(protein * 10) / 10,
+        carbohydrate: carbohydrate === null ? null : Math.round(carbohydrate * 10) / 10,
+        fat: fat === null ? null : Math.round(fat * 10) / 10,
+        phase: row.phase ?? null,
       };
     });
   }

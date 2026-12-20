@@ -105,7 +105,8 @@ describe('api client nutrition calls (008/T-103)', () => {
         reminders: null,
         professionalAccess: { grants: [], reads: [] },
         targets: [],
-        dietChoice: { dietSlug: null, fastingWindow: null },
+        dietChoice: { dietSlug: null, fastingWindow: null, fastingLowDays: [] },
+        recipeDiets: [],
       }],
       [204, null],
     ]);
@@ -506,6 +507,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       protein: 2,
       carbohydrate: 20,
       fat: 1,
+      phase: null,
     };
     const detail = {
       ...recipe,
@@ -514,12 +516,13 @@ describe('api client nutrition calls (008/T-103)', () => {
         foodId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
         foodName: 'Arroz',
         grams: 100,
+        retired: false,
       }],
     };
     const { api, calls } = client([
       [200, {
         diets: [{ slug: 'vegana', name: 'Vegana', summary: 'Sem animal.' }],
-        choice: { dietSlug: null, fastingWindow: null },
+        choice: { dietSlug: null, fastingWindow: null, fastingLowDays: [] },
         suggestion: null,
         trainingToday: false,
         shortcut: [],

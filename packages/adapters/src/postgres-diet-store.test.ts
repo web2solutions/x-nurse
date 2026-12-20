@@ -47,8 +47,8 @@ describe('diet store (020)', () => {
       `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) VALUES ('${recipeId}', 'vegana')`,
     );
     await database.query(
-      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-       VALUES ('${recipeId}', 1, '${foodId}', 200)`,
+      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+       VALUES ('${recipeId}', 1, '${foodId}', 'Tofu', 200)`,
     );
     await database.query(
       `INSERT INTO diet_menus (diet_slug, day_kind, occasion, recipe_id)
@@ -134,14 +134,40 @@ describe('diet store (020)', () => {
     await store.dismissSuggestion(memberA, 'lose-fat', false);
     expect((await store.choice(memberA)).suggestionDismissed).toBe(true);
     const copied = await store.copyRecipe(memberA, recipeId);
-    expect(copied).not.toBeNull();
-    expect(await store.copyRecipe(memberA, 'ffffffff-ffff-4fff-8fff-ffffffffffff')).toBeNull();
-    expect(await store.tags(memberA)).toEqual([{ id: copied!, diets: ['vegana'] }]);
-    expect(await store.setTags(memberA, copied!, ['dash'])).toBe(true);
-    expect(await store.setTags(memberB, copied!, ['dash'])).toBe(false);
+    expect(copied.kind).toBe('copied');
+    expect(await store.copyRecipe(memberA, 'ffffffff-ffff-4fff-8fff-ffffffffffff'))
+      .toEqual({ kind: 'missing' });
+    const copiedId = copied.kind === 'copied' ? copied.id : '';
+    expect(await store.tags(memberA)).toEqual([{ id: copiedId, diets: ['vegana'] }]);
+    expect(await store.setTags(memberA, copiedId, ['dash'])).toBe(true);
+    expect(await store.setTags(memberB, copiedId, ['dash'])).toBe(false);
     expect(await store.tags(memberB)).toEqual([]);
     await store.purge(memberA);
     expect(await store.choice(memberA)).toMatchObject({ dietSlug: null });
     expect(await store.tags(memberA)).toEqual([]);
+  });
+
+  it('omits an unpublished nutrient, keeps a retired name, and stores 5:2 days', async () => {
+    await database.query(
+      `DELETE FROM food_nutrients WHERE food_id = '${foodId}' AND nutrient = 'fat'`,
+    );
+    const listed = await store.listRecipes(memberA, { diet: 'vegana' });
+    expect(listed[0]).toMatchObject({ calories: 100, fat: null });
+    await database.query(`UPDATE foods SET retired = true WHERE id = '${foodId}'`);
+    const recipe = await store.readRecipe(memberA, recipeId);
+    expect(recipe?.items[0]).toMatchObject({ foodName: 'Tofu', retired: true });
+    expect(await store.copyRecipe(memberA, recipeId)).toEqual({
+      kind: 'retired', foodName: 'Tofu',
+    });
+    await store.saveChoice(memberA, {
+      dietSlug: 'jejum-intermitente', fastingWindow: '5/2', fastingLowDays: [2, 5],
+    });
+    expect(await store.choice(memberA)).toMatchObject({
+      fastingWindow: '5/2', fastingLowDays: [2, 5],
+    });
+    await store.saveChoice(memberA, {
+      dietSlug: 'jejum-intermitente', fastingWindow: '16/8',
+    });
+    expect((await store.choice(memberA)).fastingLowDays).toEqual([]);
   });
 });

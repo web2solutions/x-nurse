@@ -91,7 +91,7 @@ export default class CyclePhrase {
     return CyclePhrase.#plain(text)
       .toLowerCase()
       .replace(/×/gu, 'x')
-      .replace(/\([^)]*\)/gu, ' ')
+      .replace(/\([^)]*\)/gu, (group) => (CyclePhrase.#knownNote(group.slice(1, -1)) ? ' ' : group))
       .replace(/([a-z])-([a-z])/gu, '$1 $2')
       .replace(/^typically\s+/u, '')
       .replace(/^administered\s+/u, '')
@@ -148,12 +148,34 @@ export default class CyclePhrase {
     return rates;
   }
 
+  static #knownNote(text: string): boolean {
+    const tokens = text.toLowerCase().replace(/[^a-zà-ú\s]/gu, ' ').split(/\s+/u).filter(Boolean);
+    if (tokens.length === 0) {
+      return false;
+    }
+    const known = new Set([
+      'sc', 'or', 'oral', 'im', 'subq', 'subcutaneous', 'intranasal',
+      'am', 'pm', 'fasting', 'morning', 'night', 'bedtime', 'jejum', 'manha', 'manhã',
+    ]);
+    return tokens.every((token) => known.has(token));
+  }
+
   static #clauses(key: string): string[] {
     if (/\bor\b/u.test(key) && /research protocol|as directed|pulsatile/u.test(key)) {
       return [];
     }
+    if (/\bon\b/u.test(key) && /\boff\b/u.test(key)) {
+      return [];
+    }
     const parts = key.split(/\s*(?:[·,;]| or )\s*/u).map((part) => part.trim()).filter(Boolean);
     if (parts.length < 2) {
+      return [];
+    }
+    if (parts.some((part) => (
+      CyclePhrase.#rate(part) === null
+      && CyclePhrase.#range(part) === null
+      && !CyclePhrase.#knownNote(part)
+    ))) {
       return [];
     }
     const rates = parts.flatMap((part) => {

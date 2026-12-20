@@ -1524,8 +1524,8 @@ describe('nutrition routes (008/T-103)', () => {
         { replacements: { recipeId } },
       );
       await rig.database.query(
-        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-         VALUES (:recipeId, 1, :foodId, 100)`,
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+         VALUES (:recipeId, 1, :foodId, 'Tofu', 100)`,
         { replacements: { recipeId, foodId } },
       );
       expect((await call('GET', '/v1/app/nutrition/diets')).status).toBe(401);
@@ -1571,6 +1571,8 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
         dietSlug: 'vegana', fastingWindow: null,
       })).status).toBe(200);
+      const active = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await active.json() as { suggestion: unknown }).suggestion).toBeNull();
       expect((await call('PUT', '/v1/app/nutrition/diets/suggestion', token, {})).status).toBe(200);
       const dismissed = await call('GET', '/v1/app/nutrition/diets', token);
       expect((await dismissed.json() as { suggestion: unknown }).suggestion).toBeNull();
@@ -1599,8 +1601,8 @@ describe('nutrition routes (008/T-103)', () => {
         { replacements: { preId } },
       );
       await rig.database.query(
-        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-         VALUES (:preId, 1, :foodId, 80)`,
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+         VALUES (:preId, 1, :foodId, 'Tofu', 80)`,
         { replacements: { preId, foodId } },
       );
       const routineId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

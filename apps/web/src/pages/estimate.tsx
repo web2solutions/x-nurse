@@ -279,6 +279,7 @@ export function EstimatePage() {
         durationText,
         vialText,
         priceUsd: Number(price.replace(',', '.')),
+        secondPriceUsd: second === '' ? chosen.secondPriceUsd : Number(second.replace(',', '.')),
         compoundName: chosen.name,
       });
       if (result.status !== 'estimated') {
@@ -302,7 +303,7 @@ export function EstimatePage() {
     return () => {
       current = false;
     };
-  }, [board, chosen, price, token, vial]);
+  }, [board, chosen, price, second, token, vial]);
 
   const openStack = async (slug: string) => {
     const stack = board?.stacks.find((row) => row.slug === slug);
@@ -317,6 +318,7 @@ export function EstimatePage() {
       await previous;
       const product = board?.compounds.find((row) => row.slug === member.slug);
       const priceUsd = product?.priceUsd ?? null;
+      const secondPriceUsd = product?.secondPriceUsd ?? null;
       const vialText = product?.vialText ?? '';
       if (!product || priceUsd === null || vialText === '' || member.durationText === '') {
         lines.push({
@@ -331,6 +333,7 @@ export function EstimatePage() {
         durationText: member.durationText,
         vialText,
         priceUsd,
+        secondPriceUsd,
         compoundName: member.name,
       });
       if (result.status !== 'estimated') {
@@ -490,7 +493,7 @@ export function EstimatePage() {
               protocol={protocol}
               onChoose={() => fill({
                 doseText: protocol.doseText || dose,
-                frequencyText: protocol.frequencyText || frequency,
+                frequencyText: protocol.frequencyText,
                 durationText: protocol.durationText,
                 vialText: protocol.vialText || vial,
                 name: protocol.name,

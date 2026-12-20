@@ -123,6 +123,7 @@ export default class DietCatalogImport {
       recipeId: recipe.id,
       position: index + 1,
       foodId: foods.get(item.namePt),
+      foodName: item.namePt,
       grams: item.grams,
     })));
     await writeChunks(items, async (chunk) => {
@@ -131,15 +132,17 @@ export default class DietCatalogImport {
         replacements[`recipe${index}`] = item.recipeId;
         replacements[`position${index}`] = item.position;
         replacements[`food${index}`] = item.foodId;
+        replacements[`name${index}`] = item.foodName;
         replacements[`grams${index}`] = item.grams;
-        return `(:recipe${index}, :position${index}, :food${index}, :grams${index})`;
+        return `(:recipe${index}, :position${index}, :food${index}, :name${index}, :grams${index})`;
       });
       await this.#sequelize.query(
-        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
          VALUES ${values.join(', ')}`,
         { replacements },
       );
     });
+    await this.#assignAtkinsPhases(ready);
 
     const tags = ready.flatMap((recipe) => recipe.diets.map((diet) => ({
       recipeId: recipe.id,
@@ -190,5 +193,63 @@ export default class DietCatalogImport {
       menus: menuRows.length,
       skipped,
     };
+  }
+
+  static #phaseOf(carb: number | null): number | null {
+    if (carb === null) {
+      return null;
+    }
+    if (carb <= 10) {
+      return 1;
+    }
+    if (carb <= 20) {
+      return 2;
+    }
+    if (carb <= 30) {
+      return 3;
+    }
+    return 4;
+  }
+
+  /**
+   * Atkins phase from one portion's published carbohydrate (020/FR-004).
+   * Phase 1 stays at or below 10 g, phase 2 at or below 20 g, phase 3 at or below 30 g,
+   * and phase 4 is above 30 g. An unpublished carbohydrate leaves the phase empty.
+   */
+  async #assignAtkinsPhases(recipes: RecipeFile[]): Promise<void> {
+    const atkins = recipes.filter((recipe) => recipe.diets.includes('atkins'));
+    await atkins.reduce(async (previous, recipe) => {
+      await previous;
+      const [rows] = await this.#sequelize.query(
+        `SELECT i.grams, n.working AS carbohydrate, r.yield_portions
+         FROM catalog_recipe_items i
+         JOIN catalog_recipes r ON r.id = i.recipe_id
+         LEFT JOIN food_nutrients n
+           ON n.food_id = i.food_id AND n.nutrient = 'carbohydrate'
+         WHERE i.recipe_id = :id`,
+        { replacements: { id: recipe.id } },
+      );
+      const parts = rows as {
+        grams: string; carbohydrate: string | null; yield_portions: string;
+      }[];
+      const missing = parts.length === 0 || parts.some((part) => part.carbohydrate === null);
+      const yieldPortions = Number(parts[0]?.yield_portions ?? recipe.yieldPortions);
+      const carb = missing ? null : parts.reduce(
+        (total, part) => total + (Number(part.carbohydrate) * Number(part.grams)) / 100,
+        0,
+      ) / yieldPortions;
+      const phase = DietCatalogImport.#phaseOf(carb);
+      await this.#sequelize.query(
+        'UPDATE catalog_recipes SET phase = :phase WHERE id = :id',
+        { replacements: { id: recipe.id, phase } },
+      );
+    }, Promise.resolve());
+    const others = recipes.filter((recipe) => !recipe.diets.includes('atkins')).map((recipe) => recipe.id);
+    if (others.length > 0) {
+      await this.#sequelize.query(
+        'UPDATE catalog_recipes SET phase = NULL WHERE id IN (:ids)',
+        { replacements: { ids: others } },
+      );
+    }
   }
 }

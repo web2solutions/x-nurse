@@ -36,8 +36,8 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       [recipeId, 'vegana'],
     );
     await client.query(
-      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-       VALUES ($1, 1, $2, 100)`,
+      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+       VALUES ($1, 1, $2, 'Grão', 100)`,
       [recipeId, foodId],
     );
   } finally {

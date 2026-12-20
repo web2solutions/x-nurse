@@ -307,6 +307,65 @@ test('the member protocol fills dose and vial and keeps the catalog price', asyn
   await expect(page.getByLabel('Preço (USD)', { exact: true })).toHaveValue('50');
 });
 
+test('XNU-241 an unsupported protocol does not keep the catalog daily frequency', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await seedCatalog(50);
+  const email = newEmail('estimate-asneeded');
+  await signUpMember(request, email);
+  const token = await memberToken(request, email);
+  const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+  expect((await request.post(`${api}/v1/app/inventory`, {
+    headers,
+    data: {
+      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+    },
+  })).status()).toBe(201);
+  const listed = await request.get(`${api}/v1/app/protocols`, { headers });
+  const protocols = await listed.json() as { protocols: { id: string; name: string }[] };
+  const protocol = protocols.protocols.find((row) => row.name === 'BPC-157');
+  if (!protocol) {
+    throw new Error('expected the BPC-157 protocol');
+  }
+  const inventory = await request.get(`${api}/v1/app/inventory`, { headers });
+  const items = await inventory.json() as { items: { id: string }[] };
+  expect((await request.patch(`${api}/v1/app/protocols/${protocol.id}`, {
+    headers,
+    data: {
+      itemId: items.items[0]!.id, doseMg: 0.5, frequency: 'as_needed', times: [],
+    },
+  })).status()).toBe(200);
+  await signInMemberUi(page, email);
+  await page.goto('/estimativa');
+  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
+  await expect(page.getByLabel('Frequência')).toHaveValue('diária');
+  await page.getByRole('button', { name: /BPC-157: 0.5 mg/u }).click();
+  await expect(page.getByLabel('Frequência')).not.toHaveValue('diária');
+});
+
+test('XNU-242 a 14-vial stack uses the stored second price', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  await seedCatalog(50);
+  const client = await db();
+  try {
+    await client.query(
+      'UPDATE products SET second_reference_unit_price_usd = 40 WHERE slug IN (\'bpc-157\', \'tb-500\')',
+    );
+    await client.query(
+      `UPDATE stack_members SET week_from = 1, week_to = 40, span = 'week'
+       WHERE stack_id = (SELECT id FROM stacks WHERE slug = 'wolverine-healing-protocol')`,
+    );
+  } finally {
+    await client.end();
+  }
+  const email = newEmail('estimate-second');
+  await signUpMember(request, email);
+  await signInMemberUi(page, email);
+  await page.goto('/estimativa');
+  await choose(page.getByLabel('Composto'), { label: 'BPC-157' });
+  await page.getByRole('button', { name: 'Wolverine Healing Protocol' }).click();
+  await expect(page.getByText(/BPC-157: faixa baixa .+ faixa alta 560.00 USD/u)).toBeVisible();
+});
+
 test('a protocol with no planned end names the missing duration', async ({ page, request }) => {
   test.setTimeout(180_000);
   await seedCatalog(50);

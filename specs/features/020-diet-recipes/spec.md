@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-20
 - **Related:** 008 (nutrition), 014 (nutrition follow-up), 015 (food catalog corrections), 016 (personal trainer), 017 (ketogenic foods), 006 (seed), constitution VI, XNU-219
 
 > The owner asked on 2026-12-19 for recipes divided by diet, a page that explains each
@@ -220,7 +220,9 @@ These defaults are a starting filter, not a clinical match. The member can choos
 
 None that block the written behavior. On 2026-12-19 the owner chose a public catalog that the member can copy, diet tags on own recipes, an active diet that filters recipes and menus, and a suggestion from goal and training that does not diagnose. The owner also chose to keep remote schema changes on the current migration path, with the Supabase CLI used for login and inspection.
 
-The same day the owner asked for a revision against the open findings on pull request 261 before approval. Those findings are now acceptance criteria: an absent nutrient is omitted, the fasting window is stored, a suggestion stops when an active diet is set, a retired ingredient blocks the copy, both training occasions stay on Hoje, an own recipe keeps every selected diet tag, the export includes those tags, and each Atkins recipe names its phase. The spec stays In Review until the owner approves this revision.
+The same day the owner asked for a revision against the open findings on pull request 261 before approval. Those findings are now acceptance criteria: an absent nutrient is omitted, the fasting window is stored, a suggestion stops when an active diet is set, a retired ingredient blocks the copy, both training occasions stay on Hoje, an own recipe keeps every selected diet tag, the export includes those tags, and each Atkins recipe names its phase.
+
+On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The corrective criteria are implemented. The 16/8 clock default is 12:00–20:00, because the spec names the eight hours and not the clock. Atkins phase follows one portion's published carbohydrate: at most 10 g is phase 1, at most 20 g is phase 2, at most 30 g is phase 3, and above that is phase 4.
 
 ## 12. Changelog
 
@@ -231,3 +233,4 @@ The same day the owner asked for a revision against the open findings on pull re
 | 2026-12-19 | Owner: revise against pull request 261 before approval. Added AC-003.2, AC-006.3, AC-008.3, and AC-010.3. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Added AC-012.2 so Hoje keeps the pre-training and post-training shortcuts separate when name order would hide one. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Amendment for spec 023: attendance may use a professional account; the public food card may show a diet mark without publishing the recipe. | Grok for Eduardo Almeida |
+| 2026-12-20 | Owner asked to finish the open work. Corrective criteria of section 11 implemented, including the 12:00–20:00 default and the Atkins phase rule. | Grok Build for Eduardo Almeida |
