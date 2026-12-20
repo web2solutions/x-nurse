@@ -71,9 +71,11 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-002.2 and AC-003.1 a typed code is kept, 
   await findCode(page, code);
   const found = page.getByTestId('barcode-found');
   await expect(found).toContainText(name);
-  await expect(found).toContainText('Porção de 40 g · 160 kcal');
-  const today = await page.evaluate(() => new Date().toLocaleDateString('pt-BR'));
-  await expect(found).toContainText(`Rótulo salvo em ${today}`);
+  await expect(found).toContainText('Serving of 40 g · 160 kcal');
+  const today = await page.evaluate(() => new Date().toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  }));
+  await expect(found).toContainText(`Label saved on ${today}`);
   await page.getByTestId('barcode-use').click();
   await page.getByTestId('nutrition-log').click();
   await expect(page.getByTestId('meal-lunch')).toContainText('160 kcal');
@@ -82,7 +84,7 @@ test('AC-001.1, AC-001.3, AC-002.1, AC-002.2 and AC-003.1 a typed code is kept, 
   // Editing opens the label as it was written, with its portion and its code.
   await page.getByRole('link', { name: 'Alimentos' }).click();
   await findCode(page, code);
-  await page.getByRole('button', { name: 'O rótulo mudou' }).click();
+  await page.getByRole('button', { name: 'The label changed' }).click();
   await expect(page.getByTestId('own-food-barcode')).toHaveValue(code);
   await expect(page.getByLabel('Porção do rótulo (g)')).toHaveValue('40');
   await expect(page.getByLabel('Calorias (kcal)')).toHaveValue('160');
@@ -116,7 +118,7 @@ test('AC-001.2 a code with a wrong check digit is refused and nothing is saved',
   await signInMemberUi(page, a.email);
   await foodsPage(page);
   await findCode(page, '7891000315508');
-  await expect(page.getByRole('alert')).toHaveText('Este código não confere. Confira os números embaixo das barras.');
+  await expect(page.getByRole('alert')).toHaveText('This code does not check out. Check the numbers under the bars.');
   await page.keyboard.press('Escape');
   await page.getByTestId('own-food-new').click();
   await fillLabel(page, 'Código errado');
@@ -124,7 +126,7 @@ test('AC-001.2 a code with a wrong check digit is refused and nothing is saved',
   const answer = page.waitForResponse((one) => one.url().endsWith('/own-foods') && one.request().method() === 'POST');
   await page.getByTestId('nutrition-own-food-save').click();
   expect((await answer).status()).toBe(400);
-  await expect(page.getByRole('alert')).toHaveText('Este código não confere. Confira os números embaixo das barras.');
+  await expect(page.getByRole('alert')).toHaveText('This code does not check out. Check the numbers under the bars.');
   expect(await ownFoods(request, a)).toHaveLength(0);
 });
 
@@ -149,7 +151,7 @@ test('AC-003.2 and NFR-003 a code moves only after the member says so, on a phon
   // The EAN-13 form of the same UPC-A code.
   await page.getByTestId('own-food-barcode').fill('0036000291452');
   await page.getByTestId('nutrition-own-food-save').click();
-  await expect(page.getByTestId('barcode-taken')).toContainText('Este código já está em Primeira. Passar para Segunda?');
+  await expect(page.getByTestId('barcode-taken')).toContainText('This code is already on Primeira. Move it to Segunda?');
   expect(await ownFoods(request, a)).toHaveLength(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.getByTestId('barcode-move').focus();

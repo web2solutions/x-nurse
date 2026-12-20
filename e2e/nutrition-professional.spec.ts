@@ -36,30 +36,30 @@ async function sql(text: string, values: unknown[]): Promise<void> {
 async function signUp(page: Page, request: APIRequestContext, name: string): Promise<string> {
   const email = newEmail('pro');
   await page.goto('/profissional/cadastro');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Nome completo').fill(name);
-  await page.getByLabel('Conselho').fill('CRN');
-  await page.getByLabel('Região').fill('3');
-  await page.getByLabel('Número do registro').fill('12345');
-  await page.getByRole('button', { name: 'Enviar cadastro' }).click();
-  await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Full name').fill(name);
+  await page.getByLabel('Professional council').fill('CRN');
+  await page.getByLabel('Region').fill('3');
+  await page.getByLabel('Registration number').fill('12345');
+  await page.getByRole('button', { name: 'Submit registration' }).click();
+  await expect(page.getByText('Check your email')).toBeVisible();
   await page.goto(await lastLink(request, email, 'profissional/senha'));
-  await page.getByLabel('Senha', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Salvar senha' }).click();
-  await expect(page.getByText('Senha salva')).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByText('Password saved')).toBeVisible();
   return email;
 }
 
 /** The first sign-in, which can only set the second factor up; answers the session token. */
 async function enroll(page: Page, email: string): Promise<string> {
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Set up two-step verification' })).toBeVisible();
   const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
-  await page.getByLabel('Código de 6 dígitos').fill(totp(secret));
+  await page.getByLabel('6-digit code').fill(totp(secret));
   const answer = page.waitForResponse((one) => one.url().endsWith('/v1/professional/auth/enroll'));
-  await page.getByRole('button', { name: 'Verificar' }).click();
+  await page.getByRole('button', { name: 'Verify' }).click();
   return (await (await answer).json() as { token: string }).token;
 }
 
@@ -70,7 +70,7 @@ async function approved(browser: Browser, request: APIRequestContext, name: stri
   await sql("UPDATE professional_accounts SET status = 'approved' WHERE email = $1", [email]);
   await page.goto('/profissional/entrar');
   const token = await enroll(page, email);
-  await expect(page.getByTestId('professional-status')).toHaveText('Aprovado');
+  await expect(page.getByTestId('professional-status')).toHaveText('Approved');
   return { page, email, token };
 }
 
@@ -139,21 +139,21 @@ test('021 a member opens the diary to a checked professional and ends it', async
   )));
   await expect(page.getByTestId('invite-period-90')).toBeChecked();
   await page.getByTestId('grant-create').click();
-  const link = await page.getByLabel('Link do convite').inputValue();
+  const link = await page.getByLabel('Invitation link').inputValue();
   expect(link).toContain('/profissional/convite#');
   const memberCard = page.getByTestId(/^grant-[0-9a-f]{8}-/u);
-  await expect(memberCard.getByTestId('grant-state')).toHaveText('Convite aberto');
+  await expect(memberCard.getByTestId('grant-state')).toHaveText('Invitation open');
 
   // AC-020.1: the first sign-in can only set up the second factor.
   const pro = await (await browser.newContext()).newPage();
   const email = await signUp(pro, request, name);
   await pro.goto(link);
-  await expect(pro.getByText('Entre para aceitar o convite.')).toBeVisible();
+  await expect(pro.getByText('Sign in to accept the invitation.')).toBeVisible();
   const token = await enroll(pro, email);
 
   // AC-021.1: refused while the registration waits.
-  await pro.getByRole('button', { name: 'Aceitar convite' }).click();
-  await expect(pro.getByRole('alert')).toContainText('ainda não foi aprovado');
+  await pro.getByRole('button', { name: 'Accept invitation' }).click();
+  await expect(pro.getByRole('alert')).toContainText('not approved yet');
   const office = await (await browser.newContext()).newPage();
   await office.goto(`${backoffice}/entrar`);
   await office.getByLabel('E-mail').fill(createOperator('support'));
@@ -171,27 +171,27 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await detail.getByRole('button', { name: 'Aprovar' }).click();
   await expect(detail.getByTestId('professional-state')).toHaveText('Aprovado');
 
-  await pro.getByRole('button', { name: 'Tentar aceitar de novo' }).click();
-  await expect(pro.getByText('Convite aceito')).toBeVisible();
+  await pro.getByRole('button', { name: 'Try to accept again' }).click();
+  await expect(pro.getByText('Invitation accepted')).toBeVisible();
   // AC-022.1: the same link does not work twice.
   expect((await request.post(`${api}/v1/professional/invitations`, {
     headers: bearer(token), data: { token: link.split('#')[1] },
   })).status()).toBe(400);
 
   // AC-023.1: nothing before the confirmation.
-  await pro.getByRole('link', { name: 'Ir para a área profissional' }).click();
-  await expect(pro.getByText('Ninguém confirmou o seu acesso ainda.')).toBeVisible();
+  await pro.getByRole('link', { name: 'Go to the professional area' }).click();
+  await expect(pro.getByText('Nobody has confirmed your access yet.')).toBeVisible();
   await page.reload();
-  await expect(memberCard.getByTestId('grant-state')).toHaveText('Esperando você confirmar');
+  await expect(memberCard.getByTestId('grant-state')).toHaveText('Waiting for you to confirm');
   await expect(memberCard).toContainText(name);
-  await expect(memberCard.getByTestId('grant-registration')).toHaveText('CRN 3 · registro 12345');
-  await memberCard.getByRole('button', { name: 'Confirmar acesso' }).click();
-  await expect(memberCard.getByTestId('grant-state')).toHaveText('Em vigor');
+  await expect(memberCard.getByTestId('grant-registration')).toHaveText('CRN 3 · registration 12345');
+  await memberCard.getByRole('button', { name: 'Confirm access' }).click();
+  await expect(memberCard.getByTestId('grant-state')).toHaveText('Active');
 
   // The professional reads the granted section on the screen, and sees no other.
-  await pro.getByRole('button', { name: 'Atualizar lista' }).click();
+  await pro.getByRole('button', { name: 'Refresh list' }).click();
   await pro.getByTestId(/^person-/u).click();
-  await expect(pro.getByTestId('confidential')).toContainText('Conteúdo confidencial');
+  await expect(pro.getByTestId('confidential')).toContainText('Confidential records');
   await expect(pro.getByTestId(`granted-${today}`)).toContainText('Arroz do acompanhamento');
   await expect(pro.getByTestId(`granted-${today}`)).toContainText('260 kcal');
   await expect(pro.getByRole('tab')).toHaveCount(1);
@@ -214,14 +214,14 @@ test('021 a member opens the diary to a checked professional and ends it', async
 
   // AC-026.1: the member sees who read what.
   await page.reload();
-  await expect(page.getByTestId('grant-history')).toContainText(`${name} · Diário e meta`);
+  await expect(page.getByTestId('grant-history')).toContainText(`${name} · Diary and target`);
 
   // AC-025.1: ending the access stops the next read.
-  await memberCard.getByRole('button', { name: 'Encerrar acesso' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Encerrar acesso' }).click();
-  await expect(page.getByTestId('grant-notice')).toHaveText('Acesso encerrado.');
+  await memberCard.getByRole('button', { name: 'End access' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End access' }).click();
+  await expect(page.getByTestId('grant-notice')).toHaveText('Access ended.');
   await expect(memberCard).toHaveCount(0);
-  await pro.getByRole('button', { name: 'Semana anterior' }).click();
+  await pro.getByRole('button', { name: 'Previous week' }).click();
   await expect(pro.getByTestId('access-gone')).toBeVisible();
   expect(await readSection(request, token, id, 'diary')).toBe(404);
   await expect(page.getByTestId('grant-history')).toContainText(name);
@@ -272,23 +272,23 @@ test('021 a professional reads every granted part and only of its own people', a
   const brunoGrant = await grant(request, bruno, pro.token, ['diary']);
 
   // AC-028.1: the two people of its grants, and no way to take the content out.
-  await pro.page.getByRole('button', { name: 'Sair' }).click();
+  await pro.page.getByRole('button', { name: 'Sign out' }).click();
   await expect(pro.page).toHaveURL(/\/profissional\/entrar$/u);
   await sql('UPDATE professional_accounts SET totp_secret_sealed = NULL, totp_last_step = NULL WHERE email = $1', [pro.email]);
   const token = await enroll(pro.page, pro.email);
-  const list = pro.page.getByRole('list', { name: 'Pessoas' }).getByRole('listitem');
+  const list = pro.page.getByRole('list', { name: 'People' }).getByRole('listitem');
   await expect(list).toHaveCount(2);
   await expect(list.nth(0)).toContainText(`Ana ${tag}`);
   await expect(list.nth(1)).toContainText(`Bruno ${tag}`);
   await expect(pro.page.getByText(`Carla ${tag}`)).toHaveCount(0);
   await pro.page.getByTestId(`person-${anaGrant}`).click();
-  await expect(pro.page.getByTestId('confidential')).toContainText(`Conteúdo confidencial de Ana ${tag}`);
+  await expect(pro.page.getByTestId('confidential')).toContainText(`Confidential records of Ana ${tag}`);
   await expect(pro.page.getByTestId(`granted-${today}`)).toContainText('Feijão do acompanhamento');
   await expect(pro.page.getByTestId(`granted-${today}`)).toContainText('76 kcal');
-  await expect(pro.page.getByRole('button', { name: /exportar|baixar|imprimir/iu })).toHaveCount(0);
-  await expect(pro.page.getByRole('link', { name: /exportar|baixar|imprimir/iu })).toHaveCount(0);
-  await pro.page.getByRole('button', { name: 'Semana anterior' }).click();
-  await expect(pro.page.getByText('Nenhum alimento registrado nesta semana.')).toBeVisible();
+  await expect(pro.page.getByRole('button', { name: /export|download|print/iu })).toHaveCount(0);
+  await expect(pro.page.getByRole('link', { name: /export|download|print/iu })).toHaveCount(0);
+  await pro.page.getByRole('button', { name: 'Previous week' }).click();
+  await expect(pro.page.getByText('No food logged this week.')).toBeVisible();
 
   const scan = async (target: Page) => {
     const { violations } = await new AxeBuilder({ page: target })
@@ -304,16 +304,18 @@ test('021 a professional reads every granted part and only of its own people', a
     await expect(pro.page.getByText(text).first()).toBeVisible();
     await scan(pro.page);
   };
-  await part('Peso e medidas', '61,4 kg');
-  await part('Plano', 'Nenhuma refeição planejada nesta semana.');
-  await part('Como foi o dia', 'Dormi tarde');
-  await part('Ficha de avaliação', 'Amendoim');
+  await part('Weight and measurements', '61.4 kg');
+  await part('Plan', 'No meal planned this week.');
+  await part('Daily check-in', 'Dormi tarde');
+  await part('Assessment', 'Amendoim');
+  // Decision 0027: the page is in English, and so are its shared controls.
+  await expect(pro.page.locator('html')).toHaveAttribute('lang', 'en');
 
   // AC-025.1 on the screen: the part that is open stays, and the next read says the access ended.
   expect((await request.put(`${grantsPath}/${anaGrant}/sections`, {
     headers: bearer(ana.token), data: { sections: ['diary'] },
   })).ok()).toBe(true);
-  await pro.page.getByRole('tab', { name: 'Peso e medidas' }).click();
+  await pro.page.getByRole('tab', { name: 'Weight and measurements' }).click();
   await expect(pro.page.getByTestId('access-gone')).toBeVisible();
 
   // AC-025.2: the end of the period stops the read, and the member renews it.
@@ -324,17 +326,17 @@ test('021 a professional reads every granted part and only of its own people', a
   await signInMemberUi(page, bruno.email);
   await page.goto('/nutricao/acessos');
   const card = page.getByTestId(`grant-${brunoGrant}`);
-  await expect(card.getByTestId('grant-state')).toHaveText('Prazo encerrado');
+  await expect(card.getByTestId('grant-state')).toHaveText('Expired');
   await scan(page);
   await card.getByTestId(`renew-${brunoGrant}-30`).check({ force: true });
-  await card.getByRole('button', { name: 'Renovar' }).click();
-  await expect(card.getByTestId('grant-state')).toHaveText('Em vigor');
+  await card.getByRole('button', { name: 'Renew' }).click();
+  await expect(card.getByTestId('grant-state')).toHaveText('Active');
   expect(await readSection(request, token, brunoGrant, 'diary')).toBe(200);
 
   // Removing the last part ends the access.
-  await card.getByRole('button', { name: 'Mudar partes' }).click();
+  await card.getByRole('button', { name: 'Change parts' }).click();
   await card.getByTestId(`grant-section-${brunoGrant}-diary`).uncheck();
-  await card.getByRole('button', { name: 'Salvar partes' }).click();
+  await card.getByRole('button', { name: 'Save parts' }).click();
   await expect(card).toHaveCount(0);
   expect(await readSection(request, token, brunoGrant, 'diary')).toBe(404);
 });

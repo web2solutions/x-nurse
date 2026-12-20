@@ -148,8 +148,8 @@ export function FoodSheet({
         </div>
       </div>
       {food.label === null ? null : (
-        <p className="text-sm text-muted" data-testid="food-sheet-label">
-          {`${labelDay(food.label.savedAt)}${food.label.barcode === null ? '' : ` · Código ${food.label.barcode}`}`}
+        <p className="text-sm text-muted" lang="en" data-testid="food-sheet-label">
+          {`${labelDay(food.label.savedAt)}${food.label.barcode === null ? '' : ` · Barcode ${food.label.barcode}`}`}
         </p>
       )}
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}

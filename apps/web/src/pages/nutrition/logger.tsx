@@ -16,9 +16,7 @@ import {
 } from './amounts';
 import { BasketRow } from './basket';
 import { CodeReader } from './code-reader';
-import {
-  foodsCopy, macroNames, mealNames, photoCopy,
-} from './copy';
+import { macroNames, mealNames, photoCopy } from './copy';
 import { MealPhoto } from './meal-photo';
 import { OwnFoodForm } from './own-food-form';
 import { Picker } from './picker';
@@ -182,7 +180,7 @@ export function Logger({
     };
     return (
       <CodeReader
-        action="Pôr na refeição"
+        action="Add to meal"
         onFood={(food) => goOn(() => add([{ food }]))}
         onEdit={(food) => goOn(() => setOwnFood({ food }))}
         onNew={(code) => goOn(() => setOwnFood({ food: null, code }))}
@@ -248,12 +246,11 @@ export function Logger({
           </div>
         ) : null}
         {fromPhoto ? (
-          <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" data-testid="photo-review">
-            <p>{`Revise antes de salvar. ${photoCopy.limits}`}</p>
-            <p className="text-muted">{foodsCopy.allergens}</p>
+          <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" lang="en" data-testid="photo-review">
+            <p>{`Review before you save. ${photoCopy.limits} ${photoCopy.allergens}`}</p>
             {unmatched.length === 0 ? null : (
               <div className="flex flex-wrap items-center gap-2">
-                <span>Faltou achar:</span>
+                <span>Not found yet:</span>
                 {unmatched.map((name) => (
                   <Button
                     key={name}

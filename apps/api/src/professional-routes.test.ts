@@ -154,7 +154,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await signUp('not-an-address')).status).toBe(400);
     const customerAnswer = await signUp('Ana@example.com');
     expect(customerAnswer.status).toBe(202);
-    expect(sent.at(-1)!.Text).toContain('outro e-mail');
+    expect(sent.at(-1)!.Text).toContain('another email');
     const answer = await signUp(email);
     expect(answer.status).toBe(202);
     expect(await answer.json()).toEqual(await customerAnswer.json());

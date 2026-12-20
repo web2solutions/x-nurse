@@ -38,9 +38,9 @@ export function BasketRow({
               formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal · P ${
               formatNumber(nutrientIn(food, 'protein', grams))} g`}
           </p>
-          {item.estimated ? <p className="text-xs font-medium" data-testid="nutrition-estimate">Estimativa da foto. Confira os gramas.</p> : null}
-          {item.doubtful ? <p className="text-xs font-medium" data-testid="nutrition-doubtful">Confira se é este alimento.</p> : null}
-          {grams > 0 ? null : <p className="text-xs font-medium text-danger">{`Informe a quantidade de ${food.name}.`}</p>}
+          {item.estimated ? <p className="text-xs font-medium" lang="en" data-testid="nutrition-estimate">Estimate from the photo. Check the grams.</p> : null}
+          {item.doubtful ? <p className="text-xs font-medium" lang="en" data-testid="nutrition-doubtful">Check that this is the right food.</p> : null}
+          {grams > 0 ? null : <p lang="en" className="text-xs font-medium text-danger">{`Enter the amount of ${food.name}.`}</p>}
         </div>
         {avoided ? <AvoidedFlag /> : null}
         <Button variant="ghost" size="icon" aria-label={`Tirar ${food.name}`} onClick={onRemove}><Trash2 /></Button>

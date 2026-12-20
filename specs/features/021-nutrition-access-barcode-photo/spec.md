@@ -134,6 +134,7 @@ several foods takes one search for each food. The owner decided the three on 202
 | NFR-002 | Every acceptance criterion is proven by a Playwright test through the real screen, API, and Postgres. | The e2e suite |
 | NFR-003 | The screens meet WCAG 2.1 AA and work by keyboard and at 375 px. The camera always has an alternative. | Automated check and browser review |
 | NFR-004 | A read of a granted section fails if its record in the history cannot be written. | API test with the write failing |
+| NFR-005 | The fixed copy that this spec adds, its messages, and its accessible names are in English (decision 0027). Names and text that people enter stay as entered. | The e2e suite |
 
 ## 8. Domain terms and data
 
@@ -198,3 +199,4 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | 2026-12-19 | The three deliveries are implemented. Section 10 gained the lost phone and the correction of a refused registration. | Claude Code for Eduardo Almeida |
 | 2026-12-19 | Review of the pull request: section 10 gained the unproven address, the approval of what was checked, and the closed photo dialog. | Claude Code for Eduardo Almeida |
 | 2026-12-19 | The owner chose Claude Haiku 5.5 as the reader and a free reader for when its credit runs out (FR-017, AC-017.1, XNU-254). | Claude Code for Eduardo Almeida |
+| 2026-12-19 | The owner chose English for the screens this spec adds, as decision 0027 says (NFR-005, XNU-245). | Claude Code for Eduardo Almeida |

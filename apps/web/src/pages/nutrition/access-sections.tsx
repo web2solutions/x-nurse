@@ -2,7 +2,7 @@ import { grantSections, type GrantPeriodValue, type GrantSectionValue } from '@x
 import { grantCopy } from './copy';
 
 export const periods = [
-  { id: '30', label: '30 dias' }, { id: '90', label: '90 dias' }, { id: '180', label: '180 dias' },
+  { id: '30', label: '30 days' }, { id: '90', label: '90 days' }, { id: '180', label: '180 days' },
 ] as const;
 
 export type PeriodId = (typeof periods)[number]['id'];
@@ -19,7 +19,7 @@ export function SectionChecks({
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-medium">O que ele pode ver</legend>
+      <legend className="mb-2 text-sm font-medium">What they can see</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {grantSections.map((section) => {
           const { name: label, note } = grantCopy.sections[section];

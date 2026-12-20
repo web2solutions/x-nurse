@@ -166,10 +166,10 @@ export function OwnFoodForm({
           </Field>
         ))}
       </div>
-      <div className="space-y-3">
+      <div lang="en" className="space-y-3">
         <div className="flex items-end gap-2">
           <div className="flex-1">
-            <Field label="Código de barras, opcional" hint={barcodeCopy.digits}>
+            <Field label="Barcode, optional" hint={barcodeCopy.digits}>
               {(id) => (
                 <Input id={id} inputMode="numeric" autoComplete="off" maxLength={20} data-testid="own-food-barcode" value={barcode} onChange={(event) => changeCode(event.target.value)} />
               )}
@@ -177,7 +177,7 @@ export function OwnFoodForm({
           </div>
           <Button variant="outline" aria-pressed={scanning} data-testid="own-food-scan" onClick={() => setScanning(!scanning)}>
             <ScanBarcode />
-            {scanning ? 'Fechar câmera' : 'Ler código'}
+            {scanning ? 'Close camera' : 'Scan barcode'}
           </Button>
         </div>
         {scanning ? (
@@ -189,13 +189,13 @@ export function OwnFoodForm({
           />
         ) : null}
       </div>
-      {food?.label ? <p className="text-xs text-muted">{labelDay(food.label.savedAt)}</p> : null}
+      {food?.label ? <p lang="en" className="text-xs text-muted">{labelDay(food.label.savedAt)}</p> : null}
       {taken ? (
-        <div role="alert" data-testid="barcode-taken" className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm">
-          <p>{`Este código já está em ${holder?.name ?? 'outro alimento seu'}. Passar para ${name.trim()}?`}</p>
+        <div role="alert" lang="en" data-testid="barcode-taken" className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm">
+          <p>{`This code is already on ${holder?.name ?? 'another food of yours'}. Move it to ${name.trim()}?`}</p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" data-testid="barcode-move" disabled={busy} onClick={() => save(true)}>Passar e salvar</Button>
-            <Button size="sm" variant="outline" onClick={() => changeCode(food?.label?.barcode ?? '')}>Deixar onde está</Button>
+            <Button size="sm" data-testid="barcode-move" disabled={busy} onClick={() => save(true)}>Move and save</Button>
+            <Button size="sm" variant="outline" onClick={() => changeCode(food?.label?.barcode ?? '')}>Leave it there</Button>
           </div>
         </div>
       ) : null}

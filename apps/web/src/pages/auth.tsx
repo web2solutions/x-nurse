@@ -45,10 +45,16 @@ function Aside() {
 }
 
 export function Shell({
-  title, description, children, footer,
-}: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
+  title, description, children, footer, aside = <Aside />,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+  footer: ReactNode;
+  aside?: ReactNode;
+}) {
   return (
-    <AuthLayout brand={<AuthBrand />} aside={<Aside />}>
+    <AuthLayout brand={<AuthBrand />} aside={aside}>
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted">{description}</p>
       <div className="mt-8 space-y-5">{children}</div>

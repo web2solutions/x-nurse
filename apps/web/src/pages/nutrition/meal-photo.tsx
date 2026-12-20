@@ -41,7 +41,7 @@ export function MealPhoto({ onProposal, onClose }: {
   });
   const { data } = access;
   const search = (
-    <Button variant="outline" data-testid="photo-search" onClick={onClose}>Buscar alimentos</Button>
+    <Button variant="outline" data-testid="photo-search" onClick={onClose}>Search foods</Button>
   );
 
   const body = () => {
@@ -54,7 +54,7 @@ export function MealPhoto({ onProposal, onClose }: {
       );
     }
     if (data === undefined) {
-      return <p role="status" className="text-sm text-muted">Abrindo…</p>;
+      return <p role="status" className="text-sm text-muted">Opening…</p>;
     }
     if (!data.available || (data.accepted && data.left === 0)) {
       const reason = data.available ? 'daily_limit' : 'meal_reader_unavailable';
@@ -72,15 +72,15 @@ export function MealPhoto({ onProposal, onClose }: {
             {photoCopy.notice.map((line) => <li key={line}>{line}</li>)}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button data-testid="photo-accept" disabled={accept.isPending} onClick={() => accept.mutate(true)}>Aceitar e continuar</Button>
-            <Button variant="ghost" onClick={onClose}>Agora não</Button>
+            <Button data-testid="photo-accept" disabled={accept.isPending} onClick={() => accept.mutate(true)}>Accept and continue</Button>
+            <Button variant="ghost" onClick={onClose}>Not now</Button>
           </div>
         </div>
       );
     }
     return (
       <div className="space-y-4 text-sm">
-        <Field label="Foto do prato" hint={photoCopy.hint}>
+        <Field label="Photo of the plate" hint={photoCopy.hint}>
           {(id) => (
             <Input
               id={id}
@@ -103,7 +103,7 @@ export function MealPhoto({ onProposal, onClose }: {
             />
           )}
         </Field>
-        <p role="status">{read.isPending ? 'Lendo a foto…' : `${data.left === 1 ? 'Resta 1 foto' : `Restam ${data.left} fotos`} hoje.`}</p>
+        <p role="status">{read.isPending ? 'Reading the photo…' : `${data.left === 1 ? '1 photo' : `${data.left} photos`} left today.`}</p>
         {read.isError || empty ? (
           <div role="alert" className="space-y-3 rounded-lg border border-border bg-elevated p-3">
             <p>{read.isError ? reasonOf(read.error) : photoCopy.nothing}</p>
@@ -111,16 +111,16 @@ export function MealPhoto({ onProposal, onClose }: {
           </div>
         ) : null}
         <p className="text-muted">{photoCopy.limits}</p>
-        <Button variant="ghost" size="sm" data-testid="photo-withdraw" disabled={accept.isPending} onClick={() => accept.mutate(false)}>Desligar a leitura de foto</Button>
+        <Button variant="ghost" size="sm" data-testid="photo-withdraw" disabled={accept.isPending} onClick={() => accept.mutate(false)}>Turn photo reading off</Button>
       </div>
     );
   };
   return (
-    <Dialog key="meal-photo" open onClose={onClose} title="Registrar por foto">
+    <Dialog key="meal-photo" open onClose={onClose} title="Log from a photo" lang="en">
       <div className="space-y-3">
         <Camera className="size-6 text-primary-text" aria-hidden />
         {body()}
-        {accept.isError ? <p role="alert" className="text-sm text-danger">Não foi possível salvar sua escolha. Tente de novo.</p> : null}
+        {accept.isError ? <p role="alert" className="text-sm text-danger">Could not save your choice. Try again.</p> : null}
       </div>
     </Dialog>
   );
