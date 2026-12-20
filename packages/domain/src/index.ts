@@ -214,6 +214,7 @@ export {
   peptideGuideStringKeys,
   peptideGuideTextKeys,
 } from './peptide-guide';
+export { default as PeptideMassFloor } from './peptide-mass-floor';
 export type {
   PeptideGuideDocument,
   PeptideGuideFacts,

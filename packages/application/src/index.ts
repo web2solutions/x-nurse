@@ -252,6 +252,7 @@ export type {
   GuideApplyStatus,
   GuideChangeSet,
   GuideImportResult,
+  GuideRefusal,
   GuideSeedRecord,
   GuideSeedStore,
   GuideWrite,
