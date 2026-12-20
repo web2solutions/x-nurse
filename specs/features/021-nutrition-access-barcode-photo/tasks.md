@@ -11,7 +11,7 @@
 | T-003 | Store, use case, contract, routes, and export | FR-001–FR-003 | T-001, T-002 | `postgres-nutrition-stores.test.ts`, `nutrition-routes.test.ts` |
 | T-004 | Form with the code, and the question before moving it | FR-001, FR-003 | T-003 | `e2e/nutrition-barcode.spec.ts` |
 | T-005 | Reader dialog with camera and typing, in Alimentos and the logger | FR-001, FR-002, FR-004, NFR-003 | T-004 | `e2e/nutrition-barcode.spec.ts`, `e2e/nutrition-barcode-camera.spec.ts` |
-| T-006 | `MealProposal`, `BareJpeg`, and `HttpMealReader` | FR-010–FR-012, FR-014 | — | `meal-proposal.test.ts`, `bare-jpeg.test.ts`, `http-meal-reader.test.ts` |
+| T-006 | `MealProposal`, `BareJpeg`, and the reader | FR-010–FR-012, FR-014 | — | `meal-proposal.test.ts`, `bare-jpeg.test.ts`, `meal-readers.test.ts` |
 | T-007 | Migration, store, contract, and routes of the meal photo | FR-013, FR-015 | T-006 | `postgres-meal-photo-store.test.ts`, `nutrition-routes.test.ts` |
 | T-008 | Notice, photo, and review in the logger | FR-010–FR-016, NFR-003 | T-007 | `e2e/nutrition-meal-photo.spec.ts` |
 | T-009 | Migration with the role, the grants, and the history | FR-022–FR-026, NFR-001 | T-008 | `postgres-granted-reading-store.test.ts` |
@@ -20,6 +20,7 @@
 | T-012 | Page Acesso profissional of the member | FR-022, FR-023, FR-025, FR-026 | T-011 | `e2e/nutrition-professional.spec.ts` |
 | T-013 | Professional area | FR-020, FR-023, FR-024, FR-028, NFR-003 | T-010, T-011 | `e2e/nutrition-professional.spec.ts` |
 | T-014 | Page Profissionais of the backoffice | FR-021 | T-010 | `e2e/nutrition-professional.spec.ts` |
+| T-015 | Claude reader, free reader, and the order between them (XNU-254) | FR-010, FR-012, FR-014, FR-017 | T-008 | `meal-readers.test.ts`, `api-config.test.ts`, `e2e/nutrition-meal-photo.spec.ts` |
 | T-016 | English copy for the added screens and the professional mails (XNU-245) | NFR-005 | T-014 | `e2e/nutrition-professional.spec.ts`, `e2e/nutrition-barcode.spec.ts`, `e2e/nutrition-meal-photo.spec.ts`, `format.test.ts` |
 
 ## Progress
@@ -38,6 +39,7 @@
 - [x] T-012
 - [x] T-013
 - [x] T-014
+- [x] T-015
 - [x] T-016
 
 ## Done when

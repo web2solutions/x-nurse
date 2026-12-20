@@ -47,13 +47,21 @@ const mealReader = {
   MEAL_READER_URL: 'http://reader.test/meal', MEAL_READER_KEY: 'reader-test-key',
 };
 
+/** What the Claude API answers for a list of foods. */
+const claudeAnswer = (foods: unknown[]) => JSON.stringify({
+  stop_reason: 'end_turn',
+  content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ foods }) }],
+});
+
 async function startRig(extra: Record<string, string> = {}, answer = '{}'): Promise<Rig> {
   const database = await dryRunDatabase();
   await migrateUp(database, migrationsDirectory);
   const sent: string[] = [];
   const container = new Container({ ...env, ...extra }, () => database, async (url, init) => {
     sent.push(String(init.body));
-    return new Response(url === mealReader.MEAL_READER_URL ? answer : '{}', { status: 200 });
+    return new Response(url.startsWith(mealReader.MEAL_READER_URL) ? answer : '{}', {
+      status: 200, headers: { 'content-type': 'application/json' },
+    });
   });
   const server = container.server().create();
   const base = await listen(server);
@@ -1633,13 +1641,11 @@ describe('meal photo routes (021, delivery 2)', () => {
   });
 
   it('asks for the notice, strips the photo, counts the day, and withdraws (AC-013.1, AC-015.1)', async () => {
-    const rig = await startRig(mealReader, JSON.stringify({
-      foods: [
-        {
-          name: 'arroz branco', grams: 120, confidence: true, calories: 9,
-        }, { name: 'Jiló' },
-      ],
-    }));
+    const rig = await startRig(mealReader, claudeAnswer([
+      {
+        name: 'arroz branco', grams: 120, confidence: true, calories: 9,
+      }, { name: 'Jiló' },
+    ]));
     try {
       const call = callerOf(rig.base);
       const token = await member(call, rig.sent, 'photo@example.com');
@@ -1672,7 +1678,9 @@ describe('meal photo routes (021, delivery 2)', () => {
           name: 'Jiló', food: null, grams: null, confident: false,
         },
       ]);
-      expect(JSON.parse(rig.sent.at(-1)!)).toEqual({ contentType: 'image/jpeg', ...jpeg() });
+      const [message] = JSON.parse(rig.sent.at(-1)!).messages;
+      expect(message.content[0].source)
+        .toEqual({ type: 'base64', media_type: 'image/jpeg', data: jpeg().dataBase64 });
       expect(await send('GET', '')).toEqual([200, { available: true, accepted: true, left: 9 }]);
 
       await Array.from({ length: 9 }).reduce<Promise<unknown>>(async (previous) => {

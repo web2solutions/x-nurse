@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
-- **Related:** [008 Nutrition](../008-nutrition/spec.md), [014 Nutrition follow-up](../014-nutrition-follow-up/spec.md), [decision 0029](../../decisions/0029-label-photo-extraction.md), [decision 0032](../../decisions/0032-professional-access-barcode-meal-photo.md), XNU-188
+- **Related:** [008 Nutrition](../008-nutrition/spec.md), [014 Nutrition follow-up](../014-nutrition-follow-up/spec.md), [decision 0029](../../decisions/0029-label-photo-extraction.md), [decision 0032](../../decisions/0032-professional-access-barcode-meal-photo.md), [decision 0033](../../decisions/0033-meal-readers.md), XNU-188, XNU-254
 
 ## 1. Problem
 
@@ -75,6 +75,7 @@ several foods takes one search for each food. The owner decided the three on 202
 | FR-014 | Location and other metadata are removed before the photo leaves the product. The photo goes alone, with no name, account, or health data. Neither the photo nor the proposal is stored or written to a log. | Must |
 | FR-015 | An account sends at most 10 photos per day. Above the limit, or when the reader is unavailable, the screen says so and offers the usual search. A proposal is never invented. | Must |
 | FR-016 | The proposal screen says that a photo does not show every ingredient and is not a check for allergens. A proposed food the member marked to avoid (014/FR-046) is flagged. | Must |
+| FR-017 | Claude Haiku 5.5 reads the photo. When it cannot answer, such as when its credit ran out, a free reader that also keeps no photo and does not train on it reads it instead. The member sees the same proposal. Either reader works alone. | Must |
 
 ### Delivery 3, professional account
 
@@ -111,6 +112,7 @@ several foods takes one search for each food. The owner decided the three on 202
 - **AC-015.1** — Given the daily limit reached, when another photo is sent, then it is refused without calling the reader and the search is offered.
 - **AC-015.2** — Given no configured reader, when a photo is sent, then the screen says it is unavailable and shows no food.
 - **AC-016.1** — Given a proposed food the member marked to avoid, when the proposal opens, then it is flagged and the allergen notice is shown.
+- **AC-017.1** — Given a Claude account with no credit, when a photo is sent, then the free reader gets the same photo, with no metadata, and its foods are proposed.
 - **AC-020.1** — Given a professional account with no second factor, when it signs in, then it can only set one up.
 - **AC-021.1** — Given a registration waiting for approval, when the account accepts an invitation, then it is refused; after the approval, it is accepted.
 - **AC-021.2** — Given a professional with access, when the operator suspends the account, then the next read is refused.
@@ -171,6 +173,7 @@ several foods takes one search for each food. The owner decided the three on 202
 ## 10. Edge cases and errors
 
 - A photo with no food returns an empty proposal and the usual search.
+- When both readers fail, such as with no credit and no free allocation left for the day, the screen says the photo is unavailable and offers the usual search. The free allocation renews every day.
 - Two foods of the proposal that match the same catalog food become one line with the sum of their suggested grams.
 - Deleting an own food frees its code.
 - A person who is a customer and a professional has two accounts with two different e-mails.
@@ -195,4 +198,5 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | 2026-12-19 | Approved by the owner. The model also suggests grams, marked as an estimate (FR-011, FR-012, AC-011.4). | Claude Code for Eduardo Almeida |
 | 2026-12-19 | The three deliveries are implemented. Section 10 gained the lost phone and the correction of a refused registration. | Claude Code for Eduardo Almeida |
 | 2026-12-19 | Review of the pull request: section 10 gained the unproven address, the approval of what was checked, and the closed photo dialog. | Claude Code for Eduardo Almeida |
+| 2026-12-19 | The owner chose Claude Haiku 5.5 as the reader and a free reader for when its credit runs out (FR-017, AC-017.1, XNU-254). | Claude Code for Eduardo Almeida |
 | 2026-12-19 | The owner chose English for the screens this spec adds, as decision 0027 says (NFR-005, XNU-245). | Claude Code for Eduardo Almeida |

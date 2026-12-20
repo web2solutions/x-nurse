@@ -139,6 +139,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0030 | Public site reads the API, including the customer session | Accepted (XNU-218) |
 | 0031 | Hosted catalog seed records success and failure in CircleCI cache | Accepted (XNU-214) |
 | 0032 | Professional access, barcode on own foods, and meal-photo proposals | Accepted (XNU-188) |
+| 0033 | Claude Haiku 5.5 reads the meal photo, with a free reader as fallback | Accepted (XNU-254) |
 
 ## Security
 

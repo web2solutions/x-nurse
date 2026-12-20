@@ -16,7 +16,10 @@ test.describe.configure({ mode: 'serial' });
 type Seen = { name: string; grams?: number; confidence?: boolean; calories?: number };
 
 let seen: Seen[] = [];
-let received: { contentType: string; dataBase64: string }[] = [];
+/** What each reader got: Claude first, and the free one when Claude cannot answer. */
+let received: { reader: 'claude' | 'free'; image: Buffer; parts: string[] }[] = [];
+/** True while the Claude account of the product has no credit. */
+let noCredit = false;
 let server: Server;
 /** Holds the answer of the reader, so a test can act while the photo is being read. */
 let hold: Promise<void> = Promise.resolve();
@@ -26,10 +29,30 @@ test.beforeAll(async () => {
     let body = '';
     request.on('data', (chunk) => { body += chunk; });
     request.on('end', () => {
-      received.push(JSON.parse(body));
+      const free = request.url === '/free';
+      const { content } = JSON.parse(body).messages[0];
+      received.push({
+        reader: free ? 'free' : 'claude',
+        image: Buffer.from(
+          free ? content[0].image_url.url.split(',')[1] : content[0].source.data,
+          'base64',
+        ),
+        parts: content.map((part: { type: string }) => part.type),
+      });
+      const text = JSON.stringify({ foods: seen });
       hold.then(() => {
-        response.writeHead(200, { 'content-type': 'application/json' });
-        response.end(JSON.stringify({ foods: seen }));
+        const refused = noCredit && !free;
+        response.writeHead(refused ? 400 : 200, { 'content-type': 'application/json' });
+        if (refused) {
+          response.end(JSON.stringify({
+            type: 'error',
+            error: { type: 'invalid_request_error', message: 'Your credit balance is too low.' },
+          }));
+          return;
+        }
+        response.end(JSON.stringify(free
+          ? { choices: [{ message: { content: text } }] }
+          : { stop_reason: 'end_turn', content: [{ type: 'text', text }] }));
       }).catch(() => undefined);
     });
   });
@@ -42,6 +65,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async () => {
   received = [];
+  noCredit = false;
   const client = await db();
   try {
     await resetAttempts(client);
@@ -190,9 +214,8 @@ test('AC-013.1 and AC-014.1 the photo goes alone, and only while the notice is a
   await sendPhoto(page);
   await expect(page.getByRole('alert')).toContainText('No food recognized');
   expect(received).toHaveLength(2);
-  received.forEach((body) => {
-    expect(Object.keys(body).sort()).toEqual(['contentType', 'dataBase64']);
-    const image = Buffer.from(body.dataBase64, 'base64');
+  received.forEach(({ reader, image, parts }) => {
+    expect([reader, ...parts]).toEqual(['claude', 'image', 'text']);
     expect(image.includes('GPS')).toBe(false);
     expect(image.includes('Exif')).toBe(false);
     expect([...image.subarray(0, 2), ...image.subarray(-2)]).toEqual([0xff, 0xd8, 0xff, 0xd9]);
@@ -211,6 +234,23 @@ test('AC-013.1 and AC-014.1 the photo goes alone, and only while the notice is a
   } finally {
     await client.end();
   }
+});
+
+test('AC-017.1 with no credit at Claude the free reader proposes the foods', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  noCredit = true;
+  const tag = Date.now();
+  seen = [{ name: `Jiló grátis ${tag}`, grams: 30, confidence: true }];
+  const a = await member(request, 'photo-free');
+  await accept(request, a.token);
+  await signInMemberUi(page, a.email);
+  await openPhoto(page);
+  await sendPhoto(page);
+  await expect(page.getByTestId('photo-unmatched')).toContainText(`Jiló grátis ${tag}`);
+  expect(received.map(({ reader }) => reader)).toEqual(['claude', 'free']);
+  expect(received[1]!.image.equals(received[0]!.image)).toBe(true);
+  expect(received[1]!.image.includes('GPS')).toBe(false);
+  expect(received[1]!.parts).toEqual(['image_url', 'text']);
 });
 
 test('AC-015.1 the limit and a reader that is down offer the search, on a phone', async ({ page, request }) => {
