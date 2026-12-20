@@ -157,6 +157,50 @@ describe('api client', () => {
     });
   });
 
+  it('lists and ends account sessions with the bearer and the CSRF marker (018)', async () => {
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
+    const session = {
+      id: '11111111-1111-4111-8111-111111111111',
+      device: 'Mac · Chrome',
+      signedInAt: '2026-12-20T12:00:00.000Z',
+      lastUsedAt: '2026-12-20T12:05:00.000Z',
+      current: true,
+    };
+    const answers: [number, unknown][] = [
+      [200, { sessions: [session] }],
+      [204, null],
+      [204, null],
+      [403, { code: 'reauth_failed', fields: [] }],
+    ];
+    const client = new ApiClient('http://api.test', async (url, init) => {
+      calls.push({ url: String(url), init });
+      const [status, body] = answers.shift()!;
+      return new Response(body === null ? '' : JSON.stringify(body), { status });
+    });
+    const globalScope = globalThis as { document?: { cookie: string } };
+    globalScope.document = { cookie: '__Host-xn_csrf=marker-3' };
+    try {
+      await expect(client.listSessions('access-1')).resolves.toEqual([session]);
+      await expect(client.endSession('access-1', session.id, 'correct horse battery'))
+        .resolves.toBeUndefined();
+      await expect(client.endAllSessions('access-1', 'correct horse battery'))
+        .resolves.toBeUndefined();
+      await expect(client.endAllSessions('access-1', 'wrong password'))
+        .rejects.toMatchObject({ name: 'ApiFailure', status: 403, code: 'reauth_failed' });
+    } finally {
+      delete globalScope.document;
+    }
+    expect(calls.map((call) => call.url)).toEqual([
+      'http://api.test/v1/app/auth/sessions',
+      `http://api.test/v1/app/auth/sessions/${session.id}/end`,
+      'http://api.test/v1/app/auth/sessions/end-all',
+      'http://api.test/v1/app/auth/sessions/end-all',
+    ]);
+    expect((calls[0]!.init?.headers as Record<string, string>).authorization).toBe('Bearer access-1');
+    expect((calls[1]!.init?.headers as Record<string, string>)['x-csrf-token']).toBe('marker-3');
+    expect(JSON.parse(String(calls[2]!.init?.body))).toEqual({ password: 'correct horse battery' });
+  });
+
   it('calls the recovery routes and turns a bad token into ApiFailure (002/FR-004)', async () => {
     const calls: string[] = [];
     const answers: [number, unknown][] = [

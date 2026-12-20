@@ -135,6 +135,11 @@ describe('account sessions (018)', () => {
       expect(wrong.status).toBe(403);
       expect(await wrong.json()).toEqual({ code: 'reauth_failed', fields: [] });
       expect(readFileSync(env.API_LOG_FILE, 'utf8')).not.toContain('not the current password');
+      expect((await get('/v1/app/auth/sessions')).status).toBe(401);
+      expect((await get('/v1/app/auth/sessions', {
+        authorization: desktopHeaders.authorization ?? '',
+        cookie: '__Host-xn_renew=missing',
+      })).status).toBe(401);
       expect((await get('/v1/app/auth/sessions', desktopHeaders)).status).toBe(200);
       expect(((await (await get('/v1/app/auth/sessions', desktopHeaders)).json()) as {
         sessions: SessionRow[];
@@ -177,11 +182,49 @@ describe('account sessions (018)', () => {
       expect(phoneRenew.status).toBe(401);
       expect(await phoneRenew.json()).toEqual({ code: 'session_ended', fields: [] });
 
-      const all = await post('/v1/app/auth/sessions/end-all', { password }, desktopHeaders);
+      expect((await post('/v1/app/auth/sessions/end-all', { password })).status).toBe(401);
+      expect((await post(
+        '/v1/app/auth/sessions/end-all',
+        { password: '' },
+        desktopHeaders,
+      )).status).toBe(400);
+      expect((await post(
+        '/v1/app/auth/sessions/end-all',
+        { password: 'not the current password' },
+        desktopHeaders,
+      )).status).toBe(403);
+
+      const currentId = after[0]?.id ?? '';
+      const endedCurrent = await post(
+        `/v1/app/auth/sessions/${currentId}/end`,
+        { password },
+        desktopHeaders,
+      );
+      expect(endedCurrent.status).toBe(204);
+      expect(endedCurrent.headers.getSetCookie()
+        .some((cookie) => cookie.startsWith('__Host-xn_renew=;'))).toBe(true);
+      expect((await post('/v1/app/auth/renew', {}, desktopHeaders)).status).toBe(401);
+      expect((await post(
+        '/v1/app/auth/sessions/end-all',
+        { password },
+        desktopHeaders,
+      )).status).toBe(401);
+
+      const again = await post(
+        '/v1/app/auth/sign-in',
+        { email: 'ana@example.com', password },
+        { 'user-agent': 'Mozilla/5.0 (Macintosh)' },
+      );
+      const againBody = await again.json() as { accessToken: string };
+      const againHeaders = {
+        ...sessionHeaders(again),
+        authorization: `Bearer ${againBody.accessToken}`,
+      };
+      const all = await post('/v1/app/auth/sessions/end-all', { password }, againHeaders);
       expect(all.status).toBe(204);
       expect(all.headers.getSetCookie().some((cookie) => cookie.startsWith('__Host-xn_renew=;')))
         .toBe(true);
-      expect((await post('/v1/app/auth/renew', {}, desktopHeaders)).status).toBe(401);
+      expect((await post('/v1/app/auth/renew', {}, againHeaders)).status).toBe(401);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();
