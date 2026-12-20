@@ -21,7 +21,7 @@ import {
   type SignUpRequest,
 } from './auth';
 import {
-  attendancePaths, attendanceViewSchema, type AttendanceView,
+  attendanceListSchema, attendancePaths, attendanceViewSchema, type AttendanceView,
 } from './attendance';
 import {
   adminAuthPaths,
@@ -788,6 +788,68 @@ export default class ApiClient {
   async saveAttendanceRecording(token: string, id: string, recording: string): Promise<void> {
     await this.#post(
       catalogPath(attendancePaths.recording, { id }),
+      { recording },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async listAttendances(token: string): Promise<AttendanceView[]> {
+    const body = await this.#get(attendancePaths.list, token);
+    return attendanceListSchema.parse(body).attendances;
+  }
+
+  async createProfessionalAttendance(token: string, grantId: string): Promise<AttendanceView> {
+    const body = await this.#post(
+      attendancePaths.professionalCreate,
+      { grantId },
+      ApiClient.#bearer(token),
+    );
+    return attendanceViewSchema.parse(body);
+  }
+
+  async readProfessionalAttendance(token: string, id: string): Promise<AttendanceView> {
+    const body = await this.#get(catalogPath(attendancePaths.professionalOne, { id }), token);
+    return attendanceViewSchema.parse(body);
+  }
+
+  async consentProfessionalAttendance(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.professionalConsent, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async sendProfessionalAttendanceSignal(
+    token: string,
+    id: string,
+    kind: 'offer' | 'answer' | 'ice',
+    payload: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.professionalSignals, { id }),
+      { kind, payload },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async professionalAttendanceSignals(token: string, id: string): Promise<{
+    id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+  }[]> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.professionalSignals, { id }),
+      token,
+    ) as { signals: {
+      id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+    }[] };
+    return body.signals;
+  }
+
+  async saveProfessionalAttendanceRecording(
+    token: string,
+    id: string,
+    recording: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.professionalRecording, { id }),
       { recording },
       ApiClient.#bearer(token),
     );

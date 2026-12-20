@@ -163,7 +163,7 @@ attendance, because the need is urgent.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: which credential makes an account a professional. Spec 021 already stores a professional account with council, region, and registration. Attendance on this branch still marks a customer account.]
+- [NEEDS CLARIFICATION: which credential makes an account a professional. Spec 021 already stores a professional account with council, region, and registration. Attendance can open from that account and a grant in force. The operator can still mark a customer account.]
 - [NEEDS CLARIFICATION: whether a failed direct connection ends the call or may use a relay]
 - [NEEDS CLARIFICATION: how long an attendance recording is kept, and who may delete it]
 - [NEEDS CLARIFICATION: the scientific name of a prepared food that is not one organism]
@@ -175,3 +175,4 @@ attendance, because the need is urgent.
 | --- | --- | --- |
 | 2026-12-19 | Created from the owner requests of the same day | Grok for Eduardo Almeida |
 | 2026-12-19 | Renumbered from 021 after spec 021 landed as professional access | Grok for Eduardo Almeida |
+| 2026-12-20 | Attendance can open from a spec 021 professional account and a grant in force | Grok for Eduardo Almeida |
