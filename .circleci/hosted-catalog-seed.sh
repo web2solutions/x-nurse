@@ -91,12 +91,6 @@ read_state() {
 }
 
 inputs_match() {
-  if [ "${HOSTED_CATALOG_INPUTS_MATCH:-}" = 1 ]; then
-    return 0
-  fi
-  if [ "${HOSTED_CATALOG_INPUTS_MATCH:-}" = 0 ]; then
-    return 1
-  fi
   if [ -z "$last_commit" ]; then
     return 1
   fi
@@ -170,8 +164,23 @@ if [ -n "$site_url" ] && [ -n "$site_secret" ]; then
   sign_secret=${site_secret%%,*}
   sign_secret=${sign_secret#"${sign_secret%%[![:space:]]*}"}
   sign_secret=${sign_secret%"${sign_secret##*[![:space:]]}"}
-  signature=$(printf '%s' "${timestamp}${body}" | openssl dgst -sha256 -hmac "$sign_secret" | awk '{print $NF}')
-  unset sign_secret
+  # Node reads the secret from the environment so it never appears on argv (NFR-001).
+  # Clear the engineering Node preload: this child is the production HMAC host, not a Bun command.
+  node_bin=${XNU_NODE_EXECUTABLE:-node}
+  signature=$(
+    NODE_OPTIONS= \
+    XNU_TOOLING_RUNTIME= \
+    SITE_REFRESH_HMAC_SECRET="$sign_secret" \
+    SITE_REFRESH_HMAC_PAYLOAD="${timestamp}${body}" \
+    "$node_bin" --input-type=commonjs -e '
+      const { createHmac } = require("node:crypto");
+      const secret = process.env.SITE_REFRESH_HMAC_SECRET ?? "";
+      const payload = process.env.SITE_REFRESH_HMAC_PAYLOAD ?? "";
+      process.stdout.write(createHmac("sha256", secret).update(payload).digest("hex"));
+    '
+  )
+  unset node_bin
+  unset sign_secret SITE_REFRESH_HMAC_SECRET SITE_REFRESH_HMAC_PAYLOAD
   refresh_code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${site_url%/}/internal/refresh" \
     -H 'content-type: application/json' \
     -H "x-timestamp: ${timestamp}" \
