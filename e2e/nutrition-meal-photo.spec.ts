@@ -144,7 +144,7 @@ test('AC-010.1, AC-011.1 to AC-011.4, AC-012.1 and AC-016.1 a photo becomes a re
   await expect(row(rice!).getByTestId('nutrition-quantity')).toHaveValue('120');
   await expect(row(beans!).getByTestId('nutrition-doubtful')).toBeVisible();
   await expect(row(beans!)).toContainText('Evitar');
-  await expect(row(egg!)).toContainText(`Informe a quantidade de ${names[2]}.`);
+  await expect(row(egg!)).toContainText(`Enter the amount of ${names[2]}.`);
   await expect(page.getByTestId('nutrition-log')).toBeDisabled();
   const review = page.getByTestId('photo-review');
   await expect(review).toContainText('does not show every ingredient');
