@@ -243,7 +243,7 @@ const chip = (active: boolean) => cn(
   active ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-muted hover:bg-elevated',
 );
 
-const aside = 'public-surface h-fit min-w-0 space-y-6 p-4 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto';
+const aside = 'public-surface h-fit min-w-0 space-y-6 p-4 lg:sticky lg:top-24';
 
 const tableMacros = [['calories', 'kcal'], ['protein', 'Proteína (g)'], ['carbohydrate', 'Carboidrato (g)'], ['fat', 'Gordura (g)']] as const;
 

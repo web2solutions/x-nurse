@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
 import {
-  accountId, api, db, member, seedFood, site,
+  accountId, api, db, member, seedFood, signInMemberUi, site,
 } from './nutrition-support';
+import { publishProduct } from './support';
 
 const glance = { width: 1280, height: 800 };
 
@@ -86,6 +87,24 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Controle de danos');
     await expect(page.getByRole('link', { name: 'Atendimento' })).toHaveCount(0);
 
+    const steroid = await publishProduct(request, {
+      sealedShelfDays: null, reconstitutedShelfDays: null,
+    }, 'steroid');
+    const marks = await db();
+    try {
+      await marks.query(
+        `INSERT INTO product_import_profiles (product_id, pct_required)
+         SELECT id, true FROM products WHERE slug = $1
+         ON CONFLICT (product_id) DO UPDATE SET pct_required = true`,
+        [steroid.slug],
+      );
+    } finally {
+      await marks.end();
+    }
+    await page.goto(`${site}/controle-de-danos`);
+    await expect(page.getByRole('link', { name: steroid.name })).toBeVisible();
+    await steroid.archive();
+
     const professional = await member(request, 'prof');
     const patient = await member(request, 'pac');
     const accounts = await db();
@@ -126,6 +145,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       },
     );
     expect(refused.status()).toBe(409);
+    await signInMemberUi(page, professional.email);
+    await page.goto(`${origins.web}/atendimento/${attendance.id}`);
+    await expect(page.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
+    await page.getByRole('button', { name: 'Gravar' }).click();
+    await expect(page.getByText('A gravação espera o sim das duas partes.')).toBeVisible();
     expect(origins.site).toBe(site);
   } finally {
     const cleanup = await db();
