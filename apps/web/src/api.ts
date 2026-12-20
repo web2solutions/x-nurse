@@ -1,4 +1,6 @@
 import { ApiClient } from '@x-nurse/contracts';
 
-/** Same-origin client: Vite (dev) and the host (production) route /v1 to the API. */
-export const api = new ApiClient('', (input, init) => fetch(input, init));
+/** The browser calls the API origin so the session cookie lives on that host (decision 0030). */
+const apiOrigin = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8788';
+
+export const api = new ApiClient(apiOrigin, (input, init) => fetch(input, init));

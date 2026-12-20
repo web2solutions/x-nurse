@@ -118,8 +118,8 @@ Each class lives in `packages/domain` and has unit tests.
 | FR-003 | Product page sections from spec 006 §8; empty sections not rendered | Component test; e2e of AC-003.1 and AC-003.2 |
 | FR-004 | Blend components list with links | e2e of AC-004.1 |
 | FR-005 | Related products from the same category | Component test |
-| FR-006 | "Add to my inventory" link to `APP_URL/inventory/new?product=<slug>`; the customer app keeps the product through sign-up and accepts only relative return paths | e2e across both apps (AC-006.1) |
-| FR-007 | Comparison route, `ComparisonPair`, shared attribute rows | Unit; e2e of AC-007.1 |
+| FR-006 | "Add to my inventory" link to `APP_URL/estoque?adicionar=<slug>`; the customer app keeps the path and query through sign-up and sign-in and accepts only relative return paths | e2e across both apps (AC-006.1 to AC-006.5) |
+| FR-007 | Comparison route on every compound catalog (`/peptideos`, `/suplementos`, `/esteroides`, `/sarms`, `/insumos`), `ComparisonPair`, shared attribute rows; the tray keeps the selection in tab memory only | Unit; e2e of AC-007.1 |
 | FR-008 | Curated pairs from `GET /v1/public/comparison-pairs?category`, at most six | API test; component test |
 | FR-009 | Guide list and article pages with related products and terms | e2e of AC-009.1 |
 | FR-010 | Glossary list, search, and term pages | e2e of AC-010.1 |
@@ -136,14 +136,16 @@ Each class lives in `packages/domain` and has unit tests.
 | FR-021 | `InformationalNotice` in the catalog, product, comparison, guide, and calculator layouts; no control copies a described dose into the visitor's data | e2e of AC-021.1; review |
 | FR-022 | `not-found.tsx` with search and catalog links | e2e |
 | FR-023 | `PublishPolicy` in every publish use case; error lists the missing texts | Unit; API test of AC-023.1 |
-| FR-024 | No cookie and no storage write in middleware, pages, or client code; no analytics | e2e of AC-024.1 on every page type |
+| FR-024 | The site sets no cookie of its own and writes no browser storage; the browser may send the API session cookie on a credentialed call | e2e of AC-024.1 on every page type |
 | FR-025 | Product references render 001/FR-051. Sitemap excludes 007 and 008 pages while the launch switch is off | e2e of AC-025.1, AC-025.2, and AC-025.3 |
 | NFR-001 | Server rendering | Fetch without scripts; main content present |
 | NFR-002 | Cached data, image optimization, self-hosted fonts, client JavaScript only for the header menu and calculators | Lighthouse CI budget: LCP < 1.8 s, CLS < 0.05 on mobile; field data after launch |
 | NFR-003 | Metadata, sitemap, and structured data | Lighthouse CI SEO = 100 on home, catalog, and product |
 | NFR-004 | `packages/ui` components meeting WCAG 2.1 AA | axe in e2e plus the manual review note |
 | NFR-005 | Middleware sets the security headers and a nonce-based strict CSP | Header test; OWASP ZAP baseline with no high alert |
-| NFR-006 | Separate origin; the site sends no `Set-Cookie` at all | Cookie test |
+| NFR-006 | Separate origin; the site sends no `Set-Cookie` of its own and never reads the API cookie value | Cookie test |
+| FR-033 | Header probes `GET /v1/app/auth/session` with credentials; anonymous offers stay for 401; a 200 shows the avatar menu | e2e of AC-033.1 to AC-033.4 |
+| FR-034 | After the first paint the home page re-reads public catalog counts from the API, including foods, on focus and every 60 seconds | e2e of AC-034.1 and AC-034.2 |
 | NFR-007 | `SafeRichText` re-sanitizes with the import allowlist before rendering | Component test with hostile markup |
 | NFR-008 | Playwright on Chromium, Firefox, WebKit, and the Edge channel; desktop and mobile viewports | Browser matrix in CI |
 | NFR-009 | Approved POC layout and `packages/ui` | Owner review |
@@ -210,7 +212,8 @@ The public read API (`/v1/public/*`) takes no authentication. Every response is 
   - rate limit per IP held in memory, with no IP stored;
   - an unknown code still redirects to sign-up without a code, so codes cannot be probed by response;
   - the redirect target is fixed to `APP_URL` (no open redirect).
-- **No cookies (FR-024, NFR-006):** an e2e test fails on any `Set-Cookie` header or storage write on any page type.
+- **No site cookies (FR-024, NFR-006):** an e2e test fails on any `Set-Cookie` header from the site or storage write on any page type. The session probe sends the API cookie; the site never reads its value.
+- **Cross-origin session (decision 0030):** CORS allowlist includes the site origin; cookie routes keep the CSRF header; the session probe does not rotate the renewal credential.
 - **Calculators (FR-011):** client-only, with no network call; an e2e test intercepts requests to prove it.
 - **Refresh endpoint:** HMAC, timestamp window, caller check, and audit of every refresh on the API side.
 

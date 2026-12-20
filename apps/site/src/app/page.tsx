@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
 import { SiteSearch } from '../components/site-search';
 import { Faq } from '../components/faq';
@@ -13,6 +13,8 @@ import HomeShowcase from '../lib/home-showcase';
 import { loadSearchRecords } from '../lib/search-data';
 import { APP_URL } from '../lib/urls';
 import { SITE_NAME } from '../lib/seo';
+import { AccountOffer } from '../components/account-nav';
+import { LiveCounts } from '../components/live-counts';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +46,7 @@ export default async function Home() {
   });
   return (
     <main>
+      <LiveCounts />
       <section className="relative border-b border-border" data-design="public-home-hero">
         <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
         <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-6 px-4 py-8 sm:py-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-10">
@@ -56,7 +59,13 @@ export default async function Home() {
               tudo para a sua rotina, em um app grátis.
             </p>
             <div className="mt-8 flex flex-wrap gap-3 text-sm">
-              <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}>Começar grátis <ArrowRight /></a>
+              <AccountOffer
+                anonymousHref={`${APP_URL}/criar-conta`}
+                anonymousLabel="Começar grátis"
+                signedInHref={`${APP_URL}/hoje`}
+                signedInLabel="Ir para Hoje"
+                className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}
+              />
               <a href={domains.length ? '#catalogos' : '#apps'} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-auto max-w-full text-center')}>{domains.length ? 'Explorar catálogos' : 'Conhecer os apps'}</a>
             </div>
             <p className="mt-3 text-sm text-muted">Área do cliente para maiores de 21 anos.</p>

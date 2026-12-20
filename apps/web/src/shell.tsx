@@ -78,7 +78,10 @@ export function CustomerShell() {
             variant="ghost"
             size="icon"
             aria-label="Sair"
-            onClick={() => { void signOut().then(() => go('/entrar', { replace: true })); }}
+            onClick={() => {
+              go('/entrar', { replace: true });
+              void signOut();
+            }}
           >
             <LogOut />
           </Button>

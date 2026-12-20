@@ -6,6 +6,7 @@ import type { SessionResponse, SignInRequest } from '@x-nurse/contracts';
 import { api } from './api';
 import { PageSkeleton } from './skeletons';
 import { LegalGate } from './legal-gate';
+import ReturnPath from './return-path';
 
 type SessionState =
   | { status: 'checking' }
@@ -30,6 +31,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const renew = useCallback(async () => {
     try {
+      // The CSRF cookie lives on the API host, so a reload cannot read it from this origin
+      // (decision 0030). The session probe returns the marker without rotating the credential.
+      await api.session();
       setState({ status: 'signed_in', session: await api.renew() });
     } catch {
       setState({ status: 'signed_out' });
@@ -81,12 +85,23 @@ export function useSession(): SessionApi {
  */
 export function RequireSession() {
   const { state, signOut } = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const hadSession = useRef(false);
+  if (state.status === 'signed_in') {
+    hadSession.current = true;
+  }
   if (state.status === 'checking') {
     return <PageSkeleton />;
   }
   if (state.status === 'signed_out') {
-    return <Navigate to="/entrar" replace state={{ from: pathname }} />;
+    // A visit that never held a session keeps the return path (005/AC-006.2).
+    // Sign-out and account closure leave the private area and open /entrar.
+    if (hadSession.current) {
+      hadSession.current = false;
+      return <Navigate to="/entrar" replace />;
+    }
+    const from = `${pathname}${search}`;
+    return <Navigate to={ReturnPath.entrar(from)} replace state={{ from }} />;
   }
   return (
     <LegalGate token={state.session.accessToken} onSignOut={() => { void signOut(); }}>

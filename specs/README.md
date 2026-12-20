@@ -76,7 +76,7 @@ Only `Approved` (or later) specs may be implemented.
 | 002 | Platform backend | Implementing (XNU-228) | Eduardo Almeida |
 | 003 | Backoffice (product management) | Implementing (XNU-229) | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
-| 005 | Public website | In Review (XNU-218; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18) | Eduardo Almeida |
+| 005 | Public website | In Review (XNU-218; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Done | Eduardo Almeida |
@@ -135,6 +135,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0027 | Product is English-only | Accepted |
 | 0028 | The nutrition history is recorded, not recomputed | Accepted |
 | 0029 | Label-photo extraction behind a server-side reader port | Accepted (XNU-196) |
+| 0030 | Public site reads the API, including the customer session | Accepted (XNU-218) |
 | 0031 | Hosted catalog seed records success and failure in CircleCI cache | Accepted (XNU-214) |
 
 ## Security

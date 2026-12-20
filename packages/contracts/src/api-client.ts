@@ -8,12 +8,14 @@ import {
   forgotPasswordResponseSchema,
   meResponseSchema,
   resetPasswordResponseSchema,
+  sessionProbeSchema,
   sessionResponseSchema,
   signUpResponseSchema,
   type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
   type ResetPasswordRequest,
+  type SessionProbe,
   type SessionResponse,
   type SignInRequest,
   type SignUpRequest,
@@ -416,6 +418,8 @@ export default class ApiClient {
 
   readonly #fetch: FetchLike;
 
+  #csrfToken = '';
+
   constructor(baseUrl: string, fetchImpl: FetchLike) {
     this.#baseUrl = baseUrl.replace(/\/$/u, '');
     this.#fetch = fetchImpl;
@@ -442,7 +446,8 @@ export default class ApiClient {
   }
 
   async signIn(input: SignInRequest): Promise<SessionResponse> {
-    return sessionResponseSchema.parse(await this.#post(appAuthPaths.signIn, input));
+    const body = await this.#post(appAuthPaths.signIn, input);
+    return this.#remember(sessionResponseSchema.parse(body));
   }
 
   /** Asks for a recovery link; the answer is the same for unknown addresses. */
@@ -462,19 +467,27 @@ export default class ApiClient {
    */
   async changePassword(input: ChangePasswordRequest): Promise<void> {
     changePasswordResponseSchema.parse(
-      await this.#post(appAuthPaths.changePassword, input, ApiClient.#csrfMarker()),
+      await this.#post(appAuthPaths.changePassword, input, this.#csrfMarker()),
     );
   }
 
   /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */
   async renew(): Promise<SessionResponse> {
-    return sessionResponseSchema.parse(
-      await this.#post(appAuthPaths.renew, {}, ApiClient.#csrfMarker()),
-    );
+    return this.#remember(sessionResponseSchema.parse(
+      await this.#post(appAuthPaths.renew, {}, this.#csrfMarker()),
+    ));
+  }
+
+  /** Reads the session without rotating the renewal credential (005/FR-033). */
+  async session(): Promise<SessionProbe> {
+    const probe = sessionProbeSchema.parse(await this.#get(appAuthPaths.session));
+    this.#csrfToken = probe.csrfToken;
+    return probe;
   }
 
   async signOut(): Promise<void> {
-    await this.#post(appAuthPaths.signOut, {}, ApiClient.#csrfMarker());
+    await this.#post(appAuthPaths.signOut, {}, this.#csrfMarker());
+    this.#csrfToken = '';
   }
 
   async me(accessToken: string): Promise<MeResponse> {
@@ -2522,12 +2535,20 @@ export default class ApiClient {
     return { authorization: `Bearer ${token}` };
   }
 
+  #remember(session: SessionResponse): SessionResponse {
+    this.#csrfToken = session.csrfToken;
+    return session;
+  }
+
   /**
-   * The CSRF double-submit marker (XNU-42): the readable `__Host-xn_csrf` cookie, echoed as a
-   * header on the cookie routes. Empty outside a browser (tests, server-side callers), where
-   * no cookie jar exists either, so the guard never engages.
+   * The CSRF double-submit marker (XNU-42): the in-memory token from sign-in, renewal, or
+   * the session probe, else the readable `__Host-xn_csrf` cookie. Empty outside a browser
+   * when neither is present, so the guard never engages for a caller with no cookie jar.
    */
-  static #csrfMarker(): Record<string, string> {
+  #csrfMarker(): Record<string, string> {
+    if (this.#csrfToken) {
+      return { [csrfHeaderName]: this.#csrfToken };
+    }
     const jar = (globalThis as { document?: { cookie?: string } }).document?.cookie ?? '';
     const found = jar.split(';').map((pair) => pair.trim().split('='))
       .find(([name]) => name === csrfCookieName);
