@@ -17,6 +17,7 @@ export const operatorActions = Object.freeze([
   'accounts:support',
   'health:reveal',
   'deletion:write',
+  'professionals:write',
   'feedback:write',
   'affiliates:write',
   'audit:read-all',
@@ -48,6 +49,8 @@ export const roleGrants: RoleGrants = frozenGrants({
   'accounts:support': ['super admin', 'support'],
   'health:reveal': ['super admin', 'support'],
   'deletion:write': ['super admin', 'support'],
+  // Checking the registration of a professional account (021/FR-021).
+  'professionals:write': ['super admin', 'support'],
   'feedback:write': ['super admin', 'support'],
   'affiliates:write': ['super admin', 'affiliate finance'],
   'audit:read-all': ['super admin'],

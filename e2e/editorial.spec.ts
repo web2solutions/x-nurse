@@ -222,9 +222,10 @@ test('XNU-173 scheduled news appears when its time arrives and the stored state 
     expect((await visible(request, 'news')).map((entry) => entry.slug)).not.toContain(slug);
 
     // When the minute arrives the item appears on its own — no job (AC-010.1).
+    // Its time is up to 119 s after the start of the test, so the wait is longer than that.
     await expect.poll(
       async () => (await visible(request, 'news')).map((entry) => entry.slug),
-      { timeout: 100_000, intervals: [5_000] },
+      { timeout: 130_000, intervals: [5_000] },
     ).toContain(slug);
 
     // An operator read flips the stored state to `published`, still without a job. Leaving

@@ -1,9 +1,11 @@
 import {
   deletionConfirmDays, operatorInviteDays, type AuthMailer, type OperatorInviteMailer,
+  type ProfessionalMailer,
 } from '@x-nurse/application';
 import {
   confirmationMessage, deletionConfirmationMessage, operatorInviteMessage,
-  passwordChangedNoticeMessage, recoveryMessage,
+  passwordChangedNoticeMessage, ProfessionalMailMessages,
+  recoveryMessage,
 } from './auth-mail-messages';
 import type { AuthMailMessage } from './auth-mail-messages';
 
@@ -13,7 +15,7 @@ export type HttpPost = (url: string, init: RequestInit) => Promise<Response>;
  * Delivers mail to Mailpit, the mail server of local development and CI (docker-compose.yml).
  * Production refuses to start with this transport (ApiConfig).
  */
-export default class MailpitMailer implements AuthMailer, OperatorInviteMailer {
+export default class MailpitMailer implements AuthMailer, OperatorInviteMailer, ProfessionalMailer {
   readonly #endpoint: string;
 
   readonly #from: string;
@@ -46,6 +48,14 @@ export default class MailpitMailer implements AuthMailer, OperatorInviteMailer {
 
   async sendDeletionConfirmation(to: string, link: string): Promise<void> {
     await this.#send(to, deletionConfirmationMessage(link, deletionConfirmDays));
+  }
+
+  async sendProfessionalPasswordLink(to: string, link: string): Promise<void> {
+    await this.#send(to, ProfessionalMailMessages.password(link));
+  }
+
+  async sendProfessionalEmailInUse(to: string): Promise<void> {
+    await this.#send(to, ProfessionalMailMessages.emailInUse());
   }
 
   async #send(to: string, message: AuthMailMessage): Promise<void> {

@@ -43,13 +43,17 @@ type Rig = {
   sent: string[];
 };
 
-async function startRig(): Promise<Rig> {
+const mealReader = {
+  MEAL_READER_URL: 'http://reader.test/meal', MEAL_READER_KEY: 'reader-test-key',
+};
+
+async function startRig(extra: Record<string, string> = {}, answer = '{}'): Promise<Rig> {
   const database = await dryRunDatabase();
   await migrateUp(database, migrationsDirectory);
   const sent: string[] = [];
-  const container = new Container(env, () => database, async (_url, init) => {
+  const container = new Container({ ...env, ...extra }, () => database, async (url, init) => {
     sent.push(String(init.body));
-    return new Response('{}', { status: 200 });
+    return new Response(url === mealReader.MEAL_READER_URL ? answer : '{}', { status: 200 });
   });
   const server = container.server().create();
   const base = await listen(server);
@@ -584,6 +588,24 @@ describe('nutrition routes (008/T-103)', () => {
       };
       await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200);
       await send('PUT', `own-foods/${MISSING_ID}`, label, 404);
+      // The code is checked, kept when absent, and moved only when asked (021/FR-001, FR-003).
+      const code = '036000291452';
+      expect(await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, barcode: '036000291453' }, 400))
+        .toMatchObject({ fields: ['barcode-invalid'] });
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, barcode: code }, 200)).label.barcode)
+        .toBe('0036000291452');
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200)).label.barcode)
+        .toBe('0036000291452');
+      expect(await send('POST', 'own-foods', { ...label, barcode: code }, 409))
+        .toMatchObject({ code: 'barcode_taken' });
+      const recoded = await send('POST', 'own-foods', { ...label, barcode: code, moveBarcode: true }, 201);
+      expect(recoded.label.barcode).toBe('0036000291452');
+      expect((await read('export')).ownFoods.map((one: { id: string; barcode: string | null }) => (
+        [one.id === recoded.ownFoodId, one.barcode]
+      )).sort()).toEqual([[false, null], [true, '0036000291452']]);
+      expect((await send('PUT', `own-foods/${recoded.ownFoodId}`, { ...label, barcode: null }, 200)).label.barcode)
+        .toBeNull();
+      await send('DELETE', `own-foods/${recoded.ownFoodId}`, undefined, 204);
       await send('PUT', 'own-foods/nope', label, 404);
       expect(await send('POST', 'own-foods', { ...label, portionGrams: 10 }, 400))
         .toMatchObject({ fields: ['macros-over-portion'] });
@@ -1594,6 +1616,89 @@ describe('nutrition routes (008/T-103)', () => {
       const hidden = await call('GET', '/v1/app/nutrition/diets', other);
       expect((await hidden.json() as { choice: { dietSlug: string | null } }).choice.dietSlug)
         .toBeNull();
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+});
+
+describe('meal photo routes (021, delivery 2)', () => {
+  const root = '/v1/app/nutrition/meal-photo';
+  const jpeg = (extra = '') => ({
+    dataBase64: Buffer.concat([
+      Buffer.from([0xff, 0xd8]),
+      Buffer.from(extra, 'latin1'),
+      Buffer.from([0xff, 0xdb, 0, 3, 1, 0xff, 0xda, 0, 2, 7, 0xff, 0xd9]),
+    ]).toString('base64'),
+  });
+
+  it('asks for the notice, strips the photo, counts the day, and withdraws (AC-013.1, AC-015.1)', async () => {
+    const rig = await startRig(mealReader, JSON.stringify({
+      foods: [
+        {
+          name: 'arroz branco', grams: 120, confidence: true, calories: 9,
+        }, { name: 'Jiló' },
+      ],
+    }));
+    try {
+      const call = callerOf(rig.base);
+      const token = await member(call, rig.sent, 'photo@example.com');
+      const foodId = await seedFood(rig.database);
+      const send = async (method: string, path: string, body?: unknown) => {
+        const answer = await call(method, `${root}${path}`, token, body);
+        return [answer.status, await answer.json() as Record<string, any>] as const;
+      };
+      expect(await send('GET', '')).toEqual([200, { available: true, accepted: false, left: 10 }]);
+      const before = rig.sent.length;
+      expect((await send('POST', '/proposals', jpeg()))[1]).toMatchObject({ code: 'notice_required' });
+      await send('PUT', '', { accepted: true });
+      expect((await send('POST', '/proposals', { dataBase64: 'bm8=' }))[1])
+        .toMatchObject({ fields: ['photo-invalid'] });
+      expect(rig.sent).toHaveLength(before);
+
+      const place = '\u00ff\u00e1\u0000\u000bGPS -23.5';
+      const [status, body] = await send('POST', '/proposals', jpeg(place));
+      expect(status).toBe(200);
+      expect(body.foods).toEqual([
+        {
+          name: 'arroz branco',
+          food: expect.objectContaining({
+            foodId, per100: expect.objectContaining({ calories: 130 }),
+          }),
+          grams: 120,
+          confident: true,
+        },
+        {
+          name: 'Jiló', food: null, grams: null, confident: false,
+        },
+      ]);
+      expect(JSON.parse(rig.sent.at(-1)!)).toEqual({ contentType: 'image/jpeg', ...jpeg() });
+      expect(await send('GET', '')).toEqual([200, { available: true, accepted: true, left: 9 }]);
+
+      await Array.from({ length: 9 }).reduce<Promise<unknown>>(async (previous) => {
+        await previous;
+        return send('POST', '/proposals', jpeg());
+      }, Promise.resolve());
+      const full = rig.sent.length;
+      expect((await send('POST', '/proposals', jpeg()))[0]).toBe(429);
+      await call('DELETE', '/v1/app/nutrition/data', token);
+      expect((await send('POST', '/proposals', jpeg()))[0]).toBe(409);
+      expect(rig.sent).toHaveLength(full);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('answers unavailable without a reader and proposes nothing (AC-015.2)', async () => {
+    const rig = await startRig();
+    try {
+      const call = callerOf(rig.base);
+      const token = await member(call, rig.sent, 'no-reader@example.com');
+      const access = await call('PUT', root, token, { accepted: true });
+      expect(await access.json()).toMatchObject({ available: false });
+      const answer = await call('POST', `${root}/proposals`, token, jpeg());
+      expect([answer.status, await answer.json()])
+        .toEqual([503, { code: 'meal_reader_unavailable', fields: [] }]);
     } finally {
       await stopRig(rig);
     }

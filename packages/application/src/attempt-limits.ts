@@ -15,7 +15,7 @@ export interface AttemptStore {
 }
 
 export type LimitedAction =
-  | 'sign_in' | 'operator_sign_in' | 'sign_up' | 'confirm' | 'recovery' | 'follow_request' | 'comment'
+  | 'sign_in' | 'operator_sign_in' | 'professional_sign_in' | 'sign_up' | 'confirm' | 'recovery' | 'follow_request' | 'comment'
   | 'affiliate_click';
 
 const windowMs = 15 * 60 * 1000;
@@ -24,6 +24,7 @@ const windowMs = 15 * 60 * 1000;
 const addressLimits: Record<LimitedAction, number> = {
   sign_in: 100,
   operator_sign_in: 50,
+  professional_sign_in: 50,
   sign_up: 20,
   confirm: 100,
   // Recovery sends mail and consumes tokens; it shares the stricter sign-up budget.
@@ -39,6 +40,7 @@ const addressLimits: Record<LimitedAction, number> = {
 const accountLimits: Partial<Record<LimitedAction, number>> = {
   sign_in: 10,
   operator_sign_in: 5,
+  professional_sign_in: 5,
 };
 
 /**

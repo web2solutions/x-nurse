@@ -10,7 +10,10 @@ import {
   PostgresEvolutionStore,
   PostgresFoodShelfStore,
   PostgresFoodStore,
+  PostgresMealPhotoStore,
   PostgresMeasurementStore,
+  PostgresNutritionGrantStore,
+  RandomTokens,
   PostgresNutritionDayStore,
   PostgresNutritionSettingsStore,
   PostgresPlanStore,
@@ -19,9 +22,11 @@ import {
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
-  FoodShelf, LoggableFoods, LogMeal, NutritionDay, NutritionEvolution, NutritionMember,
+  FoodShelf, LoggableFoods, LogMeal, MealProposal, NutritionDay, NutritionEvolution,
+  NutritionGrants,
+  NutritionMember,
   NutritionPlan, localDayIn,
-  type Clock,
+  type Clock, type MealReaderPort,
 } from '@x-nurse/application';
 
 /**
@@ -63,6 +68,14 @@ export default class NutritionServices {
 
   readonly shelf: FoodShelf;
 
+  readonly photoAccess: PostgresMealPhotoStore;
+
+  readonly photos: MealProposal;
+
+  readonly grantStore: PostgresNutritionGrantStore;
+
+  readonly grants: NutritionGrants;
+
   readonly plan: NutritionPlan;
 
   readonly evolution: NutritionEvolution;
@@ -71,7 +84,12 @@ export default class NutritionServices {
 
   readonly #clock: Clock;
 
-  constructor(deps: { sequelize: Sequelize; clock: Clock; vault: HealthFieldVault }) {
+  constructor(deps: {
+    sequelize: Sequelize;
+    clock: Clock;
+    vault: HealthFieldVault;
+    mealReader: MealReaderPort | null;
+  }) {
     const { sequelize, clock, vault } = deps;
     this.#sequelize = sequelize;
     this.#clock = clock;
@@ -110,7 +128,22 @@ export default class NutritionServices {
       member: this.member,
     });
     this.shelf = new FoodShelf({
-      foods, shelf: this.shelfStore, recent: this.diary, newId: () => randomUUID(),
+      foods,
+      shelf: this.shelfStore,
+      recent: this.diary,
+      newId: () => randomUUID(),
+      now: () => new Date(),
+    });
+    this.photoAccess = new PostgresMealPhotoStore(sequelize);
+    this.grantStore = new PostgresNutritionGrantStore(sequelize);
+    this.grants = new NutritionGrants({
+      store: this.grantStore, tokens: new RandomTokens(), ids: { next: () => randomUUID() },
+    });
+    this.photos = new MealProposal({
+      reader: deps.mealReader,
+      store: this.photoAccess,
+      shelf: this.shelfStore,
+      catalog: this.foods,
     });
     this.plan = new NutritionPlan({
       store: this.plans,
@@ -142,6 +175,8 @@ export default class NutritionServices {
     await this.plans.purge(memberId);
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
+    await this.photoAccess.purge(memberId);
+    await this.grantStore.purge(memberId);
     await this.assessments.purge(memberId);
     await this.diets.purge(memberId);
     await this.checkIns.purge(memberId);

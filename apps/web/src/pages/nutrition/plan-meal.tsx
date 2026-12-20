@@ -4,7 +4,8 @@ import { Button, Dialog } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
-  dayText, gramsOf, measuresOf, newItem, nutrientIn, portionOf, refOf, type BasketItem,
+  dayText, gramsOf, measuresOf, newItem, nutrientIn, portionOf, refOf, withMeasures,
+  type BasketItem,
 } from './amounts';
 import { BasketRow } from './basket';
 import { mealNames } from './copy';
@@ -20,11 +21,12 @@ export function PlanMealEditor({
 }) {
   const shelf = useFoodShelf();
   const meal = day.meals.find(({ mealSlot }) => mealSlot === slot);
-  const [items, setItems] = useState<readonly BasketItem[]>(() => (
+  const [chosen, setItems] = useState<readonly BasketItem[]>(() => (
     portionOf(meal?.items ?? [], 1).map(({ food, grams }) => (
       newItem(food, measuresOf(shelf.data, food), grams)
     ))
   ));
+  const items = withMeasures(shelf.data, chosen);
   const [failure, setFailure] = useState<string | null>(null);
   const gone = (meal?.items ?? []).filter(({ food }) => food === null);
   const calories = items.reduce((sum, item) => sum + nutrientIn(item.food, 'calories', gramsOf(item)), 0);

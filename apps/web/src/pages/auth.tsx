@@ -44,7 +44,7 @@ function Aside() {
   );
 }
 
-function Shell({
+export function Shell({
   title, description, children, footer,
 }: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
   return (
@@ -57,7 +57,7 @@ function Shell({
   );
 }
 
-function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: string; children?: ReactNode }) {
+export function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: string; children?: ReactNode }) {
   const color = tone === 'success' ? 'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger';
   return (
     <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border p-4 text-sm ${color}`}>
@@ -67,7 +67,7 @@ function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: 
   );
 }
 
-const field = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
+export const field = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
 
 const returnStorage = 'xn_retorno';
 

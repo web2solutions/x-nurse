@@ -1,5 +1,5 @@
 import {
-  Food, OwnFood, type LabelValues, type LoggedNutrientValues,
+  Barcode, Food, OwnFood, type LabelValues, type LoggedNutrientValues,
 } from '@x-nurse/domain';
 import type LoggableFoods from './loggable-foods';
 import type { FoodRef, OwnFoodReader } from './loggable-foods';
@@ -11,6 +11,8 @@ export type ShelfFood = FoodRef & {
   readonly category: string | null;
   readonly serving: { readonly unit: 'scoop' | 'unit'; readonly grams: number } | null;
   readonly per100: LoggedNutrientValues;
+  /** What only an own food has: its code and when its label was saved (021/FR-002). */
+  readonly label: { readonly barcode: string | null; readonly savedAt: string } | null;
 };
 
 export type RecentFood = { readonly food: ShelfFood; readonly grams: number };
@@ -75,7 +77,11 @@ export interface RecentFoodStore {
 
 export interface FoodShelfStore extends OwnFoodReader {
   ownFoods(memberId: string): Promise<readonly OwnFood[]>;
-  saveOwnFood(memberId: string, food: OwnFood): Promise<void>;
+  /**
+   * Writes the food. Its barcode leaves any other own food only when `moveBarcode` is true;
+   * otherwise a code in use refuses the write with false (021/FR-003).
+   */
+  saveOwnFood(memberId: string, food: OwnFood, moveBarcode: boolean): Promise<boolean>;
   deleteOwnFood(memberId: string, id: string): Promise<boolean>;
   favorites(memberId: string): Promise<readonly FoodRef[]>;
   setFavorite(memberId: string, food: FoodRef, favorite: boolean): Promise<void>;
@@ -97,11 +103,15 @@ export type LabelInput = {
   readonly brand: string | null;
   readonly portionGrams: number;
   readonly values: LabelValues;
+  /** Absent keeps the code the food has; null removes it. */
+  readonly barcode?: string | null | undefined;
+  readonly moveBarcode?: boolean | undefined;
 };
 
 export type OwnFoodResult =
   | { readonly status: 'ok'; readonly food: ShelfFood }
   | { readonly status: 'not_found' }
+  | { readonly status: 'barcode_taken' }
   | { readonly status: 'refused'; readonly reason: string };
 
 const recentLimit = 12;
@@ -120,13 +130,20 @@ export default class FoodShelf {
 
   readonly #newId: () => string;
 
+  readonly #now: () => Date;
+
   constructor(deps: {
-    foods: LoggableFoods; shelf: FoodShelfStore; recent: RecentFoodStore; newId: () => string;
+    foods: LoggableFoods;
+    shelf: FoodShelfStore;
+    recent: RecentFoodStore;
+    newId: () => string;
+    now: () => Date;
   }) {
     this.#foods = deps.foods;
     this.#shelf = deps.shelf;
     this.#recent = deps.recent;
     this.#newId = deps.newId;
+    this.#now = deps.now;
   }
 
   async view(memberId: string): Promise<ShelfView> {
@@ -166,21 +183,33 @@ export default class FoodShelf {
     };
   }
 
-  /** Writes a new own food, or replaces the one the id names (014/FR-012). */
+  /** Writes a new own food, or replaces the one the id names (014/FR-012, 021/FR-001). */
   async saveOwnFood(
     memberId: string,
     label: LabelInput,
     id: string | null = null,
   ): Promise<OwnFoodResult> {
-    if (id !== null && !(await this.#known(memberId, { foodId: null, ownFoodId: id }))) {
+    const stored = id === null ? null : (await this.#shelf.findOwnByIds(memberId, [id]))[0];
+    if (stored === undefined) {
       return { status: 'not_found' };
     }
-    const made = OwnFood.fromLabel({ ...label, id: id ?? this.#newId() });
+    const written = label.barcode ?? null;
+    const typed = written === null ? null : Barcode.parse(written);
+    if (written !== null && typed === null) {
+      return { status: 'refused', reason: 'barcode-invalid' };
+    }
+    const made = OwnFood.fromLabel({
+      ...label,
+      id: id ?? this.#newId(),
+      barcode: label.barcode === undefined ? stored?.barcode ?? null : typed,
+      labelSavedAt: this.#now(),
+    });
     if (!made.ok) {
       return { status: 'refused', reason: made.reason };
     }
-    await this.#shelf.saveOwnFood(memberId, made.food);
-    return { status: 'ok', food: FoodShelf.present(made.food) };
+    return await this.#shelf.saveOwnFood(memberId, made.food, label.moveBarcode ?? false)
+      ? { status: 'ok', food: FoodShelf.present(made.food) }
+      : { status: 'barcode_taken' };
   }
 
   async deleteOwnFood(memberId: string, id: string): Promise<boolean> {
@@ -271,6 +300,9 @@ export default class FoodShelf {
         category: null,
         serving: { unit: 'unit', grams: food.portionGrams },
         per100: food.working(),
+        label: {
+          barcode: food.barcode?.code ?? null, savedAt: food.labelSavedAt.toISOString(),
+        },
       };
     }
     const { servingUnit: unit, servingSizeGrams: grams } = food;
@@ -284,6 +316,7 @@ export default class FoodShelf {
       category: food.category,
       serving: measured ? { unit, grams } : null,
       per100: food.working(),
+      label: null,
     };
   }
 }

@@ -92,6 +92,7 @@ Only `Approved` (or later) specs may be implemented.
 | 018 | Account active sessions | Draft (XNU-225) | Eduardo Almeida |
 | 019 | Hosted catalog seed | Implementing (XNU-214) | Eduardo Almeida |
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
+| 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 
 009 retains its approved baseline. The
@@ -137,6 +138,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0029 | Label-photo extraction behind a server-side reader port | Accepted (XNU-196) |
 | 0030 | Public site reads the API, including the customer session | Accepted (XNU-218) |
 | 0031 | Hosted catalog seed records success and failure in CircleCI cache | Accepted (XNU-214) |
+| 0032 | Professional access, barcode on own foods, and meal-photo proposals | Accepted (XNU-188) |
 
 ## Security
 

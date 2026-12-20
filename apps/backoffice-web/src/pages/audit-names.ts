@@ -20,6 +20,7 @@ const actionNames: Record<string, Record<OfficeLanguage, string>> = {
   'accounts:read': { pt: 'Consultou as contas', en: 'Read the accounts' },
   'dashboard:read': { pt: 'Abriu o painel', en: 'Opened the dashboard' },
   'deletion:write': { pt: 'Alterou uma exclusão', en: 'Changed a deletion' },
+  'professionals:write': { pt: 'Conferiu contas profissionais', en: 'Checked professional accounts' },
   'launch:write': { pt: 'Mudou o lançamento público', en: 'Changed the public launch' },
   'operators:write': { pt: 'Alterou um operador', en: 'Changed an operator' },
 };

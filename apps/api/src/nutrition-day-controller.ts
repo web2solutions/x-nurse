@@ -6,6 +6,8 @@ import {
   diaryCopySchema,
   favoriteInputSchema,
   mealLogSchema,
+  mealPhotoNoticeSchema,
+  mealPhotoSchema,
   measureInputSchema,
   nutritionGoalsInputSchema,
   ownFoodInputSchema,
@@ -90,6 +92,41 @@ export default class NutritionDayController {
         ? ok({ logged: result.logged, skipped: result.skipped }, 201)
         : fail(400, 'refused', [result.reason]);
     });
+  }
+
+  async photoAccess(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.member(request, async (memberId) => this.#photoAccess(memberId));
+  }
+
+  async acceptPhoto(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, mealPhotoNoticeSchema, async (memberId, { accepted }) => {
+      await this.#deps.services.photos.setAccepted(memberId, accepted);
+      return this.#photoAccess(memberId);
+    });
+  }
+
+  /** Proposes the foods of a photo; the photo lives only in this request (021/FR-014). */
+  async proposeMeal(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, mealPhotoSchema, async (memberId, { dataBase64 }) => {
+      const { services } = this.#deps;
+      const result = await services.photos.propose(
+        memberId,
+        await services.today(memberId),
+        Buffer.from(dataBase64, 'base64'),
+      );
+      switch (result.status) {
+        case 'ok': return ok({ foods: result.foods });
+        case 'photo_invalid': return fail(400, 'refused', ['photo-invalid']);
+        case 'not_accepted': return fail(409, 'notice_required');
+        case 'limit': return fail(429, 'daily_limit');
+        default: return fail(503, 'meal_reader_unavailable');
+      }
+    });
+  }
+
+  async #photoAccess(memberId: string): Promise<ApiResponse> {
+    const { services } = this.#deps;
+    return ok(await services.photos.access(memberId, await services.today(memberId)));
   }
 
   async shelf(request: ApiRequest): Promise<ApiResponse> {
@@ -226,6 +263,9 @@ export default class NutritionDayController {
       const result = await this.#deps.services.shelf.saveOwnFood(memberId, input, id);
       if (result.status === 'ok') {
         return ok(result.food, id === null ? 201 : 200);
+      }
+      if (result.status === 'barcode_taken') {
+        return fail(409, 'barcode_taken', ['barcode-taken']);
       }
       return result.status === 'not_found'
         ? fail(404, 'not_found')

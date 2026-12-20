@@ -25,6 +25,16 @@ export type {
   TokenCodec,
 } from './ports';
 export { default as OperatorSignIn } from './operator-sign-in';
+export { default as ProfessionalAccounts } from './professional-accounts';
+export type {
+  ProfessionalDecision, ProfessionalDirectory, ProfessionalListing, ProfessionalMailer,
+  ProfessionalProfile, ProfessionalRegistration, ProfessionalResult, ProfessionalStatus,
+} from './professional-accounts';
+export { default as NutritionGrants } from './nutrition-grants';
+export type {
+  GrantedPerson, GrantedRange, GrantedReadingStore, GrantedSectionView, GrantPeriod, GrantRead,
+  GrantSection, GrantState, NutritionGrant, NutritionGrantStore,
+} from './nutrition-grants';
 export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
 } from './operator-sign-in';
@@ -136,6 +146,12 @@ export type {
 } from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';
 export type { DayCheckIn } from './day-check-in';
+export { default as BareJpeg } from './bare-jpeg';
+export { default as MealProposal } from './meal-proposal';
+export type {
+  CatalogSearch, MealPhotoAccess, MealPhotoStore, MealProposalResult, MealReaderPort,
+  ProposedFood, SeenFood,
+} from './meal-proposal';
 export { default as FoodShelf } from './food-shelf';
 export type {
   FoodMeasure, FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,

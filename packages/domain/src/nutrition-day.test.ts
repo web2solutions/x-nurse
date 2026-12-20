@@ -7,7 +7,7 @@ import NutrientUnit from './nutrient-unit';
 import OwnFood from './own-food';
 
 const label = {
-  id: 'own-1', name: 'Barra', brand: 'Marca', portionGrams: 40,
+  id: 'own-1', name: 'Barra', brand: 'Marca', portionGrams: 40, barcode: null, labelSavedAt: new Date(0),
 };
 
 const macros = {

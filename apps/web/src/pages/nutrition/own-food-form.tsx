@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import type { OwnFoodInput, ShelfFood } from '@x-nurse/contracts';
+import { ScanBarcode } from 'lucide-react';
+import { ApiFailure, type OwnFoodInput, type ShelfFood } from '@x-nurse/contracts';
 import { Button, Field, Input } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
-import type { Run } from './use-nutrition';
+import { barcodeOf } from './barcode';
+import { CodeCamera } from './code-camera';
+import { barcodeCopy, labelDay } from './copy';
+import { useFoodShelf, type Run } from './use-nutrition';
 
 type ValueKey = keyof OwnFoodInput['values'];
 
@@ -21,22 +25,34 @@ const number = (text: string | undefined): number | null => (
   text === undefined || text.trim() === '' ? null : Number(text)
 );
 
-/** A private food copied from a label (014/FR-012). An existing one is shown per 100 g. */
+/** A private food copied from a label (014/FR-012), with its barcode (021/FR-001). */
 export function OwnFoodForm({
-  food, run, busy, onDone,
+  food, code = '', run, busy, onDone,
 }: {
   food: ShelfFood | null;
+  /** The code of a new food, when a reading led here. */
+  code?: string | undefined;
   run: Run;
   busy: boolean;
   onDone: (saved: ShelfFood | null) => void;
 }) {
   const [name, setName] = useState(food?.name ?? '');
   const [brand, setBrand] = useState(food?.brand ?? '');
-  const [portion, setPortion] = useState(food === null ? '' : '100');
+  const [portion, setPortion] = useState(food === null ? '' : String(food.serving?.grams ?? 100));
+  const [barcode, setBarcode] = useState(food === null ? code : food.label?.barcode ?? '');
+  const [scanning, setScanning] = useState(false);
+  const [taken, setTaken] = useState(false);
+  const shelf = useFoodShelf();
+  const holder = shelf.data?.ownFoods.find(({ ownFoodId, label }) => (
+    label !== null && label.barcode === barcodeOf(barcode) && label.barcode !== null
+      && ownFoodId !== food?.ownFoodId
+  ));
   const [values, setValues] = useState<Partial<Record<ValueKey, string>>>(() => (
     Object.fromEntries(fields.flatMap(({ key }) => {
       const value = food?.per100[key];
-      return value === null || value === undefined ? [] : [[key, String(value)]];
+      // Stored per 100 g, shown for the portion of the label.
+      return value === null || value === undefined
+        ? [] : [[key, String(Number(((value * (food?.serving?.grams ?? 100)) / 100).toFixed(3)))]];
     }))
   ));
   const [failure, setFailure] = useState<string | null>(null);
@@ -47,9 +63,14 @@ export function OwnFoodForm({
   const differs = calories !== null && calories > 0 && fromMacros > 0
     && Math.abs(fromMacros - calories) / calories > 0.25;
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const changeCode = (next: string) => {
+    setBarcode(next);
+    setTaken(false);
+    setFailure(null);
+  };
+  const save = (moveBarcode: boolean) => {
     let saved: ShelfFood | null = null;
+    let conflict = false;
     run(async (token) => {
       saved = await api.saveOwnFood(token, {
         name: name.trim(),
@@ -64,14 +85,24 @@ export function OwnFoodForm({
           sodium: number(values.sodium),
           calcium: number(values.calcium),
         },
-      }, food?.ownFoodId ?? undefined);
+        barcode: barcode.trim() === '' ? null : barcode.trim(),
+        moveBarcode,
+      }, food?.ownFoodId ?? undefined).catch((error: unknown) => {
+        conflict = error instanceof ApiFailure && error.status === 409;
+        throw error;
+      });
       return `${name.trim()} salvo em Meus alimentos`;
     }).then((reason) => {
-      setFailure(reason);
+      setTaken(conflict);
+      setFailure(conflict ? null : reason);
       if (reason === null) {
         onDone(saved);
       }
     }).catch(() => undefined);
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save(false);
   };
   const remove = () => {
     if (!leaving) {
@@ -135,6 +166,39 @@ export function OwnFoodForm({
           </Field>
         ))}
       </div>
+      <div className="space-y-3">
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <Field label="Código de barras, opcional" hint={barcodeCopy.digits}>
+              {(id) => (
+                <Input id={id} inputMode="numeric" autoComplete="off" maxLength={20} data-testid="own-food-barcode" value={barcode} onChange={(event) => changeCode(event.target.value)} />
+              )}
+            </Field>
+          </div>
+          <Button variant="outline" aria-pressed={scanning} data-testid="own-food-scan" onClick={() => setScanning(!scanning)}>
+            <ScanBarcode />
+            {scanning ? 'Fechar câmera' : 'Ler código'}
+          </Button>
+        </div>
+        {scanning ? (
+          <CodeCamera
+            onCode={(read) => {
+              changeCode(read);
+              setScanning(false);
+            }}
+          />
+        ) : null}
+      </div>
+      {food?.label ? <p className="text-xs text-muted">{labelDay(food.label.savedAt)}</p> : null}
+      {taken ? (
+        <div role="alert" data-testid="barcode-taken" className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm">
+          <p>{`Este código já está em ${holder?.name ?? 'outro alimento seu'}. Passar para ${name.trim()}?`}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" data-testid="barcode-move" disabled={busy} onClick={() => save(true)}>Passar e salvar</Button>
+            <Button size="sm" variant="outline" onClick={() => changeCode(food?.label?.barcode ?? '')}>Deixar onde está</Button>
+          </div>
+        </div>
+      ) : null}
       {differs ? (
         <p role="status" className="text-sm text-muted">
           {`Proteína, carboidrato e gordura somam ${formatNumber(fromMacros, 0)} kcal. Confira se os valores são da mesma porção.`}

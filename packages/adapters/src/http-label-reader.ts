@@ -1,6 +1,5 @@
 import type { LabelReading, LabelReaderPort } from '@x-nurse/application';
-
-export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
+import PhotoReaderClient, { type HttpFetch } from './photo-reader-client';
 
 const quantity = (value: unknown): number | null => (
   typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1_000_000
@@ -15,44 +14,14 @@ const quantity = (value: unknown): number | null => (
  * answer, malformed body — throws: the use case fails closed and never fabricates a proposal.
  */
 export default class HttpLabelReader implements LabelReaderPort {
-  readonly #fetchImpl: HttpFetch;
-
-  readonly #endpoint: string;
-
-  readonly #key: string;
-
-  readonly #timeoutMs: number;
+  readonly #client: PhotoReaderClient;
 
   constructor(fetchImpl: HttpFetch, endpoint: string, key: string, timeoutMs = 15_000) {
-    this.#fetchImpl = fetchImpl;
-    this.#endpoint = endpoint;
-    this.#key = key;
-    this.#timeoutMs = timeoutMs;
+    this.#client = new PhotoReaderClient(fetchImpl, endpoint, key, timeoutMs);
   }
 
   async read(input: { contentType: string; bytes: Buffer }): Promise<LabelReading> {
-    const answer = await this.#fetchImpl(this.#endpoint, {
-      method: 'POST',
-      signal: AbortSignal.timeout(this.#timeoutMs),
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${this.#key}`,
-      },
-      body: JSON.stringify({
-        contentType: input.contentType,
-        dataBase64: input.bytes.toString('base64'),
-      }),
-    });
-    if (!answer.ok) {
-      throw new Error(`label reader answered ${answer.status}`);
-    }
-    const body: unknown = await answer.json().catch(() => {
-      throw new Error('label reader answered a malformed body');
-    });
-    if (typeof body !== 'object' || body === null) {
-      throw new Error('label reader answered a malformed body');
-    }
-    const fields = body as Record<string, unknown>;
+    const fields = await this.#client.send(input);
     if (typeof fields.productName !== 'string' || fields.productName.trim() === '') {
       throw new Error('label reader answered no product name');
     }

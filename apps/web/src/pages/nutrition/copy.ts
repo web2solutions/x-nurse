@@ -43,6 +43,8 @@ export const refusals: Record<string, string> = {
   'nutrient-missing': 'Preencha calorias, proteína, carboidrato e gordura.',
   'nutrient-invalid': 'Os valores do rótulo não podem ser negativos.',
   'macros-over-portion': 'Proteína, carboidrato e gordura somam mais que a porção. Confira o rótulo.',
+  'barcode-invalid': 'Este código não confere. Confira os números embaixo das barras.',
+  'barcode-taken': 'Este código já está em outro alimento seu.',
   'day-closed': 'O plano de um dia que passou não muda.',
   'meal-closed': 'Esta refeição já foi registrada. Desfaça o registro em Hoje para mudar o plano.',
   'nothing-planned': 'Não há plano para esta refeição.',
@@ -56,6 +58,42 @@ export const refusals: Record<string, string> = {
   weightKg: 'Use um peso em quilos, até 700.',
   manualBodyFatPercent: 'Use um percentual de 0 a 100.',
 };
+
+/** The barcode of an own food (021). */
+export const barcodeCopy = {
+  aim: 'Aponte para o código de barras. A imagem não sai do seu aparelho.',
+  noCamera: 'A câmera não está disponível. Digite o código que está embaixo das barras.',
+  digits: 'Os números embaixo das barras.',
+};
+
+/** The meal photo (021, delivery 2). */
+export const photoCopy: {
+  notice: readonly string[];
+  failures: Record<string, string>;
+  hint: string;
+  nothing: string;
+  limits: string;
+} = {
+  notice: [
+    'A foto vai para um serviço externo que reconhece os alimentos.',
+    'Só a imagem é enviada, sem local, data, nome, conta ou dado de saúde.',
+    'A foto não fica guardada. Você revisa cada alimento antes de salvar.',
+    'Você pode desligar quando quiser.',
+  ],
+  failures: {
+    meal_reader_unavailable: 'A leitura de foto está indisponível agora. Use a busca para registrar.',
+    daily_limit: 'Você já usou as 10 fotos de hoje. Use a busca para registrar.',
+    notice_required: 'Aceite o aviso para enviar a foto.',
+    unreadable: 'Não foi possível ler esta foto. Tente outra ou use a busca.',
+  },
+  hint: 'Fotografe o prato inteiro, de cima e com luz.',
+  nothing: 'Não reconheci alimentos nesta foto. Tente outra ou use a busca.',
+  limits: 'A foto não mostra todos os ingredientes e não serve para conferir alergênicos.',
+};
+
+export const labelDay = (savedAt: string) => (
+  `Rótulo salvo em ${new Date(savedAt).toLocaleDateString('pt-BR')}`
+);
 
 export const genericFailure = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
 
@@ -102,7 +140,7 @@ export const routineCopy = {
       name: 'Digestão', levels: ['Muito ruim', 'Ruim', 'Regular', 'Boa', 'Ótima'],
     },
   },
-  privacy: 'Guardado cifrado e só seu.',
+  privacy: 'Guardado cifrado. Só você vê, e o profissional que você autorizar.',
   reminders: 'O aviso nunca mostra alimento, quantidade nem nome. Ele usa os dispositivos registrados abaixo e o fuso do seu grupo.',
   mealRule: 'Refeição já registrada no dia não gera aviso.',
 } as const;
@@ -114,6 +152,28 @@ export const noFood = (query: string, category: string | null): string => {
     ? `O catálogo ainda não tem alimentos${place}. Cadastre o seu pelo rótulo.`
     : `Nenhum alimento encontrado para “${query}”${place}. Cadastre o seu pelo rótulo.`;
 };
+
+/** Acessos: what the member opens to a professional (021, delivery 3). */
+export const grantCopy = {
+  sections: {
+    diary: { name: 'Diário e meta', note: 'O que você comeu, com horário, e a meta de cada dia.' },
+    body: { name: 'Peso e medidas', note: 'Os últimos 180 dias.' },
+    plan: { name: 'Plano', note: 'As refeições planejadas e o que você seguiu.' },
+    record: { name: 'Como foi o dia', note: 'Fome, disposição, digestão, sono e observação.' },
+    assessment: { name: 'Ficha de avaliação', note: 'Histórico, alergias, restrições e rotina.' },
+  },
+  states: {
+    invited: 'Convite aberto',
+    accepted: 'Esperando você confirmar',
+    active: 'Em vigor',
+    expired: 'Prazo encerrado',
+    ended: 'Encerrado',
+  },
+  rule: 'O profissional só lê. Ele não muda nada e só vê as partes que você marcar.',
+  invite: 'O link vale por 7 dias e serve para um profissional. Nada fica visível antes de você conferir o registro e confirmar.',
+  check: 'Confira o nome e o registro com o seu profissional. Se não for quem você convidou, recuse.',
+  gone: 'Este acesso mudou. A lista foi atualizada.',
+} as const;
 
 /** Alimentos. */
 export const foodsCopy = {
@@ -161,7 +221,7 @@ export const assessmentCopy = {
     sedentary: 'Sedentário', moderate: 'Moderado', active: 'Ativo', athlete: 'Atleta',
   },
   sexNeeded: 'A equação da meta existe para os sexos masculino e feminino. Sem um deles, não há meta calculada.',
-  privacy: 'Guardada cifrada e só sua: não aparece para o dono do grupo nem no diário compartilhado.',
+  privacy: 'Guardada cifrada. Só você vê, e o profissional que você autorizar: não aparece para o dono do grupo nem no diário compartilhado.',
   allergens: 'O catálogo não informa alergênicos. Para ver um alerta ao registrar, marque o alimento em Evitar.',
   methods: {
     navy: { name: 'Fita métrica', note: 'Fórmula da Marinha dos EUA' },

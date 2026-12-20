@@ -9,7 +9,8 @@ import {
   HmacAccessIssuer,
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
-  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
+  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
+  PostgresProfessionalStore, PostgresGrantedReadingStore, accountTimeZone, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
   PostgresMemberDirectory,
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
@@ -17,12 +18,14 @@ import {
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
+  HttpMealReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
   NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
   PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore,
   WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
+  ProfessionalAccounts, localDayIn,
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CloseMember, CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
@@ -37,6 +40,7 @@ import {
   type AuthPorts,
 } from '@x-nurse/application';
 import {
+  professionalPaths,
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, injectionSitePaths, inventoryPaths, memberPaths, nutritionPaths,
   operatorPaths, profilePaths, trainerPaths,
@@ -79,6 +83,8 @@ import NutritionAssessmentController from './nutrition-assessment-controller';
 import NutritionRoutineController from './nutrition-routine-controller';
 import NutritionPlanController from './nutrition-plan-controller';
 import NutritionEvolutionController from './nutrition-evolution-controller';
+import NutritionGrantController from './nutrition-grant-controller';
+import ProfessionalController from './professional-controller';
 import NutritionDietController from './nutrition-diet-controller';
 import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
@@ -514,7 +520,46 @@ export default class Container {
         return result.status === 'authorized' ? result.accountId : null;
       },
     });
-    const nutritionServices = new NutritionServices({ sequelize: this.sequelize, clock, vault });
+    const nutritionServices = new NutritionServices({
+      sequelize: this.sequelize,
+      clock,
+      vault,
+      mealReader: config.mealReader === null
+        ? null
+        : new HttpMealReader(fetchImpl, config.mealReader.endpoint, config.mealReader.key),
+    });
+    const professionalStore = new PostgresProfessionalStore(this.sequelize);
+    const professional = new ProfessionalController({
+      accounts: new ProfessionalAccounts({
+        directory: professionalStore,
+        mailer,
+        passwordLink: (token) => `${config.appOrigin}/profissional/senha#${token}`,
+        tokens: ports.tokens,
+        ids: ports.ids,
+        clock,
+        hasher: ports.hasher,
+        breached: ports.breached,
+        logs: ports.logs,
+        saveAudit: (row) => auditStore.audit(row),
+      }),
+      signIn: new OperatorSignIn({
+        store: professionalStore,
+        box: new AesSecretBox(config.operatorSecretKey),
+        clock,
+        hasher: ports.hasher,
+        tokens: ports.tokens,
+        hmacSha1: nodeHmacSha1,
+        secondFactor: 'always',
+        label: 'x-nurse profissional',
+      }),
+      operators,
+      reading: new PostgresGrantedReadingStore(this.sequelize, vault),
+      limits,
+      tokens: ports.tokens,
+      clock,
+      timeZoneOf: (accountId) => accountTimeZone(this.sequelize, accountId),
+      dayIn: (timeZone, at) => localDayIn(timeZone)(at),
+    });
     const nutritionCaller = (token: string): string | null => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
@@ -533,6 +578,9 @@ export default class Container {
       accountOf: nutritionCaller,
       operators,
       logs: nutritionLogs,
+    });
+    const grants = new NutritionGrantController({
+      services: nutritionServices, accountOf: nutritionCaller,
     });
     const nutritionDay = new NutritionDayController({
       services: nutritionServices, accountOf: nutritionCaller, logs: nutritionLogs,
@@ -838,6 +886,35 @@ export default class Container {
       .add('DELETE', nutritionPaths.memberMark, (request) => evolution.removeNote(request))
       .add('POST', nutritionPaths.memberMeals, (request) => nutritionDay.logMeal(request))
       .add('POST', nutritionPaths.memberDiaryCopies, (request) => nutritionDay.copy(request))
+      .add('GET', nutritionPaths.memberMealPhoto, (request) => nutritionDay.photoAccess(request))
+      .add('PUT', nutritionPaths.memberMealPhoto, (request) => nutritionDay.acceptPhoto(request))
+      .add('POST', nutritionPaths.memberMealPhotoProposals, (request) => (
+        nutritionDay.proposeMeal(request)
+      ))
+      .add('GET', professionalPaths.memberGrants, (request) => grants.list(request))
+      .add('POST', professionalPaths.memberGrants, (request) => grants.invite(request))
+      .add('DELETE', professionalPaths.memberGrant, (request) => grants.end(request))
+      .add('PUT', professionalPaths.memberGrantConfirmation, (request) => grants.confirm(request))
+      .add('PUT', professionalPaths.memberGrantPeriod, (request) => grants.renew(request))
+      .add('PUT', professionalPaths.memberGrantSections, (request) => grants.setSections(request))
+      .add('GET', professionalPaths.memberReads, (request) => grants.reads(request))
+      .add('POST', professionalPaths.signUp, (request) => professional.signUp(request))
+      .add('POST', professionalPaths.passwordLink, (request) => professional.passwordLink(request))
+      .add('POST', professionalPaths.password, (request) => professional.setPassword(request))
+      .add('POST', professionalPaths.signIn, (request) => professional.signIn(request))
+      .add('POST', professionalPaths.enroll, (request) => professional.enroll(request))
+      .add('POST', professionalPaths.signOut, (request) => professional.signOut(request))
+      .add('GET', professionalPaths.me, (request) => professional.me(request))
+      .add('PUT', professionalPaths.registration, (request) => professional.correct(request))
+      .add('POST', professionalPaths.removal, (request) => professional.remove(request))
+      .add('POST', professionalPaths.invitations, (request) => professional.accept(request))
+      .add('GET', professionalPaths.people, (request) => professional.people(request))
+      .add('GET', professionalPaths.section, (request) => professional.section(request))
+      .add('GET', professionalPaths.adminProfessionals, (request) => professional.list(request))
+      .add('PUT', professionalPaths.adminDecision, (request) => professional.decide(request))
+      .add('DELETE', professionalPaths.adminSecondFactor, (request) => (
+        professional.resetSecondFactor(request)
+      ))
       .add('GET', nutritionPaths.memberShelf, (request) => nutritionDay.shelf(request))
       .add('POST', nutritionPaths.memberOwnFoods, (request) => nutritionDay.createOwnFood(request))
       .add('PUT', nutritionPaths.memberOwnFood, (request) => nutritionDay.updateOwnFood(request))

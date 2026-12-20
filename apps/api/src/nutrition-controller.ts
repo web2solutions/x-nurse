@@ -48,6 +48,7 @@ import {
   type TargetView,
 } from '@x-nurse/contracts';
 import NutritionDayController from './nutrition-day-controller';
+import NutritionGrantController from './nutrition-grant-controller';
 import type NutritionServices from './nutrition-services';
 import {
   addressOf, type ApiRequest, type ApiResponse,
@@ -328,6 +329,8 @@ export default class NutritionController {
           brand: food.brand,
           portionGrams: food.portionGrams,
           per100: food.working(),
+          barcode: food.barcode?.code ?? null,
+          labelSavedAt: food.labelSavedAt.toISOString(),
         })),
         favorites: await services.shelfStore.favorites(memberId),
         avoided: await services.shelfStore.avoided(memberId),
@@ -341,6 +344,11 @@ export default class NutritionController {
         marks: await services.evolutionStore.exportRows(memberId),
         checkIns: await services.checkIns.exportRows(memberId),
         reminders: await services.reminders.read(memberId),
+        professionalAccess: {
+          grants: (await services.grantStore.list(memberId)).map(NutritionGrantController.grant),
+          reads: (await services.grantStore.reads(memberId, null))
+            .map(NutritionGrantController.read),
+        },
         targets,
         dietChoice: await services.diets.choice(memberId).then((choice) => ({
           dietSlug: choice.dietSlug,
