@@ -1,6 +1,6 @@
 # Spec 001 amendment: Agenda week calendar view
 
-- **Status:** Draft
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-19
@@ -71,7 +71,7 @@ These requirements extend the approved [baseline](spec.md). IDs continue 001's n
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-052 | The Agenda has a week view beside the protocol list. The week shows seven days [PROPOSAL: Monday through Sunday, matching the member area week; the owner confirms the first day of the week], today marked, in the group's time zone. Each day lists its doses ordered by due time, each showing member, substance, dose, unit, due time, routine window when it has one, and its state: pending, taken, or skipped. | Must |
+| FR-052 | The Agenda has a week view beside the protocol list. The week shows seven days, Monday through Sunday, today marked, in the group's time zone. Each day lists its doses ordered by due time, each showing member, substance, dose, unit, due time, routine window when it has one, and its state: pending, taken, or skipped. | Must |
 | FR-053 | A tap on a dose in the week opens that dose with the actions it already has on Hoje (confirm, edit quantity/unit/note, reject, undo), reading and writing through the same real API; a failed request shows an error with a retry. Doses belonging to another member are not opened. | Must |
 | FR-054 | The person moves between weeks. Earlier weeks show doses as they fell, with their final states; the current week shows pending doses still open; later weeks show the doses the active configuration schedules, recomputed per FR-018. A paused or completed protocol contributes no doses after its pause or end day; an as-needed frequency contributes no scheduled dose; a dose with no window shows without one, exactly as FR-038 defines. | Must |
 
@@ -137,14 +137,12 @@ These requirements extend the approved [baseline](spec.md). IDs continue 001's n
 
 ## 11. Open questions
 
-- **[PROPOSAL]** The week starts on Monday and runs through Sunday, matching the member
-  area week; the owner confirms or changes the first day of the week.
-- **[PROPOSAL]** Week navigation is free in both directions (earlier weeks keep history;
-  later weeks show the generated schedule). The owner may cap how far ahead the week may
-  be paged.
+None. On 2026-12-19 the owner approved Monday through Sunday and free navigation in both
+directions.
 
 ## 12. Changelog
 
 | Date | Change | By |
 | --- | --- | --- |
 | 2026-12-19 | Draft for owner approval, from spec 016 audit finding 19 (XNU-209). | Kimi for Eduardo Almeida |
+| 2026-12-19 | Owner approved Monday through Sunday and free navigation. Status Approved. | Grok Build for Eduardo Almeida |
