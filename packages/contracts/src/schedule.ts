@@ -234,7 +234,20 @@ export type Adherence = z.infer<typeof adherenceSchema>;
 export type Adjustment = z.infer<typeof adjustmentSchema>;
 export type AdjustmentReason = (typeof adjustmentReasons)[number];
 export type Dose = z.infer<typeof doseSchema>;
+/** The Agenda week (001/FR-052): seven local days, Monday through Sunday. */
+export const weekSchema = z.object({
+  today: day,
+  timeZone: z.string().min(1),
+  monday: day,
+  windows: z.array(routineWindowSchema),
+  days: z.array(z.object({
+    day,
+    doses: z.array(doseSchema),
+  })).length(7),
+});
+
 export type Today = z.infer<typeof todaySchema>;
+export type Week = z.infer<typeof weekSchema>;
 export type RoutineWindow = z.infer<typeof routineWindowSchema>;
 export type SaveWindows = z.input<typeof saveWindowsSchema>;
 
@@ -272,6 +285,7 @@ export const schedulePaths = {
   reuse: '/v1/app/protocols/:id/reuse',
   copy: '/v1/app/protocols/:id/copy',
   today: '/v1/app/today',
+  week: '/v1/app/schedule/week',
   dose: '/v1/app/doses/:id',
   confirm: '/v1/app/doses/:id/confirm',
   reject: '/v1/app/doses/:id/reject',

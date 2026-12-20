@@ -737,6 +737,7 @@ export default class Container {
       .add('DELETE', coachPaths.account, (request) => coach.closeAccount(request))
       .add('DELETE', coachPaths.supportAccount, (request) => coach.supportCloseAccount(request))
       .add('GET', schedulePaths.today, (request) => schedule.today(request))
+      .add('GET', schedulePaths.week, (request) => schedule.week(request))
       .add('GET', injectionSitePaths.sites, (request) => injectionSitesRoutes.list(request))
       .add('POST', injectionSitePaths.sites, (request) => injectionSitesRoutes.add(request))
       .add('POST', schedulePaths.batch, (request) => schedule.batch(request))

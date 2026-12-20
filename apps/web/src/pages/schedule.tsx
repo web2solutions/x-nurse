@@ -19,6 +19,7 @@ import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
 import { Skeleton } from '../skeletons';
+import { AgendaWeek } from './agenda-week';
 
 const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -157,6 +158,8 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
   const [busy, setBusy] = useState(false);
   /** An action that cannot be undone waits for a confirmation (016/FR-026). */
   const [confirming, setConfirming] = useState<{ protocol: Protocol; action: 'delete' | 'complete' } | null>(null);
+  const [mode, setMode] = useState<'list' | 'week'>('list');
+  const [owner, setOwner] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -168,8 +171,10 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
       setMembers(people.filter((member) => member.active));
       setWindows(routine.windows);
       setLoadFailed(false);
+      setOwner(true);
     } catch (problem) {
       setLoadFailed(true);
+      setOwner(false);
       setError(failure(problem));
     }
   }, [token]);
@@ -243,6 +248,11 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
         </div>
       ) : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
+      <div className="flex gap-2">
+        <Button type="button" size="sm" variant={mode === 'list' ? 'default' : 'outline'} onClick={() => setMode('list')}>Lista</Button>
+        <Button type="button" size="sm" variant={mode === 'week' ? 'default' : 'outline'} onClick={() => setMode('week')}>Semana</Button>
+      </div>
+      {mode === 'week' ? <AgendaWeek token={token} members={members} owner={owner} /> : null}
 
       {protocols === null && !loadFailed ? (
         <div role="status" aria-label="Carregando protocolos…" className="space-y-2">
@@ -456,7 +466,14 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Horário">{(id) => <TimeField id={id} name="first" required defaultValue={editing.times[0] ?? ''} />}</Field>
+              <Field label="Horário">{(id) => (
+                <TimeField
+                  id={id}
+                  name="first"
+                  required={editFrequency !== 'as_needed'}
+                  defaultValue={editing.times[0] ?? ''}
+                />
+              )}</Field>
               <Field label="Segundo horário" hint="Vazio remove o segundo horário.">{(id) => <TimeField id={id} name="second" defaultValue={editing.times[1] ?? ''} />}</Field>
             </div>
             <fieldset className="space-y-2 rounded-lg border border-border p-3">
