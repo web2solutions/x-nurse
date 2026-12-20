@@ -223,6 +223,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
       };
       expect(report.compounds.rejected).toBe(0);
       expect(report.foods.upserts).toBeGreaterThan(200);
+      expect(JSON.parse(first.out).diets).toMatchObject({ diets: 10, recipes: 300, skipped: 0 });
       expect(report.demo).toMatchObject({
         skipped: null,
         accounts: 12,
@@ -242,6 +243,33 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(JSON.parse(second.out).compounds.created).toBe(0);
       expect(JSON.parse(second.out).sarms).toMatchObject({ created: 0, updated: 0 });
       expect(JSON.parse(second.out).stacks).toMatchObject({ created: 0, updated: 0 });
+    } finally {
+      await database.close();
+    }
+  }, 1_200_000);
+
+  it('writes diet recipes in production and creates no demo account', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const cli = new SeedCli(() => database, async () => {});
+      const key = `k1:${Buffer.alloc(32, 4).toString('base64')}`;
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://unused', HEALTH_FIELD_KEYS: key, APP_ENV: 'production' },
+        new URL('../data/compounds.json', import.meta.url),
+        new URL('../data/foods.json', import.meta.url),
+      );
+      expect(result.code, result.out).toBe(0);
+      const report = JSON.parse(result.out) as {
+        diets: { recipes: number; skipped: number };
+        demo: { skipped: string | null; accounts: number };
+      };
+      expect(report.diets).toMatchObject({ recipes: 300, skipped: 0 });
+      expect(report.demo).toMatchObject({ skipped: 'production', accounts: 0 });
+      const [accounts] = await database.query(
+        "SELECT count(*)::int AS n FROM accounts WHERE email LIKE '%@x-nurse.test'",
+      );
+      expect((accounts as { n: number }[])[0]?.n).toBe(0);
     } finally {
       await database.close();
     }
