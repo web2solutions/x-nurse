@@ -24,9 +24,7 @@ export default async function Page() {
       <section>
         <h2>2. Conteúdo informativo, não recomendação</h2>
         <p>
-          Todo o conteúdo do site — descrições, faixas de dose, meia-vida, reconstituição e
-          resultados de calculadoras — é apenas informativo. O X-Coach não prescreve, não recomenda
-          o uso de nenhuma substância e não substitui a orientação de um profissional de saúde.
+          O X-Coach organiza o registro e ajuda a ler o controle de colateral publicado.
           Nenhuma faixa de dose descrita no catálogo é uma dose sugerida para você.
         </p>
       </section>

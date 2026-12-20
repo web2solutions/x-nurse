@@ -20,6 +20,11 @@ export type { FieldSchema } from './field-rules';
 export type { HttpMethod, OpenApiDocument, RouteContract } from './openapi';
 
 export { default as ApiClient } from './api-client';
+export {
+  attendanceCreateSchema, attendancePaths, attendanceRecordingSchema, attendanceSignalSchema,
+  attendanceViewSchema,
+} from './attendance';
+export type { AttendanceView } from './attendance';
 export type { FetchLike } from './api-client';
 export { healthResponseSchema } from './health';
 export type { HealthResponse } from './health';

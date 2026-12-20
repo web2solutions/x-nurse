@@ -809,6 +809,12 @@ export const publicFoodSummarySchema = z.object({
   category: z.enum(foodCategories),
   /** Null when one of the four values is missing or cannot be shown yet. */
   macros: foodMacrosSchema.nullable().default(null),
+  /** Binomial or published chemical name. Null until a source states one. */
+  scientificName: z.string().nullable().default(null),
+  /** Published glycemic index. Null until a reusable published value is stored. */
+  glycemicIndex: z.number().nullable().default(null),
+  /** Diet slugs whose published recipes include this food. Empty when none do. */
+  diets: z.array(z.string()).default([]),
 });
 
 export const publicFoodListSchema = z.object({

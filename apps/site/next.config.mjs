@@ -10,6 +10,9 @@ export default {
       { source: '/confirmar-exclusao', destination: '/app/confirmar-exclusao', permanent: false },
       { source: '/esqueci-a-senha', destination: '/app/esqueci-a-senha', permanent: false },
       { source: '/recuperar-senha', destination: '/app/recuperar-senha', permanent: false },
+      { source: '/insumos', destination: '/controle-de-danos', permanent: true },
+      { source: '/insumos/:slug', destination: '/controle-de-danos/:slug', permanent: true },
+      { source: '/guia/insumos', destination: '/guia/controle-de-danos', permanent: true },
       { source: '/p/agenda/:token', destination: '/app/p/agenda/:token', permanent: false },
     ];
   },

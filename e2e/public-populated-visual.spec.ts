@@ -196,8 +196,9 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     const publication = citations.getByRole('listitem').filter({ hasText: scenario.citationTitle });
     await expect(publication).toContainText(`Periódico de teste · 2026 · ${scenario.citationPublicId}`);
     await expect(publication).not.toContainText('Relato da comunidade');
-    const community = citations.getByRole('listitem').filter({ hasText: scenario.communityTitle });
-    await expect(community).toContainText('Relato da comunidade. Não é um artigo científico.');
+    const community = citations.getByRole('listitem').filter({ hasText: 'Comunidade' });
+    await expect(community).toContainText('comunidade');
+    await expect(community).not.toContainText(scenario.communityTitle);
     const sections = page.getByRole('navigation', { name: 'Nesta ficha' });
     const evidence = sections.getByRole('link', { name: 'Evidência e segurança' });
     await evidence.scrollIntoViewIfNeeded();

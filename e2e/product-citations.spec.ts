@@ -12,7 +12,7 @@ const { api, site } = origins;
 // screens, real API, real Postgres (AGENTS.md section 9).
 
 const FR031_NOTICE = 'Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.';
-const COMMUNITY_LABEL = 'Relato da comunidade. Não é um artigo científico.';
+const COMMUNITY_LABEL = 'Comunidade';
 // The reference app's name and address never enter the repository (constitution IX; the import
 // pipeline strips them before storage). The render guarantee is proven generically: a citation
 // whose identifier is not a public DOI or PMID renders no link, and the section links nowhere
@@ -187,8 +187,9 @@ test('001/AC-051.1 AC-051.2 AC-051.3 AC-051.4 AC-031.1 the product record render
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
 
-    // 001/AC-031.1 (catalog half): the record carries the FR-031 notice.
-    await expect(page.getByText(FR031_NOTICE)).toBeVisible();
+    // 005/FR-021: the former fixed notice is absent, and a dose range stays a range.
+    await expect(page.getByText(FR031_NOTICE)).toHaveCount(0);
+    await expect(page.locator('footer').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')).toBeVisible();
 
     const citations = page.locator('#citacoes');
     await expect(citations.getByRole('heading', { name: 'Citações' })).toBeVisible();
@@ -203,23 +204,26 @@ test('001/AC-051.1 AC-051.2 AC-051.3 AC-051.4 AC-031.1 the product record render
     await expect(citations.getByRole('listitem').filter({ hasText: scenario.pubchemTitle })).toHaveCount(1);
     await expect(citations.getByRole('listitem').filter({ hasText: scenario.pubmedTitle })).toHaveCount(1);
 
-    // AC-051.2: the community report is labeled community and never as a scientific publication.
-    const community = citations.getByRole('listitem').filter({ hasText: scenario.communityTitle });
-    await expect(community).toContainText(COMMUNITY_LABEL);
-    await expect(community).not.toContainText('Periódico de teste');
+    // AC-051.2: each community report is labeled community and never as a scientific publication.
+    const community = citations.getByRole('listitem').filter({ hasText: COMMUNITY_LABEL });
+    await expect(community).toHaveCount(3);
+    await expect(community.nth(0)).toContainText(COMMUNITY_LABEL);
+    await expect(community.nth(0)).toContainText('comunidade');
+    await expect(citations).not.toContainText(scenario.communityTitle);
+    await expect(citations).not.toContainText(scenario.referenceTitle);
+    await expect(citations).not.toContainText(scenario.citedDoseTitle);
+    await expect(community.nth(0)).not.toContainText('Periódico de teste');
 
     // AC-051.3: the reference-app citation has no address — an identifier that is not a public
     // DOI or PMID renders no link — and the section links nowhere outside the public resolvers.
-    const reference = citations.getByRole('listitem').filter({ hasText: scenario.referenceTitle });
-    await expect(reference.getByRole('link')).toHaveCount(0);
-    await expect(reference).not.toContainText('http');
+    await expect(community.getByRole('link')).toHaveCount(0);
+    await expect(community.nth(0)).not.toContainText('http');
     const links = citations.getByRole('link');
     await expect(links).toHaveCount(1);
     await expect(links.first()).toHaveAttribute('href', PUBLIC_RESOLVER);
 
     // AC-051.4: a dose stated only by a citation is not written as the member's dose — the
     // dosage presentation keeps the catalog dose and never adopts the cited dose.
-    await expect(citations.getByRole('listitem').filter({ hasText: scenario.citedDoseTitle })).toHaveCount(1);
     await page.getByRole('navigation', { name: 'Nesta ficha' }).getByRole('link', { name: 'Dosagem' }).click();
     await expect(page).toHaveURL(/#passo-4$/u);
     const dosage = page.locator('#calculo');

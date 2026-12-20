@@ -188,7 +188,7 @@ test('AC-028.4, AC-030.2 the pages show the notice and fit a narrow screen', asy
     // eslint-disable-next-line no-await-in-loop -- one page, one address after another
     await page.goto(`${site}${paths[at]}`);
     // eslint-disable-next-line no-await-in-loop
-    await expect(page.locator('footer')).toContainText('não prescreve nem substitui orientação médica');
+    await expect(page.locator('footer')).toContainText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.');
     // eslint-disable-next-line no-await-in-loop
     expect(await sideways(page), paths[at]).toBeLessThanOrEqual(0);
   }

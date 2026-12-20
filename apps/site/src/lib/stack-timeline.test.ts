@@ -8,7 +8,7 @@ describe('stack timeline', () => {
     expect(doseLabel(20, 25, 'mg')).toBe('20–25 mg');
     expect(doseLabel(12.5, 12.5, 'mg')).toBe('12,5 mg');
     expect(memberHref('ostarine', 'SARM')).toBe('/sarms/ostarine');
-    expect(memberHref('enclomiphene', 'supply')).toBe('/insumos/enclomiphene');
+    expect(memberHref('enclomiphene', 'supply')).toBe('/controle-de-danos/enclomiphene');
     expect(memberHref('unlisted', null)).toBeNull();
     expect(categoryLabel('muscle-gain')).toBe('Ganho de massa');
     expect(riskLabel('Moderate')).toBe('Moderado');

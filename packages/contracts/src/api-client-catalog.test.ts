@@ -135,6 +135,7 @@ describe('api client catalog calls (XNU-80)', () => {
       span: 'week' as const,
       compounds: 1,
       memberSlugs: ['ostarine'],
+      controlStack: false,
     };
     const detail = {
       ...summary,

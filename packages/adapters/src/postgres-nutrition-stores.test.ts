@@ -130,6 +130,9 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
       macros: {
         calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
       },
+      scientificName: null,
+      glycemicIndex: null,
+      diets: [],
     }]);
     // Two published versions of one value: only the food page shows them, each with its label.
     await store.save(food({

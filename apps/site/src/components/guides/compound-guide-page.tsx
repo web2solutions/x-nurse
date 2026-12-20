@@ -119,8 +119,8 @@ const worlds: Record<CompoundKind, World> = {
     ],
   },
   supply: {
-    list: '/insumos',
-    noun: 'insumos',
+    list: '/controle-de-danos',
+    noun: 'itens',
     toy: (products) => (
       <DrawerStage drawers={supplyDrawers(products)} color={domainGuides.supply.color} />
     ),

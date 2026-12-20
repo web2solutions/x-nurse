@@ -122,6 +122,7 @@ export {
 } from './public-feed';
 export type { PublicDose, PublicNews } from './public-feed';
 
+export { default as AttendanceConsent } from './attendance-consent';
 export { deleteAccount, oldestRemainingAccount } from './delete-account';
 export type { OwnedMember, StoredFile } from './delete-account';
 

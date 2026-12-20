@@ -96,6 +96,7 @@ describe('stack and program lists (005/AC-029.4, AC-029.5)', () => {
     span: 'week',
     compounds: 2,
     memberSlugs: [],
+    controlStack: false,
     ...change,
   }) satisfies StackSummary;
   const stacks = [
@@ -163,7 +164,14 @@ describe('food reading (005/AC-029.6)', () => {
     macros: FoodMacros | null,
     category: PublicFoodSummary['category'] = 'Carnes',
   ): PublicFoodSummary => ({
-    id, namePt: id, nameEn: null, category, macros,
+    id,
+    namePt: id,
+    nameEn: null,
+    category,
+    macros,
+    scientificName: null,
+    glycemicIndex: null,
+    diets: [],
   });
   const bank = [
     food('a', values(30, 0, 5, 170)), food('b', values(20, 0, 15, 220)),

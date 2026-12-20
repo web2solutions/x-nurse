@@ -34,7 +34,7 @@ export const domainGuides: Record<DomainKind, DomainGuide> = {
     kind: 'supplement', slug: 'suplementos', color: '#f472b6', line: 'Escolha o objetivo.', ready: true,
   },
   supply: {
-    kind: 'supply', slug: 'insumos', color: '#2dd4bf', line: 'Abra a gaveta.', ready: true,
+    kind: 'supply', slug: 'controle-de-danos', color: '#2dd4bf', line: 'Abra o colateral.', ready: true,
   },
   stack: {
     kind: 'stack', slug: 'stacks', color: '#818cf8', line: 'Monte semana a semana.', ready: true,

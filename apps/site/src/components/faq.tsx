@@ -6,7 +6,7 @@ const items = [
   },
   {
     q: 'O que encontro em uma ficha?',
-    a: 'O que está publicado sobre o composto: classe, mecanismo, via, meia-vida e, nos peptídeos, sequência e estrutura 3D. É conteúdo informativo; as decisões de saúde são suas com o seu médico.',
+    a: 'O que está publicado sobre o composto: classe, mecanismo, via, meia-vida e, nos peptídeos, sequência e estrutura 3D. Uma faixa descrita não é uma dose para você.',
   },
   {
     q: 'Onde ficam os números que digito nas calculadoras?',

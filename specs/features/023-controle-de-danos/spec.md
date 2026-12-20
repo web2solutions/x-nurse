@@ -1,0 +1,177 @@
+# Spec 023: Food explorer, harm control, and professional attendance
+
+- **Status:** In Review
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-19
+- **Last updated:** 2026-12-19
+- **Related:** constitution VI and XIII, 001, 005, 008, 020, 021, decisions 0023 and 0024
+
+> On 2026-12-19 the owner asked for one delivery covering the public food list, the
+> rename of the supplies domain to Controle de danos, published collateral control,
+> scientific names, accepted sources, removal of the fixed FR-021 notice, and a
+> professional attendance screen. This spec states the product behavior. Open
+> questions in section 11 stay open. Nothing in this spec invents a glycemic value,
+> a monograph, a post-cycle therapy, a scientific name, or a professional credential.
+
+## 1. Problem
+
+The food list hides filters behind a horizontal scrollbar, and a selected group does
+not yet own the whole reading of that list. The supplies domain is named as a shelf,
+while the catalog already stores post-cycle and ancillary marks on other product
+types. The fixed notice tells the visitor the product only informs, while the owner
+now wants the product to help control published collaterals and to offer optional
+professional attendance. Published information must stay reachable without that
+attendance, because the need is urgent.
+
+## 2. Goals
+
+- The food list uses controls only. A selected group limits the list and the rankings.
+- Diet and group are two searchable controls. The food card shows a published glycemic
+  index and the diets whose published recipes include that food, when those facts exist.
+- Every page hero fits below the site header in one glance on a wide screen.
+- The public name of the former supplies domain is Controle de danos, everywhere.
+- The harm-control list includes every published item with a post-cycle mark, an
+  ancillary mark, a marked control stack, or a stored context of cycle, complaint, or sex.
+- The page opens on the published collateral. A missing mitigation is shown as missing.
+- Saw palmetto is named Serenoa repens. Foods and supplements carry a scientific name
+  when a source states it.
+- At least 200 items known in the two accepted pharmacopoeias may enter as both food
+  and supplement, only with a stored name, identifier, and source.
+- A community source may support a fact. The public screen labels it community and
+  does not name the source.
+- The fixed informational notice leaves the public pages. A cited dose range still
+  does not become the visitor's dose.
+- A professional can attend a patient by real-time voice and video. Recording starts
+  only after both parties consent. Attendance is not required to open harm control.
+
+## 3. Non-goals
+
+- Inventing a glycemic index, a glycemic cutoff, a scientific name, a collateral, a
+  mitigation, or a post-cycle therapy.
+- Copying a pharmacopoeia monograph or a community page into public text.
+- Naming a community source on the public screen.
+- Making telemedicine a gate for reading published harm-control information.
+- Editing the diet catalog pull request or the cycle-estimate pull request.
+- A personal prescription, a personal dose, or a promise of result.
+
+## 4. Users and roles
+
+| Role | Description | What they need here |
+| --- | --- | --- |
+| Visitor | Reads public pages without an account | Food list, harm-control list, published collaterals |
+| Member | Signed-in person aged 21 or older | Own collateral record, optional attendance |
+| Professional | Account the operator grants for attendance | The attendance screen and only the record the patient released |
+| Operator | Backoffice | Marks a control stack, grants the professional role, publishes sourced facts |
+
+## 5. User scenarios
+
+### Scenario 1: grains
+
+1. The visitor opens the food list and selects Grãos.
+2. The rankings Mais proteína, Mais carboidrato, Mais gordura, and Menos kcal list only grains.
+3. The title counts the current result. No horizontal scrollbar is shown.
+
+### Scenario 2: harm control without a call
+
+1. The visitor opens Controle de danos.
+2. The page lists published items that carry a post-cycle mark or an ancillary mark.
+3. The page opens without a professional call.
+
+### Scenario 3: attendance
+
+1. A professional and a patient join the attendance screen.
+2. Voice and video run between the two parties.
+3. Recording does not start until both have consented.
+
+## 6. Functional requirements
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | The food list shows no scrollbar. Group, diet, sort, and view are controls. When a group is selected, the list and the rankings Mais proteína, Mais carboidrato, Mais gordura, and Menos kcal contain only foods of that group. The title counts the current result. | Must |
+| FR-002 | Group and diet are two searchable controls. A remaining strip pages with previous and next controls. | Must |
+| FR-003 | The food list offers Baixo índice glicêmico and Alto índice glicêmico only when at least one listed food has a published glycemic index and a cutoff taken from a regulatory body or from WHO. A food without a published value is left out of those filters. The card shows the published value. The product does not invent a value or a cutoff. | Must |
+| FR-004 | A food card shows one illustrated mark for each diet whose published recipe includes that food. Intermittent fasting and flexible dieting do not remove foods. If the marks do not fit, a control opens the list. The card shows no scrollbar. | Must |
+| FR-005 | On a window of at least 1280×800, the hero of every public page, including a list, fits below the site header without scrolling the page. The desktop header stays on one row. | Must |
+| FR-006 | The public name of the former supplies domain is Controle de danos in the menu, search, guide, home, list, and item page. The former address redirects permanently to the new address. | Must |
+| FR-007 | The harm-control list includes every published product that has the post-cycle mark, the ancillary mark, membership in a stack the operator marked as a control stack, or a stored context of cycle compounds, complaint, or sex. Each item keeps its own type and its own sheet. A stack that is not marked as a control stack adds no item. | Must |
+| FR-008 | The harm-control page opens on published collaterals. An item appears for a collateral only when a stored record ties that item to that collateral and to the stored context. A collateral without a stored mitigation is shown without an invented mitigation. | Must |
+| FR-009 | Post-cycle therapy is stored as a record that names the cycle compounds it follows. The product does not invent that link. Until the record exists, the page shows the stored post-cycle mark and any later phase a published stack already stores. | Must |
+| FR-010 | Serenoa repens is the scientific name of saw palmetto. It may be published as a food and as a supplement only when an accepted pharmacopoeia or a community fact supports the record. Its harm-control contexts are a cycle of DHT-based steroids, a prostate complaint, and women's control of virilization. Without the matching context, it does not appear in that context. | Must |
+| FR-011 | Every food and every supplement stores a scientific name when a source states one. A plant or fungus uses the binomial. A mineral, vitamin, or chemical uses the published chemical name. A community source may support the fact. The public screen labels that source community and does not name it. | Must |
+| FR-012 | The catalog may add items named by the Ayurvedic Pharmacopoeia of India, Part I, or by the Pharmacopoeia of the People's Republic of China, as both food and supplement, when the stored record has the name, the source identifier, and the source. The product stores those identifiers and does not copy the monograph. A food in Suplementos does not link to a catalog product. | Must |
+| FR-013 | Public catalog, product, comparison, guide, calculator, and harm-control pages do not show the former fixed informational notice. No page turns a described dose range into a dose for the visitor. | Must |
+| FR-014 | A professional account can open an attendance screen with one patient. The screen carries real-time voice and video between those two parties. The published harm-control page opens without that screen. | Must |
+| FR-015 | Attendance recording starts only after the professional and the patient have both consented. One consent is not enough. The recording is health data, sealed at rest. The professional reads a patient record only after that patient releases it for the attendance. | Must |
+
+### Acceptance criteria
+
+- **AC-001.1** — Given the food list filtered to Grãos, when the visitor chooses Mais proteína, then every listed food is in Grãos and the title count equals that result.
+- **AC-001.2** — Given the food list, when the page is shown, then the group strip has no horizontal scrollbar.
+- **AC-002.1** — Given many groups, when the visitor types in the group control, then only matching groups remain.
+- **AC-003.1** — Given no food with a published glycemic index, when the food list opens, then the low and high glycemic filters are absent.
+- **AC-003.2** — Given a food with a published glycemic index, when its card is shown, then the card shows that value.
+- **AC-004.1** — Given a food included in a published diet recipe, when its card is shown, then the card shows that diet mark.
+- **AC-005.1** — Given a 1280×800 window, when a public list opens, then the hero fits below the header without scrolling the page.
+- **AC-006.1** — Given the public site, when the menu is read, then it says Controle de danos and does not say Insumos.
+- **AC-006.2** — Given the former supplies address, when it is opened, then the visitor lands on the harm-control address.
+- **AC-007.1** — Given a published steroid with the post-cycle mark, when Controle de danos opens, then that steroid is listed.
+- **AC-007.2** — Given a stack that is not marked as a control stack, when Controle de danos opens, then that stack adds no item by itself.
+- **AC-008.1** — Given a published collateral without a stored mitigation, when the harm-control page shows it, then no mitigation sentence is invented.
+- **AC-009.1** — Given no stored post-cycle therapy record, when the page opens, then it does not invent which therapy follows which cycle.
+- **AC-010.1** — Given the saw palmetto record, when it is published, then its scientific name is Serenoa repens.
+- **AC-011.1** — Given a community fact, when the public page shows it, then the label is community and the source name is absent.
+- **AC-012.1** — Given a food in Suplementos, when its page is read, then it does not link to a catalog product.
+- **AC-013.1** — Given a public catalog page, when it is shown, then the former fixed informational notice is absent.
+- **AC-014.1** — Given the harm-control page, when a visitor opens it, then the page is readable without starting attendance.
+- **AC-015.1** — Given an attendance where only one party has consented, when recording is requested, then recording does not start.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | Health records of a member, including attendance recordings, stay sealed at rest and are not readable by another member. | Access test |
+| NFR-002 | The public harm-control page remains readable if attendance is unavailable. | Page test |
+| NFR-003 | Public text names no community source and copies no monograph. | Text test |
+
+## 8. Domain terms and data
+
+| Term | Meaning |
+| --- | --- |
+| Controle de danos | Public name of the harm-control domain |
+| Post-cycle mark | Stored flag that the catalog already calls the post-cycle flag |
+| Ancillary mark | Stored flag that the catalog already calls the ancillary flag |
+| Control stack | A published stack the operator marked as a harm-control stack |
+| Context | Stored cycle compounds, complaint, or sex that decides whether an item appears |
+| Scientific name | Binomial or published chemical name, with its source |
+| Community fact | A fact supported by a community source, labeled community, source unnamed |
+| Attendance | Optional real-time voice and video between one professional and one patient |
+
+## 9. Health data and privacy
+
+- **Data involved:** member collateral records, attendance consent, and attendance recordings.
+- **Who can see it:** the member; the professional only after that member releases the record for that attendance; the operator only through the existing audited path.
+- **Retention and deletion:** [NEEDS CLARIFICATION: how long an attendance recording is kept, and who may delete it].
+- Published catalog facts are not personal health data. A member collateral record is.
+
+## 10. Edge cases and errors
+
+- A food with no published glycemic index stays out of the glycemic filters and shows no invented value.
+- A diet with no published recipe membership shows no diet mark.
+- An unmarked stack does not enlarge the harm-control list.
+- Recording stays off when either party refuses or has not answered.
+- If the two parties cannot connect, the attendance does not fall back to a hidden relay. [NEEDS CLARIFICATION: whether a failed direct connection ends the call or may use a relay].
+
+## 11. Open questions
+
+- [NEEDS CLARIFICATION: which credential makes an account a professional. Spec 021 already stores a professional account with council, region, and registration. Attendance on this branch still marks a customer account.]
+- [NEEDS CLARIFICATION: whether a failed direct connection ends the call or may use a relay]
+- [NEEDS CLARIFICATION: how long an attendance recording is kept, and who may delete it]
+- [NEEDS CLARIFICATION: the scientific name of a prepared food that is not one organism]
+- [NEEDS CLARIFICATION: which published stacks are control stacks]
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-19 | Created from the owner requests of the same day | Grok for Eduardo Almeida |
+| 2026-12-19 | Renumbered from 021 after spec 021 landed as professional access | Grok for Eduardo Almeida |

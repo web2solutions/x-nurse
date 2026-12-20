@@ -50,6 +50,7 @@ export { default as PostgresBackofficeReadStore } from './postgres-backoffice-re
 export { default as PostgresRevealStore } from './postgres-reveal-store';
 export { default as PostgresDeletionStore } from './postgres-deletion-store';
 export { default as PostgresFeedbackStore } from './postgres-feedback-store';
+export { default as PostgresAttendanceStore } from './postgres-attendance-store';
 export { default as PostgresMemberDirectory } from './postgres-member-directory';
 export { default as PostgresContentCategoryStore } from './postgres-content-category-store';
 export { default as PostgresEditorialStore } from './postgres-editorial-store';
@@ -107,6 +108,7 @@ export {
 export { default as ImportGlossaryCli, glossarySeedFile } from './import-glossary-cli';
 export { default as PostgresGuideStore } from './postgres-guide-store';
 export { default as PostgresCatalogSnapshotStore } from './postgres-catalog-snapshot-store';
+export { default as PostgresPharmacopoeiaStore } from './postgres-pharmacopoeia-store';
 export { default as PostgresStackStore } from './postgres-stack-store';
 export { default as FileGrantIssuer } from './file-grant-issuer';
 export { default as PostgresFileStore } from './postgres-file-store';

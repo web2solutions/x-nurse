@@ -48,6 +48,7 @@ const stack: StackSummary = {
   span: 'week',
   compounds: 1,
   memberSlugs: [],
+  controlStack: false,
 };
 
 const records = buildSearchIndex({
@@ -113,7 +114,14 @@ describe('public search', () => {
       stacks: [],
       terms: [],
       foods: [{
-        id: 'f1', namePt: 'Arroz', nameEn: 'Rice', category: 'Grãos', macros: null,
+        id: 'f1',
+        namePt: 'Arroz',
+        nameEn: 'Rice',
+        category: 'Grãos',
+        macros: null,
+        scientificName: null,
+        glycemicIndex: null,
+        diets: [],
       }],
     });
     expect(catalogsFromRecords(withFood)).toEqual([

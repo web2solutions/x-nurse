@@ -28,7 +28,7 @@ test('terms and privacy exist as marked preliminary drafts', async ({ page }) =>
   await page.goto(`${site}/termos`);
   await expect(page.getByRole('heading', { name: 'Termos de uso' })).toBeVisible();
   await expect(page.locator('main').getByText('Rascunho preliminar')).toBeVisible();
-  await expect(page.locator('main').getByText('não prescreve').first()).toBeVisible();
+  await expect(page.locator('main').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose sugerida para você.')).toBeVisible();
 
   await page.goto(`${site}/privacidade`);
   await expect(page.getByRole('heading', { name: 'Política de privacidade' })).toBeVisible();
@@ -55,7 +55,7 @@ test('the health notice lives once in the footer and never duplicates in the pag
   await ['/', '/calculadoras', '/peptideos'].reduce(async (previous, path) => {
     await previous;
     await page.goto(`${site}${path}`);
-    await expect(page.locator('footer').getByText('não prescreve nem substitui orientação médica')).toHaveCount(1);
+    await expect(page.locator('footer').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')).toHaveCount(1);
   }, Promise.resolve());
   await page.goto(`${site}/calculadoras`);
   await expect(page.locator('main').getByText('não prescreve nem substitui orientação médica')).toHaveCount(0);

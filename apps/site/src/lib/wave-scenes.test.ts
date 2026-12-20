@@ -21,6 +21,7 @@ const summary = (change: Partial<StackSummary>): StackSummary => ({
   span: 'week',
   compounds: 3,
   memberSlugs: [],
+  controlStack: false,
   ...change,
 });
 const member = (
@@ -81,6 +82,9 @@ describe('the plate (005/FR-028, FR-029)', () => {
     macros: protein === null ? null : {
       calories: 100, protein, carbohydrate: 10.25, fat: 1,
     },
+    scientificName: null,
+    glycemicIndex: null,
+    diets: [],
   });
   const bank = [food('maçã', 1), food('frango', 31), food('sem dado', null), food('uva', 1)];
 

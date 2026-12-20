@@ -38,7 +38,7 @@ const catalogHref: Partial<Record<SearchKind, string>> = {
   steroid: '/esteroides',
   SARM: '/sarms',
   supplement: '/suplementos',
-  supply: '/insumos',
+  supply: '/controle-de-danos',
   stack: '/stacks',
   glossario: '/glossario',
 };

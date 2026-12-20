@@ -57,6 +57,7 @@ import { FeedPage } from './pages/feed';
 import { NewsPage } from './pages/news';
 import { AlertsPage } from './pages/alertas';
 import { ComparePage } from './pages/comparar';
+import { AttendancePage } from './pages/attendance';
 
 export function App() {
   return (
@@ -123,6 +124,7 @@ export function App() {
         <Route path="/blogs" element={<WritingPage area="blog" />} />
         <Route path="/estimativa" element={<EstimatePage />} />
         <Route path="/comparar" element={<ComparePage />} />
+        <Route path="/atendimento/:id" element={<AttendancePage />} />
         <Route path="/nutricao" element={<NutritionDayPage />} />
         <Route path="/nutricao/plano" element={<NutritionPlanPage />} />
         <Route path="/nutricao/alimentos" element={<NutritionFoodsPage />} />

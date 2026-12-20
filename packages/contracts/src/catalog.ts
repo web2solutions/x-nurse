@@ -175,6 +175,8 @@ export const productSchema = productInputSchema.extend({
   reviewedBy: z.string().nullable().default(null),
   reviewedAt: z.string().nullable().default(null),
   components: z.array(formulaComponentSchema).default([]),
+  /** Binomial or published chemical name. Null until a source states one. */
+  scientificName: z.string().nullable().default(null),
 });
 
 export const productListSchema = z.object({ products: z.array(productSchema) });

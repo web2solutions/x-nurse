@@ -21,7 +21,7 @@ import {
   ClaudeMealReader, FirstMealReader, WorkersAiMealReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
   NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
-  PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore,
+  PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore, PostgresAttendanceStore,
   WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
@@ -46,7 +46,7 @@ import {
   operatorPaths, profilePaths, trainerPaths,
   schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
   legalPaths, affiliatePaths, operationsPaths, reservedGuideSlugs,
-  labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths,
+  labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths, attendancePaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -65,6 +65,7 @@ import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
 import DeletionController from './deletion-controller';
 import FeedbackController from './feedback-controller';
+import AttendanceController from './attendance-controller';
 import ContentController from './content-controller';
 import EditorialController from './editorial-controller';
 import PairsController from './pairs-controller';
@@ -205,6 +206,11 @@ export default class Container {
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
     const vault = new HealthFieldVault(config.healthFieldKeys);
+    const attendance = new AttendanceController(
+      new PostgresAttendanceStore(this.sequelize, vault),
+      gate,
+      operators,
+    );
     const scheduleStore = new PostgresScheduleStore(this.sequelize, vault);
     const deletion = new DeletionController(new DeletionRequests({
       store: new PostgresDeletionStore(this.sequelize),
@@ -750,6 +756,13 @@ export default class Container {
       .add('POST', deletionPaths.adminDeletionComplete, (request) => deletion.complete(request))
       .add('POST', deletionPaths.appDeletionConfirm, (request) => deletion.confirm(request))
       .add('POST', deletionPaths.appDeletionPreview, (request) => deletion.preview(request))
+      .add('POST', attendancePaths.create, (request) => attendance.create(request))
+      .add('GET', attendancePaths.one, (request) => attendance.read(request))
+      .add('POST', attendancePaths.consent, (request) => attendance.consent(request))
+      .add('POST', attendancePaths.signals, (request) => attendance.addSignal(request))
+      .add('GET', attendancePaths.signals, (request) => attendance.signals(request))
+      .add('POST', attendancePaths.recording, (request) => attendance.recording(request))
+      .add('POST', attendancePaths.grantProfessional, (request) => attendance.grant(request))
       .add('POST', feedbackPaths.appFeedback, (request) => feedback.send(request))
       .add('GET', feedbackPaths.adminFeedback, (request) => feedback.list(request))
       .add('POST', feedbackPaths.adminFeedbackState, (request) => feedback.setState(request))

@@ -12,7 +12,9 @@ import { PropStage } from './prop-stage';
 const figure = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 /** The leaders of a food list by one published value; the chosen one is on the plate. */
-export function FoodBoard({ rankings, color }: { rankings: FoodRanking[]; color: string }) {
+export function FoodBoard({
+  rankings, color, compact = false,
+}: { rankings: FoodRanking[]; color: string; compact?: boolean }) {
   const [tab, setTab] = useState(0);
   const [id, setId] = useState('');
   const ranking = rankings[tab] ?? rankings[0];
@@ -26,13 +28,13 @@ export function FoodBoard({ rankings, color }: { rankings: FoodRanking[]; color:
   return (
     <div data-testid="food-board" className="grid items-center gap-6 px-6 pb-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div>
-        <PropStage prop={plate} label={`Prato com 100 g de ${food.name} em 3D`} className="h-64 sm:h-80" />
+        <PropStage prop={plate} label={`Prato com 100 g de ${food.name} em 3D`} className={compact ? 'h-20' : 'h-64 sm:h-80'} />
         <div aria-live="polite">
           <p className="mb-4 text-center">
             <Link href={food.href} className="public-display inline-flex items-center gap-2 text-2xl leading-tight hover:text-[var(--domain)]">{food.name}<ArrowRight className="size-5 shrink-0 text-[var(--domain)]" aria-hidden /></Link>
             <span className="block text-sm text-muted">{food.category} · 100 g</span>
           </p>
-          <MacroFacts macros={food.macros} />
+          {compact ? null : <MacroFacts macros={food.macros} />}
         </div>
       </div>
       <div>
@@ -42,7 +44,7 @@ export function FoodBoard({ rankings, color }: { rankings: FoodRanking[]; color:
           ))}
         </div>
         <ol className="mt-4 space-y-1" aria-label={ranking.label}>
-          {ranking.foods.map((one, index) => {
+          {(compact ? ranking.foods.slice(0, 3) : ranking.foods).map((one, index) => {
             const value = one.macros[ranking.key];
             const active = one.id === food.id;
             return (

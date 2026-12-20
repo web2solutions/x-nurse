@@ -1392,6 +1392,7 @@ describe('nutrition routes (008/T-103)', () => {
       const bankBody = await bank.json() as {
         foods: {
           id: string; namePt: string; nameEn: string; category: string; macros: object;
+          scientificName: string | null; glycemicIndex: number | null; diets: string[];
         }[];
       };
       expect(bankBody.foods).toEqual([{
@@ -1402,6 +1403,9 @@ describe('nutrition routes (008/T-103)', () => {
         macros: {
           calories: 130, protein: 5, carbohydrate: 20, fat: 3,
         },
+        scientificName: null,
+        glycemicIndex: null,
+        diets: [],
       }]);
       expect(JSON.stringify(bankBody)).not.toContain('source');
       expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);
