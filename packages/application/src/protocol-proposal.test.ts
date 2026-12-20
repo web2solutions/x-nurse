@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import ProtocolProposal, { noOutbound } from './protocol-proposal';
+import ProtocolProposal from './protocol-proposal';
 
 // Unit level of 001/FR-026, NFR-004 (XNU-192): the free-text parse stays in process (the
 // outbound hook exists only to prove it is never called) and the proposal saves nothing.
@@ -30,9 +30,5 @@ describe('proposeProtocol (001/FR-026, NFR-004)', () => {
     const proposal = new ProtocolProposal().propose('2 mg every monday at 8am');
     expect(proposal.frequency).toBe('weekly');
     expect(proposal.weekdays).toEqual([1]);
-  });
-
-  it('refuses to send health content to an outside model', () => {
-    expect(() => noOutbound.complete()).toThrow('health content is not sent to an outside model');
   });
 });

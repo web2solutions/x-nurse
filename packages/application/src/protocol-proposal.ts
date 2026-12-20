@@ -1,7 +1,7 @@
 import { interpretInProcess, type Proposal } from '@x-nurse/domain';
 
 /** The outside-model hook the interpreter receives; invoking it is a bug by construction. */
-export const noOutbound = {
+const noOutbound = {
   complete: (): string => {
     throw new Error('health content is not sent to an outside model');
   },
