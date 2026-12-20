@@ -350,6 +350,10 @@ export default class NutritionController {
             .map(NutritionGrantController.read),
         },
         targets,
+        dietChoice: await services.diets.choice(memberId).then((choice) => ({
+          dietSlug: choice.dietSlug,
+          fastingWindow: choice.fastingWindow,
+        })),
       });
     });
   }

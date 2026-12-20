@@ -6,6 +6,7 @@ import {
   PostgresCheckInStore,
   type HealthFieldVault,
   PostgresDiaryStore,
+  PostgresDietStore,
   PostgresEvolutionStore,
   PostgresFoodShelfStore,
   PostgresFoodStore,
@@ -48,6 +49,8 @@ export default class NutritionServices {
   readonly shelfStore: PostgresFoodShelfStore;
 
   readonly assessments: PostgresAssessmentStore;
+
+  readonly diets: PostgresDietStore;
 
   readonly checkIns: PostgresCheckInStore;
 
@@ -98,6 +101,7 @@ export default class NutritionServices {
     this.days = new PostgresNutritionDayStore(sequelize);
     this.shelfStore = new PostgresFoodShelfStore(sequelize);
     this.assessments = new PostgresAssessmentStore(sequelize, vault);
+    this.diets = new PostgresDietStore(sequelize);
     this.checkIns = new PostgresCheckInStore(sequelize, vault);
     this.reminders = new PostgresReminderStore(sequelize);
     this.plans = new PostgresPlanStore(sequelize, this.diary);
@@ -174,6 +178,7 @@ export default class NutritionServices {
     await this.photoAccess.purge(memberId);
     await this.grantStore.purge(memberId);
     await this.assessments.purge(memberId);
+    await this.diets.purge(memberId);
     await this.checkIns.purge(memberId);
     await this.reminders.purge(memberId);
     await this.evolutionStore.purge(memberId);

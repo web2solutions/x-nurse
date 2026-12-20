@@ -85,6 +85,7 @@ import NutritionPlanController from './nutrition-plan-controller';
 import NutritionEvolutionController from './nutrition-evolution-controller';
 import NutritionGrantController from './nutrition-grant-controller';
 import ProfessionalController from './professional-controller';
+import NutritionDietController from './nutrition-diet-controller';
 import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
 import ProgressController from './progress-controller';
@@ -596,6 +597,9 @@ export default class Container {
     const evolution = new NutritionEvolutionController({
       services: nutritionServices, accountOf: nutritionCaller,
     });
+    const diets = new NutritionDietController({
+      services: nutritionServices, accountOf: nutritionCaller,
+    });
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -931,6 +935,15 @@ export default class Container {
       .add('GET', nutritionPaths.memberSharedDiary, (request) => nutrition.sharedDiary(request))
       .add('GET', nutritionPaths.memberTarget, (request) => nutrition.target(request))
       .add('POST', nutritionPaths.memberTargetPreview, (request) => nutrition.previewTarget(request))
+      .add('GET', nutritionPaths.memberDiets, (request) => diets.list(request))
+      .add('PUT', nutritionPaths.memberDietChoice, (request) => diets.saveChoice(request))
+      .add('PUT', nutritionPaths.memberDietSuggestion, (request) => diets.dismiss(request))
+      .add('GET', nutritionPaths.memberDiet, (request) => diets.page(request))
+      .add('GET', nutritionPaths.memberDietRecipes, (request) => diets.recipes(request))
+      .add('GET', nutritionPaths.memberDietRecipe, (request) => diets.recipe(request))
+      .add('POST', nutritionPaths.memberDietRecipeCopy, (request) => diets.copy(request))
+      .add('GET', nutritionPaths.memberDietTags, (request) => diets.tags(request))
+      .add('PUT', nutritionPaths.memberSavedMealDiets, (request) => diets.saveTags(request))
       .add('GET', nutritionPaths.memberAssessment, (request) => assessment.read(request))
       .add('PUT', nutritionPaths.memberAssessment, (request) => assessment.save(request))
       .add('PUT', nutritionPaths.memberCheckIns, (request) => routine.saveCheckIn(request))

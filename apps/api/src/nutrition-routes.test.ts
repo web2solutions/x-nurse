@@ -1488,6 +1488,138 @@ describe('nutrition routes (008/T-103)', () => {
       await stopRig(rig);
     }
   }, 120_000);
+
+  it('opens diet pages, copies a recipe, and keeps the choice private (020)', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'diet@example.com');
+      const other = await member(call, rig.sent, 'diet-other@example.com');
+      const foodId = await seedFood(rig.database);
+      const recipeId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+      await rig.database.query(
+        `INSERT INTO diet_pages (slug, name, summary, body, sort)
+         VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem carne.', 1)`,
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+         VALUES (:recipeId, 'vegana-meal-1', 'Arroz', 'meal', 2, '["Cozinhe."]')`,
+        { replacements: { recipeId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
+         VALUES (:recipeId, 'vegana')`,
+        { replacements: { recipeId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
+         VALUES (:recipeId, 1, :foodId, 100)`,
+        { replacements: { recipeId, foodId } },
+      );
+      expect((await call('GET', '/v1/app/nutrition/diets')).status).toBe(401);
+      const listed = await call('GET', '/v1/app/nutrition/diets', token);
+      expect(listed.status).toBe(200);
+      expect((await listed.json() as { suggestion: unknown }).suggestion).toBeNull();
+      await rig.database.query(
+        `INSERT INTO nutrition_settings (
+           account_id, factor, factor_edited, goal, adjustment_kcal, protein_rate_per_kg, fat_share
+         ) VALUES (:accountId, 1.5, false, 'lose-fat', 0, 1.6, 0.3)`,
+        { replacements: { accountId: accountId(token) } },
+      );
+      const suggested = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await suggested.json() as { suggestion: { dietSlug: string } }).suggestion.dietSlug)
+        .toBe('low-carb');
+      expect((await call('GET', '/v1/app/nutrition/diets/nope', token)).status).toBe(404);
+      expect((await call('GET', '/v1/app/nutrition/diets/dash', token)).status).toBe(404);
+      expect((await call('GET', '/v1/app/nutrition/diets/vegana', token)).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/diet-recipes?diet=nope', token)).status).toBe(400);
+      const recipes = await call('GET', '/v1/app/nutrition/diet-recipes?diet=vegana', token);
+      expect(recipes.status).toBe(200);
+      expect((await call('GET', `/v1/app/nutrition/diet-recipes/${recipeId}`, token)).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/diet-recipes/nope', token)).status).toBe(404);
+      const missingCopy = await call(
+        'POST',
+        `/v1/app/nutrition/diet-recipes/${MISSING_ID}/copy`,
+        token,
+        {},
+      );
+      expect(missingCopy.status).toBe(404);
+      expect((await call(
+        'POST',
+        '/v1/app/nutrition/diet-recipes/nope/copy',
+        token,
+        {},
+      )).status).toBe(404);
+      const copied = await call('POST', `/v1/app/nutrition/diet-recipes/${recipeId}/copy`, token, {});
+      expect(copied.status).toBe(201);
+      const meal = await copied.json() as { id: string };
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'nope', fastingWindow: null,
+      })).status).toBe(400);
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'vegana', fastingWindow: null,
+      })).status).toBe(200);
+      expect((await call('PUT', '/v1/app/nutrition/diets/suggestion', token, {})).status).toBe(200);
+      const dismissed = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await dismissed.json() as { suggestion: unknown }).suggestion).toBeNull();
+      expect((await call('GET', '/v1/app/nutrition/diet-tags', token)).status).toBe(200);
+      expect((await call('PUT', `/v1/app/nutrition/saved-meals/${meal.id}/diets`, token, {
+        diets: ['vegana'],
+      })).status).toBe(200);
+      expect((await call('PUT', `/v1/app/nutrition/saved-meals/${MISSING_ID}/diets`, token, {
+        diets: ['vegana'],
+      })).status).toBe(404);
+      expect((await call('PUT', `/v1/app/nutrition/saved-meals/${meal.id}/diets`, token, {
+        diets: ['nope'],
+      })).status).toBe(400);
+      expect((await call('PUT', '/v1/app/nutrition/saved-meals/nope/diets', token, {
+        diets: ['vegana'],
+      })).status).toBe(404);
+      const preId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+      await rig.database.query(
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+         VALUES (:preId, 'vegana-pre-1', 'Banana', 'pre-training', 1, '["Descasque."]')`,
+        { replacements: { preId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
+         VALUES (:preId, 'vegana')`,
+        { replacements: { preId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
+         VALUES (:preId, 1, :foodId, 80)`,
+        { replacements: { preId, foodId } },
+      );
+      const routineId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      await rig.database.query(
+        `INSERT INTO routines (
+           id, account_id, title, goal, days_per_week, session_minutes,
+           equipment_set, level, origin, weekdays
+         ) VALUES (
+           :routineId, :accountId, 'Plano', 'strength', 3, 60,
+           'gym', 'beginner', 'wizard', '{1,2,3,4,5,6,7}'
+         )`,
+        { replacements: { routineId, accountId: accountId(token) } },
+      );
+      await rig.database.query(
+        `INSERT INTO routine_activations (id, account_id, routine_id, started_at)
+         VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', :accountId, :routineId, now())`,
+        { replacements: { routineId, accountId: accountId(token) } },
+      );
+      const training = await call('GET', '/v1/app/nutrition/diets', token);
+      const trainingBody = await training.json() as {
+        trainingToday: boolean; shortcut: { id: string }[];
+      };
+      expect(trainingBody.trainingToday).toBe(true);
+      expect(trainingBody.shortcut.map((recipe) => recipe.id)).toContain(preId);
+      const hidden = await call('GET', '/v1/app/nutrition/diets', other);
+      expect((await hidden.json() as { choice: { dietSlug: string | null } }).choice.dietSlug)
+        .toBeNull();
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
 });
 
 describe('meal photo routes (021, delivery 2)', () => {

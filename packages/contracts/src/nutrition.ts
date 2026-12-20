@@ -659,6 +659,77 @@ export const nutritionExportSchema = z.object({
     grants: z.array(grantSchema), reads: z.array(grantReadSchema),
   }),
   targets: z.array(recordedTargetSchema),
+  dietChoice: z.object({
+    dietSlug: z.string().nullable(),
+    fastingWindow: z.enum(['16/8', '5/2']).nullable(),
+  }),
+});
+
+export const dietSlugs = [
+  'cetogenica', 'low-carb', 'mediterranea', 'jejum-intermitente', 'paleo',
+  'vegana', 'iifym', 'detox', 'dash', 'atkins',
+] as const;
+export const dietOccasions = [
+  'breakfast', 'meal', 'snack', 'dessert', 'pre-training', 'post-training',
+] as const;
+const dietSlug = z.enum(dietSlugs);
+const dietOccasion = z.enum(dietOccasions);
+export const dietChoiceInputSchema = z.object({
+  dietSlug: dietSlug.nullable(),
+  fastingWindow: z.enum(['16/8', '5/2']).nullable(),
+});
+export const dietTagsInputSchema = z.object({
+  diets: z.array(dietSlug).max(10),
+});
+export const recipeSummarySchema = z.object({
+  id: z.uuid(),
+  slug: z.string(),
+  name: z.string(),
+  occasion: dietOccasion,
+  yieldPortions: z.number(),
+  diets: z.array(dietSlug),
+  calories: z.number(),
+  protein: z.number(),
+  carbohydrate: z.number(),
+  fat: z.number(),
+});
+export const dietListSchema = z.object({
+  diets: z.array(z.object({
+    slug: dietSlug, name: z.string(), summary: z.string(),
+  })),
+  choice: z.object({
+    dietSlug: dietSlug.nullable(),
+    fastingWindow: z.enum(['16/8', '5/2']).nullable(),
+  }),
+  suggestion: z.object({
+    dietSlug,
+    reason: z.string(),
+  }).nullable(),
+  trainingToday: z.boolean(),
+  shortcut: z.array(recipeSummarySchema),
+});
+export const dietPageSchema = z.object({
+  slug: dietSlug,
+  name: z.string(),
+  summary: z.string(),
+  body: z.string(),
+  recipes: z.array(recipeSummarySchema),
+  menus: z.array(z.object({
+    dayKind: z.enum(['training', 'rest']),
+    occasion: dietOccasion,
+    recipe: recipeSummarySchema,
+  })),
+});
+export const dietRecipeListSchema = z.object({ recipes: z.array(recipeSummarySchema) });
+export const dietRecipeSchema = recipeSummarySchema.extend({
+  steps: z.array(z.string()),
+  items: z.array(z.object({
+    foodId: z.uuid(), foodName: z.string(), grams: z.number(),
+  })),
+});
+export const dietCopySchema = z.object({ id: z.uuid() });
+export const dietTagsSchema = z.object({
+  meals: z.array(z.object({ id: z.uuid(), diets: z.array(dietSlug) })),
 });
 
 // Operator views.
@@ -806,6 +877,15 @@ export const nutritionPaths = {
   memberTarget: '/v1/app/nutrition/target',
   memberTargetPreview: '/v1/app/nutrition/target/preview',
   memberAssessment: '/v1/app/nutrition/assessment',
+  memberDiets: '/v1/app/nutrition/diets',
+  memberDiet: '/v1/app/nutrition/diets/:slug',
+  memberDietChoice: '/v1/app/nutrition/diets/choice',
+  memberDietSuggestion: '/v1/app/nutrition/diets/suggestion',
+  memberDietRecipes: '/v1/app/nutrition/diet-recipes',
+  memberDietRecipe: '/v1/app/nutrition/diet-recipes/:id',
+  memberDietRecipeCopy: '/v1/app/nutrition/diet-recipes/:id/copy',
+  memberSavedMealDiets: '/v1/app/nutrition/saved-meals/:id/diets',
+  memberDietTags: '/v1/app/nutrition/diet-tags',
   memberCheckIns: '/v1/app/nutrition/check-ins',
   memberReminders: '/v1/app/nutrition/reminders',
   memberSettings: '/v1/app/nutrition/settings',
@@ -847,6 +927,12 @@ export type EstimateView = z.infer<typeof estimateViewSchema>;
 export type ProvenanceView = z.infer<typeof provenanceSchema>;
 export type FoodPage = z.infer<typeof foodPageSchema>;
 export type NutritionExportView = z.infer<typeof nutritionExportSchema>;
+export type DietListView = z.infer<typeof dietListSchema>;
+export type DietPageView = z.infer<typeof dietPageSchema>;
+export type DietRecipeView = z.infer<typeof dietRecipeSchema>;
+export type RecipeSummaryView = z.infer<typeof recipeSummarySchema>;
+export type DietChoiceInput = z.infer<typeof dietChoiceInputSchema>;
+export type DietTagsInput = z.infer<typeof dietTagsInputSchema>;
 export type DiaryLogInput = z.infer<typeof diaryLogSchema>;
 export type SettingsPatchInput = z.infer<typeof settingsPatchSchema>;
 export type AssessmentInput = z.infer<typeof assessmentInputSchema>;

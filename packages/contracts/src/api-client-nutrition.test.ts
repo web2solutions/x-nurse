@@ -105,6 +105,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         reminders: null,
         professionalAccess: { grants: [], reads: [] },
         targets: [],
+        dietChoice: { dietSlug: null, fastingWindow: null },
       }],
       [204, null],
     ]);
@@ -489,6 +490,73 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(calls[0]!.url).toBe('http://api.test/v1/public/alimentos/f1');
     expect(calls[0]!.auth).toBeNull();
     expect(calls[2]!.url).toBe('http://api.test/v1/public/nutrition/sitemap');
+  });
+
+  it('reads diet pages, copies a recipe, and saves the choice (020)', async () => {
+    const recipe = {
+      id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      slug: 'vegana-meal-1',
+      name: 'Arroz',
+      occasion: 'meal' as const,
+      yieldPortions: 2,
+      diets: ['vegana' as const],
+      calories: 100,
+      protein: 2,
+      carbohydrate: 20,
+      fat: 1,
+    };
+    const detail = {
+      ...recipe,
+      steps: ['Cozinhe.'],
+      items: [{
+        foodId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        foodName: 'Arroz',
+        grams: 100,
+      }],
+    };
+    const { api, calls } = client([
+      [200, {
+        diets: [{ slug: 'vegana', name: 'Vegana', summary: 'Sem animal.' }],
+        choice: { dietSlug: null, fastingWindow: null },
+        suggestion: null,
+        trainingToday: false,
+        shortcut: [],
+      }],
+      [200, {
+        slug: 'vegana',
+        name: 'Vegana',
+        summary: 'Sem animal.',
+        body: 'Sem carne.',
+        recipes: [recipe],
+        menus: [],
+      }],
+      [200, { recipes: [recipe] }],
+      [200, { recipes: [recipe] }],
+      [200, detail],
+      [201, { id: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }],
+      [200, {}],
+      [200, {}],
+      [200, { meals: [{ id: 'ffffffff-ffff-4fff-8fff-ffffffffffff', diets: ['vegana'] }] }],
+      [200, {}],
+    ]);
+
+    expect((await api.nutritionDiets('tok')).diets[0]?.slug).toBe('vegana');
+    expect((await api.nutritionDiet('tok', 'vegana')).name).toBe('Vegana');
+    expect((await api.nutritionDietRecipes('tok')).recipes).toHaveLength(1);
+    expect((await api.nutritionDietRecipes('tok', {
+      diet: 'vegana', occasion: 'meal', q: 'Arroz',
+    })).recipes).toHaveLength(1);
+    expect((await api.nutritionDietRecipe('tok', recipe.id)).steps).toEqual(['Cozinhe.']);
+    expect((await api.copyDietRecipe('tok', recipe.id)).id)
+      .toBe('ffffffff-ffff-4fff-8fff-ffffffffffff');
+    await api.saveDietChoice('tok', { dietSlug: 'vegana', fastingWindow: null });
+    await api.dismissDietSuggestion('tok');
+    expect((await api.dietTags('tok')).meals).toHaveLength(1);
+    await api.saveDietTags('tok', 'ffffffff-ffff-4fff-8fff-ffffffffffff', { diets: ['vegana'] });
+    expect(calls[2]!.url).toBe('http://api.test/v1/app/nutrition/diet-recipes');
+    expect(calls[3]!.url).toContain('diet=vegana');
+    expect(calls[5]!.method).toBe('POST');
+    expect(calls[6]!.method).toBe('PUT');
   });
 
   it('rethrows non-404 failures of the public page readers', async () => {
