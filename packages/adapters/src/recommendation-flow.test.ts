@@ -1,0 +1,226 @@
+import {
+  CatalogEditor, EditorialDesk, GuideRecommendations, type OperatorContext, type ProductDraft,
+} from '@x-nurse/application';
+import type { Sequelize } from 'sequelize';
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'bun:test';
+import { dryRunDatabase } from './dry-run-database';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresAuditStore from './postgres-audit-store';
+import PostgresCatalogStore from './postgres-catalog-store';
+import PostgresCoachStore from './postgres-coach-store';
+import PostgresEditorialStore from './postgres-editorial-store';
+import PostgresRecommendationStore from './postgres-recommendation-store';
+import UuidSource from './uuid-source';
+
+const editor: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000e1', roles: ['catalog editor'], origin: 'test',
+};
+
+const facts: ProductDraft['facts'] = {
+  evidenceGrade: 'B',
+  safetyGrade: 'A',
+  regulatoryStatus: 'Pesquisa',
+  halfLife: '4 horas',
+  vialSize: '5 mg',
+  commonDose: '250 mcg',
+  primaryRoute: 'Subcutânea',
+  storageTemperature: '2 a 8 °C',
+  needsRefrigeration: true,
+  sealedShelfDays: 365,
+  reconstitutedShelfDays: 60,
+};
+
+const draft = {
+  textPt: 'O estudo relata menor tempo até o sono.',
+  textEn: 'The study reports a shorter time to sleep.',
+  populationPt: 'Adultos em um ensaio.',
+  populationEn: 'Adults in one trial.',
+  evidenceKindPt: 'Ensaio clínico.',
+  evidenceKindEn: 'Clinical trial.',
+  citationId: null as string | null,
+};
+
+describe('clinical recommendations on Postgres (005/FR-026)', () => {
+  let database: Sequelize;
+  let catalog: CatalogEditor;
+  let desk: EditorialDesk;
+  let recommendations: GuideRecommendations;
+  let citations: PostgresCoachStore;
+
+  beforeEach(async () => {
+    database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await database.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES (:id, 'editor@example.com', 'x', ARRAY['catalog editor'])`,
+      { replacements: { id: editor.operatorId } },
+    );
+    const ids = new UuidSource();
+    const clock = { now: () => new Date('2026-12-20T10:00:00Z') };
+    recommendations = new GuideRecommendations(new PostgresRecommendationStore(database), ids);
+    catalog = new CatalogEditor(
+      new PostgresCatalogStore(database),
+      clock,
+      ids,
+      null,
+      recommendations,
+    );
+    const audit = new PostgresAuditStore(database);
+    desk = new EditorialDesk({
+      store: new PostgresEditorialStore(database),
+      ids,
+      clock,
+      saveAudit: (row) => audit.audit(row),
+      recommendations,
+    });
+    citations = new PostgresCoachStore(database);
+  }, 60_000);
+
+  afterEach(async () => {
+    await database.close();
+  });
+
+  it('refuses publish without a linked publication and then shows the public fields (AC-026.4)', async () => {
+    const category = await catalog.createCategory(editor, {
+      slug: 'recuperacao', nameEn: 'Recovery', namePt: 'Recuperação', color: '#22c55e',
+    });
+    if (category.status !== 'ok') throw new Error('expected a category');
+    const created = await catalog.create(editor, {
+      slug: 'sono',
+      name: 'Sono',
+      type: 'peptide',
+      categoryId: category.value.id,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    });
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const productId = created.value.id;
+    expect(await recommendations.save({ kind: 'product', id: productId }, draft))
+      .toMatchObject({ status: 'ok' });
+    await expect(catalog.publish(editor, productId)).resolves.toEqual({
+      status: 'incomplete', missing: ['recommendation.publication'],
+    });
+
+    await citations.saveCitation(productId, {
+      chemicalKey: 'SLEEP',
+      citationClass: 'publication',
+      title: 'Sleep trial',
+      journal: 'Journal of Sleep',
+      year: 2024,
+      publicId: '10.0000/sleep',
+      fact: 'Shorter time to sleep.',
+      pubchemCid: null,
+      labeledCommunity: false,
+    });
+    const linkable = await recommendations.citations({ kind: 'product', id: productId });
+    const citationId = linkable[0]?.id;
+    if (!citationId) throw new Error('expected a citation');
+    expect(await recommendations.save(
+      { kind: 'product', id: productId },
+      { ...draft, citationId },
+    )).toMatchObject({ status: 'ok' });
+    // The first recommendation is still unlinked, so publish stays refused.
+    await expect(catalog.publish(editor, productId)).resolves.toEqual({
+      status: 'incomplete', missing: ['recommendation.publication'],
+    });
+  });
+
+  it('publishes a product and an article once every recommendation is linked', async () => {
+    const category = await catalog.createCategory(editor, {
+      slug: 'recuperacao', nameEn: 'Recovery', namePt: 'Recuperação', color: '#22c55e',
+    });
+    if (category.status !== 'ok') throw new Error('expected a category');
+    const created = await catalog.create(editor, {
+      slug: 'sono-ligado',
+      name: 'Sono ligado',
+      type: 'peptide',
+      categoryId: category.value.id,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    });
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const productId = created.value.id;
+    await citations.saveCitation(productId, {
+      chemicalKey: 'SLEEP',
+      citationClass: 'pubmed',
+      title: 'Sleep trial',
+      journal: 'Journal of Sleep',
+      year: 2024,
+      publicId: '12345678',
+      fact: 'Shorter time to sleep.',
+      pubchemCid: null,
+      labeledCommunity: false,
+    });
+    const citationId = (await recommendations.citations({ kind: 'product', id: productId }))[0]?.id;
+    if (!citationId) throw new Error('expected a citation');
+    expect(await recommendations.save(
+      { kind: 'product', id: productId },
+      { ...draft, citationId },
+    )).toMatchObject({ status: 'ok' });
+    expect((await catalog.publish(editor, productId)).status).toBe('ok');
+    expect(await recommendations.save({ kind: 'product', id: productId }, draft))
+      .toMatchObject({ status: 'ok' });
+    const shown = await recommendations.publicForProduct(productId);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.citation).toMatchObject({
+      title: 'Sleep trial', journal: 'Journal of Sleep', year: 2024, publicId: '12345678',
+    });
+
+    await database.query(
+      `INSERT INTO guide_categories (id, slug, name_en, name_pt)
+       VALUES ('00000000-0000-4000-8000-0000000000c1', 'preparo', 'Prep', 'Preparo')`,
+    );
+    const article = await desk.create(editor, 'article', {
+      slug: 'sono-artigo',
+      fields: {
+        categoryId: '00000000-0000-4000-8000-0000000000c1',
+        titlePt: 'Sono',
+        titleEn: 'Sleep',
+        summaryPt: 'Resumo',
+        summaryEn: 'Summary',
+        bodyPt: 'Corpo',
+        bodyEn: 'Body',
+        articleDate: '2026-12-01',
+        relatedProducts: [productId],
+        relatedTerms: [],
+      },
+    });
+    if (article.status !== 'ok') throw new Error('expected an article');
+    expect(await recommendations.save(
+      { kind: 'article', id: article.entry.id },
+      { ...draft, citationId },
+    )).toMatchObject({ status: 'ok' });
+    expect((await desk.publish(editor, 'article', article.entry.id)).status).toBe('ok');
+    const articleShown = await recommendations.publicForArticle('sono-artigo');
+    expect(articleShown[0]?.textPt).toBe(draft.textPt);
+    expect(await recommendations.save(
+      { kind: 'product', id: '00000000-0000-4000-8000-000000000099' },
+      draft,
+    )).toEqual({ status: 'not_found' });
+    expect(await recommendations.publicForArticle('ausente')).toEqual([]);
+
+    const bare = await desk.create(editor, 'article', {
+      slug: 'sono-sem-elo',
+      fields: {
+        categoryId: '00000000-0000-4000-8000-0000000000c1',
+        titlePt: 'Sono sem elo',
+        titleEn: 'Sleep without a link',
+        summaryPt: 'Resumo',
+        summaryEn: 'Summary',
+        bodyPt: 'Corpo',
+        bodyEn: 'Body',
+        articleDate: '2026-12-01',
+        relatedProducts: [productId],
+        relatedTerms: [],
+      },
+    });
+    if (bare.status !== 'ok') throw new Error('expected an article');
+    expect(await recommendations.save({ kind: 'article', id: bare.entry.id }, draft))
+      .toMatchObject({ status: 'ok' });
+    await expect(desk.publish(editor, 'article', bare.entry.id)).resolves.toEqual({
+      status: 'incomplete', missing: ['recommendation.publication'],
+    });
+  });
+});

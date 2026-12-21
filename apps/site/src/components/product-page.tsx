@@ -24,6 +24,7 @@ import { guideInsights } from '../lib/guide-insights';
 import {
   catalog, categoryName, localText, productHref, type Product,
 } from '../lib/catalog';
+import { GuideRecommendations } from './guide-recommendations';
 import {
   compoundReading, compoundSections, guideBlocks, guideKindLabel, type GuideBlocks,
 } from '../lib/guide-blocks';
@@ -413,8 +414,11 @@ function BlendLink({ slug, name, siblings }: {
 export async function ProductPage({ slug, section }: { slug: string; section: Section }) {
   const p = await published(slug, section);
   if (!p) notFound();
-  const [categories, siblings, citations] = await Promise.all([
-    catalog.publicCategories(), catalog.publicProducts(p.type), catalog.publicCitations(p.id),
+  const [categories, siblings, citations, recommendations] = await Promise.all([
+    catalog.publicCategories(),
+    catalog.publicProducts(p.type),
+    catalog.publicCitations(p.id),
+    catalog.publicProductRecommendations(p.id),
   ]);
   const view = new GuideView(p);
   const ins = guideInsights(view.guide?.insights);
@@ -858,6 +862,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       {!description && !view.guide && !hasEvidence && !openRanges && !openCycle ? (
         <section className="guide-panel text-center"><FlaskConical className="mx-auto size-12 text-accent" aria-hidden /><h2 className="mt-4 text-xl font-semibold">Ficha em preparação</h2><p className="mt-3 text-sm text-muted">As informações disponíveis estão acima. A curadoria ainda não publicou a descrição completa.</p></section>
       ) : null}
+      <GuideRecommendations recommendations={recommendations} />
       <GuideSection id="citacoes" eyebrow="Para aprofundar" title="Citações">{citations.length ? <ul className="divide-y divide-border border-y border-border">{citations.map((citation) => <li key={`${citation.chemicalKey}-${citation.publicId ?? citation.fact}`} className="border-b border-border py-2 text-sm">{citation.labeledCommunity ? <p className="font-semibold">Comunidade</p> : <p className="font-semibold">{citation.title || citation.chemicalKey}</p>}{citation.labeledCommunity ? null : <p className="mt-2 leading-relaxed text-muted">{[citation.journal, citation.year, citation.publicId].filter((part) => part !== null && part !== '').join(' · ')}</p>}<p className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">{citation.citationClass ? <span className="rounded-full border border-border px-2 py-0.5 text-muted">{citation.labeledCommunity ? 'comunidade' : citation.citationClass}</span> : null}{citation.labeledCommunity || !citationLink(citation.publicId) ? null : <a href={citationLink(citation.publicId)!} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">Abrir publicação</a>}</p>{citation.labeledCommunity ? <p className="mt-3 text-xs text-muted">Relato da comunidade. Não é um artigo científico.</p> : null}</li>)}</ul> : null}{!citations.length && !references ? <p className="text-sm text-muted">Nenhuma citação foi trazida para este composto. O catálogo não inventa uma.</p> : null}{references && parsedReferences.length ? <div className="guide-panel mt-4"><ReferenceList references={parsedReferences} /></div> : null}{references && !parsedReferences.length ? <div className="guide-panel mt-4"><h3 className="mb-4 text-sm font-semibold">Bibliografia do registro</h3><GuideText content={references} /></div> : null}</GuideSection>
       {related.length ? <GuideSection id="relacionados" eyebrow="Continue explorando" title="Na mesma categoria"><ul className="divide-y divide-border border-y border-border">{related.map((r) => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm"><Link href={productHref(r)} className="font-semibold">{r.name}</Link><span className="text-xs text-muted">{categoryName(categories, r.categoryId)}</span><Link href={compareHref([p.slug, r.slug], back[0])} className="text-xs text-accent">Comparar</Link></li>)}</ul></GuideSection> : null}
       <CompareTray scope={p.type} base={back[0]} />

@@ -21,6 +21,7 @@ import { useOfficeSession } from '../session';
 import {
   canWriteCatalog, catalogFailure, productStatusLabel, typeName,
 } from './catalog';
+import { RecommendationForm } from './recommendation-form';
 
 type Translate = (pt: string, en: string) => string;
 
@@ -118,6 +119,9 @@ function textFields(t: Translate): readonly (readonly ['summary' | 'description'
 }
 
 function missingNames(field: string, t: Translate): string {
+  if (field === 'recommendation.publication') {
+    return t('publicação da recomendação', 'recommendation publication');
+  }
   const [kind, language] = field.split('.');
   const names = textKindNames[kind as TextKind] ?? [kind, kind];
   const label = language === 'pt'
@@ -666,6 +670,7 @@ export function ProductEditorPage() {
           </div>
         ) : <p className="text-sm text-muted">{t('Seu papel lê o catálogo, mas não o altera.', 'Your role reads the catalog but does not change it.')}</p>}
       </form>
+      {creating || !product ? null : <RecommendationForm owner={{ kind: 'product', id: product.id }} />}
       {creating ? null : (
         <Card>
           <CardHeader><CardTitle>{t('Citações', 'Citations')}</CardTitle></CardHeader>

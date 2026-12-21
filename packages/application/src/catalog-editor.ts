@@ -61,11 +61,20 @@ export default class CatalogEditor {
 
   readonly #publication = new CatalogPublication();
 
-  constructor(store: CatalogStore, clock: Clock, ids: IdSource, site: SiteRefresh | null = null) {
+  readonly #recommendations: { missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]> } | null;
+
+  constructor(
+    store: CatalogStore,
+    clock: Clock,
+    ids: IdSource,
+    site: SiteRefresh | null = null,
+    recommendations: { missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]> } | null = null,
+  ) {
     this.#store = store;
     this.#clock = clock;
     this.#ids = ids;
     this.#site = site;
+    this.#recommendations = recommendations;
     this.#gate = new OperatorGate((row) => store.audit(row));
   }
 
@@ -143,6 +152,12 @@ export default class CatalogEditor {
       : [];
     if (openComponents.length > 0) {
       return { status: 'incomplete', missing: openComponents.map((sourceId) => `component:${sourceId}`) };
+    }
+    const unlinked = this.#recommendations
+      ? await this.#recommendations.missingLinks({ kind: 'product', id })
+      : [];
+    if (unlinked.length > 0) {
+      return { status: 'incomplete', missing: unlinked };
     }
     // 003/FR-009, AC-009.1 (decision 0019 item 13): the publish keeps an immutable publication
     // with the content snapshot; restoring an earlier version copies it back as a draft.

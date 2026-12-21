@@ -11,6 +11,10 @@ export const coachPaths = {
   adminExerciseVideo: '/v1/admin/exercises/:id/video',
   publicExerciseVideo: '/v1/public/exercises/:name/video',
   publicCitations: '/v1/public/products/:id/citations',
+  productRecommendations: '/v1/admin/products/:id/recommendations',
+  articleRecommendations: '/v1/admin/editorial/article/:id/recommendations',
+  publicProductRecommendations: '/v1/public/products/:id/recommendations',
+  publicArticleRecommendations: '/v1/public/editorial/article/:slug/recommendations',
   posts: '/v1/app/posts',
   post: '/v1/app/posts/:id',
   account: '/v1/app/account',
@@ -123,6 +127,44 @@ export const citationViewSchema = z.object({
 });
 
 export const citationListSchema = z.object({ citations: z.array(citationViewSchema) });
+
+export const recommendationInputSchema = z.object({
+  textPt: z.string().trim().min(1).max(2000),
+  textEn: z.string().trim().min(1).max(2000),
+  populationPt: z.string().trim().min(1).max(500),
+  populationEn: z.string().trim().min(1).max(500),
+  evidenceKindPt: z.string().trim().min(1).max(500),
+  evidenceKindEn: z.string().trim().min(1).max(500),
+  citationId: z.string().uuid().nullable(),
+});
+
+export const recommendationViewSchema = recommendationInputSchema.extend({
+  id: z.string().uuid(),
+  citation: z.object({
+    id: z.string(),
+    citationClass: z.string(),
+    title: z.string(),
+    journal: z.string().nullable(),
+    year: z.number().nullable(),
+    publicId: z.string().nullable(),
+  }).nullable(),
+});
+
+export const recommendationListSchema = z.object({
+  recommendations: z.array(recommendationViewSchema),
+  citations: z.array(z.object({
+    id: z.string(),
+    citationClass: z.string(),
+    title: z.string(),
+    journal: z.string().nullable(),
+    year: z.number().nullable(),
+    publicId: z.string().nullable(),
+  })),
+});
+
+export const publicRecommendationListSchema = z.object({
+  recommendations: z.array(recommendationViewSchema),
+});
 
 export const videoStateSchema = z.discriminatedUnion('available', [
   z.object({ available: z.literal(false), reason: z.literal('no-rights-cleared-file') }),

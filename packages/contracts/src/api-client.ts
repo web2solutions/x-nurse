@@ -236,6 +236,10 @@ import {
 import {
   citationListSchema,
   coachPaths,
+  publicRecommendationListSchema,
+  recommendationInputSchema,
+  recommendationListSchema,
+  recommendationViewSchema,
   cycleBoardSchema,
   cycleEstimateResponseSchema,
   savedEstimateListSchema,
@@ -2597,6 +2601,44 @@ export default class ApiClient {
   }[]> {
     const path = catalogPath(coachPaths.publicCitations, { id });
     return citationListSchema.parse(await this.#get(path)).citations;
+  }
+
+  async adminProductRecommendations(token: string, id: string) {
+    const path = catalogPath(coachPaths.productRecommendations, { id });
+    return recommendationListSchema.parse(await this.#get(path, token));
+  }
+
+  async adminSaveProductRecommendation(
+    token: string,
+    id: string,
+    input: z.infer<typeof recommendationInputSchema>,
+  ) {
+    const path = catalogPath(coachPaths.productRecommendations, { id });
+    return recommendationViewSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  async adminArticleRecommendations(token: string, id: string) {
+    const path = catalogPath(coachPaths.articleRecommendations, { id });
+    return recommendationListSchema.parse(await this.#get(path, token));
+  }
+
+  async adminSaveArticleRecommendation(
+    token: string,
+    id: string,
+    input: z.infer<typeof recommendationInputSchema>,
+  ) {
+    const path = catalogPath(coachPaths.articleRecommendations, { id });
+    return recommendationViewSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  async publicProductRecommendations(id: string) {
+    const path = catalogPath(coachPaths.publicProductRecommendations, { id });
+    return publicRecommendationListSchema.parse(await this.#get(path)).recommendations;
+  }
+
+  async publicArticleRecommendations(slug: string) {
+    const path = catalogPath(coachPaths.publicArticleRecommendations, { slug });
+    return publicRecommendationListSchema.parse(await this.#get(path)).recommendations;
   }
 
   async publicExerciseVideo(name: string): Promise<VideoState | null> {

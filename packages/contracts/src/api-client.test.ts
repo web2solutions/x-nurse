@@ -826,4 +826,50 @@ describe('training api client (007)', () => {
     });
     expect(answers).toHaveLength(0);
   });
+
+  it('calls the clinical recommendation routes (005/FR-026)', async () => {
+    const recommendation = {
+      id: '00000000-0000-4000-8000-000000000001',
+      textPt: 'O estudo relata menor tempo até o sono.',
+      textEn: 'The study reports a shorter time to sleep.',
+      populationPt: 'Adultos em um ensaio.',
+      populationEn: 'Adults in one trial.',
+      evidenceKindPt: 'Ensaio clínico.',
+      evidenceKindEn: 'Clinical trial.',
+      citationId: null,
+      citation: null,
+    };
+    const input = {
+      textPt: recommendation.textPt,
+      textEn: recommendation.textEn,
+      populationPt: recommendation.populationPt,
+      populationEn: recommendation.populationEn,
+      evidenceKindPt: recommendation.evidenceKindPt,
+      evidenceKindEn: recommendation.evidenceKindEn,
+      citationId: null,
+    };
+    const answers: unknown[] = [
+      { recommendations: [recommendation], citations: [] },
+      recommendation,
+      { recommendations: [], citations: [] },
+      recommendation,
+      { recommendations: [recommendation] },
+      { recommendations: [] },
+    ];
+    const client = new ApiClient('http://api.test', async () => {
+      const body = answers.shift();
+      if (!body) throw new Error('unexpected call');
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    await expect(client.adminProductRecommendations('token', 'p1'))
+      .resolves.toMatchObject({ recommendations: [{ id: recommendation.id }] });
+    await expect(client.adminSaveProductRecommendation('token', 'p1', input))
+      .resolves.toMatchObject({ id: recommendation.id });
+    await expect(client.adminArticleRecommendations('token', 'a1'))
+      .resolves.toEqual({ recommendations: [], citations: [] });
+    await expect(client.adminSaveArticleRecommendation('token', 'a1', input))
+      .resolves.toMatchObject({ id: recommendation.id });
+    await expect(client.publicProductRecommendations('p1')).resolves.toHaveLength(1);
+    await expect(client.publicArticleRecommendations('sono')).resolves.toEqual([]);
+  });
 });

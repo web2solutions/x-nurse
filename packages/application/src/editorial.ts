@@ -132,6 +132,8 @@ export default class EditorialDesk {
 
   readonly #reserved: readonly string[];
 
+  readonly #recommendations: { missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]> } | null;
+
   constructor(ports: {
     store: EditorialStore;
     ids: { next(): string };
@@ -140,12 +142,14 @@ export default class EditorialDesk {
     site?: SiteRefresh | null;
     /** Article addresses the site keeps for its own pages (005/AC-028.5). */
     reservedArticleSlugs?: readonly string[];
+    recommendations?: { missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]> };
   }) {
     this.#store = ports.store;
     this.#ids = ports.ids;
     this.#clock = ports.clock;
     this.#site = ports.site ?? null;
     this.#reserved = ports.reservedArticleSlugs ?? [];
+    this.#recommendations = ports.recommendations ?? null;
     this.#gate = new OperatorGate(ports.saveAudit);
   }
 
@@ -232,6 +236,12 @@ export default class EditorialDesk {
     const missing = EditorialDesk.missing(kind, entry.fields);
     if (missing.length > 0) {
       return { status: 'incomplete', missing };
+    }
+    if (kind === 'article' && this.#recommendations) {
+      const unlinked = await this.#recommendations.missingLinks({ kind: 'article', id });
+      if (unlinked.length > 0) {
+        return { status: 'incomplete', missing: unlinked };
+      }
     }
     const at = this.#clock.now();
     const scheduled = typeof entry.fields.scheduledAt === 'string' ? new Date(entry.fields.scheduledAt) : null;
