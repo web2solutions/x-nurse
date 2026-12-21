@@ -45,16 +45,21 @@ written from the recommendation.
 
 ## 4. Data model
 
-`guide_recommendations` stores the owner, the texts, and `citation_id`.
+`guide_recommendations` stores the working copy: the owner, the texts, and `citation_id`.
+Each publish writes `guide_recommendation_sets` and `guide_recommendation_publications`
+for that owner version, including the citation fields shown with the recommendation.
+The public role reads only that published set. Restore copies the chosen version's set
+back into the working copy; the public set changes only after the next publish.
 
 ## 5. Interfaces and contracts
 
-Operator routes save and remove a recommendation. Public routes return only recommendations
-whose owner is published and whose citation still qualifies.
+Operator routes save and remove a recommendation. Public routes return the recommendation
+set captured with the owner's current publication, and only while that owner is published.
 
 ## 6. Security and privacy
 
-Operator writes require `catalog:write`. The public role reads only published owners.
+Operator writes require `catalog:write`. The public role cannot read the working copy.
+It reads a published recommendation set only while its owner is published.
 
 ## 7. Risks and mitigations
 
@@ -63,6 +68,7 @@ Operator writes require `catalog:write`. The public role reads only published ow
 | A community report is linked as a publication | The domain accepts only a scientific citation with the four publication fields. |
 | A recommendation is published without a link | Publish refuses and names `recommendation.publication`. |
 | An unlinked draft blocks publish with no way out | The operator removes that recommendation, and publish then proceeds. |
+| A later draft or a restore changes the public page early | Publish captures the validated set under the owner lock. The public role reads that set. Restore copies the set into the working copy and waits for republish. |
 | The recommendation prefills a calculator | The public pages do not write calculator fields, and the e2e opens the calculator. |
 | The browser suite hits the 30 minute CI cap | The main end-to-end step allows 40 minutes, so the suite can finish. |
 

@@ -11,7 +11,7 @@ type Owner = { kind: 'product' | 'article'; id: string };
 /** Saves one clinical recommendation and the publication it links (005/FR-026). */
 export function RecommendationForm({ owner }: { owner: Owner }) {
   const { session } = useOfficeSession();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [rows, setRows] = useState<
   Awaited<ReturnType<typeof api.adminProductRecommendations>> | null
   >(null);
@@ -101,7 +101,7 @@ export function RecommendationForm({ owner }: { owner: Owner }) {
         {(rows?.recommendations ?? []).map((row) => (
           <div key={row.id} className="flex flex-wrap items-center justify-between gap-2">
             <p>
-              {row.textPt}
+              {language === 'en' ? row.textEn : row.textPt}
               {row.citation
                 ? ` · ${row.citation.title}`
                 : t(' · Sem publicação ligada', ' · No linked publication')}

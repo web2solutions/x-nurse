@@ -134,7 +134,8 @@ export default class EditorialDesk {
 
   readonly #recommendations: {
     missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]>;
-    markPublished(owner: { kind: 'article'; id: string }): Promise<void>;
+    markPublished(owner: { kind: 'article'; id: string }, version: number): Promise<string[]>;
+    restore(owner: { kind: 'article'; id: string }, version: number): Promise<void>;
   } | null;
 
   constructor(ports: {
@@ -147,7 +148,8 @@ export default class EditorialDesk {
     reservedArticleSlugs?: readonly string[];
     recommendations?: {
       missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]>;
-      markPublished(owner: { kind: 'article'; id: string }): Promise<void>;
+      markPublished(owner: { kind: 'article'; id: string }, version: number): Promise<string[]>;
+      restore(owner: { kind: 'article'; id: string }, version: number): Promise<void>;
     };
   }) {
     this.#store = ports.store;
@@ -255,11 +257,20 @@ export default class EditorialDesk {
     // News stores `scheduled` until its time arrives; terms and articles publish at once
     // (decision 0019 item 16). Republishing clears the withdrawal moment.
     const state = kind === 'news' && visibleFrom > at ? 'scheduled' as const : 'published' as const;
-    await this.#store.publish(kind, id, {
+    const version = await this.#store.publish(kind, id, {
       id: this.#ids.next(), by: operator.operatorId, at, visibleFrom, state,
     });
+    if (version === 'not_found') {
+      return { status: 'not_found' };
+    }
     if (kind === 'article' && this.#recommendations) {
-      await this.#recommendations.markPublished({ kind: 'article', id });
+      const refused = await this.#recommendations.markPublished(
+        { kind: 'article', id },
+        version,
+      );
+      if (refused.length > 0) {
+        return { status: 'incomplete', missing: refused };
+      }
     }
     return this.#withRefresh(kind, id, `editorial:${kind}`);
   }
@@ -324,6 +335,9 @@ export default class EditorialDesk {
     );
     if (outcome === 'slug_taken') {
       return { status: 'conflict', code: 'slug_taken' };
+    }
+    if (kind === 'article' && this.#recommendations) {
+      await this.#recommendations.restore({ kind: 'article', id }, version);
     }
     return this.#found(kind, id);
   }

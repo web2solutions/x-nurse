@@ -94,20 +94,127 @@ export default class PostgresRecommendationStore implements RecommendationStore 
       .map(() => 'recommendation.publication'));
   }
 
-  async markPublished(owner: RecommendationOwner): Promise<void> {
-    const column = owner.kind === 'product' ? 'product_id' : 'article_id';
-    await this.#asOperator((transaction) => this.#query(
-      transaction,
-      `UPDATE guide_recommendations SET published = true WHERE ${column} = :ownerId`,
-      { ownerId: owner.id },
-    ));
+  async markPublished(owner: RecommendationOwner, version: number): Promise<string[]> {
+    return this.#asOperator(async (transaction) => {
+      await this.#lockOwner(transaction, owner);
+      const rows = await this.#rows(transaction, owner);
+      const missing = rows
+        .filter((row) => !GuideRecommendation.publicationLinked(row.citation))
+        .map(() => 'recommendation.publication');
+      if (missing.length > 0) {
+        return missing;
+      }
+      await this.#query(
+        transaction,
+        `DELETE FROM guide_recommendation_sets
+          WHERE owner_kind = :kind AND owner_id = :ownerId AND version = :version`,
+        { kind: owner.kind, ownerId: owner.id, version },
+      );
+      await this.#query(
+        transaction,
+        `INSERT INTO guide_recommendation_sets (owner_kind, owner_id, version)
+         VALUES (:kind, :ownerId, :version)`,
+        { kind: owner.kind, ownerId: owner.id, version },
+      );
+      await rows.reduce(async (previous, row, position) => {
+        await previous;
+        await this.#query(
+          transaction,
+          `INSERT INTO guide_recommendation_publications (
+             owner_kind, owner_id, version, recommendation_id,
+             text_pt, text_en, population_pt, population_en,
+             evidence_kind_pt, evidence_kind_en, citation_id, citation_class,
+             title, journal, year, public_id, position
+           ) VALUES (
+             :kind, :ownerId, :version, :recommendationId,
+             :textPt, :textEn, :populationPt, :populationEn,
+             :evidenceKindPt, :evidenceKindEn, :citationId, :citationClass,
+             :title, :journal, :year, :publicId, :position
+           )`,
+          {
+            kind: owner.kind,
+            ownerId: owner.id,
+            version,
+            recommendationId: row.id,
+            textPt: row.textPt,
+            textEn: row.textEn,
+            populationPt: row.populationPt,
+            populationEn: row.populationEn,
+            evidenceKindPt: row.evidenceKindPt,
+            evidenceKindEn: row.evidenceKindEn,
+            citationId: row.citationId,
+            citationClass: row.citation?.citationClass ?? null,
+            title: row.citation?.title ?? null,
+            journal: row.citation?.journal ?? null,
+            year: row.citation?.year ?? null,
+            publicId: row.citation?.publicId ?? null,
+            position,
+          },
+        );
+      }, Promise.resolve());
+      return [];
+    });
+  }
+
+  async restore(owner: RecommendationOwner, version: number): Promise<void> {
+    await this.#asOperator(async (transaction) => {
+      await this.#lockOwner(transaction, owner);
+      const sets = await this.#query(
+        transaction,
+        `SELECT version FROM guide_recommendation_sets
+          WHERE owner_kind = :kind AND owner_id = :ownerId AND version = :version`,
+        { kind: owner.kind, ownerId: owner.id, version },
+      );
+      if (sets.length === 0) {
+        return;
+      }
+      const column = owner.kind === 'product' ? 'product_id' : 'article_id';
+      await this.#query(
+        transaction,
+        `DELETE FROM guide_recommendations WHERE ${column} = :ownerId`,
+        { ownerId: owner.id },
+      );
+      const rows = await this.#query(
+        transaction,
+        `SELECT recommendation_id, text_pt, text_en, population_pt, population_en,
+                evidence_kind_pt, evidence_kind_en, citation_id
+           FROM guide_recommendation_publications
+          WHERE owner_kind = :kind AND owner_id = :ownerId AND version = :version
+          ORDER BY position`,
+        { kind: owner.kind, ownerId: owner.id, version },
+      );
+      await rows.reduce(async (previous, row) => {
+        await previous;
+        await this.#query(
+          transaction,
+          `INSERT INTO guide_recommendations (
+             id, product_id, article_id, text_pt, text_en, population_pt, population_en,
+             evidence_kind_pt, evidence_kind_en, citation_id
+           ) VALUES (
+             :id, :productId, :articleId, :textPt, :textEn, :populationPt, :populationEn,
+             :evidenceKindPt, :evidenceKindEn, :citationId
+           )`,
+          {
+            id: row.recommendation_id,
+            productId: owner.kind === 'product' ? owner.id : null,
+            articleId: owner.kind === 'article' ? owner.id : null,
+            textPt: row.text_pt,
+            textEn: row.text_en,
+            populationPt: row.population_pt,
+            populationEn: row.population_en,
+            evidenceKindPt: row.evidence_kind_pt,
+            evidenceKindEn: row.evidence_kind_en,
+            citationId: row.citation_id,
+          },
+        );
+      }, Promise.resolve());
+    });
   }
 
   publicForProduct(productId: string): Promise<StoredRecommendation[]> {
-    return this.#asPublic((transaction) => this.#rows(
+    return this.#asPublic((transaction) => this.#publishedRows(
       transaction,
       { kind: 'product', id: productId },
-      true,
     ));
   }
 
@@ -122,14 +229,71 @@ export default class PostgresRecommendationStore implements RecommendationStore 
       if (!article) {
         return [];
       }
-      return this.#rows(transaction, { kind: 'article', id: String(article.id) }, true);
+      return this.#publishedRows(transaction, { kind: 'article', id: String(article.id) });
+    });
+  }
+
+  async #publishedRows(
+    transaction: Transaction,
+    owner: RecommendationOwner,
+  ): Promise<StoredRecommendation[]> {
+    const versions = await this.#query(
+      transaction,
+      `SELECT COALESCE(MAX(version), 0) AS version FROM publications
+        WHERE kind = :kind AND entry_id = :ownerId`,
+      { kind: owner.kind, ownerId: owner.id },
+    );
+    const publishedVersion = Number(versions[0]?.version ?? 0);
+    const sets = await this.#query(
+      transaction,
+      `SELECT COALESCE(MAX(version), 0) AS version FROM guide_recommendation_sets
+        WHERE owner_kind = :kind AND owner_id = :ownerId AND version <= :publishedVersion`,
+      { kind: owner.kind, ownerId: owner.id, publishedVersion },
+    );
+    const version = Number(sets[0]?.version ?? 0);
+    if (version === 0) {
+      return [];
+    }
+    const rows = await this.#query(
+      transaction,
+      `SELECT recommendation_id, text_pt, text_en, population_pt, population_en,
+              evidence_kind_pt, evidence_kind_en, citation_id, citation_class,
+              title, journal, year, public_id
+         FROM guide_recommendation_publications
+        WHERE owner_kind = :kind AND owner_id = :ownerId AND version = :version
+        ORDER BY position`,
+      { kind: owner.kind, ownerId: owner.id, version },
+    );
+    return rows.flatMap((row) => {
+      const citation = row.citation_id ? PostgresRecommendationStore.#citation({
+        id: row.citation_id,
+        product_id: owner.id,
+        citation_class: row.citation_class,
+        title: row.title,
+        journal: row.journal,
+        year: row.year,
+        public_id: row.public_id,
+      }) : null;
+      if (!GuideRecommendation.publicationLinked(citation)) {
+        return [];
+      }
+      return [{
+        id: String(row.recommendation_id),
+        textPt: String(row.text_pt),
+        textEn: String(row.text_en),
+        populationPt: String(row.population_pt),
+        populationEn: String(row.population_en),
+        evidenceKindPt: String(row.evidence_kind_pt),
+        evidenceKindEn: String(row.evidence_kind_en),
+        citationId: row.citation_id === null ? null : String(row.citation_id),
+        citation,
+      }];
     });
   }
 
   async #rows(
     transaction: Transaction,
     owner: RecommendationOwner,
-    publishedOnly = false,
   ): Promise<StoredRecommendation[]> {
     const column = owner.kind === 'product' ? 'product_id' : 'article_id';
     const rows = await this.#query(
@@ -141,11 +305,10 @@ export default class PostgresRecommendationStore implements RecommendationStore 
          FROM guide_recommendations r
          LEFT JOIN product_citations c ON c.id = r.citation_id
         WHERE r.${column} = :ownerId
-          AND (:publishedOnly = false OR r.published = true)
         ORDER BY r.created_at`,
-      { ownerId: owner.id, publishedOnly },
+      { ownerId: owner.id },
     );
-    return rows.flatMap((row) => {
+    return rows.map((row) => {
       const citation = row.citation_row ? PostgresRecommendationStore.#citation({
         id: row.citation_row,
         product_id: row.product_id,
@@ -155,10 +318,7 @@ export default class PostgresRecommendationStore implements RecommendationStore 
         year: row.year,
         public_id: row.public_id,
       }) : null;
-      if (publishedOnly && !GuideRecommendation.publicationLinked(citation)) {
-        return [];
-      }
-      return [{
+      return {
         id: String(row.id),
         textPt: String(row.text_pt),
         textEn: String(row.text_en),
@@ -168,7 +328,7 @@ export default class PostgresRecommendationStore implements RecommendationStore 
         evidenceKindEn: String(row.evidence_kind_en),
         citationId: row.citation_id === null ? null : String(row.citation_id),
         citation,
-      }];
+      };
     });
   }
 
@@ -186,6 +346,13 @@ export default class PostgresRecommendationStore implements RecommendationStore 
           ORDER BY c.created_at`;
     const rows = await this.#query(transaction, sql, { ownerId: owner.id });
     return rows.map((row) => PostgresRecommendationStore.#citation(row));
+  }
+
+  async #lockOwner(transaction: Transaction, owner: RecommendationOwner): Promise<void> {
+    const sql = owner.kind === 'product'
+      ? 'SELECT id FROM products WHERE id = :id FOR UPDATE'
+      : 'SELECT id FROM guide_articles WHERE id = :id FOR UPDATE';
+    await this.#query(transaction, sql, { id: owner.id });
   }
 
   static #citation(row: QueryRow): LinkableCitation {

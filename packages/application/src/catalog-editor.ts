@@ -63,7 +63,8 @@ export default class CatalogEditor {
 
   readonly #recommendations: {
     missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]>;
-    markPublished(owner: { kind: 'product'; id: string }): Promise<void>;
+    markPublished(owner: { kind: 'product'; id: string }, version: number): Promise<string[]>;
+    restore(owner: { kind: 'product'; id: string }, version: number): Promise<void>;
   } | null;
 
   constructor(
@@ -73,7 +74,8 @@ export default class CatalogEditor {
     site: SiteRefresh | null = null,
     recommendations: {
       missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]>;
-      markPublished(owner: { kind: 'product'; id: string }): Promise<void>;
+      markPublished(owner: { kind: 'product'; id: string }, version: number): Promise<string[]>;
+      restore(owner: { kind: 'product'; id: string }, version: number): Promise<void>;
     } | null = null,
   ) {
     this.#store = store;
@@ -173,10 +175,13 @@ export default class CatalogEditor {
       operator.operatorId,
       this.#clock.now(),
     );
-    await this.#store.setLifecycle(id, 'published', this.#clock.now());
     if (this.#recommendations) {
-      await this.#recommendations.markPublished({ kind: 'product', id });
+      const refused = await this.#recommendations.markPublished({ kind: 'product', id }, version);
+      if (refused.length > 0) {
+        return { status: 'incomplete', missing: refused };
+      }
     }
+    await this.#store.setLifecycle(id, 'published', this.#clock.now());
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
     return result.status === 'ok' ? { ...result, version, siteRefresh } : result;
@@ -220,6 +225,9 @@ export default class CatalogEditor {
     }
     if (outcome !== 'saved') {
       return { status: 'conflict', code: outcome };
+    }
+    if (this.#recommendations) {
+      await this.#recommendations.restore({ kind: 'product', id }, version);
     }
     await this.#store.setLifecycle(id, 'draft', this.#clock.now());
     const siteRefresh = await this.#confirmSite();

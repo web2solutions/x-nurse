@@ -418,6 +418,11 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await page.getByLabel('Publicação').selectOption({ label: paperTitle });
   await page.getByRole('button', { name: 'Salvar recomendação' }).click();
   await expect(page.getByText('Um rascunho posterior fica sem publicar.')).toBeVisible();
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByRole('heading', { name: 'Clinical recommendations' })).toBeVisible();
+  await expect(page.getByText('The study reports a shorter time to sleep.')).toBeVisible();
+  await expect(page.getByText('A later draft stays unpublished.')).toBeVisible();
+  await expect(page.getByText('Um rascunho posterior fica sem publicar.')).toHaveCount(0);
 
   await page.goto(`${site}/peptideos/recomendacao-form-${suffix}`);
   const section = page.getByTestId('guide-recommendations');

@@ -223,6 +223,24 @@ describe('clinical recommendations on Postgres (005/FR-026)', () => {
     )).toEqual({ status: 'not_found' });
     expect(await recommendations.publicForArticle('ausente')).toEqual([]);
 
+    const restoredProduct = await catalog.restore(editor, productId, 1);
+    expect(restoredProduct.status).toBe('ok');
+    expect((await catalog.publish(editor, productId)).status).toBe('ok');
+    const restoredShown = await recommendations.publicForProduct(productId);
+    expect(restoredShown).toHaveLength(1);
+    expect(restoredShown[0]?.textEn).toBe(draft.textEn);
+
+    const restoredArticle = await desk.restore(editor, 'article', article.entry.id, 1);
+    expect(restoredArticle.status).toBe('ok');
+    expect(await recommendations.publicForArticle('sono-artigo')).toHaveLength(2);
+    expect((await desk.publish(editor, 'article', article.entry.id)).status).toBe('ok');
+    expect(await recommendations.publicForArticle('sono-artigo')).toHaveLength(1);
+
+    await expect(database.transaction(async (transaction) => {
+      await database.query('SET LOCAL ROLE app_public', { transaction });
+      await database.query('SELECT id FROM guide_recommendations', { transaction });
+    })).rejects.toThrow();
+
     const bare = await desk.create(editor, 'article', {
       slug: 'sono-sem-elo',
       fields: {
