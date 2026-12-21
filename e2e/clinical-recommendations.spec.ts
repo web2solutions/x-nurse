@@ -433,3 +433,200 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
     headers: auth, data: {},
   });
 });
+
+test('XNU-263 a concurrent unlinked draft stays off the published recommendation set', async ({
+  request,
+}) => {
+  test.setTimeout(180_000);
+  const suffix = randomUUID().slice(0, 8);
+  const auth = await headers(request);
+  const category = await request.post(`${api}/v1/admin/catalog/categories`, {
+    headers: auth,
+    data: {
+      slug: `rec-lock-${suffix}`,
+      namePt: `Trava ${suffix}`,
+      nameEn: `Lock ${suffix}`,
+      color: null,
+    },
+  });
+  expect(category.status(), await category.text()).toBe(201);
+  const { id: categoryId } = await category.json() as { id: string };
+  const paperTitle = `Publicação da trava ${suffix}`;
+  const created = await request.post(`${api}/v1/admin/catalog/products`, {
+    headers: auth,
+    data: {
+      slug: `recomendacao-trava-${suffix}`,
+      name: `Produto da trava ${suffix}`,
+      type: 'peptide',
+      categoryId,
+      facts: {
+        evidenceGrade: 'B',
+        safetyGrade: 'C',
+        regulatoryStatus: 'Informação de teste',
+        halfLife: '4 horas',
+        vialSize: '10 mg',
+        commonDose: '250 mcg',
+        primaryRoute: 'Via de teste',
+        storageTemperature: '2–8 °C',
+        needsRefrigeration: true,
+        sealedShelfDays: null,
+        reconstitutedShelfDays: null,
+      },
+      texts: { summary: { pt: 'Resumo de teste.', en: 'Test summary.' } },
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id: productId } = await created.json() as { id: string };
+  expect((await request.post(`${api}/v1/admin/products/${productId}/citations`, {
+    headers: auth,
+    data: {
+      citations: [{
+        chemicalKey: `REC-K-${suffix}`,
+        citationClass: 'publication',
+        title: paperTitle,
+        year: 2026,
+        journal: 'Periódico de teste',
+        publicId: `10.0000/rec-lock-${suffix}`,
+        fact: 'O estudo relata menor tempo até o sono.',
+        pubchemCid: null,
+      }],
+    },
+  })).status()).toBe(200);
+  const listed = await request.get(`${api}/v1/admin/products/${productId}/recommendations`, {
+    headers: auth,
+  });
+  const citations = await listed.json() as { citations: { id: string }[] };
+  const citationId = citations.citations[0]?.id ?? null;
+  expect((await request.post(`${api}/v1/admin/products/${productId}/recommendations`, {
+    headers: auth, data: recommendation(citationId),
+  })).status()).toBe(201);
+  expect((await request.post(`${api}/v1/admin/catalog/products/${productId}/publish`, {
+    headers: auth, data: {},
+  })).status()).toBe(200);
+
+  const guideCategory = await request.post(`${api}/v1/admin/content/categories/guide`, {
+    headers: auth,
+    data: {
+      slug: `guia-trava-${suffix}`,
+      namePt: `Guia trava ${suffix}`,
+      nameEn: `Lock guide ${suffix}`,
+      color: null,
+    },
+  });
+  expect(guideCategory.status(), await guideCategory.text()).toBe(201);
+  const { id: guideCategoryId } = await guideCategory.json() as { id: string };
+  const article = await request.post(`${api}/v1/admin/editorial/article`, {
+    headers: auth,
+    data: {
+      slug: `artigo-trava-${suffix}`,
+      fields: {
+        categoryId: guideCategoryId,
+        titlePt: `Artigo da trava ${suffix}`,
+        titleEn: `Lock article ${suffix}`,
+        summaryPt: 'Resumo do artigo.',
+        summaryEn: 'Article summary.',
+        bodyPt: 'Corpo do artigo.',
+        bodyEn: 'Article body.',
+        articleDate: '2026-12-20',
+        relatedProducts: [productId],
+        relatedTerms: [],
+      },
+    },
+  });
+  expect(article.status(), await article.text()).toBe(201);
+  const { id: articleId } = await article.json() as { id: string };
+  const articleList = await request.get(
+    `${api}/v1/admin/editorial/article/${articleId}/recommendations`,
+    { headers: auth },
+  );
+  const articleCitations = await articleList.json() as { citations: { id: string }[] };
+  expect((await request.post(
+    `${api}/v1/admin/editorial/article/${articleId}/recommendations`,
+    { headers: auth, data: recommendation(articleCitations.citations[0]?.id ?? null) },
+  )).status()).toBe(201);
+  expect((await request.post(`${api}/v1/admin/editorial/article/${articleId}/publish`, {
+    headers: auth, data: {},
+  })).status()).toBe(200);
+
+  const client = await db();
+  const pending = async (work: Promise<unknown>) => {
+    let settled = false;
+    work.then(() => {
+      settled = true;
+    }, () => {
+      settled = true;
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
+    expect(settled).toBe(false);
+  };
+  const draft = {
+    ...recommendation(null),
+    textEn: 'Concurrent draft stays private.',
+    textPt: 'Rascunho concorrente fica privado.',
+  };
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM products WHERE id = $1 FOR UPDATE', [productId]);
+    const publishing = request.post(`${api}/v1/admin/catalog/products/${productId}/publish`, {
+      headers: auth, data: {},
+    });
+    await pending(publishing);
+    const saving = request.post(`${api}/v1/admin/products/${productId}/recommendations`, {
+      headers: auth, data: draft,
+    });
+    await pending(saving);
+    await client.query('COMMIT');
+    const published = await publishing;
+    expect((await saving).status()).toBe(201);
+    expect([200, 422]).toContain(published.status());
+    const shown = await request.get(`${api}/v1/public/products/${productId}/recommendations`);
+    expect(shown.status()).toBe(200);
+    const body = await shown.json() as { recommendations: { textEn: string }[] };
+    expect(body.recommendations.map((row) => row.textEn)).toContain(
+      'The study reports a shorter time to sleep.',
+    );
+    expect(body.recommendations.map((row) => row.textEn)).not.toContain(
+      'Concurrent draft stays private.',
+    );
+
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM guide_articles WHERE id = $1 FOR UPDATE', [articleId]);
+    const articlePublishing = request.post(
+      `${api}/v1/admin/editorial/article/${articleId}/publish`,
+      { headers: auth, data: {} },
+    );
+    await pending(articlePublishing);
+    const articleSaving = request.post(
+      `${api}/v1/admin/editorial/article/${articleId}/recommendations`,
+      { headers: auth, data: draft },
+    );
+    await pending(articleSaving);
+    await client.query('COMMIT');
+    const articlePublished = await articlePublishing;
+    expect((await articleSaving).status()).toBe(201);
+    expect([200, 422]).toContain(articlePublished.status());
+    const articleShown = await request.get(
+      `${api}/v1/public/editorial/article/artigo-trava-${suffix}/recommendations`,
+    );
+    expect(articleShown.status()).toBe(200);
+    const articleBody = await articleShown.json() as { recommendations: { textEn: string }[] };
+    expect(articleBody.recommendations.map((row) => row.textEn)).toContain(
+      'The study reports a shorter time to sleep.',
+    );
+    expect(articleBody.recommendations.map((row) => row.textEn)).not.toContain(
+      'Concurrent draft stays private.',
+    );
+  } finally {
+    await client.query('ROLLBACK').catch(() => undefined);
+    await client.end();
+  }
+
+  await request.post(`${api}/v1/admin/catalog/products/${productId}/archive`, {
+    headers: auth, data: {},
+  });
+  await request.post(`${api}/v1/admin/editorial/article/${articleId}/withdraw`, {
+    headers: auth, data: {},
+  });
+});

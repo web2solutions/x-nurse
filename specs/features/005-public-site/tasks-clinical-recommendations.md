@@ -13,6 +13,7 @@
 | T-060 | Remove a recommendation so a missing publication can stop blocking publish | AC-026.4 | T-057 | Flow test and `e2e/clinical-recommendations.spec.ts` |
 | T-061 | Capture, restore, and publish one recommendation set with its owner | FR-026 | T-057 | `recommendation-flow.test.ts` |
 | T-062 | Show the stored English recommendation in the English backoffice | FR-026 | T-058 | `e2e/clinical-recommendations.spec.ts` |
+| T-063 | Keep a concurrent unlinked draft off the published recommendation set | FR-026 | T-061 | `e2e/clinical-recommendations.spec.ts` |
 
 ## Progress
 
@@ -23,6 +24,7 @@
 - [x] T-060
 - [x] T-061
 - [x] T-062
+- [x] T-063
 
 ## Done when
 

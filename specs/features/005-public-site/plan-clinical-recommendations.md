@@ -68,7 +68,7 @@ It reads a published recommendation set only while its owner is published.
 | A community report is linked as a publication | The domain accepts only a scientific citation with the four publication fields. |
 | A recommendation is published without a link | Publish refuses and names `recommendation.publication`. |
 | An unlinked draft blocks publish with no way out | The operator removes that recommendation, and publish then proceeds. |
-| A later draft or a restore changes the public page early | Publish captures the validated set under the owner lock. The public role reads that set. Restore copies the set into the working copy and waits for republish. |
+| A later draft or a restore changes the public page early | Publish captures the validated set under the owner lock. The public role reads that set. Restore copies the set into the working copy and waits for republish. A concurrent unlinked draft waits on the same lock; a publish that cannot capture the set drops that publication row. |
 | The recommendation prefills a calculator | The public pages do not write calculator fields, and the e2e opens the calculator. |
 | The browser suite hits the 30 minute CI cap | The main end-to-end step allows 40 minutes, so the suite can finish. |
 

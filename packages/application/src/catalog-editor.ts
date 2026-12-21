@@ -178,6 +178,7 @@ export default class CatalogEditor {
     if (this.#recommendations) {
       const refused = await this.#recommendations.markPublished({ kind: 'product', id }, version);
       if (refused.length > 0) {
+        await this.#store.discardPublication(id, version);
         return { status: 'incomplete', missing: refused };
       }
     }

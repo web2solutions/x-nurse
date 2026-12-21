@@ -33,28 +33,31 @@ export default class PostgresRecommendationStore implements RecommendationStore 
     id: string,
     draft: AcceptedRecommendation,
   ): Promise<void> {
-    await this.#asOperator((transaction) => this.#query(
-      transaction,
-      `INSERT INTO guide_recommendations (
-         id, product_id, article_id, text_pt, text_en, population_pt, population_en,
-         evidence_kind_pt, evidence_kind_en, citation_id
-       ) VALUES (
-         :id, :productId, :articleId, :textPt, :textEn, :populationPt, :populationEn,
-         :evidenceKindPt, :evidenceKindEn, :citationId
-       )`,
-      {
-        id,
-        productId: owner.kind === 'product' ? owner.id : null,
-        articleId: owner.kind === 'article' ? owner.id : null,
-        textPt: draft.textPt,
-        textEn: draft.textEn,
-        populationPt: draft.populationPt,
-        populationEn: draft.populationEn,
-        evidenceKindPt: draft.evidenceKindPt,
-        evidenceKindEn: draft.evidenceKindEn,
-        citationId: draft.citationId,
-      },
-    ));
+    await this.#asOperator(async (transaction) => {
+      await this.#lockOwner(transaction, owner);
+      await this.#query(
+        transaction,
+        `INSERT INTO guide_recommendations (
+           id, product_id, article_id, text_pt, text_en, population_pt, population_en,
+           evidence_kind_pt, evidence_kind_en, citation_id
+         ) VALUES (
+           :id, :productId, :articleId, :textPt, :textEn, :populationPt, :populationEn,
+           :evidenceKindPt, :evidenceKindEn, :citationId
+         )`,
+        {
+          id,
+          productId: owner.kind === 'product' ? owner.id : null,
+          articleId: owner.kind === 'article' ? owner.id : null,
+          textPt: draft.textPt,
+          textEn: draft.textEn,
+          populationPt: draft.populationPt,
+          populationEn: draft.populationEn,
+          evidenceKindPt: draft.evidenceKindPt,
+          evidenceKindEn: draft.evidenceKindEn,
+          citationId: draft.citationId,
+        },
+      );
+    });
   }
 
   list(owner: RecommendationOwner): Promise<StoredRecommendation[]> {
@@ -67,13 +70,16 @@ export default class PostgresRecommendationStore implements RecommendationStore 
 
   async remove(owner: RecommendationOwner, recommendationId: string): Promise<boolean> {
     const column = owner.kind === 'product' ? 'product_id' : 'article_id';
-    const rows = await this.#asOperator((transaction) => this.#query(
-      transaction,
-      `DELETE FROM guide_recommendations
-        WHERE id = :recommendationId AND ${column} = :ownerId
-        RETURNING id`,
-      { recommendationId, ownerId: owner.id },
-    ));
+    const rows = await this.#asOperator(async (transaction) => {
+      await this.#lockOwner(transaction, owner);
+      return this.#query(
+        transaction,
+        `DELETE FROM guide_recommendations
+          WHERE id = :recommendationId AND ${column} = :ownerId
+          RETURNING id`,
+        { recommendationId, ownerId: owner.id },
+      );
+    });
     return rows.length > 0;
   }
 

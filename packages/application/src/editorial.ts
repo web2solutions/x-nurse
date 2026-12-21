@@ -89,6 +89,8 @@ export interface EditorialStore {
   publish(kind: EditorialKind, id: string, publication: {
     id: string; by: string; at: Date; visibleFrom: Date; state: 'published' | 'scheduled';
   }): Promise<number | 'not_found'>;
+  /** Drops a publication that never captured its recommendation set (005/FR-026). */
+  discardPublication(kind: EditorialKind, id: string, version: number): Promise<void>;
   setState(
     kind: EditorialKind, id: string, state: EditorialState, by: string, at: Date,
   ): Promise<boolean>;
@@ -269,8 +271,12 @@ export default class EditorialDesk {
         version,
       );
       if (refused.length > 0) {
+        await this.#store.discardPublication(kind, id, version);
         return { status: 'incomplete', missing: refused };
       }
+    }
+    if (kind === 'article') {
+      await this.#store.setState(kind, id, state, operator.operatorId, at);
     }
     return this.#withRefresh(kind, id, `editorial:${kind}`);
   }
