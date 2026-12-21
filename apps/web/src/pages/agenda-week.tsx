@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback, useEffect, useRef, useState,
+} from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Badge, Button, Dialog, Field, Input,
@@ -9,12 +11,12 @@ import {
 import { api } from '../api';
 
 const stateLabel = {
-  pending: 'Pendente',
-  taken: 'Feita',
-  rejected: 'Rejeitada',
+  pending: 'Pending',
+  taken: 'Taken',
+  rejected: 'Rejected',
 } as const;
 
-const dayNames = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const shift = (day: string, days: number) => {
   const date = new Date(`${day}T00:00:00Z`);
@@ -24,8 +26,8 @@ const shift = (day: string, days: number) => {
 
 const failure = (error: unknown) => (
   error instanceof ApiFailure && error.code === 'unauthorized'
-    ? 'Sua sessão terminou. Entre de novo.'
-    : 'Não foi possível concluir. Tente de novo.'
+    ? 'Your session ended. Sign in again.'
+    : 'Could not finish. Try again.'
 );
 
 /** The Agenda week (001/FR-052, FR-053, FR-054): seven days, each dose openable. */
@@ -42,15 +44,23 @@ export function AgendaWeek({
   const [open, setOpen] = useState<Dose | null>(null);
   const [editing, setEditing] = useState(false);
   const [doseError, setDoseError] = useState<string | null>(null);
+  const loadId = useRef(0);
 
   const load = useCallback(async (day: string) => {
+    const current = loadId.current + 1;
+    loadId.current = current;
     try {
       const view = await api.week(token, day);
+      if (current !== loadId.current) {
+        return;
+      }
       setWeek(view);
       setAnchor(view.monday);
       setError(null);
     } catch (problem) {
-      setError(failure(problem));
+      if (current === loadId.current) {
+        setError(failure(problem));
+      }
     }
   }, [token]);
 
@@ -59,7 +69,7 @@ export function AgendaWeek({
   }, [load]);
 
   const memberName = (dose: Dose) => (
-    members.find((member) => member.id === dose.memberId)?.name ?? 'Você'
+    members.find((member) => member.id === dose.memberId)?.name ?? 'You'
   );
   const windowName = (dose: Dose) => (
     week?.windows.find((window) => window.id === dose.windowId)?.name ?? null
@@ -79,12 +89,12 @@ export function AgendaWeek({
   return (
     <section className="space-y-4" aria-labelledby="week-title">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="week-title" className="text-lg font-semibold">Semana</h2>
+        <h2 id="week-title" className="text-lg font-semibold">Week</h2>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          aria-label="Semana anterior"
+          aria-label="Previous week"
           onClick={() => { if (anchor) void load(shift(anchor, -7)); }}
         >
           <ChevronLeft />
@@ -93,12 +103,12 @@ export function AgendaWeek({
           type="button"
           size="sm"
           variant="outline"
-          aria-label="Próxima semana"
+          aria-label="Next week"
           onClick={() => { if (anchor) void load(shift(anchor, 7)); }}
         >
           <ChevronRight />
         </Button>
-        {week ? <p className="text-sm text-subtle">{`Fuso ${week.timeZone}`}</p> : null}
+        {week ? <p className="text-sm text-subtle">{`Time zone ${week.timeZone}`}</p> : null}
       </div>
       {error ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-danger">
@@ -109,7 +119,7 @@ export function AgendaWeek({
             variant="outline"
             onClick={() => { void load(anchor ?? week?.today ?? ''); }}
           >
-            Tentar de novo
+            Try again
           </Button>
         </div>
       ) : null}
@@ -124,10 +134,10 @@ export function AgendaWeek({
               >
                 <h3 id={`day-${column.day}`} className="text-sm font-semibold">
                   {dayNames[index]}
-                  {column.day === week.today ? ' · Hoje' : ''}
+                  {column.day === week.today ? ' · Today' : ''}
                 </h3>
                 <p className="text-xs text-subtle">{column.day.split('-').reverse().join('/')}</p>
-                {column.doses.length === 0 ? <p className="mt-2 text-xs text-subtle">Nenhuma dose.</p> : null}
+                {column.doses.length === 0 ? <p className="mt-2 text-xs text-subtle">No doses.</p> : null}
                 <ol className="mt-2 space-y-2">
                   {column.doses.map((dose) => (
                     <li key={dose.id}>
@@ -144,7 +154,7 @@ export function AgendaWeek({
                         <span className="block">
                           {memberName(dose)}
                           {' · '}
-                          {dose.doseMg.toLocaleString('pt-BR')}
+                          {dose.doseMg.toLocaleString('en-US')}
                           {' mg'}
                         </span>
                         {windowName(dose) ? <span className="block">{windowName(dose)}</span> : null}
@@ -164,7 +174,7 @@ export function AgendaWeek({
         open={open !== null}
         onClose={() => setOpen(null)}
         title={open ? open.name : 'Dose'}
-        description={open ? `${open.dueOn} às ${open.dueTime}` : ''}
+        description={open ? `${open.dueOn} at ${open.dueTime}` : ''}
       >
         {doseError ? (
           <p role="alert" className="mb-3 text-sm text-danger">{doseError}</p>
@@ -186,20 +196,20 @@ export function AgendaWeek({
             }}
           >
             <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" defaultValue={String(open.doseMg)} />}</Field>
-            <Field label="Nota">{(id) => <Input id={id} name="note" defaultValue={open.note ?? ''} />}</Field>
-            <Button type="submit">Salvar dose</Button>
+            <Field label="Note">{(id) => <Input id={id} name="note" defaultValue={open.note ?? ''} />}</Field>
+            <Button type="submit">Save dose</Button>
           </form>
         ) : null}
         {open && !editing ? (
           <div className="flex flex-wrap gap-2">
             {open.state === 'pending' ? (
               <>
-                {owner ? <Button type="button" variant="outline" onClick={() => setEditing(true)}>Editar</Button> : null}
-                <Button type="button" variant="outline" onClick={() => { void decide(open, 'reject'); }}>Rejeitar</Button>
-                <Button type="button" onClick={() => { void decide(open, 'confirm'); }}>Confirmar</Button>
+                {owner ? <Button type="button" variant="outline" onClick={() => setEditing(true)}>Edit</Button> : null}
+                <Button type="button" variant="outline" onClick={() => { void decide(open, 'reject'); }}>Reject</Button>
+                <Button type="button" onClick={() => { void decide(open, 'confirm'); }}>Confirm</Button>
               </>
             ) : (
-              <Button type="button" variant="outline" onClick={() => { void decide(open, 'undo'); }}>Desfazer</Button>
+              <Button type="button" variant="outline" onClick={() => { void decide(open, 'undo'); }}>Undo</Button>
             )}
           </div>
         ) : null}

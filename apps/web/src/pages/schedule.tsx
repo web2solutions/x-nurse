@@ -249,8 +249,8 @@ export function SchedulePage({ title = 'Agenda' }: { title?: string }) {
       ) : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
       <div className="flex gap-2">
-        <Button type="button" size="sm" variant={mode === 'list' ? 'default' : 'outline'} onClick={() => setMode('list')}>Lista</Button>
-        <Button type="button" size="sm" variant={mode === 'week' ? 'default' : 'outline'} onClick={() => setMode('week')}>Semana</Button>
+        <Button type="button" size="sm" variant={mode === 'list' ? 'default' : 'outline'} onClick={() => setMode('list')}>List</Button>
+        <Button type="button" size="sm" variant={mode === 'week' ? 'default' : 'outline'} onClick={() => setMode('week')}>Week</Button>
       </div>
       {mode === 'week' ? <AgendaWeek token={token} members={members} owner={owner} /> : null}
 

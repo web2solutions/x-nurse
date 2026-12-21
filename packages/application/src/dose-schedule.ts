@@ -431,7 +431,7 @@ export default class DoseSchedule {
     const calendar = await this.#calendar(customer);
     const today = calendar.dayOf(this.#clock.now());
     const anchor = day === '' ? today : day;
-    if (!/^\d{4}-\d{2}-\d{2}$/u.test(anchor)) {
+    if (!DoseSchedule.#calendarDay(anchor)) {
       return null;
     }
     const monday = DoseSchedule.#monday(anchor);
@@ -449,11 +449,13 @@ export default class DoseSchedule {
         .sort((left, right) => left.dueTime.localeCompare(right.dueTime));
       return [...collected, { day: local, doses }];
     }, Promise.resolve([] as { day: string; doses: DoseRecord[] }[]));
+    const named = new Set(days.flatMap((column) => column.doses.map((dose) => dose.windowId)));
     return {
       today,
       timeZone: DoseSchedule.#zone(storedZone, customer.timeZone),
       monday,
-      windows: await this.#windows.allWindows(customer.groupId),
+      windows: (await this.#windows.allWindows(customer.groupId))
+        .filter((window) => named.has(window.id)),
       days,
     };
   }
@@ -830,6 +832,19 @@ export default class DoseSchedule {
         }));
       }));
     await this.#store.plan(customer.groupId, planned.flat());
+  }
+
+  static #calendarDay(day: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(day)) {
+      return false;
+    }
+    const year = Number(day.slice(0, 4));
+    const month = Number(day.slice(5, 7));
+    const date = Number(day.slice(8, 10));
+    const utc = new Date(Date.UTC(year, month - 1, date));
+    return utc.getUTCFullYear() === year
+      && utc.getUTCMonth() === month - 1
+      && utc.getUTCDate() === date;
   }
 
   static #monday(day: string): string {
