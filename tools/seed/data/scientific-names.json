@@ -1,0 +1,1517 @@
+[
+  {
+    "sourceId": "00ca1061-f6ad-4646-bf32-b8513b5b76d6",
+    "scientificName": "Coturnix spp. and Colinus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172418"
+  },
+  {
+    "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+    "scientificName": "Linum usitatissimum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169414"
+  },
+  {
+    "sourceId": "03e060b2-4bc0-48e6-abe8-ce67add21cac",
+    "scientificName": "Daucus carota",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170393"
+  },
+  {
+    "sourceId": "0521e326-1e38-4ca2-8f79-115ae4c6db49",
+    "scientificName": "Meleagris gallopavo",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020418; NCBI Taxonomy 9103"
+  },
+  {
+    "sourceId": "0594eb48-7102-4995-b662-fb6258b822bd",
+    "scientificName": "Psidium guajava",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173044"
+  },
+  {
+    "sourceId": "064316f4-9ecc-426a-ad06-01c74b78ffd0",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "06c0dc59-66ee-4ca8-b486-972cff31a872",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002674; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "07dbfcec-8f15-4ca1-b4e2-06cf0c8e29fd",
+    "scientificName": "Arachis hypogaea",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003206; NCBI Taxonomy 3818"
+  },
+  {
+    "sourceId": "083cb193-794d-432f-a065-f9cab4cf708c",
+    "scientificName": "Meleagris gallopavo",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003325; NCBI Taxonomy 9103"
+  },
+  {
+    "sourceId": "0dfab81c-9235-4d05-8a8c-a45dc138d0c1",
+    "scientificName": "Phaseolus vulgaris",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175199"
+  },
+  {
+    "sourceId": "0e5bca70-8a33-497b-b884-213b580841af",
+    "scientificName": "Musa acuminata Colla",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173944"
+  },
+  {
+    "sourceId": "0ee1d3f5-7b86-40d2-bfe5-a5c1cddd07e4",
+    "scientificName": "Hordeum vulgare",
+    "source": "FoodOn, CC BY 4.0, FOODON_03411230; NCBI Taxonomy 4513"
+  },
+  {
+    "sourceId": "13c95049-3183-430e-9f5e-daa039971318",
+    "scientificName": "Salvia hispanica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170554"
+  },
+  {
+    "sourceId": "14d4d69e-a33d-49dc-8b43-fb9d5795e0df",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "14e49290-5da1-4fec-8302-9d175dd88405",
+    "scientificName": "Callinectes sapidus Rathbun",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174204"
+  },
+  {
+    "sourceId": "16f370d8-247c-41bb-89e7-d58a9d78de1d",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+    "scientificName": "Loligoidae and Ommastrephidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174223"
+  },
+  {
+    "sourceId": "1ca39f20-4093-445d-91b6-1d08cc802aa9",
+    "scientificName": "Solanum lycopersicum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170457"
+  },
+  {
+    "sourceId": "1ef58cac-29fe-4d67-b754-865a058bac06",
+    "scientificName": "Zea mays mays L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170288"
+  },
+  {
+    "sourceId": "1f1f51b2-595b-4193-a91f-9956502c12b4",
+    "scientificName": "Meleagris gallopavo",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002690; NCBI Taxonomy 9103"
+  },
+  {
+    "sourceId": "1f7ea5d5-6303-4d78-a26b-831390667ca7",
+    "scientificName": "Loligoidae and Ommastrephidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174223"
+  },
+  {
+    "sourceId": "1fd17c30-4d1c-4a28-a137-5c51c7075112",
+    "scientificName": "Sus scrofa",
+    "source": "FoodOn, CC BY 4.0, FOODON_00004286; NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "207f224d-471d-441d-8faa-ee146b6adb4f",
+    "scientificName": "Pisum sativum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170010"
+  },
+  {
+    "sourceId": "21a341da-11dc-4b0e-b099-ed799704e64e",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00004410; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "22a304dd-f16f-4e7c-8685-9aaefe0066ff",
+    "scientificName": "Crassostrea virginica (Gmelin)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171978"
+  },
+  {
+    "sourceId": "22daf7eb-9129-4340-9d64-9649283d4443",
+    "scientificName": "Sus scrofa",
+    "source": "FoodOn, CC BY 4.0, FOODON_02021667; NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "25d0b3c1-3b94-408d-b0fd-b0ecc0aafa48",
+    "scientificName": "Spinacia oleracea",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168462"
+  },
+  {
+    "sourceId": "27d48e81-48c0-47ad-8eb5-d916061d6f8e",
+    "scientificName": "Phaseolus vulgaris",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173734"
+  },
+  {
+    "sourceId": "28fafee5-d722-4896-8a14-bd7938978a81",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002703; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "2c0de57b-975e-4263-8835-49c1673fd1a6",
+    "scientificName": "Anas platyrhynchos",
+    "source": "NCBI Taxonomy 8839, common name duck"
+  },
+  {
+    "sourceId": "2d580216-7d87-41b0-a30f-f39a3ae2d789",
+    "scientificName": "Helianthus annuus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170562"
+  },
+  {
+    "sourceId": "2d7449de-e6d4-4048-a9f5-30d16d98cacb",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "2d9b94e1-9d54-469a-9a33-d39707e27c1f",
+    "scientificName": "Citrus sinensis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169097"
+  },
+  {
+    "sourceId": "2e4adc99-d8e0-4afb-9123-fb54eeaf7933",
+    "scientificName": "Anas platyrhynchos",
+    "source": "NCBI Taxonomy 8839, common name duck"
+  },
+  {
+    "sourceId": "2fd257de-7503-4b24-b489-85f4a1eff0a9",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "30fd7855-38d3-434f-93b3-f5a1b3e68d0c",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002705; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "362c959b-f678-4ad7-b0ea-ba6e80f1c4cc",
+    "scientificName": "Arachis hypogaea",
+    "source": "FoodOn, CC BY 4.0, FOODON_03309857; NCBI Taxonomy 3818"
+  },
+  {
+    "sourceId": "3a34d941-8c79-41b9-b5a2-e5d4ef042596",
+    "scientificName": "Ficus carica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173021"
+  },
+  {
+    "sourceId": "3a83010a-f3c8-4d79-bb77-85f0489205c8",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "3a9a09eb-ab2b-490d-b7d9-b85dd6eb8638",
+    "scientificName": "Carya illinoinensis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170182"
+  },
+  {
+    "sourceId": "3d4b9a62-bbfb-411e-b223-9f36311b3b88",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "405a3816-6bba-40dc-a8ba-ad8875a88cd5",
+    "scientificName": "Eruca sativa",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169387"
+  },
+  {
+    "sourceId": "42308b7d-a53f-47b6-bc1e-4a11aec227ac",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "4264cf62-39b7-4610-ae89-bb55c559f6d6",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "4370b4e8-d826-41bf-bd6f-9cdc243e1f04",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "447ea557-5223-47d8-b8d1-680148a24948",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "46ffac10-801c-4af1-96c6-7db414d301f2",
+    "scientificName": "Brassica oleracea (Botrytis Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169986"
+  },
+  {
+    "sourceId": "47e437fc-20c1-46ac-9c5f-e1ae4b59b8fd",
+    "scientificName": "Lactuca sativa var. crispa",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169249"
+  },
+  {
+    "sourceId": "49ccd92f-0e1e-4f52-ab82-ed4e893ed92c",
+    "scientificName": "Oryctolagus cuniculus",
+    "source": "NCBI Taxonomy 9986, common name rabbit"
+  },
+  {
+    "sourceId": "49e51d65-dde4-4e1a-87ac-cbf9c4e80eba",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "520857fd-6eee-49e2-a916-c0d9772141b0",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "529eacbb-d10c-4eef-9ac8-64a14a5ec478",
+    "scientificName": "Cucurbita pepo",
+    "source": "FoodOn, CC BY 4.0, FOODON_03411462; NCBI Taxonomy 3663"
+  },
+  {
+    "sourceId": "53461bfb-90a9-4c44-a992-7e5b98752f08",
+    "scientificName": "Fragaria X ananassa",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 167762"
+  },
+  {
+    "sourceId": "59ac98bc-cccf-4115-bb81-e96b3a5ca08e",
+    "scientificName": "Persea americana",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171705"
+  },
+  {
+    "sourceId": "5c264ebb-1d72-4dd8-bf2f-095019e1ce47",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "5e21c340-5e7b-49ee-97b1-2e8c19a72de9",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002703; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "62fb35b3-bbac-4464-9d8f-f3fb6ff0f67c",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "6406c702-9856-46bc-bcbc-5379ad8821c6",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "649ecd3a-fb93-448f-a864-232943f421a4",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "65e45c72-7558-435b-8317-71a2f7da5b24",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "68d35c15-6a9e-46ce-b475-7ef5bb36f8ad",
+    "scientificName": "Hordeum vulgare L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170283"
+  },
+  {
+    "sourceId": "6929c677-b0c6-469f-a1fb-aa0282340463",
+    "scientificName": "Pisum sativum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170419"
+  },
+  {
+    "sourceId": "69dc4028-416d-42d6-b4c1-fe68041d9a0a",
+    "scientificName": "Gadus morhua",
+    "source": "FoodOn, CC BY 4.0, FOODON_02021809; NCBI Taxonomy 8049"
+  },
+  {
+    "sourceId": "6bdd9f6a-13cc-4fcb-a276-70388d731fdf",
+    "scientificName": "Allium cepa",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170000"
+  },
+  {
+    "sourceId": "6c218a05-40d8-48a2-84f9-b3679ace8bdb",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "6cbe8683-114b-454a-87c6-dc926d1b658c",
+    "scientificName": "Secale cereale L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168884"
+  },
+  {
+    "sourceId": "6ebeb363-261e-4093-8df3-8117f6366b2a",
+    "scientificName": "Agaricus bisporus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169251"
+  },
+  {
+    "sourceId": "6fcd64cb-5ff4-488a-b993-7ef4c8548abe",
+    "scientificName": "Juglans regia",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170187"
+  },
+  {
+    "sourceId": "73616b6f-4a64-41df-8f0d-f96324906d38",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020912; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "74b5fb8b-c2d8-4d97-b399-5fae95332da0",
+    "scientificName": "Brassica rapa (Rapifera Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170465"
+  },
+  {
+    "sourceId": "77357b5a-6ab9-42fa-be63-fe0b3c638dde",
+    "scientificName": "Musa acuminata Colla",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173944"
+  },
+  {
+    "sourceId": "77683673-5781-416d-aec2-b35f0e4d872b",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "77f4ec58-ab75-402e-a6fb-74e0580c3f4d",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020178; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "79689800-43b9-42e6-ad44-c98966196e0d",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002716; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "7da4a898-f70d-400c-b460-1366035aeadd",
+    "scientificName": "Citrullus lanatus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 167765"
+  },
+  {
+    "sourceId": "819815ab-59d1-4b94-9746-12983a99b981",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "8d50883e-0c14-4b5d-89ab-8d8b76e04011",
+    "scientificName": "Phaseolus vulgaris",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175202"
+  },
+  {
+    "sourceId": "8e357aa1-13bb-4b52-b3b3-e5b211b1a513",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003595; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "8f0eda38-e4e4-4ac2-b661-8d3c18281147",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "90133022-f436-498f-b725-94ede3c96a68",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "92a45b0e-ec8d-44a9-a873-05b0c07a9d77",
+    "scientificName": "Manihot esculenta",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169985"
+  },
+  {
+    "sourceId": "9530aa31-972e-41f1-8f18-612b7358c74a",
+    "scientificName": "Allium sativum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169230"
+  },
+  {
+    "sourceId": "95e1f5f0-a963-43aa-b9b3-e152a59d35b1",
+    "scientificName": "Prunus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169949"
+  },
+  {
+    "sourceId": "97a73bd1-c07b-41bb-921a-1f63f4384d2a",
+    "scientificName": "Malus domestica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171688"
+  },
+  {
+    "sourceId": "98a922e6-8fce-4654-b0f7-7586e93bf6ff",
+    "scientificName": "Cucumis sativus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168409"
+  },
+  {
+    "sourceId": "994cddc3-c4b9-48dc-b54c-2151f96c47ec",
+    "scientificName": "Cicer arietinum",
+    "source": "FoodOn, CC BY 4.0, FOODON_03306811; NCBI Taxonomy 3827"
+  },
+  {
+    "sourceId": "9ba877ab-5d16-49ce-9dba-708e439b24bf",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020913; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "9d54f9db-8920-4227-9689-5e75105129dd",
+    "scientificName": "Prunus dulcis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170567"
+  },
+  {
+    "sourceId": "9ee880db-f3ed-4d5c-a256-ad66304ab2ed",
+    "scientificName": "Gallus gallus",
+    "source": "NCBI Taxonomy 9031, common name chicken"
+  },
+  {
+    "sourceId": "9eeb9868-f621-4050-803f-1594b6890817",
+    "scientificName": "Macadamia integrifolia, M. tetraphylla",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170178"
+  },
+  {
+    "sourceId": "a181aa17-0922-436a-a917-4484a7641927",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "a316f0e4-ca18-43c0-bff9-0637db4112f0",
+    "scientificName": "Pisum sativum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170010"
+  },
+  {
+    "sourceId": "a5986881-c0a7-4863-abe8-64fb46699384",
+    "scientificName": "Vitis vinifera",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174683"
+  },
+  {
+    "sourceId": "a752501c-4aa2-4d18-b841-f25c174a2315",
+    "scientificName": "Brassica oleracea var. italica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170379"
+  },
+  {
+    "sourceId": "a81df02f-282d-43bd-9bff-b09ca241e2bb",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "a9fcf38f-b7c6-4f9e-b42a-ce980c9dc141",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020219; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "ac6e148a-eefc-4943-a4de-2e00b0555084",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "aea6aafc-6477-415f-8e87-24854f7c5930",
+    "scientificName": "Octopus vulgaris Lamarck",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174218"
+  },
+  {
+    "sourceId": "afb7dcfb-e4a9-4c50-a847-d6b5f54c4df8",
+    "scientificName": "Pistacia vera",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170184"
+  },
+  {
+    "sourceId": "b142f58f-1867-4434-a8c0-422a9082ad0c",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "b1c67dc3-0a25-4c8c-82a6-f81fd8dd34ec",
+    "scientificName": "Olea europaea",
+    "source": "FoodOn, CC BY 4.0, FOODON_03317509; NCBI Taxonomy 4146"
+  },
+  {
+    "sourceId": "b21a65b0-e8a8-44d7-ab02-088dac23bae6",
+    "scientificName": "Vigna unguiculata subsp. unguiculata",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173758"
+  },
+  {
+    "sourceId": "b6753d41-1c73-4578-8d71-c6617603a630",
+    "scientificName": "Homarus americanus Milne-Edwards",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174208"
+  },
+  {
+    "sourceId": "b988e5ef-37c6-40e7-93f6-1c509893cc76",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "b9f0e8a8-e295-4eb6-bf42-33c28f6ccca5",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020916; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "bac844e6-e79d-456b-b27b-5b76d73cb91e",
+    "scientificName": "Solanum tuberosum",
+    "source": "FoodOn, CC BY 4.0, FOODON_03315354; NCBI Taxonomy 4113"
+  },
+  {
+    "sourceId": "bd08501d-c0af-4d0c-af4d-e357178db0f4",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "bee20e21-0546-4ec8-8e1f-56c17027d07d",
+    "scientificName": "Struthio camelus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020785; NCBI Taxonomy 8801"
+  },
+  {
+    "sourceId": "beeb67f5-8879-4fd4-87d4-8bbe4083fb28",
+    "scientificName": "Chenopodium quinoa Willd.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168917"
+  },
+  {
+    "sourceId": "bf57468f-7ac3-4837-995f-78968228870a",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "bff42170-993d-4106-a5cd-0bd5573d0bdd",
+    "scientificName": "Malus domestica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 167793"
+  },
+  {
+    "sourceId": "c8f3f667-a016-4abe-8335-dfadab5a00c2",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002703; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "cc556d73-7f9d-40a8-b205-485836696383",
+    "scientificName": "Glycine max",
+    "source": "FoodOn, CC BY 4.0, FOODON_03301415; NCBI Taxonomy 3847"
+  },
+  {
+    "sourceId": "cc6c1871-4f21-49e3-b899-73aa565f1289",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "cc82c56a-a3d6-40e0-8857-32c30de323ee",
+    "scientificName": "Lens culinaris",
+    "source": "FoodOn, CC BY 4.0, FOODON_03310641; NCBI Taxonomy 3864"
+  },
+  {
+    "sourceId": "cd6c2da2-949d-4660-9c3d-bedd2352136d",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "cffa9755-e55a-4c95-899d-1a6e6afe21ca",
+    "scientificName": "Corylus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170581"
+  },
+  {
+    "sourceId": "d2c4d8e1-8978-4bac-b53c-d2062ac69482",
+    "scientificName": "Citrus sinensis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169097"
+  },
+  {
+    "sourceId": "d3f65afe-988a-43d0-be32-3f9a4de0db1d",
+    "scientificName": "Ananas comosus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169124"
+  },
+  {
+    "sourceId": "d49c4d83-7ed6-46a5-98a2-ffc27c9c38fb",
+    "scientificName": "Mangifera indica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169910"
+  },
+  {
+    "sourceId": "d6783f86-515c-4b22-931e-84675bda0ca8",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "d6ce44cd-0b96-47ee-aaf1-48840a47806f",
+    "scientificName": "Anacardium occidentale",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170162"
+  },
+  {
+    "sourceId": "d7ae9114-9d54-4bcd-b31f-103ab8d5ab7a",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "db521053-823b-465c-8490-59ba80c8dd53",
+    "scientificName": "Gallus gallus",
+    "source": "NCBI Taxonomy 9031, common name chicken"
+  },
+  {
+    "sourceId": "ddafeca9-a284-4247-9147-0299e9503413",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "dfccb1a6-849b-496a-a753-8d5df72409c9",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "e00d13f8-380b-453c-9db9-3d004bb04edc",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "e144aec7-310d-4bda-aa7f-2ab957cb6076",
+    "scientificName": "Salmo salar",
+    "source": "FoodOn, CC BY 4.0, FOODON_02022069; NCBI Taxonomy 8030"
+  },
+  {
+    "sourceId": "e4d205a0-cdf9-4fc0-ac8c-df03a0cd022e",
+    "scientificName": "Solanum melongena",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169228"
+  },
+  {
+    "sourceId": "e7e9b5c4-7a4d-4fe5-afa4-d897eede85c2",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "ebe4ef4b-881d-4e5e-bd9c-5b8ff4cd3954",
+    "scientificName": "Clupea harengus harengus L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175139"
+  },
+  {
+    "sourceId": "ec54b65e-4a06-4eb0-ace3-b835ef51c62d",
+    "scientificName": "Mangifera indica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169910"
+  },
+  {
+    "sourceId": "eee2c837-201f-4393-a6e9-04c74dceb642",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "eef1a645-1b38-435e-a3f3-77f25b85d0bd",
+    "scientificName": "Pyrus communis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169118"
+  },
+  {
+    "sourceId": "f01447ed-3b69-42ee-acdd-b4c45795100e",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "f805b87b-6dc8-4453-a922-6cc3688623f7",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "f97502f1-1ba4-4aa7-a827-c2bb3ab20dc7",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020223; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "fa06ee32-de4f-4936-adf8-a71abfa93fbf",
+    "scientificName": "Carica papaya",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169926"
+  },
+  {
+    "sourceId": "fda7cadc-aebf-4a48-a76f-2cc4b519edbf",
+    "scientificName": "Avena sativa",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003429; NCBI Taxonomy 4498"
+  },
+  {
+    "sourceId": "fe5e2fe0-f53b-49bc-9e60-ec122a84dacb",
+    "scientificName": "Ipomoea batatas",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168482"
+  },
+  {
+    "sourceId": "fe79a788-83ac-4c58-ac8b-2cb5f72c1547",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "ff9d4508-1a6a-44a7-a878-2c5f9406cc87",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "usda-sr-legacy-167746",
+    "scientificName": "Citrus limon",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 167746"
+  },
+  {
+    "sourceId": "usda-sr-legacy-167812",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "usda-sr-legacy-167813",
+    "scientificName": "Sus scrofa",
+    "source": "FoodOn, CC BY 4.0, FOODON_00005450; NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-167857",
+    "scientificName": "Sus scrofa",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003845; NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-167902",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168155",
+    "scientificName": "Citrus latifolia",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168155"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168264",
+    "scientificName": "Sus scrofa",
+    "source": "FoodOn, CC BY 4.0, FOODON_02021665; NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168269",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168270",
+    "scientificName": "Sus scrofa",
+    "source": "FoodOn, CC BY 4.0, FOODON_02021666; NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168275",
+    "scientificName": "Sus scrofa",
+    "source": "FoodOn, CC BY 4.0, FOODON_02021670; NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168287",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823, common name pig"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168389",
+    "scientificName": "Asparagus officinalis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168389"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168412",
+    "scientificName": "Cichorium endivia",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168412"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168421",
+    "scientificName": "Brassica oleracea (Acephala Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168421"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168424",
+    "scientificName": "Brassica oleracea (Gongylodes Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168424"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168451",
+    "scientificName": "Raphanus sativus (Longipinratus Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168451"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168457",
+    "scientificName": "Laminaria spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168457"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168458",
+    "scientificName": "Porphyra laciniata",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168458"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168564",
+    "scientificName": "Cichorium intybus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168564"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168580",
+    "scientificName": "Pleurotus ostreatus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168580"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168622",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020911; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168628",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168652",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168664",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169094",
+    "scientificName": "Olea europaea",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169094"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169096",
+    "scientificName": "Olea europaea",
+    "source": "FoodOn, CC BY 4.0, FOODON_03317509; NCBI Taxonomy 4146"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169205",
+    "scientificName": "Cynara scolymus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169205"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169210",
+    "scientificName": "Phyllostachys spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169210"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169242",
+    "scientificName": "Lentinus edodes",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169242"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169255",
+    "scientificName": "Agaricus bisporus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169255"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169256",
+    "scientificName": "Brassica juncea",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169256"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169260",
+    "scientificName": "Abelmoschus esculentus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169260"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169276",
+    "scientificName": "Raphanus sativus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169276"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169385",
+    "scientificName": "Foeniculum vulgare",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169385"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169452",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020918; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169454",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020914; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169975",
+    "scientificName": "Brassica oleracea (Capitata Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169975"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169977",
+    "scientificName": "Brassica oleracea (Capitata Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169977"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169988",
+    "scientificName": "Apium graveolens",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169988"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169991",
+    "scientificName": "Beta vulgaris subsp. vulagaris",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169991"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169992",
+    "scientificName": "Cichorium intybus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169992"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169994",
+    "scientificName": "Allium schoenoprasum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169994"
+  },
+  {
+    "sourceId": "usda-sr-legacy-169997",
+    "scientificName": "Coriandrum sativum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 169997"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170061",
+    "scientificName": "Brassica rapa (Rapifera Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170061"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170068",
+    "scientificName": "Nasturtium officinale",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170068"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170148",
+    "scientificName": "Cannabis sativa L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170148"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170193",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170194",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170199",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170375",
+    "scientificName": "Beta vulgaris",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170375"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170383",
+    "scientificName": "Brassica oleracea (Gemmifera Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170383"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170388",
+    "scientificName": "Brassica oleracea (Capitata Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170388"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170390",
+    "scientificName": "Brassica rapa (Chinensis Group)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170390"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170402",
+    "scientificName": "Sechium edule",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170402"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170406",
+    "scientificName": "Brassica oleracea var. viridis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170406"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170416",
+    "scientificName": "Petroselinum crispum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170416"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170427",
+    "scientificName": "Capsicum annuum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170427"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170496",
+    "scientificName": "Undaria spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170496"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170497",
+    "scientificName": "Capsicum frutescens",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170497"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170569",
+    "scientificName": "Bertholletia excelsa",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170569"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170591",
+    "scientificName": "Pinus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 170591"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170604",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170839",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171116",
+    "scientificName": "Gallus gallus",
+    "source": "NCBI Taxonomy 9031, common name chicken"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171330",
+    "scientificName": "Papaver somniferum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171330"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171452",
+    "scientificName": "Gallus gallus",
+    "source": "NCBI Taxonomy 9031, common name chicken"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171483",
+    "scientificName": "Meleagris gallopavo",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020440; NCBI Taxonomy 9103"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171484",
+    "scientificName": "Meleagris gallopavo",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020437; NCBI Taxonomy 9103"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171486",
+    "scientificName": "Meleagris gallopavo",
+    "source": "FoodOn, CC BY 4.0, FOODON_00002730; NCBI Taxonomy 9103"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171505",
+    "scientificName": "Meleagris gallopavo",
+    "source": "NCBI Taxonomy 9103, common name turkey"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171790",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171948",
+    "scientificName": "Morone saxatilis (Walbaum)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171948"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171949",
+    "scientificName": "Pomatomus saltatrix (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171949"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171950",
+    "scientificName": "Lota lota (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171950"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171951",
+    "scientificName": "Peprilus triacanthus (Peck)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171951"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171958",
+    "scientificName": "Brosme brosme (Muller)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171958"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171959",
+    "scientificName": "Coryphaena hippurus (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171959"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171960",
+    "scientificName": "Aplodinotus grunniens Rafinesque",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171960"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171962",
+    "scientificName": "Epinephelus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171962"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171964",
+    "scientificName": "Melanogrammus aeglefinus (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171964"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171968",
+    "scientificName": "Cancer magister Dana",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171968"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171969",
+    "scientificName": "Chionoectes opilio (O. Fabricius)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171969"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171983",
+    "scientificName": "Buccinidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 171983"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171985",
+    "scientificName": "Oncorhynchus tshawytscha",
+    "source": "FoodOn, CC BY 4.0, FOODON_03411132; NCBI Taxonomy 74940"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172158",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913, common name cow"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172183",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003595; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172184",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003595; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172232",
+    "scientificName": "Ocimum basilicum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172232"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172416",
+    "scientificName": "Numida meleagris",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172416"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172518",
+    "scientificName": "Ondatra zibethica",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172518"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172520",
+    "scientificName": "Didelphis virginiana",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172520"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172523",
+    "scientificName": "Sciuridae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172523"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172527",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172531",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173474",
+    "scientificName": "Mentha x piperita L. nothosubsp. piperita",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173474"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173475",
+    "scientificName": "Mentha spicata",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173475"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173564",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_03305091; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173571",
+    "scientificName": "Meleagris gallopavo",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020434; NCBI Taxonomy 9103"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173623",
+    "scientificName": "Gallus gallus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02020221; NCBI Taxonomy 9031"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173671",
+    "scientificName": "Ophiodon elongatus Girard",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173671"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173673",
+    "scientificName": "Scombermorus maculatus (Mitchill)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173673"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173676",
+    "scientificName": "Lophius piscatorius L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173676"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173678",
+    "scientificName": "Morone americana Gmelin and Perca flavescens (Mitchill)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173678"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173680",
+    "scientificName": "Esox lucius L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173680"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173682",
+    "scientificName": "Trachinotus carolinus (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173682"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173698",
+    "scientificName": "Lutjanidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173698"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173700",
+    "scientificName": "Leiostomus xanthuras Lacepede",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173700"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173703",
+    "scientificName": "Xiphias gladius L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173703"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173705",
+    "scientificName": "Lopholatilus chamaeleonticeps Goode and Bean",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173705"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173711",
+    "scientificName": "Coregonus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173711"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173713",
+    "scientificName": "Gadidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173713"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173717",
+    "scientificName": "Salmo gairdneri Richardson",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173717"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173851",
+    "scientificName": "Bison bison",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173851"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174182",
+    "scientificName": "Engraulis encrasicholus (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174182"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174186",
+    "scientificName": "Ictalurus punctatus (Rafinesque)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174186"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174192",
+    "scientificName": "Micropogonias undulatus (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174192"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174193",
+    "scientificName": "Anguilla spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174193"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174196",
+    "scientificName": "Bothidae and Pleuronectidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174196"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174200",
+    "scientificName": "Hippoglossus hippoglossus (L.) and H. stenolepis Schmidt",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174200"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174206",
+    "scientificName": "Astacus, Orconectes, and Procambarus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174206"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174211",
+    "scientificName": "Jasus spp. and Panulirus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174211"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174212",
+    "scientificName": "Haliotis spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174212"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174214",
+    "scientificName": "Lamellibranchia",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174214"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174215",
+    "scientificName": "Sepiidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174215"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174219",
+    "scientificName": "Crassostrea gigas (Thunberg)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174219"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174349",
+    "scientificName": "Procyon lotor",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174349"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174354",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174366",
+    "scientificName": "Ovis aries",
+    "source": "NCBI Taxonomy 9940, common name sheep"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174421",
+    "scientificName": "Bison bison",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174421"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174467",
+    "scientificName": "Anas platyrhynchos",
+    "source": "NCBI Taxonomy 8839, common name duck"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175116",
+    "scientificName": "Clupea harengus harengus (L.)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175116"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175119",
+    "scientificName": "Scomber scombrus L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175119"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175123",
+    "scientificName": "Mugil cephalus L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175123"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175134",
+    "scientificName": "Anoplopoma fimbria (Pallas)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175134"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175141",
+    "scientificName": "Stenotomus chrysops L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175141"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175142",
+    "scientificName": "Centropristes striata L. and Lateolabrax japonicus (Cuvier)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175142"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175144",
+    "scientificName": "Archosargus probatocephalus (Walbaum)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175144"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175146",
+    "scientificName": "Osmerus mordax (Mitchill)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175146"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175164",
+    "scientificName": "Paralithodes camtschatica (Tilesius)",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175164"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175292",
+    "scientificName": "Antilocapra americana, Bosephalus tragocamelus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175292"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175294",
+    "scientificName": "Castor canadensis",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175294"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175301",
+    "scientificName": "Cervus elaphyus",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175301"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175303",
+    "scientificName": "Capra hircus",
+    "source": "FoodOn, CC BY 4.0, FOODON_03411328; NCBI Taxonomy 9925"
+  },
+  {
+    "sourceId": "533908b1-393c-41c0-8343-2bca31928050",
+    "scientificName": "Oryza sativa",
+    "source": "FoodOn, CC BY 4.0, FOODON_00005209; NCBI Taxonomy 4530"
+  },
+  {
+    "sourceId": "0b3e5165-7e25-4c5e-8b49-5c50175c9e3a",
+    "scientificName": "Triticum aestivum L.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168890"
+  },
+  {
+    "sourceId": "48aca2d6-0440-45c0-b43a-dd4c5d15033a",
+    "scientificName": "Anacardium occidentale",
+    "source": "FoodOn, CC BY 4.0, FOODON_03411221; NCBI Taxonomy 171929"
+  },
+  {
+    "sourceId": "cd4d296d-dc37-4ac9-8699-3c6b69fce5b6",
+    "scientificName": "Camellia sinensis",
+    "source": "FoodOn, CC BY 4.0, FOODON_00005515; NCBI Taxonomy 4442"
+  },
+  {
+    "sourceId": "56cf3abf-b831-444f-9830-918e588efaaa",
+    "scientificName": "Camellia sinensis",
+    "source": "FoodOn, CC BY 4.0, FOODON_00005243; NCBI Taxonomy 4442"
+  },
+  {
+    "sourceId": "bfbf3d69-943d-4224-a9c4-2a6c4bc85e90",
+    "scientificName": "Cocos nucifera",
+    "source": "FoodOn, CC BY 4.0, FOODON_03310046; NCBI Taxonomy 13894"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173826",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003083; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175290",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003083; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172534",
+    "scientificName": "Bos taurus",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003083; NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171278",
+    "scientificName": "Capra hircus",
+    "source": "FoodOn, CC BY 4.0, FOODON_02021057; NCBI Taxonomy 9925"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172189",
+    "scientificName": "Anas platyrhynchos",
+    "source": "NCBI Taxonomy 8839, common name duck"
+  },
+  {
+    "sourceId": "4eee0309-4d83-4181-87b9-3289bd55566f",
+    "scientificName": "Mytilus edulis",
+    "source": "NCBI Taxonomy 6550, common name blue mussel"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171015",
+    "scientificName": "Elaeis guineensis",
+    "source": "FoodOn, CC BY 4.0, FOODON_03310232; NCBI Taxonomy 51953"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171422",
+    "scientificName": "Elaeis guineensis",
+    "source": "FoodOn, CC BY 4.0, FOODON_03310486; NCBI Taxonomy 51953"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171030",
+    "scientificName": "Juglans regia",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003218; NCBI Taxonomy 51240"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171028",
+    "scientificName": "Vitis vinifera",
+    "source": "FoodOn, CC BY 4.0, FOODON_03316687; NCBI Taxonomy 29760"
+  },
+  {
+    "sourceId": "5019cc73-21d1-4bbc-ad83-acb660492132",
+    "scientificName": "Helianthus annuus",
+    "source": "FoodOn, CC BY 4.0, FOODON_03310357; NCBI Taxonomy 4232"
+  },
+  {
+    "sourceId": "94f773ea-a473-4741-8eaf-303e0341dca4",
+    "scientificName": "Zea mays",
+    "source": "FoodOn, CC BY 4.0, FOODON_03411380; NCBI Taxonomy 4577"
+  }
+]

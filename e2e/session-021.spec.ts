@@ -68,7 +68,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(cards.first().locator('p').first()).toHaveText('Grãos');
     const categories = await cards.locator('p').allTextContents();
     expect(categories.filter((text) => text === 'Grãos')).toHaveLength(count);
-    await expect(page.getByText('Baixo índice glicêmico')).toHaveCount(0);
+    await expect(
+      page.locator('[data-design="food-card"]')
+        .filter({ hasText: 'Grão da sessão' })
+        .getByTestId('food-glycemic'),
+    ).toHaveCount(0);
     await page.goto(`${site}/alimentos?q=${encodeURIComponent('Grão da sessão')}`);
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
     await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);

@@ -1,0 +1,187 @@
+[
+  {
+    "slug": "vitamin-c",
+    "scientificName": "L-Ascorbic Acid",
+    "source": "PubChem, CID 54670067"
+  },
+  {
+    "slug": "carnosic-acid",
+    "scientificName": "Carnosic Acid",
+    "source": "PubChem, CID 65126"
+  },
+  {
+    "slug": "magnolol",
+    "scientificName": "Magnolol",
+    "source": "PubChem, CID 72300"
+  },
+  {
+    "slug": "turkesterone",
+    "scientificName": "Turkesterone",
+    "source": "PubChem, CID 14376672"
+  },
+  {
+    "slug": "calcium-l-threonate",
+    "scientificName": "Calcium l-threonate",
+    "source": "PubChem, CID 13388558"
+  },
+  {
+    "slug": "magnesium-taurate",
+    "scientificName": "Magnesium taurate",
+    "source": "PubChem, CID 13343447"
+  },
+  {
+    "slug": "myricetin",
+    "scientificName": "Myricetin",
+    "source": "PubChem, CID 5281672"
+  },
+  {
+    "slug": "d-ribose",
+    "scientificName": "D-Ribose",
+    "source": "PubChem, CID 10975657"
+  },
+  {
+    "slug": "nootkatone",
+    "scientificName": "(+)-Nootkatone",
+    "source": "PubChem, CID 1268142"
+  },
+  {
+    "slug": "sam-e",
+    "scientificName": "S-Adenosylmethionine",
+    "source": "PubChem, CID 34755"
+  },
+  {
+    "slug": "dhm",
+    "scientificName": "(+)-Dihydromyricetin",
+    "source": "PubChem, CID 161557"
+  },
+  {
+    "slug": "amentoflavone",
+    "scientificName": "Amentoflavone",
+    "source": "PubChem, CID 5281600"
+  },
+  {
+    "slug": "maca",
+    "scientificName": "Lepidium meyenii",
+    "source": "FoodOn, CC BY 4.0, FOODON_03414939; NCBI Taxonomy 153348"
+  },
+  {
+    "slug": "methylfolate",
+    "scientificName": "L-Methylfolate",
+    "source": "PubChem, CID 135398561"
+  },
+  {
+    "slug": "iodine",
+    "scientificName": "Iodine",
+    "source": "PubChem, CID 807"
+  },
+  {
+    "slug": "selenium",
+    "scientificName": "Selenium",
+    "source": "PubChem, CID 6326970"
+  },
+  {
+    "slug": "zinc-picolinate",
+    "scientificName": "Zinc Picolinate",
+    "source": "PubChem, CID 9904746"
+  },
+  {
+    "slug": "glutamine",
+    "scientificName": "L-Glutamine",
+    "source": "PubChem, CID 5961"
+  },
+  {
+    "slug": "betaine",
+    "scientificName": "Betaine",
+    "source": "PubChem, CID 247"
+  },
+  {
+    "slug": "taurine",
+    "scientificName": "Taurine",
+    "source": "PubChem, CID 1123"
+  },
+  {
+    "slug": "l-tryptophan",
+    "scientificName": "L-Tryptophan",
+    "source": "PubChem, CID 6305"
+  },
+  {
+    "slug": "glycine",
+    "scientificName": "Glycine",
+    "source": "PubChem, CID 750"
+  },
+  {
+    "slug": "apigenin",
+    "scientificName": "Apigenin",
+    "source": "PubChem, CID 5280443"
+  },
+  {
+    "slug": "rhodiola-rosea",
+    "scientificName": "Rhodiola rosea",
+    "source": "NCBI Taxonomy 203015"
+  },
+  {
+    "slug": "yohimbine",
+    "scientificName": "Yohimbine",
+    "source": "PubChem, CID 8969"
+  },
+  {
+    "slug": "berberine",
+    "scientificName": "Berberine",
+    "source": "PubChem, CID 2353"
+  },
+  {
+    "slug": "nac",
+    "scientificName": "N-Acetyl-L-Cysteine",
+    "source": "PubChem, CID 12035"
+  },
+  {
+    "slug": "tudca",
+    "scientificName": "Tauroursodeoxycholic acid",
+    "source": "PubChem, CID 9848818"
+  },
+  {
+    "slug": "coq10",
+    "scientificName": "Coenzyme Q10",
+    "source": "PubChem, CID 5281915"
+  },
+  {
+    "slug": "vitamin-d3",
+    "scientificName": "Cholecalciferol",
+    "source": "PubChem, CID 5280795"
+  },
+  {
+    "slug": "magnesium-glycinate",
+    "scientificName": "Magnesium Glycinate",
+    "source": "PubChem, CID 84645"
+  },
+  {
+    "slug": "boron",
+    "scientificName": "Boron",
+    "source": "PubChem, CID 5462311"
+  },
+  {
+    "slug": "fadogia-agrestis",
+    "scientificName": "Vangueria agrestis",
+    "source": "NCBI Taxonomy 1285872"
+  },
+  {
+    "slug": "ashwagandha",
+    "scientificName": "Withania somnifera",
+    "source": "NCBI Taxonomy 126910, common name ashwagandha"
+  },
+  {
+    "slug": "beta-alanine",
+    "scientificName": "Beta-Alanine",
+    "source": "PubChem, CID 239"
+  },
+  {
+    "slug": "creatine",
+    "scientificName": "Creatine",
+    "source": "PubChem, CID 586"
+  },
+  {
+    "slug": "laxogenin",
+    "scientificName": "Laxogenin",
+    "source": "PubChem, CID 10950057"
+  }
+]

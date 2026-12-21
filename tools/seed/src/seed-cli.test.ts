@@ -146,7 +146,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(JSON.parse(first.out)).toMatchObject({
         compounds: { created: 2, rejected: 0, missingComponents: 1 },
         foods: { upserts: 1 },
-        demo: { skipped: 'catalog', accounts: 0 },
+        demo: { skipped: 'partial', accounts: 0 },
       });
       const catalog = new PostgresCatalogStore(database);
       const shown = await catalog.publicView().publishedProduct('vitamin-e');
@@ -184,8 +184,12 @@ describe('seed command (006/FR-021, FR-022)', () => {
         new URL('../data/compounds.json', import.meta.url),
         foods,
       );
-      expect(result.code).toBe(2);
-      expect(result.out).toContain('demo foods');
+      expect(result.code, result.out).toBe(0);
+      expect(JSON.parse(result.out).demo).toMatchObject({ skipped: 'partial', accounts: 0 });
+      const [accounts] = await database.query(
+        "SELECT count(*)::int AS n FROM accounts WHERE email LIKE '%@x-nurse.test'",
+      );
+      expect((accounts as { n: number }[])[0]?.n).toBe(0);
       const catalog = new PostgresCatalogStore(database).publicView();
       const peptide = await catalog.publishedProduct('bpc-157');
       expect(peptide?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);

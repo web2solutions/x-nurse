@@ -812,6 +812,8 @@ export const foodPageSchema = z.object({
   scientificName: z.string().nullable().default(null),
   /** Published glycemic index. Null until a reusable published value is stored. */
   glycemicIndex: z.number().nullable().default(null),
+  /** Ingredient scientific names a source stated. Empty when none were stored. */
+  ingredientScientificNames: z.array(z.string()).default([]),
 });
 
 /** Energy and macronutrients in 100 g. */

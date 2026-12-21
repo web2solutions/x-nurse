@@ -1,6 +1,7 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
+import { useNavigate } from 'react-router';
 import {
   KeyRound, MailCheck, Search, Trash2, Users,
 } from 'lucide-react';
@@ -91,6 +92,7 @@ function members(count: number, t: Translate): string {
 export function AccountsPage() {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const go = useNavigate();
   const [typed, setTyped] = useState('');
   const [applied, setApplied] = useState('');
   const [status, setStatus] = useState<'' | AdminAccount['status']>('');
@@ -147,6 +149,12 @@ export function AccountsPage() {
     }
   };
   const canSupport = session?.roles.some((role) => role === 'support' || role === 'super admin') ?? false;
+
+  const startAttendance = async (purpose: 'kyc' | 'test') => {
+    if (!session || !selected) return;
+    const attendance = await api.createOperatorAttendance(session.token, selected.id, purpose);
+    go(`/atendimento/${attendance.id}`);
+  };
 
   const sendSupport = async () => {
     if (!session || !selected || asking === null) {
@@ -366,6 +374,22 @@ export function AccountsPage() {
                   {t('O cliente recebe o link por e-mail. O suporte nunca vê nem define a senha.', 'The customer receives the link by e-mail. Support never sees or sets the password.')}
                 </p>
                 <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="whitespace-nowrap"
+                    onClick={() => { void startAttendance('kyc'); }}
+                  >
+                    {t('Iniciar KYC', 'Start KYC')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="whitespace-nowrap"
+                    onClick={() => { void startAttendance('test'); }}
+                  >
+                    {t('Iniciar teste', 'Start test')}
+                  </Button>
                   {selected.status === 'pending' ? (
                     <Button
                       variant="secondary"

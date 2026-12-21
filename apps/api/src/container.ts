@@ -780,6 +780,7 @@ export default class Container {
       .add('POST', attendancePaths.signals, (request) => attendance.addSignal(request))
       .add('GET', attendancePaths.signals, (request) => attendance.signals(request))
       .add('POST', attendancePaths.recording, (request) => attendance.recording(request))
+      .add('DELETE', attendancePaths.recording, (request) => attendance.deleteRecording(request))
       .add('POST', attendancePaths.release, (request) => attendance.release(request))
       .add('POST', attendancePaths.grantProfessional, (request) => attendance.grant(request))
       .add('POST', attendancePaths.professionalCreate, (request) => (
@@ -800,8 +801,30 @@ export default class Container {
       .add('POST', attendancePaths.professionalRecording, (request) => (
         attendance.recordingForProfessional(request)
       ))
+      .add('DELETE', attendancePaths.professionalRecording, (request) => (
+        attendance.refuseProfessionalDelete(request)
+      ))
       .add('GET', attendancePaths.professionalRecord, (request) => (
         attendance.recordForProfessional(request)
+      ))
+      .add('POST', attendancePaths.operatorCreate, (request) => (
+        attendance.createForOperator(request)
+      ))
+      .add('GET', attendancePaths.operatorOne, (request) => attendance.readForOperator(request))
+      .add('POST', attendancePaths.operatorConsent, (request) => (
+        attendance.consentForOperator(request)
+      ))
+      .add('POST', attendancePaths.operatorSignals, (request) => (
+        attendance.addSignalForOperator(request)
+      ))
+      .add('GET', attendancePaths.operatorSignals, (request) => (
+        attendance.signalsForOperator(request)
+      ))
+      .add('POST', attendancePaths.operatorRecording, (request) => (
+        attendance.recordingForOperator(request)
+      ))
+      .add('DELETE', attendancePaths.operatorRecording, (request) => (
+        attendance.refuseOperatorDelete(request)
       ))
       .add('POST', feedbackPaths.appFeedback, (request) => feedback.send(request))
       .add('GET', feedbackPaths.adminFeedback, (request) => feedback.list(request))

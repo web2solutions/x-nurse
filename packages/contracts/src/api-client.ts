@@ -801,6 +801,15 @@ export default class ApiClient {
     return attendanceViewSchema.parse(body);
   }
 
+  async deleteAttendanceRecording(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.recording, { id });
+    const body = await this.#call(path, {
+      method: 'DELETE',
+      headers: { accept: 'application/json', ...ApiClient.#bearer(token) },
+    });
+    return attendanceViewSchema.parse(body);
+  }
+
   async listAttendances(token: string): Promise<AttendanceView[]> {
     const body = await this.#get(attendancePaths.list, token);
     return attendanceListSchema.parse(body).attendances;
@@ -872,6 +881,67 @@ export default class ApiClient {
       token,
     ) as { released: true };
     return body;
+  }
+
+  async createOperatorAttendance(
+    token: string,
+    patientAccountId: string,
+    purpose: 'kyc' | 'test',
+  ): Promise<AttendanceView> {
+    const body = await this.#post(
+      attendancePaths.operatorCreate,
+      { patientAccountId, purpose },
+      ApiClient.#bearer(token),
+    );
+    return attendanceViewSchema.parse(body);
+  }
+
+  async readOperatorAttendance(token: string, id: string): Promise<AttendanceView> {
+    const body = await this.#get(catalogPath(attendancePaths.operatorOne, { id }), token);
+    return attendanceViewSchema.parse(body);
+  }
+
+  async consentOperatorAttendance(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.operatorConsent, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async sendOperatorAttendanceSignal(
+    token: string,
+    id: string,
+    kind: 'offer' | 'answer' | 'ice',
+    payload: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.operatorSignals, { id }),
+      { kind, payload },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async operatorAttendanceSignals(token: string, id: string): Promise<{
+    id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+  }[]> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.operatorSignals, { id }),
+      token,
+    ) as { signals: {
+      id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+    }[] };
+    return body.signals;
+  }
+
+  async saveOperatorAttendanceRecording(
+    token: string,
+    id: string,
+    recording: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.operatorRecording, { id }),
+      { recording },
+      ApiClient.#bearer(token),
+    );
   }
 
   /** The signed-in customer sends feedback (003/FR-015). */

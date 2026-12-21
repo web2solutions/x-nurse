@@ -142,6 +142,8 @@ export type FoodProps = {
   readonly scientificName?: string | null;
   /** Published glycemic index. Null until a reusable published value is stored. */
   readonly glycemicIndex?: number | null;
+  /** Ingredient scientific names a source stated. Empty when none were stored. */
+  readonly ingredientScientificNames?: readonly string[];
 };
 
 export default class Food {
@@ -181,6 +183,8 @@ export default class Food {
 
   readonly glycemicIndex: number | null;
 
+  readonly ingredientScientificNames: readonly string[];
+
   constructor(props: FoodProps) {
     if (!foodCategories.includes(props.category)) {
       throw new Error(`unknown food category: ${String(props.category)}`);
@@ -207,6 +211,7 @@ export default class Food {
     this.catalogProductId = props.catalogProductId ?? null;
     this.scientificName = props.scientificName ?? null;
     this.glycemicIndex = props.glycemicIndex ?? null;
+    this.ingredientScientificNames = [...props.ingredientScientificNames ?? []];
   }
 
   static assertNutrients(values: Readonly<Record<string, unknown>>): void {
@@ -272,6 +277,7 @@ export default class Food {
       catalogProductId: this.catalogProductId,
       scientificName: this.scientificName,
       glycemicIndex: this.glycemicIndex,
+      ingredientScientificNames: [...this.ingredientScientificNames],
     };
   }
 

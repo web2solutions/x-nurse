@@ -27,7 +27,10 @@ describe('attendance client (023/FR-014, FR-015)', () => {
           }],
         }), { status: 200 });
       }
-      if (String(input).endsWith('/signals') || String(input).endsWith('/recording')) {
+      if (
+        (String(input).endsWith('/signals') || String(input).endsWith('/recording'))
+        && (init?.method ?? 'GET') === 'POST'
+      ) {
         return new Response(JSON.stringify({ stored: true }), { status: 201 });
       }
       return new Response(JSON.stringify(view), { status: 200 });
@@ -40,6 +43,7 @@ describe('attendance client (023/FR-014, FR-015)', () => {
     await expect(client.attendanceSignals('t', view.id)).resolves.toHaveLength(1);
     await client.saveAttendanceRecording('t', view.id, 'dGVzdGU=');
     await expect(client.releaseAttendanceRecord('t', view.id)).resolves.toEqual(view);
+    await expect(client.deleteAttendanceRecording('t', view.id)).resolves.toEqual(view);
     expect(seen).toEqual([
       'POST http://api.test/v1/app/attendances',
       `GET http://api.test/v1/app/attendances/${view.id}`,
@@ -48,6 +52,7 @@ describe('attendance client (023/FR-014, FR-015)', () => {
       `GET http://api.test/v1/app/attendances/${view.id}/signals`,
       `POST http://api.test/v1/app/attendances/${view.id}/recording`,
       `POST http://api.test/v1/app/attendances/${view.id}/release`,
+      `DELETE http://api.test/v1/app/attendances/${view.id}/recording`,
     ]);
   });
 
@@ -102,6 +107,47 @@ describe('attendance client (023/FR-014, FR-015)', () => {
       `GET http://api.test/v1/professional/attendances/${view.id}/signals`,
       `POST http://api.test/v1/professional/attendances/${view.id}/recording`,
       `GET http://api.test/v1/professional/attendances/${view.id}/record`,
+    ]);
+  });
+
+  it('reads and writes one attendance through the operator routes', async () => {
+    const seen: string[] = [];
+    const operatorView = {
+      ...view,
+      purpose: 'kyc' as const,
+    };
+    const fetchLike: FetchLike = async (input, init) => {
+      seen.push(`${init?.method ?? 'GET'} ${input}`);
+      if (String(input).endsWith('/signals') && (init?.method ?? 'GET') === 'GET') {
+        return new Response(JSON.stringify({
+          signals: [{
+            id: '55555555-5555-4555-8555-555555555555',
+            senderAccountId: view.professionalAccountId,
+            kind: 'offer',
+            payload: '{}',
+          }],
+        }), { status: 200 });
+      }
+      if (String(input).endsWith('/signals') || String(input).endsWith('/recording')) {
+        return new Response(JSON.stringify({ stored: true }), { status: 201 });
+      }
+      return new Response(JSON.stringify(operatorView), { status: 200 });
+    };
+    const client = new ApiClient('http://api.test', fetchLike);
+    await expect(client.createOperatorAttendance('t', view.patientAccountId, 'kyc'))
+      .resolves.toEqual(operatorView);
+    await expect(client.readOperatorAttendance('t', view.id)).resolves.toEqual(operatorView);
+    await expect(client.consentOperatorAttendance('t', view.id)).resolves.toEqual(operatorView);
+    await client.sendOperatorAttendanceSignal('t', view.id, 'offer', '{}');
+    await expect(client.operatorAttendanceSignals('t', view.id)).resolves.toHaveLength(1);
+    await client.saveOperatorAttendanceRecording('t', view.id, 'dGVzdGU=');
+    expect(seen).toEqual([
+      'POST http://api.test/v1/admin/attendances',
+      `GET http://api.test/v1/admin/attendances/${view.id}`,
+      `POST http://api.test/v1/admin/attendances/${view.id}/consent`,
+      `POST http://api.test/v1/admin/attendances/${view.id}/signals`,
+      `GET http://api.test/v1/admin/attendances/${view.id}/signals`,
+      `POST http://api.test/v1/admin/attendances/${view.id}/recording`,
     ]);
   });
 });

@@ -8,6 +8,7 @@ import { OfficeSignIn } from './pages/sign-in';
 import { OfficeSessionProvider, RequireOperator } from './session';
 import { DashboardPage } from './pages/dashboard';
 import { AccountsPage } from './pages/accounts';
+import { OperatorAttendancePage } from './pages/attendance';
 import { CatalogPage } from './pages/catalog';
 import { HarmControlAdminPage } from './pages/harm-control';
 import { ProductEditorPage } from './pages/product-editor';
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
         { path: '/', element: <Navigate to="/painel" replace /> },
         { path: '/painel', element: <DashboardPage /> },
         { path: '/contas', element: <AccountsPage /> },
+        { path: '/atendimento/:id', element: <OperatorAttendancePage /> },
         { path: '/exclusoes', element: <DeletionsPage /> },
         { path: '/feedback', element: <FeedbackPage /> },
         { path: '/profissionais', element: <ProfessionalsPage /> },

@@ -108,6 +108,17 @@ describe('PublicFoodPage (008/FR-014, T-025)', () => {
     expect(model.fields).toEqual([]);
   });
 
+  it('AC-011.2: a prepared food shows ingredient names and no dish name', () => {
+    const model = PublicFoodPage.render(food({
+      scientificName: null,
+      ingredientScientificNames: ['Triticum aestivum'],
+    }), [], true);
+    expect(model.found).toBe(true);
+    if (!model.found) throw new Error('not found');
+    expect(model.scientificName).toBeNull();
+    expect(model.ingredientScientificNames).toEqual(['Triticum aestivum']);
+  });
+
   it('AC-014.3: a Suplementos page has no link to a catalog product or a compound', () => {
     const model = PublicFoodPage.render(food({ category: 'Suplementos' }), [], false);
     const serialized = JSON.stringify(model);
