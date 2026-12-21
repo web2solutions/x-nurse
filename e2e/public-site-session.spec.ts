@@ -236,6 +236,7 @@ test('005/AC-033.3 XNU-239 catalog sign-out still ends the session after another
 test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and shows the English alert', async ({ page, request }) => {
   test.setTimeout(180_000);
   const email = newEmail('header-signout-fail');
+  await publishProduct(request, noShelf);
   await signUpMember(request, email);
   await page.goto(`${web}/entrar`);
   await signInFromReturn(page, email);
@@ -243,6 +244,7 @@ test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and show
 
   await page.goto(`${site}/peptideos`);
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
   await page.route(`${api}/v1/app/auth/sign-out`, (route) => route.fulfill({
     status: 500,
     contentType: 'application/json',
@@ -254,9 +256,23 @@ test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and show
     .toHaveText('Could not sign out. Try again.');
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
 
   await page.goto(`${web}/hoje`);
-  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+
+  await page.goto(`${site}/peptideos`);
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
+  await page.unroute(`${api}/v1/app/auth/sign-out`);
+  await page.getByRole('button', { name: `Conta de ${email}` }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' })).toBeVisible();
+
+  await page.goto(`${web}/hoje`);
+  await expect(page).toHaveURL(/\/entrar/u);
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
 });
 
 test('005/AC-033.2 XNU-239 the catalog header follows a sign-in in another tab', async ({ page, request, context }) => {
