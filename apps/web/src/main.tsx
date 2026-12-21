@@ -6,8 +6,10 @@ import './styles.css';
 import { App } from './app';
 
 if ('serviceWorker' in navigator) {
-  const worker = import.meta.env.DEV ? '/dev-sw.js?dev-sw' : '/sw.js';
+  const base = import.meta.env.BASE_URL;
+  const worker = import.meta.env.DEV ? `${base}dev-sw.js?dev-sw` : `${base}sw.js`;
   void navigator.serviceWorker.register(worker, {
+    scope: base,
     type: import.meta.env.DEV ? 'module' : 'classic',
   });
 }

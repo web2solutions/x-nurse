@@ -14,5 +14,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(clients.openWindow(new URL(event.notification.data?.page || 'hoje', self.registration.scope)));
+  const page = event.notification.data?.page || 'hoje';
+  const base = new URL('./', self.location.href);
+  event.waitUntil(clients.openWindow(new URL(page, base)));
 });

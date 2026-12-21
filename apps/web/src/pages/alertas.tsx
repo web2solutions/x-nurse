@@ -80,7 +80,12 @@ export function AlertsPage() {
     setError(null);
     setNotice(null);
     void (async () => {
-      const registration = await navigator.serviceWorker.register(
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      const held = (await Promise.all(registrations.map(async (entry) => ({
+        entry,
+        subscription: await entry.pushManager.getSubscription(),
+      })))).find((row) => row.subscription !== null);
+      const registration = held?.entry ?? await navigator.serviceWorker.register(
         `${import.meta.env.BASE_URL}push-sw.js`,
         { scope: `${import.meta.env.BASE_URL}push/` },
       );

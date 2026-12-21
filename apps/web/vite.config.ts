@@ -11,8 +11,10 @@ export default defineConfig(({ mode }) => {
       ? 'https://x-coach-api.vercel.app'
       : api
   );
+  const base = process.env.VITE_BASE || '/';
+  const rooted = base.endsWith('/') ? base : `${base}/`;
   return {
-    base: process.env.VITE_BASE || '/',
+    base: rooted,
     define: { 'import.meta.env.VITE_API_URL': JSON.stringify(browserApi) },
     plugins: [
       react(),
@@ -22,19 +24,21 @@ export default defineConfig(({ mode }) => {
         injectRegister: false,
         devOptions: { enabled: true, type: 'module' },
         manifest: {
-          name: 'x-nurse',
-          short_name: 'x-nurse',
+          name: 'X-Coach',
+          short_name: 'X-Coach',
           display: 'standalone',
-          start_url: '/',
+          start_url: rooted,
+          scope: rooted,
           background_color: '#0b1220',
           theme_color: '#0b1220',
           icons: [
-            { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: `${rooted}icon-192.png`, sizes: '192x192', type: 'image/png' },
+            { src: `${rooted}icon-512.png`, sizes: '512x512', type: 'image/png' },
           ],
         },
         workbox: {
-          navigateFallback: '/index.html',
+          importScripts: ['push-sw.js'],
+          navigateFallback: `${rooted}index.html`,
           navigateFallbackDenylist: [/^\/v1\//u],
           runtimeCaching: [],
           globPatterns: ['**/*.{js,css,html,png,webmanifest}'],

@@ -24,14 +24,25 @@ test('the customer app is installable and keeps one inventory on phone and deskt
     const manifest = await phonePage.request.get(new URL(manifestHref ?? '', phonePage.url()).toString());
     expect(manifest.ok()).toBe(true);
     expect(await manifest.json()).toMatchObject({
-      name: 'x-nurse',
+      name: 'X-Coach',
+      short_name: 'X-Coach',
       display: 'standalone',
       start_url: '/',
+      scope: '/',
     });
+    const pushWorker = await phonePage.request.get(new URL('push-sw.js', phonePage.url()).toString());
+    expect(pushWorker.ok()).toBe(true);
+    expect(await pushWorker.text()).toContain("new URL('./', self.location.href)");
+    expect(await pushWorker.text()).not.toContain('self.registration.scope');
 
     await expect.poll(async () => phonePage.evaluate(
       async () => (await navigator.serviceWorker.getRegistrations()).length,
     )).toBeGreaterThan(0);
+    const shell = await phonePage.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      return registration?.active?.scriptURL ?? '';
+    });
+    expect(shell).toContain('sw.js');
 
     await phonePage.getByRole('link', { name: 'Estoque' }).first().click();
     await phonePage.getByRole('button', { name: 'Adicionar item' }).click();
@@ -65,4 +76,27 @@ test('the customer app is installable and keeps one inventory on phone and deskt
     await phone.close();
     await desktop.close();
   }
+});
+
+test('XNU-267 a root push registration keeps push handling after the shell worker loads', async ({
+  page,
+}) => {
+  await page.goto('/entrar');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/push-sw.js');
+  });
+  await page.reload();
+  await expect.poll(async () => page.evaluate(async () => {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    return registrations.map((registration) => registration.active?.scriptURL ?? '');
+  })).toEqual(expect.arrayContaining([expect.stringContaining('sw.js')]));
+  const scripts = await page.evaluate(async () => {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    return Promise.all(registrations.map(async (registration) => {
+      const url = registration.active?.scriptURL;
+      if (!url) return '';
+      return (await fetch(url)).text();
+    }));
+  });
+  expect(scripts.some((source) => source.includes('notificationclick'))).toBe(true);
 });
