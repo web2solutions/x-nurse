@@ -185,6 +185,10 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await openNutrition(page);
   await page.goto(`/nutricao/receitas/${recipe!.id}`);
   await expect(page.getByTestId('catalog-recipe-phase')).toContainText(`Fase ${recipe!.phase}`);
+  await page.goto('/nutricao/dietas/atkins');
+  await expect(page.getByTestId('diet-atkins-phases')).toContainText('até 10 g de carboidrato, fase 1');
+  await expect(page.getByTestId('diet-atkins-phases')).not.toContainText('perto de 20 g');
+  await page.goto(`/nutricao/receitas/${recipe!.id}`);
   const client = await db();
   try {
     const item = await client.query<{ food_id: string }>(

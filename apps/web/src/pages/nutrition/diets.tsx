@@ -293,9 +293,9 @@ export function NutritionDietPage() {
             ) : null}
             {page.slug === 'atkins' ? (
               <p className="text-sm text-muted" data-testid="diet-atkins-phases">
-                Atkins tem quatro fases. A fase 1 fica perto de 20 g de carboidrato por dia.
-                Cada receita do catálogo nomeia a fase que a porção cabe: até 10 g, fase 1;
-                até 20 g, fase 2; até 30 g, fase 3; acima disso, fase 4.
+                Atkins tem quatro fases. Cada receita do catálogo nomeia a fase que a
+                porção cabe: até 10 g de carboidrato, fase 1; até 20 g, fase 2;
+                até 30 g, fase 3; acima disso, fase 4.
               </p>
             ) : null}
             <ul className="grid gap-2 md:grid-cols-2" data-testid="diet-menus">
