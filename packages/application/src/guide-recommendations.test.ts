@@ -70,7 +70,7 @@ class MemoryRecommendations implements RecommendationStore {
   }
 
   restore(): Promise<void> {
-    return Promise.resolve();
+    return this.list().then(() => undefined);
   }
 
   missingLinks(): Promise<string[]> {
