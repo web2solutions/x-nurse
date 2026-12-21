@@ -73,15 +73,12 @@ const statements = [
 const undo = [
   `CREATE POLICY guide_recommendations_public ON guide_recommendations FOR SELECT TO app_public
      USING (
-       published = true
-       AND (
-         (product_id IS NOT NULL AND product_is_published(product_id))
-         OR (
-           article_id IS NOT NULL
-           AND EXISTS (
-             SELECT 1 FROM guide_articles
-             WHERE id = article_id AND state = 'published'
-           )
+       (product_id IS NOT NULL AND product_is_published(product_id))
+       OR (
+         article_id IS NOT NULL
+         AND EXISTS (
+           SELECT 1 FROM guide_articles
+           WHERE id = article_id AND state = 'published'
          )
        )
      )`,
