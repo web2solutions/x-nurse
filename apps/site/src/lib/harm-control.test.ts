@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { Product } from '@x-nurse/contracts';
-import { harmItems, inHarmControl, publishedCollaterals } from './harm-control';
+import {
+  harmCollaterals, harmItems, inHarmControl, publishedCollaterals,
+} from './harm-control';
 
 const product = (slug: string, pct: boolean, ancillary: boolean): Product => ({
   id: slug,
@@ -84,5 +86,32 @@ describe('harm control', () => {
       effect: 'Náusea',
       mitigation: null,
     }]);
+  });
+
+  it('keeps published collaterals when a stored context is added', () => {
+    const published = [{
+      slug: 'retatrutida',
+      name: 'Retatrutida',
+      effect: 'Náusea',
+      mitigation: null,
+    }];
+    expect(harmCollaterals(published, [{
+      productSlug: 'serenoa',
+      collateral: 'Queda',
+      mitigation: null,
+    }], new Map([['serenoa', 'Serenoa']]))).toEqual([
+      {
+        slug: 'retatrutida',
+        name: 'Retatrutida',
+        effect: 'Náusea',
+        mitigation: null,
+      },
+      {
+        slug: 'serenoa',
+        name: 'Serenoa',
+        effect: 'Queda',
+        mitigation: null,
+      },
+    ]);
   });
 });

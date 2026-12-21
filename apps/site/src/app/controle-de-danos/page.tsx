@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { catalog } from '../../lib/catalog';
-import { harmItems, publishedCollaterals } from '../../lib/harm-control';
+import { harmCollaterals, harmItems, publishedCollaterals } from '../../lib/harm-control';
 import { pageMeta } from '../../lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -20,14 +20,8 @@ export default async function Page() {
     await catalog.publicProduct(item.slug) ?? null
   )));
   const published = publishedCollaterals(detailed.filter((product) => product !== null));
-  const collaterals = contexts.length > 0
-    ? contexts.map((row) => ({
-      slug: row.productSlug,
-      name: products.find((product) => product.slug === row.productSlug)?.name ?? row.productSlug,
-      effect: row.collateral,
-      mitigation: row.mitigation,
-    }))
-    : published;
+  const names = new Map(products.map((product) => [product.slug, product.name]));
+  const collaterals = harmCollaterals(published, contexts, names);
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-8" data-design="harm-control">
       <section data-list-opening="supply" className="rounded-3xl border border-border bg-card p-6">
