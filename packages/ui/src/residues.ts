@@ -112,7 +112,8 @@ const threeLetter = /^[A-Z][a-z]{2}/u;
  */
 function joinParts(parts: string[]): string[] {
   const joined: string[] = [];
-  let at = parts[0] === 'H' && threeLetter.test(parts[1] ?? '') ? 1 : 0;
+  const next = parts[1] ?? '';
+  let at = parts[0] === 'H' && (threeLetter.test(next) || next === 'D' || next === 'γ') ? 1 : 0;
   while (at < parts.length) {
     const part = parts[at]!;
     let end = at + 1;

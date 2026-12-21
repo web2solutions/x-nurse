@@ -2,7 +2,9 @@
 const lightestResidue = 57;
 
 const oneLetterRun = /^[ACDEFGHIKLMNPQRSTVWY]+$/u;
-const threeLetter = /^[A-Z][a-z]{2}/u;
+const threeLetter = /^(?:Ala|Arg|Asn|Asp|Cys|Gln|Glu|Gly|His|Ile|Leu|Lys|Met|Phe|Pro|Ser|Thr|Trp|Tyr|Val|Nle|Aib|Dmt|Nal)$/u;
+const namedResidue = /^(?:pGlu|AdGly)$/u;
+const modifiedResidue = /^(?:D|γ)(?:-\d+)?(?:-Me)?-(?:Ala|Arg|Asn|Asp|Cys|Gln|Glu|Gly|His|Ile|Leu|Lys|Met|Phe|Pro|Ser|Thr|Trp|Tyr|Val|Nle|Aib|Dmt|Nal)$/u;
 const terminal = /^(?:Ac|NH2|OH)$/u;
 const harmlessNote = /\s+\((?:\+[^)]*|[A-Z]+)\)$/u;
 const unreadable = /[;:,]|X\d|\)\d|\(with |retro|[()[\]]/iu;
@@ -18,13 +20,21 @@ export default class PeptideMassFloor {
     if (text === '' || unreadable.test(text)) {
       return null;
     }
-    const residues = PeptideMassFloor.#tokens(text).filter((token) => !terminal.test(token));
-    if (residues.length === 0 || residues.some((token) => !/[A-Za-z]/u.test(token))) {
+    const tokens = PeptideMassFloor.#tokens(text);
+    if (tokens === null) {
       return null;
     }
-    return residues.reduce((count, token) => (
-      oneLetterRun.test(token) && token.length > 1 ? count + token.length : count + 1
-    ), 0);
+    const residues = tokens.filter((token) => !terminal.test(token));
+    if (residues.length === 0) {
+      return null;
+    }
+    return residues.reduce<number | null>((count, token) => {
+      if (count === null) {
+        return null;
+      }
+      const size = PeptideMassFloor.#residueSize(token);
+      return size === null ? null : count + size;
+    }, 0);
   }
 
   /** The floor in g/mol, or null when the sequence cannot be counted. */
@@ -48,13 +58,13 @@ export default class PeptideMassFloor {
     return `mass ${mass} is below the floor ${floor}`;
   }
 
-  static #tokens(sequence: string): string[] {
+  static #tokens(sequence: string): string[] | null {
     if (!/[-\s]/u.test(sequence)) {
-      return [sequence];
+      return oneLetterRun.test(sequence) ? [sequence] : null;
     }
     const parts = sequence.split(/[-\s]+/u).filter((part) => part !== '');
     const joined: string[] = [];
-    let at = parts[0] === 'H' && threeLetter.test(parts[1] ?? '') ? 1 : 0;
+    let at = parts[0] === 'H' && PeptideMassFloor.#startsChain(parts[1] ?? '') ? 1 : 0;
     while (at < parts.length) {
       const part = parts[at] ?? '';
       let end = at + 1;
@@ -73,5 +83,24 @@ export default class PeptideMassFloor {
     return joined.flatMap((token) => (
       oneLetterRun.test(token) && token.length > 1 ? [...token] : [token]
     ));
+  }
+
+  /** A leading H is a free amine when the next token starts a readable chain (XNU-262). */
+  static #startsChain(token: string): boolean {
+    return token === 'D'
+      || token === 'γ'
+      || threeLetter.test(token)
+      || namedResidue.test(token)
+      || oneLetterRun.test(token);
+  }
+
+  static #residueSize(token: string): number | null {
+    if (oneLetterRun.test(token)) {
+      return token.length;
+    }
+    if (threeLetter.test(token) || namedResidue.test(token) || modifiedResidue.test(token)) {
+      return 1;
+    }
+    return null;
   }
 }

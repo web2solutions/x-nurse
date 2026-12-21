@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-16
-- **Last updated:** 2026-12-20
+- **Last updated:** 2026-12-21
 - **Related:** [005 Public website](../005-public-site/spec.md), [006 Seed and catalog import](../006-seed-and-catalog-import/spec.md), Linear XNU-180
 
 ## 1. Problem
@@ -156,3 +156,4 @@ None. On 2026-12-19 the owner accepted the written defaults:
 | 2026-12-16 | Created (draft for owner review, XNU-180) | Kimi |
 | 2026-12-19 | Owner accepted the written defaults and approved the spec. | Grok Build for Eduardo Almeida |
 | 2026-12-20 | Implemented the mass floor, the import refusal, and the adamax and igf-des corrections. PDB 1GZR was removed because its coordinates are not the published sequence. | Grok Build for Eduardo Almeida |
+| 2026-12-21 | A leading H before a modified residue is a terminal group, and an unreadable sequence has no residue count. | Grok Build for Eduardo Almeida |

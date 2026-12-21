@@ -99,6 +99,22 @@ test('the corrected adamax and igf-des records publish the sequence mass (013/AC
   await expect(page.getByText('Benzyl Alcohol')).toHaveCount(0);
 });
 
+test('the modified ss-31 chain stays published at its stored mass (013/AC-001.2, XNU-262)', async ({ request, page }) => {
+  const response = await request.get(`${api}/v1/public/catalog/products/ss-31`);
+  expect(response.status()).toBe(200);
+  const body = await response.json() as {
+    guide: { scalars: Record<string, string | number | null> } | null;
+  };
+  expect(body.guide?.scalars.aminoAcidSequence).toBe('H-D-Arg-Dmt-Lys-Phe-NH2');
+  expect(body.guide?.scalars.molarMass).toBe(639.8);
+
+  await page.goto(`${origins.site}/peptideos/ss-31`);
+  await expect(page.getByRole('heading', { name: 'SS-31', exact: true })).toBeVisible();
+  await expect(page.getByText('639.8 g/mol').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Sequência de aminoácidos em 3D' })).toBeVisible();
+  await expect(page.getByText('4 aminoácidos').first()).toBeVisible();
+});
+
 test('the import landed in Postgres, not in a runtime fake', async () => {
   test.skip(!databaseUrl, 'MIGRATION_DATABASE_URL is required for the boundary proof');
   const client = new pg.Client({ connectionString: databaseUrl });
