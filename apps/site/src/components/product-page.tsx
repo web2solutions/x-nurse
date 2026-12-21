@@ -24,6 +24,7 @@ import { guideInsights } from '../lib/guide-insights';
 import {
   catalog, categoryName, localText, productHref, type Product,
 } from '../lib/catalog';
+import { citationLink } from '../lib/citation-link';
 import { GuideRecommendations } from './guide-recommendations';
 import {
   compoundReading, compoundSections, guideBlocks, guideKindLabel, type GuideBlocks,
@@ -287,14 +288,6 @@ function identityRow(
 ) {
   if (!value) return [];
   return [{ label, value, ...extra }];
-}
-
-function citationLink(publicId: string | null): string | null {
-  const id = publicId?.trim() ?? '';
-  const doi = id.match(/(10\.\d{4,9}\/\S+)/u);
-  if (doi) return `https://doi.org/${doi[1]}`;
-  const pmid = id.match(/^(?:PMID:?\s*)?(\d{5,9})$/iu);
-  return pmid ? `https://pubmed.ncbi.nlm.nih.gov/${pmid[1]}/` : null;
 }
 
 async function published(slug: string, section: Section): Promise<Product | null> {

@@ -1,3 +1,5 @@
+import { citationLink } from '../lib/citation-link';
+
 type Recommendation = {
   id: string;
   textPt: string;
@@ -23,23 +25,36 @@ export function GuideRecommendations({ recommendations }: { recommendations: Rec
         <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">Recomendações</p>
       </header>
       <ul className="divide-y divide-border border-y border-border">
-        {recommendations.map((row) => (
-          <li key={row.id} className="py-3 text-sm">
-            <p>{row.textPt}</p>
-            <p className="mt-2 text-muted">{row.populationPt}</p>
-            <p className="mt-1 text-muted">{row.evidenceKindPt}</p>
-            {row.citation ? (
-              <p className="mt-2 font-semibold">
-                {row.citation.title}
-                <span className="mt-1 block font-normal text-muted">
-                  {[row.citation.journal, row.citation.year, row.citation.publicId]
-                    .filter((part) => part !== null && part !== '')
-                    .join(' · ')}
-                </span>
-              </p>
-            ) : null}
-          </li>
-        ))}
+        {recommendations.map((row) => {
+          const href = citationLink(row.citation?.publicId ?? null);
+          return (
+            <li key={row.id} className="py-3 text-sm">
+              <p>{row.textPt}</p>
+              <p className="mt-2 text-muted">{row.populationPt}</p>
+              <p className="mt-1 text-muted">{row.evidenceKindPt}</p>
+              {row.citation ? (
+                <p className="mt-2 font-semibold">
+                  {row.citation.title}
+                  <span className="mt-1 block font-normal text-muted">
+                    {[row.citation.journal, row.citation.year, row.citation.publicId]
+                      .filter((part) => part !== null && part !== '')
+                      .join(' · ')}
+                  </span>
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-block font-normal text-accent hover:underline"
+                    >
+                      Abrir publicação
+                    </a>
+                  ) : null}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

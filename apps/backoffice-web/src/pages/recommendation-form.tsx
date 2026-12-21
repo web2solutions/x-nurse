@@ -65,6 +65,26 @@ export function RecommendationForm({ owner }: { owner: Owner }) {
     }
   };
 
+  const remove = async (recommendationId: string) => {
+    if (!session) {
+      return;
+    }
+    try {
+      if (owner.kind === 'product') {
+        await api.adminDeleteProductRecommendation(session.token, owner.id, recommendationId);
+      } else {
+        await api.adminDeleteArticleRecommendation(session.token, owner.id, recommendationId);
+      }
+      setProblem(null);
+      await load();
+    } catch {
+      setProblem(t(
+        'A recomendação não foi removida.',
+        'The recommendation was not removed.',
+      ));
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -78,10 +98,22 @@ export function RecommendationForm({ owner }: { owner: Owner }) {
           )}
         </p>
         {(rows?.recommendations ?? []).map((row) => (
-          <p key={row.id}>
-            {row.textPt}
-            {row.citation ? ` · ${row.citation.title}` : t(' · Sem publicação ligada', ' · No linked publication')}
-          </p>
+          <div key={row.id} className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              {row.textPt}
+              {row.citation
+                ? ` · ${row.citation.title}`
+                : t(' · Sem publicação ligada', ' · No linked publication')}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              aria-label={t('Remover recomendação', 'Remove recommendation')}
+              onClick={() => { void remove(row.id); }}
+            >
+              {t('Remover', 'Remove')}
+            </Button>
+          </div>
         ))}
         {problem ? <p role="alert" className="text-danger">{problem}</p> : null}
         <form onSubmit={(event) => { void save(event); }} className="grid gap-3">

@@ -57,6 +57,14 @@ export default class RecommendationController {
     return this.#save(request, { kind: 'article', id: request.params?.id ?? '' });
   }
 
+  removeProduct(request: ApiRequest): Promise<ApiResponse> {
+    return this.#remove(request, { kind: 'product', id: request.params?.id ?? '' });
+  }
+
+  removeArticle(request: ApiRequest): Promise<ApiResponse> {
+    return this.#remove(request, { kind: 'article', id: request.params?.id ?? '' });
+  }
+
   async publicProduct(request: ApiRequest): Promise<ApiResponse> {
     const recommendations = await this.#desk.publicForProduct(request.params?.id ?? '');
     return { status: 200, body: { recommendations: recommendations.map(view) } };
@@ -110,6 +118,19 @@ export default class RecommendationController {
         return fail(400, result.reason);
       }
       return { status: 201, body: view(result.value) };
+    });
+  }
+
+  #remove(
+    request: ApiRequest,
+    owner: { kind: 'product'; id: string } | { kind: 'article'; id: string },
+  ): Promise<ApiResponse> {
+    return this.#operator(request, 'catalog:write', async () => {
+      const result = await this.#desk.remove(owner, request.params?.recommendation ?? '');
+      if (result.status === 'not_found') {
+        return fail(404, 'not_found');
+      }
+      return { status: 204, body: null };
     });
   }
 

@@ -70,6 +70,15 @@ class MemoryRecommendations implements RecommendationStore {
       .filter((row) => row.citation === null)
       .map(() => 'recommendation.publication'));
   }
+
+  remove(_owner: RecommendationOwner, recommendationId: string): Promise<boolean> {
+    const index = this.rows.findIndex((row) => row.id === recommendationId);
+    if (index < 0) {
+      return Promise.resolve(false);
+    }
+    this.rows.splice(index, 1);
+    return Promise.resolve(true);
+  }
 }
 
 describe('guide recommendations (005/FR-026)', () => {
@@ -100,5 +109,20 @@ describe('guide recommendations (005/FR-026)', () => {
     expect(await desk.missingLinks(owner)).toEqual([]);
     expect(await desk.publicForProduct(owner.id)).toEqual([]);
     expect(await desk.publicForArticle('sono')).toEqual([]);
+  });
+
+  it('removes an unlinked recommendation and reports a missing one', async () => {
+    const store = new MemoryRecommendations();
+    const desk = new GuideRecommendations(store, { next: () => '33333333-3333-4333-8333-333333333333' });
+    const owner = { kind: 'product' as const, id: publication.productId };
+    expect(await desk.save(owner, draft)).toMatchObject({ status: 'ok' });
+    expect(await desk.missingLinks(owner)).toEqual(['recommendation.publication']);
+    expect(await desk.remove(owner, '33333333-3333-4333-8333-333333333333')).toEqual({ status: 'ok' });
+    expect(await desk.missingLinks(owner)).toEqual([]);
+    expect(await desk.remove(owner, '33333333-3333-4333-8333-333333333333'))
+      .toEqual({ status: 'not_found' });
+    store.owner = false;
+    expect(await desk.remove(owner, '33333333-3333-4333-8333-333333333333'))
+      .toEqual({ status: 'not_found' });
   });
 });

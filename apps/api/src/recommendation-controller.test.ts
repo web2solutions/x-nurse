@@ -76,6 +76,9 @@ describe('recommendation controller (005/FR-026)', () => {
         publicId: '10.0000/sleep',
       }],
       save: async () => ({ status: 'ok' as const, value: row }),
+      remove: async (_owner: unknown, recommendationId: string) => (
+        recommendationId === id ? { status: 'ok' as const } : { status: 'not_found' as const }
+      ),
       publicForProduct: async () => [row],
       publicForArticle: async () => [{ ...row, citation: null }],
     } as unknown as GuideRecommendations;
@@ -100,6 +103,12 @@ describe('recommendation controller (005/FR-026)', () => {
     expect(await controller.publicArticle(call({ slug: 'sono' }))).toMatchObject({
       status: 200, body: { recommendations: [{ citation: null }] },
     });
+    const supportRemove = call({ id, recommendation: id }, undefined, 'support');
+    expect((await controller.removeProduct(supportRemove)).status).toBe(403);
+    expect(await controller.removeProduct(call({ id, recommendation: id }, undefined, 'editor')))
+      .toEqual({ status: 204, body: null });
+    const missing = call({ id, recommendation: 'missing' }, undefined, 'editor');
+    expect((await controller.removeArticle(missing)).status).toBe(404);
   });
 
   it('maps a missing owner and a refused draft', async () => {

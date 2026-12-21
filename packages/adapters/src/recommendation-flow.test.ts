@@ -125,6 +125,16 @@ describe('clinical recommendations on Postgres (005/FR-026)', () => {
     await expect(catalog.publish(editor, productId)).resolves.toEqual({
       status: 'incomplete', missing: ['recommendation.publication'],
     });
+    const unlinkedId = (await recommendations.list({ kind: 'product', id: productId }))
+      .find((row) => row.citationId === null)?.id;
+    if (!unlinkedId) throw new Error('expected the unlinked recommendation');
+    expect(await recommendations.remove({ kind: 'product', id: productId }, unlinkedId))
+      .toEqual({ status: 'ok' });
+    expect((await catalog.publish(editor, productId)).status).toBe('ok');
+    expect(await recommendations.remove(
+      { kind: 'product', id: productId },
+      '00000000-0000-4000-8000-000000000099',
+    )).toEqual({ status: 'not_found' });
   });
 
   it('publishes a product and an article once every recommendation is linked', async () => {

@@ -26,6 +26,7 @@ export interface RecommendationStore {
   list(owner: RecommendationOwner): Promise<StoredRecommendation[]>;
   citations(owner: RecommendationOwner): Promise<LinkableCitation[]>;
   citation(id: string): Promise<LinkableCitation | null>;
+  remove(owner: RecommendationOwner, recommendationId: string): Promise<boolean>;
   publicForProduct(productId: string): Promise<StoredRecommendation[]>;
   publicForArticle(slug: string): Promise<StoredRecommendation[]>;
   missingLinks(owner: RecommendationOwner): Promise<string[]>;
@@ -96,5 +97,17 @@ export default class GuideRecommendations {
 
   publicForArticle(slug: string): Promise<StoredRecommendation[]> {
     return this.#store.publicForArticle(slug);
+  }
+
+  /** Removes one recommendation so a missing publication no longer blocks publish. */
+  async remove(
+    owner: RecommendationOwner,
+    recommendationId: string,
+  ): Promise<{ status: 'ok' } | { status: 'not_found' }> {
+    if (!await this.#store.ownerExists(owner)) {
+      return { status: 'not_found' };
+    }
+    const removed = await this.#store.remove(owner, recommendationId);
+    return removed ? { status: 'ok' } : { status: 'not_found' };
   }
 }

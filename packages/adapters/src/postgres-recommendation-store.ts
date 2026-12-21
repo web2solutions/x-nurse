@@ -65,6 +65,18 @@ export default class PostgresRecommendationStore implements RecommendationStore 
     return this.#asOperator((transaction) => this.#citationRows(transaction, owner));
   }
 
+  async remove(owner: RecommendationOwner, recommendationId: string): Promise<boolean> {
+    const column = owner.kind === 'product' ? 'product_id' : 'article_id';
+    const rows = await this.#asOperator((transaction) => this.#query(
+      transaction,
+      `DELETE FROM guide_recommendations
+        WHERE id = :recommendationId AND ${column} = :ownerId
+        RETURNING id`,
+      { recommendationId, ownerId: owner.id },
+    ));
+    return rows.length > 0;
+  }
+
   async citation(id: string): Promise<LinkableCitation | null> {
     const rows = await this.#asOperator((transaction) => this.#query(
       transaction,

@@ -92,6 +92,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
     data: recommendation(null),
   });
   expect(unlinked.status(), await unlinked.text()).toBe(201);
+  const { id: unlinkedId } = await unlinked.json() as { id: string };
   const refused = await request.post(`${api}/v1/admin/catalog/products/${productId}/publish`, {
     headers: auth, data: {},
   });
@@ -116,6 +117,15 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
     headers: auth, data: {},
   });
   expect(stillRefused.status()).toBe(422);
+
+  const removed = await request.delete(
+    `${api}/v1/admin/products/${productId}/recommendations/${unlinkedId}`,
+    { headers: auth },
+  );
+  expect(removed.status(), await removed.text()).toBe(204);
+  expect((await request.post(`${api}/v1/admin/catalog/products/${productId}/publish`, {
+    headers: auth, data: {},
+  })).status()).toBe(200);
 
   await page.goto(`${site}/calculadoras`);
   const vial = await page.getByLabel('Frasco (mg)').inputValue();
@@ -155,6 +165,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
     { headers: auth, data: recommendation(null) },
   );
   expect(articleUnlinked.status(), await articleUnlinked.text()).toBe(201);
+  const { id: articleUnlinkedId } = await articleUnlinked.json() as { id: string };
   const articleRefused = await request.post(
     `${api}/v1/admin/editorial/article/${articleId}/publish`,
     { headers: auth, data: {} },
@@ -210,6 +221,11 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   await expect(section).toContainText('2026');
   await expect(section).toContainText(`10.0000/rec-${suffix}`);
   await expect(section).not.toContainText('Você deve');
+  // AC-026.2: the recommendation names the publication and no commercial source.
+  await expect(section).not.toContainText('PubChem');
+  await expect(section).not.toContainText('Comunidade');
+  await expect(section.getByRole('link', { name: 'Abrir publicação' }))
+    .toHaveAttribute('href', `https://doi.org/10.0000/rec-${suffix}`);
   await expect(page.getByText(FR021_NOTICE)).toHaveCount(0);
 
   const linkedArticle = await request.post(`${api}/v1/admin/editorial/article/${articleId}/recommendations`, {
@@ -220,6 +236,13 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   expect((await request.post(`${api}/v1/admin/editorial/article/${articleId}/publish`, {
     headers: auth, data: {},
   })).status()).toBe(422);
+  expect((await request.delete(
+    `${api}/v1/admin/editorial/article/${articleId}/recommendations/${articleUnlinkedId}`,
+    { headers: auth },
+  )).status()).toBe(204);
+  expect((await request.post(`${api}/v1/admin/editorial/article/${articleId}/publish`, {
+    headers: auth, data: {},
+  })).status()).toBe(200);
 
   const shownArticle = await request.post(`${api}/v1/admin/editorial/article`, {
     headers: auth,
@@ -259,6 +282,8 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   await expect(articleSection).toContainText(paperTitle);
   await expect(articleSection).toContainText('Adultos em um ensaio.');
   await expect(articleSection).toContainText('Ensaio clínico.');
+  await expect(articleSection).not.toContainText('PubChem');
+  await expect(articleSection).not.toContainText('Comunidade');
   await expect(page.getByText(FR021_NOTICE)).toHaveCount(0);
 
   await page.goto(`${site}/calculadoras`);
@@ -266,7 +291,13 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   await expect(page.getByLabel('Água (ml)')).toHaveValue(water);
   await expect(page.getByLabel('Dose (mcg)')).toHaveValue(dose);
 
+  await request.post(`${api}/v1/admin/catalog/products/${productId}/archive`, {
+    headers: auth, data: {},
+  });
   await request.post(`${api}/v1/admin/catalog/products/${linkedProductId}/archive`, {
+    headers: auth, data: {},
+  });
+  await request.post(`${api}/v1/admin/editorial/article/${articleId}/withdraw`, {
     headers: auth, data: {},
   });
   await request.post(`${api}/v1/admin/editorial/article/${shownArticleId}/withdraw`, {

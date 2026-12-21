@@ -857,6 +857,9 @@ describe('training api client (007)', () => {
       { recommendations: [] },
     ];
     const client = new ApiClient('http://api.test', async () => {
+      if (answers.length === 0) {
+        return new Response(null, { status: 204 });
+      }
       const body = answers.shift();
       if (!body) throw new Error('unexpected call');
       return new Response(JSON.stringify(body), { status: 200 });
@@ -871,5 +874,9 @@ describe('training api client (007)', () => {
       .resolves.toMatchObject({ id: recommendation.id });
     await expect(client.publicProductRecommendations('p1')).resolves.toHaveLength(1);
     await expect(client.publicArticleRecommendations('sono')).resolves.toEqual([]);
+    await expect(client.adminDeleteProductRecommendation('token', 'p1', recommendation.id))
+      .resolves.toBeUndefined();
+    await expect(client.adminDeleteArticleRecommendation('token', 'a1', recommendation.id))
+      .resolves.toBeUndefined();
   });
 });

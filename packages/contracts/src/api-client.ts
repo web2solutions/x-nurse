@@ -2617,6 +2617,17 @@ export default class ApiClient {
     return recommendationViewSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
   }
 
+  async adminDeleteProductRecommendation(
+    token: string,
+    id: string,
+    recommendationId: string,
+  ): Promise<void> {
+    const path = catalogPath(coachPaths.productRecommendation, {
+      id, recommendation: recommendationId,
+    });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
   async adminArticleRecommendations(token: string, id: string) {
     const path = catalogPath(coachPaths.articleRecommendations, { id });
     return recommendationListSchema.parse(await this.#get(path, token));
@@ -2629,6 +2640,17 @@ export default class ApiClient {
   ) {
     const path = catalogPath(coachPaths.articleRecommendations, { id });
     return recommendationViewSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  async adminDeleteArticleRecommendation(
+    token: string,
+    id: string,
+    recommendationId: string,
+  ): Promise<void> {
+    const path = catalogPath(coachPaths.articleRecommendation, {
+      id, recommendation: recommendationId,
+    });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 
   async publicProductRecommendations(id: string) {

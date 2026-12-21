@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (FR-026 approved 2026-12-19)
 - **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
-- **Last updated:** 2026-12-20
+- **Last updated:** 2026-12-21
 
 ## 1. Constitution check
 
@@ -27,8 +27,10 @@ English text, the studied population, and the kind of evidence, and it points at
 with title, journal, year, and public identifier.
 
 Publishing refuses while any recommendation lacks that link. The refusal names
-`recommendation.publication`. The public pages show the recommendation with the citation
-fields. The calculator page is not written from the recommendation.
+`recommendation.publication`. The operator can remove a recommendation, so a draft without
+a publication does not block publish forever. The public pages show the recommendation with
+the citation fields and the public link of the identifier. The calculator page is not
+written from the recommendation.
 
 ## 3. Requirement coverage
 
@@ -47,8 +49,8 @@ fields. The calculator page is not written from the recommendation.
 
 ## 5. Interfaces and contracts
 
-Operator routes save a recommendation. Public routes return only recommendations whose
-owner is published and whose citation still qualifies.
+Operator routes save and remove a recommendation. Public routes return only recommendations
+whose owner is published and whose citation still qualifies.
 
 ## 6. Security and privacy
 
@@ -60,6 +62,7 @@ Operator writes require `catalog:write`. The public role reads only published ow
 | --- | --- |
 | A community report is linked as a publication | The domain accepts only a scientific citation with the four publication fields. |
 | A recommendation is published without a link | Publish refuses and names `recommendation.publication`. |
+| An unlinked draft blocks publish with no way out | The operator removes that recommendation, and publish then proceeds. |
 | The recommendation prefills a calculator | The public pages do not write calculator fields, and the e2e opens the calculator. |
 
 ## 8. Decisions
