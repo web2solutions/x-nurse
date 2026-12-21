@@ -64,6 +64,7 @@ Operator writes require `catalog:write`. The public role reads only published ow
 | A recommendation is published without a link | Publish refuses and names `recommendation.publication`. |
 | An unlinked draft blocks publish with no way out | The operator removes that recommendation, and publish then proceeds. |
 | The recommendation prefills a calculator | The public pages do not write calculator fields, and the e2e opens the calculator. |
+| The browser suite hits the 30 minute CI cap | The main end-to-end step allows 40 minutes, so the suite can finish. |
 
 ## 8. Decisions
 
