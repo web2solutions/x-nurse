@@ -274,23 +274,37 @@ test('a failed week load retries, and a linked member does not see another windo
     .locator('p')
     .innerText();
 
-  // XNU-258 and XNU-275: a failed next-week read retries that destination.
+  // XNU-275: a failed Next or Previous read retries that exact destination.
+  const isoMonday = (shown: string) => shown.split('/').reverse().join('-');
+  const shownDate = (monday: string) => monday.split('-').reverse().join('/');
+  const shiftMonday = (monday: string, days: number) => {
+    const date = new Date(`${monday}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
   const refuseWeek = (url: URL) => url.pathname === '/v1/app/schedule/week';
-  await page.route(refuseWeek, (route) => route.fulfill({
-    status: 500, contentType: 'application/json', body: '{"code":"internal","fields":[]}',
-  }));
-  await page.getByRole('button', { name: 'Next week' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Could not finish.' })).toBeVisible();
-  await page.unroute(refuseWeek);
-  await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByTestId('agenda-week')).toBeVisible();
-  await expect(page.getByTestId('agenda-week').getByText('· Today')).toHaveCount(0);
-  const nextMonday = await page.getByTestId('agenda-week')
-    .locator('section')
-    .first()
-    .locator('p')
-    .innerText();
-  expect(nextMonday).not.toBe(shownMonday);
+  let anchor = isoMonday(shownMonday);
+  const destinations = [['Next week', 7], ['Previous week', -7]] as const;
+  await destinations.reduce(async (previous, [button, days]) => {
+    await previous;
+    const intended = shiftMonday(anchor, days);
+    await page.route(refuseWeek, (route) => route.fulfill({
+      status: 500, contentType: 'application/json', body: '{"code":"internal","fields":[]}',
+    }));
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Could not finish.' })).toBeVisible();
+    await expect(page.getByTestId('agenda-week').locator('section').first().locator('p'))
+      .toHaveText(shownDate(anchor));
+    await page.unroute(refuseWeek);
+    const retried = page.waitForResponse((response) => (
+      response.url().includes('/v1/app/schedule/week') && response.ok()
+    ));
+    await page.getByRole('button', { name: 'Try again' }).click();
+    expect(await (await retried).json()).toMatchObject({ monday: intended });
+    await expect(page.getByTestId('agenda-week').locator('section').first().locator('p'))
+      .toHaveText(shownDate(intended));
+    anchor = intended;
+  }, Promise.resolve());
 
   const weekResponse = member.waitForResponse((response) => (
     response.url().includes('/v1/app/schedule/week') && response.ok()
