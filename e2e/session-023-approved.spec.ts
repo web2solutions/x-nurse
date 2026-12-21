@@ -192,7 +192,7 @@ function runCommittedSeed(): void {
 }
 
 test('023 supplement seed leaves an operator-edited product unchanged', async ({ page }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(120_000);
   const existing = await db();
   let present = false;
   try {

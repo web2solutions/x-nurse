@@ -192,9 +192,31 @@ export default class SeedCli {
           menus: fileURLToPath(dietMenusDefault),
         })
         : null;
-      const demo = await new UsageDemo().apply(sequelize, owner, env);
-      // The five customer-area modules of 012 get their own demo block on the same accounts.
-      const modules = await new ModulesDemo().apply(sequelize, owner, env);
+      // Demo accounts belong to the full committed seed. A fixture or a one-file
+      // proof must not confirm those accounts on a database other tests share.
+      const fullCatalog = committed && committedFoods;
+      const demo = fullCatalog
+        ? await new UsageDemo().apply(sequelize, owner, env)
+        : {
+          skipped: 'partial' as const,
+          accounts: 0,
+          operator: false,
+          items: 0,
+          routines: 0,
+          meals: 0,
+        };
+      const modules = fullCatalog
+        ? await new ModulesDemo().apply(sequelize, owner, env)
+        : {
+          protocols: 0,
+          doses: 0,
+          weights: 0,
+          photos: 0,
+          labs: 0,
+          orders: 0,
+          links: 0,
+          skipped: 'partial',
+        };
       const summary = {
         compounds: {
           created: catalog.created.length,

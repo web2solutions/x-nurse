@@ -52,7 +52,7 @@ type Database = ConstructorParameters<typeof PostgresAuthStore>[0];
 type BreachList = { isBreached(password: string): boolean };
 
 export type DemoReport = {
-  skipped: 'production' | 'catalog' | null;
+  skipped: 'production' | 'catalog' | 'partial' | null;
   accounts: number;
   operator: boolean;
   items: number;

@@ -51,7 +51,7 @@ function runCommittedFoodSeed(): void {
 test('023/FR-003 the public banana sheet shows the published glycemic index', async ({
   page, request,
 }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(120_000);
   if (banana === undefined || bananaIndex === undefined) {
     throw new Error('Banana has no published glycemic index');
   }
