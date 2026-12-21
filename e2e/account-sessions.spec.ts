@@ -86,3 +86,51 @@ test('the account screen lists sessions and ends one or all after the password',
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).not.toHaveURL(/\/entrar/u);
 });
+
+test('XNU-260 end-all during renewal leaves both devices signed out', async ({
+  page, request, browser,
+}) => {
+  test.setTimeout(120_000);
+  const email = `e2e-${randomUUID()}@example.test`;
+  const password = 'uma frase longa e segura';
+
+  await page.goto('/criar-conta');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
+  await page.goto(await confirmationLink(request, email));
+  await expect(page.getByText('E-mail confirmado')).toBeVisible();
+  await signIn(page, email, password);
+
+  const phone = await browser.newContext({ userAgent: phoneAgent });
+  const phonePage = await phone.newPage();
+  await signIn(phonePage, email, password);
+  await page.goto('/configuracoes');
+  await expect(page.getByText('iPhone · Safari')).toBeVisible();
+  await expect(page.getByText('Esta sessão')).toBeVisible();
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await phonePage.route('**/v1/app/auth/renew', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const renewing = phonePage.reload();
+  await page.getByRole('button', { name: 'Encerrar todas as sessões' }).click();
+  await confirmEnd(page, password);
+  release();
+  await renewing;
+  await expect(page).toHaveURL(/\/entrar/u);
+  await expect(phonePage).toHaveURL(/\/entrar/u);
+  await phonePage.goto('/configuracoes');
+  await expect(phonePage).toHaveURL(/\/entrar/u);
+  await phone.close();
+
+  await signIn(page, email, password);
+  await page.goto('/configuracoes');
+  await expect(page.getByText('Esta sessão')).toBeVisible();
+});

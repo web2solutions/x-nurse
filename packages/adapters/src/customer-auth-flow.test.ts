@@ -421,6 +421,114 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await database.query('RESET ROLE');
   });
 
+  it('serializes renewal with ending one session or every session (XNU-260)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const store = new PostgresAuthStore(database);
+    const open = async () => {
+      const signed = await sessions.signIn({
+        email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua',
+      });
+      if (signed.status !== 'signed_in') throw new Error('sign-in failed');
+      const [rows] = await database.query(
+        `SELECT id, account_id, family_id FROM sessions
+         WHERE replaced_at IS NULL AND revoked_at IS NULL
+         ORDER BY signed_in_at DESC LIMIT 1`,
+      );
+      const row = (rows as { id: string; account_id: string; family_id: string }[])[0];
+      if (!row) throw new Error('expected a live session');
+      return row;
+    };
+    const successor = (row: { account_id: string; family_id: string }, id: string) => ({
+      id,
+      accountId: row.account_id,
+      familyId: row.family_id,
+      refreshHash: `hash-${id}`,
+      signedInAt: now,
+      userAgent: 'ua',
+    });
+    const live = async () => {
+      const [rows] = await database.query(
+        'SELECT count(*)::text AS n FROM sessions WHERE replaced_at IS NULL AND revoked_at IS NULL',
+      );
+      return (rows as { n: string }[])[0]?.n;
+    };
+
+    const first = await open();
+    expect(await store.rotateSession(
+      first.id,
+      successor(first, '11111111-1111-4111-8111-111111111101'),
+      now,
+    )).toBe(true);
+    expect(await store.revokeSession(first.account_id, first.id, now)).toBe(true);
+    expect(await live()).toBe('0');
+    expect(await store.rotateSession(
+      '11111111-1111-4111-8111-111111111101',
+      successor(first, '11111111-1111-4111-8111-111111111102'),
+      now,
+    )).toBe(false);
+
+    const second = await open();
+    expect(await store.revokeSession(second.account_id, second.id, now)).toBe(true);
+    expect(await store.rotateSession(
+      second.id,
+      successor(second, '11111111-1111-4111-8111-111111111103'),
+      now,
+    )).toBe(false);
+    expect(await live()).toBe('0');
+
+    const third = await open();
+    expect(await store.rotateSession(
+      third.id,
+      successor(third, '11111111-1111-4111-8111-111111111104'),
+      now,
+    )).toBe(true);
+    await store.revokeAccountSessions(third.account_id, now);
+    expect(await live()).toBe('0');
+    expect(await store.rotateSession(
+      '11111111-1111-4111-8111-111111111104',
+      successor(third, '11111111-1111-4111-8111-111111111105'),
+      now,
+    )).toBe(false);
+
+    const fourth = await open();
+    await store.revokeAccountSessions(fourth.account_id, now);
+    expect(await store.rotateSession(
+      fourth.id,
+      successor(fourth, '11111111-1111-4111-8111-111111111106'),
+      now,
+    )).toBe(false);
+    expect(await live()).toBe('0');
+
+    const fifth = await open();
+    await Promise.all([
+      store.rotateSession(
+        fifth.id,
+        successor(fifth, '11111111-1111-4111-8111-111111111107'),
+        now,
+      ),
+      store.revokeSession(fifth.account_id, fifth.id, now),
+    ]);
+    expect(await live()).toBe('0');
+
+    const sixth = await open();
+    await Promise.all([
+      store.rotateSession(
+        sixth.id,
+        successor(sixth, '11111111-1111-4111-8111-111111111108'),
+        now,
+      ),
+      store.revokeAccountSessions(sixth.account_id, now),
+    ]);
+    expect(await live()).toBe('0');
+
+    const again = await sessions.signIn({
+      email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua',
+    });
+    expect(again.status).toBe('signed_in');
+    expect(await live()).toBe('1');
+  });
+
   it('surfaces database errors other than a taken address', async () => {
     const broken = new PostgresAuthStore(database);
     await database.close();
