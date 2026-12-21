@@ -300,9 +300,9 @@ export function NutritionDietPage() {
             ) : null}
             {page.lowEnergyToday ? (
               <p className="text-sm text-muted" data-testid="diet-low-energy-today">
-                Hoje é um dia de menor energia marcado.
-                O cardápio do dia de alimentação não se aplica hoje.
-                O diário continua aberto.
+                Today is a marked lower-energy day.
+                The eating-day menu does not apply today.
+                The diary stays open.
               </p>
             ) : null}
             <ul className="grid gap-2 md:grid-cols-2" data-testid="diet-menus">

@@ -174,4 +174,31 @@ describe('diet store (020)', () => {
     });
     expect((await store.choice(memberA)).fastingLowDays).toEqual([]);
   });
+
+  it('reads the catalog food when the caller creates a temporary foods relation', async () => {
+    await database.transaction(async (transaction) => {
+      await database.query('SET LOCAL ROLE app_customer', { transaction });
+      await database.query(
+        `CREATE TEMP TABLE foods (
+           id uuid, name_pt text, retired boolean
+         )`,
+        { transaction },
+      );
+      await database.query(
+        `INSERT INTO foods (id, name_pt, retired)
+         VALUES ('${foodId}', 'Canary', false)`,
+        { transaction },
+      );
+      const [status] = await database.query(
+        `SELECT name_pt, retired FROM catalog_food_status('${foodId}')`,
+        { transaction },
+      ) as [{ name_pt: string; retired: boolean }[], unknown];
+      expect(status).toEqual([{ name_pt: 'Tofu', retired: false }]);
+      const [locked] = await database.query(
+        `SELECT name_pt, retired FROM lock_catalog_foods(ARRAY['${foodId}']::uuid[])`,
+        { transaction },
+      ) as [{ name_pt: string; retired: boolean }[], unknown];
+      expect(locked).toEqual([{ name_pt: 'Tofu', retired: false }]);
+    });
+  });
 });

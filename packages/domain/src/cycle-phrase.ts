@@ -96,15 +96,18 @@ export default class CyclePhrase {
       .replace(/^typically\s+/u, '')
       .replace(/^administered\s+/u, '')
       .replace(/,\s*(?:preferably|typically)\b(.*)$/u, (suffix, rest: string) => (
-        CyclePhrase.#unknownSchedule(rest) ? suffix : ''
+        CyclePhrase.#timingNote(rest) ? '' : suffix
       ))
       .replace(/\s+/gu, ' ')
       .trim();
   }
 
-  /** A qualifier that names another schedule stays on the phrase (022/FR-002, XNU-243). */
-  static #unknownSchedule(rest: string): boolean {
-    return /\b\d+\s*(?:days?|dias?|weeks?|semanas?)\s+(?:on|off)\b|\bon\s*\/\s*off\b|\b\d+\s*\/\s*\d+\b/u
+  /**
+   * A preferably/typically suffix is removed only when it is a timing note.
+   * Any other clause stays on the phrase (022/FR-002, XNU-243).
+   */
+  static #timingNote(rest: string): boolean {
+    return /^\s*(?:in the morning(?: or before exercise)?|before bedtime|at bedtime|before exercise|(?:\d+\s*-\s*\d+\s+)?minutes before bedtime)\s*$/iu
       .test(rest);
   }
 

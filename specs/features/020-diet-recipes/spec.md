@@ -234,3 +234,4 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-19 | Added AC-012.2 so Hoje keeps the pre-training and post-training shortcuts separate when name order would hide one. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Amendment for spec 023: attendance may use a professional account; the public food card may show a diet mark without publishing the recipe. | Grok for Eduardo Almeida |
 | 2026-12-20 | Owner asked to finish the open work. Corrective criteria of section 11 implemented, including the 12:00–20:00 default and the Atkins phase rule. | Grok Build for Eduardo Almeida |
+| 2026-12-21 | Each Atkins recipe in the catalog file names its phase. The importer writes that stored phase and does not infer one. | Grok Build for Eduardo Almeida |

@@ -179,8 +179,8 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
     headers: bearer(a.token),
   });
   const atkins = await listed.json() as { recipes: { id: string; phase: number | null }[] };
-  const recipe = atkins.recipes.find((row) => row.phase !== null);
-  expect(recipe?.phase).toBeGreaterThanOrEqual(1);
+  const recipe = atkins.recipes.find((row) => row.phase === 1);
+  expect(recipe?.phase).toBe(1);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.goto(`/nutricao/receitas/${recipe!.id}`);
@@ -228,15 +228,19 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await page.getByTestId('diet-jejum-intermitente').click();
   await expect(page.getByTestId('diet-window')).toHaveValue('5/2');
   await expect(page.getByTestId('diet-window-note')).toContainText('dia de alimentação');
-  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' })
-    .format(new Date());
+  const weekday = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo', weekday: 'short',
+  }).format(new Date());
   const today = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday) + 1;
   const other = today === 1 ? 2 : 1;
   const boxes = page.getByTestId('diet-low-days').getByRole('checkbox');
   await boxes.nth(today - 1).check();
   await boxes.nth(other - 1).check();
   await page.getByTestId('diet-activate').click();
-  await expect(page.getByTestId('diet-low-energy-today')).toBeVisible();
+  await expect(page.getByTestId('diet-low-energy-today')).toContainText(
+    'Today is a marked lower-energy day.',
+  );
+  await expect(page.getByTestId('diet-low-energy-today')).toContainText('The diary stays open.');
   await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
 });
 

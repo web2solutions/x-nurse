@@ -34,6 +34,17 @@ describe('CyclePhrase (022/FR-002)', () => {
     expect(CyclePhrase.frequencyChoices('Daily, preferably 5 days on / 2 days off')).toEqual([]);
     expect(CyclePhrase.frequency('Daily, typically 5 days on / 2 days off'))
       .toBe('Daily, typically 5 days on / 2 days off');
+    expect(CyclePhrase.frequency('Once daily, preferably before bedtime')).toBe('diária');
+    expect(CyclePhrase.frequency('Once daily, typically 30-60 minutes before bedtime'))
+      .toBe('diária');
+    expect(CyclePhrase.frequency('Daily, preferably every other day'))
+      .toBe('Daily, preferably every other day');
+    expect(CyclePhrase.frequencyChoices('Daily, preferably every other day')).toEqual([]);
+    expect(CyclePhrase.frequency('Daily, typically 2 times weekly'))
+      .toBe('Daily, typically 2 times weekly');
+    expect(CyclePhrase.frequency('Daily, preferably 2x daily')).toBe('Daily, preferably 2x daily');
+    expect(CyclePhrase.frequency('Daily, preferably as directed'))
+      .toBe('Daily, preferably as directed');
     expect(CyclePhrase.frequencyChoices('Typically administered 2–3 times per week')).toEqual([
       '2 vezes por semana', '3 vezes por semana',
     ]);

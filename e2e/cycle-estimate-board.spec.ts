@@ -416,6 +416,28 @@ test('an unreadable catalog frequency stays visible and the preview names it', a
   await expect(page.getByRole('status')).toContainText('A frequência não está na lista');
 });
 
+test('XNU-243 an alternate schedule qualifier stays on the frequency field', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await seedCatalog(50);
+  const client = await db();
+  try {
+    await client.query(
+      `UPDATE products
+       SET guide = jsonb_set(guide, '{scalars,frequencyEn}', '"Daily, preferably every other day"')
+       WHERE slug = 'estimate-once'`,
+    );
+  } finally {
+    await client.end();
+  }
+  const email = newEmail('estimate-qualifier');
+  await signUpMember(request, email);
+  await signInMemberUi(page, email);
+  await page.goto('/estimativa');
+  await choose(page.getByLabel('Composto'), { label: 'Estimate Once' });
+  await expect(page.getByLabel('Frequência')).toHaveValue('Daily, preferably every other day');
+  await expect(page.getByLabel('Frequência')).not.toHaveValue('diária');
+});
+
 test('once a day and a steroid once-daily fill the daily rate', async ({ page, request }) => {
   test.setTimeout(120_000);
   await seedCatalog(50);
