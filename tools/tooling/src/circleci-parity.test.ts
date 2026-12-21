@@ -34,7 +34,7 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
     'playwright.development.config.ts', 'apps/web/src/styles.css'].forEach((command) => expect(browser).toContain(command));
   expect(configuration.jobs.e2e!.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
   const main = configuration.jobs.e2e!.steps.find((step) => step.run?.name === 'End-to-end tests')?.run;
-  expect(main?.command.split('\n')).toContain('timeout --signal=TERM --kill-after=10s 30m bun run e2e');
+  expect(main?.command.split('\n')).toContain('timeout --signal=TERM --kill-after=10s 40m bun run e2e');
   const buildNames = ['Build the public site for browser tests', 'Build the public site for guide-seed browser tests',
     'Build the public site for empty-catalog browser tests'];
   const offsets = [0, 80, 40];

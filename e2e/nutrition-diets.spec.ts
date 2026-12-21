@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
@@ -169,6 +170,231 @@ test('AC-013.1 another member does not read the active diet', async ({ request }
   const after = await request.get(`${api}/v1/app/nutrition/export`, { headers: bearer(a.token) });
   const afterBody = await after.json() as { dietChoice: { dietSlug: string | null } };
   expect(afterBody.dietChoice.dietSlug).toBeNull();
+});
+
+test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and keep the window', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-correct');
+  const listed = await request.get(`${api}/v1/app/nutrition/diet-recipes?diet=atkins`, {
+    headers: bearer(a.token),
+  });
+  const atkins = await listed.json() as { recipes: { id: string; phase: number | null }[] };
+  const recipe = atkins.recipes.find((row) => row.phase === 1);
+  expect(recipe?.phase).toBe(1);
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto(`/nutricao/receitas/${recipe!.id}`);
+  await expect(page.getByTestId('catalog-recipe-phase')).toContainText(`Fase ${recipe!.phase}`);
+  await page.goto('/nutricao/dietas/atkins');
+  await expect(page.getByTestId('diet-atkins-phases')).toContainText('guarda a fase');
+  await expect(page.getByTestId('diet-atkins-phases')).not.toContainText('perto de 20 g');
+  const phases = await db();
+  try {
+    const stored = await phases.query<{ phase: number; carbohydrate: string }>(
+      `SELECT r.phase,
+              (sum(n.working * i.grams / 100) / r.yield_portions)::text AS carbohydrate
+         FROM catalog_recipes r
+         JOIN catalog_recipe_diets d ON d.recipe_id = r.id AND d.diet_slug = 'atkins'
+         JOIN catalog_recipe_items i ON i.recipe_id = r.id
+         JOIN food_nutrients n ON n.food_id = i.food_id AND n.nutrient = 'carbohydrate'
+        GROUP BY r.id, r.phase, r.yield_portions`,
+    );
+    expect(stored.rows).toHaveLength(30);
+    expect(stored.rows.every((row) => (
+      row.phase === 1 && Number(row.carbohydrate) <= 10
+    ))).toBe(true);
+  } finally {
+    await phases.end();
+  }
+  await page.goto(`/nutricao/receitas/${recipe!.id}`);
+  const client = await db();
+  try {
+    const item = await client.query<{ food_id: string }>(
+      'SELECT food_id FROM catalog_recipe_items WHERE recipe_id = $1 ORDER BY position LIMIT 1',
+      [recipe!.id],
+    );
+    const foodId = item.rows[0]!.food_id;
+    const fat = await client.query<{ snapshot: string | null; working: string | null }>(
+      'SELECT snapshot, working FROM food_nutrients WHERE food_id = $1 AND nutrient = \'fat\'',
+      [foodId],
+    );
+    await client.query(
+      'DELETE FROM food_nutrients WHERE food_id = $1 AND nutrient = \'fat\'',
+      [foodId],
+    );
+    await page.reload();
+    await expect(page.getByTestId('catalog-recipe-macros')).not.toContainText('G ');
+    if (fat.rows[0] !== undefined) {
+      await client.query(
+        `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+         VALUES ($1, 'fat', $2, $3)`,
+        [foodId, fat.rows[0].snapshot, fat.rows[0].working],
+      );
+    }
+  } finally {
+    await client.end();
+  }
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await page.getByTestId('diet-jejum-intermitente').click();
+  await page.getByTestId('diet-window').selectOption('16/8');
+  await page.getByTestId('diet-activate').click();
+  await expect(page.getByTestId('diet-window-note')).toContainText('12:00');
+  await expect(page.getByTestId('diet-menus')).toContainText('12:00');
+  await page.getByTestId('diet-window').selectOption('5/2');
+  await page.getByTestId('diet-activate').click();
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await page.getByTestId('diet-jejum-intermitente').click();
+  await expect(page.getByTestId('diet-window')).toHaveValue('5/2');
+  await expect(page.getByTestId('diet-window-note')).toContainText('dia de alimentação');
+  const weekday = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo', weekday: 'short',
+  }).format(new Date());
+  const today = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday) + 1;
+  const other = today === 1 ? 2 : 1;
+  const boxes = page.getByTestId('diet-low-days').getByRole('checkbox');
+  await boxes.nth(today - 1).check();
+  await boxes.nth(other - 1).check();
+  await page.getByTestId('diet-activate').click();
+  await expect(page.getByTestId('diet-low-energy-today')).toContainText(
+    'Today is a marked lower-energy day.',
+  );
+  await expect(page.getByTestId('diet-low-energy-today')).toContainText('The diary stays open.');
+  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
+});
+
+test('XNU-248 a late diet choice read does not erase a marked low day', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-late-choice');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let arrived = () => {};
+  const seen = new Promise<void>((resolve) => {
+    arrived = resolve;
+  });
+  await page.route('**/v1/app/nutrition/diets', async (route) => {
+    arrived();
+    await held;
+    await route.continue();
+  });
+  await page.goto('/nutricao/dietas/jejum-intermitente');
+  await seen;
+  await expect(page.getByTestId('diet-window')).toBeVisible();
+  await page.getByTestId('diet-window').selectOption('5/2');
+  const boxes = page.getByTestId('diet-low-days').getByRole('checkbox');
+  await boxes.nth(0).check();
+  release();
+  await expect(boxes.nth(0)).toBeChecked();
+  await page.getByTestId('diet-activate').click();
+  await page.unroute('**/v1/app/nutrition/diets');
+  await page.reload();
+  await expect(page.getByTestId('diet-low-days').getByRole('checkbox').nth(0)).toBeChecked();
+});
+
+test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-rules');
+  const client = await db();
+  try {
+    const account = await client.query<{ id: string }>('SELECT id FROM accounts WHERE email = $1', [a.email]);
+    await client.query(
+      `INSERT INTO nutrition_settings (
+         account_id, factor, factor_edited, goal, adjustment_kcal, protein_rate_per_kg, fat_share
+       ) VALUES ($1, 1.5, false, 'lose-fat', 0, 1.6, 0.3)`,
+      [account.rows[0]!.id],
+    );
+  } finally {
+    await client.end();
+  }
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await expect(page.getByTestId('diet-suggestion')).toBeVisible();
+  await page.getByTestId('diet-vegana').click();
+  await page.getByTestId('diet-activate').click();
+  await page.getByTestId('nutrition-nav-dietas').click();
+  await expect(page.getByTestId('diet-suggestion')).toHaveCount(0);
+
+  const meals = await request.get(`${api}/v1/app/nutrition/diet-recipes?diet=vegana&occasion=meal`, {
+    headers: bearer(a.token),
+  });
+  const meal = (await meals.json() as { recipes: { id: string; name: string }[] }).recipes[0]!;
+  const detail = await request.get(`${api}/v1/app/nutrition/diet-recipes/${meal.id}`, {
+    headers: bearer(a.token),
+  });
+  const body = await detail.json() as { items: { foodId: string; foodName: string }[] };
+  const food = body.items[0]!;
+  const writer = await db();
+  try {
+    await writer.query('UPDATE foods SET retired = true WHERE id = $1', [food.foodId]);
+  } finally {
+    await writer.end();
+  }
+  await page.goto(`/nutricao/receitas/${meal.id}`);
+  await expect(page.getByTestId('catalog-recipe-items')).toContainText(food.foodName);
+  await page.getByTestId('catalog-recipe-copy').click();
+  await expect(page.getByRole('alert')).toContainText(food.foodName);
+  const restore = await db();
+  try {
+    await restore.query('UPDATE foods SET retired = false WHERE id = $1', [food.foodId]);
+  } finally {
+    await restore.end();
+  }
+
+  const copied = await request.post(`${api}/v1/app/nutrition/diet-recipes/${meal.id}/copy`, {
+    headers: bearer(a.token), data: {},
+  });
+  expect(copied.status()).toBe(201);
+  const saved = await copied.json() as { id: string };
+  await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByRole('tab', { name: 'Receitas' }).click();
+  await page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Cetogênica').click();
+  await expect(page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Cetogênica')).toBeChecked();
+  await page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Low carb').click();
+  await expect(page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Low carb')).toBeChecked();
+  await expect(page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Cetogênica')).toBeChecked();
+  const exported = await request.get(`${api}/v1/app/nutrition/export`, { headers: bearer(a.token) });
+  const exportBody = await exported.json() as { recipeDiets: { id: string; diets: string[] }[] };
+  expect(exportBody.recipeDiets.find((row) => row.id === saved.id)?.diets)
+    .toEqual(expect.arrayContaining(['cetogenica', 'low-carb']));
+
+  const trainer = await db();
+  try {
+    const account = await trainer.query<{ id: string }>('SELECT id FROM accounts WHERE email = $1', [a.email]);
+    const routineId = randomUUID();
+    await trainer.query(
+      `INSERT INTO routines (
+         id, account_id, title, goal, days_per_week, session_minutes,
+         equipment_set, level, origin, weekdays
+       ) VALUES ($1, $2, 'Plano', 'strength', 3, 60, 'gym', 'beginner', 'wizard', '{1,2,3,4,5,6,7}')`,
+      [routineId, account.rows[0]!.id],
+    );
+    await trainer.query(
+      `INSERT INTO routine_activations (id, account_id, routine_id, started_at)
+       VALUES ($3, $1, $2, now())`,
+      [account.rows[0]!.id, routineId, randomUUID()],
+    );
+    await trainer.query(
+      `UPDATE catalog_recipes SET name = 'Zzz ' || name
+       WHERE occasion = 'pre-training' AND id IN (
+         SELECT recipe_id FROM catalog_recipe_diets WHERE diet_slug = 'vegana'
+       )`,
+    );
+    await trainer.query(
+      `UPDATE catalog_recipes SET name = 'Aaa ' || name
+       WHERE occasion = 'post-training' AND id IN (
+         SELECT recipe_id FROM catalog_recipe_diets WHERE diet_slug = 'vegana'
+       )`,
+    );
+  } finally {
+    await trainer.end();
+  }
+  await page.getByTestId('nutrition-nav-hoje').click();
+  await expect(page.getByTestId('diet-shortcut')).toContainText('Zzz ');
+  await expect(page.getByTestId('diet-shortcut')).toContainText('Aaa ');
 });
 
 test('AC-014.1 production seed writes recipes and creates no demo account', async () => {

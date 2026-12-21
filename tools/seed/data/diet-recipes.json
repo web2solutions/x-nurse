@@ -8776,7 +8776,8 @@
       "Separe Ovo de Galinha, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Couve, desjejum 1 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "5cdd7457-77c8-5db3-8983-d7f3ba80e8da",
@@ -8805,7 +8806,8 @@
       "Separe Filé de Frango, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Espinafre, refeição 1 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "ef1673b9-fe98-58a0-bffa-42a8d1143db7",
@@ -8834,7 +8836,8 @@
       "Separe Salmão, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Salmão com Brócolis, lanche 1 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "8b86ce31-b3ca-5b99-ab7d-b7f4c4a254da",
@@ -8863,7 +8866,8 @@
       "Separe Clara de ovo, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Clara de ovo com Couve, sobremesa 1 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "de0f2853-0d3d-53b4-a3e1-bad17f52038b",
@@ -8892,7 +8896,8 @@
       "Separe Ovo de Galinha, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Espinafre, pré-treino 1 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "cf37f885-9eb0-5373-ab3d-358ecb835728",
@@ -8921,7 +8926,8 @@
       "Separe Filé de Frango, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Brócolis, pós-treino 1 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "e2d406d5-2a7d-5787-9ff7-c0c667c23201",
@@ -8950,7 +8956,8 @@
       "Separe Salmão, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Salmão com Couve, desjejum 2 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "06a66ad9-810b-596c-a57c-4dd0716f5dc0",
@@ -8979,7 +8986,8 @@
       "Separe Clara de ovo, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Clara de ovo com Espinafre, refeição 2 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "9f83f6f1-ef69-57cd-9fbe-d4195277ab1b",
@@ -9008,7 +9016,8 @@
       "Separe Ovo de Galinha, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Brócolis, lanche 2 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "1a489531-34d0-5d36-9027-cbaed97dc04f",
@@ -9037,7 +9046,8 @@
       "Separe Filé de Frango, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Couve, sobremesa 2 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "d16c2635-6a31-5439-8929-a47417780892",
@@ -9066,7 +9076,8 @@
       "Separe Salmão, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Salmão com Espinafre, pré-treino 2 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "d8431e9f-85ad-5571-ba66-2fb3eed4e5b0",
@@ -9095,7 +9106,8 @@
       "Separe Clara de ovo, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Clara de ovo com Brócolis, pós-treino 2 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "ab7f9183-81c3-5c9a-be8d-a6fc77aede3a",
@@ -9124,7 +9136,8 @@
       "Separe Ovo de Galinha, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Couve, desjejum 3 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "7981252d-d0c8-5620-bcfc-327df06f2770",
@@ -9153,7 +9166,8 @@
       "Separe Filé de Frango, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Espinafre, refeição 3 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "10c6cc59-92e4-5ee5-b36b-66f4ade4291a",
@@ -9182,7 +9196,8 @@
       "Separe Salmão, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Salmão com Brócolis, lanche 3 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "cff1ba91-7750-55a0-ac24-8b4b21a1fa0b",
@@ -9211,7 +9226,8 @@
       "Separe Clara de ovo, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Clara de ovo com Couve, sobremesa 3 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "c64eca20-0f7a-578f-8cab-2f5e2ff38473",
@@ -9240,7 +9256,8 @@
       "Separe Ovo de Galinha, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Espinafre, pré-treino 3 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "5cedbc9e-5661-5dfd-b3c3-7003127c89f8",
@@ -9269,7 +9286,8 @@
       "Separe Filé de Frango, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Brócolis, pós-treino 3 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "bb0a5e08-00a0-53ce-98cf-477afeda9281",
@@ -9298,7 +9316,8 @@
       "Separe Salmão, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Salmão com Couve, desjejum 4 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "ef9d72cb-6216-55ba-9e15-1b8c15d615c3",
@@ -9327,7 +9346,8 @@
       "Separe Clara de ovo, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Clara de ovo com Espinafre, refeição 4 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "4c018616-e41c-55b9-b531-a2f669ac879d",
@@ -9356,7 +9376,8 @@
       "Separe Ovo de Galinha, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Brócolis, lanche 4 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "058b29a1-16f2-53fe-92ae-6feadc8e05df",
@@ -9385,7 +9406,8 @@
       "Separe Filé de Frango, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Couve, sobremesa 4 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "fa179efc-49e2-5226-a233-3f2267d426fd",
@@ -9414,7 +9436,8 @@
       "Separe Salmão, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Salmão com Espinafre, pré-treino 4 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "6acd53cf-5990-5189-8a8b-5ed30ff3ef21",
@@ -9443,7 +9466,8 @@
       "Separe Clara de ovo, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Clara de ovo com Brócolis, pós-treino 4 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "19017c08-dcb2-5c94-9f5a-264568d593b0",
@@ -9472,7 +9496,8 @@
       "Separe Ovo de Galinha, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Couve, desjejum 5 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "27c83756-d6a0-5032-b493-6d547440c918",
@@ -9501,7 +9526,8 @@
       "Separe Filé de Frango, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Espinafre, refeição 5 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "7f37fa72-b18b-5d8b-98a8-630dfb25f7cd",
@@ -9530,7 +9556,8 @@
       "Separe Salmão, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Salmão com Brócolis, lanche 5 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "a43cd30a-ddf5-527c-b76b-7527c133fc67",
@@ -9559,7 +9586,8 @@
       "Separe Clara de ovo, Abacate, Couve nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Clara de ovo com Couve, sobremesa 5 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "bd022e58-d9fa-5fd8-a9d1-d0066244dcca",
@@ -9588,7 +9616,8 @@
       "Separe Ovo de Galinha, Castanha de Caju, Espinafre nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Ovo de Galinha com Espinafre, pré-treino 5 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   },
   {
     "id": "dc49642d-1207-5ed1-ab06-a49cd52d76dc",
@@ -9617,6 +9646,7 @@
       "Separe Filé de Frango, Azeite de Oliva, Brócolis nas gramas da receita.",
       "Cozinhe a proteína e os vegetais até ficarem macios, sem acrescentar alimento fora da lista.",
       "Monte Filé de Frango com Brócolis, pós-treino 5 e divida pelo rendimento. Os macros da porção saem dos alimentos publicados."
-    ]
+    ],
+    "phase": 1
   }
 ]

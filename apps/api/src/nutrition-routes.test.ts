@@ -1531,8 +1531,8 @@ describe('nutrition routes (008/T-103)', () => {
         { replacements: { recipeId } },
       );
       await rig.database.query(
-        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-         VALUES (:recipeId, 1, :foodId, 100)`,
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+         VALUES (:recipeId, 1, :foodId, 'Tofu', 100)`,
         { replacements: { recipeId, foodId } },
       );
       expect((await call('GET', '/v1/app/nutrition/diets')).status).toBe(401);
@@ -1548,6 +1548,23 @@ describe('nutrition routes (008/T-103)', () => {
       const suggested = await call('GET', '/v1/app/nutrition/diets', token);
       expect((await suggested.json() as { suggestion: { dietSlug: string } }).suggestion.dietSlug)
         .toBe('low-carb');
+      const routineId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      await rig.database.query(
+        `INSERT INTO routines (
+           id, account_id, title, goal, days_per_week, session_minutes,
+           equipment_set, level, origin, weekdays
+         ) VALUES (
+           :routineId, :accountId, 'Plano', 'strength', 3, 60,
+           'gym', 'beginner', 'wizard', '{1,2,3,4,5,6,7}'
+         )`,
+        { replacements: { routineId, accountId: accountId(token) } },
+      );
+      const planned = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await planned.json() as { suggestion: { reason: string } }).suggestion.reason)
+        .toContain('plano de treino guardado');
+      expect((await call('PUT', '/v1/app/nutrition/diets/suggestion', token, {})).status).toBe(200);
+      const dismissedEarly = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await dismissedEarly.json() as { suggestion: unknown }).suggestion).toBeNull();
       expect((await call('GET', '/v1/app/nutrition/diets/nope', token)).status).toBe(404);
       expect((await call('GET', '/v1/app/nutrition/diets/dash', token)).status).toBe(404);
       expect((await call('GET', '/v1/app/nutrition/diets/vegana', token)).status).toBe(200);
@@ -1572,12 +1589,35 @@ describe('nutrition routes (008/T-103)', () => {
       const copied = await call('POST', `/v1/app/nutrition/diet-recipes/${recipeId}/copy`, token, {});
       expect(copied.status).toBe(201);
       const meal = await copied.json() as { id: string };
+      await rig.database.query(
+        `INSERT INTO diet_pages (slug, name, summary, body, sort)
+         VALUES ('jejum-intermitente', 'Jejum', 'Janela.', 'Janela.', 2)`,
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
+         VALUES (:recipeId, 'jejum-intermitente')`,
+        { replacements: { recipeId } },
+      );
+      await rig.database.query(
+        `INSERT INTO diet_menus (diet_slug, day_kind, occasion, recipe_id)
+         VALUES ('jejum-intermitente', 'rest', 'meal', :recipeId)`,
+        { replacements: { recipeId } },
+      );
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'jejum-intermitente', fastingWindow: '16/8',
+      })).status).toBe(200);
+      const fastingPage = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
+      expect(fastingPage.status).toBe(200);
+      const fastingBody = await fastingPage.json() as { menus: { serveAt: string | null }[] };
+      expect(fastingBody.menus[0]?.serveAt).toBe('15:00');
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
         dietSlug: 'nope', fastingWindow: null,
       })).status).toBe(400);
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
         dietSlug: 'vegana', fastingWindow: null,
       })).status).toBe(200);
+      const active = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await active.json() as { suggestion: unknown }).suggestion).toBeNull();
       expect((await call('PUT', '/v1/app/nutrition/diets/suggestion', token, {})).status).toBe(200);
       const dismissed = await call('GET', '/v1/app/nutrition/diets', token);
       expect((await dismissed.json() as { suggestion: unknown }).suggestion).toBeNull();
@@ -1606,20 +1646,9 @@ describe('nutrition routes (008/T-103)', () => {
         { replacements: { preId } },
       );
       await rig.database.query(
-        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
-         VALUES (:preId, 1, :foodId, 80)`,
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+         VALUES (:preId, 1, :foodId, 'Tofu', 80)`,
         { replacements: { preId, foodId } },
-      );
-      const routineId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-      await rig.database.query(
-        `INSERT INTO routines (
-           id, account_id, title, goal, days_per_week, session_minutes,
-           equipment_set, level, origin, weekdays
-         ) VALUES (
-           :routineId, :accountId, 'Plano', 'strength', 3, 60,
-           'gym', 'beginner', 'wizard', '{1,2,3,4,5,6,7}'
-         )`,
-        { replacements: { routineId, accountId: accountId(token) } },
       );
       await rig.database.query(
         `INSERT INTO routine_activations (id, account_id, routine_id, started_at)
@@ -1632,6 +1661,19 @@ describe('nutrition routes (008/T-103)', () => {
       };
       expect(trainingBody.trainingToday).toBe(true);
       expect(trainingBody.shortcut.map((recipe) => recipe.id)).toContain(preId);
+      await rig.database.query('UPDATE foods SET retired = true WHERE id = :foodId', {
+        replacements: { foodId },
+      });
+      const refused = await call(
+        'POST',
+        `/v1/app/nutrition/diet-recipes/${recipeId}/copy`,
+        token,
+        {},
+      );
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({
+        code: 'retired_ingredient', fields: ['Tofu'],
+      });
       const hidden = await call('GET', '/v1/app/nutrition/diets', other);
       expect((await hidden.json() as { choice: { dietSlug: string | null } }).choice.dietSlug)
         .toBeNull();

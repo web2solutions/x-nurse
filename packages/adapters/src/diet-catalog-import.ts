@@ -18,6 +18,7 @@ type RecipeFile = {
   diets: string[];
   items: { namePt: string; grams: number }[];
   steps: string[];
+  phase?: number | null;
 };
 
 type MenuFile = {
@@ -94,15 +95,17 @@ export default class DietCatalogImport {
         replacements[`occasion${index}`] = recipe.occasion;
         replacements[`yield${index}`] = recipe.yieldPortions;
         replacements[`steps${index}`] = JSON.stringify(recipe.steps);
+        replacements[`phase${index}`] = DietCatalogImport.#storedPhase(recipe);
         return `(:id${index}, :slug${index}, :name${index}, :occasion${index},
-          :yield${index}, CAST(:steps${index} AS jsonb))`;
+          :yield${index}, CAST(:steps${index} AS jsonb), :phase${index})`;
       });
       await this.#sequelize.query(
-        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps, phase)
          VALUES ${values.join(', ')}
          ON CONFLICT (id) DO UPDATE SET
            slug = EXCLUDED.slug, name = EXCLUDED.name, occasion = EXCLUDED.occasion,
-           yield_portions = EXCLUDED.yield_portions, steps = EXCLUDED.steps`,
+           yield_portions = EXCLUDED.yield_portions, steps = EXCLUDED.steps,
+           phase = EXCLUDED.phase`,
         { replacements },
       );
     });
@@ -123,6 +126,7 @@ export default class DietCatalogImport {
       recipeId: recipe.id,
       position: index + 1,
       foodId: foods.get(item.namePt),
+      foodName: item.namePt,
       grams: item.grams,
     })));
     await writeChunks(items, async (chunk) => {
@@ -131,11 +135,12 @@ export default class DietCatalogImport {
         replacements[`recipe${index}`] = item.recipeId;
         replacements[`position${index}`] = item.position;
         replacements[`food${index}`] = item.foodId;
+        replacements[`name${index}`] = item.foodName;
         replacements[`grams${index}`] = item.grams;
-        return `(:recipe${index}, :position${index}, :food${index}, :grams${index})`;
+        return `(:recipe${index}, :position${index}, :food${index}, :name${index}, :grams${index})`;
       });
       await this.#sequelize.query(
-        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, grams)
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
          VALUES ${values.join(', ')}`,
         { replacements },
       );
@@ -190,5 +195,17 @@ export default class DietCatalogImport {
       menus: menuRows.length,
       skipped,
     };
+  }
+
+  /** The catalog file names the Atkins phase. The importer does not infer one (XNU-253). */
+  static #storedPhase(recipe: RecipeFile): number | null {
+    if (!recipe.diets.includes('atkins')) {
+      return null;
+    }
+    const { phase } = recipe;
+    if (phase === 1 || phase === 2 || phase === 3 || phase === 4) {
+      return phase;
+    }
+    throw new Error(`Atkins recipe ${recipe.slug} has no stored phase`);
   }
 }
