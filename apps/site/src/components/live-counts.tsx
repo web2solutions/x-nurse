@@ -43,6 +43,17 @@ async function readCounts(): Promise<Partial<Record<DomainKind, LiveCount | null
   return counts;
 }
 
+function setHostHidden(host: Element | null, hidden: boolean): void {
+  if (!host) {
+    return;
+  }
+  if (hidden) {
+    host.setAttribute('hidden', '');
+    return;
+  }
+  host.removeAttribute('hidden');
+}
+
 function paint(counts: Partial<Record<DomainKind, LiveCount | null>>): void {
   Object.entries(counts).forEach(([kind, value]) => {
     if (!value) {
@@ -55,13 +66,18 @@ function paint(counts: Partial<Record<DomainKind, LiveCount | null>>): void {
         return;
       }
       const host = target.closest('[data-live-section]');
+      const label = `${value.count.toLocaleString('pt-BR')} ${value.unit}`;
       if (value.count < 1) {
         target.textContent = '';
-        if (host instanceof HTMLElement) host.hidden = true;
+        setHostHidden(host, true);
         return;
       }
-      if (host instanceof HTMLElement) host.hidden = false;
-      target.textContent = `${value.count.toLocaleString('pt-BR')} ${value.unit}`;
+      setHostHidden(host, false);
+      target.textContent = label;
+      if (host?.hasAttribute('aria-label')) {
+        const name = host.getAttribute('aria-label')?.split(':')[0] ?? '';
+        host.setAttribute('aria-label', `${name}: ${label}`);
+      }
     });
   });
   const sheets = (['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as const)
