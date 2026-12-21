@@ -262,6 +262,16 @@ export default class PostgresAuthStore implements AuthStore {
 
   async rotateSession(previousId: string, next: NewSession, now: Date): Promise<boolean> {
     return this.#asAuth(async (transaction) => {
+      const owner = await this.#run(
+        transaction,
+        'SELECT account_id FROM sessions WHERE id = :previousId',
+        { previousId },
+      ) as { account_id: string }[];
+      const accountId = owner[0]?.account_id;
+      if (!accountId) {
+        return false;
+      }
+      await this.#lockAccount(transaction, accountId);
       const replaced = await this.#run(
         transaction,
         `UPDATE sessions SET replaced_at = :now
@@ -278,11 +288,22 @@ export default class PostgresAuthStore implements AuthStore {
   }
 
   async revokeFamily(familyId: string, now: Date): Promise<void> {
-    await this.#asAuth((transaction) => this.#run(
-      transaction,
-      'UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now) WHERE family_id = :familyId',
-      { familyId, now },
-    ));
+    await this.#asAuth(async (transaction) => {
+      const owner = await this.#run(
+        transaction,
+        'SELECT account_id FROM sessions WHERE family_id = :familyId LIMIT 1',
+        { familyId },
+      ) as { account_id: string }[];
+      const accountId = owner[0]?.account_id;
+      if (accountId) {
+        await this.#lockAccount(transaction, accountId);
+      }
+      await this.#run(
+        transaction,
+        'UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now) WHERE family_id = :familyId',
+        { familyId, now },
+      );
+    });
   }
 
   async listActiveSessions(accountId: string, now: Date): Promise<ActiveSession[]> {
@@ -310,6 +331,7 @@ export default class PostgresAuthStore implements AuthStore {
     // The listed id can already be replaced when that device renewed. Ending the family
     // still signs the device out, which is the race named in 018 section 10.
     return this.#asAuth(async (transaction) => {
+      await this.#lockAccount(transaction, accountId);
       const found = await this.#run(
         transaction,
         'SELECT family_id FROM sessions WHERE id = :sessionId AND account_id = :accountId',
@@ -319,25 +341,44 @@ export default class PostgresAuthStore implements AuthStore {
       if (!familyId) {
         return false;
       }
-      const ended = await this.#run(
+      const live = await this.#run(
+        transaction,
+        `SELECT id FROM sessions
+         WHERE family_id = :familyId AND account_id = :accountId
+           AND replaced_at IS NULL AND revoked_at IS NULL`,
+        { familyId, accountId },
+      ) as { id: string }[];
+      if (live.length === 0) {
+        return false;
+      }
+      await this.#run(
         transaction,
         `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
-         WHERE family_id = :familyId AND account_id = :accountId
-           AND replaced_at IS NULL AND revoked_at IS NULL
-         RETURNING id`,
+         WHERE family_id = :familyId AND account_id = :accountId`,
         { familyId, accountId, now },
-      ) as { id: string }[];
-      return ended.length > 0;
+      );
+      return true;
     });
   }
 
   async revokeAccountSessions(accountId: string, now: Date): Promise<void> {
-    await this.#asAuth((transaction) => this.#run(
+    await this.#asAuth(async (transaction) => {
+      await this.#lockAccount(transaction, accountId);
+      await this.#run(
+        transaction,
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
+         WHERE account_id = :accountId AND revoked_at IS NULL`,
+        { accountId, now },
+      );
+    });
+  }
+
+  async #lockAccount(transaction: Transaction, accountId: string): Promise<void> {
+    await this.#run(
       transaction,
-      `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
-       WHERE account_id = :accountId AND replaced_at IS NULL AND revoked_at IS NULL`,
-      { accountId, now },
-    ));
+      'SELECT pg_advisory_xact_lock(hashtext(:accountId))',
+      { accountId },
+    );
   }
 
   async #account(where: string, value: string): Promise<AccountRecord | null> {
