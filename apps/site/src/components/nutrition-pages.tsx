@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  Apple, ArrowDownAZ, ArrowLeft, ArrowUpRight, LayoutGrid, Search, SlidersHorizontal, Table2,
+  Apple, ArrowDownAZ, ArrowLeft, ArrowUpRight, LayoutGrid, Search, Table2,
 } from 'lucide-react';
 import {
   Badge, Card, CardContent, EmptyState, buttonVariants, cn,
@@ -14,7 +14,6 @@ import {
   dietLabel, foodHref, foodNameGap, foodOtherName, foodSorts, foodTitle, glycemicCutoff,
   narrowFoods, readFoodQuery, type FoodParams, type FoodQuery, type FoodSort,
 } from '../lib/food-list';
-import { CatalogMap } from './UI/catalog-map';
 import {
   dailyReference, detailNames, nutrientNames, unitSuffix,
 } from '../lib/daily-reference';
@@ -174,12 +173,12 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-1 text-sm text-muted">{page.nameEn}</p>
         ) : null}
-        {listed?.scientificName ? (
-          <p className="mt-1 text-sm italic text-muted">{listed.scientificName}</p>
+        {page.scientificName ? (
+          <p className="mt-1 text-sm italic text-muted">{page.scientificName}</p>
         ) : null}
-        {listed?.glycemicIndex === null || listed?.glycemicIndex === undefined ? null : (
+        {page.glycemicIndex === null ? null : (
           <p className="mt-1 text-sm" data-testid="food-glycemic">
-            Índice glicêmico {listed.glycemicIndex}
+            Índice glicêmico {page.glycemicIndex}
           </p>
         )}
         {listed && listed.diets.length > 0 ? (
@@ -243,7 +242,7 @@ const chip = (active: boolean) => cn(
   active ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-muted hover:bg-elevated',
 );
 
-const aside = 'public-surface h-fit min-w-0 space-y-6 p-4 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto';
+const aside = 'public-surface h-fit min-w-0 space-y-6 p-4';
 
 const tableMacros = [['calories', 'kcal'], ['protein', 'Proteína (g)'], ['carbohydrate', 'Carboidrato (g)'], ['fat', 'Gordura (g)']] as const;
 
@@ -346,8 +345,8 @@ function FoodTable({ list }: { list: PublicFoodSummary[] }) {
           ))}
         </nav>
       ) : null}
-      <div className="rounded-2xl border border-border">
-        <table className="w-full text-left text-sm">
+      <div className="min-w-0 overflow-x-clip rounded-2xl border border-border">
+        <table className="w-full table-fixed text-left text-sm">
           <caption className="sr-only">Alimentos publicados neste recorte, com valores para 100 g</caption>
           <thead className="bg-surface text-xs uppercase tracking-wider text-muted">
             <tr>
@@ -432,12 +431,7 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
           />
         </div>
       </OpeningFrame>
-      <CatalogMap
-        base="/alimentos"
-        total={bank.length}
-        entries={categories.map(([name, count]) => ({ slug: name, name, count }))}
-      />
-      <div className="mt-8 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="mt-8 grid gap-8">
         <aside aria-label="Filtros" className={aside}>
           <form role="search" action="/alimentos" className="relative">
             {query.categoria ? <input type="hidden" name="categoria" value={query.categoria} /> : null}
@@ -449,20 +443,6 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <input id="alimento-q" name="q" defaultValue={query.q} placeholder="Nome ou apelido" className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
           </form>
-          <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted"><SlidersHorizontal className="size-3.5" aria-hidden /> Categoria</p>
-            <ul className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5">
-              <li><Link href={to({ categoria: '' })} className={cn('block rounded-lg px-3 py-1.5 text-sm', !query.categoria ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>Todas</Link></li>
-              {categories.map(([name, count]) => (
-                <li key={name}>
-                  <Link href={to({ categoria: name })} className={cn('flex justify-between gap-3 rounded-lg px-3 py-1.5 text-sm', query.categoria === name ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>
-                    <span className="min-w-0 break-words">{name}</span>
-                    <span className="hidden shrink-0 font-mono text-xs text-muted lg:inline">{count}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
           {glycemicReady ? (
             <nav aria-label="Índice glicêmico" className="flex flex-wrap gap-1.5">
               <Link href={to({ glicemia: '' })} className={chip(!query.glicemia)}>Todos</Link>

@@ -138,6 +138,10 @@ export type FoodProps = {
   readonly working: NutrientValues;
   /** Set only when the food row itself names a catalog product. Never guessed. */
   readonly catalogProductId?: string | null;
+  /** Binomial or published chemical name. Null until a source states one. */
+  readonly scientificName?: string | null;
+  /** Published glycemic index. Null until a reusable published value is stored. */
+  readonly glycemicIndex?: number | null;
 };
 
 export default class Food {
@@ -173,6 +177,10 @@ export default class Food {
 
   readonly catalogProductId: string | null;
 
+  readonly scientificName: string | null;
+
+  readonly glycemicIndex: number | null;
+
   constructor(props: FoodProps) {
     if (!foodCategories.includes(props.category)) {
       throw new Error(`unknown food category: ${String(props.category)}`);
@@ -197,6 +205,8 @@ export default class Food {
     this.#snapshot = { ...props.snapshot };
     this.#working = { ...props.working };
     this.catalogProductId = props.catalogProductId ?? null;
+    this.scientificName = props.scientificName ?? null;
+    this.glycemicIndex = props.glycemicIndex ?? null;
   }
 
   static assertNutrients(values: Readonly<Record<string, unknown>>): void {
@@ -260,6 +270,8 @@ export default class Food {
       snapshot: { ...this.#snapshot },
       working: { ...this.#working },
       catalogProductId: this.catalogProductId,
+      scientificName: this.scientificName,
+      glycemicIndex: this.glycemicIndex,
     };
   }
 

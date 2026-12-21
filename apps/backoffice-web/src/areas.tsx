@@ -48,6 +48,9 @@ export const areas: readonly Area[] = [
     href: '/catalogo', label: 'Catálogo', labelEn: 'Catalog', icon: <Package />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
   },
   {
+    href: '/controle-de-danos', label: 'Controle de danos', labelEn: 'Harm control', icon: <Package />, group: 'Conteúdo', roles: ['super admin', 'catalog editor'],
+  },
+  {
     href: '/treinos', label: 'Treinos', labelEn: 'Training', icon: <Dumbbell />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
   },
   {

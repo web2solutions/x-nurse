@@ -63,4 +63,5 @@ export interface StackCatalogStore {
   apply(rows: readonly StackDraft[], at: Date): Promise<StackWriteReport>;
   published(): Promise<StackSummary[]>;
   publishedBySlug(slug: string): Promise<StackView | null>;
+  markControl(slug: string, marked: boolean): Promise<boolean>;
 }

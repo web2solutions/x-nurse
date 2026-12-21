@@ -56,3 +56,24 @@ export function publishedCollaterals(products: readonly Product[]): PublishedCol
     }));
   });
 }
+
+/** Published collaterals stay visible. A stored context adds its own row. */
+export function harmCollaterals(
+  published: readonly PublishedCollateral[],
+  contexts: readonly {
+    productSlug: string;
+    collateral: string;
+    mitigation: string | null;
+  }[],
+  names: ReadonlyMap<string, string>,
+): PublishedCollateral[] {
+  return [
+    ...published,
+    ...contexts.map((row) => ({
+      slug: row.productSlug,
+      name: names.get(row.productSlug) ?? row.productSlug,
+      effect: row.collateral,
+      mitigation: row.mitigation,
+    })),
+  ];
+}

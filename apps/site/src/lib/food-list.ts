@@ -35,10 +35,10 @@ export function dietLabel(slug: string): string {
 }
 
 /**
- * A glycemic cutoff is used only when a regulatory body or WHO publishes one.
- * None is stored, so the low and high filters stay off and no card invents a band.
+ * WHO Eastern Mediterranean healthy-diet guide, Box 7.2: low GI is 55 or less,
+ * high GI is 70 or more. The filters stay off until a food has a published value.
  */
-export const glycemicCutoff = null as { lowMax: number; highMin: number } | null;
+export const glycemicCutoff = { lowMax: 55, highMin: 70 };
 
 export type FoodQuery = {
   q: string;

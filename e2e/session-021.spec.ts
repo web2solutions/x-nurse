@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import { origins } from './origins';
 import {
-  accountId, api, db, member, seedFood, site,
+  accountId, api, bearer, db, member, newEmail, resetAttempts, seedFood, signInMemberUi, site,
 } from './nutrition-support';
+import { lastLink, publishProduct } from './support';
+import { totp } from './training-support';
 
 const glance = { width: 1280, height: 800 };
 
@@ -11,6 +15,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   test.setTimeout(180_000);
   const client = await db();
   let foodId = '';
+  let steroid: Awaited<ReturnType<typeof publishProduct>> | null = null;
   const recipeId = randomUUID();
   try {
     foodId = await seedFood(client, {
@@ -84,7 +89,27 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     const redirected = await page.goto(`${site}/insumos`);
     expect(redirected?.url()).toContain('/controle-de-danos');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Controle de danos');
+    const compared = await page.goto(`${site}/insumos/comparar/a-vs-b`);
+    expect(compared?.url()).toContain('/controle-de-danos/comparar/a-vs-b');
+    await page.goto(`${site}/controle-de-danos`);
     await expect(page.getByRole('link', { name: 'Atendimento' })).toHaveCount(0);
+
+    steroid = await publishProduct(request, {
+      sealedShelfDays: null, reconstitutedShelfDays: null,
+    }, 'steroid');
+    const marks = await db();
+    try {
+      await marks.query(
+        `INSERT INTO product_import_profiles (product_id, pct_required)
+         SELECT id, true FROM products WHERE slug = $1
+         ON CONFLICT (product_id) DO UPDATE SET pct_required = true`,
+        [steroid.slug],
+      );
+    } finally {
+      await marks.end();
+    }
+    await page.goto(`${site}/controle-de-danos`);
+    await expect(page.getByRole('link', { name: steroid.name })).toBeVisible();
 
     const professional = await member(request, 'prof');
     const patient = await member(request, 'pac');
@@ -108,26 +133,10 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       },
       data: { patientAccountId: patientId },
     });
-    expect(created.status(), await created.text()).toBe(201);
-    const attendance = await created.json() as { id: string };
-    const oneConsent = await request.post(
-      `${api}/v1/app/attendances/${attendance.id}/consent`,
-      { headers: { authorization: `Bearer ${professional.token}` } },
-    );
-    expect(oneConsent.status()).toBe(200);
-    const refused = await request.post(
-      `${api}/v1/app/attendances/${attendance.id}/recording`,
-      {
-        headers: {
-          authorization: `Bearer ${professional.token}`,
-          'content-type': 'application/json',
-        },
-        data: { recording: 'dGVzdGU=' },
-      },
-    );
-    expect(refused.status()).toBe(409);
+    expect(created.status(), await created.text()).toBe(403);
     expect(origins.site).toBe(site);
   } finally {
+    if (steroid) await steroid.archive();
     const cleanup = await db();
     try {
       await cleanup.query('DELETE FROM catalog_recipes WHERE id = $1', [recipeId]);
@@ -136,4 +145,102 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       await cleanup.end();
     }
   }
+});
+
+const professionalPassword = 'outra frase longa e segura';
+
+async function approvedProfessional(
+  page: Page,
+  request: APIRequestContext,
+): Promise<string> {
+  const email = newEmail('pro');
+  await page.goto('/profissional/cadastro');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Full name').fill('Clara Lima');
+  await page.getByLabel('Professional council').fill('CRN');
+  await page.getByLabel('Region').fill('3');
+  await page.getByLabel('Registration number').fill('12345');
+  await page.getByRole('button', { name: 'Submit registration' }).click();
+  await expect(page.getByText('Check your email')).toBeVisible();
+  await page.goto(await lastLink(request, email, 'profissional/senha'));
+  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
+  await page.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.getByText('Password saved')).toBeVisible();
+  const client = await db();
+  try {
+    await resetAttempts(client);
+    await client.query(
+      "UPDATE professional_accounts SET status = 'approved' WHERE email = $1",
+      [email],
+    );
+  } finally {
+    await client.end();
+  }
+  await page.goto('/profissional/entrar');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Set up two-step verification' })).toBeVisible();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('6-digit code').fill(totp(secret));
+  const answer = page.waitForResponse((one) => one.url().endsWith('/v1/professional/auth/enroll'));
+  await page.getByRole('button', { name: 'Verify' }).click();
+  const { token } = await (await answer).json() as { token: string };
+  await expect(page.getByTestId('professional-status')).toHaveText('Approved');
+  return token;
+}
+
+test('023 a spec 021 professional opens attendance from a grant', async ({
+  browser, page, request,
+}) => {
+  test.setTimeout(240_000);
+  const patient = await member(request, 'pac');
+  const professionalPage = await (await browser.newContext()).newPage();
+  const token = await approvedProfessional(professionalPage, request);
+  const made = await (await request.post(`${api}/v1/app/nutrition/professionals`, {
+    headers: bearer(patient.token),
+    data: { sections: ['diary'], periodDays: 90 },
+  })).json() as { token: string; grant: { id: string } };
+  expect((await request.post(`${api}/v1/professional/invitations`, {
+    headers: bearer(token), data: { token: made.token },
+  })).status()).toBe(204);
+  expect((await request.put(
+    `${api}/v1/app/nutrition/professionals/${made.grant.id}/confirmation`,
+    { headers: bearer(patient.token), data: {} },
+  )).ok()).toBe(true);
+
+  await professionalPage.getByRole('button', { name: 'Refresh list' }).click();
+  await professionalPage.getByTestId(`person-${made.grant.id}`).click();
+  await professionalPage.getByRole('button', { name: 'Start attendance' }).click();
+  await expect(professionalPage.getByRole('heading', { name: 'Attendance' })).toBeVisible();
+  const attendanceId = professionalPage.url().split('/').pop() ?? '';
+  expect(attendanceId).toMatch(/^[0-9a-f-]{36}$/u);
+  await expect(professionalPage.getByText(`Patient address: /atendimento/${attendanceId}`))
+    .toBeVisible();
+  await professionalPage.getByRole('button', { name: 'Record', exact: true }).click();
+  await expect(professionalPage.getByText('Recording waits for both parties to agree.'))
+    .toBeVisible();
+
+  const refused = await request.post(
+    `${api}/v1/professional/attendances/${attendanceId}/recording`,
+    {
+      headers: { ...bearer(token), 'content-type': 'application/json' },
+      data: { recording: 'dGVzdGU=' },
+    },
+  );
+  expect(refused.status()).toBe(409);
+  const leaked = await request.get(`${api}/v1/professional/attendances/${attendanceId}`, {
+    headers: bearer(token),
+  });
+  expect(leaked.status()).toBe(200);
+  expect(await leaked.json()).not.toHaveProperty('patientAccountId');
+
+  await signInMemberUi(page, patient.email);
+  await page.goto('/atendimento');
+  await page.getByRole('link', { name: 'Abrir atendimento' }).click();
+  await expect(page.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
+  await page.getByRole('button', { name: 'Liberar registro' }).click();
+  await expect(professionalPage.getByText('The patient released the record.'))
+    .toBeVisible({ timeout: 15_000 });
+  await professionalPage.close();
 });

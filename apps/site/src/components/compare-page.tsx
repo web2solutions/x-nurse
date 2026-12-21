@@ -211,7 +211,7 @@ export async function ComparePage({
   pair, base,
 }: {
   pair: string;
-  base: '/peptideos' | '/suplementos' | '/esteroides' | '/sarms' | '/insumos';
+  base: '/peptideos' | '/suplementos' | '/esteroides' | '/sarms' | '/controle-de-danos';
 }) {
   const slugs = compareSlugs(pair);
   if (!slugs) notFound();
