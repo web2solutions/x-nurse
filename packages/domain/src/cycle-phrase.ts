@@ -95,9 +95,17 @@ export default class CyclePhrase {
       .replace(/([a-z])-([a-z])/gu, '$1 $2')
       .replace(/^typically\s+/u, '')
       .replace(/^administered\s+/u, '')
-      .replace(/,\s*(?:preferably|typically)\b.*$/u, '')
+      .replace(/,\s*(?:preferably|typically)\b(.*)$/u, (suffix, rest: string) => (
+        CyclePhrase.#unknownSchedule(rest) ? suffix : ''
+      ))
       .replace(/\s+/gu, ' ')
       .trim();
+  }
+
+  /** A qualifier that names another schedule stays on the phrase (022/FR-002, XNU-243). */
+  static #unknownSchedule(rest: string): boolean {
+    return /\b\d+\s*(?:days?|dias?|weeks?|semanas?)\s+(?:on|off)\b|\bon\s*\/\s*off\b|\b\d+\s*\/\s*\d+\b/u
+      .test(rest);
   }
 
   static #rate(key: string): string | null {

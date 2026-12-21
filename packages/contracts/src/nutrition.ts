@@ -732,6 +732,7 @@ export const dietPageSchema = z.object({
     recipe: recipeSummarySchema,
     serveAt: z.string().nullable(),
   })),
+  lowEnergyToday: z.boolean(),
 });
 export const dietRecipeListSchema = z.object({ recipes: z.array(recipeSummarySchema) });
 export const dietRecipeSchema = recipeSummarySchema.extend({

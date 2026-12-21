@@ -70,11 +70,19 @@ export default class NutritionDietController {
       }
       const recipes = await this.#services.diets.listRecipes(memberId, { diet: slug });
       const choice = await this.#services.diets.choice(memberId);
-      const menus = (await this.#services.diets.menus(memberId, slug)).map((menu) => ({
+      const weekday = await this.#services.diets.localWeekday(memberId);
+      const lowEnergyToday = slug === 'jejum-intermitente'
+        && choice.fastingWindow === '5/2'
+        && choice.fastingLowDays.length === 2
+        && choice.fastingLowDays.includes(weekday);
+      const listed = lowEnergyToday ? [] : await this.#services.diets.menus(memberId, slug);
+      const menus = listed.map((menu) => ({
         ...menu,
         serveAt: NutritionDietController.#serveAt(slug, choice.fastingWindow, menu.occasion),
       }));
-      return ok({ ...page, recipes, menus });
+      return ok({
+        ...page, recipes, menus, lowEnergyToday,
+      });
     });
   }
 

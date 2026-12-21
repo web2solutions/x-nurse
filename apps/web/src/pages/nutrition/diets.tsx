@@ -57,7 +57,7 @@ function windowNote(windowChoice: '16/8' | '5/2', lowDays: number[]): string {
     return 'No 5:2, até marcar os dois dias de menor energia, o cardápio é o do dia de alimentação. O diário não trava.';
   }
   const names = lowDays.map((day) => weekdayNames[day]).join(' e ');
-  return `No 5:2 os dias de menor energia marcados são ${names}. O cardápio continua o do dia de alimentação; o produto não inventa outro menu.`;
+  return `No 5:2 os dias de menor energia marcados são ${names}. Nesses dias o cardápio do dia de alimentação não é servido. O produto não inventa outro menu.`;
 }
 
 /** On a training day, Hoje points at the active diet's pre and post recipes (020/FR-012). */
@@ -298,8 +298,15 @@ export function NutritionDietPage() {
                 até 30 g, fase 3; acima disso, fase 4.
               </p>
             ) : null}
+            {page.lowEnergyToday ? (
+              <p className="text-sm text-muted" data-testid="diet-low-energy-today">
+                Hoje é um dia de menor energia marcado.
+                O cardápio do dia de alimentação não se aplica hoje.
+                O diário continua aberto.
+              </p>
+            ) : null}
             <ul className="grid gap-2 md:grid-cols-2" data-testid="diet-menus">
-              {page.menus.map((menu) => (
+              {(page.lowEnergyToday ? [] : page.menus).map((menu) => (
                 <li key={`${menu.dayKind}-${menu.occasion}`} className="rounded-lg border border-border p-3 text-sm">
                   <span className="font-medium">{menu.dayKind === 'training' ? 'Dia de treino' : 'Dia de descanso'}</span>
                   {' · '}

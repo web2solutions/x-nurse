@@ -279,7 +279,7 @@ export function EstimatePage() {
         durationText,
         vialText,
         priceUsd: Number(price.replace(',', '.')),
-        secondPriceUsd: second === '' ? chosen.secondPriceUsd : Number(second.replace(',', '.')),
+        secondPriceUsd: second === '' ? null : Number(second.replace(',', '.')),
         compoundName: chosen.name,
       });
       if (result.status !== 'estimated') {

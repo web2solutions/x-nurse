@@ -228,6 +228,16 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await page.getByTestId('diet-jejum-intermitente').click();
   await expect(page.getByTestId('diet-window')).toHaveValue('5/2');
   await expect(page.getByTestId('diet-window-note')).toContainText('dia de alimentação');
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' })
+    .format(new Date());
+  const today = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday) + 1;
+  const other = today === 1 ? 2 : 1;
+  const boxes = page.getByTestId('diet-low-days').getByRole('checkbox');
+  await boxes.nth(today - 1).check();
+  await boxes.nth(other - 1).check();
+  await page.getByTestId('diet-activate').click();
+  await expect(page.getByTestId('diet-low-energy-today')).toBeVisible();
+  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
 });
 
 test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules', async ({ page, request }) => {

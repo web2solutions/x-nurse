@@ -534,6 +534,7 @@ describe('api client nutrition calls (008/T-103)', () => {
         body: 'Sem carne.',
         recipes: [recipe],
         menus: [],
+        lowEnergyToday: false,
       }],
       [200, { recipes: [recipe] }],
       [200, { recipes: [recipe] }],

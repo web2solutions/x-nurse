@@ -159,6 +159,10 @@ describe('diet store (020)', () => {
     expect(await store.copyRecipe(memberA, recipeId)).toEqual({
       kind: 'retired', foodName: 'Tofu',
     });
+    const [meals] = await database.query(
+      `SELECT count(*)::text AS n FROM saved_meals WHERE account_id = '${memberA}'`,
+    ) as [{ n: string }[], unknown];
+    expect(meals[0]?.n).toBe('0');
     await store.saveChoice(memberA, {
       dietSlug: 'jejum-intermitente', fastingWindow: '5/2', fastingLowDays: [2, 5],
     });

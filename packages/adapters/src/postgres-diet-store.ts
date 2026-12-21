@@ -322,17 +322,40 @@ export default class PostgresDietStore {
     });
   }
 
+  async localWeekday(memberId: string): Promise<number> {
+    const zone = await accountTimeZone(this.#sequelize, memberId);
+    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short' })
+      .format(new Date());
+    const iso = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(weekday) + 1;
+    return iso === 0 ? 1 : iso;
+  }
+
   async copyRecipe(memberId: string, recipeId: string): Promise<CopyResult> {
     const recipe = await this.readRecipe(memberId, recipeId);
     if (recipe === null) {
       return { kind: 'missing' };
     }
-    const retired = recipe.items.find((item) => item.retired);
-    if (retired !== undefined) {
-      return { kind: 'retired', foodName: retired.foodName };
-    }
     const mealId = randomUUID();
+    let retiredName: string | null = null;
     await this.#account(memberId, async (transaction) => {
+      const foodIds = recipe.items.map((item) => item.foodId);
+      if (foodIds.length > 0) {
+        const [locked] = await this.#sequelize.query(
+          'SELECT id, name_pt, retired FROM lock_catalog_foods(ARRAY[:foodIds]::uuid[])',
+          { replacements: { foodIds }, transaction },
+        );
+        const rows = locked as { id: string; name_pt: string; retired: boolean }[];
+        const retired = rows.find((row) => row.retired === true);
+        const missing = recipe.items.find((item) => !rows.some((row) => row.id === item.foodId));
+        if (retired !== undefined || missing !== undefined) {
+          const blockedId = retired?.id ?? missing?.foodId;
+          retiredName = recipe.items.find((item) => item.foodId === blockedId)?.foodName
+            ?? missing?.foodName
+            ?? recipe.items[0]?.foodName
+            ?? '';
+          return;
+        }
+      }
       await this.#sequelize.query(
         `INSERT INTO saved_meals (id, account_id, name, yield_portions)
          VALUES (:id, :memberId, :name, :yieldPortions)`,
@@ -374,6 +397,9 @@ export default class PostgresDietStore {
         );
       }, Promise.resolve());
     });
+    if (retiredName !== null) {
+      return { kind: 'retired', foodName: retiredName };
+    }
     return { kind: 'copied', id: mealId };
   }
 
