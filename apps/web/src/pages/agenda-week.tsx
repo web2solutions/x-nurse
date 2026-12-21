@@ -45,8 +45,10 @@ export function AgendaWeek({
   const [editing, setEditing] = useState(false);
   const [doseError, setDoseError] = useState<string | null>(null);
   const loadId = useRef(0);
+  const requested = useRef('');
 
   const load = useCallback(async (day: string) => {
+    requested.current = day;
     const current = loadId.current + 1;
     loadId.current = current;
     try {
@@ -117,7 +119,7 @@ export function AgendaWeek({
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => { void load(anchor ?? week?.today ?? ''); }}
+            onClick={() => { void load(requested.current); }}
           >
             Try again
           </Button>

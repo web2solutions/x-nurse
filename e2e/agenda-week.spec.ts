@@ -268,8 +268,13 @@ test('a failed week load retries, and a linked member does not see another windo
 
   await page.getByRole('button', { name: 'Week' }).click();
   await expect(page.getByTestId('agenda-week')).toBeVisible();
+  const shownMonday = await page.getByTestId('agenda-week')
+    .locator('section')
+    .first()
+    .locator('p')
+    .innerText();
 
-  // XNU-258: a failed week read shows the English error and the retry succeeds.
+  // XNU-258 and XNU-275: a failed next-week read retries that destination.
   const refuseWeek = (url: URL) => url.pathname === '/v1/app/schedule/week';
   await page.route(refuseWeek, (route) => route.fulfill({
     status: 500, contentType: 'application/json', body: '{"code":"internal","fields":[]}',
@@ -279,6 +284,13 @@ test('a failed week load retries, and a linked member does not see another windo
   await page.unroute(refuseWeek);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('agenda-week')).toBeVisible();
+  await expect(page.getByTestId('agenda-week').getByText('· Today')).toHaveCount(0);
+  const nextMonday = await page.getByTestId('agenda-week')
+    .locator('section')
+    .first()
+    .locator('p')
+    .innerText();
+  expect(nextMonday).not.toBe(shownMonday);
 
   const weekResponse = member.waitForResponse((response) => (
     response.url().includes('/v1/app/schedule/week') && response.ok()
