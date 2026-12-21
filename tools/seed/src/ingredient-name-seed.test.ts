@@ -12,12 +12,12 @@ describe('ingredient name seed (023/FR-011, AC-011.2)', () => {
       expect(row.scientificName.length).toBeGreaterThan(0);
       expect(row.source.length).toBeGreaterThan(0);
     });
-    expect(() => IngredientNameSeed.load([{ scientificName: 'Triticum aestivum' }]))
+    expect(() => IngredientNameSeed.load([{ scientificName: 'Triticum aestivum L.' }]))
       .toThrow('no source id');
     expect(() => IngredientNameSeed.load([{
       sourceId: 'food-1',
-      ingredient: 'wheat flour',
-      scientificName: 'Triticum aestivum',
+      ingredient: 'Wheat, hard red winter',
+      scientificName: 'Triticum aestivum L.',
       source: 'invented',
     }])).toThrow('no usable source');
     expect(() => IngredientNameSeed.load({})).toThrow('not a list');
@@ -25,26 +25,26 @@ describe('ingredient name seed (023/FR-011, AC-011.2)', () => {
     expect(() => IngredientNameSeed.load([{
       sourceId: 'food-1',
       ingredient: '',
-      scientificName: 'Triticum aestivum',
-      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+      scientificName: 'Triticum aestivum L.',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 168890',
     }])).toThrow('no ingredient');
     expect(() => IngredientNameSeed.load([{
       sourceId: 'food-1',
-      ingredient: 'wheat flour',
+      ingredient: 'Wheat, hard red winter',
       scientificName: '',
-      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 168890',
     }])).toThrow('no scientific name');
     const named = IngredientNameSeed.load([{
       sourceId: 'food-1',
-      ingredient: 'wheat flour',
-      scientificName: 'Triticum aestivum',
-      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+      ingredient: 'Wheat, hard red winter',
+      scientificName: 'Triticum aestivum L.',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 168890',
     }]);
     expect(named).toEqual([{
       sourceId: 'food-1',
-      ingredient: 'wheat flour',
-      scientificName: 'Triticum aestivum',
-      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+      ingredient: 'Wheat, hard red winter',
+      scientificName: 'Triticum aestivum L.',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 168890',
     }]);
     expect(() => IngredientNameSeed.load([named[0], named[0]])).toThrow('repeats');
   });
