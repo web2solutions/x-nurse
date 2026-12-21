@@ -128,8 +128,8 @@ test('XNU-260 end-all during renewal leaves both devices signed out', async ({
     if (!accountId) throw new Error('expected the signed-in account');
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [accountId]);
 
-    const renewStarted = phonePage.waitForRequest((request) => (
-      request.url().includes('/v1/app/auth/renew')
+    const renewStarted = phonePage.waitForRequest((call) => (
+      call.url().includes('/v1/app/auth/renew')
     ));
     const renewResponse = phonePage.waitForResponse((response) => (
       response.url().includes('/v1/app/auth/renew')
@@ -137,15 +137,17 @@ test('XNU-260 end-all during renewal leaves both devices signed out', async ({
     const renewing = phonePage.reload();
     await renewStarted;
     let renewFinished = false;
-    void renewResponse.then(() => {
+    renewResponse.then(() => {
+      renewFinished = true;
+    }).catch(() => {
       renewFinished = true;
     });
     await phonePage.waitForTimeout(400);
     expect(renewFinished).toBe(false);
 
     await page.getByRole('button', { name: 'Encerrar todas as sessões' }).click();
-    const ending = page.waitForRequest((request) => (
-      request.url().includes('/v1/app/auth/sessions/end-all')
+    const ending = page.waitForRequest((call) => (
+      call.url().includes('/v1/app/auth/sessions/end-all')
     ));
     const ended = page.waitForResponse((response) => (
       response.url().includes('/v1/app/auth/sessions/end-all')
@@ -153,7 +155,9 @@ test('XNU-260 end-all during renewal leaves both devices signed out', async ({
     await confirmEnd(page, password);
     await ending;
     let endFinished = false;
-    void ended.then(() => {
+    ended.then(() => {
+      endFinished = true;
+    }).catch(() => {
       endFinished = true;
     });
     await phonePage.waitForTimeout(400);
@@ -197,7 +201,7 @@ test('XNU-260 real Postgres serializes both renewal and revocation lock orders',
   const client = await db();
   const pending = async (work: Promise<unknown>) => {
     let settled = false;
-    void work.then(() => {
+    work.then(() => {
       settled = true;
     }, () => {
       settled = true;
