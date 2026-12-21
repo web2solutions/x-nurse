@@ -21,7 +21,8 @@ export type { HttpMethod, OpenApiDocument, RouteContract } from './openapi';
 
 export { default as ApiClient } from './api-client';
 export {
-  attendanceCreateSchema, attendanceGrantSchema, attendanceListSchema, attendancePaths,
+  attendanceCreateSchema, attendanceGrantSchema, attendanceListSchema,
+  attendanceOperatorCreateSchema, attendancePaths,
   attendanceRecordingSchema, attendanceSignalSchema, attendanceViewSchema,
 } from './attendance';
 export type { AttendanceView } from './attendance';

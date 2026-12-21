@@ -15,10 +15,20 @@ export const attendancePaths = {
   professionalSignals: '/v1/professional/attendances/:id/signals',
   professionalRecording: '/v1/professional/attendances/:id/recording',
   professionalRecord: '/v1/professional/attendances/:id/record',
+  operatorCreate: '/v1/admin/attendances',
+  operatorOne: '/v1/admin/attendances/:id',
+  operatorConsent: '/v1/admin/attendances/:id/consent',
+  operatorSignals: '/v1/admin/attendances/:id/signals',
+  operatorRecording: '/v1/admin/attendances/:id/recording',
 };
 
 export const attendanceCreateSchema = z.object({
   patientAccountId: z.string().uuid(),
+});
+
+export const attendanceOperatorCreateSchema = z.object({
+  patientAccountId: z.string().uuid(),
+  purpose: z.enum(['kyc', 'test']),
 });
 
 export const attendanceGrantSchema = z.object({
@@ -39,6 +49,7 @@ export const attendanceViewSchema = z.object({
   professionalAccountId: z.string().uuid(),
   patientAccountId: z.string().uuid().optional(),
   grantId: z.string().uuid().optional(),
+  purpose: z.enum(['kyc', 'test']).optional(),
   professionalConsent: z.boolean(),
   patientConsent: z.boolean(),
   recordingStored: z.boolean(),

@@ -176,6 +176,13 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         {page.scientificName ? (
           <p className="mt-1 text-sm italic text-muted">{page.scientificName}</p>
         ) : null}
+        {page.ingredientScientificNames.length > 0 ? (
+          <ul className="mt-1 text-sm italic text-muted" data-testid="food-ingredient-names">
+            {page.ingredientScientificNames.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        ) : null}
         {page.glycemicIndex === null ? null : (
           <p className="mt-1 text-sm" data-testid="food-glycemic">
             Índice glicêmico {page.glycemicIndex}

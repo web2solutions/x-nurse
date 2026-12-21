@@ -59,4 +59,54 @@ describe('supplement name store (023/FR-011)', () => {
       await database.close();
     }
   });
+
+  it('leaves an operator-edited product unchanged', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply([draft()], new Date());
+      await database.query(
+        `UPDATE products
+         SET last_operator_edit_at = now(), scientific_name = 'Edited name'
+         WHERE slug = 'vitamin-c'`,
+      );
+      await new PostgresSupplementNameStore(database).apply([{
+        slug: 'vitamin-c',
+        scientificName: 'L-Ascorbic Acid',
+        source: 'PubChem, CID 54670067',
+      }]);
+      const [rows] = await database.query(
+        'SELECT scientific_name FROM products WHERE slug = :slug',
+        { replacements: { slug: 'vitamin-c' } },
+      ) as [{ scientific_name: string }[], unknown];
+      expect(rows[0]?.scientific_name).toBe('Edited name');
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('leaves an operator-owned product unchanged', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply([draft()], new Date());
+      await database.query(
+        `UPDATE products
+         SET content_origin = 'operator', scientific_name = 'Owned name'
+         WHERE slug = 'vitamin-c'`,
+      );
+      await new PostgresSupplementNameStore(database).apply([{
+        slug: 'vitamin-c',
+        scientificName: 'L-Ascorbic Acid',
+        source: 'PubChem, CID 54670067',
+      }]);
+      const [rows] = await database.query(
+        'SELECT scientific_name FROM products WHERE slug = :slug',
+        { replacements: { slug: 'vitamin-c' } },
+      ) as [{ scientific_name: string }[], unknown];
+      expect(rows[0]?.scientific_name).toBe('Owned name');
+    } finally {
+      await database.close();
+    }
+  });
 });

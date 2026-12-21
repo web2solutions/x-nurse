@@ -94,7 +94,7 @@ Only `Approved` (or later) specs may be implemented.
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | In Review | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | Done | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)

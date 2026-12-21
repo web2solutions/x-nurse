@@ -463,7 +463,21 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       `SELECT ${columns} WHERE c.food_id IN (:ids)`,
       { ids: rows.map((row) => row.id) },
     ) as unknown as ConfirmationRow[];
-    return rows.map((row) => PostgresFoodStore.#food(row, nutrients, confirmations));
+    const ingredients = await this.#query(
+      transaction,
+      `SELECT food_id, scientific_name
+       FROM food_ingredient_scientific_names
+       WHERE food_id IN (:ids)
+       ORDER BY ingredient`,
+      { ids: rows.map((row) => row.id) },
+    ) as unknown as { food_id: string; scientific_name: string }[];
+    return rows.map((row) => PostgresFoodStore.#food(
+      row,
+      nutrients,
+      confirmations,
+      ingredients.filter((entry) => entry.food_id === row.id)
+        .map((entry) => entry.scientific_name),
+    ));
   }
 
   async #saveNutrients(transaction: Transaction, food: Food): Promise<void> {
@@ -532,6 +546,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     row: FoodRow,
     nutrients: NutrientRow[],
     confirmations: ConfirmationRow[],
+    ingredientScientificNames: readonly string[] = [],
   ): Food {
     const snapshot: Record<string, number | null> = {};
     const working: Record<string, number | null> = {};
@@ -564,6 +579,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       catalogProductId: row.catalog_product_id,
       scientificName: row.scientific_name,
       glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+      ingredientScientificNames,
     });
   }
 }

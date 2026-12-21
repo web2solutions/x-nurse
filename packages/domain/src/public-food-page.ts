@@ -32,6 +32,8 @@ export type PublicFoodPageModel =
     readonly scientificName: string | null;
     /** Stored glycemic index. Null until a reusable published value exists. */
     readonly glycemicIndex: number | null;
+    /** Ingredient scientific names a source stated. Empty when none were stored. */
+    readonly ingredientScientificNames: readonly string[];
   };
 
 /**
@@ -74,6 +76,7 @@ export default class PublicFoodPage {
       fields,
       scientificName: food.scientificName,
       glycemicIndex: food.glycemicIndex,
+      ingredientScientificNames: food.ingredientScientificNames,
     };
   }
 
@@ -134,6 +137,7 @@ export default class PublicFoodPage {
       fields,
       scientificName: food.scientificName,
       glycemicIndex: food.glycemicIndex,
+      ingredientScientificNames: food.ingredientScientificNames,
     };
   }
 

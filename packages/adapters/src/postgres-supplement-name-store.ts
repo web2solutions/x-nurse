@@ -29,7 +29,10 @@ export default class PostgresSupplementNameStore {
            ARRAY[:names]::text[],
            ARRAY[:sources]::text[]
          ) AS v(slug, scientific_name, source)
-         WHERE p.slug = v.slug`,
+         WHERE p.slug = v.slug
+           AND p.last_operator_edit_at IS NULL
+           AND p.content_origin <> 'operator'
+           AND p.lifecycle <> 'archived'`,
         {
           replacements: {
             slugs: rows.map((row) => row.slug),

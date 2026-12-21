@@ -332,4 +332,122 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
       headers: { authorization: `Bearer ${patientId}` },
     }))).status).toBe(200);
   });
+
+  it('lets the patient delete a recording and refuses the professional', async () => {
+    const store = {
+      read: async (account: string, id: string) => (
+        id === attendanceId && (account === patientId || account === professionalId)
+          ? {
+            id,
+            professionalAccountId: professionalId,
+            patientAccountId: patientId,
+            grantId: null,
+            purpose: null,
+            professionalConsent: true,
+            patientConsent: true,
+            recordingStored: true,
+            recordReleased: false,
+          }
+          : null
+      ),
+      deleteRecording: async (account: string, id: string) => (
+        account === patientId && id === attendanceId
+          ? {
+            id,
+            professionalAccountId: professionalId,
+            patientAccountId: patientId,
+            grantId: null,
+            purpose: null,
+            professionalConsent: true,
+            patientConsent: true,
+            recordingStored: false,
+            recordReleased: false,
+          }
+          : null
+      ),
+      readForProfessional: async (_pro: string, id: string) => (
+        id === attendanceId
+          ? {
+            id,
+            professionalAccountId: professionalId,
+            patientAccountId: patientId,
+            grantId: null,
+            purpose: null,
+            professionalConsent: true,
+            patientConsent: true,
+            recordingStored: true,
+            recordReleased: false,
+          }
+          : null
+      ),
+    } as unknown as PostgresAttendanceStore;
+    const patient = new AttendanceController(store, gate(patientId), operators(), professionals());
+    const professional = new AttendanceController(
+      store,
+      gate(professionalId),
+      operators(),
+      professionals(),
+    );
+    expect((await patient.deleteRecording(request({
+      headers: { authorization: `Bearer ${patientId}` },
+      params: { id: attendanceId },
+    }))).status).toBe(200);
+    expect((await professional.deleteRecording(request({
+      headers: { authorization: `Bearer ${professionalId}` },
+      params: { id: attendanceId },
+    }))).status).toBe(403);
+    expect((await professional.refuseProfessionalDelete(request({
+      headers: { authorization: 'Bearer pro' },
+      params: { id: attendanceId },
+    }))).status).toBe(403);
+  });
+
+  it('lets an operator start a kyc session and a test session', async () => {
+    const created: { purpose: string }[] = [];
+    const store = {
+      createForOperator: async (
+        _operator: string,
+        patient: string,
+        purpose: 'kyc' | 'test',
+        id: string,
+      ) => {
+        if (patient !== patientId) return false;
+        created.push({ purpose });
+        return id.length > 0;
+      },
+      readForOperator: async (_operator: string, id: string) => ({
+        id,
+        professionalAccountId: professionalId,
+        patientAccountId: patientId,
+        grantId: null,
+        purpose: created[created.length - 1]?.purpose ?? 'kyc',
+        professionalConsent: false,
+        patientConsent: false,
+        recordingStored: false,
+        recordReleased: false,
+      }),
+    } as unknown as PostgresAttendanceStore;
+    const controller = new AttendanceController(
+      store,
+      gate(patientId),
+      operators(),
+      professionals(),
+    );
+    expect((await controller.createForOperator(request({
+      headers: { authorization: 'Bearer nope' },
+      body: { patientAccountId: patientId, purpose: 'kyc' },
+    }))).status).toBe(401);
+    const kyc = await controller.createForOperator(request({
+      headers: { authorization: 'Bearer op' },
+      body: { patientAccountId: patientId, purpose: 'kyc' },
+    }));
+    expect(kyc.status).toBe(201);
+    expect((kyc.body as { purpose: string }).purpose).toBe('kyc');
+    const testSession = await controller.createForOperator(request({
+      headers: { authorization: 'Bearer op' },
+      body: { patientAccountId: patientId, purpose: 'test' },
+    }));
+    expect(testSession.status).toBe(201);
+    expect((testSession.body as { purpose: string }).purpose).toBe('test');
+  });
 });

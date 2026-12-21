@@ -1,7 +1,7 @@
 # Plan 023: Food explorer, harm control, and professional attendance
 
-- **Spec:** [spec.md](spec.md) (In Review; the owner closed section 11 on 2026-12-21 and has not yet approved the spec)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Done; the owner approved the spec on 2026-12-21)
+- **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
 - **Last updated:** 2026-12-21
 
@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Fail until Approved | Spec is In Review. Section 11 is closed. Owner approval is still pending. |
+| I. Spec first | Pass | Spec approved by the owner on 2026-12-21 |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
@@ -43,19 +43,20 @@ browsers. Recording waits for both consents.
 | FR-008 | Collateral reading without invented mitigation | Unit |
 | FR-009 | No invented post-cycle link | Unit |
 | FR-010 | Serenoa repens record only with a source | Seed test |
-| FR-011 | Scientific name field and unnamed community label | Unit |
+| FR-011 | Scientific name field, ingredient names from a source, unnamed community label | Unit and Playwright |
 | FR-012 | Source identifier stored, monograph not copied | Seed test |
 | FR-013 | Notice removed; dose range stays a range | Playwright |
-| FR-014 | Attendance screen and ungated harm-control page | Playwright |
-| FR-015 | Dual consent before recording | Unit and Playwright |
+| FR-014 | Spec 021 attendance, operator identity-check and test sessions, ungated harm-control page | Playwright |
+| FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright |
 
 ## 4. Data model
 
 - Food: optional scientific name, scientific-name source, glycemic index, glycemic source.
+- Prepared food: scientific names of ingredients a source named. The dish itself stays unnamed.
 - Supplement and other products: optional scientific name and source.
 - Stack: boolean control-stack mark, default false.
 - Harm-control context: item slug, collateral label, cycle compound slugs, complaint, sex.
-- Attendance: professional account, patient member, both consents, sealed recording.
+- Attendance: professional or operator, patient member, both consents, sealed recording. An operator session names the purpose identity check or test.
 
 ## 5. Interfaces and contracts
 
@@ -82,7 +83,7 @@ key and no community source name.
 
 ## 8. Decisions
 
-None beyond this plan. Section 11 is closed. Spec approval is still pending.
+None beyond this plan. The owner approved the spec on 2026-12-21.
 
 ## 9. Rollout
 

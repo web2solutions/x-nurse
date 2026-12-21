@@ -7,6 +7,9 @@ module.exports = {
   },
 
   async down({ context }) {
+    await context.sequelize.query(
+      'UPDATE foods SET glycemic_index = NULL WHERE glycemic_source IS NOT NULL',
+    );
     await context.sequelize.query('ALTER TABLE foods DROP COLUMN glycemic_source');
   },
 };

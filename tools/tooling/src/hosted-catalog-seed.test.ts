@@ -30,6 +30,7 @@ const seedInputs = [
   'tools/seed/data/scientific-names.json',
   'tools/seed/data/supplement-names.json',
   'tools/seed/data/glycemic-indices.json',
+  'tools/seed/data/ingredient-names.json',
   'seed/sarms-supplies.json',
   'seed/stacks.json',
   'seed/peptide-guide.json',

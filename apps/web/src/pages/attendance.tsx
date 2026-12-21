@@ -17,6 +17,7 @@ type AttendanceCopy = {
   saved: string;
   recording: string;
   failed: string;
+  deleteRecording: string;
 };
 
 const patientCopy: AttendanceCopy = {
@@ -30,6 +31,7 @@ const patientCopy: AttendanceCopy = {
   saved: 'Gravação guardada.',
   recording: 'Gravando.',
   failed: 'A conexão direta não abriu.',
+  deleteRecording: 'Apagar gravação',
 };
 
 const professionalCopy: AttendanceCopy = {
@@ -43,6 +45,7 @@ const professionalCopy: AttendanceCopy = {
   saved: 'Recording stored.',
   recording: 'Recording.',
   failed: 'The direct connection did not open.',
+  deleteRecording: 'Delete recording',
 };
 
 function AttendanceScreen({
@@ -61,6 +64,7 @@ function AttendanceScreen({
   const [status, setStatus] = useState(copy.waiting);
   const [both, setBoth] = useState(false);
   const [released, setReleased] = useState(false);
+  const [stored, setStored] = useState(false);
 
   useEffect(() => {
     if (!token || !id) return undefined;
@@ -69,10 +73,15 @@ function AttendanceScreen({
       professional ? api.readProfessionalAttendance(token, id) : api.readAttendance(token, id)
     );
     const pull = async () => {
-      const view = await readView();
-      if (stopped) return;
-      setBoth(view.professionalConsent && view.patientConsent);
-      setReleased(view.recordReleased);
+      try {
+        const view = await readView();
+        if (stopped) return;
+        setBoth(view.professionalConsent && view.patientConsent);
+        setReleased(view.recordReleased);
+        setStored(view.recordingStored);
+      } catch {
+        // A poll that loses the session or the row must not reject unhandled.
+      }
     };
     void pull();
     const timer = window.setInterval(() => { void pull(); }, 1000);
@@ -109,6 +118,19 @@ function AttendanceScreen({
     connection.onicecandidate = (event) => {
       if (!event.candidate) return;
       void send('ice', JSON.stringify(event.candidate));
+    };
+    const endCall = () => {
+      stopped = true;
+      connection.close();
+      localStream.current?.getTracks().forEach((track) => track.stop());
+      remoteStream.current?.getTracks().forEach((track) => track.stop());
+      setStatus(copy.failed);
+    };
+    connection.oniceconnectionstatechange = () => {
+      if (connection.iceConnectionState === 'failed') endCall();
+    };
+    connection.onconnectionstatechange = () => {
+      if (connection.connectionState === 'failed') endCall();
     };
     const start = async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
@@ -173,7 +195,7 @@ function AttendanceScreen({
       };
       await poll();
     };
-    start().catch(() => setStatus(copy.failed));
+    start().catch(() => endCall());
     return () => {
       stopped = true;
       connection.close();
@@ -218,7 +240,10 @@ function AttendanceScreen({
         const save = professional
           ? api.saveProfessionalAttendanceRecording(token, id, result)
           : api.saveAttendanceRecording(token, id, result);
-        void save.then(() => setStatus(copy.saved));
+        void save.then(() => {
+          setStatus(copy.saved);
+          setStored(true);
+        });
       };
       reader.readAsDataURL(blob);
     };
@@ -240,7 +265,7 @@ function AttendanceScreen({
       ) : (
         <button
           type="button"
-          className="mt-2 min-h-11 rounded-lg border px-4"
+          className="mt-2 min-h-11 whitespace-nowrap rounded-lg border px-4"
           onClick={() => { void release(); }}
         >
           Liberar registro
@@ -253,25 +278,39 @@ function AttendanceScreen({
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
-          className="min-h-11 rounded-lg border px-4"
+          className="min-h-11 whitespace-nowrap rounded-lg border px-4"
           onClick={() => { void consent(); }}
         >
           {copy.consent}
         </button>
         <button
           type="button"
-          className="min-h-11 rounded-lg border px-4"
+          className="min-h-11 whitespace-nowrap rounded-lg border px-4"
           onClick={() => { void record(); }}
         >
           {copy.record}
         </button>
         <button
           type="button"
-          className="min-h-11 rounded-lg border px-4"
+          className="min-h-11 whitespace-nowrap rounded-lg border px-4"
           onClick={() => recorder.current?.stop()}
         >
           {copy.stop}
         </button>
+        {!professional && stored ? (
+          <button
+            type="button"
+            className="min-h-11 whitespace-nowrap rounded-lg border px-4"
+            onClick={() => {
+              void api.deleteAttendanceRecording(token, id).then(() => {
+                setStored(false);
+                setStatus(copy.waiting);
+              });
+            }}
+          >
+            {copy.deleteRecording}
+          </button>
+        ) : null}
       </div>
     </>
   );

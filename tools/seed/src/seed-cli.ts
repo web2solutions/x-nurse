@@ -3,13 +3,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ImportFoodsFromFile, type SnapshotFilePort } from '@x-nurse/application';
 import {
   DietCatalogImport, PostgresCatalogSnapshotStore, PostgresFoodImportStore,
-  PostgresGlycemicIndexStore, PostgresPharmacopoeiaStore, PostgresScientificNameStore,
-  PostgresStackStore, PostgresSupplementNameStore,
+  PostgresGlycemicIndexStore, PostgresIngredientNameStore, PostgresPharmacopoeiaStore,
+  PostgresScientificNameStore, PostgresStackStore, PostgresSupplementNameStore,
 } from '@x-nurse/adapters';
 import CompoundSnapshot from './compound-snapshot.ts';
 import ModulesDemo from './modules-demo.ts';
 import PeptideCards from './peptide-cards.ts';
 import GlycemicIndexSeed from './glycemic-index-seed.ts';
+import IngredientNameSeed from './ingredient-name-seed.ts';
 import PharmacopoeiaSeed from './pharmacopoeia-seed.ts';
 import ScientificNameSeed from './scientific-name-seed.ts';
 import StackFile from './stack-file.ts';
@@ -28,6 +29,7 @@ const ketoFoodsDefault = new URL('../data/keto-foods.json', import.meta.url);
 const pharmacopoeiaDefault = new URL('../data/pharmacopoeia-items.json', import.meta.url);
 const scientificNamesDefault = new URL('../data/scientific-names.json', import.meta.url);
 const glycemicIndicesDefault = new URL('../data/glycemic-indices.json', import.meta.url);
+const ingredientNamesDefault = new URL('../data/ingredient-names.json', import.meta.url);
 const supplementNamesDefault = new URL('../data/supplement-names.json', import.meta.url);
 const dietsDefault = new URL('../data/diets.json', import.meta.url);
 const dietRecipesDefault = new URL('../data/diet-recipes.json', import.meta.url);
@@ -97,6 +99,7 @@ export default class SeedCli {
     let pharmacopoeiaPayload: unknown = [];
     let scientificPayload: unknown = [];
     let glycemicPayload: unknown = [];
+    let ingredientPayload: unknown = [];
     let supplementPayload: unknown = [];
     const committedFoods = foodsPath === fileURLToPath(foodsDefault);
     try {
@@ -116,6 +119,9 @@ export default class SeedCli {
         glycemicPayload = JSON.parse(
           await readFile(fileURLToPath(glycemicIndicesDefault), 'utf8'),
         );
+        ingredientPayload = JSON.parse(
+          await readFile(fileURLToPath(ingredientNamesDefault), 'utf8'),
+        );
       }
       if (committed) {
         supplementPayload = JSON.parse(
@@ -134,11 +140,13 @@ export default class SeedCli {
     let pharmacopoeia: ReturnType<typeof PharmacopoeiaSeed.load> = [];
     let scientificNames: ReturnType<typeof ScientificNameSeed.load> = [];
     let glycemicIndices: ReturnType<typeof GlycemicIndexSeed.load> = [];
+    let ingredientNames: ReturnType<typeof IngredientNameSeed.load> = [];
     let supplementNames: ReturnType<typeof SupplementNameSeed.load> = [];
     try {
       pharmacopoeia = committedFoods ? PharmacopoeiaSeed.load(pharmacopoeiaPayload) : [];
       scientificNames = committedFoods ? ScientificNameSeed.load(scientificPayload) : [];
       glycemicIndices = committedFoods ? GlycemicIndexSeed.load(glycemicPayload) : [];
+      ingredientNames = committedFoods ? IngredientNameSeed.load(ingredientPayload) : [];
       supplementNames = committed ? SupplementNameSeed.load(supplementPayload) : [];
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unreadable';
@@ -175,9 +183,10 @@ export default class SeedCli {
         await new PostgresPharmacopoeiaStore(sequelize).apply(pharmacopoeia);
         await new PostgresScientificNameStore(sequelize).apply(scientificNames);
         await new PostgresGlycemicIndexStore(sequelize).apply(glycemicIndices);
+        await new PostgresIngredientNameStore(sequelize).apply(ingredientNames);
       }
       const dietCatalog = foodsPath === fileURLToPath(foodsDefault)
-        ? await new DietCatalogImport(sequelize).apply({
+        ? await new DietCatalogImport(owner ?? sequelize).apply({
           diets: fileURLToPath(dietsDefault),
           recipes: fileURLToPath(dietRecipesDefault),
           menus: fileURLToPath(dietMenusDefault),

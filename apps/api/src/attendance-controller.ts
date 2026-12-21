@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { OperatorSignIn } from '@x-nurse/application';
 import type { PostgresAttendanceStore } from '@x-nurse/adapters';
 import {
-  attendanceCreateSchema, attendanceGrantSchema, attendanceRecordingSchema,
-  attendanceSignalSchema,
+  attendanceCreateSchema, attendanceGrantSchema, attendanceOperatorCreateSchema,
+  attendanceRecordingSchema, attendanceSignalSchema,
 } from '@x-nurse/contracts';
 import type CustomerGate from './customer-gate';
 import { asOperator, fail, uuidPattern } from './operator-call';
@@ -16,6 +16,7 @@ type AttendanceRow = {
   professionalAccountId: string;
   patientAccountId: string;
   grantId: string | null;
+  purpose: 'kyc' | 'test' | null;
   professionalConsent: boolean;
   patientConsent: boolean;
   recordingStored: boolean;
@@ -27,6 +28,7 @@ const patientView = (row: AttendanceRow, accountId: string) => ({
   professionalAccountId: row.professionalAccountId,
   patientAccountId: row.patientAccountId,
   grantId: row.grantId ?? undefined,
+  purpose: row.purpose ?? undefined,
   professionalConsent: row.professionalConsent,
   patientConsent: row.patientConsent,
   recordingStored: row.recordingStored,
@@ -40,6 +42,7 @@ const professionalView = (row: AttendanceRow) => ({
   id: row.id,
   professionalAccountId: row.professionalAccountId,
   grantId: row.grantId ?? undefined,
+  purpose: row.purpose ?? undefined,
   professionalConsent: row.professionalConsent,
   patientConsent: row.patientConsent,
   recordingStored: row.recordingStored,
@@ -155,6 +158,29 @@ export default class AttendanceController {
     }, 'member');
   }
 
+  deleteRecording(request: ApiRequest): Promise<ApiResponse> {
+    return this.#customers.run(request, async (customer) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.read(customer.accountId, id);
+      if (!row) return fail(404, 'not_found');
+      if (row.patientAccountId !== customer.accountId) {
+        return fail(403, 'patient_only');
+      }
+      const deleted = await this.#store.deleteRecording(customer.accountId, id);
+      return deleted ? ok(patientView(deleted, customer.accountId)) : fail(404, 'not_found');
+    }, 'member');
+  }
+
+  refuseProfessionalDelete(request: ApiRequest): Promise<ApiResponse> {
+    return this.#asProfessional(request, async (professionalId) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.readForProfessional(professionalId, id);
+      return row ? fail(403, 'patient_only') : fail(404, 'not_found');
+    });
+  }
+
   createForProfessional(request: ApiRequest): Promise<ApiResponse> {
     return this.#asProfessional(request, async (professionalId) => {
       const input = attendanceGrantSchema.safeParse(request.body);
@@ -245,6 +271,100 @@ export default class AttendanceController {
         input.data.recording,
       );
       return saved ? ok({ stored: true }) : fail(409, 'consent_required');
+    });
+  }
+
+  createForOperator(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async (operator) => {
+      const input = attendanceOperatorCreateSchema.safeParse(request.body);
+      if (!input.success) {
+        return fail(400, 'validation_failed', ['patientAccountId', 'purpose']);
+      }
+      const id = randomUUID();
+      const created = await this.#store.createForOperator(
+        operator.operatorId,
+        input.data.patientAccountId,
+        input.data.purpose,
+        id,
+      );
+      if (!created) return fail(404, 'not_found');
+      const row = await this.#store.readForOperator(operator.operatorId, id);
+      return row ? ok(professionalView(row), 201) : fail(404, 'not_found');
+    });
+  }
+
+  readForOperator(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async (operator) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.readForOperator(operator.operatorId, id);
+      return row ? ok(professionalView(row)) : fail(404, 'not_found');
+    });
+  }
+
+  consentForOperator(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async (operator) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.consentForOperator(operator.operatorId, id);
+      return row ? ok(professionalView(row)) : fail(404, 'not_found');
+    });
+  }
+
+  addSignalForOperator(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async (operator) => {
+      const id = request.params?.id ?? '';
+      const input = attendanceSignalSchema.safeParse(request.body);
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      if (!input.success) return fail(400, 'validation_failed', ['payload']);
+      const row = await this.#store.readForOperator(operator.operatorId, id);
+      if (!row) return fail(404, 'not_found');
+      await this.#store.addSignalForOperator(operator.operatorId, id, {
+        id: randomUUID(),
+        senderAccountId: operator.operatorId,
+        kind: input.data.kind,
+        payload: input.data.payload,
+      });
+      return ok({ stored: true }, 201);
+    });
+  }
+
+  signalsForOperator(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async (operator) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.readForOperator(operator.operatorId, id);
+      if (!row) return fail(404, 'not_found');
+      return ok({ signals: await this.#store.signalsForOperator(operator.operatorId, id) });
+    });
+  }
+
+  recordingForOperator(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async (operator) => {
+      const id = request.params?.id ?? '';
+      const input = attendanceRecordingSchema.safeParse(request.body);
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      if (!input.success) return fail(400, 'validation_failed', ['recording']);
+      const row = await this.#store.readForOperator(operator.operatorId, id);
+      if (!row) return fail(404, 'not_found');
+      if (!row.professionalConsent || !row.patientConsent) {
+        return fail(409, 'consent_required');
+      }
+      const saved = await this.#store.saveRecordingForOperator(
+        operator.operatorId,
+        id,
+        input.data.recording,
+      );
+      return saved ? ok({ stored: true }) : fail(409, 'consent_required');
+    });
+  }
+
+  refuseOperatorDelete(request: ApiRequest): Promise<ApiResponse> {
+    return asOperator(this.#operators, request, async (operator) => {
+      const id = request.params?.id ?? '';
+      if (!uuidPattern.test(id)) return fail(404, 'not_found');
+      const row = await this.#store.readForOperator(operator.operatorId, id);
+      return row ? fail(403, 'patient_only') : fail(404, 'not_found');
     });
   }
 
