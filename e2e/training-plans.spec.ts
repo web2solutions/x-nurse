@@ -366,11 +366,21 @@ test('AC-024.1 a body-weight pull-up record reads in repetitions, never as an es
 
 test('AC-025.1 the weekday, record, streak, and count on Today open their detail', async ({ page, request }) => {
   test.setTimeout(360_000);
-  const { email } = await seededMember(request, 'widgets');
+  const { email, token } = await seededMember(request, 'widgets');
   await signInMemberUi(page, email);
   await page.goto('/treinos');
 
   const done = page.locator('[data-testid^="week-day-"][data-status="done"]').first();
+  // The demo seed stops at yesterday. On Monday this week has no finished day yet.
+  if (await done.count() === 0) {
+    const draft = await openDraft(request, token);
+    await logSet(request, token, draft, {
+      exerciseName: 'Supino reto', loadKg: 40, reps: 8, kind: 'work',
+    });
+    await completeSession(request, token, draft);
+    await page.reload();
+  }
+  await expect(done).toBeVisible();
   const doneDay = (await done.getAttribute('data-testid'))!.replace('week-day-', '');
   await done.click();
   await expect(page).toHaveURL(new RegExp(`/treinos/historico\\?dia=${doneDay}$`, 'u'));
