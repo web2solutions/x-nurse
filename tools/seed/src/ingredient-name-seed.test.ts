@@ -20,5 +20,32 @@ describe('ingredient name seed (023/FR-011, AC-011.2)', () => {
       scientificName: 'Triticum aestivum',
       source: 'invented',
     }])).toThrow('no usable source');
+    expect(() => IngredientNameSeed.load({})).toThrow('not a list');
+    expect(() => IngredientNameSeed.load([null])).toThrow('not an object');
+    expect(() => IngredientNameSeed.load([{
+      sourceId: 'food-1',
+      ingredient: '',
+      scientificName: 'Triticum aestivum',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+    }])).toThrow('no ingredient');
+    expect(() => IngredientNameSeed.load([{
+      sourceId: 'food-1',
+      ingredient: 'wheat flour',
+      scientificName: '',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+    }])).toThrow('no scientific name');
+    const named = IngredientNameSeed.load([{
+      sourceId: 'food-1',
+      ingredient: 'wheat flour',
+      scientificName: 'Triticum aestivum',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+    }]);
+    expect(named).toEqual([{
+      sourceId: 'food-1',
+      ingredient: 'wheat flour',
+      scientificName: 'Triticum aestivum',
+      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+    }]);
+    expect(() => IngredientNameSeed.load([named[0], named[0]])).toThrow('repeats');
   });
 });

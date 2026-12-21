@@ -450,4 +450,82 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
     expect(testSession.status).toBe(201);
     expect((testSession.body as { purpose: string }).purpose).toBe('test');
   });
+
+  it('lets an operator read, consent, signal, record, and refuse a delete', async () => {
+    const row = {
+      id: attendanceId,
+      professionalAccountId: professionalId,
+      patientAccountId: patientId,
+      grantId: null,
+      purpose: 'kyc' as const,
+      professionalConsent: false,
+      patientConsent: true,
+      recordingStored: false,
+      recordReleased: false,
+    };
+    const signals: { kind: string }[] = [];
+    const store = {
+      readForOperator: async (_operator: string, id: string) => (
+        id === attendanceId ? { ...row } : null
+      ),
+      consentForOperator: async () => {
+        row.professionalConsent = true;
+        return { ...row };
+      },
+      addSignalForOperator: async (
+        _operator: string,
+        _id: string,
+        signal: { kind: string },
+      ) => {
+        signals.push(signal);
+      },
+      signalsForOperator: async () => signals,
+      saveRecordingForOperator: async () => row.professionalConsent && row.patientConsent,
+    } as unknown as PostgresAttendanceStore;
+    const controller = new AttendanceController(
+      store,
+      gate(patientId),
+      operators(),
+      professionals(),
+    );
+    const asOp = { authorization: 'Bearer op' };
+    expect((await controller.createForOperator(request({
+      headers: asOp,
+      body: {},
+    }))).status).toBe(400);
+    expect((await controller.readForOperator(request({
+      headers: asOp, params: { id: 'nope' },
+    }))).status).toBe(404);
+    expect((await controller.readForOperator(request({
+      headers: asOp, params: { id: attendanceId },
+    }))).status).toBe(200);
+    expect((await controller.consentForOperator(request({
+      headers: asOp, params: { id: attendanceId },
+    }))).status).toBe(200);
+    expect((await controller.addSignalForOperator(request({
+      headers: asOp, params: { id: attendanceId }, body: {},
+    }))).status).toBe(400);
+    expect((await controller.addSignalForOperator(request({
+      headers: asOp,
+      params: { id: attendanceId },
+      body: { kind: 'offer', payload: '{}' },
+    }))).status).toBe(201);
+    expect((await controller.signalsForOperator(request({
+      headers: asOp, params: { id: attendanceId },
+    }))).status).toBe(200);
+    expect((await controller.recordingForOperator(request({
+      headers: asOp, params: { id: attendanceId }, body: {},
+    }))).status).toBe(400);
+    expect((await controller.recordingForOperator(request({
+      headers: asOp,
+      params: { id: attendanceId },
+      body: { recording: 'dGVzdGU=' },
+    }))).status).toBe(200);
+    expect((await controller.refuseOperatorDelete(request({
+      headers: asOp, params: { id: attendanceId },
+    }))).status).toBe(403);
+    expect((await controller.refuseOperatorDelete(request({
+      headers: asOp, params: { id: 'nope' },
+    }))).status).toBe(404);
+  });
 });

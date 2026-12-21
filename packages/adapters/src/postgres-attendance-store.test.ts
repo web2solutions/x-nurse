@@ -210,8 +210,18 @@ describe('attendance store (023/FR-015)', () => {
       expect(await store.createForOperator(operatorId, patientId, 'kyc', id)).toBe(true);
       expect((await store.read(patientId, id))?.purpose).toBe('kyc');
       expect((await store.listForPatient(patientId))[0]?.id).toBe(id);
+      expect(await store.consentForOperator(operatorId, randomUUID())).toBeNull();
+      expect(await store.saveRecordingForOperator(operatorId, id, 'dGVzdGU=')).toBe(false);
       await store.consentForOperator(operatorId, id);
       await store.consent(patientId, id);
+      await store.addSignalForOperator(operatorId, id, {
+        id: randomUUID(),
+        senderAccountId: operatorId,
+        kind: 'offer',
+        payload: '{"type":"offer"}',
+      });
+      expect(await store.signalsForOperator(operatorId, id)).toHaveLength(1);
+      expect(await store.signals(patientId, id)).toHaveLength(1);
       expect(await store.saveRecordingForOperator(operatorId, id, 'dGVzdGU=')).toBe(true);
       await database.query(
         'DELETE FROM accounts WHERE id = :patientId',
