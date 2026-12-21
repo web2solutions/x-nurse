@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-20
+- **Last updated:** 2026-12-21
 
 > Ordered, small, independently verifiable steps. Write tests for an acceptance criterion
 > before the code that satisfies it. Check a box only when its verification passes.
@@ -18,6 +18,7 @@
 | T-004 | `deviceLabel(userAgent)` with fallback (NFR-002) and unit tests | 018/NFR-002 | — | Unit test passes, including unrecognized agent |
 | T-005 | e2e: sign in on two browser contexts, list on one shows both with device and last use and marks current (AC-001.1); end the other; the ended context is signed out and must sign in again (AC-002.1 = 001/AC-048.1); end all signs the actor out (AC-003.1) | 018/AC-001.1, AC-002.1, AC-003.1 | T-002, T-004 | `e2e/account-sessions.spec.ts` green against the real local Postgres (constitution XII: the same e2e runs on the shared Postgres in CI as the merge gate) |
 | T-006 | Settings Security section: list, end-one, end-all with the shared password-confirm dialog; refresh after end one; local sign-out after end current/all | 018/FR-001, FR-002, FR-003, D1, D2 | T-005 | T-005 green with the real screen |
+| T-007 | Serialize renewal with end-one and end-all in both lock orders, and overlap renewal with end-all on two active devices | 018/FR-004 | T-002, T-005 | `customer-auth-flow.test.ts` and `e2e/account-sessions.spec.ts` |
 
 ## Progress
 
@@ -27,6 +28,7 @@
 - [x] T-004
 - [x] T-005
 - [x] T-006
+- [x] T-007
 
 ## Done when
 

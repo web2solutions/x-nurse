@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, request as playwrightRequest, test, type Page,
+} from '@playwright/test';
 import { confirmationLink } from './support';
+import { origins } from './origins';
+import { db } from './training-support';
+
+const { api } = origins;
 
 // 018/AC-001.1, AC-002.1, AC-002.2, AC-003.1 (001/AC-048.1, 002/FR-029, FR-030): the account
 // settings screen lists the person's sessions, ends one or all after the current password,
@@ -111,20 +117,58 @@ test('XNU-260 end-all during renewal leaves both devices signed out', async ({
   await expect(page.getByText('iPhone · Safari')).toBeVisible();
   await expect(page.getByText('Esta sessão')).toBeVisible();
 
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await phonePage.route('**/v1/app/auth/renew', async (route) => {
-    await held;
-    await route.continue();
-  });
-  const renewing = phonePage.reload();
-  await page.getByRole('button', { name: 'Encerrar todas as sessões' }).click();
-  await confirmEnd(page, password);
-  release();
-  await renewing;
+  const client = await db();
+  try {
+    await client.query('BEGIN');
+    const account = await client.query(
+      'SELECT id FROM accounts WHERE email = $1',
+      [email],
+    );
+    const accountId = (account.rows[0] as { id: string } | undefined)?.id;
+    if (!accountId) throw new Error('expected the signed-in account');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [accountId]);
+
+    const renewStarted = phonePage.waitForRequest((request) => (
+      request.url().includes('/v1/app/auth/renew')
+    ));
+    const renewResponse = phonePage.waitForResponse((response) => (
+      response.url().includes('/v1/app/auth/renew')
+    ));
+    const renewing = phonePage.reload();
+    await renewStarted;
+    let renewFinished = false;
+    void renewResponse.then(() => {
+      renewFinished = true;
+    });
+    await phonePage.waitForTimeout(400);
+    expect(renewFinished).toBe(false);
+
+    await page.getByRole('button', { name: 'Encerrar todas as sessões' }).click();
+    const ending = page.waitForRequest((request) => (
+      request.url().includes('/v1/app/auth/sessions/end-all')
+    ));
+    const ended = page.waitForResponse((response) => (
+      response.url().includes('/v1/app/auth/sessions/end-all')
+    ));
+    await confirmEnd(page, password);
+    await ending;
+    let endFinished = false;
+    void ended.then(() => {
+      endFinished = true;
+    });
+    await phonePage.waitForTimeout(400);
+    expect(renewFinished).toBe(false);
+    expect(endFinished).toBe(false);
+    await client.query('COMMIT');
+    await renewResponse;
+    await ended;
+    await renewing;
+  } finally {
+    await client.query('ROLLBACK').catch(() => undefined);
+    await client.end();
+  }
   await expect(page).toHaveURL(/\/entrar/u);
+  await phonePage.reload();
   await expect(phonePage).toHaveURL(/\/entrar/u);
   await phonePage.goto('/configuracoes');
   await expect(phonePage).toHaveURL(/\/entrar/u);
@@ -133,4 +177,184 @@ test('XNU-260 end-all during renewal leaves both devices signed out', async ({
   await signIn(page, email, password);
   await page.goto('/configuracoes');
   await expect(page.getByText('Esta sessão')).toBeVisible();
+});
+
+test('XNU-260 real Postgres serializes both renewal and revocation lock orders', async ({
+  page, request,
+}) => {
+  test.setTimeout(120_000);
+  const email = `e2e-${randomUUID()}@example.test`;
+  const password = 'uma frase longa e segura';
+  await page.goto('/criar-conta');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
+  await page.goto(await confirmationLink(request, email));
+  await expect(page.getByText('E-mail confirmado')).toBeVisible();
+
+  const client = await db();
+  const pending = async (work: Promise<unknown>) => {
+    let settled = false;
+    void work.then(() => {
+      settled = true;
+    }, () => {
+      settled = true;
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
+    expect(settled).toBe(false);
+  };
+  const signedIn = async () => {
+    const context = await playwrightRequest.newContext();
+    const signed = await context.post(`${api}/v1/app/auth/sign-in`, {
+      data: { email, password },
+    });
+    expect(signed.status()).toBe(200);
+    const body = await signed.json() as { accessToken: string; csrfToken: string };
+    return { context, ...body };
+  };
+  const accountId = async () => {
+    const rows = await client.query('SELECT id FROM accounts WHERE email = $1', [email]);
+    const id = (rows.rows[0] as { id: string } | undefined)?.id;
+    if (!id) throw new Error('expected the signed-in account');
+    return id;
+  };
+  const live = async () => {
+    const rows = await client.query(
+      `SELECT count(*)::int AS n FROM sessions s
+         JOIN accounts a ON a.id = s.account_id
+        WHERE a.email = $1 AND s.replaced_at IS NULL AND s.revoked_at IS NULL`,
+      [email],
+    );
+    return (rows.rows[0] as { n: number }).n;
+  };
+  const overlap = async (
+    first: () => Promise<unknown>,
+    second: () => Promise<unknown>,
+  ) => {
+    const id = await accountId();
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [id]);
+    const firstRun = first();
+    await pending(firstRun);
+    const secondRun = second();
+    await pending(secondRun);
+    await client.query('COMMIT');
+    await Promise.all([firstRun, secondRun]);
+  };
+
+  try {
+    const renewFirst = await signedIn();
+    const endFirstActor = await signedIn();
+    const listed = await endFirstActor.context.get(`${api}/v1/app/auth/sessions`, {
+      headers: { authorization: `Bearer ${endFirstActor.accessToken}` },
+    });
+    const sessions = await listed.json() as { sessions: { id: string; current: boolean }[] };
+    const renewTarget = sessions.sessions.find((row) => !row.current);
+    if (!renewTarget) throw new Error('expected the other session');
+    await overlap(
+      () => renewFirst.context.post(`${api}/v1/app/auth/renew`, {
+        headers: { 'x-csrf-token': renewFirst.csrfToken },
+        data: {},
+      }),
+      () => endFirstActor.context.post(
+        `${api}/v1/app/auth/sessions/${renewTarget.id}/end`,
+        {
+          headers: {
+            authorization: `Bearer ${endFirstActor.accessToken}`,
+            'x-csrf-token': endFirstActor.csrfToken,
+          },
+          data: { password },
+        },
+      ),
+    );
+    const endedFamily = await client.query(
+      `SELECT count(*)::int AS n FROM sessions
+        WHERE family_id = (SELECT family_id FROM sessions WHERE id = $1)
+          AND replaced_at IS NULL AND revoked_at IS NULL`,
+      [renewTarget.id],
+    );
+    expect((endedFamily.rows[0] as { n: number }).n).toBe(0);
+
+    const revokeFirst = await signedIn();
+    const renewSecond = await signedIn();
+    const again = await revokeFirst.context.get(`${api}/v1/app/auth/sessions`, {
+      headers: { authorization: `Bearer ${revokeFirst.accessToken}` },
+    });
+    const current = (await again.json() as { sessions: { id: string; current: boolean }[] })
+      .sessions.find((row) => !row.current);
+    if (!current) throw new Error('expected the other session');
+    await overlap(
+      () => revokeFirst.context.post(`${api}/v1/app/auth/sessions/${current.id}/end`, {
+        headers: {
+          authorization: `Bearer ${revokeFirst.accessToken}`,
+          'x-csrf-token': revokeFirst.csrfToken,
+        },
+        data: { password },
+      }),
+      () => renewSecond.context.post(`${api}/v1/app/auth/renew`, {
+        headers: { 'x-csrf-token': renewSecond.csrfToken },
+        data: {},
+      }),
+    );
+    const revokedFamily = await client.query(
+      `SELECT count(*)::int AS n FROM sessions
+        WHERE family_id = (SELECT family_id FROM sessions WHERE id = $1)
+          AND replaced_at IS NULL AND revoked_at IS NULL`,
+      [current.id],
+    );
+    expect((revokedFamily.rows[0] as { n: number }).n).toBe(0);
+
+    const endAllRenew = await signedIn();
+    const endAllActor = await signedIn();
+    await overlap(
+      () => endAllRenew.context.post(`${api}/v1/app/auth/renew`, {
+        headers: { 'x-csrf-token': endAllRenew.csrfToken },
+        data: {},
+      }),
+      () => endAllActor.context.post(`${api}/v1/app/auth/sessions/end-all`, {
+        headers: {
+          authorization: `Bearer ${endAllActor.accessToken}`,
+          'x-csrf-token': endAllActor.csrfToken,
+        },
+        data: { password },
+      }),
+    );
+    expect(await live()).toBe(0);
+
+    const endAllFirst = await signedIn();
+    const renewAfter = await signedIn();
+    await overlap(
+      () => endAllFirst.context.post(`${api}/v1/app/auth/sessions/end-all`, {
+        headers: {
+          authorization: `Bearer ${endAllFirst.accessToken}`,
+          'x-csrf-token': endAllFirst.csrfToken,
+        },
+        data: { password },
+      }),
+      () => renewAfter.context.post(`${api}/v1/app/auth/renew`, {
+        headers: { 'x-csrf-token': renewAfter.csrfToken },
+        data: {},
+      }),
+    );
+    expect(await live()).toBe(0);
+
+    const fresh = await signedIn();
+    expect(fresh.accessToken.length).toBeGreaterThan(0);
+    await renewFirst.context.dispose();
+    await endFirstActor.context.dispose();
+    await revokeFirst.context.dispose();
+    await renewSecond.context.dispose();
+    await endAllRenew.context.dispose();
+    await endAllActor.context.dispose();
+    await endAllFirst.context.dispose();
+    await renewAfter.context.dispose();
+    await fresh.context.dispose();
+  } finally {
+    await client.query('ROLLBACK').catch(() => undefined);
+    await client.end();
+  }
 });
