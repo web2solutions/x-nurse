@@ -227,10 +227,36 @@ test('005/AC-033.3 XNU-239 catalog sign-out still ends the session after another
   await page.getByRole('button', { name: `Conta de ${email}` }).click();
   await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
-  await expect(page.getByText('Não foi possível sair. Tente de novo.')).toHaveCount(0);
+  await expect(page.getByText('Could not sign out. Try again.')).toHaveCount(0);
 
   await page.goto(`${web}/hoje`);
   await expect(page).toHaveURL(/\/entrar/u);
+});
+
+test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and shows the English alert', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('header-signout-fail');
+  await signUpMember(request, email);
+  await page.goto(`${web}/entrar`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+
+  await page.goto(`${site}/peptideos`);
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await page.route(`${api}/v1/app/auth/sign-out`, (route) => route.fulfill({
+    status: 500,
+    contentType: 'application/json',
+    body: JSON.stringify({ code: 'internal', fields: [] }),
+  }));
+  await page.getByRole('button', { name: `Conta de ${email}` }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not sign out. Try again.' }))
+    .toHaveText('Could not sign out. Try again.');
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
+
+  await page.goto(`${web}/hoje`);
+  await expect(page).toHaveURL(/\/hoje$/u);
 });
 
 test('005/AC-033.2 XNU-239 the catalog header follows a sign-in in another tab', async ({ page, request, context }) => {

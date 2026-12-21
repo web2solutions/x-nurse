@@ -136,7 +136,7 @@ export function AccountNav() {
               setSession({ status: 'anonymous' });
               announceSession();
             }).catch(() => {
-              setSignOutError('Não foi possível sair. Tente de novo.');
+              setSignOutError('Could not sign out. Try again.');
             });
           }}
         >
