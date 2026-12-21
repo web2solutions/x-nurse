@@ -9,6 +9,7 @@ import { OfficeSessionProvider, RequireOperator } from './session';
 import { DashboardPage } from './pages/dashboard';
 import { AccountsPage } from './pages/accounts';
 import { CatalogPage } from './pages/catalog';
+import { HarmControlAdminPage } from './pages/harm-control';
 import { ProductEditorPage } from './pages/product-editor';
 import { AuditPage } from './pages/audit';
 import { TrainingAdminPage } from './pages/training';
@@ -50,6 +51,7 @@ const router = createBrowserRouter([
         { path: '/rotinas', element: <JobsPage /> },
         { path: '/cambio', element: <RatesPage /> },
         { path: '/catalogo', element: <CatalogPage /> },
+        { path: '/controle-de-danos', element: <HarmControlAdminPage /> },
         { path: '/catalogo/:id', element: <ProductEditorPage /> },
         { path: '/auditoria', element: <AuditPage /> },
         { path: '/operadores', element: <OperatorsPage /> },

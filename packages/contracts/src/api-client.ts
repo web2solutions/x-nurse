@@ -21,7 +21,7 @@ import {
   type SignUpRequest,
 } from './auth';
 import {
-  attendancePaths, attendanceViewSchema, type AttendanceView,
+  attendanceListSchema, attendancePaths, attendanceViewSchema, type AttendanceView,
 } from './attendance';
 import {
   adminAuthPaths,
@@ -127,7 +127,9 @@ import {
   type PublishedProduct,
 } from './catalog';
 import {
-  stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
+  stackControlSchema, stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
+  harmControlContextListSchema, harmControlContextSchema, harmControlPaths,
+  type HarmControlContext,
 } from './stacks';
 import { healthResponseSchema, type HealthResponse } from './health';
 import {
@@ -793,6 +795,85 @@ export default class ApiClient {
     );
   }
 
+  async releaseAttendanceRecord(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.release, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async listAttendances(token: string): Promise<AttendanceView[]> {
+    const body = await this.#get(attendancePaths.list, token);
+    return attendanceListSchema.parse(body).attendances;
+  }
+
+  async createProfessionalAttendance(token: string, grantId: string): Promise<AttendanceView> {
+    const body = await this.#post(
+      attendancePaths.professionalCreate,
+      { grantId },
+      ApiClient.#bearer(token),
+    );
+    return attendanceViewSchema.parse(body);
+  }
+
+  async readProfessionalAttendance(token: string, id: string): Promise<AttendanceView> {
+    const body = await this.#get(catalogPath(attendancePaths.professionalOne, { id }), token);
+    return attendanceViewSchema.parse(body);
+  }
+
+  async consentProfessionalAttendance(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.professionalConsent, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async sendProfessionalAttendanceSignal(
+    token: string,
+    id: string,
+    kind: 'offer' | 'answer' | 'ice',
+    payload: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.professionalSignals, { id }),
+      { kind, payload },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async professionalAttendanceSignals(token: string, id: string): Promise<{
+    id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+  }[]> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.professionalSignals, { id }),
+      token,
+    ) as { signals: {
+      id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+    }[] };
+    return body.signals;
+  }
+
+  async saveProfessionalAttendanceRecording(
+    token: string,
+    id: string,
+    recording: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.professionalRecording, { id }),
+      { recording },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async readProfessionalAttendanceRecord(
+    token: string,
+    id: string,
+  ): Promise<{ released: true }> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.professionalRecord, { id }),
+      token,
+    ) as { released: true };
+    return body;
+  }
+
   /** The signed-in customer sends feedback (003/FR-015). */
   async sendFeedback(token: string, input: FeedbackInputValue): Promise<{ id: string }> {
     const body = await this.#post(feedbackPaths.appFeedback, input, ApiClient.#bearer(token));
@@ -1159,6 +1240,38 @@ export default class ApiClient {
 
   async publicStacks(): Promise<StackSummary[]> {
     return stackListSchema.parse(await this.#get(stackPaths.publicStacks)).stacks;
+  }
+
+  async publicHarmControl(): Promise<HarmControlContext[]> {
+    return harmControlContextListSchema.parse(
+      await this.#get(harmControlPaths.publicContexts),
+    ).contexts;
+  }
+
+  async adminMarkStackControl(
+    token: string,
+    slug: string,
+    controlStack: boolean,
+  ): Promise<{ controlStack: boolean }> {
+    const path = catalogPath(stackPaths.adminControl, { slug });
+    return stackControlSchema.parse(
+      await this.#post(path, { controlStack }, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  async adminHarmControl(token: string): Promise<HarmControlContext[]> {
+    return harmControlContextListSchema.parse(
+      await this.#get(harmControlPaths.adminContexts, token),
+    ).contexts;
+  }
+
+  async adminAddHarmControl(
+    token: string,
+    input: Omit<HarmControlContext, 'id'>,
+  ): Promise<HarmControlContext> {
+    return harmControlContextSchema.parse(
+      await this.#post(harmControlPaths.adminContexts, input, ApiClient.#bearer(token)),
+    );
   }
 
   /** A published stack, or null when no published stack has this slug. */

@@ -16,7 +16,8 @@ import {
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
-  PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
+  PostgresScheduleStore, PostgresStackStore, PostgresHarmControlStore,
+  RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
   ClaudeMealReader, FirstMealReader, WorkersAiMealReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
@@ -44,7 +45,8 @@ import {
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, injectionSitePaths, inventoryPaths, memberPaths, nutritionPaths,
   operatorPaths, profilePaths, trainerPaths,
-  schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
+  schedulePaths, stackPaths, harmControlPaths, trainingPaths, deletionPaths, feedbackPaths,
+  contentPaths, pairPaths,
   legalPaths, affiliatePaths, operationsPaths, reservedGuideSlugs,
   labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths, attendancePaths,
 } from '@x-nurse/contracts';
@@ -58,6 +60,7 @@ import AuthController from './auth-controller';
 import BackofficeReadsController from './backoffice-reads-controller';
 import CatalogController from './catalog-controller';
 import StackController from './stack-controller';
+import HarmControlController from './harm-control-controller';
 import GroupController from './group-controller';
 import InjectionSitesController from './injection-sites-controller';
 import MemberController from './member-controller';
@@ -201,15 +204,35 @@ export default class Container {
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
     );
-    const stacks = new StackController(new PostgresStackStore(this.sequelize), nameGuard);
+    const stacks = new StackController(
+      new PostgresStackStore(this.sequelize),
+      nameGuard,
+      operators,
+    );
+    const harmControl = new HarmControlController(
+      new PostgresHarmControlStore(this.sequelize),
+      operators,
+    );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
     const vault = new HealthFieldVault(config.healthFieldKeys);
+    const professionalStore = new PostgresProfessionalStore(this.sequelize);
+    const professionalSignIn = new OperatorSignIn({
+      store: professionalStore,
+      box: new AesSecretBox(config.operatorSecretKey),
+      clock,
+      hasher: ports.hasher,
+      tokens: ports.tokens,
+      hmacSha1: nodeHmacSha1,
+      secondFactor: 'always',
+      label: 'x-nurse profissional',
+    });
     const attendance = new AttendanceController(
       new PostgresAttendanceStore(this.sequelize, vault),
       gate,
       operators,
+      professionalSignIn,
     );
     const scheduleStore = new PostgresScheduleStore(this.sequelize, vault);
     const deletion = new DeletionController(new DeletionRequests({
@@ -532,7 +555,6 @@ export default class Container {
       vault,
       mealReader: Container.#mealReader(config, fetchImpl),
     });
-    const professionalStore = new PostgresProfessionalStore(this.sequelize);
     const professional = new ProfessionalController({
       accounts: new ProfessionalAccounts({
         directory: professionalStore,
@@ -546,16 +568,7 @@ export default class Container {
         logs: ports.logs,
         saveAudit: (row) => auditStore.audit(row),
       }),
-      signIn: new OperatorSignIn({
-        store: professionalStore,
-        box: new AesSecretBox(config.operatorSecretKey),
-        clock,
-        hasher: ports.hasher,
-        tokens: ports.tokens,
-        hmacSha1: nodeHmacSha1,
-        secondFactor: 'always',
-        label: 'x-nurse profissional',
-      }),
+      signIn: professionalSignIn,
       operators,
       reading: new PostgresGrantedReadingStore(this.sequelize, vault),
       limits,
@@ -645,6 +658,10 @@ export default class Container {
       .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories())
       .add('GET', stackPaths.publicStacks, () => stacks.list())
       .add('GET', stackPaths.publicStack, (request) => stacks.one(request.params?.slug ?? ''))
+      .add('PUT', stackPaths.adminControl, (request) => stacks.mark(request))
+      .add('GET', harmControlPaths.publicContexts, () => harmControl.published())
+      .add('GET', harmControlPaths.adminContexts, (request) => harmControl.list(request))
+      .add('POST', harmControlPaths.adminContexts, (request) => harmControl.add(request))
       .add('GET', inventoryPaths.items, (request) => inventory.list(request, false))
       .add('GET', inventoryPaths.archive, (request) => inventory.list(request, true))
       .add('POST', inventoryPaths.items, (request) => inventory.add(request))
@@ -757,12 +774,35 @@ export default class Container {
       .add('POST', deletionPaths.appDeletionConfirm, (request) => deletion.confirm(request))
       .add('POST', deletionPaths.appDeletionPreview, (request) => deletion.preview(request))
       .add('POST', attendancePaths.create, (request) => attendance.create(request))
+      .add('GET', attendancePaths.list, (request) => attendance.list(request))
       .add('GET', attendancePaths.one, (request) => attendance.read(request))
       .add('POST', attendancePaths.consent, (request) => attendance.consent(request))
       .add('POST', attendancePaths.signals, (request) => attendance.addSignal(request))
       .add('GET', attendancePaths.signals, (request) => attendance.signals(request))
       .add('POST', attendancePaths.recording, (request) => attendance.recording(request))
+      .add('POST', attendancePaths.release, (request) => attendance.release(request))
       .add('POST', attendancePaths.grantProfessional, (request) => attendance.grant(request))
+      .add('POST', attendancePaths.professionalCreate, (request) => (
+        attendance.createForProfessional(request)
+      ))
+      .add('GET', attendancePaths.professionalOne, (request) => (
+        attendance.readForProfessional(request)
+      ))
+      .add('POST', attendancePaths.professionalConsent, (request) => (
+        attendance.consentForProfessional(request)
+      ))
+      .add('POST', attendancePaths.professionalSignals, (request) => (
+        attendance.addSignalForProfessional(request)
+      ))
+      .add('GET', attendancePaths.professionalSignals, (request) => (
+        attendance.signalsForProfessional(request)
+      ))
+      .add('POST', attendancePaths.professionalRecording, (request) => (
+        attendance.recordingForProfessional(request)
+      ))
+      .add('GET', attendancePaths.professionalRecord, (request) => (
+        attendance.recordForProfessional(request)
+      ))
       .add('POST', feedbackPaths.appFeedback, (request) => feedback.send(request))
       .add('GET', feedbackPaths.adminFeedback, (request) => feedback.list(request))
       .add('POST', feedbackPaths.adminFeedbackState, (request) => feedback.setState(request))

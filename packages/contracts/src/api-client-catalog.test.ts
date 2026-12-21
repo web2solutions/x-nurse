@@ -172,4 +172,40 @@ describe('api client catalog calls (XNU-80)', () => {
       '/v1/public/stacks/missing',
     ]);
   });
+
+  it('marks a control stack and reads stored harm-control contexts', async () => {
+    const context = {
+      id: '11111111-1111-4111-8111-111111111111',
+      productSlug: 'testosterona',
+      collateral: 'Acne',
+      cycle: null,
+      complaint: null,
+      sex: null,
+      mitigation: null,
+    };
+    const { api, calls } = client([
+      [200, { contexts: [context] }],
+      [200, { controlStack: true }],
+      [200, { contexts: [context] }],
+      [201, context],
+    ]);
+    await expect(api.publicHarmControl()).resolves.toEqual([context]);
+    await expect(api.adminMarkStackControl('t', 'recomp', true))
+      .resolves.toEqual({ controlStack: true });
+    await expect(api.adminHarmControl('t')).resolves.toEqual([context]);
+    await expect(api.adminAddHarmControl('t', {
+      productSlug: 'testosterona',
+      collateral: 'Acne',
+      cycle: null,
+      complaint: null,
+      sex: null,
+      mitigation: null,
+    })).resolves.toEqual(context);
+    expect(calls.map((call) => call.url.replace('http://api.test', ''))).toEqual([
+      '/v1/public/harm-control',
+      '/v1/admin/stacks/recomp/control',
+      '/v1/admin/harm-control',
+      '/v1/admin/harm-control',
+    ]);
+  });
 });

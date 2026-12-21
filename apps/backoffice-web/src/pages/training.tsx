@@ -36,7 +36,7 @@ function launchEffects(launched: boolean | null, t: Translate): string {
     return '';
   }
   return launched
-    ? t('No ar: cada página pública mostra apenas os campos confirmados pelo operador. Exercício, programa ou alimento sem nenhum campo confirmado não é encontrado nem listado; as páginas confirmadas podem ser indexadas.', 'Live: each public page shows only the fields the operator confirmed. An exercise, program, or food with no confirmed field is not found or listed; confirmed pages can be indexed.')
+    ? t('No ar: cada página pública mostra apenas os campos confirmados pelo operador. Exercício ou programa sem nenhum campo confirmado não é encontrado nem listado. Alimento sem nenhum campo confirmado abre e não é listado. As páginas confirmadas podem ser indexadas.', 'Live: each public page shows only the fields the operator confirmed. An exercise or program with no confirmed field is not found or listed. A food with no confirmed field opens and is not listed. Confirmed pages can be indexed.')
     : t('Fora do ar: as páginas públicas de treino e de alimentos abrem sem login, com noindex, fora do mapa do site, e cada valor aparece identificado (confirmado, estimativa, conflito, lacuna e outros).', 'Not live: the public training and food pages open without login, with noindex, outside the sitemap, and every value shows its label (confirmed, estimate, conflict, gap, and others).');
 }
 
@@ -47,7 +47,7 @@ function launchConfirmHint(launched: boolean | null, t: Translate): string {
   }
   return launched
     ? t('Ao tirar do ar, treinos e alimentos voltam a abrir sem login com noindex e todos os valores identificados.', 'Taking it down makes training and food pages open again without login, with noindex and every value labeled.')
-    : t('Ao colocar no ar, treinos e alimentos passam a exibir somente os campos confirmados; página sem nenhum campo confirmado deixa de existir para o visitante.', 'Going live makes training and food pages show only confirmed fields; a page with no confirmed field stops existing for the visitor.');
+    : t('Ao colocar no ar, treinos e alimentos passam a exibir somente os campos confirmados. Exercício ou programa sem nenhum campo confirmado deixa de existir. Alimento sem nenhum campo confirmado abre e não é listado.', 'Going live makes training and food pages show only confirmed fields. An exercise or program with no confirmed field stops existing. A food with no confirmed field opens and is not listed.');
 }
 
 /** The message for a refused training call, in the interface language. */

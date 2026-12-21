@@ -57,6 +57,78 @@ describe('attendance store (023/FR-015)', () => {
       expect(await store.signals(patientId, id)).toHaveLength(1);
       expect(await store.saveRecording(professionalId, id, 'dGVzdGU=')).toBe(true);
       expect((await store.read(patientId, id))?.recordingStored).toBe(true);
+      expect((await store.release(professionalId, id))).toBeNull();
+      expect((await store.release(patientId, id))?.recordReleased).toBe(true);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('opens attendance for a spec 021 professional and hides the member id', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const grantId = '55555555-5555-4555-8555-555555555555';
+    const accountProfessional = '66666666-6666-4666-8666-666666666666';
+    try {
+      await database.query(
+        'INSERT INTO groups (id, group_id) VALUES (:groupId, :groupId)',
+        { replacements: { groupId } },
+      );
+      await database.query(
+        `INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at)
+         VALUES (:patientId, :groupId, 'pac@example.com', 'America/Sao_Paulo', now())`,
+        { replacements: { patientId, groupId } },
+      );
+      await database.query(
+        `INSERT INTO professional_accounts
+           (id, email, name, council, region, registration, status, created_at)
+         VALUES
+           (:accountProfessional, 'nutri@example.com', 'Clara', 'CRN', '3', '12345',
+            'approved', now())`,
+        { replacements: { accountProfessional } },
+      );
+      await database.query(
+        `INSERT INTO nutrition_grants (
+           id, account_id, member_name, sections, period_days, token_hash, invite_expires_at,
+           professional_id, professional_name, council, region, registration,
+           accepted_at, confirmed_at, expires_at
+         ) VALUES (
+           :grantId, :patientId, 'Paciente', ARRAY['diary']::text[], 30, :tokenHash,
+           now() + interval '1 day', :accountProfessional, 'Clara', 'CRN', '3', '12345',
+           now(), now(), now() + interval '30 day'
+         )`,
+        {
+          replacements: {
+            grantId, patientId, accountProfessional, tokenHash: 'a'.repeat(64),
+          },
+        },
+      );
+      const vault = new HealthFieldVault({ k1: Buffer.alloc(32, 7) });
+      const store = new PostgresAttendanceStore(database, vault);
+      const id = randomUUID();
+      expect(await store.createForProfessional(accountProfessional, randomUUID(), id))
+        .toBe(false);
+      expect(await store.createForProfessional(accountProfessional, grantId, id)).toBe(true);
+      const opened = await store.readForProfessional(accountProfessional, id);
+      expect(opened?.grantId).toBe(grantId);
+      expect(opened?.patientAccountId).toBe(patientId);
+      expect(await store.readForProfessional(randomUUID(), id)).toBeNull();
+      expect((await store.read(patientId, id))?.grantId).toBe(grantId);
+      expect(await store.listForPatient(patientId)).toHaveLength(1);
+      expect(await store.saveRecordingForProfessional(accountProfessional, id, 'dGVzdGU='))
+        .toBe(false);
+      await store.consentForProfessional(accountProfessional, id);
+      await store.consent(patientId, id);
+      await store.addSignalForProfessional(accountProfessional, id, {
+        id: randomUUID(),
+        senderAccountId: accountProfessional,
+        kind: 'offer',
+        payload: '{"type":"offer"}',
+      });
+      expect(await store.signals(patientId, id)).toHaveLength(1);
+      expect(await store.signalsForProfessional(accountProfessional, id)).toHaveLength(1);
+      expect(await store.saveRecordingForProfessional(accountProfessional, id, 'dGVzdGU='))
+        .toBe(true);
     } finally {
       await database.close();
     }
