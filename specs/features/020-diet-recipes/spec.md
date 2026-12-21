@@ -185,7 +185,7 @@ The ten diets, and what each page must say:
 - **IIFYM.** Foods are free when the day's protein, carbohydrate, and fat stay inside the member's targets. A catalog recipe of this diet shows portion macros so the member can see the fit. The page says this pattern has little direct research of its own.
 - **Detox.** The page says claims of detoxification are not supported by good evidence, that the liver and kidneys already handle waste, and that the catalog only offers short whole-food menus. The product never suggests this diet.
 - **DASH.** Vegetables, fruit, whole grains, low-fat dairy, and lower sodium. The page states the usual sodium limits of 2,300 mg a day and 1,500 mg a day, and says the product does not measure blood pressure and does not say the member has hypertension.
-- **Atkins.** Carbohydrate is restricted in phases, starting near 20 g of net carbohydrate a day, with protein and fat not limited in the first phase. Later phases add carbohydrate back. A catalog recipe of this diet is tagged for the phase it fits, and the page names the four phases.
+- **Atkins.** Carbohydrate is restricted in phases, starting near 20 g of net carbohydrate a day, with protein and fat not limited in the first phase. Later phases add carbohydrate back. A catalog recipe of this diet stores the phase it fits, and the page names that stored phase.
 
 Suggestion defaults, used only when the member has no active diet:
 
@@ -222,7 +222,7 @@ None that block the written behavior. On 2026-12-19 the owner chose a public cat
 
 The same day the owner asked for a revision against the open findings on pull request 261 before approval. Those findings are now acceptance criteria: an absent nutrient is omitted, the fasting window is stored, a suggestion stops when an active diet is set, a retired ingredient blocks the copy, both training occasions stay on Hoje, an own recipe keeps every selected diet tag, the export includes those tags, and each Atkins recipe names its phase.
 
-On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The corrective criteria are implemented. The 16/8 clock default is 12:00–20:00, because the spec names the eight hours and not the clock. Atkins phase follows one portion's published carbohydrate: at most 10 g is phase 1, at most 20 g is phase 2, at most 30 g is phase 3, and above that is phase 4.
+On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The corrective criteria are implemented. The 16/8 clock default is 12:00–20:00, because the spec names the eight hours and not the clock. The catalog file stores each Atkins phase. The importer writes that stored phase and does not infer one. The stored phases were checked against one portion's published carbohydrate: at most 10 g is phase 1, at most 20 g is phase 2, at most 30 g is phase 3, and above that is phase 4. All 30 Atkins recipes in the catalog file are phase 1, and each portion is between 1.31 g and 2.43 g of carbohydrate.
 
 ## 12. Changelog
 
@@ -235,3 +235,4 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-19 | Amendment for spec 023: attendance may use a professional account; the public food card may show a diet mark without publishing the recipe. | Grok for Eduardo Almeida |
 | 2026-12-20 | Owner asked to finish the open work. Corrective criteria of section 11 implemented, including the 12:00–20:00 default and the Atkins phase rule. | Grok Build for Eduardo Almeida |
 | 2026-12-21 | Each Atkins recipe in the catalog file names its phase. The importer writes that stored phase and does not infer one. | Grok Build for Eduardo Almeida |
+| 2026-12-21 | The stored Atkins phases were checked against published portion carbohydrate. All 30 recipes are phase 1, and each portion is at most 2.43 g. The page names the stored phase. | Grok Build for Eduardo Almeida |

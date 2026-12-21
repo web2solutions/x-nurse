@@ -76,6 +76,8 @@ describe('CyclePhrase (022/FR-002)', () => {
     expect(CyclePhrase.frequency('custom')).toBe('custom');
     expect(CyclePhrase.frequency('Daily (5 days on / 2 days off)'))
       .toBe('Daily (5 days on / 2 days off)');
+    expect(CyclePhrase.frequency('Daily (SC 5/2)')).toBe('Daily (SC 5/2)');
+    expect(CyclePhrase.frequencyChoices('Daily (SC 5/2)')).toEqual([]);
     expect(CyclePhrase.frequencyChoices('Daily (5 days on / 2 days off)')).toEqual([]);
     expect(CyclePhrase.frequency('Daily, 5 days on / 2 days off'))
       .toBe('Daily, 5 days on / 2 days off');

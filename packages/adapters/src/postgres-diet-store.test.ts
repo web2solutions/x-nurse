@@ -201,4 +201,28 @@ describe('diet store (020)', () => {
       expect(locked).toEqual([{ name_pt: 'Tofu', retired: false }]);
     });
   });
+
+  it('keeps the trusted catalog helpers after the hardening migration rolls back', async () => {
+    const hardening = await import('../migrations/20261228100000-harden-catalog-food-functions.cjs');
+    await hardening.default.down({ context: database.getQueryInterface() });
+    await database.transaction(async (transaction) => {
+      await database.query('SET LOCAL ROLE app_customer', { transaction });
+      await database.query(
+        `CREATE TEMP TABLE foods (
+           id uuid, name_pt text, retired boolean
+         )`,
+        { transaction },
+      );
+      await database.query(
+        `INSERT INTO foods (id, name_pt, retired)
+         VALUES ('${foodId}', 'Canary', false)`,
+        { transaction },
+      );
+      const [status] = await database.query(
+        `SELECT name_pt, retired FROM catalog_food_status('${foodId}')`,
+        { transaction },
+      ) as [{ name_pt: string; retired: boolean }[], unknown];
+      expect(status).toEqual([{ name_pt: 'Tofu', retired: false }]);
+    });
+  });
 });

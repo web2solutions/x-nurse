@@ -160,7 +160,10 @@ export default class CyclePhrase {
   }
 
   static #knownNote(text: string): boolean {
-    const tokens = text.toLowerCase().replace(/[^a-zà-ú\s]/gu, ' ').split(/\s+/u).filter(Boolean);
+    if (/[^a-zà-ú\s]/iu.test(text)) {
+      return false;
+    }
+    const tokens = text.toLowerCase().split(/\s+/u).filter(Boolean);
     if (tokens.length === 0) {
       return false;
     }

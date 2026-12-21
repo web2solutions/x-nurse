@@ -186,8 +186,26 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await page.goto(`/nutricao/receitas/${recipe!.id}`);
   await expect(page.getByTestId('catalog-recipe-phase')).toContainText(`Fase ${recipe!.phase}`);
   await page.goto('/nutricao/dietas/atkins');
-  await expect(page.getByTestId('diet-atkins-phases')).toContainText('até 10 g de carboidrato, fase 1');
+  await expect(page.getByTestId('diet-atkins-phases')).toContainText('guarda a fase');
   await expect(page.getByTestId('diet-atkins-phases')).not.toContainText('perto de 20 g');
+  const phases = await db();
+  try {
+    const stored = await phases.query<{ phase: number; carbohydrate: string }>(
+      `SELECT r.phase,
+              (sum(n.working * i.grams / 100) / r.yield_portions)::text AS carbohydrate
+         FROM catalog_recipes r
+         JOIN catalog_recipe_diets d ON d.recipe_id = r.id AND d.diet_slug = 'atkins'
+         JOIN catalog_recipe_items i ON i.recipe_id = r.id
+         JOIN food_nutrients n ON n.food_id = i.food_id AND n.nutrient = 'carbohydrate'
+        GROUP BY r.id, r.phase, r.yield_portions`,
+    );
+    expect(stored.rows).toHaveLength(30);
+    expect(stored.rows.every((row) => (
+      row.phase === 1 && Number(row.carbohydrate) <= 10
+    ))).toBe(true);
+  } finally {
+    await phases.end();
+  }
   await page.goto(`/nutricao/receitas/${recipe!.id}`);
   const client = await db();
   try {
@@ -242,6 +260,38 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   );
   await expect(page.getByTestId('diet-low-energy-today')).toContainText('The diary stays open.');
   await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
+});
+
+test('XNU-248 a late diet choice read does not erase a marked low day', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-late-choice');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let arrived = () => {};
+  const seen = new Promise<void>((resolve) => {
+    arrived = resolve;
+  });
+  await page.route('**/v1/app/nutrition/diets', async (route) => {
+    arrived();
+    await held;
+    await route.continue();
+  });
+  await page.goto('/nutricao/dietas/jejum-intermitente');
+  await seen;
+  await expect(page.getByTestId('diet-window')).toBeVisible();
+  await page.getByTestId('diet-window').selectOption('5/2');
+  const boxes = page.getByTestId('diet-low-days').getByRole('checkbox');
+  await boxes.nth(0).check();
+  release();
+  await expect(boxes.nth(0)).toBeChecked();
+  await page.getByTestId('diet-activate').click();
+  await page.unroute('**/v1/app/nutrition/diets');
+  await page.reload();
+  await expect(page.getByTestId('diet-low-days').getByRole('checkbox').nth(0)).toBeChecked();
 });
 
 test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules', async ({ page, request }) => {

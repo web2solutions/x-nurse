@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiFailure, dietSlugs } from '@x-nurse/contracts';
 import type {
@@ -201,9 +201,13 @@ export function NutritionDietPage() {
   const [windowChoice, setWindowChoice] = useState<'16/8' | '5/2'>('16/8');
   const [lowDays, setLowDays] = useState<number[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
+  const choiceEdited = useRef(false);
   const load = () => {
     api.nutritionDiet(token, slug).then(setPage).catch(() => setFailure('Não foi possível abrir esta dieta.'));
     api.nutritionDiets(token).then((view) => {
+      if (choiceEdited.current) {
+        return;
+      }
       if (view.choice.fastingWindow === '16/8' || view.choice.fastingWindow === '5/2') {
         setWindowChoice(view.choice.fastingWindow);
       }
@@ -232,7 +236,10 @@ export function NutritionDietPage() {
                   fastingLowDays: page.slug === 'jejum-intermitente' && windowChoice === '5/2'
                     ? lowDays
                     : [],
-                }).then(load).catch(() => setFailure('Não foi possível guardar a dieta.'));
+                }).then(() => {
+                  choiceEdited.current = false;
+                  load();
+                }).catch(() => setFailure('Não foi possível guardar a dieta.'));
               }}
             >
               Usar esta dieta
@@ -244,7 +251,10 @@ export function NutritionDietPage() {
                   data-testid="diet-window"
                   className="rounded-lg border border-border bg-card px-2 py-1"
                   value={windowChoice}
-                  onChange={(event) => setWindowChoice(event.target.value as '16/8' | '5/2')}
+                  onChange={(event) => {
+                    choiceEdited.current = true;
+                    setWindowChoice(event.target.value as '16/8' | '5/2');
+                  }}
                 >
                   <option value="16/8">16/8</option>
                   <option value="5/2">5:2</option>
@@ -267,6 +277,7 @@ export function NutritionDietPage() {
                         type="checkbox"
                         checked={checked}
                         onChange={() => {
+                          choiceEdited.current = true;
                           setLowDays((current) => {
                             if (current.includes(day)) {
                               return current.filter((item) => item !== day);
@@ -293,9 +304,8 @@ export function NutritionDietPage() {
             ) : null}
             {page.slug === 'atkins' ? (
               <p className="text-sm text-muted" data-testid="diet-atkins-phases">
-                Atkins tem quatro fases. Cada receita do catálogo nomeia a fase que a
-                porção cabe: até 10 g de carboidrato, fase 1; até 20 g, fase 2;
-                até 30 g, fase 3; acima disso, fase 4.
+                Atkins tem quatro fases. Cada receita do catálogo guarda a fase,
+                e esta página nomeia a fase guardada.
               </p>
             ) : null}
             {page.lowEnergyToday ? (

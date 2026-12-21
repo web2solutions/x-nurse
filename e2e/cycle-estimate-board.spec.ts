@@ -438,6 +438,29 @@ test('XNU-243 an alternate schedule qualifier stays on the frequency field', asy
   await expect(page.getByLabel('Frequência')).not.toHaveValue('diária');
 });
 
+test('XNU-243 a numeric parenthesized note stays on the frequency field', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await seedCatalog(50);
+  const client = await db();
+  try {
+    await client.query(
+      `UPDATE products
+       SET guide = jsonb_set(guide, '{scalars,frequencyEn}', '"Daily (SC 5/2)"')
+       WHERE slug = 'estimate-once'`,
+    );
+  } finally {
+    await client.end();
+  }
+  const email = newEmail('estimate-numeric-note');
+  await signUpMember(request, email);
+  await signInMemberUi(page, email);
+  await page.goto('/estimativa');
+  await choose(page.getByLabel('Composto'), { label: 'Estimate Once' });
+  await expect(page.getByLabel('Frequência')).toHaveValue('Daily (SC 5/2)');
+  await page.getByLabel('Duração').fill('28 dias');
+  await expect(page.getByRole('status')).toContainText('A frequência não está na lista');
+});
+
 test('once a day and a steroid once-daily fill the daily rate', async ({ page, request }) => {
   test.setTimeout(120_000);
   await seedCatalog(50);
