@@ -96,6 +96,16 @@ describe('PublicFoodPage (008/FR-014, T-025)', () => {
     if (!model.found) throw new Error('not found');
     expect(model.listed).toBe(false);
     expect(model.fields).toEqual([]);
+    expect(model.scientificName).toBeNull();
+  });
+
+  it('switch on: a stored scientific name stays on the open unlisted sheet', () => {
+    const model = PublicFoodPage.render(food({ scientificName: 'Oryza sativa' }), [], true);
+    expect(model.found).toBe(true);
+    if (!model.found) throw new Error('not found');
+    expect(model.listed).toBe(false);
+    expect(model.scientificName).toBe('Oryza sativa');
+    expect(model.fields).toEqual([]);
   });
 
   it('AC-014.3: a Suplementos page has no link to a catalog product or a compound', () => {

@@ -1421,6 +1421,9 @@ describe('nutrition routes (008/T-103)', () => {
       const openedBody = await opened.json() as { listed: boolean; fields: unknown[] };
       expect(openedBody.listed).toBe(false);
       expect(openedBody.fields).toEqual([]);
+      const launchedBank = await call('GET', '/v1/public/alimentos?q=Arroz');
+      const launchedFoods = (await launchedBank.json() as { foods: { id: string }[] }).foods;
+      expect(launchedFoods.map((food) => food.id)).not.toContain(foodId);
       const confirmedId = await seedFood(rig.database, ['calories']);
       const shown = await call('GET', `/v1/public/alimentos/${confirmedId}`);
       const shownBody = await shown.json() as {

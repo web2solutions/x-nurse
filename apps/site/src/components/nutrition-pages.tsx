@@ -173,12 +173,12 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-1 text-sm text-muted">{page.nameEn}</p>
         ) : null}
-        {listed?.scientificName ? (
-          <p className="mt-1 text-sm italic text-muted">{listed.scientificName}</p>
+        {page.scientificName ? (
+          <p className="mt-1 text-sm italic text-muted">{page.scientificName}</p>
         ) : null}
-        {listed?.glycemicIndex === null || listed?.glycemicIndex === undefined ? null : (
+        {page.glycemicIndex === null ? null : (
           <p className="mt-1 text-sm" data-testid="food-glycemic">
-            Índice glicêmico {listed.glycemicIndex}
+            Índice glicêmico {page.glycemicIndex}
           </p>
         )}
         {listed && listed.diets.length > 0 ? (

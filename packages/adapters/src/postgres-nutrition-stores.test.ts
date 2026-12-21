@@ -142,7 +142,10 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     }));
     expect((await store.listPublic('arroz'))[0]?.macros).toBeNull();
     await store.save(food());
-    // Once launched, the macros wait for the confirmation of all four values (008/FR-014).
+    // Once launched, a food with no confirmed field is absent from the public list.
+    await expect(store.listPublic('arroz', true)).resolves.toEqual([]);
+    await store.save(food().withConfirmedField('calories'));
+    // The macros wait for the confirmation of all four values (008/FR-014).
     expect((await store.listPublic('arroz', true))[0]?.macros).toBeNull();
     await store.save(['calories', 'protein', 'carbohydrate', 'fat'].reduce(
       (row, field) => row.withConfirmedField(field as 'calories'),

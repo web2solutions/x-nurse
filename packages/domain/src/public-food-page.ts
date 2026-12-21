@@ -28,6 +28,10 @@ export type PublicFoodPageModel =
     readonly nameGaps: readonly string[];
     readonly category: FoodCategory;
     readonly fields: readonly PublicFoodField[];
+    /** Stored scientific name. Null until a source states one. */
+    readonly scientificName: string | null;
+    /** Stored glycemic index. Null until a reusable published value exists. */
+    readonly glycemicIndex: number | null;
   };
 
 /**
@@ -68,6 +72,8 @@ export default class PublicFoodPage {
       nameGaps: PublicFoodPage.nameGaps(food),
       category: food.category,
       fields,
+      scientificName: food.scientificName,
+      glycemicIndex: food.glycemicIndex,
     };
   }
 
@@ -126,6 +132,8 @@ export default class PublicFoodPage {
       nameGaps: PublicFoodPage.nameGaps(food),
       category: food.category,
       fields,
+      scientificName: food.scientificName,
+      glycemicIndex: food.glycemicIndex,
     };
   }
 

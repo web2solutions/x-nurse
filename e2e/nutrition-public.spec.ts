@@ -201,3 +201,39 @@ test('AC-014.7 launch off: the sheet reads 100 g against the daily reference', a
     await expect(page.getByTestId('food-reading')).not.toContainText('Colágeno');
   });
 });
+
+test('after launch a food with no confirmed nutrient opens, stays unlisted, and keeps its stored name', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await withLaunchState(true, async () => {
+    const client = await db();
+    let foodId = '';
+    try {
+      foodId = await seedFood(client, {
+        namePt: 'Sem confirmado e2e',
+        category: 'Outros',
+        nutrients: { calories: 4321, protein: 10 },
+        confirmedFields: [],
+      });
+      await client.query(
+        'UPDATE foods SET scientific_name = $1 WHERE id = $2',
+        ['Test binomial e2e', foodId],
+      );
+    } finally {
+      await client.end();
+    }
+
+    const sheet = await request.get(`${site}/alimentos/${foodId}`);
+    expect(sheet.status()).toBe(200);
+    const html = await sheet.text();
+    expect(html).toContain('Sem confirmado e2e');
+    expect(html).toContain('Test binomial e2e');
+    expect(html).not.toMatch(/(?<![0-9A-Za-z-])4\.?321(?![0-9A-Za-z-])/u);
+    expect(html).not.toContain('Calorias');
+
+    await page.goto(`${site}/alimentos?q=${encodeURIComponent('Sem confirmado e2e')}`);
+    await expect(page.locator('[data-design="food-card"]')).toHaveCount(0);
+
+    const sitemap = await request.get(`${site}/sitemap.xml`);
+    expect(await sitemap.text()).not.toContain(`/alimentos/${foodId}`);
+  });
+});

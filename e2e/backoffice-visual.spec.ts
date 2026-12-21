@@ -82,9 +82,10 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByText('em breve')).toHaveCount(0);
   await expect(menu.getByRole('link')).toHaveText([
-    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Afiliados', 'Catálogo', 'Treinos',
-    'Alimentos', 'Categorias',
-    'Glossário', 'Artigos', 'Notícias', 'Termos', 'Auditoria', 'Rotinas', 'Câmbio', 'Operadores',
+    'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Afiliados',
+    'Catálogo', 'Controle de danos', 'Treinos', 'Alimentos', 'Categorias',
+    'Glossário', 'Artigos', 'Notícias', 'Termos', 'Auditoria', 'Rotinas',
+    'Câmbio', 'Operadores',
   ]);
 
   // A former placeholder and a typo URL both land on the real 404 (in-app navigation: a reload
@@ -132,6 +133,7 @@ test('each role sees only its areas, and an area outside the role shows the deni
     'Glossário', 'Artigos', 'Notícias', 'Auditoria',
   ]);
   await expect(menu.getByRole('link', { name: 'Alimentos' })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Controle de danos' })).toHaveCount(0);
   await expect(page.getByTestId('operator-roles')).toHaveText('Suporte');
 
   await page.evaluate(() => {
@@ -140,6 +142,11 @@ test('each role sees only its areas, and an area outside the role shows the deni
   });
   await expect(page.getByTestId('area-denied')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Esta área não faz parte do seu papel' })).toBeVisible();
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/controle-de-danos');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByTestId('area-denied')).toBeVisible();
 
   // Support reads the catalog without the editors' actions.
   await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
