@@ -111,6 +111,7 @@ export { default as PostgresCatalogSnapshotStore } from './postgres-catalog-snap
 export { default as PostgresPharmacopoeiaStore } from './postgres-pharmacopoeia-store';
 export { default as PostgresScientificNameStore } from './postgres-scientific-name-store';
 export { default as PostgresSupplementNameStore } from './postgres-supplement-name-store';
+export { default as PostgresGlycemicIndexStore } from './postgres-glycemic-index-store';
 export { default as PostgresStackStore } from './postgres-stack-store';
 export { default as PostgresHarmControlStore } from './postgres-harm-control-store';
 export type {

@@ -1,0 +1,92 @@
+[
+  {
+    "sourceId": "0e5bca70-8a33-497b-b884-213b580841af",
+    "glycemicIndex": 51,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Banana, raw"
+  },
+  {
+    "sourceId": "97a73bd1-c07b-41bb-921a-1f63f4384d2a",
+    "glycemicIndex": 36,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Apple, raw"
+  },
+  {
+    "sourceId": "2d9b94e1-9d54-469a-9a33-d39707e27c1f",
+    "glycemicIndex": 43,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Orange, raw"
+  },
+  {
+    "sourceId": "d3f65afe-988a-43d0-be32-3f9a4de0db1d",
+    "glycemicIndex": 59,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Pineapple, raw"
+  },
+  {
+    "sourceId": "d49c4d83-7ed6-46a5-98a2-ffc27c9c38fb",
+    "glycemicIndex": 51,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Mango, raw"
+  },
+  {
+    "sourceId": "7da4a898-f70d-400c-b460-1366035aeadd",
+    "glycemicIndex": 76,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Watermelon, raw"
+  },
+  {
+    "sourceId": "533908b1-393c-41c0-8343-2bca31928050",
+    "glycemicIndex": 73,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, White rice, boiled"
+  },
+  {
+    "sourceId": "bac844e6-e79d-456b-b27b-5b76d73cb91e",
+    "glycemicIndex": 78,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Potato, boiled"
+  },
+  {
+    "sourceId": "94f773ea-a473-4741-8eaf-303e0341dca4",
+    "glycemicIndex": 52,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Sweet corn"
+  },
+  {
+    "sourceId": "397e96fd-bded-4c75-8e87-3c7e9bca9411",
+    "glycemicIndex": 41,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Apple juice"
+  },
+  {
+    "sourceId": "a945b1a1-19ef-4428-802a-b992ee90a007",
+    "glycemicIndex": 50,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Orange juice"
+  },
+  {
+    "sourceId": "3f42396f-00db-4b62-86c4-df21f5ab9bd2",
+    "glycemicIndex": 39,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Milk, full fat"
+  },
+  {
+    "sourceId": "c27455cb-88c9-48b8-be4b-260a1e1546e9",
+    "glycemicIndex": 37,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Milk, skim"
+  },
+  {
+    "sourceId": "d472a758-fc7d-49ec-9b50-cd1b53316951",
+    "glycemicIndex": 61,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Honey"
+  },
+  {
+    "sourceId": "b8097ff7-7f4e-4714-aa28-c8fbce05ce68",
+    "glycemicIndex": 74,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Whole wheat/whole meal bread"
+  },
+  {
+    "sourceId": "f36a9386-5384-4635-9208-030fa5c76e70",
+    "glycemicIndex": 74,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Whole wheat/whole meal bread"
+  },
+  {
+    "sourceId": "994cddc3-c4b9-48dc-b54c-2151f96c47ec",
+    "glycemicIndex": 28,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Chickpeas"
+  },
+  {
+    "sourceId": "cc82c56a-a3d6-40e0-8857-32c30de323ee",
+    "glycemicIndex": 32,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Lentils"
+  }
+]

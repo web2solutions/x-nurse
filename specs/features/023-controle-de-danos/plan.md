@@ -74,7 +74,7 @@ key and no community source name.
 
 | Risk | Mitigation |
 | --- | --- |
-| Invented glycemic values | Filter stays hidden until a reusable published value and an accepted cutoff exist |
+| Invented glycemic values | Store a glucose-scale value only when a published table states it for that food. The owner accepts a copyrighted source and will credit it later. The public page shows the value and not the source. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
