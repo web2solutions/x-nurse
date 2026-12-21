@@ -211,3 +211,11 @@ Corrections inside the approved scope; no new functional requirements.
   decision 0030).
 - [x] T-051 — Signed-in header and account offers (FR-033).
 - [x] T-052 — Home counts re-read in the browser, including foods (FR-034).
+- [x] T-053 — Header re-reads the session on focus, refreshes the CSRF marker before
+  sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out (FR-033,
+  AC-033.2, AC-033.3, XNU-239). Verified by `e2e/public-site-session.spec.ts`.
+- [x] T-054 — Live count zero hides HTML and SVG catalog hosts and keeps the accessible
+  name in step (FR-002, FR-034, AC-002.4, XNU-240). Verified by
+  `e2e/empty-catalog/empty-catalog.spec.ts`.
+- [x] T-055 — Deliberate sign-out stays on `/entrar` under React StrictMode (FR-006,
+  XNU-256). Verified by `e2e/development/development.spec.ts`.

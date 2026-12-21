@@ -66,6 +66,8 @@ test('010/AC-002.1, AC-005.1, AC-007.1 Bun development renders and persists a re
   } finally {
     await owner.end();
   }
+  await page.goto(`${origins.web}/configuracoes`);
+  await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
 });

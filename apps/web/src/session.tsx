@@ -10,7 +10,7 @@ import ReturnPath from './return-path';
 
 type SessionState =
   | { status: 'checking' }
-  | { status: 'signed_out' }
+  | { status: 'signed_out'; exit: boolean }
   | { status: 'signed_in'; session: SessionResponse };
 
 type SessionApi = {
@@ -36,7 +36,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await api.session();
       setState({ status: 'signed_in', session: await api.renew() });
     } catch {
-      setState({ status: 'signed_out' });
+      setState((current) => ({
+        status: 'signed_out',
+        exit: current.status === 'signed_in',
+      }));
     }
   }, []);
 
@@ -64,7 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     async signOut() {
       await api.signOut();
-      setState({ status: 'signed_out' });
+      setState({ status: 'signed_out', exit: true });
     },
   }), [state]);
 
@@ -86,18 +89,14 @@ export function useSession(): SessionApi {
 export function RequireSession() {
   const { state, signOut } = useSession();
   const { pathname, search } = useLocation();
-  const hadSession = useRef(false);
-  if (state.status === 'signed_in') {
-    hadSession.current = true;
-  }
   if (state.status === 'checking') {
     return <PageSkeleton />;
   }
   if (state.status === 'signed_out') {
     // A visit that never held a session keeps the return path (005/AC-006.2).
-    // Sign-out and account closure leave the private area and open /entrar.
-    if (hadSession.current) {
-      hadSession.current = false;
+    // Sign-out and a lost signed-in session leave the private area and open /entrar.
+    // The exit flag lives on session state so StrictMode can render twice (XNU-256).
+    if (state.exit) {
       return <Navigate to="/entrar" replace />;
     }
     const from = `${pathname}${search}`;

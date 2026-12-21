@@ -202,6 +202,98 @@ test('005/AC-033.2 AC-033.3 AC-033.4 a signed-in customer sees the avatar menu a
   await expect(page.getByRole('link', { name: 'Ir para Hoje' })).toHaveCount(0);
 });
 
+test('005/AC-033.3 XNU-239 catalog sign-out still ends the session after another tab renews', async ({ page, request, context }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('header-csrf');
+  await signUpMember(request, email);
+  await page.goto(`${web}/entrar`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+
+  await page.goto(`${site}/peptideos`);
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto(`${web}/hoje`);
+  await expect(other).toHaveURL(/\/hoje$/u);
+  // Wait until renewal finishes. Closing the tab on the URL alone can abort
+  // Set-Cookie after the server has already replaced the credential (XNU-239).
+  await expect(other.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+  await other.close();
+
+  await page.bringToFront();
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await page.getByRole('button', { name: `Conta de ${email}` }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByText('Could not sign out. Try again.')).toHaveCount(0);
+
+  await page.goto(`${web}/hoje`);
+  await expect(page).toHaveURL(/\/entrar/u);
+});
+
+test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and shows the English alert', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('header-signout-fail');
+  await publishProduct(request, noShelf);
+  await signUpMember(request, email);
+  await page.goto(`${web}/entrar`);
+  await signInFromReturn(page, email);
+  await expect(page).toHaveURL(/\/hoje$/u);
+
+  await page.goto(`${site}/peptideos`);
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
+  await page.route(`${api}/v1/app/auth/sign-out`, (route) => route.fulfill({
+    status: 500,
+    contentType: 'application/json',
+    body: JSON.stringify({ code: 'internal', fields: [] }),
+  }));
+  await page.getByRole('button', { name: `Conta de ${email}` }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not sign out. Try again.' }))
+    .toHaveText('Could not sign out. Try again.');
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
+
+  await page.goto(`${web}/hoje`);
+  await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+
+  await page.goto(`${site}/peptideos`);
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
+  await page.unroute(`${api}/v1/app/auth/sign-out`);
+  await page.getByRole('button', { name: `Conta de ${email}` }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' })).toBeVisible();
+
+  await page.goto(`${web}/hoje`);
+  await expect(page).toHaveURL(/\/entrar/u);
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+});
+
+test('005/AC-033.2 XNU-239 the catalog header follows a sign-in in another tab', async ({ page, request, context }) => {
+  test.setTimeout(180_000);
+  const email = newEmail('header-sync');
+  await signUpMember(request, email);
+  await page.goto(`${site}/peptideos`);
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto(`${web}/entrar`);
+  await signInFromReturn(other, email);
+  await expect(other).toHaveURL(/\/hoje$/u);
+
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
+  await other.close();
+});
+
 test('005/AC-034.1 the home food count updates after a food is published', async ({ page }) => {
   test.setTimeout(180_000);
   const client = await db();
