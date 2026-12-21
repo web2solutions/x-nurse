@@ -55,7 +55,7 @@ describe('guide blocks', () => {
   it('labels the other catalogs and drops an inverted week span', () => {
     expect(guideKindLabel('SARM')).toBe('SARMs');
     expect(guideKindLabel('supplement')).toBe('suplementos');
-    expect(guideKindLabel('supply')).toBe('insumos');
+    expect(guideKindLabel('supply')).toBe('controle de danos');
     expect(guideKindLabel('blend')).toBe('blends');
     expect(cycleSpan(8, 4)).toBe('');
     expect(cycleSpan(6, 6)).toBe('6 semanas');

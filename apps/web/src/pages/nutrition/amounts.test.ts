@@ -3,8 +3,9 @@ import {
   ApiFailure, type DiaryEntryView, type NutritionDayView, type ShelfFood,
 } from '@x-nurse/contracts';
 import {
-  amountOf, dayReference, dayWithout, failureText, gramsOf, measuresOf, newItem, nutrientIn,
-  pickOf, plateShares, portionOf, shiftDay, slotNow, sourcesOf, unitsOf, type BasketItem,
+  amountOf, dayReference, dayWithout, failureText, gramsOf, leftText, measuresOf, newItem,
+  nutrientIn, photoOf, pickOf, plateShares, proposedItem, portionOf, shiftDay, slotNow,
+  sourcesOf, unitsOf, withMeasures, type BasketItem,
 } from './amounts';
 import { noFood } from './copy';
 
@@ -18,6 +19,7 @@ const food: ShelfFood = {
   category: 'Suplementos',
   serving: { unit: 'scoop', grams: 30 },
   per100: { calories: 400, protein: 80, fiber: null },
+  label: null,
 };
 
 const item = (change: Partial<BasketItem>): BasketItem => ({
@@ -201,5 +203,40 @@ describe('a search or a group without food', () => {
     expect(noFood('', 'Suplementos')).toBe('O catálogo ainda não tem alimentos em Suplementos. Cadastre o seu pelo rótulo.');
     expect(noFood('xyz', 'Frutas')).toBe('Nenhum alimento encontrado para “xyz” em Frutas. Cadastre o seu pelo rótulo.');
     expect(noFood('xyz', null)).toBe('Nenhum alimento encontrado para “xyz”. Cadastre o seu pelo rótulo.');
+  });
+});
+
+describe('withMeasures (014/FR-047)', () => {
+  test('gives a food chosen before the shelf arrived its household measures', () => {
+    const measure = {
+      id: null, foodId: 'f1', ownFoodId: null, label: 'colher de sopa', grams: 25, source: null,
+    };
+    const shelf = {
+      recent: [], favorites: [], avoided: [], savedMeals: [], ownFoods: [], measures: [measure],
+    };
+    const early = [item({})];
+    expect(withMeasures(undefined, early)).toBe(early);
+    expect(withMeasures(shelf, early)[0]!.measures).toEqual([measure]);
+  });
+});
+
+describe('foods proposed from a photo (021/FR-010, FR-011)', () => {
+  test('suggested grams are an estimate, and none is an empty field', () => {
+    expect(proposedItem(food, [], { grams: 120, confident: true }))
+      .toMatchObject({ quantity: '120', estimated: true, doubtful: false });
+    expect(proposedItem(food, [], { grams: null, confident: false }))
+      .toMatchObject({ quantity: '', estimated: false, doubtful: true });
+  });
+});
+
+describe('texts of the day', () => {
+  test('tells what is left and what went past the target', () => {
+    expect(leftText(120, 'kcal', 0)).toBe('faltam 120 kcal');
+    expect(leftText(-12.5, 'g', 1)).toBe('12,5 g acima da meta');
+  });
+
+  test('a category without a picture has none', () => {
+    expect(photoOf('Grãos')).toEndWith('food/graos.jpg');
+    expect([photoOf('Suplementos'), photoOf(null)]).toEqual([null, null]);
   });
 });

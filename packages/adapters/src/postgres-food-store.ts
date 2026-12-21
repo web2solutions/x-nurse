@@ -26,6 +26,8 @@ type FoodRow = {
   snapshot_serving_unit: string | null;
   snapshot_serving_size_grams: string | null;
   catalog_product_id: string | null;
+  scientific_name: string | null;
+  glycemic_index: string | number | null;
 };
 
 type NutrientRow = {
@@ -55,7 +57,7 @@ type ConfirmationRow = {
 
 const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_unit,
   serving_size_grams, serving_marked_default, snapshot_serving_unit,
-  snapshot_serving_size_grams, catalog_product_id`;
+  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index`;
 
 /** Lower case with the Portuguese accents removed, on either side of a comparison. */
 const plain = (expression: string): string => (
@@ -213,6 +215,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     nameEn: string | null;
     category: Food['category'];
     macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
+    scientificName: string | null;
+    glycemicIndex: number | null;
+    diets: string[];
   }[]> {
     const text = query.trim().replaceAll('%', '').replaceAll('_', '');
     const needle = `%${text}%`;
@@ -226,7 +231,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     return this.#as('app_public', async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT id, name_pt, name_en, category, m.macros FROM foods f
+        `SELECT id, name_pt, name_en, category, scientific_name, glycemic_index, m.macros,
+                COALESCE(d.diets, '{}') AS diets
+         FROM foods f
          LEFT JOIN LATERAL (
            SELECT jsonb_object_agg(n.nutrient, n.working) AS macros
            FROM food_nutrients n
@@ -238,7 +245,26 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
              ) ELSE n.snapshot IS NULL OR n.snapshot = n.working END
            HAVING count(*) = 4
          ) m ON TRUE
+         LEFT JOIN LATERAL (
+           SELECT array_agg(diet_slug ORDER BY diet_slug) AS diets
+           FROM (
+             SELECT DISTINCT rd.diet_slug
+             FROM catalog_recipe_items i
+             JOIN catalog_recipe_diets rd ON rd.recipe_id = i.recipe_id
+             WHERE i.food_id = f.id
+           ) membership
+         ) d ON TRUE
          WHERE TRUE ${named}
+           AND (
+             :launched = false
+             OR EXISTS (
+               SELECT 1
+               FROM food_confirmations c
+               JOIN food_nutrients n
+                 ON n.food_id = c.food_id AND n.nutrient = c.field
+               WHERE c.food_id = f.id AND n.working IS NOT NULL
+             )
+           )
          ORDER BY name_pt, name_en`,
         { needle, launched },
       ) as unknown as {
@@ -247,6 +273,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         name_en: string | null;
         category: Food['category'];
         macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
+        scientific_name: string | null;
+        glycemic_index: string | number | null;
+        diets: string[] | string | null;
       }[];
       return rows.map((row) => ({
         id: row.id,
@@ -254,6 +283,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         nameEn: row.name_en,
         category: row.category,
         macros: row.macros,
+        scientificName: row.scientific_name,
+        glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+        diets: row.diets === null ? [] : fromTextArray(row.diets),
       }));
     });
   }
@@ -431,7 +463,21 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       `SELECT ${columns} WHERE c.food_id IN (:ids)`,
       { ids: rows.map((row) => row.id) },
     ) as unknown as ConfirmationRow[];
-    return rows.map((row) => PostgresFoodStore.#food(row, nutrients, confirmations));
+    const ingredients = await this.#query(
+      transaction,
+      `SELECT food_id, scientific_name
+       FROM food_ingredient_scientific_names
+       WHERE food_id IN (:ids)
+       ORDER BY ingredient`,
+      { ids: rows.map((row) => row.id) },
+    ) as unknown as { food_id: string; scientific_name: string }[];
+    return rows.map((row) => PostgresFoodStore.#food(
+      row,
+      nutrients,
+      confirmations,
+      ingredients.filter((entry) => entry.food_id === row.id)
+        .map((entry) => entry.scientific_name),
+    ));
   }
 
   async #saveNutrients(transaction: Transaction, food: Food): Promise<void> {
@@ -500,6 +546,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     row: FoodRow,
     nutrients: NutrientRow[],
     confirmations: ConfirmationRow[],
+    ingredientScientificNames: readonly string[] = [],
   ): Food {
     const snapshot: Record<string, number | null> = {};
     const working: Record<string, number | null> = {};
@@ -530,6 +577,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       snapshot: snapshot as NutrientValues,
       working: working as NutrientValues,
       catalogProductId: row.catalog_product_id,
+      scientificName: row.scientific_name,
+      glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+      ingredientScientificNames,
     });
   }
 }

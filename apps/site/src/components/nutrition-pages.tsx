@@ -1,20 +1,19 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  Apple, ArrowDownAZ, ArrowLeft, ArrowUpRight, LayoutGrid, Search, SlidersHorizontal, Table2,
+  Apple, ArrowDownAZ, ArrowLeft, ArrowUpRight, LayoutGrid, Search, Table2,
 } from 'lucide-react';
 import {
-  Badge, Card, CardContent, Disclaimer, EmptyState, buttonVariants, cn,
+  Badge, Card, CardContent, EmptyState, buttonVariants, cn,
 } from '@x-nurse/ui';
 import type { FoodMacros, FoodPage, PublicFoodSummary } from '@x-nurse/contracts';
 import { PropArt } from '@x-nurse/ui/scenes';
 import { catalog } from '../lib/catalog';
 import { initialOf } from '../lib/catalog-query';
 import {
-  foodHref, foodNameGap, foodOtherName, foodSorts, foodTitle, narrowFoods, readFoodQuery,
-  type FoodParams, type FoodQuery, type FoodSort,
+  dietLabel, foodHref, foodNameGap, foodOtherName, foodSorts, foodTitle, glycemicCutoff,
+  narrowFoods, readFoodQuery, type FoodParams, type FoodQuery, type FoodSort,
 } from '../lib/food-list';
-import { CatalogMap } from './UI/catalog-map';
 import {
   dailyReference, detailNames, nutrientNames, unitSuffix,
 } from '../lib/daily-reference';
@@ -23,7 +22,7 @@ import {
   bestRank, energyShares, macroNames, proteinPer100Kcal, rankings, type FoodRank,
 } from '../lib/food-reading';
 import {
-  plateFoods, plateFull, plateProp, stalls,
+  plateFoods, plateFull, plateProp,
 } from '../lib/food-scenes';
 import {
   OpeningFrame, SheetFrame, SheetHero,
@@ -32,7 +31,7 @@ import { MacroBars } from './guides/macro-facts';
 import { FoodReadingStrip, NutrientCompare } from './guides/nutrient-compare';
 import { PropStage } from './guides/prop-stage';
 import { FoodBoard } from './guides/food-board';
-import { Market } from './guides/market';
+import { FoodChoiceControl } from './guides/food-controls';
 import { PublicLearningArt } from './UI/public-learning-art';
 
 type LabeledValue = FoodPage['fields'][number]['values'][number];
@@ -100,6 +99,19 @@ function pageMacros(page: FoodPage): FoodMacros | null {
   };
 }
 
+function DietMark({ slug }: { slug: string }) {
+  const label = dietLabel(slug);
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs">
+      <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+        <circle cx="8" cy="8" r="6.5" className="fill-primary/15 stroke-primary/50" />
+        <path d="M5 8.2c.8 1.4 2 2.1 3 2.1s2.2-.7 3-2.1" className="stroke-primary" fill="none" />
+      </svg>
+      {label}
+    </span>
+  );
+}
+
 /** The public food page, read from the API on every request (008/FR-014). */
 export async function NutritionFoodPage({ id }: { id: string }) {
   const page = await catalog.publicFoodPage(id);
@@ -109,12 +121,16 @@ export async function NutritionFoodPage({ id }: { id: string }) {
   const title = page.namePt ?? page.nameEn ?? 'Alimento';
   const macros = pageMacros(page);
   const bank = await catalog.publicFoods().catch(() => [] as PublicFoodSummary[]);
+  const listed = bank.find((food) => food.id === id) ?? null;
   const subject: PublicFoodSummary | null = macros === null ? null : {
     id,
     namePt: page.namePt,
     nameEn: page.nameEn,
     category: page.category as PublicFoodSummary['category'],
     macros,
+    scientificName: listed?.scientificName ?? null,
+    glycemicIndex: listed?.glycemicIndex ?? null,
+    diets: listed?.diets ?? [],
   };
   const rank = subject === null ? null : bestRank(subject, bank);
   const place = rank === null ? null : {
@@ -157,6 +173,30 @@ export async function NutritionFoodPage({ id }: { id: string }) {
         {page.namePt !== null && page.nameEn !== null ? (
           <p className="mt-1 text-sm text-muted">{page.nameEn}</p>
         ) : null}
+        {page.scientificName ? (
+          <p className="mt-1 text-sm italic text-muted">{page.scientificName}</p>
+        ) : null}
+        {page.ingredientScientificNames.length > 0 ? (
+          <ul className="mt-1 text-sm italic text-muted" data-testid="food-ingredient-names">
+            {page.ingredientScientificNames.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        ) : null}
+        {page.glycemicIndex === null ? null : (
+          <p className="mt-1 text-sm" data-testid="food-glycemic">
+            Índice glicêmico {page.glycemicIndex}
+          </p>
+        )}
+        {listed && listed.diets.length > 0 ? (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
+            {listed.diets.map((diet) => (
+              <li key={diet}>
+                <DietMark slug={diet} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-2">
           {page.nameGaps.map((gap) => (
             <Badge key={gap} variant="warning">nome {gap} em falta</Badge>
@@ -198,7 +238,7 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             </dl>
           </CardContent>
         </Card>
-        <Disclaimer />
+        <p className="text-xs text-muted">Nenhuma faixa descrita nesta ficha é uma dose para você.</p>
       </div>
     </main>
   );
@@ -209,7 +249,7 @@ const chip = (active: boolean) => cn(
   active ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border text-muted hover:bg-elevated',
 );
 
-const aside = 'public-surface h-fit min-w-0 space-y-6 p-4 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto';
+const aside = 'public-surface h-fit min-w-0 space-y-6 p-4';
 
 const tableMacros = [['calories', 'kcal'], ['protein', 'Proteína (g)'], ['carbohydrate', 'Carboidrato (g)'], ['fat', 'Gordura (g)']] as const;
 
@@ -252,6 +292,7 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
           <p className="text-xs text-muted">{food.category}</p>
           <h3 className="public-display mt-1 text-lg font-semibold tracking-tight group-hover:text-primary">{title}</h3>
           {other ? <p className="mt-1 text-sm text-muted">{other}</p> : null}
+          {food.scientificName ? <p className="mt-1 text-sm italic text-muted">{food.scientificName}</p> : null}
         </div>
         <ArrowUpRight className="size-4 shrink-0 text-muted group-hover:text-primary" aria-hidden />
       </div>
@@ -265,6 +306,32 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
         </div>
       ) : null}
       <FoodReading food={food} rank={rank} />
+      {food.glycemicIndex === null ? null : (
+        <p className="mt-3 text-sm" data-testid="food-glycemic">Índice glicêmico {food.glycemicIndex}</p>
+      )}
+      {food.diets.length === 0 ? null : (
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
+          {food.diets.slice(0, 3).map((diet) => (
+            <li key={diet}>
+              <DietMark slug={diet} />
+            </li>
+          ))}
+          {food.diets.length > 3 ? (
+            <li>
+              <details>
+                <summary className="cursor-pointer text-xs text-primary">Ver dietas</summary>
+                <ul className="mt-1 flex flex-wrap gap-1.5">
+                  {food.diets.slice(3).map((diet) => (
+                    <li key={diet}>
+                      <DietMark slug={diet} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          ) : null}
+        </ul>
+      )}
       {gap ? <Badge variant="warning" className="mt-3 w-fit">nome em {gap} em falta</Badge> : null}
     </Link>
   );
@@ -285,8 +352,8 @@ function FoodTable({ list }: { list: PublicFoodSummary[] }) {
           ))}
         </nav>
       ) : null}
-      <div className="overflow-x-auto rounded-2xl border border-border">
-        <table className="w-full min-w-[640px] text-left text-sm">
+      <div className="min-w-0 overflow-x-clip rounded-2xl border border-border">
+        <table className="w-full table-fixed text-left text-sm">
           <caption className="sr-only">Alimentos publicados neste recorte, com valores para 100 g</caption>
           <thead className="bg-surface text-xs uppercase tracking-wider text-muted">
             <tr>
@@ -330,54 +397,69 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
   const counts = new Map<string, number>();
   bank.forEach((food) => counts.set(food.category, (counts.get(food.category) ?? 0) + 1));
   const categories = [...counts.entries()].sort((left, right) => left[0].localeCompare(right[0], 'pt'));
+  const dietCounts = new Map<string, number>();
+  bank.forEach((food) => food.diets.forEach((diet) => {
+    dietCounts.set(diet, (dietCounts.get(diet) ?? 0) + 1);
+  }));
+  const diets = [...dietCounts.entries()].sort((left, right) => left[0].localeCompare(right[0], 'pt'));
+  const glycemicReady = glycemicCutoff !== null && bank.some((food) => food.glycemicIndex !== null);
   const to = (change: Partial<FoodQuery>) => foodHref(query, change);
-  const filtered = Boolean(query.q || query.categoria);
+  const filtered = Boolean(query.q || query.categoria || query.dieta || query.glicemia);
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-nutrition">
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-8" data-design="public-nutrition">
       <p className="sr-only" data-testid="guide-kicker">Guia de alimentos</p>
-      <OpeningFrame kind="food" title="alimentos" total={bank.length} guide={bank.some(({ macros }) => macros)} overlap={false}>
+      <OpeningFrame kind="food" title="alimentos" total={list.length} guide={bank.some(({ macros }) => macros)} overlap={false}>
         <FoodBoard
-          key={`${query.q}|${query.categoria}`}
+          key={`${query.q}|${query.categoria}|${query.dieta}|${query.glicemia}`}
           rankings={rankings(plateFoods(list))}
           color={domainGuides.food.color}
-        />
-        <Market
           compact
-          stalls={stalls(matched)}
-          chosen={query.categoria}
-          to={(categoria) => to({ categoria })}
         />
+        <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2 sm:px-8">
+          <FoodChoiceControl
+            label="Grupo"
+            chosen={query.categoria}
+            choices={[
+              { id: '', label: 'Todos', href: to({ categoria: '' }) },
+              ...categories.map(([name, count]) => ({
+                id: name, label: name, href: to({ categoria: name }), count,
+              })),
+            ]}
+          />
+          <FoodChoiceControl
+            label="Dieta"
+            chosen={query.dieta}
+            choices={[
+              { id: '', label: 'Todas', href: to({ dieta: '' }) },
+              ...diets.map(([name, count]) => ({
+                id: name, label: dietLabel(name), href: to({ dieta: name }), count,
+              })),
+            ]}
+          />
+        </div>
       </OpeningFrame>
-      <CatalogMap
-        base="/alimentos"
-        total={bank.length}
-        entries={categories.map(([name, count]) => ({ slug: name, name, count }))}
-      />
-      <div className="mt-8 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="mt-8 grid gap-8">
         <aside aria-label="Filtros" className={aside}>
           <form role="search" action="/alimentos" className="relative">
             {query.categoria ? <input type="hidden" name="categoria" value={query.categoria} /> : null}
+            {query.dieta ? <input type="hidden" name="dieta" value={query.dieta} /> : null}
+            {query.glicemia ? <input type="hidden" name="glicemia" value={query.glicemia} /> : null}
             {query.ordem !== 'nome' ? <input type="hidden" name="ordem" value={query.ordem} /> : null}
             {query.vista !== 'grade' ? <input type="hidden" name="vista" value={query.vista} /> : null}
             <label htmlFor="alimento-q" className="sr-only">Buscar pelo nome</label>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <input id="alimento-q" name="q" defaultValue={query.q} placeholder="Nome ou apelido" className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
           </form>
-          <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted"><SlidersHorizontal className="size-3.5" aria-hidden /> Categoria</p>
-            <ul className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5">
-              <li><Link href={to({ categoria: '' })} className={cn('block rounded-lg px-3 py-1.5 text-sm', !query.categoria ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>Todas</Link></li>
-              {categories.map(([name, count]) => (
-                <li key={name}>
-                  <Link href={to({ categoria: name })} className={cn('flex justify-between gap-3 rounded-lg px-3 py-1.5 text-sm', query.categoria === name ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>
-                    <span className="min-w-0 break-words">{name}</span>
-                    <span className="hidden shrink-0 font-mono text-xs text-muted lg:inline">{count}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {filtered ? <Link href={to({ q: '', categoria: '' })} className="block text-xs text-primary hover:underline">Limpar todos os filtros</Link> : null}
+          {glycemicReady ? (
+            <nav aria-label="Índice glicêmico" className="flex flex-wrap gap-1.5">
+              <Link href={to({ glicemia: '' })} className={chip(!query.glicemia)}>Todos</Link>
+              <Link href={to({ glicemia: 'baixo' })} className={chip(query.glicemia === 'baixo')}>Baixo índice glicêmico</Link>
+              <Link href={to({ glicemia: 'alto' })} className={chip(query.glicemia === 'alto')}>Alto índice glicêmico</Link>
+            </nav>
+          ) : null}
+          {filtered ? <Link href={to({
+            q: '', categoria: '', dieta: '', glicemia: '',
+          })} className="block text-xs text-primary hover:underline">Limpar todos os filtros</Link> : null}
         </aside>
         <section aria-label="Resultados" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -407,7 +489,7 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
           {list.length > 0 && query.vista === 'grade' ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((food) => (
-                <FoodCard key={food.id} food={food} rank={bestRank(food, bank)} />
+                <FoodCard key={food.id} food={food} rank={bestRank(food, list)} />
               ))}
             </div>
           ) : null}

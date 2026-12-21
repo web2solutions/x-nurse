@@ -12,7 +12,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-19
 
 Start after M1 delivers the API pipeline, the public rate limiter, and the `ApiClient`, and after the XNU-33 amendments to specs 002 and 003. Linear tracks the work (milestone M2, label "005 Public site"). This file only traces the requirements to tests.
 
@@ -33,8 +33,8 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-009 | Home and catalog pages with query-string filters and hidden empty sections | FR-001, FR-002 | T-003, T-008 | T-008 passes |
 | T-010 | e2e and component tests for the product page (AC-003.1, AC-003.2, AC-004.1), related products, hostile rich text | FR-003, FR-004, FR-005, NFR-007 | T-002 | Tests fail before T-011 |
 | T-011 | Product page, `SafeRichText`, blend components, related products | FR-003, FR-004, FR-005, NFR-007 | T-003, T-010 | T-010 passes |
-| T-012 | e2e test across both apps for "Add to my inventory" (AC-006.1), including a rejected absolute return path | FR-006 | T-011, 001 sign-up | Test fails before T-013 |
-| T-013 | Link from the site; the customer app keeps the product through sign-up and accepts only relative return paths | FR-006 | T-012 | T-012 passes |
+| T-012 | e2e test across both apps for "Add to my inventory" (AC-006.1 to AC-006.5), including sign-in, a signed-in visit, an unknown slug, and a rejected absolute return path | FR-006 | T-011, 001 sign-up | Test fails before T-013 |
+| T-013 | Link from the site to `/estoque?adicionar=<slug>`; the customer app keeps the path and query through sign-up and sign-in and accepts only relative return paths | FR-006 | T-012 | T-012 passes |
 | T-014 | e2e tests for comparison (AC-007.1), reversed-order redirect, same product, and curated pairs | FR-007, FR-008 | T-005 | Tests fail before T-015 |
 | T-015 | Comparison page and suggested pairs | FR-007, FR-008 | T-014 | T-014 passes |
 | T-016 | e2e tests for guide (AC-009.1), glossary (AC-010.1), and news (AC-012.1) | FR-009, FR-010, FR-012 | T-002 | Tests fail before T-017 |
@@ -49,7 +49,7 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-025 | Integration tests for immediate refresh (AC-019.1), site down and retry (AC-019.2), bad signature, old timestamp, foreign caller | FR-019 | T-003 | Tests fail before T-026 |
 | T-026 | Tagged data cache, `/internal/refresh`, `SiteRefresher`, `site_refresh_queue`, and retry job | FR-019 | T-025 | T-025 passes |
 | T-027 | e2e test for the informational notice on every listed page type (AC-021.1) | FR-021 | T-011, T-015, T-017, T-019 | Test passes; review finds no dose-copy control |
-| T-028 | e2e test: no `Set-Cookie` and no storage write on any page type (AC-024.1) | FR-024, NFR-006 | T-022 | Test passes |
+| T-028 | e2e test: the site sets no cookie of its own and writes no storage on any page type (AC-024.1) | FR-024, NFR-006 | T-022 | Test passes |
 | T-029 | Middleware with nonce CSP and the security headers; header test and ZAP baseline | NFR-005 | T-002 | Header test passes; ZAP has no high alert |
 | T-030 | No-script fetch test of the main content | NFR-001 | T-011 | Test passes |
 | T-031 | Lighthouse CI budgets: LCP < 1.8 s, CLS < 0.05 on mobile, SEO = 100 on home, catalog, and product | NFR-002, NFR-003 | T-024 | CI job passes and blocks on regression |
@@ -82,8 +82,8 @@ not a finished task.
 - [ ] T-009
 - [ ] T-010
 - [ ] T-011
-- [ ] T-012
-- [ ] T-013
+- [x] T-012 (XNU-218)
+- [x] T-013 (XNU-218)
 - [ ] T-014
 - [ ] T-015
 - [x] T-016 (XNU-154)
@@ -194,3 +194,28 @@ Corrections inside the approved scope; no new functional requirements.
 - [x] T-045 — Fit the item hero, the domain-guide first screen, and the home hero in one
   1280×800 glance (FR-032, AC-032.1 to AC-032.5). Verified by `e2e/hero-glance.spec.ts`
   through the real site, the real API, and real PostgreSQL.
+
+## Public handoff, signed-in header, and live counts (2026-12-19, XNU-218)
+
+- [x] T-046 — e2e of AC-006.1 to AC-006.5, AC-007.1 on a steroid pair, AC-024.1 without
+  storage, AC-033.1 to AC-033.4, AC-034.1 and AC-034.2, and CORS refusal of a foreign origin.
+  Verified by `e2e/public-site-session.spec.ts`.
+- [x] T-047 — Keep a relative return path and query through sign-in, sign-up, confirmation,
+  and a refresh of `/entrar`; refuse an absolute return (FR-006).
+- [x] T-048 — Open the inventory dialog from `?adicionar=<slug>` with the product selected;
+  unknown slug writes nothing (FR-006).
+- [x] T-049 — Comparison routes for steroids, SARMs, and supplies; tray in tab memory only
+  (FR-007, FR-024).
+- [x] T-050 — CORS allowlist always includes the site origin; session cookie on the API host
+  with `SameSite=None`; CSRF marker in JSON; session probe without rotation (FR-033,
+  decision 0030).
+- [x] T-051 — Signed-in header and account offers (FR-033).
+- [x] T-052 — Home counts re-read in the browser, including foods (FR-034).
+- [x] T-053 — Header re-reads the session on focus, refreshes the CSRF marker before
+  sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out (FR-033,
+  AC-033.2, AC-033.3, XNU-239). Verified by `e2e/public-site-session.spec.ts`.
+- [x] T-054 — Live count zero hides HTML and SVG catalog hosts and keeps the accessible
+  name in step (FR-002, FR-034, AC-002.4, XNU-240). Verified by
+  `e2e/empty-catalog/empty-catalog.spec.ts`.
+- [x] T-055 — Deliberate sign-out stays on `/entrar` under React StrictMode (FR-006,
+  XNU-256). Verified by `e2e/development/development.spec.ts`.

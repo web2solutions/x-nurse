@@ -1,5 +1,7 @@
 export type Env = Record<string, string | undefined>;
 
+export type PhotoReaderConfig = { readonly endpoint: string; readonly key: string };
+
 /** API settings read once from the environment; a missing database fails at start-up. */
 export default class ApiConfig {
   readonly databaseUrl: string;
@@ -86,11 +88,17 @@ export default class ApiConfig {
   } | null;
 
   /**
-   * The label-photo extraction service (001/FR-027, decision 0029): the only outside model
-   * the server may call, and only with the label image bytes. Null when unset: the proposal
+   * The label-photo extraction service (001/FR-027, decision 0029): an outside model
+   * the server may call only with the label image bytes. Null when unset: the proposal
    * endpoint then fails closed. Endpoint and key are both required to turn the feature on.
    */
-  readonly labelReader: { readonly endpoint: string; readonly key: string } | null;
+  readonly labelReader: PhotoReaderConfig | null;
+
+  /** Claude reads the meal photo (021/FR-010, decision 0033). The key alone turns it on. */
+  readonly mealReader: PhotoReaderConfig | null;
+
+  /** The free reader that answers when Claude cannot (021/FR-017). Both values or neither. */
+  readonly freeMealReader: PhotoReaderConfig | null;
 
   constructor(env: Env) {
     const databaseUrl = env.DATABASE_URL?.trim();
@@ -186,14 +194,19 @@ export default class ApiConfig {
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
     this.pushVapid = ApiConfig.#parsePushVapid(env);
-    this.labelReader = ApiConfig.#parseLabelReader(env);
+    this.labelReader = ApiConfig.#parsePhotoReader(env, 'LABEL_READER');
+    this.mealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER', 'https://api.anthropic.com');
+    this.freeMealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER_FREE');
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
     this.databaseUrl = databaseUrl;
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
-    this.allowedOrigins = Object.freeze(origins.filter((origin) => origin !== ''));
+    const listed = origins.filter((origin) => origin !== '');
+    const required = [this.siteOrigin, appOrigin, this.backofficeOrigin]
+      .filter((origin): origin is string => origin !== null);
+    this.allowedOrigins = Object.freeze([...new Set([...listed, ...required])]);
   }
 
   /** All three VAPID variables or none (001/FR-047); the private key never leaves the host. */
@@ -214,20 +227,26 @@ export default class ApiConfig {
   }
 
   /**
-   * Both LABEL_READER_URL and LABEL_READER_KEY, or neither (001/FR-027, decision 0029).
-   * When neither is set the feature stays off and the proposal endpoint fails closed.
+   * Both the URL and the key of a photo reader, or neither (001/FR-027, 021/FR-015). A reader
+   * with a default endpoint needs only the key. When
+   * neither is set the feature stays off and its proposal endpoint fails closed.
    */
-  static #parseLabelReader(env: Env): ApiConfig['labelReader'] {
-    const endpoint = env.LABEL_READER_URL?.trim() ?? '';
-    const key = env.LABEL_READER_KEY?.trim() ?? '';
-    if (endpoint === '' && key === '') {
+  static #parsePhotoReader(
+    env: Env,
+    name: 'LABEL_READER' | 'MEAL_READER' | 'MEAL_READER_FREE',
+    defaultEndpoint = '',
+  ): PhotoReaderConfig | null {
+    const named = env[`${name}_URL`]?.trim() ?? '';
+    const key = env[`${name}_KEY`]?.trim() ?? '';
+    if (named === '' && key === '') {
       return null;
     }
+    const endpoint = named === '' ? defaultEndpoint : named;
     if (!URL.canParse(endpoint)) {
-      throw new Error('LABEL_READER_URL must be the label-photo extraction endpoint.');
+      throw new Error(`${name}_URL must be the endpoint of the photo reader.`);
     }
     if (key === '') {
-      throw new Error('LABEL_READER_KEY is required with LABEL_READER_URL (001/FR-027).');
+      throw new Error(`${name}_KEY is required with ${name}_URL.`);
     }
     return Object.freeze({ endpoint: new URL(endpoint).origin + new URL(endpoint).pathname, key });
   }

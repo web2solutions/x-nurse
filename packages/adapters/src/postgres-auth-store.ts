@@ -47,6 +47,16 @@ export default class PostgresAuthStore implements AuthStore {
   }
 
   async createAccount(account: NewAccount, token: EmailToken): Promise<'created' | 'taken'> {
+    // A professional account has an e-mail of its own (021, section 10). One whose address was
+    // never proven blocks nobody, or anyone could stop the sign-up of another person.
+    const professionals = await this.#asAuth((transaction) => this.#run(
+      transaction,
+      'SELECT 1 FROM professional_accounts WHERE email = :email AND password_hash IS NOT NULL',
+      { email: account.email },
+    ));
+    if (professionals.length > 0) {
+      return 'taken';
+    }
     try {
       await this.#asAuth(async (transaction) => {
         const values: Record<string, unknown> = { ...account, ...PostgresAuthStore.#token(token) };
@@ -142,6 +152,10 @@ export default class PostgresAuthStore implements AuthStore {
         transaction,
         `DELETE FROM account_tokens
          WHERE hash = :tokenHash AND kind = 'confirmation' AND expires_at > :now
+           AND NOT EXISTS (
+             SELECT 1 FROM accounts a JOIN professional_accounts p ON p.email = a.email
+              WHERE a.id = account_tokens.account_id AND p.password_hash IS NOT NULL
+           )
          RETURNING account_id`,
         { tokenHash, now },
       ) as { account_id: string }[];
@@ -195,6 +209,31 @@ export default class PostgresAuthStore implements AuthStore {
       ) as AccountRow[];
       const row = rows[0];
       return row ? PostgresAuthStore.#toAccount(row) : null;
+    });
+  }
+
+  async updatePassword(
+    accountId: string,
+    passwordHash: string,
+    keepFamilyId: string,
+    now: Date,
+  ): Promise<void> {
+    await this.#asAuth(async (transaction) => {
+      await this.#run(
+        transaction,
+        `UPDATE account_credentials
+         SET password_hash = :passwordHash, updated_at = :now
+         WHERE account_id = :accountId`,
+        { accountId, passwordHash, now },
+      );
+      // A password change ends every other session (002/FR-030, AC-030.1); the family of the
+      // session that made the change survives, so that device stays signed in.
+      await this.#run(
+        transaction,
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
+         WHERE account_id = :accountId AND family_id <> :keepFamilyId`,
+        { accountId, keepFamilyId, now },
+      );
     });
   }
 

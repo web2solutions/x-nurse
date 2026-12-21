@@ -2,7 +2,11 @@ import { csrfCookieName, csrfHeaderName } from '@x-nurse/contracts';
 import { renewCookie } from './auth-controller';
 
 /** The routes that act on the HttpOnly renewal cookie (002/FR-026). */
-const cookieRoutes = new Set(['/v1/app/auth/renew', '/v1/app/auth/sign-out']);
+const cookieRoutes = new Set([
+  '/v1/app/auth/renew',
+  '/v1/app/auth/sign-out',
+  '/v1/app/auth/change-password',
+]);
 
 /** Parses a cookie header into name/value pairs. */
 const jar = (header: string | undefined): Map<string, string> => {
@@ -19,10 +23,10 @@ const jar = (header: string | undefined): Map<string, string> => {
 /**
  * CSRF double-submit guard (XNU-42, 002/plan §4): a request to a cookie route that carries
  * the renewal credential must echo the readable `__Host-xn_csrf` marker in the
- * `x-csrf-token` header. A cross-site form cannot read the marker, and SameSite=Strict plus
- * the JSON content type already keep simple requests away; this header closes the remaining
- * race for the cookie routes. Requests without the renewal credential pass through and meet
- * the usual 401/204 of the controller.
+ * `x-csrf-token` header. A cross-site form cannot read the marker, and the JSON content type
+ * already keeps simple requests away; this header closes the remaining race for the cookie
+ * routes now that the cookie is SameSite=None (decision 0030). Requests without the renewal
+ * credential pass through and meet the usual 401/204 of the controller.
  */
 export default class CsrfGuard {
   /** True when the request may proceed to the router. */

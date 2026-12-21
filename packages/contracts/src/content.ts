@@ -135,7 +135,8 @@ export const restoreInputSchema = z.object({ version: z.number().int().min(1) })
  * each public domain and the reconstitution guide. A guide article cannot take one of them.
  */
 export const reservedGuideSlugs = [
-  'peptideos', 'esteroides', 'sarms', 'suplementos', 'insumos', 'stacks', 'alimentos',
+  'peptideos', 'esteroides', 'sarms', 'suplementos', 'insumos', 'controle-de-danos',
+  'stacks', 'alimentos',
   'exercicios', 'programas', 'reconstituicao',
 ] as const;
 

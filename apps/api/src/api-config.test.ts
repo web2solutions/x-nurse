@@ -25,14 +25,14 @@ describe('api config', () => {
       databaseUrl: 'postgres://local',
       host: '0.0.0.0',
       port: 9000,
-      allowedOrigins: ['http://a.test', 'http://b.test'],
+      allowedOrigins: ['http://a.test', 'http://b.test', 'http://127.0.0.1:3100', 'http://127.0.0.1:5176'],
       appOrigin: 'http://127.0.0.1:5176',
       mail: { mode: 'mailpit', url: 'http://mail.test', from: 'no-reply@x-nurse.local' },
     });
     expect(new ApiConfig({ ...auth, DATABASE_URL: 'postgres://x' })).toMatchObject({
       host: '127.0.0.1',
       port: 8788,
-      allowedOrigins: [],
+      allowedOrigins: ['http://127.0.0.1:3100', 'http://127.0.0.1:5176'],
     });
   });
 
@@ -133,5 +133,19 @@ describe('api config', () => {
     expect(new ApiConfig({ ...preview, MAIL_FROM: 'ops@x-coach.preview' }).mail)
       .toEqual({ mode: 'preview', from: 'ops@x-coach.preview' });
     expect(() => new ApiConfig({ ...preview, MAIL_FROM: 'nope' })).toThrow('MAIL_FROM');
+  });
+
+  it('turns the meal readers on by key, and refuses half of a pair (021/FR-015, FR-017)', () => {
+    const read = (extra: Record<string, string>) => {
+      const config = new ApiConfig({ ...auth, DATABASE_URL: 'postgres://x', ...extra });
+      return [config.mealReader, config.freeMealReader];
+    };
+    expect(read({})).toEqual([null, null]);
+    expect(read({ MEAL_READER_KEY: ' key ' }))
+      .toEqual([{ endpoint: 'https://api.anthropic.com/', key: 'key' }, null]);
+    expect(read({ MEAL_READER_FREE_URL: 'http://free.test/chat', MEAL_READER_FREE_KEY: 'free' }))
+      .toEqual([null, { endpoint: 'http://free.test/chat', key: 'free' }]);
+    expect(() => read({ MEAL_READER_URL: 'http://x.test' })).toThrow('MEAL_READER_KEY');
+    expect(() => read({ MEAL_READER_FREE_KEY: 'free' })).toThrow('MEAL_READER_FREE_URL');
   });
 });

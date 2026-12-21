@@ -1,8 +1,8 @@
 import type {
   FoodMeasure, FoodRef, FoodShelfStore, SavedMeal,
 } from '@x-nurse/application';
-import { OwnFood, type LoggedNutrientValues } from '@x-nurse/domain';
-import type { Sequelize, Transaction } from 'sequelize';
+import { Barcode, OwnFood, type LoggedNutrientValues } from '@x-nurse/domain';
+import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
 import { withAccount } from './group-access';
 
 type OwnFoodRow = {
@@ -11,6 +11,8 @@ type OwnFoodRow = {
   brand: string | null;
   portion_grams: string;
   per_100: LoggedNutrientValues | string;
+  barcode: string | null;
+  label_saved_at: Date | string;
 };
 
 type ItemRow = {
@@ -42,6 +44,8 @@ const ownFood = (row: OwnFoodRow): OwnFood => new OwnFood({
   per100: typeof row.per_100 === 'string'
     ? JSON.parse(row.per_100) as LoggedNutrientValues
     : row.per_100,
+  barcode: row.barcode === null ? null : Barcode.parse(row.barcode),
+  labelSavedAt: new Date(row.label_saved_at),
 });
 
 /**
@@ -59,7 +63,8 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
   async findOwnByIds(memberId: string, ids: readonly string[]): Promise<OwnFood[]> {
     const rows = await this.#query<OwnFoodRow>(
       memberId,
-      `SELECT id, name, brand, portion_grams, per_100 FROM own_foods
+      `SELECT id, name, brand, portion_grams, per_100, barcode, label_saved_at
+       FROM own_foods
        WHERE id IN (:ids) AND account_id = :memberId`,
       { ids },
     );
@@ -69,27 +74,53 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
   async ownFoods(memberId: string): Promise<OwnFood[]> {
     const rows = await this.#query<OwnFoodRow>(
       memberId,
-      `SELECT id, name, brand, portion_grams, per_100 FROM own_foods
+      `SELECT id, name, brand, portion_grams, per_100, barcode, label_saved_at
+       FROM own_foods
        WHERE account_id = :memberId ORDER BY lower(name), created_at`,
     );
     return rows.map(ownFood);
   }
 
-  async saveOwnFood(memberId: string, food: OwnFood): Promise<void> {
-    await this.#query(
-      memberId,
-      `INSERT INTO own_foods (id, account_id, name, brand, portion_grams, per_100)
-       VALUES (:id, :memberId, :name, :brand, :portionGrams, :per100)
-       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, brand = EXCLUDED.brand,
-         portion_grams = EXCLUDED.portion_grams, per_100 = EXCLUDED.per_100`,
-      {
-        id: food.id,
-        name: food.name,
-        brand: food.brand,
-        portionGrams: food.portionGrams,
-        per100: JSON.stringify(food.working()),
-      },
-    );
+  async saveOwnFood(memberId: string, food: OwnFood, moveBarcode: boolean): Promise<boolean> {
+    const barcode = food.barcode?.code ?? null;
+    try {
+      await withAccount(this.#sequelize, memberId, async (transaction) => {
+        if (barcode !== null && moveBarcode) {
+          await this.#run(
+            transaction,
+            `UPDATE own_foods SET barcode = NULL
+             WHERE account_id = :memberId AND barcode = :barcode AND id <> :id`,
+            { memberId, barcode, id: food.id },
+          );
+        }
+        await this.#run(
+          transaction,
+          `INSERT INTO own_foods
+             (id, account_id, name, brand, portion_grams, per_100, barcode, label_saved_at)
+           VALUES (:id, :memberId, :name, :brand, :portionGrams, :per100, :barcode, :labelSavedAt)
+           ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, brand = EXCLUDED.brand,
+             portion_grams = EXCLUDED.portion_grams, per_100 = EXCLUDED.per_100,
+             barcode = EXCLUDED.barcode, label_saved_at = EXCLUDED.label_saved_at`,
+          {
+            id: food.id,
+            memberId,
+            name: food.name,
+            brand: food.brand,
+            portionGrams: food.portionGrams,
+            per100: JSON.stringify(food.working()),
+            barcode,
+            labelSavedAt: food.labelSavedAt,
+          },
+        );
+      });
+      return true;
+    } catch (error) {
+      // The id conflict is handled above, so the only unique rule left is the code.
+      if (error instanceof UniqueConstraintError) {
+        return false;
+      }
+      throw error;
+    }
   }
 
   async deleteOwnFood(memberId: string, id: string): Promise<boolean> {

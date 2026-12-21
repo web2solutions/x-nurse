@@ -28,13 +28,19 @@ export type PublicFoodPageModel =
     readonly nameGaps: readonly string[];
     readonly category: FoodCategory;
     readonly fields: readonly PublicFoodField[];
+    /** Stored scientific name. Null until a source states one. */
+    readonly scientificName: string | null;
+    /** Stored glycemic index. Null until a reusable published value exists. */
+    readonly glycemicIndex: number | null;
+    /** Ingredient scientific names a source stated. Empty when none were stored. */
+    readonly ingredientScientificNames: readonly string[];
   };
 
 /**
  * The public food page of 008/FR-014 (T-026). While the launch switch is off
  * the page shows every kind of value, each labeled, sends `noindex`, and is
  * absent from the sitemap. When the switch is on, only operator-confirmed
- * fields show; a food with none is not found. The page never carries a source
+ * fields show. A food with none still opens, and it is not listed. The page never carries a source
  * key, a source host, a raw page, or a link from a Suplementos food to a
  * catalog product.
  */
@@ -59,18 +65,18 @@ export default class PublicFoodPage {
         gap: false,
         conflict: false,
       }));
-    if (fields.length === 0) {
-      return { found: false };
-    }
     return {
       found: true,
       noindex: false,
-      listed: true,
+      listed: fields.length > 0,
       namePt: food.namePt,
       nameEn: food.nameEn,
       nameGaps: PublicFoodPage.nameGaps(food),
       category: food.category,
       fields,
+      scientificName: food.scientificName,
+      glycemicIndex: food.glycemicIndex,
+      ingredientScientificNames: food.ingredientScientificNames,
     };
   }
 
@@ -129,6 +135,9 @@ export default class PublicFoodPage {
       nameGaps: PublicFoodPage.nameGaps(food),
       category: food.category,
       fields,
+      scientificName: food.scientificName,
+      glycemicIndex: food.glycemicIndex,
+      ingredientScientificNames: food.ingredientScientificNames,
     };
   }
 

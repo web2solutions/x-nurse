@@ -1,0 +1,318 @@
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  afterEach, describe, expect, it,
+} from 'bun:test';
+
+// 019/T-001: the hosted catalog seed script skips, retries, and refuses missing
+// credentials without printing them. Tests drive the real script with a stub `bun`.
+// Skip and refresh after a recorded success use a real git checkout (019/AC-003.1).
+
+const script = path.resolve('.circleci/hosted-catalog-seed.sh');
+const fixtures: string[] = [];
+const seedInputs = [
+  'tools/seed/data/compounds.json',
+  'tools/seed/data/foods.json',
+  'tools/seed/data/keto-foods.json',
+  'tools/seed/data/pharmacopoeia-items.json',
+  'tools/seed/data/scientific-names.json',
+  'tools/seed/data/supplement-names.json',
+  'tools/seed/data/glycemic-indices.json',
+  'tools/seed/data/ingredient-names.json',
+  'seed/sarms-supplies.json',
+  'seed/stacks.json',
+  'seed/peptide-guide.json',
+  'seed/peptide-guide-insights.json',
+  'seed/offered-vial-mg.json',
+  'seed/glossary-import.json',
+  'tools/seed/src/peptide-cards.ts',
+  'packages/adapters/migrations/0001.sql',
+  'packages/adapters/data/food-corrections.json',
+  'packages/adapters/data/keto-food-sources.json',
+  'packages/adapters/data/exercises.json',
+] as const;
+
+afterEach(() => {
+  fixtures.splice(0).forEach((directory) => {
+    rmSync(directory, { recursive: true, force: true });
+  });
+});
+
+function runnerEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key !== 'BASH_ENV' && key !== 'ENV'),
+  );
+}
+
+function isolatedGitEnv(): NodeJS.ProcessEnv {
+  // Husky sets GIT_DIR during pre-push. Fixture git commands must ignore it,
+  // or they commit onto the real branch and can mark the shared checkout bare.
+  return Object.fromEntries(
+    Object.entries(runnerEnv()).filter(([key]) => ![
+      'GIT_DIR',
+      'GIT_WORK_TREE',
+      'GIT_INDEX_FILE',
+      'GIT_OBJECT_DIRECTORY',
+      'GIT_COMMON_DIR',
+      'GIT_PREFIX',
+      'GIT_NAMESPACE',
+      'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    ].includes(key)),
+  );
+}
+
+function gitEnv(): NodeJS.ProcessEnv {
+  return {
+    ...isolatedGitEnv(),
+    GIT_AUTHOR_NAME: 'hosted-catalog-seed-test',
+    GIT_AUTHOR_EMAIL: 'hosted-catalog-seed-test@example.test',
+    GIT_COMMITTER_NAME: 'hosted-catalog-seed-test',
+    GIT_COMMITTER_EMAIL: 'hosted-catalog-seed-test@example.test',
+  };
+}
+
+function git(cwd: string, args: readonly string[]): string {
+  const ran = spawnSync('git', [...args], {
+    cwd,
+    encoding: 'utf8',
+    env: gitEnv(),
+  });
+  expect(ran.status, ran.stderr).toBe(0);
+  return ran.stdout.trim();
+}
+
+function writeSeedTree(root: string): void {
+  seedInputs.forEach((relative) => {
+    const target = path.join(root, relative);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, `${relative}\n`);
+  });
+  writeFileSync(path.join(root, 'README.md'), 'hosted catalog seed fixture\n');
+}
+
+function fixture(): {
+  dir: string;
+  state: string;
+  log: string;
+  bin: string;
+  script: string;
+} {
+  const dir = mkdtempSync(path.join(tmpdir(), 'xnu hosted catalog seed '));
+  fixtures.push(dir);
+  const bin = path.join(dir, 'bin');
+  mkdirSync(bin);
+  const log = path.join(dir, 'bun.log');
+  writeFileSync(path.join(bin, 'bun'), `#!/bin/sh
+printf '%s\\n' "$*" >> '${log}'
+printf 'APP_ENV=%s GUIDE_SEED=%s\\n' "\${APP_ENV-}" "\${GUIDE_SEED-unset}" >> '${log}'
+if [ "\${HOSTED_CATALOG_FAIL-}" = migrate ] && [ "$1" = run ] && [ "$2" = db:migrate ]; then
+  printf 'could not connect to %s\\n' "$DATABASE_URL" >&2
+  exit 1
+fi
+if [ "\${HOSTED_CATALOG_FAIL-}" = seed ] && [ "$1" = run ] && [ "$2" = seed ]; then
+  printf 'seed failed for %s\\n' "$DATABASE_URL" >&2
+  exit 1
+fi
+exit 0
+`, { mode: 0o700 });
+  chmodSync(path.join(bin, 'bun'), 0o700);
+  return {
+    dir, state: path.join(dir, 'state'), log, bin, script,
+  };
+}
+
+function gitFixture(): ReturnType<typeof fixture> & { commit: string } {
+  const box = fixture();
+  mkdirSync(path.join(box.dir, '.circleci'));
+  copyFileSync(script, path.join(box.dir, '.circleci/hosted-catalog-seed.sh'));
+  writeSeedTree(box.dir);
+  git(box.dir, ['init']);
+  git(box.dir, ['add', '.']);
+  git(box.dir, ['commit', '-m', 'seed inputs']);
+  expect(realpathSync(git(box.dir, ['rev-parse', '--show-toplevel']))).toBe(realpathSync(box.dir));
+  return {
+    ...box,
+    script: path.join(box.dir, '.circleci/hosted-catalog-seed.sh'),
+    commit: git(box.dir, ['rev-parse', 'HEAD']),
+  };
+}
+
+function commitChange(box: ReturnType<typeof gitFixture>, relative: string, body: string): string {
+  writeFileSync(path.join(box.dir, relative), body);
+  git(box.dir, ['add', relative]);
+  git(box.dir, ['commit', '-m', `change ${relative}`]);
+  return git(box.dir, ['rev-parse', 'HEAD']);
+}
+
+function runSeed(
+  box: ReturnType<typeof fixture>,
+  extra: Record<string, string> = {},
+): SpawnSyncReturns<string> {
+  return spawnSync('bash', [box.script], {
+    cwd: path.resolve(path.dirname(box.script), '..'),
+    encoding: 'utf8',
+    env: {
+      ...isolatedGitEnv(),
+      PATH: `${box.bin}${path.delimiter}${process.env.PATH ?? ''}`,
+      CIRCLE_BRANCH: 'main',
+      CIRCLE_SHA1: extra.CIRCLE_SHA1 ?? 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@db.example/xnurse',
+      DATABASE_URL: 'postgres://api:secret-api@db.example/xnurse',
+      HOSTED_CATALOG_STATE_FILE: box.state,
+      HOSTED_CATALOG_SKIP_FETCH: '1',
+      ...extra,
+    },
+  });
+}
+
+describe('hosted catalog seed script (019)', () => {
+  it('019/AC-004.1 refuses a branch that is not main', () => {
+    const box = fixture();
+    const refused = runSeed(box, { CIRCLE_BRANCH: 'dev' });
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr + refused.stdout).toContain('runs only on main');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-005.1 fails when a remote credential is missing and prints no secret', () => {
+    const box = fixture();
+    const missing = runSeed(box, { DATABASE_URL: '', MIGRATION_DATABASE_URL: '' });
+    expect(missing.status).not.toBe(0);
+    const output = `${missing.stdout}${missing.stderr}`;
+    expect(output).toContain('remote database credential is missing');
+    expect(output).not.toContain('postgres://');
+    expect(output).not.toContain('secret-owner');
+    expect(output).not.toContain('secret-api');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-003.3 refreshes when no success is recorded, even with no seed change', () => {
+    const box = fixture();
+    const first = runSeed(box);
+    expect(first.status, first.stderr).toBe(0);
+    const log = readFileSync(box.log, 'utf8');
+    expect(log).toContain('run db:migrate');
+    expect(log).toContain('run seed');
+    expect(log).toContain('APP_ENV=production');
+    expect(log).toContain('GUIDE_SEED=unset');
+    expect(readFileSync(box.state, 'utf8')).toContain('status=success');
+    expect(`${first.stdout}${first.stderr}`).not.toContain('postgres://');
+  });
+
+  it('019/AC-003.1 skips only after a recorded success whose seed inputs still match', () => {
+    const box = gitFixture();
+    writeFileSync(box.state, [
+      'status=success',
+      `commit=${box.commit}`,
+      'inputs=match',
+      '',
+    ].join('\n'));
+    const skipped = runSeed(box, { CIRCLE_SHA1: box.commit });
+    expect(skipped.status, skipped.stderr).toBe(0);
+    expect(`${skipped.stdout}${skipped.stderr}`).toContain('skipped');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-003.1 skips when a later commit changes no committed seed input', () => {
+    const box = gitFixture();
+    writeFileSync(box.state, [
+      'status=success',
+      `commit=${box.commit}`,
+      'inputs=match',
+      '',
+    ].join('\n'));
+    const later = commitChange(box, 'README.md', 'application only\n');
+    const skipped = runSeed(box, { CIRCLE_SHA1: later });
+    expect(skipped.status, skipped.stderr).toBe(0);
+    expect(`${skipped.stdout}${skipped.stderr}`).toContain('skipped');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/FR-001 refreshes when a committed seed input changed since the last success', () => {
+    const box = gitFixture();
+    writeFileSync(box.state, [
+      'status=success',
+      `commit=${box.commit}`,
+      'inputs=old',
+      '',
+    ].join('\n'));
+    const changed = commitChange(box, 'tools/seed/data/foods.json', 'changed foods\n');
+    const refreshed = runSeed(box, { CIRCLE_SHA1: changed });
+    expect(refreshed.status, refreshed.stderr).toBe(0);
+    expect(readFileSync(box.log, 'utf8')).toContain('run seed');
+  });
+
+  it('019/AC-003.2 retries after a failed refresh even when seed inputs still match', () => {
+    const box = gitFixture();
+    writeFileSync(box.state, [
+      'status=failed',
+      `commit=${box.commit}`,
+      '',
+    ].join('\n'));
+    const retried = runSeed(box, { CIRCLE_SHA1: box.commit });
+    expect(retried.status, retried.stderr).toBe(0);
+    expect(readFileSync(box.log, 'utf8')).toContain('run db:migrate');
+  });
+
+  it('019/FR-005 records failure and redacts the credential when migrate fails', () => {
+    const box = fixture();
+    const failed = runSeed(box, { HOSTED_CATALOG_FAIL: 'migrate' });
+    expect(failed.status).not.toBe(0);
+    const output = `${failed.stdout}${failed.stderr}`;
+    expect(output).not.toContain('secret-owner');
+    expect(output).not.toContain('secret-api');
+    expect(output).not.toContain('postgres://owner');
+    expect(readFileSync(box.state, 'utf8')).toContain('status=failed');
+  });
+
+  it('019/FR-002 sets APP_ENV=production and leaves GUIDE_SEED unset', () => {
+    const box = fixture();
+    const ran = runSeed(box, { GUIDE_SEED: 'off', APP_ENV: 'development' });
+    expect(ran.status, ran.stderr).toBe(0);
+    const log = readFileSync(box.log, 'utf8');
+    expect(log).toContain('APP_ENV=production');
+    expect(log).toContain('GUIDE_SEED=unset');
+  });
+
+  it('019/FR-006 signs the catalog refresh with the first rotation secret', () => {
+    const box = fixture();
+    const curlLog = path.join(box.dir, 'curl.log');
+    writeFileSync(path.join(box.bin, 'curl'), `#!/bin/sh
+printf '%s\\n' "$*" >> '${curlLog}'
+printf '204'
+`, { mode: 0o700 });
+    chmodSync(path.join(box.bin, 'curl'), 0o700);
+    const ran = runSeed(box, {
+      SITE_URL: 'https://site.example',
+      SITE_REFRESH_SECRET: 'first-secret,second-secret',
+      NODE_OPTIONS: `--require="${path.resolve('tools/toolchain/runtime.cjs')}"`,
+      XNU_TOOLING_RUNTIME: 'required',
+    });
+    expect(ran.status, ran.stderr).toBe(0);
+    const curl = readFileSync(curlLog, 'utf8');
+    expect(curl).toContain('https://site.example/internal/refresh');
+    expect(curl).not.toContain('first-secret');
+    expect(curl).not.toContain('second-secret');
+    expect(`${ran.stdout}${ran.stderr}`).not.toContain('first-secret');
+    const signature = /x-signature: ([0-9a-f]+)/u.exec(curl)?.[1];
+    const timestamp = /x-timestamp: ([0-9]+)/u.exec(curl)?.[1];
+    expect(signature).toBeTruthy();
+    expect(timestamp).toBeTruthy();
+    const expected = createHmac('sha256', 'first-secret')
+      .update(`${timestamp}{"tags":["catalog"]}`)
+      .digest('hex');
+    expect(signature).toBe(expected);
+  });
+});

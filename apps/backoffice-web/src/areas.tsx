@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Apple, BookOpen, CalendarClock, Coins, Dumbbell, FileText, Gauge, HandCoins, MessageSquare,
-  Newspaper, Package, Scale, ScrollText, Tags, Trash2, UserCog, Users,
+  Newspaper, Package, Scale, ScrollText, Stethoscope, Tags, Trash2, UserCog, Users,
 } from 'lucide-react';
 import type { OperatorNavGroup } from '@x-nurse/ui';
 import type { OfficeLanguage } from './language';
@@ -39,10 +39,16 @@ export const areas: readonly Area[] = [
     href: '/feedback', label: 'Feedback', labelEn: 'Feedback', icon: <MessageSquare />, group: 'Clientes', roles: ['super admin', 'support'],
   },
   {
+    href: '/profissionais', label: 'Profissionais', labelEn: 'Professionals', icon: <Stethoscope />, group: 'Clientes', roles: ['super admin', 'support'],
+  },
+  {
     href: '/afiliados', label: 'Afiliados', labelEn: 'Affiliates', icon: <HandCoins />, group: 'Clientes', roles: ['super admin', 'affiliate finance'],
   },
   {
     href: '/catalogo', label: 'Catálogo', labelEn: 'Catalog', icon: <Package />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],
+  },
+  {
+    href: '/controle-de-danos', label: 'Controle de danos', labelEn: 'Harm control', icon: <Package />, group: 'Conteúdo', roles: ['super admin', 'catalog editor'],
   },
   {
     href: '/treinos', label: 'Treinos', labelEn: 'Training', icon: <Dumbbell />, group: 'Conteúdo', roles: ['super admin', 'catalog editor', 'support'],

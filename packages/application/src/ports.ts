@@ -69,6 +69,17 @@ export interface AuthStore {
    * account's password, and revokes every session of the account. Null when no token matches.
    */
   resetPassword(tokenHash: string, passwordHash: string, now: Date): Promise<AccountRecord | null>;
+  /**
+   * In one transaction (002/FR-029, FR-030): sets the password of a signed-in account and
+   * revokes every session except the keep family's, so the device that made the change stays
+   * signed in and every other session must sign in again.
+   */
+  updatePassword(
+    accountId: string,
+    passwordHash: string,
+    keepFamilyId: string,
+    now: Date,
+  ): Promise<void>;
   createSession(session: NewSession): Promise<void>;
   findSessionByRefresh(refreshHash: string): Promise<SessionRecord | null>;
   /** Replaces a session that was not yet replaced; false when another renewal won the race. */

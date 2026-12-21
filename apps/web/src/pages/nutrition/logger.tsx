@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
 import type { MealSlot, NutritionDayView, ShelfFood } from '@x-nurse/contracts';
 import { mealSlots } from '@x-nurse/contracts';
 import {
@@ -9,11 +10,14 @@ import { Choice } from '../../choice';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
-  amountOf, dayText, finePointer, gramsOf, macros, measuresOf, newItem, nutrientIn, refOf,
-  type BasketItem,
+  amountOf, dayText, finePointer, gramsOf, keyOf, macros, measuresOf, newItem, nutrientIn,
+  proposedItem, refOf,
+  withMeasures, type BasketItem,
 } from './amounts';
 import { BasketRow } from './basket';
-import { macroNames, mealNames } from './copy';
+import { CodeReader } from './code-reader';
+import { macroNames, mealNames, photoCopy } from './copy';
+import { MealPhoto } from './meal-photo';
 import { OwnFoodForm } from './own-food-form';
 import { Picker } from './picker';
 import { useFoodShelf, type Run } from './use-nutrition';
@@ -61,10 +65,17 @@ export function Logger({
   const body = useRef<HTMLDivElement>(null);
   const [slot, setSlot] = useState(initialSlot);
   const [eatenAt, setEatenAt] = useState(time);
-  const [items, setItems] = useState<readonly BasketItem[]>([]);
+  const [chosen, setItems] = useState<readonly BasketItem[]>([]);
+  const items = withMeasures(shelf.data, chosen);
   const [reviewing, setReviewing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [ownFood, setOwnFood] = useState<{ food: ShelfFood | null } | null>(null);
+  const [ownFood, setOwnFood] = useState<{ food: ShelfFood | null; code?: string } | null>(null);
+  const [reader, setReader] = useState<'code' | 'photo' | null>(null);
+  /** Names the photo gave that no food has: searches to finish (021/AC-010.1). */
+  const [unmatched, setUnmatched] = useState<readonly string[]>([]);
+  const [fromPhoto, setFromPhoto] = useState(false);
+  const [search, setSearch] = useState('');
+  const avoided = new Set(shelf.data?.avoided.map(keyOf));
   const [leaving, setLeaving] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
 
@@ -130,6 +141,7 @@ export function Logger({
       >
         <OwnFoodForm
           food={ownFood.food}
+          code={ownFood.code}
           run={run}
           busy={busy}
           onDone={(saved) => {
@@ -140,6 +152,40 @@ export function Logger({
           }}
         />
       </Dialog>
+    );
+  }
+  if (reader === 'photo') {
+    return (
+      <MealPhoto
+        onClose={() => setReader(null)}
+        onProposal={(foods) => {
+          const matched = foods.flatMap(({ food, ...seen }) => (
+            food === null ? [] : [proposedItem(food, measuresOf(shelf.data, food), seen)]
+          ));
+          setItems((now) => [...now, ...matched].slice(0, 30));
+          setUnmatched(foods.flatMap(({ food, name }) => (food === null ? [name] : [])));
+          setAdded(null);
+          setFailure(null);
+          setFromPhoto(true);
+          setReviewing(matched.length > 0);
+          setReader(null);
+        }}
+      />
+    );
+  }
+  if (reader === 'code') {
+    const goOn = (next: () => void) => {
+      setReader(null);
+      next();
+    };
+    return (
+      <CodeReader
+        action="Add to meal"
+        onFood={(food) => goOn(() => add([{ food }]))}
+        onEdit={(food) => goOn(() => setOwnFood({ food }))}
+        onNew={(code) => goOn(() => setOwnFood({ food: null, code }))}
+        onClose={() => setReader(null)}
+      />
     );
   }
   return (
@@ -199,12 +245,42 @@ export function Logger({
             <Button size="sm" variant="destructive" onClick={onClose}>Descartar</Button>
           </div>
         ) : null}
+        {fromPhoto ? (
+          <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" lang="en" data-testid="photo-review">
+            <p>{`Review before you save. ${photoCopy.limits} ${photoCopy.allergens}`}</p>
+            {unmatched.length === 0 ? null : (
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Not found yet:</span>
+                {unmatched.map((name) => (
+                  <Button
+                    key={name}
+                    size="sm"
+                    variant="outline"
+                    data-testid="photo-unmatched"
+                    onClick={() => {
+                      setSearch(name);
+                      setReviewing(false);
+                      setUnmatched(unmatched.filter((one) => one !== name));
+                    }}
+                  >
+                    <Search />
+                    {name}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div className={cn(reviewing && items.length > 0 && 'hidden lg:block')}>
             <Picker
               shelf={shelf.data}
               onAdd={add}
               onOwnFood={(food) => setOwnFood({ food })}
+              onScan={() => setReader('code')}
+              onPhoto={() => setReader('photo')}
+              key={search}
+              startText={search}
               run={run}
               onFailure={setFailure}
             />
@@ -224,6 +300,7 @@ export function Logger({
                   <BasketRow
                     key={item.key}
                     item={item}
+                    avoided={avoided.has(keyOf(item.food))}
                     onChange={(change) => setItems(items.map((one) => (
                       one.key === item.key ? { ...one, ...change } : one
                     )))}

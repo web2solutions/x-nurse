@@ -49,6 +49,8 @@ export type StackSummary = {
   span: StackSpan | null;
   compounds: number;
   memberSlugs: string[];
+  /** True only when the operator marked the stack as a harm-control stack. */
+  controlStack: boolean;
 };
 
 export type StackWriteReport = {
@@ -61,4 +63,5 @@ export interface StackCatalogStore {
   apply(rows: readonly StackDraft[], at: Date): Promise<StackWriteReport>;
   published(): Promise<StackSummary[]>;
   publishedBySlug(slug: string): Promise<StackView | null>;
+  markControl(slug: string, marked: boolean): Promise<boolean>;
 }

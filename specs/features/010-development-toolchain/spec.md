@@ -3,8 +3,8 @@
 - **Status:** Approved by Eduardo Almeida on 2026-12-12
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-11
-- **Last updated:** 2026-12-12
-- **Related:** 001/NFR-006; 002/NFR-007; constitution XII; decisions 0001, 0005, 0018 and accepted 0021; Linear XNU-160
+- **Last updated:** 2026-12-19
+- **Related:** 001/NFR-006; 002/NFR-007; constitution XII; decisions 0001, 0005, 0018 and accepted 0021; Linear XNU-160, XNU-223, XNU-224
 
 ## 1. Problem
 
@@ -59,7 +59,7 @@ production execution environment and all existing quality and security guarantee
 | FR-005 | Browser verification must retain real screens, API and database reads/writes, including normal, empty-catalog and guide-seed suites. | Must |
 | FR-006 | The built application and production entry points must run in the existing production runtime without the development runtime installed. | Must |
 | FR-007 | Developers must have fast focused/watch commands and a complete release gate, with comparable timing evidence. | Must |
-| FR-008 | Hooks, CI, current instructions and operational documentation must use the canonical commands consistently. | Must |
+| FR-008 | Hooks, CI, current instructions and operational documentation must use the canonical commands consistently. CircleCI is the required gate. GitHub Actions may remain only for auxiliary automation that CircleCI does not run. | Must |
 
 ### Acceptance criteria
 
@@ -140,3 +140,4 @@ defaults on 2026-12-12 and instructed implementation in one PR, retaining Node.j
 | --- | --- | --- |
 | 2026-12-11 | Draft from the owner's tooling request; implementation not started | Codex |
 | 2026-12-12 | Owner approved the specification and implementation plan; implementation started | Eduardo Almeida / Codex |
+| 2026-12-19 | Owner amended FR-008: CircleCI stays the required gate, and GitHub Actions may remain for auxiliary automation (XNU-224). | Grok Build for Eduardo Almeida |

@@ -33,12 +33,14 @@ export default class PostgresGuideStore implements GuideSeedStore {
            id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
            regulatory_status, half_life, vial_size, common_dose, primary_route,
            storage_temperature, needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days,
-           guide, content_origin, published_at, updated_at)
+           guide, content_origin, published_at, updated_at,
+           reference_unit_price_usd, second_reference_unit_price_usd)
          VALUES (
            $id, $slug, $name, 'peptide', $categoryId, $lifecycle, $evidenceGrade, $safetyGrade,
            $regulatoryStatus, $halfLife, $vialSize, $commonDose, $primaryRoute,
            $storageTemperature, $needsRefrigeration, $sealedShelfDays, $reconstitutedShelfDays,
-           CAST($guide AS jsonb), 'x-synth', $publishedAt, $at)
+           CAST($guide AS jsonb), 'x-synth', $publishedAt, $at,
+           $referenceUnitPriceUsd, $secondReferenceUnitPriceUsd)
          ON CONFLICT (slug) DO UPDATE SET
            name = EXCLUDED.name, category_id = EXCLUDED.category_id, lifecycle = EXCLUDED.lifecycle,
            evidence_grade = EXCLUDED.evidence_grade, safety_grade = EXCLUDED.safety_grade,
@@ -47,6 +49,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
            primary_route = EXCLUDED.primary_route, storage_temperature = EXCLUDED.storage_temperature,
            needs_refrigeration = EXCLUDED.needs_refrigeration, sealed_shelf_days = EXCLUDED.sealed_shelf_days,
            reconstituted_shelf_days = EXCLUDED.reconstituted_shelf_days, guide = EXCLUDED.guide,
+           reference_unit_price_usd = EXCLUDED.reference_unit_price_usd,
+           second_reference_unit_price_usd = EXCLUDED.second_reference_unit_price_usd,
            content_origin = EXCLUDED.content_origin,
            published_at = COALESCE(products.published_at, EXCLUDED.published_at), updated_at = EXCLUDED.updated_at
          WHERE products.last_operator_edit_at IS NULL
@@ -61,6 +65,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
         guide: JSON.stringify(record.document),
         publishedAt: record.published ? at.toISOString() : null,
         at: at.toISOString(),
+        referenceUnitPriceUsd: record.referenceUnitPriceUsd,
+        secondReferenceUnitPriceUsd: record.secondReferenceUnitPriceUsd,
       });
       const saved = idOf(rows[0]);
       if (!saved) {
@@ -97,7 +103,9 @@ export default class PostgresGuideStore implements GuideSeedStore {
     await this.#query(
       transaction,
       `UPDATE products SET guide = CAST($guide AS jsonb), updated_at = $at,
-           half_life = $halfLife, primary_route = $primaryRoute
+           half_life = $halfLife, primary_route = $primaryRoute,
+           reference_unit_price_usd = $referenceUnitPriceUsd,
+           second_reference_unit_price_usd = $secondReferenceUnitPriceUsd
          WHERE id = $id`,
       {
         id: existing.id,
@@ -105,6 +113,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
         at: at.toISOString(),
         halfLife: record.facts.halfLife,
         primaryRoute: record.facts.primaryRoute,
+        referenceUnitPriceUsd: record.referenceUnitPriceUsd,
+        secondReferenceUnitPriceUsd: record.secondReferenceUnitPriceUsd,
       },
     );
     await this.#texts(transaction, existing.id, record);

@@ -78,7 +78,7 @@ test('a customer signs up, confirms by e-mail, signs in, stays signed in, and si
 
   const cookies = await page.context().cookies();
   const renewal = cookies.find((cookie) => cookie.name === '__Host-xn_renew');
-  expect(renewal).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict' });
+  expect(renewal).toMatchObject({ httpOnly: true, secure: true, sameSite: 'None' });
   expect(await page.evaluate(() => document.cookie)).not.toContain('xn_renew');
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}');
 

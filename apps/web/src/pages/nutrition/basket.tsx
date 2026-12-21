@@ -6,12 +6,15 @@ import {
   gramsOf, keyOf, nutrientIn, unitsOf, type BasketItem,
 } from './amounts';
 import { FoodThumb } from './food-thumb';
+import { AvoidedFlag } from './picker';
 
 /** One chosen food with its amount, in grams or in a household measure (014/FR-047). */
 export function BasketRow({
-  item, onChange, onRemove, onDone,
+  item, avoided = false, onChange, onRemove, onDone,
 }: {
   item: BasketItem;
+  /** The member marked this food to avoid (014/FR-046). */
+  avoided?: boolean;
   onChange: (change: Partial<BasketItem>) => void;
   onRemove: () => void;
   onDone: () => void;
@@ -20,6 +23,7 @@ export function BasketRow({
   const units = unitsOf(food, item.measures);
   const step = item.unit === 'g' ? 10 : 0.5;
   const move = (by: number) => onChange({
+    estimated: false,
     quantity: String(Math.max(step, Number((Number(item.quantity) + by).toFixed(2)))),
   });
   const grams = gramsOf(item);
@@ -34,7 +38,11 @@ export function BasketRow({
               formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal · P ${
               formatNumber(nutrientIn(food, 'protein', grams))} g`}
           </p>
+          {item.estimated ? <p className="text-xs font-medium" lang="en" data-testid="nutrition-estimate">Estimate from the photo. Check the grams.</p> : null}
+          {item.doubtful ? <p className="text-xs font-medium" lang="en" data-testid="nutrition-doubtful">Check that this is the right food.</p> : null}
+          {grams > 0 ? null : <p lang="en" className="text-xs font-medium text-danger">{`Enter the amount of ${food.name}.`}</p>}
         </div>
+        {avoided ? <AvoidedFlag /> : null}
         <Button variant="ghost" size="icon" aria-label={`Tirar ${food.name}`} onClick={onRemove}><Trash2 /></Button>
       </div>
       <div className="flex items-center gap-2">
@@ -50,7 +58,7 @@ export function BasketRow({
           data-testid="nutrition-quantity"
           data-quantity={item.key}
           value={item.quantity}
-          onChange={(event) => onChange({ quantity: event.target.value })}
+          onChange={(event) => onChange({ estimated: false, quantity: event.target.value })}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey) {
               event.preventDefault();
@@ -66,7 +74,7 @@ export function BasketRow({
           value={item.unit}
           onChange={(event) => {
             const unit = event.target.value;
-            onChange({ unit, quantity: unit === 'g' ? String(Math.round(grams) || 100) : '1' });
+            onChange({ estimated: false, unit, quantity: unit === 'g' ? String(Math.round(grams) || 100) : '1' });
           }}
         >
           {units.filter(({ other }) => !other).map(({ id, label }) => (

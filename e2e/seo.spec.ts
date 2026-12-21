@@ -16,7 +16,7 @@ const sectionOf = (type: string): string | null => ({
   steroid: 'esteroides',
   sarm: 'sarms',
   supplement: 'suplementos',
-  supply: 'insumos',
+  supply: 'controle-de-danos',
 }[type] ?? null);
 
 async function firstProduct(request: import('@playwright/test').APIRequestContext) {

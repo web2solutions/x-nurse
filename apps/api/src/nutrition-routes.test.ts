@@ -43,13 +43,25 @@ type Rig = {
   sent: string[];
 };
 
-async function startRig(): Promise<Rig> {
+const mealReader = {
+  MEAL_READER_URL: 'http://reader.test/meal', MEAL_READER_KEY: 'reader-test-key',
+};
+
+/** What the Claude API answers for a list of foods. */
+const claudeAnswer = (foods: unknown[]) => JSON.stringify({
+  stop_reason: 'end_turn',
+  content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ foods }) }],
+});
+
+async function startRig(extra: Record<string, string> = {}, answer = '{}'): Promise<Rig> {
   const database = await dryRunDatabase();
   await migrateUp(database, migrationsDirectory);
   const sent: string[] = [];
-  const container = new Container(env, () => database, async (_url, init) => {
+  const container = new Container({ ...env, ...extra }, () => database, async (url, init) => {
     sent.push(String(init.body));
-    return new Response('{}', { status: 200 });
+    return new Response(url.startsWith(mealReader.MEAL_READER_URL) ? answer : '{}', {
+      status: 200, headers: { 'content-type': 'application/json' },
+    });
   });
   const server = container.server().create();
   const base = await listen(server);
@@ -584,6 +596,24 @@ describe('nutrition routes (008/T-103)', () => {
       };
       await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200);
       await send('PUT', `own-foods/${MISSING_ID}`, label, 404);
+      // The code is checked, kept when absent, and moved only when asked (021/FR-001, FR-003).
+      const code = '036000291452';
+      expect(await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, barcode: '036000291453' }, 400))
+        .toMatchObject({ fields: ['barcode-invalid'] });
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, barcode: code }, 200)).label.barcode)
+        .toBe('0036000291452');
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200)).label.barcode)
+        .toBe('0036000291452');
+      expect(await send('POST', 'own-foods', { ...label, barcode: code }, 409))
+        .toMatchObject({ code: 'barcode_taken' });
+      const recoded = await send('POST', 'own-foods', { ...label, barcode: code, moveBarcode: true }, 201);
+      expect(recoded.label.barcode).toBe('0036000291452');
+      expect((await read('export')).ownFoods.map((one: { id: string; barcode: string | null }) => (
+        [one.id === recoded.ownFoodId, one.barcode]
+      )).sort()).toEqual([[false, null], [true, '0036000291452']]);
+      expect((await send('PUT', `own-foods/${recoded.ownFoodId}`, { ...label, barcode: null }, 200)).label.barcode)
+        .toBeNull();
+      await send('DELETE', `own-foods/${recoded.ownFoodId}`, undefined, 204);
       await send('PUT', 'own-foods/nope', label, 404);
       expect(await send('POST', 'own-foods', { ...label, portionGrams: 10 }, 400))
         .toMatchObject({ fields: ['macros-over-portion'] });
@@ -1362,6 +1392,7 @@ describe('nutrition routes (008/T-103)', () => {
       const bankBody = await bank.json() as {
         foods: {
           id: string; namePt: string; nameEn: string; category: string; macros: object;
+          scientificName: string | null; glycemicIndex: number | null; diets: string[];
         }[];
       };
       expect(bankBody.foods).toEqual([{
@@ -1372,17 +1403,27 @@ describe('nutrition routes (008/T-103)', () => {
         macros: {
           calories: 130, protein: 5, carbohydrate: 20, fat: 3,
         },
+        scientificName: null,
+        glycemicIndex: null,
+        diets: [],
       }]);
       expect(JSON.stringify(bankBody)).not.toContain('source');
       expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);
       expect(await (await call('GET', '/v1/public/nutrition/sitemap')).json())
         .toEqual({ entries: [] });
 
-      // After launch only a confirmed field shows; without one the page is not found.
+      // After launch only a confirmed field shows; without one the page still opens.
       await rig.database.query(
         'UPDATE product_launch SET launched = true, changed_at = now() WHERE id = true',
       );
-      expect((await call('GET', `/v1/public/alimentos/${foodId}`)).status).toBe(404);
+      const opened = await call('GET', `/v1/public/alimentos/${foodId}`);
+      expect(opened.status).toBe(200);
+      const openedBody = await opened.json() as { listed: boolean; fields: unknown[] };
+      expect(openedBody.listed).toBe(false);
+      expect(openedBody.fields).toEqual([]);
+      const launchedBank = await call('GET', '/v1/public/alimentos?q=Arroz');
+      const launchedFoods = (await launchedBank.json() as { foods: { id: string }[] }).foods;
+      expect(launchedFoods.map((food) => food.id)).not.toContain(foodId);
       const confirmedId = await seedFood(rig.database, ['calories']);
       const shown = await call('GET', `/v1/public/alimentos/${confirmedId}`);
       const shownBody = await shown.json() as {
@@ -1462,6 +1503,263 @@ describe('nutrition routes (008/T-103)', () => {
         editor,
         {},
       )).status).toBe(400);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('opens diet pages, copies a recipe, and keeps the choice private (020)', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    try {
+      const token = await member(call, rig.sent, 'diet@example.com');
+      const other = await member(call, rig.sent, 'diet-other@example.com');
+      const foodId = await seedFood(rig.database);
+      const recipeId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+      await rig.database.query(
+        `INSERT INTO diet_pages (slug, name, summary, body, sort)
+         VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem carne.', 1)`,
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+         VALUES (:recipeId, 'vegana-meal-1', 'Arroz', 'meal', 2, '["Cozinhe."]')`,
+        { replacements: { recipeId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
+         VALUES (:recipeId, 'vegana')`,
+        { replacements: { recipeId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+         VALUES (:recipeId, 1, :foodId, 'Tofu', 100)`,
+        { replacements: { recipeId, foodId } },
+      );
+      expect((await call('GET', '/v1/app/nutrition/diets')).status).toBe(401);
+      const listed = await call('GET', '/v1/app/nutrition/diets', token);
+      expect(listed.status).toBe(200);
+      expect((await listed.json() as { suggestion: unknown }).suggestion).toBeNull();
+      await rig.database.query(
+        `INSERT INTO nutrition_settings (
+           account_id, factor, factor_edited, goal, adjustment_kcal, protein_rate_per_kg, fat_share
+         ) VALUES (:accountId, 1.5, false, 'lose-fat', 0, 1.6, 0.3)`,
+        { replacements: { accountId: accountId(token) } },
+      );
+      const suggested = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await suggested.json() as { suggestion: { dietSlug: string } }).suggestion.dietSlug)
+        .toBe('low-carb');
+      const routineId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      await rig.database.query(
+        `INSERT INTO routines (
+           id, account_id, title, goal, days_per_week, session_minutes,
+           equipment_set, level, origin, weekdays
+         ) VALUES (
+           :routineId, :accountId, 'Plano', 'strength', 3, 60,
+           'gym', 'beginner', 'wizard', '{1,2,3,4,5,6,7}'
+         )`,
+        { replacements: { routineId, accountId: accountId(token) } },
+      );
+      const planned = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await planned.json() as { suggestion: { reason: string } }).suggestion.reason)
+        .toContain('plano de treino guardado');
+      expect((await call('PUT', '/v1/app/nutrition/diets/suggestion', token, {})).status).toBe(200);
+      const dismissedEarly = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await dismissedEarly.json() as { suggestion: unknown }).suggestion).toBeNull();
+      expect((await call('GET', '/v1/app/nutrition/diets/nope', token)).status).toBe(404);
+      expect((await call('GET', '/v1/app/nutrition/diets/dash', token)).status).toBe(404);
+      expect((await call('GET', '/v1/app/nutrition/diets/vegana', token)).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/diet-recipes?diet=nope', token)).status).toBe(400);
+      const recipes = await call('GET', '/v1/app/nutrition/diet-recipes?diet=vegana', token);
+      expect(recipes.status).toBe(200);
+      expect((await call('GET', `/v1/app/nutrition/diet-recipes/${recipeId}`, token)).status).toBe(200);
+      expect((await call('GET', '/v1/app/nutrition/diet-recipes/nope', token)).status).toBe(404);
+      const missingCopy = await call(
+        'POST',
+        `/v1/app/nutrition/diet-recipes/${MISSING_ID}/copy`,
+        token,
+        {},
+      );
+      expect(missingCopy.status).toBe(404);
+      expect((await call(
+        'POST',
+        '/v1/app/nutrition/diet-recipes/nope/copy',
+        token,
+        {},
+      )).status).toBe(404);
+      const copied = await call('POST', `/v1/app/nutrition/diet-recipes/${recipeId}/copy`, token, {});
+      expect(copied.status).toBe(201);
+      const meal = await copied.json() as { id: string };
+      await rig.database.query(
+        `INSERT INTO diet_pages (slug, name, summary, body, sort)
+         VALUES ('jejum-intermitente', 'Jejum', 'Janela.', 'Janela.', 2)`,
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
+         VALUES (:recipeId, 'jejum-intermitente')`,
+        { replacements: { recipeId } },
+      );
+      await rig.database.query(
+        `INSERT INTO diet_menus (diet_slug, day_kind, occasion, recipe_id)
+         VALUES ('jejum-intermitente', 'rest', 'meal', :recipeId)`,
+        { replacements: { recipeId } },
+      );
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'jejum-intermitente', fastingWindow: '16/8',
+      })).status).toBe(200);
+      const fastingPage = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
+      expect(fastingPage.status).toBe(200);
+      const fastingBody = await fastingPage.json() as { menus: { serveAt: string | null }[] };
+      expect(fastingBody.menus[0]?.serveAt).toBe('15:00');
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'nope', fastingWindow: null,
+      })).status).toBe(400);
+      expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
+        dietSlug: 'vegana', fastingWindow: null,
+      })).status).toBe(200);
+      const active = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await active.json() as { suggestion: unknown }).suggestion).toBeNull();
+      expect((await call('PUT', '/v1/app/nutrition/diets/suggestion', token, {})).status).toBe(200);
+      const dismissed = await call('GET', '/v1/app/nutrition/diets', token);
+      expect((await dismissed.json() as { suggestion: unknown }).suggestion).toBeNull();
+      expect((await call('GET', '/v1/app/nutrition/diet-tags', token)).status).toBe(200);
+      expect((await call('PUT', `/v1/app/nutrition/saved-meals/${meal.id}/diets`, token, {
+        diets: ['vegana'],
+      })).status).toBe(200);
+      expect((await call('PUT', `/v1/app/nutrition/saved-meals/${MISSING_ID}/diets`, token, {
+        diets: ['vegana'],
+      })).status).toBe(404);
+      expect((await call('PUT', `/v1/app/nutrition/saved-meals/${meal.id}/diets`, token, {
+        diets: ['nope'],
+      })).status).toBe(400);
+      expect((await call('PUT', '/v1/app/nutrition/saved-meals/nope/diets', token, {
+        diets: ['vegana'],
+      })).status).toBe(404);
+      const preId = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+      await rig.database.query(
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+         VALUES (:preId, 'vegana-pre-1', 'Banana', 'pre-training', 1, '["Descasque."]')`,
+        { replacements: { preId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug)
+         VALUES (:preId, 'vegana')`,
+        { replacements: { preId } },
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+         VALUES (:preId, 1, :foodId, 'Tofu', 80)`,
+        { replacements: { preId, foodId } },
+      );
+      await rig.database.query(
+        `INSERT INTO routine_activations (id, account_id, routine_id, started_at)
+         VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', :accountId, :routineId, now())`,
+        { replacements: { routineId, accountId: accountId(token) } },
+      );
+      const training = await call('GET', '/v1/app/nutrition/diets', token);
+      const trainingBody = await training.json() as {
+        trainingToday: boolean; shortcut: { id: string }[];
+      };
+      expect(trainingBody.trainingToday).toBe(true);
+      expect(trainingBody.shortcut.map((recipe) => recipe.id)).toContain(preId);
+      await rig.database.query('UPDATE foods SET retired = true WHERE id = :foodId', {
+        replacements: { foodId },
+      });
+      const refused = await call(
+        'POST',
+        `/v1/app/nutrition/diet-recipes/${recipeId}/copy`,
+        token,
+        {},
+      );
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({
+        code: 'retired_ingredient', fields: ['Tofu'],
+      });
+      const hidden = await call('GET', '/v1/app/nutrition/diets', other);
+      expect((await hidden.json() as { choice: { dietSlug: string | null } }).choice.dietSlug)
+        .toBeNull();
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+});
+
+describe('meal photo routes (021, delivery 2)', () => {
+  const root = '/v1/app/nutrition/meal-photo';
+  const jpeg = (extra = '') => ({
+    dataBase64: Buffer.concat([
+      Buffer.from([0xff, 0xd8]),
+      Buffer.from(extra, 'latin1'),
+      Buffer.from([0xff, 0xdb, 0, 3, 1, 0xff, 0xda, 0, 2, 7, 0xff, 0xd9]),
+    ]).toString('base64'),
+  });
+
+  it('asks for the notice, strips the photo, counts the day, and withdraws (AC-013.1, AC-015.1)', async () => {
+    const rig = await startRig(mealReader, claudeAnswer([
+      {
+        name: 'arroz branco', grams: 120, confidence: true, calories: 9,
+      }, { name: 'Jiló' },
+    ]));
+    try {
+      const call = callerOf(rig.base);
+      const token = await member(call, rig.sent, 'photo@example.com');
+      const foodId = await seedFood(rig.database);
+      const send = async (method: string, path: string, body?: unknown) => {
+        const answer = await call(method, `${root}${path}`, token, body);
+        return [answer.status, await answer.json() as Record<string, any>] as const;
+      };
+      expect(await send('GET', '')).toEqual([200, { available: true, accepted: false, left: 10 }]);
+      const before = rig.sent.length;
+      expect((await send('POST', '/proposals', jpeg()))[1]).toMatchObject({ code: 'notice_required' });
+      await send('PUT', '', { accepted: true });
+      expect((await send('POST', '/proposals', { dataBase64: 'bm8=' }))[1])
+        .toMatchObject({ fields: ['photo-invalid'] });
+      expect(rig.sent).toHaveLength(before);
+
+      const place = '\u00ff\u00e1\u0000\u000bGPS -23.5';
+      const [status, body] = await send('POST', '/proposals', jpeg(place));
+      expect(status).toBe(200);
+      expect(body.foods).toEqual([
+        {
+          name: 'arroz branco',
+          food: expect.objectContaining({
+            foodId, per100: expect.objectContaining({ calories: 130 }),
+          }),
+          grams: 120,
+          confident: true,
+        },
+        {
+          name: 'Jiló', food: null, grams: null, confident: false,
+        },
+      ]);
+      const [message] = JSON.parse(rig.sent.at(-1)!).messages;
+      expect(message.content[0].source)
+        .toEqual({ type: 'base64', media_type: 'image/jpeg', data: jpeg().dataBase64 });
+      expect(await send('GET', '')).toEqual([200, { available: true, accepted: true, left: 9 }]);
+
+      await Array.from({ length: 9 }).reduce<Promise<unknown>>(async (previous) => {
+        await previous;
+        return send('POST', '/proposals', jpeg());
+      }, Promise.resolve());
+      const full = rig.sent.length;
+      expect((await send('POST', '/proposals', jpeg()))[0]).toBe(429);
+      await call('DELETE', '/v1/app/nutrition/data', token);
+      expect((await send('POST', '/proposals', jpeg()))[0]).toBe(409);
+      expect(rig.sent).toHaveLength(full);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('answers unavailable without a reader and proposes nothing (AC-015.2)', async () => {
+    const rig = await startRig();
+    try {
+      const call = callerOf(rig.base);
+      const token = await member(call, rig.sent, 'no-reader@example.com');
+      const access = await call('PUT', root, token, { accepted: true });
+      expect(await access.json()).toMatchObject({ available: false });
+      const answer = await call('POST', `${root}/proposals`, token, jpeg());
+      expect([answer.status, await answer.json()])
+        .toEqual([503, { code: 'meal_reader_unavailable', fields: [] }]);
     } finally {
       await stopRig(rig);
     }

@@ -325,6 +325,7 @@ export default class NutritionDemo {
       shelf: this.#shelfStore,
       recent: this.#diary,
       newId: () => randomUUID(),
+      now: () => new Date(),
     });
     const bar = await shelf.saveOwnFood(accountId, {
       name: ownFood,

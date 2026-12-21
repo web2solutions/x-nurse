@@ -6,10 +6,14 @@ import {
   PostgresCheckInStore,
   type HealthFieldVault,
   PostgresDiaryStore,
+  PostgresDietStore,
   PostgresEvolutionStore,
   PostgresFoodShelfStore,
   PostgresFoodStore,
+  PostgresMealPhotoStore,
   PostgresMeasurementStore,
+  PostgresNutritionGrantStore,
+  RandomTokens,
   PostgresNutritionDayStore,
   PostgresNutritionSettingsStore,
   PostgresPlanStore,
@@ -18,9 +22,11 @@ import {
   PostgresWeightStore,
 } from '@x-nurse/adapters';
 import {
-  FoodShelf, LoggableFoods, LogMeal, NutritionDay, NutritionEvolution, NutritionMember,
+  FoodShelf, LoggableFoods, LogMeal, MealProposal, NutritionDay, NutritionEvolution,
+  NutritionGrants,
+  NutritionMember,
   NutritionPlan, localDayIn,
-  type Clock,
+  type Clock, type MealReaderPort,
 } from '@x-nurse/application';
 
 /**
@@ -44,6 +50,8 @@ export default class NutritionServices {
 
   readonly assessments: PostgresAssessmentStore;
 
+  readonly diets: PostgresDietStore;
+
   readonly checkIns: PostgresCheckInStore;
 
   readonly reminders: PostgresReminderStore;
@@ -60,6 +68,14 @@ export default class NutritionServices {
 
   readonly shelf: FoodShelf;
 
+  readonly photoAccess: PostgresMealPhotoStore;
+
+  readonly photos: MealProposal;
+
+  readonly grantStore: PostgresNutritionGrantStore;
+
+  readonly grants: NutritionGrants;
+
   readonly plan: NutritionPlan;
 
   readonly evolution: NutritionEvolution;
@@ -68,7 +84,12 @@ export default class NutritionServices {
 
   readonly #clock: Clock;
 
-  constructor(deps: { sequelize: Sequelize; clock: Clock; vault: HealthFieldVault }) {
+  constructor(deps: {
+    sequelize: Sequelize;
+    clock: Clock;
+    vault: HealthFieldVault;
+    mealReader: MealReaderPort | null;
+  }) {
     const { sequelize, clock, vault } = deps;
     this.#sequelize = sequelize;
     this.#clock = clock;
@@ -80,6 +101,7 @@ export default class NutritionServices {
     this.days = new PostgresNutritionDayStore(sequelize);
     this.shelfStore = new PostgresFoodShelfStore(sequelize);
     this.assessments = new PostgresAssessmentStore(sequelize, vault);
+    this.diets = new PostgresDietStore(sequelize);
     this.checkIns = new PostgresCheckInStore(sequelize, vault);
     this.reminders = new PostgresReminderStore(sequelize);
     this.plans = new PostgresPlanStore(sequelize, this.diary);
@@ -106,7 +128,22 @@ export default class NutritionServices {
       member: this.member,
     });
     this.shelf = new FoodShelf({
-      foods, shelf: this.shelfStore, recent: this.diary, newId: () => randomUUID(),
+      foods,
+      shelf: this.shelfStore,
+      recent: this.diary,
+      newId: () => randomUUID(),
+      now: () => new Date(),
+    });
+    this.photoAccess = new PostgresMealPhotoStore(sequelize);
+    this.grantStore = new PostgresNutritionGrantStore(sequelize);
+    this.grants = new NutritionGrants({
+      store: this.grantStore, tokens: new RandomTokens(), ids: { next: () => randomUUID() },
+    });
+    this.photos = new MealProposal({
+      reader: deps.mealReader,
+      store: this.photoAccess,
+      shelf: this.shelfStore,
+      catalog: this.foods,
     });
     this.plan = new NutritionPlan({
       store: this.plans,
@@ -138,7 +175,10 @@ export default class NutritionServices {
     await this.plans.purge(memberId);
     await this.shelfStore.purge(memberId);
     await this.days.purge(memberId);
+    await this.photoAccess.purge(memberId);
+    await this.grantStore.purge(memberId);
     await this.assessments.purge(memberId);
+    await this.diets.purge(memberId);
     await this.checkIns.purge(memberId);
     await this.reminders.purge(memberId);
     await this.evolutionStore.purge(memberId);

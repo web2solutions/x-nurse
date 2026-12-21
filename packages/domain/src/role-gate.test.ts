@@ -49,7 +49,7 @@ function journal(): { rows: AuditRow[]; save: (row: AuditRow) => Promise<void> }
 describe('role gate', () => {
   it('rejects every denied role and writes an audit row', async () => {
     const denied = new RoleMatrix().deniedPairs();
-    expect(denied).toHaveLength(30);
+    expect(denied).toHaveLength(32);
     expect(denied).toContainEqual({ role: 'support', action: 'catalog:write' });
     expect(denied).toContainEqual({ role: 'affiliate finance', action: 'catalog:read' });
 

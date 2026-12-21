@@ -66,6 +66,9 @@ describe('api composition root', () => {
         database: 'ok',
       });
       expect(allowed.headers.get('access-control-allow-origin')).toBe('http://127.0.0.1:5176');
+      const site = await fetch(`${base}/v1/health`, { headers: { origin: 'http://127.0.0.1:3100' } });
+      expect(site.headers.get('access-control-allow-origin')).toBe('http://127.0.0.1:3100');
+      expect(site.headers.get('access-control-allow-credentials')).toBe('true');
       expect(allowed.headers.get('x-content-type-options')).toBe('nosniff');
       expect(allowed.headers.get('cache-control')).toBe('no-store');
 
@@ -184,11 +187,15 @@ describe('api composition root', () => {
       expect(signed.status).toBe(200);
       const issued = signed.headers.getSetCookie();
       const cookie = issued.find((entry) => entry.startsWith('__Host-xn_renew='))!;
-      expect(cookie).toMatch(/^__Host-xn_renew=[\w-]+; Path=\/; Expires=.+; HttpOnly; Secure; SameSite=Strict$/u);
+      expect(cookie).toMatch(/^__Host-xn_renew=[\w-]+; Path=\/; Expires=.+; HttpOnly; Secure; SameSite=None$/u);
       // XNU-42: the CSRF marker cookie rides along, readable (never HttpOnly) by design.
       const marker = issued.find((entry) => entry.startsWith('__Host-xn_csrf='))!;
-      expect(marker).toMatch(/^__Host-xn_csrf=[\w-]+; Path=\/; Expires=.+; Secure; SameSite=Strict$/u);
-      const session = await signed.json() as { accessToken: string; email: string };
+      expect(marker).toMatch(/^__Host-xn_csrf=[\w-]+; Path=\/; Expires=.+; Secure; SameSite=None$/u);
+      const session = await signed.json() as {
+        accessToken: string; email: string; csrfToken: string;
+      };
+      const markerValue = marker.slice('__Host-xn_csrf='.length).split(';')[0] ?? '';
+      expect(session.csrfToken).toBe(markerValue);
       expect(session.email).toBe('ana@example.com');
       expect(JSON.stringify(session)).not.toContain(cookie.split(';')[0]!.split('=')[1]);
 
@@ -196,6 +203,13 @@ describe('api composition root', () => {
       expect(await me.json()).toEqual({ email: 'ana@example.com' });
       expect((await fetch(`${base}/v1/app/me`)).status).toBe(401);
       expect((await fetch(`${base}/v1/app/me`, { headers: { authorization: 'Bearer x.y.z' } })).status).toBe(401);
+
+      const probe = await fetch(`${base}/v1/app/auth/session`, {
+        headers: { cookie: `${cookie.split(';')[0]!}; ${marker.split(';')[0]!}` },
+      });
+      expect(probe.status).toBe(200);
+      expect(await probe.json()).toEqual({ email: 'ana@example.com', csrfToken: session.csrfToken });
+      expect((await fetch(`${base}/v1/app/auth/session`)).status).toBe(401);
 
       const renewCookie = cookie.split(';')[0]!;
       // XNU-42: the renewal cookie without the CSRF header is refused before any session work.
@@ -290,6 +304,98 @@ describe('api composition root', () => {
       expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(401);
       expect((await post('/v1/app/auth/sign-in', { ...credentials, password: 'a brand new passphrase' })).status)
         .toBe(200);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('changes the password signed in: re-auth, policy, notice, other sessions end (002/FR-027..FR-030, AC-030.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'caio@example.com', password: 'correct horse battery' };
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const confirmation = /\/confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: confirmation![1] })).status).toBe(200);
+
+      // Two sessions of one account: the desktop makes the change, the phone survives the test.
+      const desktop = await post('/v1/app/auth/sign-in', credentials, { 'user-agent': 'desktop' });
+      const phone = await post('/v1/app/auth/sign-in', credentials, { 'user-agent': 'phone' });
+      expect(desktop.status).toBe(200);
+      expect(phone.status).toBe(200);
+
+      // XNU-42: the cookie route demands the CSRF double-submit marker before any session work.
+      const desktopCookie = desktop.headers.getSetCookie()
+        .find((entry) => entry.startsWith('__Host-xn_renew='))!.split(';')[0]!;
+      const noMarker = await post('/v1/app/auth/change-password', {
+        currentPassword: credentials.password,
+        password: 'a fresh long passphrase',
+      }, { cookie: desktopCookie });
+      expect(noMarker.status).toBe(403);
+      expect(await noMarker.json()).toEqual({ code: 'csrf_mismatch', fields: [] });
+
+      // FR-029: the current password re-authenticates; a stolen access credential cannot rotate.
+      const wrongCurrent = await post('/v1/app/auth/change-password', {
+        currentPassword: 'not the current one',
+        password: 'a fresh long passphrase',
+      }, sessionHeaders(desktop));
+      expect(wrongCurrent.status).toBe(401);
+      expect(await wrongCurrent.json()).toEqual({ code: 'invalid_credentials', fields: [] });
+
+      // FR-027: the policy and the offline breached list still govern the new password.
+      const weak = await post('/v1/app/auth/change-password', {
+        currentPassword: credentials.password,
+        password: 'short',
+      }, sessionHeaders(desktop));
+      expect(weak.status).toBe(400);
+      expect(await weak.json()).toEqual({ code: 'validation_failed', fields: ['password'] });
+      // 'password1234' has 12 characters, so the refusal can only come from the breached list.
+      const breached = await post('/v1/app/auth/change-password', {
+        currentPassword: credentials.password,
+        password: 'password1234',
+      }, sessionHeaders(desktop));
+      expect(breached.status).toBe(400);
+      expect(await breached.json()).toEqual({ code: 'password_breached', fields: ['password'] });
+      // Nothing changed yet: the phone session still renews and the notice never went out.
+      expect((await post('/v1/app/auth/renew', {}, sessionHeaders(phone))).status).toBe(200);
+      expect(sent).toHaveLength(1);
+
+      const changed = await post('/v1/app/auth/change-password', {
+        currentPassword: credentials.password,
+        password: 'a fresh long passphrase',
+      }, sessionHeaders(desktop));
+      expect(changed.status).toBe(200);
+      expect(await changed.json()).toEqual({ status: 'changed' });
+
+      // FR-028: the notice holds no secret and no link that signs anyone in.
+      expect(sent).toHaveLength(2);
+      const notice = JSON.parse(sent[1]!) as { To: { Email: string }[]; Text: string };
+      expect(notice.To[0]!.Email).toBe('caio@example.com');
+      expect(notice.Text).not.toContain('http');
+      expect(notice.Text).not.toContain('a fresh long passphrase');
+
+      // AC-030.1: the other session cannot renew; the changing session still can (FR-030).
+      expect((await post('/v1/app/auth/renew', {}, sessionHeaders(phone))).status).toBe(401);
+      expect((await post('/v1/app/auth/renew', {}, sessionHeaders(desktop))).status).toBe(200);
+      // The old password is dead, the new one signs in.
+      expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(401);
+      expect((await post('/v1/app/auth/sign-in', {
+        email: credentials.email,
+        password: 'a fresh long passphrase',
+      })).status).toBe(200);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

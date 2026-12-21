@@ -1,6 +1,7 @@
 /**
  * Message bodies of the account mails, shared by every transport (Mailpit, Gmail) so the
- * copy cannot diverge. PT-BR, no secrets; the FR-028 notice has no sign-in link.
+ * copy cannot diverge. PT-BR, except the professional accounts (decision 0027), and no
+ * secrets; the FR-028 notice has no sign-in link.
  */
 export type AuthMailMessage = { subject: string; text: string };
 
@@ -40,4 +41,23 @@ export function deletionConfirmationMessage(link: string, days: number): AuthMai
     subject: 'Confirme a exclusão da sua conta x-nurse',
     text: `O suporte do x-nurse registrou um pedido para excluir sua conta.\n\nSe foi você quem pediu, abra este link e confirme:\n\n${link}\n\nO link vale por ${days} dias. Depois da confirmação, o suporte conclui a exclusão, que não pode ser desfeita. Se você não pediu, ignore este e-mail: nada será excluído.`,
   };
+}
+
+/** The mail of the professional accounts (021/FR-020). */
+export class ProfessionalMailMessages {
+  /** The link that sets the password of a professional account, at first or again (021/FR-020). */
+  static password(link: string): AuthMailMessage {
+    return {
+      subject: 'Set the password of your professional account',
+      text: `Open this link to set the password of your professional account on x-nurse:\n\n${link}\n\nThe link works for 24 hours and only once. If you did not ask for it, ignore this email.`,
+    };
+  }
+
+  /** A professional sign-up with the address of a customer account (021, section 10). */
+  static emailInUse(): AuthMailMessage {
+    return {
+      subject: 'Use another email for the professional account',
+      text: 'This email already belongs to a personal account on x-nurse. A professional account is separate: register with another email.\n\nIf you did not ask for this, ignore this email. Your account did not change.',
+    };
+  }
 }

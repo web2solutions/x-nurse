@@ -1,11 +1,12 @@
 import {
-  ArrowRight, Bell, CalendarCheck, ClipboardList, Dumbbell, FileHeart, LineChart, MessagesSquare,
+  Bell, CalendarCheck, ClipboardList, Dumbbell, FileHeart, LineChart, MessagesSquare,
   Newspaper, Package, Receipt, Ruler, Share2, Target, Timer, Trophy, Users, Utensils,
   type LucideIcon,
 } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
 import { APP_URL } from '../lib/urls';
 import { RoleScene, type RoleKey } from './home-art';
+import { AccountOffer } from './account-nav';
 
 type InsideApp = { icon: LucideIcon; name: string; text: string; href: string };
 
@@ -145,10 +146,13 @@ export function AppSuites() {
             <h2 id="apps-titulo" className="public-display text-2xl tracking-tight sm:text-4xl">{`${total} apps. Uma conta grátis.`}</h2>
             <p className="mt-4 text-muted">Cada app resolve uma parte da rotina, e todos trabalham com os mesmos registros.</p>
           </div>
-          <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}>
-            Criar conta grátis
-            <ArrowRight aria-hidden />
-          </a>
+          <AccountOffer
+            anonymousHref={`${APP_URL}/criar-conta`}
+            anonymousLabel="Criar conta grátis"
+            signedInHref={`${APP_URL}/hoje`}
+            signedInLabel="Ir para Hoje"
+            className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}
+          />
         </div>
         <div className="mt-12 space-y-14 lg:mt-16 lg:space-y-20">
           {suites.map((suite, index) => (
@@ -181,7 +185,13 @@ export function AppSuites() {
 export function SignUpCall({ className }: { className?: string }) {
   return (
     <div className={className}>
-      <a href={`${APP_URL}/criar-conta`} className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}>Criar minha conta</a>
+      <AccountOffer
+        anonymousHref={`${APP_URL}/criar-conta`}
+        anonymousLabel="Criar minha conta"
+        signedInHref={`${APP_URL}/hoje`}
+        signedInLabel="Ir para Hoje"
+        className={cn(buttonVariants({ size: 'lg' }), 'h-auto max-w-full text-center')}
+      />
       <p className="mt-3 text-sm text-muted">Grátis, sem cartão. Área do cliente para maiores de 21 anos.</p>
     </div>
   );

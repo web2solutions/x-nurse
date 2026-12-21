@@ -6,6 +6,7 @@ import {
 import { PageHeader } from '@x-nurse/ui';
 import { pageMeta } from '../../lib/seo';
 import { APP_URL } from '../../lib/urls';
+import { AccountOffer } from '../../components/account-nav';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ const pillars = [
   {
     icon: FlaskConical,
     title: 'Catálogos abertos',
-    text: 'Fichas públicas de peptídeos, esteroides, SARMs, suplementos, insumos e stacks, com dados publicados pela equipe e referências nomeadas.',
+    text: 'Fichas públicas de peptídeos, esteroides, SARMs, suplementos, controle de danos e stacks, com dados publicados pela equipe e referências nomeadas.',
   },
   {
     icon: Calculator,
@@ -29,7 +30,7 @@ const pillars = [
   {
     icon: BookOpenText,
     title: 'Guias ilustrados',
-    text: 'Um guia por domínio e artigos editoriais acompanhados pela equipe, sempre com o aviso de conteúdo informativo.',
+    text: 'Um guia por domínio e artigos editoriais acompanhados pela equipe.',
   },
   {
     icon: HeartHandshake,
@@ -71,9 +72,13 @@ export default function Page() {
           O app é gratuito e sem cartão. A área do cliente é para maiores de 21 anos.
         </p>
         <div className="flex gap-3">
-          <Link href={`${APP_URL}/criar-conta`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            Criar conta grátis
-          </Link>
+          <AccountOffer
+            anonymousHref={`${APP_URL}/criar-conta`}
+            anonymousLabel="Criar conta grátis"
+            signedInHref={`${APP_URL}/hoje`}
+            signedInLabel="Ir para Hoje"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          />
           <Link href="/guia" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold">
             Explorar os guias
           </Link>

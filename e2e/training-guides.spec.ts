@@ -148,11 +148,11 @@ test('AC-028.8, AC-029.1, AC-030.1 the plate adds the published 100 g, by touch 
       await page.goto(`${site}/alimentos/${ids[2]}`);
       await expect(page.locator('[data-sheet-opening]')).toHaveCount(0);
 
-      // The market shows the stalls of the result, and a stall keeps the search.
+      // The group control keeps the search when it narrows the result.
       await page.goto(`${site}/alimentos?q=${encodeURIComponent(tag)}`);
-      const stalls = page.getByRole('navigation', { name: 'Bancas da feira' }).getByRole('link');
-      await expect(stalls).toHaveCount(1);
-      await stalls.click();
+      const group = page.locator('[data-food-control="Grupo"]');
+      await group.getByRole('textbox', { name: 'Grupo' }).fill('Carnes');
+      await group.getByRole('link', { name: 'Carnes' }).click();
       await expect(page).toHaveURL(/categoria=Carnes/u);
       await expect(page).toHaveURL(new RegExp(`q=${tag}`, 'u'));
     });
@@ -269,7 +269,7 @@ test('AC-028.4, AC-030.2 the four guides show the notice and fit a narrow screen
       ].reduce<Promise<void>>(async (chain, path) => {
         await chain;
         await page.goto(`${site}${path}`);
-        await expect(page.getByText('Conteúdo informativo.')).toBeVisible();
+        await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
         expect(await sideways(page), path).toBeLessThanOrEqual(0);
       }, Promise.resolve());
     });

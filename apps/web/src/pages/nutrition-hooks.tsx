@@ -27,8 +27,10 @@ export function NutritionNav() {
     { href: '/nutricao', label: 'Hoje' },
     { href: '/nutricao/plano', label: 'Plano' },
     { href: '/nutricao/alimentos', label: 'Alimentos' },
+    { href: '/nutricao/dietas', label: 'Dietas', id: 'dietas' },
     { href: '/nutricao/evolucao', label: 'Evolução', id: 'evolucao' },
     { href: '/nutricao/avaliacao', label: 'Avaliação', id: 'avaliacao' },
+    { href: '/nutricao/acessos', label: 'Access', id: 'acessos' },
   ];
   return (
     <nav aria-label="Nutrição" className="flex flex-wrap gap-2">

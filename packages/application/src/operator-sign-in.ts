@@ -10,8 +10,13 @@ export type OperatorSignInPorts = {
   tokens: TokenCodec;
   /** node:crypto in the API (ASVS 6.2.2); the domain holds no cryptographic code. */
   hmacSha1: HmacSha1;
-  /** False only on the hosted preview, which cannot deliver a second-factor code. */
-  secondFactor?: boolean;
+  /**
+   * False only on the hosted preview, which cannot deliver a second-factor code. `always` is the
+   * professional account, which needs one whatever its roles (021/FR-020).
+   */
+  secondFactor?: boolean | 'always';
+  /** The name the authenticator app shows. */
+  label?: string;
 };
 
 export type OperatorSession = { status: 'signed_in'; token: string; email: string; roles: string[] };
@@ -40,7 +45,7 @@ export default class OperatorSignIn {
 
   constructor(ports: OperatorSignInPorts) {
     this.#ports = ports;
-    this.#policy = new OperatorPolicy(ports.secondFactor !== false);
+    this.#policy = new OperatorPolicy(ports.secondFactor ?? true);
     this.#totp = new TotpVerifier(ports.hmacSha1);
   }
 
@@ -135,7 +140,7 @@ export default class OperatorSignIn {
     const ticket = tokens.newToken();
     const expiresAt = new Date(clock.now().getTime() + enrollMs);
     await store.savePending(operator.id, box.seal(secret), tokens.hash(ticket), expiresAt);
-    const label = encodeURIComponent(`x-nurse backoffice:${operator.email}`);
+    const label = encodeURIComponent(`${this.#ports.label ?? 'x-nurse backoffice'}:${operator.email}`);
     const uri = `otpauth://totp/${label}?secret=${secret}&issuer=x-nurse&algorithm=SHA1&digits=6&period=30`;
     return {
       status: 'enroll', ticket, secret, uri,

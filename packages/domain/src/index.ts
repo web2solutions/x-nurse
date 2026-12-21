@@ -122,6 +122,7 @@ export {
 } from './public-feed';
 export type { PublicDose, PublicNews } from './public-feed';
 
+export { default as AttendanceConsent } from './attendance-consent';
 export { deleteAccount, oldestRemainingAccount } from './delete-account';
 export type { OwnedMember, StoredFile } from './delete-account';
 
@@ -296,6 +297,7 @@ export { mealSlots } from './meal-slot';
 export type { MealSlot } from './meal-slot';
 export { default as NutrientUnit } from './nutrient-unit';
 export type { NutrientUnitName } from './nutrient-unit';
+export { default as Barcode } from './barcode';
 export { default as OwnFood } from './own-food';
 export type {
   LabelKey, LabelResult, LabelValues, OwnFoodProps,
@@ -371,6 +373,7 @@ export { default as RoutineWindows } from './routine-windows';
 export type { RoutineWindowRule } from './routine-windows';
 export type { CheckedSchedule, ProtocolFrequency, ScheduleRefusalCode } from './protocol-calendar';
 export { default as CycleEstimate } from './cycle-estimate';
+export { default as CyclePhrase } from './cycle-phrase';
 export type {
   CycleEnd, CycleEstimateInput, CycleEstimateResult, CycleEstimateValue, CycleOmitReason,
 } from './cycle-estimate';

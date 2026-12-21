@@ -108,7 +108,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
         ) : null}
       </section>
       <p className="mt-6 text-xs text-muted">
-        Conteúdo informativo compartilhado por um usuário; não é recomendação de uso.
+        Protocolo compartilhado por um usuário. Nenhuma faixa descrita aqui é uma dose para você.
         {' '}<Link href="/termos" className="underline">Termos de uso</Link>
       </p>
     </main>

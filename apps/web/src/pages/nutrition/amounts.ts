@@ -24,6 +24,10 @@ export type BasketItem = {
   quantity: string;
   /** The id of one of the units of `unitsOf`. */
   unit: string;
+  /** The grams came from a photo and the member did not change them yet (021/FR-011). */
+  estimated?: boolean;
+  /** The food came from a photo and may be another one (021/FR-010). */
+  doubtful?: boolean;
 };
 
 /** A way to count a food; `native` ones go to the API as they are, the others as grams. */
@@ -68,6 +72,7 @@ export function pickOf(food: FoodView): ShelfFood {
     category: food.category,
     serving: measured && grams !== null ? { unit, grams } : null,
     per100: food.working,
+    label: null,
   };
 }
 
@@ -77,6 +82,13 @@ export function measuresOf(shelf: FoodShelfView | undefined, food: ShelfFood): F
     measure.foodId === food.foodId && measure.ownFoodId === food.ownFoodId
   ));
 }
+
+/** The items with the measures of the shelf as it is now, for foods chosen before it arrived. */
+export const withMeasures = (
+  shelf: FoodShelfView | undefined,
+  items: readonly BasketItem[],
+): readonly BasketItem[] => (shelf === undefined
+  ? items : items.map((item) => ({ ...item, measures: measuresOf(shelf, item.food) })));
 
 /** Everything a food can be counted in: its portion, household measures, and mass. */
 export function unitsOf(food: ShelfFood, measures: readonly FoodMeasure[]): FoodUnit[] {
@@ -111,6 +123,20 @@ export function newItem(
     measures,
     quantity: portion ? '1' : String(grams ?? 100),
     unit: portion ? food.serving!.unit : 'g',
+  };
+}
+
+/** One food of a photo: its suggested grams are an estimate, and none is an empty field. */
+export function proposedItem(
+  food: ShelfFood,
+  measures: readonly FoodMeasure[],
+  { grams, confident }: { grams: number | null; confident: boolean },
+): BasketItem {
+  return {
+    ...newItem(food, measures, grams ?? 0),
+    quantity: grams === null ? '' : String(grams),
+    estimated: grams !== null,
+    doubtful: !confident,
   };
 }
 

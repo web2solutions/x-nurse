@@ -149,6 +149,25 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await expect(sessions.renew('unknown', 'ua')).resolves.toEqual({ status: 'rejected' });
   });
 
+  it('peeks a live session without rotating it, and refuses a missing or spent credential (005/FR-033)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const first = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    if (first.status !== 'signed_in') throw new Error('sign-in failed');
+
+    await expect(sessions.peek(first.refreshToken)).resolves.toEqual({ email: 'ana@example.com' });
+    await expect(sessions.peek('unknown')).resolves.toBeNull();
+
+    const second = await sessions.renew(first.refreshToken, 'ua');
+    expect(second.status).toBe('signed_in');
+    if (second.status !== 'signed_in') return;
+    await expect(sessions.peek(first.refreshToken)).resolves.toBeNull();
+    await expect(sessions.peek(second.refreshToken)).resolves.toEqual({ email: 'ana@example.com' });
+
+    now = new Date(now.getTime() + 7 * day);
+    await expect(sessions.peek(second.refreshToken)).resolves.toBeNull();
+  });
+
   it('ends a session after 7 idle days and on sign-out', async () => {
     await register();
     await signUp.confirm(tokenFrom(mail[0]!.link));
@@ -162,6 +181,76 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
 
     now = new Date(now.getTime() + 7 * day);
     await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('refuses change-password without a renewable session and keeps the old password (002/FR-029, FR-030)', async () => {
+    await register();
+    const accountRows = await database.query('SELECT id FROM accounts');
+    const accountId = (accountRows[0] as { id: string }[])[0]!.id;
+    // Unconfirmed and unknown accounts both fall outside the customer context (002/FR-026).
+    await expect(sessions.customer(accountId)).resolves.toBeNull();
+    await expect(sessions.customer('00000000-0000-4000-8000-000000000099')).resolves.toBeNull();
+
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    await expect(sessions.customer(accountId)).resolves.toMatchObject({ accountId });
+
+    const unknown = await sessions.changePassword('unknown-refresh-token', 'correct horse battery', 'a brand new passphrase');
+    expect(unknown).toEqual({ status: 'rejected' });
+
+    const idle = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    if (idle.status !== 'signed_in') throw new Error('sign-in failed');
+    now = new Date(now.getTime() + 7 * day);
+    await expect(sessions.changePassword(idle.refreshToken, 'correct horse battery', 'a brand new passphrase')).resolves.toEqual({ status: 'rejected' });
+    now = new Date(now.getTime() - 7 * day);
+
+    const signedOut = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    if (signedOut.status !== 'signed_in') throw new Error('sign-in failed');
+    await sessions.signOut(signedOut.refreshToken);
+    await expect(sessions.changePassword(signedOut.refreshToken, 'correct horse battery', 'a brand new passphrase')).resolves.toEqual({ status: 'rejected' });
+
+    const rotated = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' });
+    if (rotated.status !== 'signed_in') throw new Error('sign-in failed');
+    const next = await sessions.renew(rotated.refreshToken, 'ua');
+    if (next.status !== 'signed_in') throw new Error('renew failed');
+    await expect(sessions.changePassword(rotated.refreshToken, 'correct horse battery', 'a brand new passphrase')).resolves.toEqual({ status: 'rejected' });
+    // A rejected change-password never revokes the family of a replaced or other session.
+    await expect(sessions.renew(next.refreshToken, 'ua')).resolves.toMatchObject({ status: 'signed_in' });
+
+    expect(notices).toEqual([]);
+    await expect(sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' }))
+      .resolves.toMatchObject({ status: 'signed_in' });
+    await expect(sessions.signIn({ email: 'ana@example.com', password: 'a brand new passphrase', userAgent: 'ua' }))
+      .resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('changes the password and only logs a failed notice delivery (002/FR-028, FR-030, AC-030.1)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const current = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'desktop' });
+    const phone = await sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'phone' });
+    if (current.status !== 'signed_in' || phone.status !== 'signed_in') throw new Error('sign-in failed');
+
+    const failingMailer = {
+      ...ports.mailer,
+      sendPasswordChangedNotice: async () => { throw new Error('smtp down'); },
+    };
+    const failing = new CustomerSessions({ ...ports, mailer: failingMailer }, signUp);
+    await expect(failing.changePassword(current.refreshToken, 'correct horse battery', 'a brand new passphrase')).resolves.toEqual({ status: 'changed' });
+
+    // FR-028: the password change stands, the lost notice is logged, and neither the
+    // addresses nor the passwords leak into the operational log.
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ message: 'password-changed notice delivery failed' });
+    expect(JSON.stringify(logs)).not.toContain('ana@example.com');
+    expect(JSON.stringify(logs)).not.toContain('brand new passphrase');
+
+    // AC-030.1: the keep family survives and every other family is dead, mail outage or not.
+    await expect(sessions.renew(current.refreshToken, 'desktop')).resolves.toMatchObject({ status: 'signed_in' });
+    await expect(sessions.renew(phone.refreshToken, 'phone')).resolves.toEqual({ status: 'rejected' });
+    await expect(sessions.signIn({ email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua' }))
+      .resolves.toEqual({ status: 'rejected' });
+    await expect(sessions.signIn({ email: 'ana@example.com', password: 'a brand new passphrase', userAgent: 'ua' }))
+      .resolves.toMatchObject({ status: 'signed_in' });
   });
 
   it('treats a lost renewal race as reuse', async () => {

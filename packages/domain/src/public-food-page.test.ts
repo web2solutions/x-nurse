@@ -90,8 +90,33 @@ describe('PublicFoodPage (008/FR-014, T-025)', () => {
     expect(model.fields[0]?.values).toEqual([{ kind: 'confirmed', value: 5 }]);
   });
 
-  it('switch on: a food with no confirmed field is not found and not listed', () => {
-    expect(PublicFoodPage.render(food({}), [], true)).toEqual({ found: false });
+  it('switch on: a food with no confirmed field opens and is not listed', () => {
+    const model = PublicFoodPage.render(food({}), [], true);
+    expect(model.found).toBe(true);
+    if (!model.found) throw new Error('not found');
+    expect(model.listed).toBe(false);
+    expect(model.fields).toEqual([]);
+    expect(model.scientificName).toBeNull();
+  });
+
+  it('switch on: a stored scientific name stays on the open unlisted sheet', () => {
+    const model = PublicFoodPage.render(food({ scientificName: 'Oryza sativa' }), [], true);
+    expect(model.found).toBe(true);
+    if (!model.found) throw new Error('not found');
+    expect(model.listed).toBe(false);
+    expect(model.scientificName).toBe('Oryza sativa');
+    expect(model.fields).toEqual([]);
+  });
+
+  it('AC-011.2: a prepared food shows ingredient names and no dish name', () => {
+    const model = PublicFoodPage.render(food({
+      scientificName: null,
+      ingredientScientificNames: ['Triticum aestivum'],
+    }), [], true);
+    expect(model.found).toBe(true);
+    if (!model.found) throw new Error('not found');
+    expect(model.scientificName).toBeNull();
+    expect(model.ingredientScientificNames).toEqual(['Triticum aestivum']);
   });
 
   it('AC-014.3: a Suplementos page has no link to a catalog product or a compound', () => {

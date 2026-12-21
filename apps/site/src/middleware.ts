@@ -15,15 +15,13 @@ function proxyHeaders(upstream: Headers): Headers {
   return headers;
 }
 
-/** Browser calls stay on this host. The API project keeps its own protection wall. */
+/** Browser calls stay on this host. The API answers without a Vercel login (decision 0034). */
 export async function middleware(request: NextRequest) {
   const url = new URL(request.url);
   if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return NextResponse.next();
   const target = new URL(url.pathname + url.search, API_ORIGIN);
   const headers = new Headers(request.headers);
   headers.delete('host');
-  const bypass = process.env.API_PROTECTION_BYPASS;
-  if (bypass) headers.set('x-vercel-protection-bypass', bypass);
   const init: RequestInit & { duplex?: 'half' } = {
     method: request.method,
     headers,

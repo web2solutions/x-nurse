@@ -57,6 +57,7 @@ describe('public read cache gate', () => {
   afterEach(() => {
     globalThis.fetch = realFetch;
     delete process.env.SITE_PUBLIC_READS_CACHE;
+    delete process.env.API_PROTECTION_BYPASS;
   });
 
   it('serves public reads through the tagged cache with the 60-second self-revalidate bound', async () => {
@@ -79,5 +80,13 @@ describe('public read cache gate', () => {
     const init = calls[0]?.init ?? {};
     expect(init.cache).toBe('no-store');
     expect('next' in init).toBe(false);
+  });
+
+  it('does not send a Vercel protection bypass on a public catalog read (decision 0034)', async () => {
+    process.env.API_PROTECTION_BYPASS = 'unused-wall-secret';
+    await catalog.publicProducts();
+    expect(calls).toHaveLength(1);
+    const headers = new Headers(calls[0]?.init?.headers);
+    expect(headers.has('x-vercel-protection-bypass')).toBe(false);
   });
 });

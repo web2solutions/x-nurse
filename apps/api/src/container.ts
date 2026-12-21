@@ -9,20 +9,24 @@ import {
   HmacAccessIssuer,
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
-  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore, PostgresRevealStore,
+  PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
+  PostgresProfessionalStore, PostgresGrantedReadingStore, accountTimeZone, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
   PostgresMemberDirectory,
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
-  PostgresScheduleStore, PostgresStackStore, RandomTokens, SystemClock, UuidSource,
+  PostgresScheduleStore, PostgresStackStore, PostgresHarmControlStore,
+  RandomTokens, SystemClock, UuidSource,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
+  ClaudeMealReader, FirstMealReader, WorkersAiMealReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
   NodeStreamInflater, PostgresOrderStore, PostgresProgressStore,
-  PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore,
+  PostgresSharingStore, PostgresAlertsStore, PostgresReminderStore, PostgresAttendanceStore,
   WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
+  ProfessionalAccounts, localDayIn, type MealReaderPort,
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CloseMember, CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
@@ -37,12 +41,14 @@ import {
   type AuthPorts,
 } from '@x-nurse/application';
 import {
+  professionalPaths,
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, injectionSitePaths, inventoryPaths, memberPaths, nutritionPaths,
   operatorPaths, profilePaths, trainerPaths,
-  schedulePaths, stackPaths, trainingPaths, deletionPaths, feedbackPaths, contentPaths, pairPaths,
+  schedulePaths, stackPaths, harmControlPaths, trainingPaths, deletionPaths, feedbackPaths,
+  contentPaths, pairPaths,
   legalPaths, affiliatePaths, operationsPaths, reservedGuideSlugs,
-  labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths,
+  labPaths, orderPaths, progressPaths, sharingPaths, alertsPaths, attendancePaths,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
@@ -54,6 +60,7 @@ import AuthController from './auth-controller';
 import BackofficeReadsController from './backoffice-reads-controller';
 import CatalogController from './catalog-controller';
 import StackController from './stack-controller';
+import HarmControlController from './harm-control-controller';
 import GroupController from './group-controller';
 import InjectionSitesController from './injection-sites-controller';
 import MemberController from './member-controller';
@@ -61,6 +68,7 @@ import OperatorAdminController from './operator-admin-controller';
 import ProfileController from './profile-controller';
 import DeletionController from './deletion-controller';
 import FeedbackController from './feedback-controller';
+import AttendanceController from './attendance-controller';
 import ContentController from './content-controller';
 import EditorialController from './editorial-controller';
 import PairsController from './pairs-controller';
@@ -79,6 +87,9 @@ import NutritionAssessmentController from './nutrition-assessment-controller';
 import NutritionRoutineController from './nutrition-routine-controller';
 import NutritionPlanController from './nutrition-plan-controller';
 import NutritionEvolutionController from './nutrition-evolution-controller';
+import NutritionGrantController from './nutrition-grant-controller';
+import ProfessionalController from './professional-controller';
+import NutritionDietController from './nutrition-diet-controller';
 import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
 import ProgressController from './progress-controller';
@@ -193,11 +204,36 @@ export default class Container {
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
     );
-    const stacks = new StackController(new PostgresStackStore(this.sequelize), nameGuard);
+    const stacks = new StackController(
+      new PostgresStackStore(this.sequelize),
+      nameGuard,
+      operators,
+    );
+    const harmControl = new HarmControlController(
+      new PostgresHarmControlStore(this.sequelize),
+      operators,
+    );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
     // One health-field key ring seals every health field at rest (002/T-114, decision 0012).
     const vault = new HealthFieldVault(config.healthFieldKeys);
+    const professionalStore = new PostgresProfessionalStore(this.sequelize);
+    const professionalSignIn = new OperatorSignIn({
+      store: professionalStore,
+      box: new AesSecretBox(config.operatorSecretKey),
+      clock,
+      hasher: ports.hasher,
+      tokens: ports.tokens,
+      hmacSha1: nodeHmacSha1,
+      secondFactor: 'always',
+      label: 'x-nurse profissional',
+    });
+    const attendance = new AttendanceController(
+      new PostgresAttendanceStore(this.sequelize, vault),
+      gate,
+      operators,
+      professionalSignIn,
+    );
     const scheduleStore = new PostgresScheduleStore(this.sequelize, vault);
     const deletion = new DeletionController(new DeletionRequests({
       store: new PostgresDeletionStore(this.sequelize),
@@ -513,7 +549,34 @@ export default class Container {
         return result.status === 'authorized' ? result.accountId : null;
       },
     });
-    const nutritionServices = new NutritionServices({ sequelize: this.sequelize, clock, vault });
+    const nutritionServices = new NutritionServices({
+      sequelize: this.sequelize,
+      clock,
+      vault,
+      mealReader: Container.#mealReader(config, fetchImpl),
+    });
+    const professional = new ProfessionalController({
+      accounts: new ProfessionalAccounts({
+        directory: professionalStore,
+        mailer,
+        passwordLink: (token) => `${config.appOrigin}/profissional/senha#${token}`,
+        tokens: ports.tokens,
+        ids: ports.ids,
+        clock,
+        hasher: ports.hasher,
+        breached: ports.breached,
+        logs: ports.logs,
+        saveAudit: (row) => auditStore.audit(row),
+      }),
+      signIn: professionalSignIn,
+      operators,
+      reading: new PostgresGrantedReadingStore(this.sequelize, vault),
+      limits,
+      tokens: ports.tokens,
+      clock,
+      timeZoneOf: (accountId) => accountTimeZone(this.sequelize, accountId),
+      dayIn: (timeZone, at) => localDayIn(timeZone)(at),
+    });
     const nutritionCaller = (token: string): string | null => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
@@ -533,6 +596,9 @@ export default class Container {
       operators,
       logs: nutritionLogs,
     });
+    const grants = new NutritionGrantController({
+      services: nutritionServices, accountOf: nutritionCaller,
+    });
     const nutritionDay = new NutritionDayController({
       services: nutritionServices, accountOf: nutritionCaller, logs: nutritionLogs,
     });
@@ -548,15 +614,20 @@ export default class Container {
     const evolution = new NutritionEvolutionController({
       services: nutritionServices, accountOf: nutritionCaller,
     });
+    const diets = new NutritionDietController({
+      services: nutritionServices, accountOf: nutritionCaller,
+    });
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
       .add('POST', appAuthPaths.confirm, (request) => auth.confirm(request))
       .add('POST', appAuthPaths.signIn, (request) => auth.signIn(request))
       .add('POST', appAuthPaths.renew, (request) => auth.renew(request))
+      .add('GET', appAuthPaths.session, (request) => auth.session(request))
       .add('POST', appAuthPaths.signOut, (request) => auth.signOut(request))
       .add('POST', appAuthPaths.forgotPassword, (request) => auth.forgotPassword(request))
       .add('POST', appAuthPaths.resetPassword, (request) => auth.resetPassword(request))
+      .add('POST', appAuthPaths.changePassword, (request) => auth.changePassword(request))
       .add('GET', appAuthPaths.me, (request) => auth.me(request))
       .add('POST', adminAuthPaths.signIn, (request) => admin.signIn(request))
       .add('POST', adminAuthPaths.enroll, (request) => admin.enroll(request))
@@ -587,6 +658,10 @@ export default class Container {
       .add('GET', catalogPaths.publicCategories, () => catalog.publicCategories())
       .add('GET', stackPaths.publicStacks, () => stacks.list())
       .add('GET', stackPaths.publicStack, (request) => stacks.one(request.params?.slug ?? ''))
+      .add('PUT', stackPaths.adminControl, (request) => stacks.mark(request))
+      .add('GET', harmControlPaths.publicContexts, () => harmControl.published())
+      .add('GET', harmControlPaths.adminContexts, (request) => harmControl.list(request))
+      .add('POST', harmControlPaths.adminContexts, (request) => harmControl.add(request))
       .add('GET', inventoryPaths.items, (request) => inventory.list(request, false))
       .add('GET', inventoryPaths.archive, (request) => inventory.list(request, true))
       .add('POST', inventoryPaths.items, (request) => inventory.add(request))
@@ -641,6 +716,9 @@ export default class Container {
       .add('GET', sharingPaths.publicProtocol, (request) => sharing.publicProtocol(request))
       .add('GET', sharingPaths.publicCalendar, (request) => sharing.publicCalendar(request))
       .add('GET', coachPaths.rank, (request) => coach.rank(request))
+      .add('GET', coachPaths.cycleEstimate, (request) => coach.cycleBoard(request))
+      .add('POST', coachPaths.cycleEstimatePreview, (request) => coach.cyclePreview(request))
+      .add('GET', coachPaths.cycleEstimates, (request) => coach.savedEstimates(request))
       .add('POST', coachPaths.cycleEstimate, (request) => coach.cycleEstimate(request))
       .add('GET', coachPaths.memberCitations, (request) => coach.memberCitations(request))
       .add('GET', coachPaths.citations, (request) => coach.adminListCitations(request))
@@ -695,6 +773,59 @@ export default class Container {
       .add('POST', deletionPaths.adminDeletionComplete, (request) => deletion.complete(request))
       .add('POST', deletionPaths.appDeletionConfirm, (request) => deletion.confirm(request))
       .add('POST', deletionPaths.appDeletionPreview, (request) => deletion.preview(request))
+      .add('POST', attendancePaths.create, (request) => attendance.create(request))
+      .add('GET', attendancePaths.list, (request) => attendance.list(request))
+      .add('GET', attendancePaths.one, (request) => attendance.read(request))
+      .add('POST', attendancePaths.consent, (request) => attendance.consent(request))
+      .add('POST', attendancePaths.signals, (request) => attendance.addSignal(request))
+      .add('GET', attendancePaths.signals, (request) => attendance.signals(request))
+      .add('POST', attendancePaths.recording, (request) => attendance.recording(request))
+      .add('DELETE', attendancePaths.recording, (request) => attendance.deleteRecording(request))
+      .add('POST', attendancePaths.release, (request) => attendance.release(request))
+      .add('POST', attendancePaths.grantProfessional, (request) => attendance.grant(request))
+      .add('POST', attendancePaths.professionalCreate, (request) => (
+        attendance.createForProfessional(request)
+      ))
+      .add('GET', attendancePaths.professionalOne, (request) => (
+        attendance.readForProfessional(request)
+      ))
+      .add('POST', attendancePaths.professionalConsent, (request) => (
+        attendance.consentForProfessional(request)
+      ))
+      .add('POST', attendancePaths.professionalSignals, (request) => (
+        attendance.addSignalForProfessional(request)
+      ))
+      .add('GET', attendancePaths.professionalSignals, (request) => (
+        attendance.signalsForProfessional(request)
+      ))
+      .add('POST', attendancePaths.professionalRecording, (request) => (
+        attendance.recordingForProfessional(request)
+      ))
+      .add('DELETE', attendancePaths.professionalRecording, (request) => (
+        attendance.refuseProfessionalDelete(request)
+      ))
+      .add('GET', attendancePaths.professionalRecord, (request) => (
+        attendance.recordForProfessional(request)
+      ))
+      .add('POST', attendancePaths.operatorCreate, (request) => (
+        attendance.createForOperator(request)
+      ))
+      .add('GET', attendancePaths.operatorOne, (request) => attendance.readForOperator(request))
+      .add('POST', attendancePaths.operatorConsent, (request) => (
+        attendance.consentForOperator(request)
+      ))
+      .add('POST', attendancePaths.operatorSignals, (request) => (
+        attendance.addSignalForOperator(request)
+      ))
+      .add('GET', attendancePaths.operatorSignals, (request) => (
+        attendance.signalsForOperator(request)
+      ))
+      .add('POST', attendancePaths.operatorRecording, (request) => (
+        attendance.recordingForOperator(request)
+      ))
+      .add('DELETE', attendancePaths.operatorRecording, (request) => (
+        attendance.refuseOperatorDelete(request)
+      ))
       .add('POST', feedbackPaths.appFeedback, (request) => feedback.send(request))
       .add('GET', feedbackPaths.adminFeedback, (request) => feedback.list(request))
       .add('POST', feedbackPaths.adminFeedbackState, (request) => feedback.setState(request))
@@ -829,6 +960,35 @@ export default class Container {
       .add('DELETE', nutritionPaths.memberMark, (request) => evolution.removeNote(request))
       .add('POST', nutritionPaths.memberMeals, (request) => nutritionDay.logMeal(request))
       .add('POST', nutritionPaths.memberDiaryCopies, (request) => nutritionDay.copy(request))
+      .add('GET', nutritionPaths.memberMealPhoto, (request) => nutritionDay.photoAccess(request))
+      .add('PUT', nutritionPaths.memberMealPhoto, (request) => nutritionDay.acceptPhoto(request))
+      .add('POST', nutritionPaths.memberMealPhotoProposals, (request) => (
+        nutritionDay.proposeMeal(request)
+      ))
+      .add('GET', professionalPaths.memberGrants, (request) => grants.list(request))
+      .add('POST', professionalPaths.memberGrants, (request) => grants.invite(request))
+      .add('DELETE', professionalPaths.memberGrant, (request) => grants.end(request))
+      .add('PUT', professionalPaths.memberGrantConfirmation, (request) => grants.confirm(request))
+      .add('PUT', professionalPaths.memberGrantPeriod, (request) => grants.renew(request))
+      .add('PUT', professionalPaths.memberGrantSections, (request) => grants.setSections(request))
+      .add('GET', professionalPaths.memberReads, (request) => grants.reads(request))
+      .add('POST', professionalPaths.signUp, (request) => professional.signUp(request))
+      .add('POST', professionalPaths.passwordLink, (request) => professional.passwordLink(request))
+      .add('POST', professionalPaths.password, (request) => professional.setPassword(request))
+      .add('POST', professionalPaths.signIn, (request) => professional.signIn(request))
+      .add('POST', professionalPaths.enroll, (request) => professional.enroll(request))
+      .add('POST', professionalPaths.signOut, (request) => professional.signOut(request))
+      .add('GET', professionalPaths.me, (request) => professional.me(request))
+      .add('PUT', professionalPaths.registration, (request) => professional.correct(request))
+      .add('POST', professionalPaths.removal, (request) => professional.remove(request))
+      .add('POST', professionalPaths.invitations, (request) => professional.accept(request))
+      .add('GET', professionalPaths.people, (request) => professional.people(request))
+      .add('GET', professionalPaths.section, (request) => professional.section(request))
+      .add('GET', professionalPaths.adminProfessionals, (request) => professional.list(request))
+      .add('PUT', professionalPaths.adminDecision, (request) => professional.decide(request))
+      .add('DELETE', professionalPaths.adminSecondFactor, (request) => (
+        professional.resetSecondFactor(request)
+      ))
       .add('GET', nutritionPaths.memberShelf, (request) => nutritionDay.shelf(request))
       .add('POST', nutritionPaths.memberOwnFoods, (request) => nutritionDay.createOwnFood(request))
       .add('PUT', nutritionPaths.memberOwnFood, (request) => nutritionDay.updateOwnFood(request))
@@ -850,6 +1010,15 @@ export default class Container {
       .add('GET', nutritionPaths.memberSharedDiary, (request) => nutrition.sharedDiary(request))
       .add('GET', nutritionPaths.memberTarget, (request) => nutrition.target(request))
       .add('POST', nutritionPaths.memberTargetPreview, (request) => nutrition.previewTarget(request))
+      .add('GET', nutritionPaths.memberDiets, (request) => diets.list(request))
+      .add('PUT', nutritionPaths.memberDietChoice, (request) => diets.saveChoice(request))
+      .add('PUT', nutritionPaths.memberDietSuggestion, (request) => diets.dismiss(request))
+      .add('GET', nutritionPaths.memberDiet, (request) => diets.page(request))
+      .add('GET', nutritionPaths.memberDietRecipes, (request) => diets.recipes(request))
+      .add('GET', nutritionPaths.memberDietRecipe, (request) => diets.recipe(request))
+      .add('POST', nutritionPaths.memberDietRecipeCopy, (request) => diets.copy(request))
+      .add('GET', nutritionPaths.memberDietTags, (request) => diets.tags(request))
+      .add('PUT', nutritionPaths.memberSavedMealDiets, (request) => diets.saveTags(request))
       .add('GET', nutritionPaths.memberAssessment, (request) => assessment.read(request))
       .add('PUT', nutritionPaths.memberAssessment, (request) => assessment.save(request))
       .add('PUT', nutritionPaths.memberCheckIns, (request) => routine.saveCheckIn(request))
@@ -877,6 +1046,17 @@ export default class Container {
       .add('GET', nutritionPaths.publicFoods, (request) => nutrition.publicFoods(request))
       .add('GET', nutritionPaths.publicFood, (request) => nutrition.publicFood(request))
       .add('GET', nutritionPaths.publicNutritionSitemap, () => nutrition.publicSitemap());
+  }
+
+  /** Claude first, then the free reader (decision 0033). Null keeps the meal photo off. */
+  static #mealReader(config: ApiConfig, fetchImpl: HttpFetch): MealReaderPort | null {
+    const { mealReader: claude, freeMealReader: free } = config;
+    const readers = [
+      ...(claude === null
+        ? [] : [new ClaudeMealReader(fetchImpl, claude.endpoint, claude.key)]),
+      ...(free === null ? [] : [new WorkersAiMealReader(fetchImpl, free.endpoint, free.key)]),
+    ];
+    return readers.length === 0 ? null : new FirstMealReader(readers);
   }
 
   /** Gmail, Mailpit, or the preview discard. Never more than one. */

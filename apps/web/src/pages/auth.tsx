@@ -1,19 +1,21 @@
 import {
-  type FormEvent, type InputHTMLAttributes, type ReactNode, useEffect, useRef, useState,
+  type FormEvent, type ReactNode, useEffect, useRef, useState,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
-  CalendarCheck, Eye, EyeOff, Loader2, MailCheck, Package, ShieldCheck,
+  CalendarCheck, Loader2, MailCheck, Package, ShieldCheck,
 } from 'lucide-react';
 import {
-  AuthLayout, Button, Field, Input, Logo, MaskedInput, Progress,
+  AuthLayout, Button, Field, Logo, MaskedInput,
 } from '@x-nurse/ui';
 import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
 import { BrandArt } from '../art';
 import { devLogin } from '../dev-login';
+import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
 import { SystemStatus } from '../system-status';
+import ReturnPath from '../return-path';
 
 /** Brand block of the split auth screen: logo plus the lab composition that fills the
  * left panel. */
@@ -42,38 +44,17 @@ function Aside() {
   );
 }
 
-function Password({
-  id, autoComplete, ...control
+export function Shell({
+  title, description, children, footer, aside = <Aside />,
 }: {
-  id: string;
-  autoComplete: string;
-} & Pick<InputHTMLAttributes<HTMLInputElement>, 'aria-describedby' | 'aria-invalid' | 'defaultValue' | 'onChange'>) {
-  const [show, setShow] = useState(false);
+  title: string;
+  description: string;
+  children: ReactNode;
+  footer: ReactNode;
+  aside?: ReactNode;
+}) {
   return (
-    <div className="relative">
-      <Input
-        id={id}
-        name="password"
-        type={show ? 'text' : 'password'}
-        autoComplete={autoComplete}
-        required
-        minLength={12}
-        maxLength={128}
-        className="pr-10"
-        {...control}
-      />
-      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-subtle hover:text-foreground">
-        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-      </button>
-    </div>
-  );
-}
-
-function Shell({
-  title, description, children, footer,
-}: { title: string; description: string; children: ReactNode; footer: ReactNode }) {
-  return (
-    <AuthLayout brand={<AuthBrand />} aside={<Aside />}>
+    <AuthLayout brand={<AuthBrand />} aside={aside}>
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted">{description}</p>
       <div className="mt-8 space-y-5">{children}</div>
@@ -82,7 +63,7 @@ function Shell({
   );
 }
 
-function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: string; children?: ReactNode }) {
+export function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: string; children?: ReactNode }) {
   const color = tone === 'success' ? 'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger';
   return (
     <div role={tone === 'danger' ? 'alert' : 'status'} className={`rounded-lg border p-4 text-sm ${color}`}>
@@ -92,37 +73,35 @@ function Notice({ tone, title, children }: { tone: 'success' | 'danger'; title: 
   );
 }
 
-/**
- * Live strength indicator of 002/FR-027. Length is the only signal — the spec sets no
- * composition rules — so the meter mirrors the field hint "frases longas são mais fortes".
- * It informs while the person types and never blocks submission.
- */
-function passwordStrength(password: string): { label: string; tone: 'danger' | 'accent' | 'success'; value: number } {
-  const { length } = [...password];
-  if (length < 12) return { label: 'Fraca', tone: 'danger', value: 33 };
-  if (length < 20) return { label: 'Boa', tone: 'accent', value: 66 };
-  return { label: 'Forte', tone: 'success', value: 100 };
-}
+export const field = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
 
-function PasswordStrengthMeter({ password }: { password: string }) {
-  if (password.length === 0) {
-    return null;
+const returnStorage = 'xn_retorno';
+
+function rememberReturn(value: string): void {
+  if (value !== ReturnPath.home) {
+    // localStorage survives the confirmation link opened in another tab (005/AC-006.1).
+    localStorage.setItem(returnStorage, value);
   }
-  const strength = passwordStrength(password);
-  return (
-    <div aria-live="polite">
-      <Progress value={strength.value} tone={strength.tone} label="Força da senha" />
-      <p className="mt-1 text-xs text-muted">Força da senha: {strength.label}</p>
-    </div>
-  );
 }
 
-const field = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
+function rememberedReturn(search: string, stateFrom?: string): string {
+  const fromQuery = ReturnPath.fromSearch(search);
+  const stored = localStorage.getItem(returnStorage);
+  return ReturnPath.safe(fromQuery ?? stateFrom ?? stored);
+}
+
+function forgetReturn(): void {
+  localStorage.removeItem(returnStorage);
+}
 
 export function SignInPage() {
   const go = useNavigate();
-  const { state } = useLocation() as { state: { from?: string } | null };
+  const location = useLocation() as { search: string; state: { from?: string } | null };
+  const destination = rememberedReturn(location.search, location.state?.from);
   const { signIn } = useSession();
+  useEffect(() => {
+    rememberReturn(destination);
+  }, [destination]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const login = devLogin('customer');
@@ -132,7 +111,8 @@ export function SignInPage() {
     setError(null);
     try {
       await signIn({ email: field(e.currentTarget, 'email'), password: field(e.currentTarget, 'password') });
-      go(state?.from?.startsWith('/') ? state.from : '/hoje', { replace: true });
+      forgetReturn();
+      go(destination, { replace: true });
     } catch (failure) {
       const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
       const messages: Record<string, string> = {
@@ -146,7 +126,7 @@ export function SignInPage() {
     }
   };
   return (
-    <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to="/criar-conta" className="text-primary hover:underline">Criar conta grátis</Link></>}>
+    <Shell title="Entrar" description="Bem-vindo de volta." footer={<>Ainda não tem conta? <Link to={destination === ReturnPath.home ? '/criar-conta' : `/criar-conta?retorno=${encodeURIComponent(destination)}`} className="text-primary hover:underline">Criar conta grátis</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="E-mail">{(id) => <MaskedInput mask="email" id={id} name="email" required maxLength={254} defaultValue={login?.email} />}</Field>
         <Field label="Senha">{(id) => <Password id={id} autoComplete="current-password" defaultValue={login?.password} />}</Field>
@@ -168,6 +148,10 @@ function referralFrom(search: string): string | null {
 
 export function SignUpPage() {
   const { search } = useLocation();
+  const destination = rememberedReturn(search);
+  useEffect(() => {
+    rememberReturn(destination);
+  }, [destination]);
   const [referral] = useState(() => referralFrom(search));
   const clicked = useRef(false);
   // AC-037.1: opening the link records one click for the affiliate. A failure never blocks
@@ -196,6 +180,7 @@ export function SignUpPage() {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         ...(referral ? { ref: referral } : {}),
       });
+      rememberReturn(destination);
       setSent(true);
     } catch (failure) {
       const fields = failure instanceof ApiFailure ? failure.fields : [];
@@ -216,7 +201,7 @@ export function SignUpPage() {
     }
   };
   return (
-    <Shell title="Criar conta" description="Grátis, sem cartão. Você cria seu grupo em seguida." footer={<>Já tem conta? <Link to="/entrar" className="text-primary hover:underline">Entrar</Link></>}>
+    <Shell title="Criar conta" description="Grátis, sem cartão. Você cria seu grupo em seguida." footer={<>Já tem conta? <Link to={destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination)} className="text-primary hover:underline">Entrar</Link></>}>
       {sent ? (
         <Notice tone="success" title="Verifique seu e-mail">Enviamos um link de confirmação. Ele vale por 24 horas.</Notice>
       ) : (
@@ -349,8 +334,10 @@ export function ConfirmPage() {
       setResult(failure instanceof ApiFailure && failure.code === 'rate_limited' ? 'limited' : 'rejected');
     });
   }, []);
+  const destination = rememberedReturn('');
+  const entrar = destination === ReturnPath.home ? '/entrar' : ReturnPath.entrar(destination);
   return (
-    <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+    <Shell title="Confirmar e-mail" description="Último passo antes de entrar." footer={<Link to={entrar} className="text-primary hover:underline">Ir para entrar</Link>}>
       {result === 'checking' ? (
         <p role="status" className="flex items-center gap-2 text-sm text-subtle">
           <Loader2 className="size-4 animate-spin text-primary" aria-hidden />

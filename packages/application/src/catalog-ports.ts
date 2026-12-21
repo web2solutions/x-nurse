@@ -121,6 +121,8 @@ export type ProductRecord = ProductDraft & {
   reviewedBy: string | null;
   reviewedAt: Date | null;
   components: readonly FormulaComponent[];
+  /** Binomial or published chemical name. Absent until a source states one. */
+  scientificName?: string | null;
   /** Persisted import document; the HTTP contract validates its public projection. */
   guide?: unknown;
   /** Internal provenance bit used to fail closed before a list summary exposes imported text. */

@@ -1,15 +1,50 @@
 import { foodCategories, type PublicFoodSummary } from '@x-nurse/contracts';
 
-export type FoodSort = 'nome' | 'categoria' | 'proteina' | 'leveza';
+export type FoodSort = 'nome' | 'categoria' | 'proteina' | 'carboidrato' | 'gordura' | 'leveza';
 
 export const foodSorts: Record<FoodSort, string> = {
-  nome: 'A–Z', categoria: 'Categoria', proteina: 'Mais proteína', leveza: 'Menos kcal',
+  nome: 'A–Z',
+  categoria: 'Categoria',
+  proteina: 'Mais proteína',
+  carboidrato: 'Mais carboidrato',
+  gordura: 'Mais gordura',
+  leveza: 'Menos kcal',
 };
 export type FoodView = 'grade' | 'tabela';
+export type GlycemicBand = '' | 'baixo' | 'alto';
+
+/** Diets that name a pattern and do not remove a food from the list. */
+export const dietsWithoutFoodCut = new Set(['jejum-intermitente', 'iifym']);
+
+/** Published diet names from the catalog pages. An unknown slug stays as stored. */
+export const dietNames: Record<string, string> = {
+  cetogenica: 'Cetogênica',
+  'low-carb': 'Low carb',
+  mediterranea: 'Mediterrânea',
+  'jejum-intermitente': 'Jejum intermitente',
+  paleo: 'Paleo',
+  vegana: 'Vegana',
+  iifym: 'IIFYM',
+  detox: 'Detox',
+  dash: 'DASH',
+  atkins: 'Atkins',
+};
+
+export function dietLabel(slug: string): string {
+  return dietNames[slug] ?? slug;
+}
+
+/**
+ * WHO Eastern Mediterranean healthy-diet guide, Box 7.2: low GI is 55 or less,
+ * high GI is 70 or more. The filters stay off until a food has a published value.
+ */
+export const glycemicCutoff = { lowMax: 55, highMin: 70 };
 
 export type FoodQuery = {
   q: string;
   categoria: string;
+  dieta: string;
+  glicemia: GlycemicBand;
   ordem: FoodSort;
   vista: FoodView;
 };
@@ -26,9 +61,13 @@ const first = (value: string | string[] | undefined): string => (
 export function readFoodQuery(params: FoodParams): FoodQuery {
   const categoria = first(params.categoria);
   const ordem = first(params.ordem);
+  const glicemia = first(params.glicemia);
+  const dieta = first(params.dieta);
   return {
     q: first(params.q),
     categoria: knownCategories.has(categoria) ? categoria : '',
+    dieta: /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(dieta) ? dieta : '',
+    glicemia: glicemia === 'baixo' || glicemia === 'alto' ? glicemia : '',
     ordem: Object.hasOwn(foodSorts, ordem) ? ordem as FoodSort : 'nome',
     vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
   };
@@ -40,6 +79,8 @@ export function foodHref(query: FoodQuery, change: Partial<FoodQuery> = {}): str
   const params = new URLSearchParams();
   if (next.q) params.set('q', next.q);
   if (next.categoria) params.set('categoria', next.categoria);
+  if (next.dieta) params.set('dieta', next.dieta);
+  if (next.glicemia) params.set('glicemia', next.glicemia);
   if (next.ordem !== 'nome') params.set('ordem', next.ordem);
   if (next.vista !== 'grade') params.set('vista', next.vista);
   const search = params.toString();
@@ -66,11 +107,24 @@ export function foodNameGap(food: PublicFoodSummary): 'português' | 'inglês' |
 
 /** Foods without the four values go last: their place is unknown, not zero. */
 const byMacros = (ordem: FoodSort, left: PublicFoodSummary, right: PublicFoodSummary): number => {
-  if (ordem !== 'proteina' && ordem !== 'leveza') return 0;
+  if (ordem === 'nome' || ordem === 'categoria') return 0;
   if (!left.macros || !right.macros) return Number(!left.macros) - Number(!right.macros);
-  return ordem === 'proteina'
-    ? right.macros.protein - left.macros.protein
-    : left.macros.calories - right.macros.calories;
+  if (ordem === 'proteina') return right.macros.protein - left.macros.protein;
+  if (ordem === 'carboidrato') return right.macros.carbohydrate - left.macros.carbohydrate;
+  if (ordem === 'gordura') return right.macros.fat - left.macros.fat;
+  return left.macros.calories - right.macros.calories;
+};
+
+const inGlycemicBand = (food: PublicFoodSummary, band: GlycemicBand): boolean => {
+  if (!band || !glycemicCutoff) return true;
+  if (food.glycemicIndex === null) return false;
+  if (band === 'baixo') return food.glycemicIndex <= glycemicCutoff.lowMax;
+  return food.glycemicIndex >= glycemicCutoff.highMin;
+};
+
+const inDiet = (food: PublicFoodSummary, diet: string): boolean => {
+  if (!diet || dietsWithoutFoodCut.has(diet)) return true;
+  return food.diets.includes(diet);
 };
 
 /**
@@ -79,10 +133,12 @@ const byMacros = (ordem: FoodSort, left: PublicFoodSummary, right: PublicFoodSum
  */
 export function narrowFoods(
   foods: readonly PublicFoodSummary[],
-  query: Pick<FoodQuery, 'categoria' | 'ordem'>,
+  query: Pick<FoodQuery, 'categoria' | 'ordem'> & Partial<Pick<FoodQuery, 'dieta' | 'glicemia'>>,
 ): PublicFoodSummary[] {
   return foods
     .filter((food) => !query.categoria || food.category === query.categoria)
+    .filter((food) => inDiet(food, query.dieta ?? ''))
+    .filter((food) => inGlycemicBand(food, query.glicemia ?? ''))
     .slice()
     .sort((left, right) => {
       if (query.ordem === 'categoria') {

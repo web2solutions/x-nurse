@@ -151,10 +151,10 @@ const pages: Partial<Record<ProductType, {
     description: 'Guia de leitura de cada SARM: meia-vida, via, classe e frequência descritas.',
   },
   supply: {
-    base: '/insumos',
-    title: 'Insumos',
-    singular: 'insumo',
-    description: 'Guia de leitura de cada insumo: via, classe e uso descritos.',
+    base: '/controle-de-danos',
+    title: 'Controle de danos',
+    singular: 'item',
+    description: 'Itens publicados para o controle de colateral, cada um com a própria ficha.',
   },
 };
 

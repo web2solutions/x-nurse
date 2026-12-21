@@ -20,6 +20,12 @@ export type { FieldSchema } from './field-rules';
 export type { HttpMethod, OpenApiDocument, RouteContract } from './openapi';
 
 export { default as ApiClient } from './api-client';
+export {
+  attendanceCreateSchema, attendanceGrantSchema, attendanceListSchema,
+  attendanceOperatorCreateSchema, attendancePaths,
+  attendanceRecordingSchema, attendanceSignalSchema, attendanceViewSchema,
+} from './attendance';
+export type { AttendanceView } from './attendance';
 export type { FetchLike } from './api-client';
 export { healthResponseSchema } from './health';
 export type { HealthResponse } from './health';
@@ -27,6 +33,8 @@ export { default as ApiFailure } from './api-failure';
 export {
   appAuthPaths,
   authErrorCodes,
+  changePasswordRequestSchema,
+  changePasswordResponseSchema,
   confirmRequestSchema,
   confirmResponseSchema,
   csrfCookieName,
@@ -36,6 +44,7 @@ export {
   meResponseSchema,
   resetPasswordRequestSchema,
   resetPasswordResponseSchema,
+  sessionProbeSchema,
   sessionResponseSchema,
   signInRequestSchema,
   signUpRequestSchema,
@@ -43,9 +52,11 @@ export {
 } from './auth';
 export type {
   AuthErrorCode,
+  ChangePasswordRequest,
   ForgotPasswordRequest,
   MeResponse,
   ResetPasswordRequest,
+  SessionProbe,
   SessionResponse,
   SignInRequest,
   SignUpRequest,
@@ -93,9 +104,12 @@ export type {
   ProductIndex, ProductInput, ProductPublication, ProductType, PublishedProduct,
 } from './catalog';
 export {
-  stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema, stackSchema, stackSummarySchema,
+  stackControlSchema, stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema,
+  stackSchema, stackSummarySchema, harmControlContextInputSchema, harmControlContextListSchema,
+  harmControlContextSchema, harmControlPaths,
 } from './stacks';
 export type { Stack, StackSummary } from './stacks';
+export type { HarmControlContext } from './stacks';
 export {
   editItemSchema,
   inventoryItemSchema,
@@ -410,6 +424,13 @@ export {
   planPortionsInputSchema,
   planViewSchema,
   shoppingTickInputSchema,
+  dietSlugs,
+  dietChoiceInputSchema,
+  dietListSchema,
+  dietPageSchema,
+  dietRecipeListSchema,
+  dietRecipeSchema,
+  dietTagsInputSchema,
   assessmentInputSchema,
   checkInSchema,
   remindersSchema,
@@ -437,6 +458,10 @@ export {
   recordedTargetSchema,
   savedMealInputSchema,
   shelfFoodSchema,
+  mealPhotoAccessSchema,
+  mealPhotoNoticeSchema,
+  mealPhotoSchema,
+  mealProposalSchema,
   waterInputSchema,
 } from './nutrition';
 export type {
@@ -471,6 +496,11 @@ export type {
   DayCheckIn,
   RemindersView,
   AssessmentView,
+  DietChoiceInput,
+  DietListView,
+  DietPageView,
+  DietRecipeView,
+  RecipeSummaryView,
   SettingsPatchInput,
   SettingsView,
   TargetView,
@@ -490,6 +520,8 @@ export type {
   OwnFoodInput,
   SavedMealInput,
   ShelfFood,
+  MealPhotoAccessView,
+  MealProposalView,
   TimelineNoteInput,
   WaterInput,
 } from './nutrition';
@@ -497,7 +529,9 @@ export {
   citationListSchema,
   citationViewSchema,
   coachPaths,
+  cycleBoardSchema,
   cycleEstimateResponseSchema,
+  savedEstimateListSchema,
   memberPostListSchema,
   memberPostSchema,
   rankListSchema,
@@ -610,3 +644,6 @@ export type {
   TrendView,
   WeekRowView,
 } from './trainer';
+
+export * from './nutrition-grant';
+export * from './professional';

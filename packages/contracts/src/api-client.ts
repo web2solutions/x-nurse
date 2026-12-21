@@ -1,21 +1,28 @@
 import { z } from 'zod';
 import {
   appAuthPaths,
+  changePasswordResponseSchema,
   confirmResponseSchema,
   csrfCookieName,
   csrfHeaderName,
   forgotPasswordResponseSchema,
   meResponseSchema,
   resetPasswordResponseSchema,
+  sessionProbeSchema,
   sessionResponseSchema,
   signUpResponseSchema,
+  type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
   type ResetPasswordRequest,
+  type SessionProbe,
   type SessionResponse,
   type SignInRequest,
   type SignUpRequest,
 } from './auth';
+import {
+  attendanceListSchema, attendancePaths, attendanceViewSchema, type AttendanceView,
+} from './attendance';
 import {
   adminAuthPaths,
   adminMeResponseSchema,
@@ -53,6 +60,14 @@ import {
   feedbackEntrySchema, feedbackListSchema, feedbackPaths, feedbackSentSchema,
   type FeedbackEntryView, type FeedbackInputValue, type FeedbackStateValue,
 } from './feedback';
+import {
+  grantedPeopleSchema, grantedSectionViewSchema, grantInvitationSchema, grantListSchema,
+  grantReadListSchema, professionalListingSchema, professionalListSchema, professionalMeSchema,
+  professionalPaths, type GrantedPersonView, type GrantedSectionResponse, type GrantInviteInput,
+  type GrantPeriodValue, type GrantReadView, type GrantSectionValue, type GrantView,
+  type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
+  type ProfessionalRegistrationInput, type ProfessionalStatusValue,
+} from './professional';
 import {
   contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
   editorialListSchema, editorialWriteSchema, publicationListSchema, publicEntryListSchema,
@@ -112,7 +127,9 @@ import {
   type PublishedProduct,
 } from './catalog';
 import {
-  stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
+  stackControlSchema, stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
+  harmControlContextListSchema, harmControlContextSchema, harmControlPaths,
+  type HarmControlContext,
 } from './stacks';
 import { healthResponseSchema, type HealthResponse } from './health';
 import {
@@ -215,7 +232,9 @@ import {
 import {
   citationListSchema,
   coachPaths,
+  cycleBoardSchema,
   cycleEstimateResponseSchema,
+  savedEstimateListSchema,
   memberPostListSchema,
   memberPostSchema,
   rankListSchema,
@@ -315,6 +334,12 @@ import {
 import {
   adminFoodListSchema,
   assessmentViewSchema,
+  dietListSchema,
+  dietPageSchema,
+  dietRecipeListSchema,
+  dietRecipeSchema,
+  dietCopySchema,
+  dietTagsSchema,
   remindersSchema,
   planAdjustmentSchema,
   planViewSchema,
@@ -347,6 +372,11 @@ import {
   type DayCheckIn,
   type RemindersView,
   type AssessmentView,
+  type DietChoiceInput,
+  type DietListView,
+  type DietPageView,
+  type DietRecipeView,
+  type DietTagsInput,
   type BodyFatResultView,
   type ConfirmFoodFieldInput,
   type DiaryEntryView,
@@ -368,9 +398,13 @@ import {
   type TargetView,
   diaryCopyResultSchema,
   foodShelfSchema,
+  mealPhotoAccessSchema,
+  mealProposalSchema,
   nutritionDaySchema,
   shelfFoodSchema,
   type DiaryCopyInput,
+  type MealPhotoAccessView,
+  type MealProposalView,
   type DiaryCopyResult,
   type DiaryEditInput,
   type AvoidedInput,
@@ -401,6 +435,8 @@ export default class ApiClient {
 
   readonly #fetch: FetchLike;
 
+  #csrfToken = '';
+
   constructor(baseUrl: string, fetchImpl: FetchLike) {
     this.#baseUrl = baseUrl.replace(/\/$/u, '');
     this.#fetch = fetchImpl;
@@ -427,7 +463,8 @@ export default class ApiClient {
   }
 
   async signIn(input: SignInRequest): Promise<SessionResponse> {
-    return sessionResponseSchema.parse(await this.#post(appAuthPaths.signIn, input));
+    const body = await this.#post(appAuthPaths.signIn, input);
+    return this.#remember(sessionResponseSchema.parse(body));
   }
 
   /** Asks for a recovery link; the answer is the same for unknown addresses. */
@@ -440,15 +477,34 @@ export default class ApiClient {
     resetPasswordResponseSchema.parse(await this.#post(appAuthPaths.resetPassword, input));
   }
 
-  /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */
-  async renew(): Promise<SessionResponse> {
-    return sessionResponseSchema.parse(
-      await this.#post(appAuthPaths.renew, {}, ApiClient.#csrfMarker()),
+  /**
+   * Changes the password of the signed-in session (002/FR-029, FR-030); the renewal cookie
+   * names the session that survives, the CSRF marker guards the cookie, and every other
+   * session ends server-side.
+   */
+  async changePassword(input: ChangePasswordRequest): Promise<void> {
+    changePasswordResponseSchema.parse(
+      await this.#post(appAuthPaths.changePassword, input, this.#csrfMarker()),
     );
   }
 
+  /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */
+  async renew(): Promise<SessionResponse> {
+    return this.#remember(sessionResponseSchema.parse(
+      await this.#post(appAuthPaths.renew, {}, this.#csrfMarker()),
+    ));
+  }
+
+  /** Reads the session without rotating the renewal credential (005/FR-033). */
+  async session(): Promise<SessionProbe> {
+    const probe = sessionProbeSchema.parse(await this.#get(appAuthPaths.session));
+    this.#csrfToken = probe.csrfToken;
+    return probe;
+  }
+
   async signOut(): Promise<void> {
-    await this.#post(appAuthPaths.signOut, {}, ApiClient.#csrfMarker());
+    await this.#post(appAuthPaths.signOut, {}, this.#csrfMarker());
+    this.#csrfToken = '';
   }
 
   async me(accessToken: string): Promise<MeResponse> {
@@ -684,6 +740,208 @@ export default class ApiClient {
     const path = catalogPath(deletionPaths.adminDeletionComplete, { id });
     const body = await this.#post(path, { confirmEmail }, ApiClient.#bearer(token));
     return deletionRequestSchema.parse(body);
+  }
+
+  async createAttendance(token: string, patientAccountId: string): Promise<AttendanceView> {
+    const body = await this.#post(
+      attendancePaths.create,
+      { patientAccountId },
+      ApiClient.#bearer(token),
+    );
+    return attendanceViewSchema.parse(body);
+  }
+
+  async readAttendance(token: string, id: string): Promise<AttendanceView> {
+    const body = await this.#get(catalogPath(attendancePaths.one, { id }), token);
+    return attendanceViewSchema.parse(body);
+  }
+
+  async consentAttendance(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.consent, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async sendAttendanceSignal(
+    token: string,
+    id: string,
+    kind: 'offer' | 'answer' | 'ice',
+    payload: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.signals, { id }),
+      { kind, payload },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async attendanceSignals(token: string, id: string): Promise<{
+    id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+  }[]> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.signals, { id }),
+      token,
+    ) as { signals: {
+      id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+    }[] };
+    return body.signals;
+  }
+
+  async saveAttendanceRecording(token: string, id: string, recording: string): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.recording, { id }),
+      { recording },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async releaseAttendanceRecord(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.release, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async deleteAttendanceRecording(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.recording, { id });
+    const body = await this.#call(path, {
+      method: 'DELETE',
+      headers: { accept: 'application/json', ...ApiClient.#bearer(token) },
+    });
+    return attendanceViewSchema.parse(body);
+  }
+
+  async listAttendances(token: string): Promise<AttendanceView[]> {
+    const body = await this.#get(attendancePaths.list, token);
+    return attendanceListSchema.parse(body).attendances;
+  }
+
+  async createProfessionalAttendance(token: string, grantId: string): Promise<AttendanceView> {
+    const body = await this.#post(
+      attendancePaths.professionalCreate,
+      { grantId },
+      ApiClient.#bearer(token),
+    );
+    return attendanceViewSchema.parse(body);
+  }
+
+  async readProfessionalAttendance(token: string, id: string): Promise<AttendanceView> {
+    const body = await this.#get(catalogPath(attendancePaths.professionalOne, { id }), token);
+    return attendanceViewSchema.parse(body);
+  }
+
+  async consentProfessionalAttendance(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.professionalConsent, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async sendProfessionalAttendanceSignal(
+    token: string,
+    id: string,
+    kind: 'offer' | 'answer' | 'ice',
+    payload: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.professionalSignals, { id }),
+      { kind, payload },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async professionalAttendanceSignals(token: string, id: string): Promise<{
+    id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+  }[]> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.professionalSignals, { id }),
+      token,
+    ) as { signals: {
+      id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+    }[] };
+    return body.signals;
+  }
+
+  async saveProfessionalAttendanceRecording(
+    token: string,
+    id: string,
+    recording: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.professionalRecording, { id }),
+      { recording },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async readProfessionalAttendanceRecord(
+    token: string,
+    id: string,
+  ): Promise<{ released: true }> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.professionalRecord, { id }),
+      token,
+    ) as { released: true };
+    return body;
+  }
+
+  async createOperatorAttendance(
+    token: string,
+    patientAccountId: string,
+    purpose: 'kyc' | 'test',
+  ): Promise<AttendanceView> {
+    const body = await this.#post(
+      attendancePaths.operatorCreate,
+      { patientAccountId, purpose },
+      ApiClient.#bearer(token),
+    );
+    return attendanceViewSchema.parse(body);
+  }
+
+  async readOperatorAttendance(token: string, id: string): Promise<AttendanceView> {
+    const body = await this.#get(catalogPath(attendancePaths.operatorOne, { id }), token);
+    return attendanceViewSchema.parse(body);
+  }
+
+  async consentOperatorAttendance(token: string, id: string): Promise<AttendanceView> {
+    const path = catalogPath(attendancePaths.operatorConsent, { id });
+    const body = await this.#post(path, {}, ApiClient.#bearer(token));
+    return attendanceViewSchema.parse(body);
+  }
+
+  async sendOperatorAttendanceSignal(
+    token: string,
+    id: string,
+    kind: 'offer' | 'answer' | 'ice',
+    payload: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.operatorSignals, { id }),
+      { kind, payload },
+      ApiClient.#bearer(token),
+    );
+  }
+
+  async operatorAttendanceSignals(token: string, id: string): Promise<{
+    id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+  }[]> {
+    const body = await this.#get(
+      catalogPath(attendancePaths.operatorSignals, { id }),
+      token,
+    ) as { signals: {
+      id: string; senderAccountId: string; kind: 'offer' | 'answer' | 'ice'; payload: string;
+    }[] };
+    return body.signals;
+  }
+
+  async saveOperatorAttendanceRecording(
+    token: string,
+    id: string,
+    recording: string,
+  ): Promise<void> {
+    await this.#post(
+      catalogPath(attendancePaths.operatorRecording, { id }),
+      { recording },
+      ApiClient.#bearer(token),
+    );
   }
 
   /** The signed-in customer sends feedback (003/FR-015). */
@@ -1052,6 +1310,38 @@ export default class ApiClient {
 
   async publicStacks(): Promise<StackSummary[]> {
     return stackListSchema.parse(await this.#get(stackPaths.publicStacks)).stacks;
+  }
+
+  async publicHarmControl(): Promise<HarmControlContext[]> {
+    return harmControlContextListSchema.parse(
+      await this.#get(harmControlPaths.publicContexts),
+    ).contexts;
+  }
+
+  async adminMarkStackControl(
+    token: string,
+    slug: string,
+    controlStack: boolean,
+  ): Promise<{ controlStack: boolean }> {
+    const path = catalogPath(stackPaths.adminControl, { slug });
+    return stackControlSchema.parse(
+      await this.#post(path, { controlStack }, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  async adminHarmControl(token: string): Promise<HarmControlContext[]> {
+    return harmControlContextListSchema.parse(
+      await this.#get(harmControlPaths.adminContexts, token),
+    ).contexts;
+  }
+
+  async adminAddHarmControl(
+    token: string,
+    input: Omit<HarmControlContext, 'id'>,
+  ): Promise<HarmControlContext> {
+    return harmControlContextSchema.parse(
+      await this.#post(harmControlPaths.adminContexts, input, ApiClient.#bearer(token)),
+    );
   }
 
   /** A published stack, or null when no published stack has this slug. */
@@ -1843,6 +2133,29 @@ export default class ApiClient {
     );
   }
 
+  async mealPhotoAccess(token: string): Promise<MealPhotoAccessView> {
+    return mealPhotoAccessSchema.parse(await this.#get(nutritionPaths.memberMealPhoto, token));
+  }
+
+  /** Accepts or withdraws the notice of the meal photo (021/FR-013). */
+  async acceptMealPhoto(token: string, accepted: boolean): Promise<MealPhotoAccessView> {
+    return mealPhotoAccessSchema.parse(await this.#post(
+      nutritionPaths.memberMealPhoto,
+      { accepted },
+      ApiClient.#bearer(token),
+      'PUT',
+    ));
+  }
+
+  /** Proposes the foods of a photo. Nothing is saved (021/FR-011). */
+  async proposeMeal(token: string, dataBase64: string): Promise<MealProposalView> {
+    return mealProposalSchema.parse(await this.#post(
+      nutritionPaths.memberMealPhotoProposals,
+      { dataBase64 },
+      ApiClient.#bearer(token),
+    ));
+  }
+
   async foodShelf(token: string): Promise<FoodShelfView> {
     return foodShelfSchema.parse(await this.#get(nutritionPaths.memberShelf, token));
   }
@@ -1928,6 +2241,65 @@ export default class ApiClient {
       ApiClient.#bearer(token),
     );
     return targetViewSchema.parse(body);
+  }
+
+  async nutritionDiets(token: string): Promise<DietListView> {
+    return dietListSchema.parse(await this.#get(nutritionPaths.memberDiets, token));
+  }
+
+  async nutritionDiet(token: string, slug: string): Promise<DietPageView> {
+    return dietPageSchema.parse(
+      await this.#get(nutritionPath(nutritionPaths.memberDiet, { slug }), token),
+    );
+  }
+
+  async nutritionDietRecipes(
+    token: string,
+    filter: { diet?: string; occasion?: string; q?: string } = {},
+  ): Promise<{ recipes: DietRecipeView[] }> {
+    const query = new URLSearchParams();
+    if (filter.diet) query.set('diet', filter.diet);
+    if (filter.occasion) query.set('occasion', filter.occasion);
+    if (filter.q) query.set('q', filter.q);
+    const suffix = query.size > 0 ? `?${query.toString()}` : '';
+    return dietRecipeListSchema.parse(
+      await this.#get(`${nutritionPaths.memberDietRecipes}${suffix}`, token),
+    ) as { recipes: DietRecipeView[] };
+  }
+
+  async nutritionDietRecipe(token: string, id: string): Promise<DietRecipeView> {
+    return dietRecipeSchema.parse(
+      await this.#get(nutritionPath(nutritionPaths.memberDietRecipe, { id }), token),
+    );
+  }
+
+  async copyDietRecipe(token: string, id: string): Promise<{ id: string }> {
+    return dietCopySchema.parse(await this.#post(
+      nutritionPath(nutritionPaths.memberDietRecipeCopy, { id }),
+      {},
+      ApiClient.#bearer(token),
+    ));
+  }
+
+  async saveDietChoice(token: string, input: DietChoiceInput): Promise<void> {
+    await this.#post(nutritionPaths.memberDietChoice, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async dismissDietSuggestion(token: string): Promise<void> {
+    await this.#post(nutritionPaths.memberDietSuggestion, {}, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async dietTags(token: string): Promise<{ meals: { id: string; diets: string[] }[] }> {
+    return dietTagsSchema.parse(await this.#get(nutritionPaths.memberDietTags, token));
+  }
+
+  async saveDietTags(token: string, id: string, input: DietTagsInput): Promise<void> {
+    await this.#post(
+      nutritionPath(nutritionPaths.memberSavedMealDiets, { id }),
+      input,
+      ApiClient.#bearer(token),
+      'PUT',
+    );
   }
 
   async nutritionAssessment(token: string): Promise<AssessmentView> {
@@ -2132,6 +2504,30 @@ export default class ApiClient {
 
   async trainingRank(token: string): Promise<RankRow[]> {
     return rankListSchema.parse(await this.#get(coachPaths.rank, token)).rows;
+  }
+
+  async cycleBoard(token: string): Promise<z.infer<typeof cycleBoardSchema>> {
+    const body = await this.#get(coachPaths.cycleEstimate, token);
+    return cycleBoardSchema.parse(body);
+  }
+
+  async cycleEstimatePreview(token: string, input: {
+    doseText?: string | null;
+    frequencyText?: string | null;
+    durationText?: string | null;
+    vialText?: string | null;
+    reconstitutedText?: string | null;
+    priceUsd?: number | null;
+    secondPriceUsd?: number | null;
+    compoundName?: string | null;
+  }): Promise<z.infer<typeof cycleEstimateResponseSchema>> {
+    const body = await this.#post(coachPaths.cycleEstimatePreview, input, ApiClient.#bearer(token));
+    return cycleEstimateResponseSchema.parse(body);
+  }
+
+  async savedCycleEstimates(token: string): Promise<z.infer<typeof savedEstimateListSchema>['estimates']> {
+    const body = await this.#get(coachPaths.cycleEstimates, token);
+    return savedEstimateListSchema.parse(body).estimates;
   }
 
   async cycleEstimate(token: string, input: {
@@ -2403,6 +2799,152 @@ export default class ApiClient {
     }
   }
 
+  // The access a member gives to a professional (021, delivery 3).
+
+  async nutritionGrants(token: string): Promise<GrantView[]> {
+    return grantListSchema.parse(await this.#get(professionalPaths.memberGrants, token)).grants;
+  }
+
+  /** The token is answered once, for the link of the invitation (021/FR-022). */
+  async inviteProfessional(
+    token: string,
+    input: GrantInviteInput,
+  ): Promise<{ token: string; grant: GrantView }> {
+    return grantInvitationSchema.parse(
+      await this.#post(professionalPaths.memberGrants, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  async confirmGrant(token: string, id: string): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrantConfirmation, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async renewGrant(token: string, id: string, periodDays: GrantPeriodValue): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrantPeriod, { id });
+    await this.#post(path, { periodDays }, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async setGrantSections(
+    token: string,
+    id: string,
+    sections: readonly GrantSectionValue[],
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrantSections, { id });
+    await this.#post(path, { sections }, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async endGrant(token: string, id: string): Promise<void> {
+    const path = catalogPath(professionalPaths.memberGrant, { id });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async grantReads(token: string): Promise<GrantReadView[]> {
+    return grantReadListSchema.parse(await this.#get(professionalPaths.memberReads, token)).reads;
+  }
+
+  // The professional account, with a session of its own.
+
+  async professionalSignUp(
+    input: ProfessionalRegistrationInput & { email: string },
+  ): Promise<void> {
+    await this.#post(professionalPaths.signUp, input);
+  }
+
+  async professionalPasswordLink(email: string): Promise<void> {
+    await this.#post(professionalPaths.passwordLink, { email });
+  }
+
+  async professionalSetPassword(token: string, password: string): Promise<void> {
+    await this.#post(professionalPaths.password, { token, password });
+  }
+
+  async professionalSignIn(input: {
+    email: string; password: string; code?: string;
+  }): Promise<AdminSignInResponse> {
+    return adminSignInResponseSchema.parse(await this.#post(professionalPaths.signIn, input));
+  }
+
+  async professionalEnroll(ticket: string, code: string): Promise<AdminSession> {
+    return adminSessionSchema.parse(await this.#post(professionalPaths.enroll, { ticket, code }));
+  }
+
+  async professionalSignOut(token: string): Promise<void> {
+    await this.#post(professionalPaths.signOut, {}, ApiClient.#bearer(token));
+  }
+
+  async professionalMe(token: string): Promise<ProfessionalMe> {
+    return professionalMeSchema.parse(await this.#get(professionalPaths.me, token));
+  }
+
+  async correctRegistration(
+    token: string,
+    input: ProfessionalRegistrationInput,
+  ): Promise<ProfessionalMe> {
+    return professionalMeSchema.parse(
+      await this.#post(professionalPaths.registration, input, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  async removeProfessional(token: string, password: string): Promise<void> {
+    await this.#post(professionalPaths.removal, { password }, ApiClient.#bearer(token));
+  }
+
+  async acceptGrant(token: string, invitation: string): Promise<void> {
+    const body = { token: invitation };
+    await this.#post(professionalPaths.invitations, body, ApiClient.#bearer(token));
+  }
+
+  async grantedPeople(token: string): Promise<GrantedPersonView[]> {
+    return grantedPeopleSchema.parse(await this.#get(professionalPaths.people, token)).people;
+  }
+
+  async grantedSection(
+    token: string,
+    id: string,
+    section: GrantSectionValue,
+    from?: string,
+  ): Promise<GrantedSectionResponse> {
+    const path = catalogPath(professionalPaths.section, { id, section });
+    return grantedSectionViewSchema.parse(
+      await this.#get(from === undefined ? path : `${path}?from=${from}`, token),
+    );
+  }
+
+  // The support desk of professional accounts (021/FR-021).
+
+  async adminProfessionals(
+    token: string,
+    status: ProfessionalStatusValue | null,
+  ): Promise<ProfessionalListingView[]> {
+    const path = professionalPaths.adminProfessionals;
+    return professionalListSchema.parse(
+      await this.#get(status === null ? path : `${path}?status=${status}`, token),
+    ).professionals;
+  }
+
+  async adminDecideProfessional(
+    token: string,
+    id: string,
+    input: ProfessionalDecisionInput,
+  ): Promise<ProfessionalListingView> {
+    const path = catalogPath(professionalPaths.adminDecision, { id });
+    return professionalListingSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  async adminResetProfessionalFactor(
+    token: string,
+    id: string,
+    reason: string,
+  ): Promise<ProfessionalListingView> {
+    const path = catalogPath(professionalPaths.adminSecondFactor, { id });
+    return professionalListingSchema.parse(
+      await this.#post(path, { reason }, ApiClient.#bearer(token), 'DELETE'),
+    );
+  }
+
   #get(path: string, token?: string): Promise<unknown> {
     return this.#call(path, {
       headers: { accept: 'application/json', ...(token ? ApiClient.#bearer(token) : {}) },
@@ -2413,12 +2955,20 @@ export default class ApiClient {
     return { authorization: `Bearer ${token}` };
   }
 
+  #remember(session: SessionResponse): SessionResponse {
+    this.#csrfToken = session.csrfToken;
+    return session;
+  }
+
   /**
-   * The CSRF double-submit marker (XNU-42): the readable `__Host-xn_csrf` cookie, echoed as a
-   * header on the cookie routes. Empty outside a browser (tests, server-side callers), where
-   * no cookie jar exists either, so the guard never engages.
+   * The CSRF double-submit marker (XNU-42): the in-memory token from sign-in, renewal, or
+   * the session probe, else the readable `__Host-xn_csrf` cookie. Empty outside a browser
+   * when neither is present, so the guard never engages for a caller with no cookie jar.
    */
-  static #csrfMarker(): Record<string, string> {
+  #csrfMarker(): Record<string, string> {
+    if (this.#csrfToken) {
+      return { [csrfHeaderName]: this.#csrfToken };
+    }
     const jar = (globalThis as { document?: { cookie?: string } }).document?.cookie ?? '';
     const found = jar.split(';').map((pair) => pair.trim().split('='))
       .find(([name]) => name === csrfCookieName);

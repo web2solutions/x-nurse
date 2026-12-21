@@ -1,14 +1,18 @@
-import { useDeferredValue, useMemo, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, Plus, Scale, Search,
+  useDeferredValue, useEffect, useMemo, useState,
+} from 'react';
+import {
+  ChevronLeft, ChevronRight, Plus, ScanBarcode, Scale, Search,
 } from 'lucide-react';
 import type { ShelfFood } from '@x-nurse/contracts';
 import {
   Button, Dialog, Input, Tabs, ToastViewport, Toasts,
 } from '@x-nurse/ui';
 import { api } from '../../api';
-import { NutritionNav } from '../nutrition-hooks';
+import { NutritionNav, useToken } from '../nutrition-hooks';
+import { CatalogRecipes, OwnRecipeTags } from './diets';
 import { keyOf, measuresOf, refOf } from './amounts';
+import { CodeReader } from './code-reader';
 import { foodsCopy, noFood } from './copy';
 import { FoodCompare } from './food-compare';
 import { FoodSheet } from './food-sheet';
@@ -33,13 +37,21 @@ const maximumCompared = 4;
 
 type Open =
   | { view: 'sheet'; food: ShelfFood }
-  | { view: 'own'; food: ShelfFood | null }
+  | { view: 'own'; food: ShelfFood | null; code?: string }
+  | { view: 'scan' }
   | { view: 'recipe'; meal: SavedMeal | null }
   | { view: 'compare' };
 
 /** The catalog and everything the member keeps about foods (014/FR-045 to FR-047). */
 export function NutritionFoodsPage() {
+  const token = useToken();
+  const [activeDiet, setActiveDiet] = useState<string | null>(null);
   const shelf = useFoodShelf();
+  useEffect(() => {
+    api.nutritionDiets(token)
+      .then((view) => setActiveDiet(view.choice.dietSlug))
+      .catch(() => undefined);
+  }, [token]);
   const toasts = useMemo(() => new Toasts(), []);
   const { run, busy } = useRun(toasts);
   const [part, setPart] = useState<Part>('catalog');
@@ -71,7 +83,7 @@ export function NutritionFoodsPage() {
             icon={<ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />}
             onAdd={() => setOpen({ view: 'sheet', food })}
             onFavorite={() => {
-              run((token) => api.setFavoriteFood(token, {
+              run((access) => api.setFavoriteFood(access, {
                 ...refOf(food), favorite: !favorites.has(key),
               })).then(setFailure).catch(() => undefined);
             }}
@@ -150,8 +162,18 @@ export function NutritionFoodsPage() {
       case 'own':
         return (
           <Dialog key="own" side open onClose={close} title={open.food === null ? 'Criar meu alimento' : 'Editar meu alimento'} description="Copie os valores do rótulo. Só você vê este alimento.">
-            <OwnFoodForm food={open.food} run={run} busy={busy} onDone={close} />
+            <OwnFoodForm food={open.food} code={open.code} run={run} busy={busy} onDone={close} />
           </Dialog>
+        );
+      case 'scan':
+        return (
+          <CodeReader
+            action="View food"
+            onFood={(food) => setOpen({ view: 'sheet', food })}
+            onEdit={(food) => setOpen({ view: 'own', food })}
+            onNew={(code) => setOpen({ view: 'own', food: null, code })}
+            onClose={close}
+          />
         );
       case 'recipe':
         return (
@@ -188,6 +210,10 @@ export function NutritionFoodsPage() {
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="w-full text-2xl sm:w-auto sm:flex-1 font-semibold tracking-tight">Alimentos</h1>
+        <Button variant="outline" lang="en" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
+          <ScanBarcode />
+          Scan barcode
+        </Button>
         <Button variant="outline" data-testid="own-food-new" onClick={() => setOpen({ view: 'own', food: null })}>
           <Plus />
           Meu alimento
@@ -214,16 +240,21 @@ export function NutritionFoodsPage() {
           {kept(shelf.data?.avoided, 'Abra um alimento e toque em Evitar. Ele aparece sinalizado quando você for registrar.')}
         </>
       ) : null}
+      {part === 'recipes' ? <CatalogRecipes activeDiet={activeDiet} /> : null}
       {part === 'recipes' && !shelf.data?.savedMeals.length
         ? <NoRecipes onNew={() => setOpen({ view: 'recipe', meal: null })} /> : null}
       {part === 'recipes' ? (
-        <RecipeList
-          meals={shelf.data?.savedMeals ?? []}
-          run={run}
-          busy={busy}
-          onEdit={(meal) => setOpen({ view: 'recipe', meal })}
-          onFailure={setFailure}
-        />
+        <>
+          <h2 className="text-lg font-semibold">Suas receitas</h2>
+          <RecipeList
+            meals={shelf.data?.savedMeals ?? []}
+            run={run}
+            busy={busy}
+            onEdit={(meal) => setOpen({ view: 'recipe', meal })}
+            onFailure={setFailure}
+          />
+          <OwnRecipeTags meals={shelf.data?.savedMeals ?? []} />
+        </>
       ) : null}
       {compared.length === 0 ? null : (
         <div className="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-2xl lg:bottom-6" data-testid="compare-tray">

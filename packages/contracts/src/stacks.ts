@@ -44,14 +44,42 @@ export const stackSummarySchema = stackSchema.omit({ phases: true, members: true
   compounds: z.number().int().nonnegative(),
   /** The products it cites, so an item page can name the stacks it enters (005/FR-030). */
   memberSlugs: z.array(slug).default([]),
+  controlStack: z.boolean().default(false),
 });
 
 export const stackListSchema = z.object({ stacks: z.array(stackSummarySchema) });
 
+export const stackControlSchema = z.object({
+  controlStack: z.boolean(),
+});
+
 export const stackPaths = {
   publicStacks: '/v1/public/stacks',
   publicStack: '/v1/public/stacks/:slug',
+  adminControl: '/v1/admin/stacks/:slug/control',
 } as const;
+
+export const harmControlPaths = {
+  publicContexts: '/v1/public/harm-control',
+  adminContexts: '/v1/admin/harm-control',
+} as const;
+
+export const harmControlContextSchema = z.object({
+  id: z.string().uuid(),
+  productSlug: slug,
+  collateral: z.string().min(1).max(160),
+  cycle: z.string().min(1).max(160).nullable(),
+  complaint: z.string().min(1).max(160).nullable(),
+  sex: z.enum(['female', 'male']).nullable(),
+  mitigation: z.string().min(1).max(400).nullable(),
+});
+
+export const harmControlContextInputSchema = harmControlContextSchema.omit({ id: true });
+
+export const harmControlContextListSchema = z.object({
+  contexts: z.array(harmControlContextSchema),
+});
 
 export type Stack = z.infer<typeof stackSchema>;
 export type StackSummary = z.infer<typeof stackSummarySchema>;
+export type HarmControlContext = z.infer<typeof harmControlContextSchema>;

@@ -74,6 +74,16 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
       priceUsd: 50,
     }, null);
     expect(estimated.status).toBe('estimated');
+    expect(await store.listEstimates(older)).toHaveLength(1);
+    expect(await store.listEstimates(newer)).toHaveLength(0);
+    const [memberRows] = await database.query(
+      'SELECT id FROM members WHERE account_id = :older',
+      { replacements: { older } },
+    );
+    const memberId = (memberRows as { id: string }[])[0]?.id;
+    if (!memberId) throw new Error('expected a member');
+    const board = await store.board(older, memberId);
+    expect(board.compounds.some((row) => row.slug === 'sample')).toBe(true);
 
     await store.saveCitation(productId, {
       chemicalKey: 'CID-1',
@@ -209,5 +219,68 @@ describe('coach rows on Postgres (XNU-114, XNU-115, XNU-118, XNU-128, XNU-129, X
       { replacements: { groupId } },
     );
     expect(accounts).toHaveLength(1);
+  });
+
+  it('lists the saved compound name and joins a stack member only by a unique name', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    await seed(database);
+    const store = new PostgresCoachStore(database);
+    const estimated = await new SaveCycleEstimate({
+      save: (row) => store.saveEstimate(row),
+    }).run(older, {
+      doseText: '500 mcg',
+      frequencyText: 'daily',
+      durationText: '28 days',
+      vialText: '10 mg',
+      priceUsd: 50,
+    }, productId);
+    expect(estimated.status).toBe('estimated');
+    const listed = await store.listEstimates(older);
+    expect(listed[0]?.product_name).toBe('Sample');
+
+    const twinA = randomUUID();
+    const twinB = randomUUID();
+    const uniqueId = randomUUID();
+    await database.query(
+      `INSERT INTO products (id, slug, name, type, category_id, lifecycle, visibility) VALUES
+         (:twinA, 'twin-a', 'Twin', 'peptide', :categoryId, 'published', 'public'),
+         (:twinB, 'twin-b', 'Twin', 'peptide', :categoryId, 'published', 'public'),
+         (:uniqueId, 'unique-name', 'Unique Name', 'peptide', :categoryId, 'published', 'public')`,
+      {
+        replacements: {
+          twinA, twinB, uniqueId, categoryId,
+        },
+      },
+    );
+    const stackId = randomUUID();
+    await database.query(
+      `INSERT INTO stacks (id, slug, name, summary, published)
+       VALUES (:stackId, 'join-stack', 'Join stack', 'Join.', true)`,
+      { replacements: { stackId } },
+    );
+    await database.query(
+      `INSERT INTO stack_members (
+         id, stack_id, position, compound_slug, compound_name, span, dose_min, dose_max, unit
+       ) VALUES
+         (:twinMember, :stackId, 0, 'missing-twin', 'Twin', 'week', 1, 1, 'mg'),
+         (:uniqueMember, :stackId, 1, 'missing-unique', 'Unique Name', 'week', 1, 1, 'mg')`,
+      {
+        replacements: {
+          twinMember: randomUUID(), uniqueMember: randomUUID(), stackId,
+        },
+      },
+    );
+    const [memberRows] = await database.query(
+      'SELECT id FROM members WHERE account_id = :older',
+      { replacements: { older } },
+    );
+    const memberId = (memberRows as { id: string }[])[0]?.id;
+    if (!memberId) throw new Error('expected a member');
+    const board = await store.board(older, memberId);
+    const members = board.stacks.filter((row) => row.slug === 'join-stack');
+    expect(members.find((row) => row.compound_name === 'Twin')?.product_slug).toBeNull();
+    expect(members.find((row) => row.compound_name === 'Unique Name')?.product_slug)
+      .toBe('unique-name');
   });
 });

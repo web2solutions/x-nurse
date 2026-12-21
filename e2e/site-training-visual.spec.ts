@@ -73,7 +73,7 @@ test('the exercise page renders its glyph, labeled values, and a single health n
     expect(metrics.covered / metrics.stripWidth).toBeGreaterThan(0.98);
 
     // The footer carries the only health notice; the page body does not duplicate it.
-    await expect(page.locator('footer').getByText('não prescreve nem substitui orientação médica')).toHaveCount(1);
+    await expect(page.locator('footer').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')).toHaveCount(1);
     await expect(page.locator('main').getByText('não prescreve nem substitui orientação médica')).toHaveCount(0);
   });
 });

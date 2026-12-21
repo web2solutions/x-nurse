@@ -13,15 +13,13 @@ function proxyHeaders(upstream) {
   return headers;
 }
 
-/** Forwards /v1 to the protected API. The browser only talks to this origin. */
+/** Forwards /v1 to the API. The browser only talks to this origin (decision 0034). */
 export default async function middleware(request) {
   const url = new URL(request.url);
   if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return undefined;
   const target = new URL(url.pathname + url.search, API_ORIGIN);
   const headers = new Headers(request.headers);
   headers.delete('host');
-  const bypass = process.env.API_PROTECTION_BYPASS;
-  if (bypass) headers.set('x-vercel-protection-bypass', bypass);
   const init = { method: request.method, headers, redirect: 'manual' };
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     init.body = request.body;

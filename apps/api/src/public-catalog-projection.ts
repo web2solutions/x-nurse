@@ -64,6 +64,7 @@ class PublicCatalogProjection {
       profile: this.#profile(product.profile),
       updatedAt: product.updatedAt.toISOString(),
       publishedAt: product.publishedAt ? product.publishedAt.toISOString() : null,
+      scientificName: product.scientificName ?? null,
     };
   }
 

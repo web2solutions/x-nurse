@@ -45,6 +45,8 @@ const env = {
   SITE_URL: origins.site,
   NEXT_PUBLIC_APP_URL: origins.web,
   NEXT_PUBLIC_SITE_URL: origins.site,
+  NEXT_PUBLIC_API_URL: origins.api,
+  VITE_API_URL: origins.api,
   VITE_SITE_URL: origins.site,
   ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
   // XNU-93: an automated suite exceeds the human-scale per-address mail budgets from the
@@ -76,6 +78,12 @@ const env = {
   // suite ever sends label bytes to a real model.
   LABEL_READER_URL: process.env.LABEL_READER_URL ?? `http://127.0.0.1:${ports.labelReaderStub}/label`,
   LABEL_READER_KEY: process.env.LABEL_READER_KEY ?? 'e2e-local-only-label-reader-key',
+  // 021/FR-010: the meal photo goes to a stub of its own (e2e/nutrition-meal-photo.spec.ts).
+  MEAL_READER_URL: process.env.MEAL_READER_URL ?? `http://127.0.0.1:${ports.mealReaderStub}/meal`,
+  MEAL_READER_KEY: process.env.MEAL_READER_KEY ?? 'e2e-local-only-meal-reader-key',
+  MEAL_READER_FREE_URL: process.env.MEAL_READER_FREE_URL
+    ?? `http://127.0.0.1:${ports.mealReaderStub}/free`,
+  MEAL_READER_FREE_KEY: process.env.MEAL_READER_FREE_KEY ?? 'e2e-local-only-free-reader-key',
 } as Record<string, string>;
 
 // A cached Turbopack development manifest can return 404 before reaching a published route.
@@ -136,6 +144,20 @@ export default defineConfig({
     {
       ...tooling.api(env),
       url: `${origins.api}/v1/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      ...tooling.api({
+        ...env,
+        API_PORT: String(ports.apiWithoutMealReader),
+        API_ORIGIN: origins.apiWithoutMealReader,
+        MEAL_READER_URL: '',
+        MEAL_READER_KEY: '',
+        MEAL_READER_FREE_URL: '',
+        MEAL_READER_FREE_KEY: '',
+      }),
+      url: `${origins.apiWithoutMealReader}/v1/health`,
       reuseExistingServer: false,
       timeout: 60_000,
     },

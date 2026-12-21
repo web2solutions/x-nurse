@@ -99,6 +99,10 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
     expect(await catalogLinks(page)).toContain('/suplementos');
     expect(await sitemapPaths(page)).toContain('/suplementos');
     await expect(page.locator('main').getByRole('search')).toBeVisible();
+    const mapLink = page.locator('svg a[data-live-section="supplement"]');
+    await expect(mapLink).toBeVisible();
+    await expect(mapLink).toHaveAttribute('aria-label', /Suplementos: 1 ficha/u);
+    await expect(page.locator('[data-live-section="supplement"]').nth(1)).toBeVisible();
     const listed = await page.goto(`${site}/suplementos`);
     expect(listed?.status()).toBe(200);
     await expect(page.getByRole('link', { name: new RegExp(supplement.name, 'u') })).toBeVisible();
@@ -108,6 +112,12 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
     await expectNoGuide(page, '/guia/peptideos');
     expect((await page.goto(`${site}/guia`))?.status()).toBe(200);
     await expect(page.getByTestId('domain-wheel').getByRole('button', { name: 'Peptídeos' })).toHaveCount(0);
+    await page.goto(`${site}/`);
+    await expect(page.locator('svg a[data-live-section="supplement"]')).toBeVisible();
+    await supplement.archive();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.locator('svg a[data-live-section="supplement"]')).toBeHidden();
+    await expect(page.locator('li[data-live-section="supplement"]')).toBeHidden();
   } finally {
     await supplement.archive();
   }

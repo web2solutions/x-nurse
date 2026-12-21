@@ -17,6 +17,7 @@
     "seed:guide": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/import-guides-cli.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
     "@x-nurse/application": "workspace:*",
     "@x-nurse/domain": "workspace:*",
     "argon2": "0.45.2",

@@ -6,10 +6,11 @@ import type { SessionResponse, SignInRequest } from '@x-nurse/contracts';
 import { api } from './api';
 import { PageSkeleton } from './skeletons';
 import { LegalGate } from './legal-gate';
+import ReturnPath from './return-path';
 
 type SessionState =
   | { status: 'checking' }
-  | { status: 'signed_out' }
+  | { status: 'signed_out'; exit: boolean }
   | { status: 'signed_in'; session: SessionResponse };
 
 type SessionApi = {
@@ -30,9 +31,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const renew = useCallback(async () => {
     try {
+      // The CSRF cookie lives on the API host, so a reload cannot read it from this origin
+      // (decision 0030). The session probe returns the marker without rotating the credential.
+      await api.session();
       setState({ status: 'signed_in', session: await api.renew() });
     } catch {
-      setState({ status: 'signed_out' });
+      setState((current) => ({
+        status: 'signed_out',
+        exit: current.status === 'signed_in',
+      }));
     }
   }, []);
 
@@ -60,7 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     async signOut() {
       await api.signOut();
-      setState({ status: 'signed_out' });
+      setState({ status: 'signed_out', exit: true });
     },
   }), [state]);
 
@@ -81,12 +88,19 @@ export function useSession(): SessionApi {
  */
 export function RequireSession() {
   const { state, signOut } = useSession();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (state.status === 'checking') {
     return <PageSkeleton />;
   }
   if (state.status === 'signed_out') {
-    return <Navigate to="/entrar" replace state={{ from: pathname }} />;
+    // A visit that never held a session keeps the return path (005/AC-006.2).
+    // Sign-out and a lost signed-in session leave the private area and open /entrar.
+    // The exit flag lives on session state so StrictMode can render twice (XNU-256).
+    if (state.exit) {
+      return <Navigate to="/entrar" replace />;
+    }
+    const from = `${pathname}${search}`;
+    return <Navigate to={ReturnPath.entrar(from)} replace state={{ from }} />;
   }
   return (
     <LegalGate token={state.session.accessToken} onSignOut={() => { void signOut(); }}>
