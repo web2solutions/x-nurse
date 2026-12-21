@@ -108,15 +108,46 @@ module.exports = {
     await context.sequelize.query('DROP POLICY attendance_signals_operator ON attendance_signals');
     await context.sequelize.query('DROP POLICY attendances_operator ON attendances');
     await context.sequelize.query(
+      'REVOKE SELECT, INSERT, UPDATE ON attendances FROM app_operator',
+    );
+    await context.sequelize.query(
+      'REVOKE SELECT, INSERT ON attendance_signals FROM app_operator',
+    );
+    await context.sequelize.query('REVOKE SELECT ON accounts FROM app_operator');
+    await context.sequelize.query(
+      'REVOKE SELECT (ended_at) ON nutrition_grants FROM app_professional',
+    );
+    await context.sequelize.query(
       'ALTER TABLE attendance_signals DROP CONSTRAINT attendance_signals_sender',
     );
     await context.sequelize.query(
       'ALTER TABLE attendance_signals DROP COLUMN sender_operator_id',
     );
     await context.sequelize.query(
+      `ALTER TABLE attendance_signals ADD CONSTRAINT attendance_signals_sender CHECK (
+         (sender_account_id IS NOT NULL AND sender_professional_id IS NULL)
+         OR (sender_account_id IS NULL AND sender_professional_id IS NOT NULL)
+       )`,
+    );
+    await context.sequelize.query(
       'ALTER TABLE attendances DROP CONSTRAINT attendances_party_kind',
     );
     await context.sequelize.query('ALTER TABLE attendances DROP COLUMN purpose');
     await context.sequelize.query('ALTER TABLE attendances DROP COLUMN operator_id');
+    await context.sequelize.query(
+      `ALTER TABLE attendances ADD CONSTRAINT attendances_professional_kind CHECK (
+         (
+           professional_id IS NOT NULL
+           AND professional_account_id IS NULL
+           AND grant_id IS NOT NULL
+         )
+         OR (
+           professional_account_id IS NOT NULL
+           AND professional_id IS NULL
+           AND grant_id IS NULL
+           AND professional_account_id <> patient_account_id
+         )
+       )`,
+    );
   },
 };
