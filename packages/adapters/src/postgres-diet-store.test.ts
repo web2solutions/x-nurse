@@ -1,7 +1,8 @@
+import { createRequire } from 'node:module';
 import {
   afterEach, beforeEach, describe, expect, it,
 } from 'bun:test';
-import type { Sequelize } from 'sequelize';
+import type { QueryInterface, Sequelize } from 'sequelize';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresDietStore from './postgres-diet-store';
@@ -10,6 +11,10 @@ const group = '11111111-1111-4111-8111-111111111111';
 const memberA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const memberB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const foodId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const load = createRequire(import.meta.url);
+const hardening = load('../migrations/20261228100000-harden-catalog-food-functions.cjs') as {
+  down(input: { context: QueryInterface }): Promise<void>;
+};
 const recipeId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
 describe('diet store (020)', () => {
@@ -203,8 +208,7 @@ describe('diet store (020)', () => {
   });
 
   it('keeps the trusted catalog helpers after the hardening migration rolls back', async () => {
-    const hardening = await import('../migrations/20261228100000-harden-catalog-food-functions.cjs');
-    await hardening.default.down({ context: database.getQueryInterface() });
+    await hardening.down({ context: database.getQueryInterface() });
     await database.transaction(async (transaction) => {
       await database.query('SET LOCAL ROLE app_customer', { transaction });
       await database.query(
