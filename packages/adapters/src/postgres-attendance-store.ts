@@ -1,4 +1,4 @@
-import type { Sequelize } from 'sequelize';
+import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
 import type HealthFieldVault from './health-field-vault';
 
@@ -6,9 +6,11 @@ export type AttendanceRow = {
   id: string;
   professionalAccountId: string;
   patientAccountId: string;
+  grantId: string | null;
   professionalConsent: boolean;
   patientConsent: boolean;
   recordingStored: boolean;
+  recordReleased: boolean;
 };
 
 export type AttendanceSignal = {
@@ -17,6 +19,47 @@ export type AttendanceSignal = {
   kind: 'offer' | 'answer' | 'ice';
   payload: string;
 };
+
+type AttendanceRecord = {
+  id: string;
+  professional_account_id: string | null;
+  professional_id: string | null;
+  patient_account_id: string;
+  grant_id: string | null;
+  professional_consent: boolean;
+  patient_consent: boolean;
+  recording_sealed: string | null;
+  record_released: boolean;
+};
+
+type Run = <Row>(sql: string) => Promise<Row[]>;
+
+const selectAttendance = `SELECT id, professional_account_id, professional_id, patient_account_id,
+            grant_id, professional_consent, patient_consent, recording_sealed, record_released
+     FROM attendances WHERE id = :id`;
+
+const selectSignals = `SELECT id,
+            COALESCE(sender_account_id, sender_professional_id) AS sender_account_id,
+            kind, payload
+     FROM attendance_signals
+     WHERE attendance_id = :attendanceId
+     ORDER BY created_at, id`;
+
+function rowOf(row: AttendanceRecord | undefined): AttendanceRow | null {
+  if (!row) return null;
+  const professionalAccountId = row.professional_id ?? row.professional_account_id;
+  if (!professionalAccountId) return null;
+  return {
+    id: row.id,
+    professionalAccountId,
+    patientAccountId: row.patient_account_id,
+    grantId: row.grant_id,
+    professionalConsent: row.professional_consent,
+    patientConsent: row.patient_consent,
+    recordingStored: row.recording_sealed !== null,
+    recordReleased: row.record_released === true,
+  };
+}
 
 /** Attendance rows and sealed recordings. Each party reads only a session it belongs to. */
 export default class PostgresAttendanceStore {
@@ -68,31 +111,67 @@ export default class PostgresAttendanceStore {
     });
   }
 
+  async createForProfessional(
+    professionalId: string,
+    grantId: string,
+    id: string,
+  ): Promise<boolean> {
+    return this.#sequelize.transaction(async (transaction: Transaction) => {
+      await this.#sequelize.query(
+        "SELECT set_config('app.professional_id', :professionalId, true)",
+        { replacements: { professionalId }, transaction },
+      );
+      await this.#sequelize.query('SET LOCAL ROLE app_professional', { transaction });
+      const [grants] = await this.#sequelize.query(
+        'SELECT account_id FROM nutrition_grants WHERE id = :grantId',
+        { replacements: { grantId }, transaction },
+      );
+      const grant = (grants as { account_id: string }[])[0];
+      if (!grant) return false;
+      await this.#sequelize.query(
+        `INSERT INTO attendances (id, professional_id, patient_account_id, grant_id)
+         VALUES (:id, :professionalId, :patientAccountId, :grantId)`,
+        {
+          replacements: {
+            id, professionalId, patientAccountId: grant.account_id, grantId,
+          },
+          transaction,
+        },
+      );
+      return true;
+    });
+  }
+
   async read(accountId: string, id: string): Promise<AttendanceRow | null> {
     return withAccount(this.#sequelize, accountId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `SELECT id, professional_account_id, patient_account_id,
-                professional_consent, patient_consent, recording_sealed
-         FROM attendances WHERE id = :id`,
+        selectAttendance,
         { replacements: { id }, transaction },
       );
-      const row = (rows as {
-        id: string;
-        professional_account_id: string;
-        patient_account_id: string;
-        professional_consent: boolean;
-        patient_consent: boolean;
-        recording_sealed: string | null;
-      }[])[0];
-      if (!row) return null;
-      return {
-        id: row.id,
-        professionalAccountId: row.professional_account_id,
-        patientAccountId: row.patient_account_id,
-        professionalConsent: row.professional_consent,
-        patientConsent: row.patient_consent,
-        recordingStored: row.recording_sealed !== null,
-      };
+      return rowOf((rows as AttendanceRecord[])[0]);
+    });
+  }
+
+  async readForProfessional(professionalId: string, id: string): Promise<AttendanceRow | null> {
+    return this.#as(professionalId, { id }, async (run) => {
+      const [row] = await run<AttendanceRecord>(selectAttendance);
+      return rowOf(row);
+    });
+  }
+
+  async listForPatient(accountId: string): Promise<AttendanceRow[]> {
+    return withAccount(this.#sequelize, accountId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT id, professional_account_id, professional_id, patient_account_id,
+                grant_id, professional_consent, patient_consent, recording_sealed, record_released
+         FROM attendances
+         WHERE patient_account_id = :accountId
+         ORDER BY created_at DESC, id`,
+        { replacements: { accountId }, transaction },
+      );
+      return (rows as AttendanceRecord[])
+        .map((row) => rowOf(row))
+        .filter((row): row is AttendanceRow => row !== null);
     });
   }
 
@@ -109,6 +188,18 @@ export default class PostgresAttendanceStore {
       );
     });
     return this.read(accountId, id);
+  }
+
+  async consentForProfessional(
+    professionalId: string,
+    id: string,
+  ): Promise<AttendanceRow | null> {
+    const current = await this.readForProfessional(professionalId, id);
+    if (!current) return null;
+    await this.#as(professionalId, { id }, async (run) => {
+      await run('UPDATE attendances SET professional_consent = true WHERE id = :id');
+    });
+    return this.readForProfessional(professionalId, id);
   }
 
   async addSignal(
@@ -134,13 +225,31 @@ export default class PostgresAttendanceStore {
     });
   }
 
+  async addSignalForProfessional(
+    professionalId: string,
+    attendanceId: string,
+    signal: AttendanceSignal,
+  ): Promise<void> {
+    await this.#as(professionalId, {
+      id: signal.id,
+      attendanceId,
+      kind: signal.kind,
+      payload: signal.payload,
+    }, async (run) => {
+      await run(
+        `INSERT INTO attendance_signals
+           (id, attendance_id, sender_professional_id, kind, payload)
+         VALUES (
+           :id, :attendanceId, current_setting('app.professional_id')::uuid, :kind, :payload
+         )`,
+      );
+    });
+  }
+
   async signals(accountId: string, attendanceId: string): Promise<AttendanceSignal[]> {
     return withAccount(this.#sequelize, accountId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `SELECT id, sender_account_id, kind, payload
-         FROM attendance_signals
-         WHERE attendance_id = :attendanceId
-         ORDER BY created_at, id`,
+        selectSignals,
         { replacements: { attendanceId }, transaction },
       );
       return (rows as {
@@ -154,6 +263,35 @@ export default class PostgresAttendanceStore {
     });
   }
 
+  async signalsForProfessional(
+    professionalId: string,
+    attendanceId: string,
+  ): Promise<AttendanceSignal[]> {
+    return this.#as(professionalId, { attendanceId }, async (run) => {
+      const rows = await run<{
+        id: string; sender_account_id: string; kind: AttendanceSignal['kind']; payload: string;
+      }>(selectSignals);
+      return rows.map((row) => ({
+        id: row.id,
+        senderAccountId: row.sender_account_id,
+        kind: row.kind,
+        payload: row.payload,
+      }));
+    });
+  }
+
+  async release(accountId: string, id: string): Promise<AttendanceRow | null> {
+    const current = await this.read(accountId, id);
+    if (!current || current.patientAccountId !== accountId) return null;
+    await withAccount(this.#sequelize, accountId, async (transaction) => {
+      await this.#sequelize.query(
+        'UPDATE attendances SET record_released = true WHERE id = :id',
+        { replacements: { id }, transaction },
+      );
+    });
+    return this.read(accountId, id);
+  }
+
   async saveRecording(accountId: string, id: string, recording: string): Promise<boolean> {
     const current = await this.read(accountId, id);
     if (!current || !current.professionalConsent || !current.patientConsent) return false;
@@ -165,5 +303,37 @@ export default class PostgresAttendanceStore {
       );
     });
     return true;
+  }
+
+  async saveRecordingForProfessional(
+    professionalId: string,
+    id: string,
+    recording: string,
+  ): Promise<boolean> {
+    const current = await this.readForProfessional(professionalId, id);
+    if (!current || !current.professionalConsent || !current.patientConsent) return false;
+    const sealed = this.#vault.seal(recording);
+    await this.#as(professionalId, { id, sealed }, async (run) => {
+      await run('UPDATE attendances SET recording_sealed = :sealed WHERE id = :id');
+    });
+    return true;
+  }
+
+  #as<T>(
+    professionalId: string,
+    values: Record<string, unknown>,
+    work: (run: Run) => Promise<T>,
+  ): Promise<T> {
+    return this.#sequelize.transaction(async (transaction: Transaction) => {
+      await this.#sequelize.query(
+        "SELECT set_config('app.professional_id', :professionalId, true)",
+        { replacements: { professionalId }, transaction },
+      );
+      await this.#sequelize.query('SET LOCAL ROLE app_professional', { transaction });
+      return work(async <Row>(sql: string) => {
+        const [rows] = await this.#sequelize.query(sql, { replacements: values, transaction });
+        return rows as Row[];
+      });
+    });
   }
 }

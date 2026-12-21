@@ -26,6 +26,8 @@ type FoodRow = {
   snapshot_serving_unit: string | null;
   snapshot_serving_size_grams: string | null;
   catalog_product_id: string | null;
+  scientific_name: string | null;
+  glycemic_index: string | number | null;
 };
 
 type NutrientRow = {
@@ -55,7 +57,7 @@ type ConfirmationRow = {
 
 const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_unit,
   serving_size_grams, serving_marked_default, snapshot_serving_unit,
-  snapshot_serving_size_grams, catalog_product_id`;
+  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index`;
 
 /** Lower case with the Portuguese accents removed, on either side of a comparison. */
 const plain = (expression: string): string => (
@@ -253,6 +255,16 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            ) membership
          ) d ON TRUE
          WHERE TRUE ${named}
+           AND (
+             :launched = false
+             OR EXISTS (
+               SELECT 1
+               FROM food_confirmations c
+               JOIN food_nutrients n
+                 ON n.food_id = c.food_id AND n.nutrient = c.field
+               WHERE c.food_id = f.id AND n.working IS NOT NULL
+             )
+           )
          ORDER BY name_pt, name_en`,
         { needle, launched },
       ) as unknown as {
@@ -550,6 +562,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       snapshot: snapshot as NutrientValues,
       working: working as NutrientValues,
       catalogProductId: row.catalog_product_id,
+      scientificName: row.scientific_name,
+      glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
     });
   }
 }

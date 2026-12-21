@@ -97,6 +97,20 @@ export default class PostgresStackStore implements StackCatalogStore {
     });
   }
 
+  markControl(slug: string, marked: boolean): Promise<boolean> {
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      const rows = await this.#query(
+        transaction,
+        `UPDATE stacks SET control_stack = :marked, updated_at = now()
+         WHERE slug = :slug
+         RETURNING slug`,
+        { slug, marked },
+      );
+      return rows.length > 0;
+    });
+  }
+
   publishedBySlug(slug: string): Promise<StackView | null> {
     return this.#read(async (transaction) => {
       const rows = await this.#query(

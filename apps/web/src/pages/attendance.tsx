@@ -1,26 +1,105 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useSession } from '../session';
+import { useProfessional } from './professional/session';
+import { ProfessionalFrame } from './professional/frame';
 
-/** Voice and video between one professional and one patient. Recording waits for both consents. */
-export function AttendancePage() {
+type AttendanceCopy = {
+  title: string;
+  waiting: string;
+  consent: string;
+  record: string;
+  stop: string;
+  consentWait: string;
+  connectWait: string;
+  saved: string;
+  recording: string;
+  failed: string;
+};
+
+const patientCopy: AttendanceCopy = {
+  title: 'Atendimento',
+  waiting: 'Atendimento',
+  consent: 'Consentir gravação',
+  record: 'Gravar',
+  stop: 'Parar',
+  consentWait: 'A gravação espera o sim das duas partes.',
+  connectWait: 'A gravação espera a conexão das duas partes.',
+  saved: 'Gravação guardada.',
+  recording: 'Gravando.',
+  failed: 'A conexão direta não abriu.',
+};
+
+const professionalCopy: AttendanceCopy = {
+  title: 'Attendance',
+  waiting: 'Attendance',
+  consent: 'Consent to recording',
+  record: 'Record',
+  stop: 'Stop',
+  consentWait: 'Recording waits for both parties to agree.',
+  connectWait: 'Recording waits for both parties to connect.',
+  saved: 'Recording stored.',
+  recording: 'Recording.',
+  failed: 'The direct connection did not open.',
+};
+
+function AttendanceScreen({
+  professional, token, copy,
+}: {
+  professional: boolean;
+  token: string;
+  copy: AttendanceCopy;
+}) {
   const { id = '' } = useParams();
-  const { state } = useSession();
-  const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const localStream = useRef<MediaStream | null>(null);
   const remoteStream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
-  const [status, setStatus] = useState('Atendimento');
+  const [status, setStatus] = useState(copy.waiting);
   const [both, setBoth] = useState(false);
+  const [released, setReleased] = useState(false);
+
+  useEffect(() => {
+    if (!token || !id) return undefined;
+    let stopped = false;
+    const readView = () => (
+      professional ? api.readProfessionalAttendance(token, id) : api.readAttendance(token, id)
+    );
+    const pull = async () => {
+      const view = await readView();
+      if (stopped) return;
+      setBoth(view.professionalConsent && view.patientConsent);
+      setReleased(view.recordReleased);
+    };
+    void pull();
+    const timer = window.setInterval(() => { void pull(); }, 1000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [id, professional, token]);
 
   useEffect(() => {
     if (!token || !id) return undefined;
     let stopped = false;
     const connection = new RTCPeerConnection();
     const pendingIce: RTCIceCandidateInit[] = [];
+    const read = () => (
+      professional ? api.readProfessionalAttendance(token, id) : api.readAttendance(token, id)
+    );
+    const signalsOf = () => (
+      professional
+        ? api.professionalAttendanceSignals(token, id)
+        : api.attendanceSignals(token, id)
+    );
+    const send = (kind: 'offer' | 'answer' | 'ice', payload: string) => (
+      professional
+        ? api.sendProfessionalAttendanceSignal(token, id, kind, payload)
+        : api.sendAttendanceSignal(token, id, kind, payload)
+    );
     connection.ontrack = (event) => {
       const stream = event.streams[0];
       if (!stream) return;
@@ -29,25 +108,26 @@ export function AttendancePage() {
     };
     connection.onicecandidate = (event) => {
       if (!event.candidate) return;
-      void api.sendAttendanceSignal(token, id, 'ice', JSON.stringify(event.candidate));
+      void send('ice', JSON.stringify(event.candidate));
     };
     const start = async () => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
       localStream.current = stream;
       if (localVideo.current) localVideo.current.srcObject = stream;
       stream.getTracks().forEach((track) => connection.addTrack(track, stream));
-      const view = await api.readAttendance(token, id);
+      const view = await read();
       if (view.professionalConsent && view.patientConsent) setBoth(true);
-      const existing = await api.attendanceSignals(token, id);
+      setReleased(view.recordReleased);
+      const existing = await signalsOf();
       if (view.viewerRole === 'professional' && !existing.some((signal) => signal.kind === 'offer')) {
         const offer = await connection.createOffer();
         await connection.setLocalDescription(offer);
-        await api.sendAttendanceSignal(token, id, 'offer', JSON.stringify(offer));
+        await send('offer', JSON.stringify(offer));
       }
       const seen = new Set<string>();
       const poll = async () => {
         if (stopped) return;
-        const signals = await api.attendanceSignals(token, id);
+        const signals = await signalsOf();
         await signals.reduce(async (chain, signal) => {
           await chain;
           if (seen.has(signal.id)) return;
@@ -66,7 +146,7 @@ export function AttendancePage() {
             await connection.setRemoteDescription(remote);
             const answer = await connection.createAnswer();
             await connection.setLocalDescription(answer);
-            await api.sendAttendanceSignal(token, id, 'answer', JSON.stringify(answer));
+            await send('answer', JSON.stringify(answer));
             await pendingIce.reduce(async (iceChain, candidate) => {
               await iceChain;
               await connection.addIceCandidate(candidate);
@@ -86,34 +166,43 @@ export function AttendancePage() {
             else await connection.addIceCandidate(candidate);
           }
         }, Promise.resolve());
-        const latest = await api.readAttendance(token, id);
+        const latest = await read();
         setBoth(latest.professionalConsent && latest.patientConsent);
+        setReleased(latest.recordReleased);
         window.setTimeout(() => { void poll(); }, 1000);
       };
       await poll();
     };
-    start().catch(() => setStatus('A conexão direta não abriu.'));
+    start().catch(() => setStatus(copy.failed));
     return () => {
       stopped = true;
       connection.close();
       localStream.current?.getTracks().forEach((track) => track.stop());
     };
-  }, [id, token]);
+  }, [copy.failed, id, professional, token]);
 
   const consent = async () => {
-    const view = await api.consentAttendance(token, id);
+    const view = professional
+      ? await api.consentProfessionalAttendance(token, id)
+      : await api.consentAttendance(token, id);
     setBoth(view.professionalConsent && view.patientConsent);
+    setReleased(view.recordReleased);
+  };
+
+  const release = async () => {
+    const view = await api.releaseAttendanceRecord(token, id);
+    setReleased(view.recordReleased);
   };
 
   const record = async () => {
     if (!both) {
-      setStatus('A gravação espera o sim das duas partes.');
+      setStatus(copy.consentWait);
       return;
     }
     const local = localStream.current;
     const remote = remoteStream.current;
     if (!local || !remote) {
-      setStatus('A gravação espera a conexão das duas partes.');
+      setStatus(copy.connectWait);
       return;
     }
     const mixed = new MediaStream([...local.getTracks(), ...remote.getTracks()]);
@@ -126,19 +215,37 @@ export function AttendancePage() {
       const reader = new FileReader();
       reader.onload = () => {
         const result = typeof reader.result === 'string' ? reader.result : '';
-        void api.saveAttendanceRecording(token, id, result)
-          .then(() => setStatus('Gravação guardada.'));
+        const save = professional
+          ? api.saveProfessionalAttendanceRecording(token, id, result)
+          : api.saveAttendanceRecording(token, id, result);
+        void save.then(() => setStatus(copy.saved));
       };
       reader.readAsDataURL(blob);
     };
     media.start();
-    setStatus('Gravando.');
+    setStatus(copy.recording);
   };
 
-  return (
-    <main className="mx-auto max-w-5xl px-4 py-6">
-      <h1 className="text-2xl font-semibold">Atendimento</h1>
+  const body = (
+    <>
+      <h1 className="text-2xl font-semibold">{copy.title}</h1>
       <p className="mt-2 text-sm">{status}</p>
+      {professional ? (
+        <p className="mt-2 text-sm text-muted">{`Patient address: /atendimento/${id}`}</p>
+      ) : null}
+      {professional ? (
+        <p className="mt-2 text-sm">
+          {released ? 'The patient released the record.' : 'The patient has not released the record.'}
+        </p>
+      ) : (
+        <button
+          type="button"
+          className="mt-2 min-h-11 rounded-lg border px-4"
+          onClick={() => { void release(); }}
+        >
+          Liberar registro
+        </button>
+      )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <video ref={localVideo} autoPlay muted playsInline className="w-full rounded-xl bg-black" />
         <video ref={remoteVideo} autoPlay playsInline className="w-full rounded-xl bg-black" />
@@ -149,23 +256,73 @@ export function AttendancePage() {
           className="min-h-11 rounded-lg border px-4"
           onClick={() => { void consent(); }}
         >
-          Consentir gravação
+          {copy.consent}
         </button>
         <button
           type="button"
           className="min-h-11 rounded-lg border px-4"
           onClick={() => { void record(); }}
         >
-          Gravar
+          {copy.record}
         </button>
         <button
           type="button"
           className="min-h-11 rounded-lg border px-4"
           onClick={() => recorder.current?.stop()}
         >
-          Parar
+          {copy.stop}
         </button>
       </div>
+    </>
+  );
+
+  if (professional) {
+    return <ProfessionalFrame>{body}</ProfessionalFrame>;
+  }
+  return <main className="mx-auto max-w-5xl px-4 py-6">{body}</main>;
+}
+
+/** Voice and video between one professional and one patient. Recording waits for both consents. */
+export function AttendancePage() {
+  const { state } = useSession();
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  return <AttendanceScreen professional={false} token={token} copy={patientCopy} />;
+}
+
+/** The professional joins the same attendance with the professional session. */
+export function ProfessionalAttendancePage() {
+  const token = useProfessional().session?.token ?? '';
+  return <AttendanceScreen professional token={token} copy={professionalCopy} />;
+}
+
+/** The patient opens an attendance the professional started. */
+export function AttendanceListPage() {
+  const { state } = useSession();
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const list = useQuery({
+    queryKey: ['attendances', token],
+    queryFn: () => api.listAttendances(token),
+    enabled: token !== '',
+    retry: false,
+  });
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-6">
+      <h1 className="text-2xl font-semibold">Atendimento</h1>
+      {list.data?.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">Nenhum atendimento aberto.</p>
+      ) : null}
+      <ul className="mt-4 grid gap-3">
+        {(list.data ?? []).map((attendance) => (
+          <li key={attendance.id}>
+            <Link
+              to={`/atendimento/${attendance.id}`}
+              className="block rounded-xl border border-border p-4 text-sm"
+            >
+              Abrir atendimento
+            </Link>
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }

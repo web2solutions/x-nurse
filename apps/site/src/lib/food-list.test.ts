@@ -68,7 +68,7 @@ describe('food list', () => {
     expect(readFoodQuery({ ordem: 'toString' }).ordem).toBe('nome');
   });
 
-  it('keeps a selected group on the ranking and hides a glycemic band without a cutoff', () => {
+  it('keeps a selected group on the ranking and drops a food without a published GI', () => {
     const grain = {
       ...food('Aveia', 'Oats', 'Grãos'),
       macros: {
@@ -86,7 +86,10 @@ describe('food list', () => {
     expect(narrowFoods(rows, { categoria: 'Grãos', ordem: 'proteina' }).map(foodTitle)).toEqual(['Aveia']);
     expect(narrowFoods(rows, {
       categoria: '', ordem: 'nome', glicemia: 'baixo',
-    }).map(foodTitle)).toEqual(['Aveia', 'Frango']);
+    }).map(foodTitle)).toEqual(['Frango']);
+    expect(narrowFoods([{ ...grain, glycemicIndex: 80 }, meat], {
+      categoria: '', ordem: 'nome', glicemia: 'alto',
+    }).map(foodTitle)).toEqual(['Aveia']);
     expect(narrowFoods([{ ...grain, diets: ['cetogenica'] }, meat], {
       categoria: '', ordem: 'nome', dieta: 'cetogenica',
     }).map(foodTitle)).toEqual(['Aveia']);

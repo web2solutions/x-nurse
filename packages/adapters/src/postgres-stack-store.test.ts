@@ -96,6 +96,10 @@ describe('stack store (006/FR-024)', () => {
         compounds: 2, span: 'week', weekFrom: 1, weekTo: 8,
       });
       expect(await store.publishedBySlug('missing')).toBeNull();
+      expect(await store.markControl('missing', true)).toBe(false);
+      expect(await store.markControl('first-sarm-cycle-recomp', true)).toBe(true);
+      expect((await store.published())[0]?.controlStack).toBe(true);
+      expect(await store.markControl('first-sarm-cycle-recomp', false)).toBe(true);
     } finally {
       await database.close();
     }

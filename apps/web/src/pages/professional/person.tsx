@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import type { GrantSectionValue } from '@x-nurse/contracts';
@@ -20,8 +20,10 @@ const weekly: readonly GrantSectionValue[] = ['diary', 'plan', 'record'];
  */
 export function ProfessionalPersonPage() {
   const { id = '' } = useParams();
+  const go = useNavigate();
   const { session } = useProfessional();
   const { token } = (session!);
+  const [starting, setStarting] = useState(false);
   const [chosen, setChosen] = useState<GrantSectionValue | null>(null);
   const [from, setFrom] = useState<string | undefined>(undefined);
   const people = usePeople();
@@ -89,6 +91,23 @@ export function ProfessionalPersonPage() {
       </Link>
       <div>
         <h1 className="break-words text-2xl font-semibold tracking-tight">{person?.name ?? 'Nutrition records'}</h1>
+        {person === undefined || gone ? null : (
+          <Button
+            className="mt-3"
+            disabled={starting}
+            onClick={() => {
+              if (!person) return;
+              setStarting(true);
+              api.createProfessionalAttendance(token, person.id)
+                .then((attendance) => {
+                  go(`/profissional/atendimento/${attendance.id}`);
+                })
+                .catch(() => setStarting(false));
+            }}
+          >
+            Start attendance
+          </Button>
+        )}
         <p className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted" data-testid="confidential">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
           {`Confidential records${person ? ` of ${person.name}` : ''}. Only to read, for their care. Each time you open a part, it stays in their history.`}

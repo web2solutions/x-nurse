@@ -808,6 +808,10 @@ export const foodPageSchema = z.object({
   nameGaps: z.array(z.string()),
   category: z.string(),
   fields: z.array(publicFoodFieldSchema),
+  /** Binomial or published chemical name. Null until a source states one. */
+  scientificName: z.string().nullable().default(null),
+  /** Published glycemic index. Null until a reusable published value is stored. */
+  glycemicIndex: z.number().nullable().default(null),
 });
 
 /** Energy and macronutrients in 100 g. */
