@@ -61,14 +61,20 @@ export default class CatalogEditor {
 
   readonly #publication = new CatalogPublication();
 
-  readonly #recommendations: { missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]> } | null;
+  readonly #recommendations: {
+    missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]>;
+    markPublished(owner: { kind: 'product'; id: string }): Promise<void>;
+  } | null;
 
   constructor(
     store: CatalogStore,
     clock: Clock,
     ids: IdSource,
     site: SiteRefresh | null = null,
-    recommendations: { missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]> } | null = null,
+    recommendations: {
+      missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]>;
+      markPublished(owner: { kind: 'product'; id: string }): Promise<void>;
+    } | null = null,
   ) {
     this.#store = store;
     this.#clock = clock;
@@ -168,6 +174,9 @@ export default class CatalogEditor {
       this.#clock.now(),
     );
     await this.#store.setLifecycle(id, 'published', this.#clock.now());
+    if (this.#recommendations) {
+      await this.#recommendations.markPublished({ kind: 'product', id });
+    }
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
     return result.status === 'ok' ? { ...result, version, siteRefresh } : result;

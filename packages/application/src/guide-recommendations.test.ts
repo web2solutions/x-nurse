@@ -65,6 +65,10 @@ class MemoryRecommendations implements RecommendationStore {
     return this.list();
   }
 
+  markPublished(): Promise<void> {
+    return this.list().then(() => undefined);
+  }
+
   missingLinks(): Promise<string[]> {
     return Promise.resolve(this.rows
       .filter((row) => row.citation === null)

@@ -94,6 +94,15 @@ export default class PostgresRecommendationStore implements RecommendationStore 
       .map(() => 'recommendation.publication'));
   }
 
+  async markPublished(owner: RecommendationOwner): Promise<void> {
+    const column = owner.kind === 'product' ? 'product_id' : 'article_id';
+    await this.#asOperator((transaction) => this.#query(
+      transaction,
+      `UPDATE guide_recommendations SET published = true WHERE ${column} = :ownerId`,
+      { ownerId: owner.id },
+    ));
+  }
+
   publicForProduct(productId: string): Promise<StoredRecommendation[]> {
     return this.#asPublic((transaction) => this.#rows(
       transaction,
@@ -132,8 +141,9 @@ export default class PostgresRecommendationStore implements RecommendationStore 
          FROM guide_recommendations r
          LEFT JOIN product_citations c ON c.id = r.citation_id
         WHERE r.${column} = :ownerId
+          AND (:publishedOnly = false OR r.published = true)
         ORDER BY r.created_at`,
-      { ownerId: owner.id },
+      { ownerId: owner.id, publishedOnly },
     );
     return rows.flatMap((row) => {
       const citation = row.citation_row ? PostgresRecommendationStore.#citation({

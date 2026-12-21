@@ -170,10 +170,15 @@ describe('clinical recommendations on Postgres (005/FR-026)', () => {
       { ...draft, citationId },
     )).toMatchObject({ status: 'ok' });
     expect((await catalog.publish(editor, productId)).status).toBe('ok');
-    expect(await recommendations.save({ kind: 'product', id: productId }, draft))
-      .toMatchObject({ status: 'ok' });
+    expect(await recommendations.save(
+      { kind: 'product', id: productId },
+      { ...draft, citationId, textEn: 'A later draft stays unpublished.' },
+    )).toMatchObject({ status: 'ok' });
     const shown = await recommendations.publicForProduct(productId);
     expect(shown).toHaveLength(1);
+    expect(shown[0]?.textEn).toBe(draft.textEn);
+    expect((await catalog.publish(editor, productId)).status).toBe('ok');
+    expect(await recommendations.publicForProduct(productId)).toHaveLength(2);
     expect(shown[0]?.citation).toMatchObject({
       title: 'Sleep trial', journal: 'Journal of Sleep', year: 2024, publicId: '12345678',
     });
@@ -203,8 +208,15 @@ describe('clinical recommendations on Postgres (005/FR-026)', () => {
       { ...draft, citationId },
     )).toMatchObject({ status: 'ok' });
     expect((await desk.publish(editor, 'article', article.entry.id)).status).toBe('ok');
+    expect(await recommendations.save(
+      { kind: 'article', id: article.entry.id },
+      { ...draft, citationId, textEn: 'A later article draft stays unpublished.' },
+    )).toMatchObject({ status: 'ok' });
     const articleShown = await recommendations.publicForArticle('sono-artigo');
+    expect(articleShown).toHaveLength(1);
     expect(articleShown[0]?.textPt).toBe(draft.textPt);
+    expect((await desk.publish(editor, 'article', article.entry.id)).status).toBe('ok');
+    expect(await recommendations.publicForArticle('sono-artigo')).toHaveLength(2);
     expect(await recommendations.save(
       { kind: 'product', id: '00000000-0000-4000-8000-000000000099' },
       draft,

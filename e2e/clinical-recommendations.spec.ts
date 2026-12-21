@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import type { ProductInput } from '@x-nurse/contracts';
 import { origins } from './origins';
-import { operatorSession } from './support';
+import { createOperator, operatorPassword, operatorSession } from './support';
 import { db, resetAttempts } from './training-support';
 
-const { api, site } = origins;
+const { api, backoffice, site } = origins;
 const FR021_NOTICE = 'Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.';
 
 const recommendation = (citationId: string | null) => ({
@@ -213,9 +215,10 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
 
   await page.goto(`${site}/peptideos/recomendacao-ligada-${suffix}`);
   const section = page.getByTestId('guide-recommendations');
-  await expect(section).toContainText('O estudo relata menor tempo até o sono.');
-  await expect(section).toContainText('Adultos em um ensaio.');
-  await expect(section).toContainText('Ensaio clínico.');
+  await expect(section).toContainText('The study reports a shorter time to sleep.');
+  await expect(section).toContainText('Adults in one trial.');
+  await expect(section).toContainText('Clinical trial.');
+  await expect(section).not.toContainText('O estudo relata menor tempo até o sono.');
   await expect(section).toContainText(paperTitle);
   await expect(section).toContainText('Periódico de teste');
   await expect(section).toContainText('2026');
@@ -224,7 +227,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   // AC-026.2: the recommendation names the publication and no commercial source.
   await expect(section).not.toContainText('PubChem');
   await expect(section).not.toContainText('Comunidade');
-  await expect(section.getByRole('link', { name: 'Abrir publicação' }))
+  await expect(section.getByRole('link', { name: 'Open publication' }))
     .toHaveAttribute('href', `https://doi.org/10.0000/rec-${suffix}`);
   await expect(page.getByText(FR021_NOTICE)).toHaveCount(0);
 
@@ -280,8 +283,8 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   await page.goto(`${site}/guia/artigo-ligado-${suffix}`);
   const articleSection = page.getByTestId('guide-recommendations');
   await expect(articleSection).toContainText(paperTitle);
-  await expect(articleSection).toContainText('Adultos em um ensaio.');
-  await expect(articleSection).toContainText('Ensaio clínico.');
+  await expect(articleSection).toContainText('Adults in one trial.');
+  await expect(articleSection).toContainText('Clinical trial.');
   await expect(articleSection).not.toContainText('PubChem');
   await expect(articleSection).not.toContainText('Comunidade');
   await expect(page.getByText(FR021_NOTICE)).toHaveCount(0);
@@ -301,6 +304,127 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
     headers: auth, data: {},
   });
   await request.post(`${api}/v1/admin/editorial/article/${shownArticleId}/withdraw`, {
+    headers: auth, data: {},
+  });
+});
+
+async function fillRecommendation(page: Page, citationTitle: string | null) {
+  await page.getByLabel('Texto (PT)').fill('O estudo relata menor tempo até o sono.');
+  await page.getByLabel('Texto (EN)').fill('The study reports a shorter time to sleep.');
+  await page.getByLabel('População estudada (PT)').fill('Adultos em um ensaio.');
+  await page.getByLabel('População estudada (EN)').fill('Adults in one trial.');
+  await page.getByLabel('Tipo de evidência (PT)').fill('Ensaio clínico.');
+  await page.getByLabel('Tipo de evidência (EN)').fill('Clinical trial.');
+  if (citationTitle) {
+    await page.getByLabel('Publicação').selectOption({ label: citationTitle });
+  }
+  await page.getByRole('button', { name: 'Salvar recomendação' }).click();
+}
+
+test('005/FR-026 the operator form saves, refuses, discards, and publishes a recommendation', async ({
+  page, request,
+}) => {
+  test.setTimeout(180_000);
+  const suffix = randomUUID().slice(0, 8);
+  const auth = await headers(request);
+  const category = await request.post(`${api}/v1/admin/catalog/categories`, {
+    headers: auth,
+    data: {
+      slug: `rec-form-${suffix}`,
+      namePt: `Formulário ${suffix}`,
+      nameEn: `Form ${suffix}`,
+      color: null,
+    },
+  });
+  expect(category.status(), await category.text()).toBe(201);
+  const { id: categoryId } = await category.json() as { id: string };
+  const paperTitle = `Publicação do formulário ${suffix}`;
+  const created = await request.post(`${api}/v1/admin/catalog/products`, {
+    headers: auth,
+    data: {
+      slug: `recomendacao-form-${suffix}`,
+      name: `Produto do formulário ${suffix}`,
+      type: 'peptide',
+      categoryId,
+      facts: {
+        evidenceGrade: 'B',
+        safetyGrade: 'C',
+        regulatoryStatus: 'Informação de teste',
+        halfLife: '4 horas',
+        vialSize: '10 mg',
+        commonDose: '250 mcg',
+        primaryRoute: 'Via de teste',
+        storageTemperature: '2–8 °C',
+        needsRefrigeration: true,
+        sealedShelfDays: null,
+        reconstitutedShelfDays: null,
+      },
+      texts: { summary: { pt: 'Resumo de teste.', en: 'Test summary.' } },
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id: productId } = await created.json() as { id: string };
+  expect((await request.post(`${api}/v1/admin/products/${productId}/citations`, {
+    headers: auth,
+    data: {
+      citations: [{
+        chemicalKey: `REC-F-${suffix}`,
+        citationClass: 'publication',
+        title: paperTitle,
+        year: 2026,
+        journal: 'Periódico de teste',
+        publicId: `10.0000/rec-form-${suffix}`,
+        fact: 'O estudo relata menor tempo até o sono.',
+        pubchemCid: null,
+      }],
+    },
+  })).status()).toBe(200);
+
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(createOperator('catalog editor'));
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: `Produto do formulário ${suffix}` }).click();
+  await expect(page.getByRole('heading', { name: 'Recomendações clínicas' })).toBeVisible();
+
+  await fillRecommendation(page, null);
+  await expect(page.getByText('Sem publicação ligada')).toBeVisible();
+  await expect(page.getByLabel('Texto (PT)')).toHaveValue('');
+
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Não publicado. Faltam: publicação da recomendação.',
+  );
+
+  await page.getByRole('button', { name: 'Remover recomendação' }).click();
+  await expect(page.getByText('Sem publicação ligada')).toHaveCount(0);
+
+  await fillRecommendation(page, paperTitle);
+  await expect(page.getByText(`${paperTitle} · Periódico de teste`)).toBeVisible();
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
+  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
+
+  await page.getByLabel('Texto (EN)').fill('A later draft stays unpublished.');
+  await page.getByLabel('Texto (PT)').fill('Um rascunho posterior fica sem publicar.');
+  await page.getByLabel('População estudada (PT)').fill('Adultos em um ensaio.');
+  await page.getByLabel('População estudada (EN)').fill('Adults in one trial.');
+  await page.getByLabel('Tipo de evidência (PT)').fill('Ensaio clínico.');
+  await page.getByLabel('Tipo de evidência (EN)').fill('Clinical trial.');
+  await page.getByLabel('Publicação').selectOption({ label: paperTitle });
+  await page.getByRole('button', { name: 'Salvar recomendação' }).click();
+  await expect(page.getByText('Um rascunho posterior fica sem publicar.')).toBeVisible();
+
+  await page.goto(`${site}/peptideos/recomendacao-form-${suffix}`);
+  const section = page.getByTestId('guide-recommendations');
+  await expect(section).toContainText('The study reports a shorter time to sleep.');
+  await expect(section).not.toContainText('A later draft stays unpublished.');
+
+  await request.post(`${api}/v1/admin/catalog/products/${productId}/archive`, {
     headers: auth, data: {},
   });
 });

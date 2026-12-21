@@ -30,6 +30,7 @@ export interface RecommendationStore {
   publicForProduct(productId: string): Promise<StoredRecommendation[]>;
   publicForArticle(slug: string): Promise<StoredRecommendation[]>;
   missingLinks(owner: RecommendationOwner): Promise<string[]>;
+  markPublished(owner: RecommendationOwner): Promise<void>;
 }
 
 /** Saves and reads clinical recommendations (005/FR-026). */
@@ -97,6 +98,11 @@ export default class GuideRecommendations {
 
   publicForArticle(slug: string): Promise<StoredRecommendation[]> {
     return this.#store.publicForArticle(slug);
+  }
+
+  /** Marks the owner's current recommendations as the published set (005/FR-026). */
+  markPublished(owner: RecommendationOwner): Promise<void> {
+    return this.#store.markPublished(owner);
   }
 
   /** Removes one recommendation so a missing publication no longer blocks publish. */

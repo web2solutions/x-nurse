@@ -2,9 +2,9 @@ import { citationLink } from '../lib/citation-link';
 
 type Recommendation = {
   id: string;
-  textPt: string;
-  populationPt: string;
-  evidenceKindPt: string;
+  textEn: string;
+  populationEn: string;
+  evidenceKindEn: string;
   citation: {
     title: string;
     journal: string | null;
@@ -19,19 +19,25 @@ export function GuideRecommendations({ recommendations }: { recommendations: Rec
     return null;
   }
   return (
-    <section id="recomendacoes" className="guide-section scroll-mt-24" data-testid="guide-recommendations">
+    <section
+      id="recomendacoes"
+      className="guide-section scroll-mt-24"
+      data-testid="guide-recommendations"
+    >
       <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-lg font-semibold">O que os estudos relatam</h2>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">Recomendações</p>
+        <h2 className="text-lg font-semibold">What the studies report</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+          Recommendations
+        </p>
       </header>
       <ul className="divide-y divide-border border-y border-border">
         {recommendations.map((row) => {
           const href = citationLink(row.citation?.publicId ?? null);
           return (
             <li key={row.id} className="py-3 text-sm">
-              <p>{row.textPt}</p>
-              <p className="mt-2 text-muted">{row.populationPt}</p>
-              <p className="mt-1 text-muted">{row.evidenceKindPt}</p>
+              <p>{row.textEn}</p>
+              <p className="mt-2 text-muted">{row.populationEn}</p>
+              <p className="mt-1 text-muted">{row.evidenceKindEn}</p>
               {row.citation ? (
                 <p className="mt-2 font-semibold">
                   {row.citation.title}
@@ -47,7 +53,7 @@ export function GuideRecommendations({ recommendations }: { recommendations: Rec
                       rel="noopener noreferrer"
                       className="mt-2 inline-block font-normal text-accent hover:underline"
                     >
-                      Abrir publicação
+                      Open publication
                     </a>
                   ) : null}
                 </p>

@@ -132,7 +132,10 @@ export default class EditorialDesk {
 
   readonly #reserved: readonly string[];
 
-  readonly #recommendations: { missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]> } | null;
+  readonly #recommendations: {
+    missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]>;
+    markPublished(owner: { kind: 'article'; id: string }): Promise<void>;
+  } | null;
 
   constructor(ports: {
     store: EditorialStore;
@@ -142,7 +145,10 @@ export default class EditorialDesk {
     site?: SiteRefresh | null;
     /** Article addresses the site keeps for its own pages (005/AC-028.5). */
     reservedArticleSlugs?: readonly string[];
-    recommendations?: { missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]> };
+    recommendations?: {
+      missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]>;
+      markPublished(owner: { kind: 'article'; id: string }): Promise<void>;
+    };
   }) {
     this.#store = ports.store;
     this.#ids = ports.ids;
@@ -252,6 +258,9 @@ export default class EditorialDesk {
     await this.#store.publish(kind, id, {
       id: this.#ids.next(), by: operator.operatorId, at, visibleFrom, state,
     });
+    if (kind === 'article' && this.#recommendations) {
+      await this.#recommendations.markPublished({ kind: 'article', id });
+    }
     return this.#withRefresh(kind, id, `editorial:${kind}`);
   }
 

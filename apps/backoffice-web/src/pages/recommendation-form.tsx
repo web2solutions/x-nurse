@@ -36,7 +36,8 @@ export function RecommendationForm({ owner }: { owner: Owner }) {
     if (!session) {
       return;
     }
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const text = (name: string) => String(data.get(name) ?? '').trim();
     const citationId = text('citationId') || null;
     const input = {
@@ -54,7 +55,7 @@ export function RecommendationForm({ owner }: { owner: Owner }) {
       } else {
         await api.adminSaveArticleRecommendation(session.token, owner.id, input);
       }
-      event.currentTarget.reset();
+      form.reset();
       setProblem(null);
       await load();
     } catch {
