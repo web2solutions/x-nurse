@@ -1,20 +1,20 @@
 # Plan 023: Food explorer, harm control, and professional attendance
 
-- **Spec:** [spec.md](spec.md) (In Review; implementation on this branch follows the owner order to deliver the session, and the pull request stays draft while section 11 is open)
+- **Spec:** [spec.md](spec.md) (In Review; the owner closed section 11 on 2026-12-21 and has not yet approved the spec)
 - **Status:** Draft
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-21
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Fail until Approved | Spec is In Review and still has open questions |
+| I. Spec first | Fail until Approved | Spec is In Review. Section 11 is closed. Owner approval is still pending. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
-| V. Explicit uncertainty | Pass | Section 11 stays open |
-| VI. Health data is sensitive | Pass | Recordings and collateral records are sealed; retention stays open |
+| V. Explicit uncertainty | Pass | The owner answered section 11 on 2026-12-21 |
+| VI. Health data is sensitive | Pass | Recordings stay sealed. The patient may delete a recording kept while the account exists. |
 | VII. Simplicity | Pass | Existing catalog flags and food list are extended |
 | VIII. Decisions are recorded | Pass | No new architecture decision beyond this plan |
 | IX. Public artifacts stay neutral | Pass | Community sources stay unnamed |
@@ -75,13 +75,14 @@ key and no community source name.
 | Risk | Mitigation |
 | --- | --- |
 | Invented glycemic values | Filter stays hidden until a reusable published value and an accepted cutoff exist |
+| Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
 | Recording without consent | Both consents required before capture starts |
 
 ## 8. Decisions
 
-None beyond this plan. Open questions stay in the spec.
+None beyond this plan. Section 11 is closed. Spec approval is still pending.
 
 ## 9. Rollout
 

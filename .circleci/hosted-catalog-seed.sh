@@ -50,6 +50,9 @@ seed_inputs=(
   tools/seed/data/compounds.json
   tools/seed/data/foods.json
   tools/seed/data/keto-foods.json
+  tools/seed/data/pharmacopoeia-items.json
+  tools/seed/data/scientific-names.json
+  tools/seed/data/supplement-names.json
   seed/sarms-supplies.json
   seed/stacks.json
   seed/peptide-guide.json

@@ -3,14 +3,14 @@
 - **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-20
+- **Last updated:** 2026-12-21
 - **Related:** constitution VI and XIII, 001, 005, 008, 020, 021, decisions 0023 and 0024
 
 > On 2026-12-19 the owner asked for one delivery covering the public food list, the
 > rename of the supplies domain to Controle de danos, published collateral control,
 > scientific names, accepted sources, removal of the fixed FR-021 notice, and a
-> professional attendance screen. This spec states the product behavior. Open
-> questions in section 11 stay open. Nothing in this spec invents a glycemic value,
+> professional attendance screen. This spec states the product behavior. The owner
+> closed section 11 on 2026-12-21. Nothing in this spec invents a glycemic value,
 > a monograph, a post-cycle therapy, a scientific name, or a professional credential.
 
 ## 1. Problem
@@ -60,8 +60,8 @@ attendance, because the need is urgent.
 | --- | --- | --- |
 | Visitor | Reads public pages without an account | Food list, harm-control list, published collaterals |
 | Member | Signed-in person aged 21 or older | Own collateral record, optional attendance |
-| Professional | Account the operator grants for attendance | The attendance screen and only the record the patient released |
-| Operator | Backoffice | Marks a control stack, grants the professional role, publishes sourced facts |
+| Professional | Spec 021 account whose registration the operator checked, and whom the operator also granted attendance | The attendance screen and only the record the patient released |
+| Operator | Backoffice | Marks a control stack, checks the spec 021 registration, grants attendance, publishes sourced facts |
 
 ## 5. User scenarios
 
@@ -97,11 +97,11 @@ attendance, because the need is urgent.
 | FR-008 | The harm-control page opens on published collaterals. An item appears for a collateral only when a stored record ties that item to that collateral and to the stored context. A collateral without a stored mitigation is shown without an invented mitigation. | Must |
 | FR-009 | Post-cycle therapy is stored as a record that names the cycle compounds it follows. The product does not invent that link. Until the record exists, the page shows the stored post-cycle mark and any later phase a published stack already stores. | Must |
 | FR-010 | Serenoa repens is the scientific name of saw palmetto. It may be published as a food and as a supplement only when an accepted pharmacopoeia or a community fact supports the record. Its harm-control contexts are a cycle of DHT-based steroids, a prostate complaint, and women's control of virilization. Without the matching context, it does not appear in that context. | Must |
-| FR-011 | Every food and every supplement stores a scientific name when a source states one. A plant or fungus uses the binomial. A mineral, vitamin, or chemical uses the published chemical name. A community source may support the fact. The public screen labels that source community and does not name it. | Must |
+| FR-011 | Every food and every supplement stores a scientific name when a source states one. A plant or fungus uses the binomial. A mineral, vitamin, or chemical uses the published chemical name. A prepared food that is not one organism stores no scientific name for the dish. It stores the scientific name of each ingredient the source names. The product does not invent a name. A community source may support the fact. The public screen labels that source community and does not name it. | Must |
 | FR-012 | The catalog may add items named by the Ayurvedic Pharmacopoeia of India, Part I, or by the Pharmacopoeia of the People's Republic of China, as both food and supplement, when the stored record has the name, the source identifier, and the source. The product stores those identifiers and does not copy the monograph. A food in Suplementos does not link to a catalog product. | Must |
 | FR-013 | Public catalog, product, comparison, guide, calculator, and harm-control pages do not show the former fixed informational notice. No page turns a described dose range into a dose for the visitor. | Must |
-| FR-014 | A professional account can open an attendance screen with one patient. The screen carries real-time voice and video between those two parties. The published harm-control page opens without that screen. | Must |
-| FR-015 | Attendance recording starts only after the professional and the patient have both consented. One consent is not enough. The recording is health data, sealed at rest. The professional reads a patient record only after that patient releases it for the attendance. | Must |
+| FR-014 | Attendance opens only from a spec 021 professional account whose registration the operator checked, and only after the operator also grants that account attendance. A member grant in force is still required. The screen carries real-time voice and video between those two parties. If the direct connection does not open, the call ends and the screen says so. The call does not use a relay. The published harm-control page opens without that screen. | Must |
+| FR-015 | Attendance recording starts only after the professional and the patient have both consented. One consent is not enough. The recording is health data, sealed at rest. It stays while the patient account exists. The patient may delete it. The professional may not. Deleting the patient account removes it. The professional reads a patient record only after that patient releases it for the attendance. | Must |
 
 ### Acceptance criteria
 
@@ -120,10 +120,14 @@ attendance, because the need is urgent.
 - **AC-009.1** — Given no stored post-cycle therapy record, when the page opens, then it does not invent which therapy follows which cycle.
 - **AC-010.1** — Given the saw palmetto record, when it is published, then its scientific name is Serenoa repens.
 - **AC-011.1** — Given a community fact, when the public page shows it, then the label is community and the source name is absent.
+- **AC-011.2** — Given a prepared food that is not one organism, when its page is read, then the dish has no invented scientific name, and each ingredient name appears only when a source stated it.
 - **AC-012.1** — Given a food in Suplementos, when its page is read, then it does not link to a catalog product.
 - **AC-013.1** — Given a public catalog page, when it is shown, then the former fixed informational notice is absent.
 - **AC-014.1** — Given the harm-control page, when a visitor opens it, then the page is readable without starting attendance.
+- **AC-014.2** — Given a spec 021 professional account without the operator attendance grant, when that account opens attendance, then attendance is refused.
+- **AC-014.3** — Given an attendance whose direct connection does not open, when the screen reports the failure, then the call has ended and no relay is used.
 - **AC-015.1** — Given an attendance where only one party has consented, when recording is requested, then recording does not start.
+- **AC-015.2** — Given a stored recording, when the patient deletes it, then it is gone; when the professional asks to delete it, then it remains.
 
 ## 7. Non-functional requirements
 
@@ -150,7 +154,7 @@ attendance, because the need is urgent.
 
 - **Data involved:** member collateral records, attendance consent, and attendance recordings.
 - **Who can see it:** the member; the professional only after that member releases the record for that attendance; the operator only through the existing audited path.
-- **Retention and deletion:** [NEEDS CLARIFICATION: how long an attendance recording is kept, and who may delete it].
+- **Retention and deletion:** the recording stays while the patient account exists. The patient may delete it. The professional may not. Deleting the patient account removes it.
 - Published catalog facts are not personal health data. A member collateral record is.
 
 ## 10. Edge cases and errors
@@ -159,15 +163,19 @@ attendance, because the need is urgent.
 - A diet with no published recipe membership shows no diet mark.
 - An unmarked stack does not enlarge the harm-control list.
 - Recording stays off when either party refuses or has not answered.
-- If the two parties cannot connect, the attendance does not fall back to a hidden relay. [NEEDS CLARIFICATION: whether a failed direct connection ends the call or may use a relay].
+- If the two parties cannot connect, the call ends. The screen says the direct connection did not open. The call does not use a relay.
+- A prepared food that is not one organism shows no scientific name for the dish. An ingredient name appears only when a source stated it.
+- No published stack is a control stack until the operator marks it. This spec names no stack.
 
 ## 11. Open questions
 
-- [NEEDS CLARIFICATION: which credential makes an account a professional. Spec 021 already stores a professional account with council, region, and registration. Attendance opens only from that account and a grant in force.]
-- [NEEDS CLARIFICATION: whether a failed direct connection ends the call or may use a relay]
-- [NEEDS CLARIFICATION: how long an attendance recording is kept, and who may delete it]
-- [NEEDS CLARIFICATION: the scientific name of a prepared food that is not one organism]
-- [NEEDS CLARIFICATION: which published stacks are control stacks]
+None. On 2026-12-21 the owner answered the five questions:
+
+- Attendance requires the spec 021 registration check and a separate operator grant for attendance. A member grant in force is still required.
+- A failed direct connection ends the call. No relay.
+- The recording stays while the patient account exists. The patient may delete it. The professional may not. Deleting the account removes it.
+- A prepared food stores the scientific names of the ingredients a source names, and no name for the dish.
+- No stack is a control stack until the operator marks it. The spec names no stack.
 
 ## 12. Changelog
 
@@ -177,3 +185,4 @@ attendance, because the need is urgent.
 | 2026-12-19 | Renumbered from 021 after spec 021 landed as professional access | Grok for Eduardo Almeida |
 | 2026-12-20 | Attendance can open from a spec 021 professional account and a grant in force | Grok for Eduardo Almeida |
 | 2026-12-20 | The WHO Eastern Mediterranean cutoff is stored. A food with no confirmed nutrient opens and is not listed. The operator can mark a control stack and store a harm-control context. Attendance opens only from a spec 021 professional account. The patient releases a record for that attendance. | Grok for Eduardo Almeida |
+| 2026-12-21 | The owner closed section 11: attendance also needs an operator grant; a failed direct call ends with no relay; the patient may delete a recording kept while the account exists; a prepared food names ingredients only from a source; no stack is a control stack until the operator marks it. Status stays In Review until the owner approves. | Grok for Eduardo Almeida |
