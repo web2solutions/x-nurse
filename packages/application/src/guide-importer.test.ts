@@ -211,4 +211,67 @@ describe('guide importer (XNU-135, 006/FR-008, FR-009)', () => {
     expect(written[0]?.attach).toBe('steroid');
     expect(written[0]?.document.texts.summary?.pt).toBe('Resumo');
   });
+
+  it('refuses a mass below the floor and still writes the other records (013/AC-001.1, AC-002.2)', async () => {
+    const written: GuideWrite[] = [];
+    const store: GuideSeedStore = {
+      apply: async (row) => {
+        written.push(row);
+        return 'applied';
+      },
+    };
+    const sequence = 'A'.repeat(67);
+    const result = await importer(store).execute({
+      guides: [
+        {
+          ...record,
+          slug: 'short-mass',
+          scalars: { ...record.scalars, aminoAcidSequence: sequence, molarMass: 2140.43 },
+        },
+        {
+          ...record,
+          slug: 'floor-mass',
+          scalars: { ...record.scalars, aminoAcidSequence: sequence, molarMass: 67 * 57 },
+        },
+        record,
+      ],
+    });
+    expect(result).toMatchObject({ applied: 2, refused: 1 });
+    expect(result.refusals).toEqual([{
+      slug: 'short-mass',
+      reason: 'mass 2140.43 is below the floor 3819',
+    }]);
+    expect(written.map((row) => row.slug)).toEqual(['floor-mass', 'dsip']);
+  });
+
+  it('accepts a modified chain at its floor and refuses the mass below it (XNU-262)', async () => {
+    const written: GuideWrite[] = [];
+    const store: GuideSeedStore = {
+      apply: async (row) => {
+        written.push(row);
+        return 'applied';
+      },
+    };
+    const sequence = 'H-D-Arg-Dmt-Lys-Phe-NH2';
+    const result = await importer(store).execute({
+      guides: [
+        {
+          ...record,
+          slug: 'modified-floor',
+          scalars: { ...record.scalars, aminoAcidSequence: sequence, molarMass: 228 },
+        },
+        {
+          ...record,
+          slug: 'modified-short',
+          scalars: { ...record.scalars, aminoAcidSequence: sequence, molarMass: 227 },
+        },
+      ],
+    });
+    expect(result).toMatchObject({ applied: 1, refused: 1 });
+    expect(result.refusals).toEqual([{
+      slug: 'modified-short',
+      reason: 'mass 227 is below the floor 228',
+    }]);
+    expect(written.map((row) => row.slug)).toEqual(['modified-floor']);
+  });
 });

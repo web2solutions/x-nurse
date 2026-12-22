@@ -35,6 +35,10 @@ describe('residues (009/FR-009)', () => {
 
   it('keeps a D, gamma or modified residue whole and drops the free amino end', () => {
     expect(sequenceTokens('H-Tyr-D-Ala-Asp')).toEqual(['Tyr', 'D-Ala', 'Asp']);
+    expect(sequenceTokens('H-D-Arg-Dmt-Lys-Phe-NH2')).toEqual([
+      'D-Arg', 'Dmt', 'Lys', 'Phe', 'NH2',
+    ]);
+    expect(readableChain('H-D-Arg-Dmt-Lys-Phe-NH2')).toEqual(['D-Arg', 'Dmt', 'Lys', 'Phe']);
     expect(sequenceTokens('Aib-His-D-2-Nal-D-Phe-Lys-NH2')).toEqual(['Aib', 'His', 'D-2-Nal', 'D-Phe', 'Lys', 'NH2']);
     expect(sequenceTokens('His-D-2-Me-Trp-Ala')).toEqual(['His', 'D-2-Me-Trp', 'Ala']);
     expect(sequenceTokens('γ-Glu-Cys-Gly')).toEqual(['γ-Glu', 'Cys', 'Gly']);

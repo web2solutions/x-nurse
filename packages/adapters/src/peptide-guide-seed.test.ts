@@ -200,6 +200,38 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
     }
   }, 60_000);
 
+  it('names a mass-floor refusal and still writes the other record (013/AC-002.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sequence = 'A'.repeat(67);
+    const { dir, file } = fileOf([
+      {
+        ...guide('short-mass', 'Short mass', true),
+        scalars: {
+          ...guide('short-mass', 'Short mass', true).scalars,
+          aminoAcidSequence: sequence,
+          molarMass: 2140.43,
+        },
+      },
+      guide('dsip', 'DSIP', true),
+    ]);
+    try {
+      const cli = new ImportGuidesCli(() => database, async () => {});
+      const result = await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        file,
+      );
+      expect(result.code).toBe(0);
+      expect(result.out).toContain('refused short-mass: mass 2140.43 is below the floor 3819');
+      const store = new PostgresCatalogStore(database);
+      expect(await store.publicView().publishedProduct('short-mass')).toBeNull();
+      expect((await store.publicView().publishedProduct('dsip'))?.slug).toBe('dsip');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  }, 60_000);
+
   it('refuses a seed that is not a guide change set', async () => {
     const cli = new ImportGuidesCli(() => {
       throw new Error('the database must not open');
