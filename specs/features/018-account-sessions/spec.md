@@ -1,9 +1,9 @@
 # Spec 018: Account active sessions
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-20
 - **Related:** 001 (FR-048, AC-048.1, T-129), 002 (FR-029, FR-030, AC-030.1, T-139), decision 0006, XNU-213, XNU-225
 
 > FR-048 (001) and FR-030 (002) are approved but stop at one sentence each: the account
@@ -162,3 +162,4 @@ all sessions ends the current one, and the list stays on the account settings sc
 | 2026-12-18 | Created (spec, plan, tasks detailing 001/FR-048, AC-048.1; XNU-213) | Kimi |
 | 2026-12-19 | Sections 9-12 added; D1/D2 moved from section-6 defaults to section-11 proposals (review must-fix on PR #249) | Kimi |
 | 2026-12-19 | Owner approved D1 and D2 as written. Status Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-20 | Implemented. The current session is the live row of the renewal cookie, and ending one session revokes that sign-in family. Status Done. | Grok Build |

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  accountSessionListSchema,
   appAuthPaths,
   changePasswordResponseSchema,
   confirmResponseSchema,
@@ -11,6 +12,7 @@ import {
   sessionProbeSchema,
   sessionResponseSchema,
   signUpResponseSchema,
+  type AccountSession,
   type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
@@ -486,6 +488,31 @@ export default class ApiClient {
     changePasswordResponseSchema.parse(
       await this.#post(appAuthPaths.changePassword, input, this.#csrfMarker()),
     );
+  }
+
+  /** Lists the signed-in account's active sessions (018/FR-001). */
+  async listSessions(accessToken: string): Promise<AccountSession[]> {
+    return accountSessionListSchema.parse(
+      await this.#get(appAuthPaths.sessions, accessToken),
+    ).sessions;
+  }
+
+  /** Ends one session after the current password (018/FR-003). */
+  async endSession(accessToken: string, id: string, password: string): Promise<void> {
+    const path = appAuthPaths.endSession.replace(':id', id);
+    await this.#post(path, { password }, {
+      ...ApiClient.#bearer(accessToken),
+      ...this.#csrfMarker(),
+    });
+  }
+
+  /** Ends every session, including the current one (018/AC-003.1). */
+  async endAllSessions(accessToken: string, password: string): Promise<void> {
+    await this.#post(appAuthPaths.endAllSessions, { password }, {
+      ...ApiClient.#bearer(accessToken),
+      ...this.#csrfMarker(),
+    });
+    this.#csrfToken = '';
   }
 
   /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */

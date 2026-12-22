@@ -174,7 +174,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [x] T-136 (PR #34, XNU-89: offline breached list refused at sign-up, recovery reset, and operator provisioning, live strength indicator on the forms, container API test of AC-027.1 and Playwright e2e; CI checks and e2e green)
 - [ ] T-137
 - [ ] T-138
-- [ ] T-139
+- [x] T-139 (XNU-225: session lifetime of decision 0006 was already enforced; the account session list, end one, and end all after the current password are proven by `apps/api/src/account-sessions.test.ts` and `e2e/account-sessions.spec.ts`. Ending the current password change's other sessions remains `e2e/change-password.spec.ts`, AC-030.1)
 - [ ] T-140
 - [ ] T-141
 - [x] T-142

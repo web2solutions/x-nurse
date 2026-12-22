@@ -33,8 +33,11 @@ export { default as ApiFailure } from './api-failure';
 export {
   appAuthPaths,
   authErrorCodes,
+  accountSessionListSchema,
+  accountSessionSchema,
   changePasswordRequestSchema,
   changePasswordResponseSchema,
+  endSessionRequestSchema,
   confirmRequestSchema,
   confirmResponseSchema,
   csrfCookieName,
@@ -51,8 +54,11 @@ export {
   signUpResponseSchema,
 } from './auth';
 export type {
+  AccountSession,
+  AccountSessionList,
   AuthErrorCode,
   ChangePasswordRequest,
+  EndSessionRequest,
   ForgotPasswordRequest,
   MeResponse,
   ResetPasswordRequest,

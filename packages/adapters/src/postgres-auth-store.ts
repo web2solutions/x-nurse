@@ -1,6 +1,7 @@
 import type {
-  AccountRecord, AuthStore, EmailToken, NewAccount, NewSession, SessionRecord,
+  AccountRecord, ActiveSession, AuthStore, EmailToken, NewAccount, NewSession, SessionRecord,
 } from '@x-nurse/application';
+import { SessionPolicy } from '@x-nurse/domain';
 import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
 
 type AccountRow = {
@@ -261,6 +262,16 @@ export default class PostgresAuthStore implements AuthStore {
 
   async rotateSession(previousId: string, next: NewSession, now: Date): Promise<boolean> {
     return this.#asAuth(async (transaction) => {
+      const owner = await this.#run(
+        transaction,
+        'SELECT account_id FROM sessions WHERE id = :previousId',
+        { previousId },
+      ) as { account_id: string }[];
+      const accountId = owner[0]?.account_id;
+      if (!accountId) {
+        return false;
+      }
+      await this.#lockAccount(transaction, accountId);
       const replaced = await this.#run(
         transaction,
         `UPDATE sessions SET replaced_at = :now
@@ -277,11 +288,97 @@ export default class PostgresAuthStore implements AuthStore {
   }
 
   async revokeFamily(familyId: string, now: Date): Promise<void> {
-    await this.#asAuth((transaction) => this.#run(
+    await this.#asAuth(async (transaction) => {
+      const owner = await this.#run(
+        transaction,
+        'SELECT account_id FROM sessions WHERE family_id = :familyId LIMIT 1',
+        { familyId },
+      ) as { account_id: string }[];
+      const accountId = owner[0]?.account_id;
+      if (accountId) {
+        await this.#lockAccount(transaction, accountId);
+      }
+      await this.#run(
+        transaction,
+        'UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now) WHERE family_id = :familyId',
+        { familyId, now },
+      );
+    });
+  }
+
+  async listActiveSessions(accountId: string, now: Date): Promise<ActiveSession[]> {
+    const rows = await this.#asAuth((transaction) => this.#run(
       transaction,
-      'UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now) WHERE family_id = :familyId',
-      { familyId, now },
-    ));
+      `SELECT id, user_agent, signed_in_at, last_used_at FROM sessions
+       WHERE account_id = :accountId AND replaced_at IS NULL AND revoked_at IS NULL
+         AND signed_in_at > :absolute AND last_used_at > :idle
+       ORDER BY last_used_at DESC`,
+      {
+        accountId,
+        absolute: new Date(now.getTime() - SessionPolicy.absoluteMs),
+        idle: new Date(now.getTime() - SessionPolicy.idleMs),
+      },
+    )) as { id: string; user_agent: string; signed_in_at: Date; last_used_at: Date }[];
+    return rows.map((row) => ({
+      id: row.id,
+      userAgent: row.user_agent,
+      signedInAt: new Date(row.signed_in_at),
+      lastUsedAt: new Date(row.last_used_at),
+    }));
+  }
+
+  async revokeSession(accountId: string, sessionId: string, now: Date): Promise<boolean> {
+    // The listed id can already be replaced when that device renewed. Ending the family
+    // still signs the device out, which is the race named in 018 section 10.
+    return this.#asAuth(async (transaction) => {
+      await this.#lockAccount(transaction, accountId);
+      const found = await this.#run(
+        transaction,
+        'SELECT family_id FROM sessions WHERE id = :sessionId AND account_id = :accountId',
+        { accountId, sessionId },
+      ) as { family_id: string }[];
+      const familyId = found[0]?.family_id;
+      if (!familyId) {
+        return false;
+      }
+      const live = await this.#run(
+        transaction,
+        `SELECT id FROM sessions
+         WHERE family_id = :familyId AND account_id = :accountId
+           AND replaced_at IS NULL AND revoked_at IS NULL`,
+        { familyId, accountId },
+      ) as { id: string }[];
+      if (live.length === 0) {
+        return false;
+      }
+      await this.#run(
+        transaction,
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
+         WHERE family_id = :familyId AND account_id = :accountId`,
+        { familyId, accountId, now },
+      );
+      return true;
+    });
+  }
+
+  async revokeAccountSessions(accountId: string, now: Date): Promise<void> {
+    await this.#asAuth(async (transaction) => {
+      await this.#lockAccount(transaction, accountId);
+      await this.#run(
+        transaction,
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, :now)
+         WHERE account_id = :accountId AND revoked_at IS NULL`,
+        { accountId, now },
+      );
+    });
+  }
+
+  async #lockAccount(transaction: Transaction, accountId: string): Promise<void> {
+    await this.#run(
+      transaction,
+      'SELECT pg_advisory_xact_lock(hashtext(:accountId))',
+      { accountId },
+    );
   }
 
   async #account(where: string, value: string): Promise<AccountRecord | null> {

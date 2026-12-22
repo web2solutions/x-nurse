@@ -1,7 +1,9 @@
-import { PasswordPolicy, SessionPolicy, writeOperationalLog } from '@x-nurse/domain';
+import {
+  DeviceLabel, PasswordPolicy, SessionPolicy, writeOperationalLog,
+} from '@x-nurse/domain';
 import type CustomerSignUp from './customer-sign-up';
 import type { CustomerContext } from './inventory-ports';
-import type { AuthPorts, NewSession } from './ports';
+import type { ActiveSession, AuthPorts, NewSession } from './ports';
 
 export type IssuedSession = {
   status: 'signed_in';
@@ -24,6 +26,24 @@ export type ChangePasswordResult =
   | { status: 'rejected' }
   | { status: 'invalid'; fields: string[] }
   | { status: 'breached' };
+
+export type ListedSession = {
+  id: string;
+  device: string;
+  signedInAt: string;
+  lastUsedAt: string;
+  current: boolean;
+};
+
+export type SessionListResult =
+  | { status: 'listed'; sessions: ListedSession[] }
+  | { status: 'rejected' };
+
+export type EndSessionResult =
+  | { status: 'ended'; current: boolean }
+  | { status: 'rejected' }
+  | { status: 'reauth_failed' }
+  | { status: 'missing' };
 
 /**
  * Customer sessions (002/FR-026, FR-030; decision 0006): sign-in, renewal that replaces the
@@ -185,6 +205,97 @@ export default class CustomerSessions {
   async profile(accountId: string): Promise<{ email: string } | null> {
     const account = await this.#ports.store.findAccountById(accountId);
     return account?.emailConfirmedAt ? { email: account.email } : null;
+  }
+
+  /** Active sessions of the account behind the renewal cookie (018/FR-001, FR-002). */
+  async list(refreshToken: string, accountId: string): Promise<SessionListResult> {
+    const current = await this.#live(refreshToken);
+    if (!current || current.accountId !== accountId) {
+      return { status: 'rejected' };
+    }
+    const rows = await this.#ports.store.listActiveSessions(accountId, this.#ports.clock.now());
+    return {
+      status: 'listed',
+      sessions: rows.map((row) => CustomerSessions.#view(row, current.id)),
+    };
+  }
+
+  /** Ends one session after the current password (018/FR-003, AC-002.2, NFR-001). */
+  async endOne(
+    refreshToken: string,
+    accountId: string,
+    sessionId: string,
+    password: string,
+  ): Promise<EndSessionResult> {
+    const current = await this.#reauth(refreshToken, accountId, password);
+    if (current.status !== 'ok') {
+      return current;
+    }
+    const ended = await this.#ports.store.revokeSession(
+      accountId,
+      sessionId,
+      this.#ports.clock.now(),
+    );
+    if (!ended) {
+      return { status: 'missing' };
+    }
+    return { status: 'ended', current: sessionId === current.sessionId };
+  }
+
+  /** Ends every session of the account, including the presented one (018/AC-003.1). */
+  async endAll(
+    refreshToken: string,
+    accountId: string,
+    password: string,
+  ): Promise<EndSessionResult> {
+    const current = await this.#reauth(refreshToken, accountId, password);
+    if (current.status !== 'ok') {
+      return current;
+    }
+    await this.#ports.store.revokeAccountSessions(accountId, this.#ports.clock.now());
+    return { status: 'ended', current: true };
+  }
+
+  async #live(refreshToken: string): Promise<{ id: string; accountId: string } | null> {
+    const current = await this.#ports.store.findSessionByRefresh(
+      this.#ports.tokens.hash(refreshToken),
+    );
+    if (!current || this.#policy.verdict(current, this.#ports.clock.now()) !== 'renew') {
+      return null;
+    }
+    return { id: current.id, accountId: current.accountId };
+  }
+
+  async #reauth(
+    refreshToken: string,
+    accountId: string,
+    password: string,
+  ): Promise<
+    | { status: 'ok'; sessionId: string }
+    | { status: 'rejected' }
+    | { status: 'reauth_failed' }
+    > {
+    const current = await this.#live(refreshToken);
+    if (!current || current.accountId !== accountId) {
+      return { status: 'rejected' };
+    }
+    const account = await this.#ports.store.findAccountById(accountId);
+    const valid = account?.passwordHash
+      && await this.#ports.hasher.verify(account.passwordHash, password);
+    if (!valid) {
+      return { status: 'reauth_failed' };
+    }
+    return { status: 'ok', sessionId: current.id };
+  }
+
+  static #view(row: ActiveSession, currentId: string): ListedSession {
+    return {
+      id: row.id,
+      device: DeviceLabel.of(row.userAgent),
+      signedInAt: row.signedInAt.toISOString(),
+      lastUsedAt: row.lastUsedAt.toISOString(),
+      current: row.id === currentId,
+    };
   }
 
   #session(
