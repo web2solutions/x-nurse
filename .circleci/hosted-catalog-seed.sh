@@ -159,6 +159,12 @@ export APP_ENV=production
 unset GUIDE_SEED
 export -n MIGRATION_DATABASE_URL DATABASE_URL
 
+# The hosted database certificate is signed by the public Supabase CA, which the
+# runner trust store does not carry. The API deploy already downloads this file.
+ca_file=$(mktemp)
+curl -fsSL https://supabase-downloads.s3.amazonaws.com/prod/ssl/prod-ca-2021.crt -o "$ca_file"
+export NODE_EXTRA_CA_CERTS=$ca_file
+
 run_child migrate bun run db:migrate
 run_child seed bun run seed
 

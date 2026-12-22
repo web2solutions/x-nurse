@@ -41,11 +41,29 @@ export default class ApiLogin {
       throw new Error('DATABASE_URL must use another role than MIGRATION_DATABASE_URL.');
     }
     const verb = state?.found ? 'ALTER' : 'CREATE';
+    const [ownerRows] = await owner.query(
+      'SELECT rolsuper FROM pg_roles WHERE rolname = current_user',
+    );
+    const ownerIsSuper = (ownerRows as { rolsuper: boolean }[])[0]?.rolsuper === true;
+    // Hosted owners such as the managed Postgres role are not superuser. Naming
+    // NOSUPERUSER or NOBYPASSRLS then fails even when the API role is already safe.
+    const attributes = ownerIsSuper
+      ? 'LOGIN NOSUPERUSER NOBYPASSRLS INHERIT'
+      : 'LOGIN INHERIT';
     const [statements] = await owner.query(
-      `SELECT format('${verb} ROLE %I LOGIN NOSUPERUSER NOBYPASSRLS INHERIT PASSWORD %L', :user, :verifier) AS sql`,
+      `SELECT format('${verb} ROLE %I ${attributes} PASSWORD %L', :user, :verifier) AS sql`,
       { replacements: { user: this.user, verifier: ApiLogin.scramVerifier(this.#password) } },
     );
     await owner.query((statements as { sql: string }[])[0]!.sql);
+    if (!ownerIsSuper) {
+      const [safeRows] = await owner.query(
+        'SELECT rolsuper OR rolbypassrls AS unsafe FROM pg_roles WHERE rolname = :user',
+        { replacements: { user: this.user } },
+      );
+      if ((safeRows as { unsafe: boolean }[])[0]?.unsafe !== false) {
+        throw new Error('DATABASE_URL must name a role that cannot bypass row-level security.');
+      }
+    }
     const [grant] = await owner.query(
       "SELECT format('GRANT app_api TO %I', :user) AS sql",
       { replacements: { user: this.user } },

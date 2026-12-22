@@ -57,6 +57,34 @@ describe('api login', () => {
     expect(ApiLogin.scramVerifier('api-password-long')).not.toContain('api-password-long');
   });
 
+  it('lets a non-superuser owner keep a least-privileged API login', async () => {
+    const owner = await dryRunDatabase();
+    try {
+      await migrateUp(owner, migrationsDirectory);
+      await owner.query('CREATE ROLE hosted_owner LOGIN NOSUPERUSER NOBYPASSRLS CREATEROLE');
+      await owner.query('GRANT app_api TO hosted_owner WITH ADMIN OPTION');
+      await owner.query('GRANT hosted_owner TO CURRENT_USER');
+      await owner.query('SET ROLE hosted_owner');
+      const login = new ApiLogin(apiUrl);
+      await login.ensure(owner);
+      await owner.query('RESET ROLE');
+      const [roles] = await owner.query(`
+        SELECT r.rolcanlogin, r.rolsuper, r.rolbypassrls,
+               pg_has_role('xnurse_api', 'app_api', 'MEMBER') AS api
+        FROM pg_roles r WHERE r.rolname = 'xnurse_api'
+      `);
+      expect(roles).toEqual([{
+        rolcanlogin: true,
+        rolsuper: false,
+        rolbypassrls: false,
+        api: true,
+      }]);
+    } finally {
+      await owner.query('RESET ROLE').catch(() => undefined);
+      await owner.close();
+    }
+  });
+
   it('refuses the owner role, a weak password, and an unsafe role name', async () => {
     const owner = await dryRunDatabase();
     try {

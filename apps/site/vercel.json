@@ -1,5 +1,5 @@
 {
   "installCommand": "curl -fsSL https://bun.sh/install | bash -s \"bun-v1.4.5\" && cp \"$HOME/.bun/bin/bun\" \"$(command -v bun)\" && bun install --cwd ../..",
-  "buildCommand": "VITE_PREVIEW_LOGIN=1 VITE_API_URL=https://x-coach-api.vercel.app VITE_SITE_URL=https://x-coach-app.vercel.app VITE_BASE=/app/ bun run --cwd ../web build && rm -rf public/app && mkdir -p public/app && cp -R ../web/dist/. public/app/ && NEXT_PUBLIC_API_URL=https://x-coach-api.vercel.app NEXT_PUBLIC_APP_URL=https://x-coach-app.vercel.app bun run build",
+  "buildCommand": "VITE_API_URL=https://x-coach-api.vercel.app VITE_SITE_URL=https://x-coach-app.vercel.app VITE_BASE=/app/ bun run --cwd ../web build && rm -rf public/app && mkdir -p public/app && cp -R ../web/dist/. public/app/ && NEXT_PUBLIC_API_URL=https://x-coach-api.vercel.app NEXT_PUBLIC_APP_URL=https://x-coach-app.vercel.app bun run build",
   "framework": "nextjs"
 }
