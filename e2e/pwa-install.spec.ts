@@ -79,7 +79,7 @@ test('the customer app is installable and keeps one inventory on phone and deskt
 });
 
 test('XNU-267 a root push registration keeps push handling after the shell worker loads', async ({
-  page,
+  page, context,
 }) => {
   await page.goto('/entrar');
   await page.evaluate(async () => {
@@ -100,8 +100,10 @@ test('XNU-267 a root push registration keeps push handling after the shell worke
         .map((url) => new URL(url).pathname)
     ));
   })).toEqual(expect.arrayContaining([expect.stringMatching(/^\/(?:dev-)?sw\.js$/u)]));
-  const upgraded = await page.context().newPage();
+  // A waiting shell worker while the old client stays open is normal. Close that
+  // client first so the upgrade can finish before the next page is controlled.
   await page.close();
+  const upgraded = await context.newPage();
   await upgraded.goto('/entrar');
   await expect.poll(async () => upgraded.evaluate(() => (
     navigator.serviceWorker.controller
@@ -109,12 +111,15 @@ test('XNU-267 a root push registration keeps push handling after the shell worke
       : ''
   ))).toMatch(/^\/(?:dev-)?sw\.js$/u);
   const shell = await upgraded.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('/');
     const controller = navigator.serviceWorker.controller?.scriptURL ?? '';
     return {
+      active: registration?.active ? new URL(registration.active.scriptURL).pathname : '',
       path: controller === '' ? '' : new URL(controller).pathname,
       source: controller === '' ? '' : await (await fetch(controller)).text(),
     };
   });
+  expect(['/sw.js', '/dev-sw.js']).toContain(shell.active);
   expect(['/sw.js', '/dev-sw.js']).toContain(shell.path);
   expect(shell.source).toContain('push-sw.js');
   const pushWorker = await upgraded.request.get(new URL('push-sw.js', upgraded.url()).toString());
