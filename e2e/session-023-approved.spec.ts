@@ -137,8 +137,8 @@ test('023 prepared food shows no invented dish name', async ({ page, request }) 
     await client.query(
       `INSERT INTO food_ingredient_scientific_names
          (food_id, ingredient, scientific_name, source)
-       VALUES ($1, 'wheat flour', 'Triticum aestivum',
-               'USDA FoodData Central, SR Legacy, April 2018, FDC 172686')`,
+       VALUES ($1, 'Wheat, hard red winter', 'Triticum aestivum L.',
+               'USDA FoodData Central, SR Legacy, April 2018, FDC 168890')`,
       [foodId],
     );
   } finally {
@@ -149,14 +149,14 @@ test('023 prepared food shows no invented dish name', async ({ page, request }) 
     expect(apiPage.status(), await apiPage.text()).toBe(200);
     expect(await apiPage.json()).toMatchObject({
       scientificName: null,
-      ingredientScientificNames: ['Triticum aestivum'],
+      ingredientScientificNames: ['Triticum aestivum L.'],
     });
     await page.goto(`${site}/alimentos/${foodId}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Pão da sessão');
-    await expect(page.getByTestId('food-ingredient-names')).toContainText('Triticum aestivum');
+    await expect(page.getByTestId('food-ingredient-names')).toContainText('Triticum aestivum L.');
     await expect(page.locator('p.italic')).toHaveCount(0);
     const html = await page.content();
-    expect(html).not.toContain('172686');
+    expect(html).not.toContain('168890');
     expect(html).not.toContain('USDA');
   } finally {
     const cleanup = await db();

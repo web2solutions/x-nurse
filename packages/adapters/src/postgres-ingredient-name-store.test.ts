@@ -31,9 +31,9 @@ describe('ingredient name store (023/FR-011, AC-011.2)', () => {
       ));
       await new PostgresIngredientNameStore(database).apply([{
         sourceId: 'food-bread',
-        ingredient: 'wheat flour',
-        scientificName: 'Triticum aestivum',
-        source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 172686',
+        ingredient: 'Wheat, hard red winter',
+        scientificName: 'Triticum aestivum L.',
+        source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 168890',
       }]);
       const [ids] = await database.query(
         'SELECT food_id FROM food_source_ids WHERE source_id = \'food-bread\'',
@@ -42,7 +42,7 @@ describe('ingredient name store (023/FR-011, AC-011.2)', () => {
         .publicReader()
         .findById(ids[0]?.food_id ?? '');
       expect(page?.scientificName).toBeNull();
-      expect(page?.ingredientScientificNames).toEqual(['Triticum aestivum']);
+      expect(page?.ingredientScientificNames).toEqual(['Triticum aestivum L.']);
     } finally {
       await database.close();
     }
