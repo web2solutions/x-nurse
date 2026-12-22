@@ -630,3 +630,146 @@ test('XNU-263 a concurrent unlinked draft stays off the published recommendation
     headers: auth, data: {},
   });
 });
+
+test('XNU-263 a draft article slug keeps recommendations on the published URL', async ({
+  page, request,
+}) => {
+  test.setTimeout(180_000);
+  const suffix = randomUUID().slice(0, 8);
+  const auth = await headers(request);
+  const category = await request.post(`${api}/v1/admin/catalog/categories`, {
+    headers: auth,
+    data: {
+      slug: `slug-rec-${suffix}`,
+      namePt: `Slug ${suffix}`,
+      nameEn: `Slug ${suffix}`,
+      color: null,
+    },
+  });
+  expect(category.status(), await category.text()).toBe(201);
+  const { id: categoryId } = await category.json() as { id: string };
+  const product = await request.post(`${api}/v1/admin/catalog/products`, {
+    headers: auth,
+    data: {
+      slug: `slug-produto-${suffix}`,
+      name: `Produto slug ${suffix}`,
+      type: 'peptide',
+      categoryId,
+      facts: {
+        evidenceGrade: null,
+        safetyGrade: null,
+        regulatoryStatus: null,
+        halfLife: null,
+        vialSize: null,
+        commonDose: null,
+        primaryRoute: null,
+        storageTemperature: null,
+        needsRefrigeration: true,
+        sealedShelfDays: null,
+        reconstitutedShelfDays: null,
+      },
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    },
+  });
+  expect(product.status(), await product.text()).toBe(201);
+  const { id: productId } = await product.json() as { id: string };
+  expect((await request.post(`${api}/v1/admin/products/${productId}/citations`, {
+    headers: auth,
+    data: {
+      citations: [{
+        chemicalKey: `SLUG-${suffix}`,
+        citationClass: 'publication',
+        title: `Estudo do slug ${suffix}`,
+        year: 2026,
+        journal: 'Periódico de teste',
+        publicId: `10.0000/slug-${suffix}`,
+        fact: 'O estudo relata menor tempo até o sono.',
+        pubchemCid: null,
+      }],
+    },
+  })).status()).toBe(200);
+  expect((await request.post(`${api}/v1/admin/catalog/products/${productId}/publish`, {
+    headers: auth, data: {},
+  })).status()).toBe(200);
+  const guideCategory = await request.post(`${api}/v1/admin/content/categories/guide`, {
+    headers: auth,
+    data: {
+      slug: `guia-slug-${suffix}`,
+      namePt: `Guia slug ${suffix}`,
+      nameEn: `Slug guide ${suffix}`,
+      color: null,
+    },
+  });
+  expect(guideCategory.status(), await guideCategory.text()).toBe(201);
+  const { id: guideCategoryId } = await guideCategory.json() as { id: string };
+  const publishedSlug = `artigo-publicado-${suffix}`;
+  const draftSlug = `artigo-rascunho-${suffix}`;
+  const articleFields = {
+    categoryId: guideCategoryId,
+    titlePt: `Artigo publicado ${suffix}`,
+    titleEn: `Published article ${suffix}`,
+    summaryPt: 'Resumo do artigo.',
+    summaryEn: 'Article summary.',
+    bodyPt: 'Corpo do artigo.',
+    bodyEn: 'Article body.',
+    articleDate: '2026-12-20',
+    relatedProducts: [productId],
+    relatedTerms: [],
+  };
+  const article = await request.post(`${api}/v1/admin/editorial/article`, {
+    headers: auth,
+    data: { slug: publishedSlug, fields: articleFields },
+  });
+  expect(article.status(), await article.text()).toBe(201);
+  const { id: articleId } = await article.json() as { id: string };
+  const listed = await request.get(
+    `${api}/v1/admin/editorial/article/${articleId}/recommendations`,
+    { headers: auth },
+  );
+  const citations = await listed.json() as { citations: { id: string }[] };
+  expect((await request.post(
+    `${api}/v1/admin/editorial/article/${articleId}/recommendations`,
+    { headers: auth, data: recommendation(citations.citations[0]?.id ?? null) },
+  )).status()).toBe(201);
+  expect((await request.post(`${api}/v1/admin/editorial/article/${articleId}/publish`, {
+    headers: auth, data: {},
+  })).status()).toBe(200);
+
+  expect((await request.put(`${api}/v1/admin/editorial/article/${articleId}`, {
+    headers: auth,
+    data: { slug: draftSlug, fields: articleFields },
+  })).status()).toBe(200);
+
+  const published = await request.get(
+    `${api}/v1/public/editorial/article/${publishedSlug}/recommendations`,
+  );
+  expect(published.status()).toBe(200);
+  expect(((await published.json()) as { recommendations: unknown[] }).recommendations)
+    .toHaveLength(1);
+  const draft = await request.get(
+    `${api}/v1/public/editorial/article/${draftSlug}/recommendations`,
+  );
+  expect(draft.status()).toBe(200);
+  expect(((await draft.json()) as { recommendations: unknown[] }).recommendations).toEqual([]);
+
+  await page.goto(`${site}/guia/${publishedSlug}`);
+  await expect(page.getByRole('heading', { name: `Artigo publicado ${suffix}` })).toBeVisible();
+  await expect(page.getByTestId('guide-recommendations')).toContainText(
+    'The study reports a shorter time to sleep.',
+  );
+
+  expect((await request.post(`${api}/v1/admin/editorial/article/${articleId}/publish`, {
+    headers: auth, data: {},
+  })).status()).toBe(200);
+  await page.goto(`${site}/guia/${draftSlug}`);
+  await expect(page.getByTestId('guide-recommendations')).toContainText(
+    'The study reports a shorter time to sleep.',
+  );
+
+  await request.post(`${api}/v1/admin/catalog/products/${productId}/archive`, {
+    headers: auth, data: {},
+  });
+  await request.post(`${api}/v1/admin/editorial/article/${articleId}/withdraw`, {
+    headers: auth, data: {},
+  });
+});

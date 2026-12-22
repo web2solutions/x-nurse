@@ -222,6 +222,23 @@ describe('clinical recommendations on Postgres (005/FR-026)', () => {
       draft,
     )).toEqual({ status: 'not_found' });
     expect(await recommendations.publicForArticle('ausente')).toEqual([]);
+    expect((await desk.save(editor, 'article', article.entry.id, {
+      slug: 'sono-artigo-rascunho',
+      fields: {
+        categoryId: '00000000-0000-4000-8000-0000000000c1',
+        titlePt: 'Sono',
+        titleEn: 'Sleep',
+        summaryPt: 'Resumo',
+        summaryEn: 'Summary',
+        bodyPt: 'Corpo',
+        bodyEn: 'Body',
+        articleDate: '2026-12-01',
+        relatedProducts: [productId],
+        relatedTerms: [],
+      },
+    })).status).toBe('ok');
+    expect(await recommendations.publicForArticle('sono-artigo')).toHaveLength(2);
+    expect(await recommendations.publicForArticle('sono-artigo-rascunho')).toEqual([]);
 
     const restoredProduct = await catalog.restore(editor, productId, 1);
     expect(restoredProduct.status).toBe('ok');

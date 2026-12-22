@@ -207,6 +207,7 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
     await phases.end();
   }
   await page.goto(`/nutricao/receitas/${recipe!.id}`);
+  await expect(page.getByTestId('catalog-recipe-macros')).toBeVisible();
   const client = await db();
   try {
     const item = await client.query<{ food_id: string }>(
@@ -223,6 +224,7 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
       [foodId],
     );
     await page.reload();
+    await expect(page.getByTestId('catalog-recipe-title')).toBeVisible();
     await expect(page.getByTestId('catalog-recipe-macros')).not.toContainText('G ');
     if (fat.rows[0] !== undefined) {
       await client.query(

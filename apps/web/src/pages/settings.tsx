@@ -40,10 +40,10 @@ const windowFailure = (error: unknown) => {
  *  ends (FR-030), which the success notice says in plain words. */
 const sessionFailure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
-  if (code === 'reauth_failed') return 'A senha atual está incorreta.';
-  if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
-  if (code === 'not_found') return 'Essa sessão já não está ativa.';
-  return 'Não foi possível encerrar a sessão. Tente de novo.';
+  if (code === 'reauth_failed') return 'The current password is incorrect.';
+  if (code === 'unauthorized') return 'Your session ended. Sign in again.';
+  if (code === 'not_found') return 'That session is no longer active.';
+  return 'The session could not be ended. Try again.';
 };
 
 const passwordFailure = (error: unknown) => {
@@ -288,38 +288,38 @@ export function SettingsPage() {
         </Card>
       ) : null}
       <Card>
-        <CardHeader><CardTitle>Segurança</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Security</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-subtle">
-            Sessões ativas desta conta. Encerrar uma sessão pede a senha atual.
+            Active sessions for this account. Ending a session asks for the current password.
           </p>
           {sessionError && ending === null ? (
             <p role="alert" className="text-sm text-danger">{sessionError}</p>
           ) : null}
           {sessions === null && sessionError === null ? (
-            <p className="text-sm">Carregando sessões.</p>
+            <p className="text-sm">Loading sessions.</p>
           ) : null}
-          {sessions?.length === 0 ? <p className="text-sm">Nenhuma sessão ativa.</p> : null}
+          {sessions?.length === 0 ? <p className="text-sm">No active sessions.</p> : null}
           <ul className="space-y-3">
             {(sessions ?? []).map((session) => (
               <li key={session.id} className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-medium">
                     {session.device}
-                    {session.current ? ' · Esta sessão' : ''}
+                    {session.current ? ' · This session' : ''}
                   </p>
                   <p className="text-xs text-subtle">
-                    Último uso {new Date(session.lastUsedAt).toLocaleString('pt-BR')}
+                    Last used {new Date(session.lastUsedAt).toLocaleString('en')}
                   </p>
                 </div>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  aria-label={`Encerrar ${session.device}`}
+                  aria-label={`End ${session.device}`}
                   onClick={() => { setSessionError(null); setEnding({ id: session.id }); }}
                 >
-                  Encerrar
+                  End
                 </Button>
               </li>
             ))}
@@ -329,7 +329,7 @@ export function SettingsPage() {
             variant="secondary"
             onClick={() => { setSessionError(null); setEnding({ id: null }); }}
           >
-            Encerrar todas as sessões
+            End all sessions
           </Button>
         </CardContent>
       </Card>
@@ -370,8 +370,8 @@ export function SettingsPage() {
       <Dialog
         open={ending !== null}
         onClose={() => setEnding(null)}
-        title="Confirmar a senha"
-        description="A senha atual confirma que é você quem encerra a sessão."
+        title="Confirm password"
+        description="The current password confirms that you are ending the session."
       >
         <form
           className="space-y-4"
@@ -397,13 +397,13 @@ export function SettingsPage() {
           }}
         >
           {sessionError ? <p role="alert" className="text-sm text-danger">{sessionError}</p> : null}
-          <Field label="Senha atual">{(id) => (
+          <Field label="Current password">{(id) => (
             <Password id={id} name="password" autoComplete="current-password" />
           )}
           </Field>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setEnding(null)}>Voltar</Button>
-            <Button type="submit">Encerrar</Button>
+            <Button type="button" variant="ghost" onClick={() => setEnding(null)}>Back</Button>
+            <Button type="submit">End</Button>
           </div>
         </form>
       </Dialog>

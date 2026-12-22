@@ -239,7 +239,11 @@ export default class CustomerSessions {
     if (!ended) {
       return { status: 'missing' };
     }
-    return { status: 'ended', current: sessionId === current.sessionId };
+    // A listed current row can already be replaced by renewal. The presented
+    // family is the current session when that refresh credential no longer renews
+    // (018 plan section 5, XNU-284).
+    const stillLive = await this.#live(refreshToken);
+    return { status: 'ended', current: stillLive === null };
   }
 
   /** Ends every session of the account, including the presented one (018/AC-003.1). */

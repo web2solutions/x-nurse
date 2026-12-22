@@ -438,6 +438,39 @@ test('XNU-243 an alternate schedule qualifier stays on the frequency field', asy
   await expect(page.getByLabel('Frequência')).not.toHaveValue('diária');
 });
 
+test('XNU-243 other unrecognized schedule suffixes stay on the frequency field', async ({
+  page, request,
+}) => {
+  test.setTimeout(120_000);
+  await seedCatalog(50);
+  const phrases = [
+    'Daily, typically 2 times weekly',
+    'Daily, preferably 2x daily',
+    'Daily, preferably as directed',
+  ];
+  const email = newEmail('estimate-suffixes');
+  await signUpMember(request, email);
+  await signInMemberUi(page, email);
+  await phrases.reduce(async (previous, phrase) => {
+    await previous;
+    const writer = await db();
+    try {
+      await writer.query(
+        `UPDATE products
+         SET guide = jsonb_set(guide, '{scalars,frequencyEn}', $1::jsonb)
+         WHERE slug = 'estimate-once'`,
+        [JSON.stringify(phrase)],
+      );
+    } finally {
+      await writer.end();
+    }
+    await page.goto('/estimativa');
+    await choose(page.getByLabel('Composto'), { label: 'Estimate Once' });
+    await expect(page.getByLabel('Frequência')).toHaveValue(phrase);
+    await expect(page.getByLabel('Frequência')).not.toHaveValue('diária');
+  }, Promise.resolve());
+});
+
 test('XNU-243 a numeric parenthesized note stays on the frequency field', async ({ page, request }) => {
   test.setTimeout(120_000);
   await seedCatalog(50);

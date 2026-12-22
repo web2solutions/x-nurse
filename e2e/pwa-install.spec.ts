@@ -42,7 +42,7 @@ test('the customer app is installable and keeps one inventory on phone and deskt
       const registration = await navigator.serviceWorker.getRegistration('/');
       return registration?.active?.scriptURL ?? '';
     });
-    expect(shell).toContain('sw.js');
+    expect(['/sw.js', '/dev-sw.js']).toContain(new URL(shell).pathname);
 
     await phonePage.getByRole('link', { name: 'Estoque' }).first().click();
     await phonePage.getByRole('button', { name: 'Adicionar item' }).click();
@@ -85,18 +85,40 @@ test('XNU-267 a root push registration keeps push handling after the shell worke
   await page.evaluate(async () => {
     await navigator.serviceWorker.register('/push-sw.js');
   });
+  await expect.poll(async () => page.evaluate(async () => {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    return registrations.map((registration) => (
+      registration.active ? new URL(registration.active.scriptURL).pathname : ''
+    ));
+  })).toContain('/push-sw.js');
   await page.reload();
   await expect.poll(async () => page.evaluate(async () => {
     const registrations = await navigator.serviceWorker.getRegistrations();
-    return registrations.map((registration) => registration.active?.scriptURL ?? '');
-  })).toEqual(expect.arrayContaining([expect.stringContaining('sw.js')]));
-  const scripts = await page.evaluate(async () => {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    return Promise.all(registrations.map(async (registration) => {
-      const url = registration.active?.scriptURL;
-      if (!url) return '';
-      return (await fetch(url)).text();
-    }));
+    return registrations.flatMap((registration) => (
+      [registration.active?.scriptURL, registration.waiting?.scriptURL]
+        .filter((url): url is string => Boolean(url))
+        .map((url) => new URL(url).pathname)
+    ));
+  })).toEqual(expect.arrayContaining([expect.stringMatching(/^\/(?:dev-)?sw\.js$/u)]));
+  const upgraded = await page.context().newPage();
+  await page.close();
+  await upgraded.goto('/entrar');
+  await expect.poll(async () => upgraded.evaluate(() => (
+    navigator.serviceWorker.controller
+      ? new URL(navigator.serviceWorker.controller.scriptURL).pathname
+      : ''
+  ))).toMatch(/^\/(?:dev-)?sw\.js$/u);
+  const shell = await upgraded.evaluate(async () => {
+    const controller = navigator.serviceWorker.controller?.scriptURL ?? '';
+    return {
+      path: controller === '' ? '' : new URL(controller).pathname,
+      source: controller === '' ? '' : await (await fetch(controller)).text(),
+    };
   });
-  expect(scripts.some((source) => source.includes('notificationclick'))).toBe(true);
+  expect(['/sw.js', '/dev-sw.js']).toContain(shell.path);
+  expect(shell.source).toContain('push-sw.js');
+  const pushWorker = await upgraded.request.get(new URL('push-sw.js', upgraded.url()).toString());
+  expect(pushWorker.ok()).toBe(true);
+  expect(await pushWorker.text()).toContain('notificationclick');
+  await upgraded.close();
 });

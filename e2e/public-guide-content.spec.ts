@@ -132,3 +132,42 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await scenario.archive();
   }
 });
+
+test('XNU-262 a modified sequence at the mass floor stays published', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const scenario = await publishProduct(request, {
+    sealedShelfDays: null, reconstitutedShelfDays: null,
+  });
+  const client = await db();
+  try {
+    const guide = {
+      scalars: {
+        aminoAcidSequence: 'H-D-Arg-Dmt-Lys-Phe-NH2',
+        molarMass: 228,
+      },
+      texts: {},
+      reconstitution: [],
+      protocolTiers: [],
+      syringe: null,
+      blendComponents: null,
+      gaps: [],
+    };
+    await client.query(
+      'UPDATE products SET guide = $1::jsonb WHERE slug = $2',
+      [JSON.stringify(guide), scenario.slug],
+    );
+    const response = await request.get(`${origins.api}/v1/public/catalog/products/${scenario.slug}`);
+    expect(response.status()).toBe(200);
+    const body = await response.json() as {
+      guide: { scalars: Record<string, string | number | null> } | null;
+    };
+    expect(body.guide?.scalars.aminoAcidSequence).toBe('H-D-Arg-Dmt-Lys-Phe-NH2');
+    expect(body.guide?.scalars.molarMass).toBe(228);
+    await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+    await expect(page.getByText('228 g/mol').first()).toBeVisible();
+    await expect(page.getByText('4 aminoácidos').first()).toBeVisible();
+  } finally {
+    await client.end();
+    await scenario.archive();
+  }
+});

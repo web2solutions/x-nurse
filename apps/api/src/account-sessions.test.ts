@@ -194,20 +194,52 @@ describe('account sessions (018)', () => {
         desktopHeaders,
       )).status).toBe(403);
 
-      const currentId = after[0]?.id ?? '';
+      const listedCurrent = after[0]?.id ?? '';
+      const renewedDesktop = await post('/v1/app/auth/renew', {}, desktopHeaders);
+      expect(renewedDesktop.status).toBe(200);
+      const renewedDesktopHeaders = {
+        ...sessionHeaders(renewedDesktop),
+        authorization: desktopHeaders.authorization ?? '',
+      };
+      const endedReplaced = await post(
+        `/v1/app/auth/sessions/${listedCurrent}/end`,
+        { password },
+        renewedDesktopHeaders,
+      );
+      expect(endedReplaced.status).toBe(204);
+      expect(endedReplaced.headers.getSetCookie()
+        .some((cookie) => cookie.startsWith('__Host-xn_renew=;'))).toBe(true);
+      expect(endedReplaced.headers.getSetCookie()
+        .some((cookie) => cookie.startsWith('__Host-xn_csrf=;'))).toBe(true);
+      expect((await post('/v1/app/auth/renew', {}, renewedDesktopHeaders)).status).toBe(401);
+
+      const signedAgain = await post(
+        '/v1/app/auth/sign-in',
+        { email: 'ana@example.com', password },
+        { 'user-agent': 'Mozilla/5.0 (Macintosh)' },
+      );
+      const signedAgainBody = await signedAgain.json() as { accessToken: string };
+      const signedAgainHeaders = {
+        ...sessionHeaders(signedAgain),
+        authorization: `Bearer ${signedAgainBody.accessToken}`,
+      };
+      const listedAgain = ((await (await get('/v1/app/auth/sessions', signedAgainHeaders)).json()) as {
+        sessions: SessionRow[];
+      }).sessions;
+      const currentId = listedAgain.find((row) => row.current)?.id ?? '';
       const endedCurrent = await post(
         `/v1/app/auth/sessions/${currentId}/end`,
         { password },
-        desktopHeaders,
+        signedAgainHeaders,
       );
       expect(endedCurrent.status).toBe(204);
       expect(endedCurrent.headers.getSetCookie()
         .some((cookie) => cookie.startsWith('__Host-xn_renew=;'))).toBe(true);
-      expect((await post('/v1/app/auth/renew', {}, desktopHeaders)).status).toBe(401);
+      expect((await post('/v1/app/auth/renew', {}, signedAgainHeaders)).status).toBe(401);
       expect((await post(
         '/v1/app/auth/sessions/end-all',
         { password },
-        desktopHeaders,
+        signedAgainHeaders,
       )).status).toBe(401);
 
       const again = await post(
