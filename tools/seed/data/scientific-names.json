@@ -1513,5 +1513,30 @@
     "sourceId": "94f773ea-a473-4741-8eaf-303e0341dca4",
     "scientificName": "Zea mays",
     "source": "FoodOn, CC BY 4.0, FOODON_03411380; NCBI Taxonomy 4577"
+  },
+  {
+    "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+    "scientificName": "Pectinidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174220"
+  },
+  {
+    "sourceId": "37c1857d-5c64-47e5-93b0-a669e485503b",
+    "scientificName": "Penaeidae and Pandalidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174210"
+  },
+  {
+    "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+    "scientificName": "Pectinidae",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174220"
+  },
+  {
+    "sourceId": "b7a3a2f8-5fd1-4bbe-abbb-31d6711f0d7f",
+    "scientificName": "Odocoileus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173855"
+  },
+  {
+    "sourceId": "cecb14ec-03a2-435c-92e1-04aa788c94df",
+    "scientificName": "Pisum sativum",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172428"
   }
 ]
