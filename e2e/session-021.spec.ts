@@ -119,6 +119,38 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(await items.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
     expect(await items.locator('ul').evaluate((node) => getComputedStyle(node).overflowX))
       .not.toBe('auto');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shownLinks = items.getByRole('link');
+    expect(await shownLinks.count()).toBeGreaterThan(0);
+    const phone = page.viewportSize();
+    const assertShownInView = async () => {
+      await items.scrollIntoViewIfNeeded();
+      const boxes = await shownLinks.evaluateAll((nodes) => nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+          height: rect.height,
+        };
+      }));
+      expect(boxes.length).toBeGreaterThan(0);
+      boxes.forEach((box) => {
+        expect(box.width).toBeGreaterThan(0);
+        expect(box.height).toBeGreaterThan(0);
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual((phone?.width ?? 0) + 1);
+      });
+    };
+    await assertShownInView();
+    const nextItems = items.getByRole('button', { name: 'Próximo, itens' });
+    if (await nextItems.isEnabled()) {
+      const firstShown = await shownLinks.first().textContent();
+      await nextItems.click();
+      await expect(shownLinks.first()).not.toHaveText(firstShown ?? '');
+      await assertShownInView();
+    }
+    await page.setViewportSize(glance);
     await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
     await page.getByRole('link', { name: 'Mais proteína' }).click();
     const cards = page.locator('[data-design="food-card"]');

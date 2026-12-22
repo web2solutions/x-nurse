@@ -29,7 +29,7 @@ export function FoodStrip({ items }: { items: FoodStripItem[] }) {
         >
           <ChevronLeft className="size-4" aria-hidden />
         </button>
-        <ul className="flex min-w-0 flex-1 flex-nowrap gap-1.5 overflow-hidden">
+        <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {shown.map((item) => (
             <li key={item.id} className="min-w-0">
               <Link
