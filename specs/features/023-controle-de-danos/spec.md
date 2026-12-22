@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-22
 - **Related:** constitution VI and XIII, 001, 005, 008, 020, 021, decisions 0023 and 0024
 
 > On 2026-12-19 the owner asked for one delivery covering the public food list, the
@@ -53,7 +53,7 @@ attendance, because the need is urgent.
 - Naming a community source on the public screen.
 - Making telemedicine a gate for reading published harm-control information.
 - Editing the diet catalog pull request or the cycle-estimate pull request.
-- A personal prescription, a personal dose, or a promise of result.
+- A promise of result. Spec 025 owns the personal prescription suggestion. A cited range stays visible beside a suggested dose.
 
 ## 4. Users and roles
 
@@ -192,3 +192,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-21 | The owner closed section 11: attendance also needs an operator grant; a failed direct call ends with no relay; the patient may delete a recording kept while the account exists; a prepared food names ingredients only from a source; no stack is a control stack until the operator marks it. Status stays In Review until the owner approves. | Grok for Eduardo Almeida |
 | 2026-12-21 | The owner approved the spec. Attendance keeps spec 021 with no extra credential. Operators may start a customer identity-check session and a test session. AC-014.2 is retired. | Grok for Eduardo Almeida |
 | 2026-12-21 | Implementation matches the approved spec. Status Done. | Grok for Eduardo Almeida |
+| 2026-12-22 | Spec 025 owns the personal prescription suggestion. A cited range stays visible beside a suggested dose. | Grok Build for Eduardo Almeida |

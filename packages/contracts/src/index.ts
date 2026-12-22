@@ -658,3 +658,4 @@ export type {
 
 export * from './nutrition-grant';
 export * from './professional';
+export * from './prescription';

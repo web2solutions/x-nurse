@@ -214,7 +214,7 @@ test('AC-042.1 only the chosen foods change, inside their limits, and are shown 
   await expect(page.getByTestId(`plan-adjust-${before[0]!.id}`).getByLabel('passa a')).toBeVisible();
   await expect(page.getByTestId(`plan-adjust-${before[1]!.id}`).getByLabel('passa a')).toBeVisible();
   await expect(page.getByTestId(`plan-adjust-${before[2]!.id}`).getByLabel('passa a')).toHaveCount(0);
-  await expect(page.getByRole('dialog')).toContainText('não é prescrição');
+  await expect(page.getByRole('dialog')).toContainText('Ainda não foi aceita');
   expect(await stored()).toEqual(before);
   await page.getByTestId('plan-adjust-save').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -1,6 +1,8 @@
 const sharedSentence = [
   /não é prescrição/iu,
   /this is not a prescription/iu,
+  /não é uma sugestão pessoal/iu,
+  /this is not a personal suggestion/iu,
   /não é oferta de dose/iu,
   /not a dose offer/iu,
   /não substitui avaliação profissional/iu,

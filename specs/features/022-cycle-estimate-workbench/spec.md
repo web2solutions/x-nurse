@@ -3,14 +3,15 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 - **Related:** [001 — MVP domain](../001-mvp-domain/spec.md) FR-050, [006 — seed and catalog import](../006-seed-and-catalog-import/spec.md) FR-005 and FR-024, [0007 — domain extension](../../decisions/0007-x-coach-domain-extension.md), [011 — customer area audit](../011-customer-area-audit/spec.md) AC-005.1, constitution VI, XNU-222
 
 > The owner asked on 2026-12-19 for the cycle estimate to follow the domain, to pull
 > dose and prices from x-synth, and to suggest protocols and stacks. The owner then
 > authorized implementation. The arithmetic stays decision 0007. A suggested dose,
-> protocol, or stack fills the estimate. It does not rewrite the member's protocol
-> and it does not create an order.
+> protocol, or stack fills the estimate. Saving the estimate does not rewrite the
+> member's protocol and does not create an order. Spec 025 may show the estimate as
+> a prescription suggestion. Only the member's acceptance writes a protocol.
 >
 > A later review on the same day found that the committed seed stores phrases the
 > first normalizer did not read, that choosing a compound copied the first protocol
@@ -189,3 +190,4 @@ None. On 2026-12-19 the owner said to pull dose and prices from x-synth, to sugg
 | 2026-12-19 | Implemented. Status Done. The group export of 001/FR-049 has no route in this cut; deletion removes the saved rows. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Review: the seed phrases, the first-level duration, the stack high band, and the saved compound name were missing. Status Implementing. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Revision proved. Status Done. The group export of 001/FR-049 still has no route. | Grok Build for Eduardo Almeida |
+| 2026-12-22 | Spec 025: the estimate may appear as a suggestion. Saving the estimate still writes no protocol. Acceptance is the act that writes. | Grok Build for Eduardo Almeida |

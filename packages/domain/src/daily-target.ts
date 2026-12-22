@@ -35,7 +35,7 @@ export type TargetResult = {
 /**
  * The computed daily target (008/FR-007, T-012). It is derived, never stored
  * as a history of past days, and it is a calculation from the member's
- * inputs, not a prescription (008/FR-017).
+ * inputs. Spec 025 may show it as a suggestion that is not accepted (008/FR-017).
  */
 export default class DailyTarget {
   static settingsForGoal(goal: NutritionGoal): TargetSettings {

@@ -15,16 +15,21 @@ type GrantRow = {
   council: string | null;
   region: string | null;
   registration: string | null;
+  kind: string | null;
+  country: string | null;
+  authority: string | null;
   confirmed_at: Date | null;
   expires_at: Date | null;
   ended_at: Date | null;
 };
 
-type ReadRow = { id: string; professional_name: string; section: GrantSection; read_at: Date };
+type ReadRow = {
+  id: string; professional_name: string; section: GrantRead['section']; read_at: Date;
+};
 
 const columns = `id, array_to_string(sections, ',') AS sections, period_days, created_at,
-  invite_expires_at, professional_name, council, region, registration, confirmed_at, expires_at,
-  ended_at,
+  invite_expires_at, professional_name, council, region, registration, kind, country, authority,
+  confirmed_at, expires_at, ended_at,
   CASE WHEN ended_at IS NOT NULL THEN 'ended'
        WHEN accepted_at IS NULL THEN CASE WHEN invite_expires_at > now() THEN 'invited' ELSE 'ended' END
        WHEN confirmed_at IS NULL THEN 'accepted'
@@ -165,6 +170,9 @@ export default class PostgresNutritionGrantStore implements NutritionGrantStore 
         council: row.council ?? '',
         region: row.region ?? '',
         registration: row.registration ?? '',
+        kind: row.kind,
+        country: row.country,
+        authority: row.authority,
       },
       confirmedAt: dateOf(row.confirmed_at),
       expiresAt: dateOf(row.expires_at),

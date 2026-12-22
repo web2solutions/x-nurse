@@ -13,6 +13,9 @@ export type ProfessionalRegistration = {
   readonly council: string;
   readonly region: string;
   readonly registration: string;
+  readonly kind?: string | null | undefined;
+  readonly country?: string | null | undefined;
+  readonly authority?: string | null | undefined;
 };
 
 export type ProfessionalStatus = 'pending' | 'approved' | 'refused' | 'suspended';
@@ -41,6 +44,10 @@ export interface ProfessionalDirectory {
   }): Promise<'registered' | 'taken' | 'customer_email'>;
   /** A new link to set the password; false when no account has the e-mail. */
   saveLink(email: string, linkHash: string, expiresAt: Date): Promise<boolean>;
+  /** A new invitation link, only while the password is still unset. */
+  resendInvitation(email: string, linkHash: string, expiresAt: Date): Promise<boolean>;
+  /** Makes an unused invitation unusable. */
+  revokeInvitation(email: string): Promise<boolean>;
   /** Uses the link once, sets the password, and ends every session. */
   setPassword(linkHash: string, passwordHash: string, now: Date): Promise<boolean>;
   profile(id: string): Promise<ProfessionalProfile | null>;
@@ -109,6 +116,18 @@ export default class ProfessionalAccounts {
     this.#gate = new OperatorGate(ports.saveAudit);
   }
 
+  /** An operator invitation starts the account and is audited (025/FR-015). */
+  async invite(
+    operator: OperatorContext,
+    input: ProfessionalRegistration & { email: string },
+  ): Promise<boolean> {
+    if (!await this.#allowed(operator, `professional:${input.email.trim().toLowerCase()}`)) {
+      return false;
+    }
+    await this.register(input);
+    return true;
+  }
+
   /** Nothing in the result tells whether the address has an account, like the customer sign-up. */
   async register(input: ProfessionalRegistration & { email: string }): Promise<void> {
     const email = ProfessionalAccounts.#email(input.email);
@@ -128,6 +147,29 @@ export default class ProfessionalAccounts {
     } else {
       await this.requestLink(email);
     }
+  }
+
+  /** Sends the invitation again while the professional has not set a password (025/FR-015). */
+  async resend(operator: OperatorContext, address: string): Promise<boolean> {
+    const email = ProfessionalAccounts.#email(address);
+    if (!await this.#allowed(operator, `professional:${email}:resend`)) {
+      return false;
+    }
+    const { token, linkHash, linkExpiresAt } = this.#link();
+    if (!await this.#ports.directory.resendInvitation(email, linkHash, linkExpiresAt)) {
+      return false;
+    }
+    await this.#sendLink(email, token);
+    return true;
+  }
+
+  /** Revokes an invitation that has not become an account yet (025/FR-015). */
+  async revoke(operator: OperatorContext, address: string): Promise<boolean> {
+    const email = ProfessionalAccounts.#email(address);
+    if (!await this.#allowed(operator, `professional:${email}:revoke`)) {
+      return false;
+    }
+    return this.#ports.directory.revokeInvitation(email);
   }
 
   async requestLink(address: string): Promise<void> {

@@ -29,7 +29,7 @@ const env = {
 const password = 'correct horse battery';
 const email = 'nutri@example.com';
 const registration = {
-  name: 'Clara Lima', council: 'CRN', region: '3', registration: '12345',
+  name: 'Clara Lima', council: 'CRN', region: 'BR', registration: '12345',
 };
 
 function listen(server: Server): Promise<string> {
@@ -152,14 +152,23 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       ...registration, email: address,
     });
     expect((await signUp('not-an-address')).status).toBe(400);
-    const customerAnswer = await signUp('Ana@example.com');
+    expect((await signUp(email)).status).toBe(403);
+    const inviteAddress = (address: string) => call('POST', '/v1/admin/professional-invitations', support, {
+      email: address,
+      name: registration.name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: registration.registration,
+    });
+    const customerAnswer = await inviteAddress('Ana@example.com');
     expect(customerAnswer.status).toBe(202);
     expect(sent.at(-1)!.Text).toContain('another email');
-    const answer = await signUp(email);
+    const answer = await inviteAddress(email);
     expect(answer.status).toBe(202);
     expect(await answer.json()).toEqual(await customerAnswer.json());
     const first = linkToken('senha');
-    expect((await signUp(email)).status).toBe(202);
+    expect((await inviteAddress(email)).status).toBe(202);
     const second = linkToken('senha');
     expect(second).not.toBe(first);
 
@@ -374,8 +383,13 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
 
   it('lets only a proven address block the other kind of account', async () => {
     const address = 'elisa@example.com';
-    const signUp = (name: string) => call('POST', '/v1/professional/sign-up', undefined, {
-      ...registration, name, email: address,
+    const signUp = (name: string) => call('POST', '/v1/admin/professional-invitations', support, {
+      email: address,
+      name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: registration.registration,
     });
     const save = (link: string) => call('POST', '/v1/professional/password', undefined, {
       token: link, password,
@@ -402,7 +416,14 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       email: other, password, timeZone: 'UTC',
     });
     const confirmation = linkToken('confirmar');
-    await call('POST', '/v1/professional/sign-up', undefined, { ...registration, email: other });
+    await call('POST', '/v1/admin/professional-invitations', support, {
+      email: other,
+      name: registration.name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: registration.registration,
+    });
     expect((await save(linkToken('senha'))).status).toBe(204);
     const confirmed = await call('POST', '/v1/app/auth/confirm', undefined, {
       token: confirmation,
