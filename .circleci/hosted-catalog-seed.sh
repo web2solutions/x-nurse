@@ -68,12 +68,15 @@ refuse_loopback() {
   local url=$1
   local code=0
   loopback_url "$url" || code=$?
+  # Only exit 1 means the host is not loopback. A missing Node binary or any
+  # other unexpected code must fail closed (019/FR-007).
+  if [ "$code" -eq 1 ]; then
+    return 0
+  fi
   if [ "$code" -eq 0 ]; then
     fail 'remote database credential is not the hosted database.'
   fi
-  if [ "$code" -eq 2 ]; then
-    fail 'remote database credential is not usable.'
-  fi
+  fail 'remote database credential is not usable.'
 }
 
 refuse_loopback "$migration_url"

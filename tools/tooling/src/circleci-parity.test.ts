@@ -190,6 +190,8 @@ it('019/FR-004 runs the hosted catalog seed only on main after the required chec
   expect(script).toContain('127.0.0.1');
   expect(script).toContain('::1');
   expect(script).toContain('remote database credential is not the hosted database');
+  expect(script).toContain('remote database credential is not usable');
+  expect(script).toContain('if [ "$code" -eq 1 ]; then');
   expect(script).toContain('MIGRATION_DATABASE_URL="$migration_url"');
   expect(script).toContain('DATABASE_URL="$database_url"');
   expect(script).toContain('git diff --name-only');

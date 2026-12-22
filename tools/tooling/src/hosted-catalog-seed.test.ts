@@ -5,6 +5,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -133,6 +134,11 @@ if [ -n "\${DATABASE_URL-}" ]; then
 else
   printf 'DATABASE_URL=missing\\n' >> '${log}'
 fi
+if [ -n "\${NODE_EXTRA_CA_CERTS-}" ] && grep -q 'BEGIN CERTIFICATE' "\${NODE_EXTRA_CA_CERTS}"; then
+  printf 'NODE_EXTRA_CA_CERTS=present\\n' >> '${log}'
+else
+  printf 'NODE_EXTRA_CA_CERTS=missing\\n' >> '${log}'
+fi
 if [ "\${HOSTED_CATALOG_FAIL-}" = migrate ] && [ "$1" = run ] && [ "$2" = db:migrate ]; then
   printf 'could not connect to %s\\n' "$DATABASE_URL" >&2
   exit 1
@@ -202,6 +208,10 @@ function commitChange(box: ReturnType<typeof gitFixture>, relative: string, body
   return git(box.dir, ['rev-parse', 'HEAD']);
 }
 
+function leftoverCaFiles(directory: string): string[] {
+  return readdirSync(directory).filter((name) => name.startsWith('tmp.'));
+}
+
 function runSeed(
   box: ReturnType<typeof fixture>,
   extra: Record<string, string> = {},
@@ -211,13 +221,14 @@ function runSeed(
     encoding: 'utf8',
     env: {
       ...isolatedGitEnv(),
-      PATH: `${box.bin}${path.delimiter}${process.env.PATH ?? ''}`,
+      PATH: extra.PATH ?? `${box.bin}${path.delimiter}${process.env.PATH ?? ''}`,
       CIRCLE_BRANCH: 'main',
       CIRCLE_SHA1: extra.CIRCLE_SHA1 ?? 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@db.example/xnurse',
       DATABASE_URL: 'postgres://api:secret-api@db.example/xnurse',
       HOSTED_CATALOG_STATE_FILE: box.state,
       HOSTED_CATALOG_SKIP_FETCH: '1',
+      TMPDIR: extra.TMPDIR ?? tmpdir(),
       ...extra,
     },
   });
@@ -275,26 +286,49 @@ describe('hosted catalog seed script (019)', () => {
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
   });
 
+  it('019/AC-007.1 fails closed when the loopback check cannot run', () => {
+    const box = fixture();
+    const bash = spawnSync('bash', ['-lc', 'command -v bash'], { encoding: 'utf8' });
+    expect(bash.status, bash.stderr).toBe(0);
+    const bashDir = path.dirname(bash.stdout.trim());
+    const refused = runSeed(box, {
+      PATH: `${box.bin}${path.delimiter}${bashDir}`,
+      DATABASE_URL: 'postgres://api:secret-api@127.0.0.1:5432/xnurse',
+      MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@localhost:5432/xnurse',
+    });
+    expect(refused.status).not.toBe(0);
+    const output = `${refused.stdout}${refused.stderr}`;
+    expect(output).toContain('remote database credential is not usable');
+    expect(output).not.toContain('postgres://');
+    expect(output).not.toContain('secret-owner');
+    expect(output).not.toContain('secret-api');
+    expect(output).not.toContain('127.0.0.1');
+    expect(output).not.toContain('localhost');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
   it('019/AC-005.2 refuses a hosted CA that is not PEM', () => {
     const box = fixture();
-    const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'not-pem' });
+    const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'not-pem', TMPDIR: box.dir });
     expect(refused.status).not.toBe(0);
     expect(`${refused.stdout}${refused.stderr}`).toContain('hosted database certificate is not PEM');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
+    expect(leftoverCaFiles(box.dir)).toEqual([]);
   });
 
   it('019/AC-005.2 refuses a hosted CA whose checksum does not match the pin', () => {
     const box = fixture();
-    const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'mismatch' });
+    const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'mismatch', TMPDIR: box.dir });
     expect(refused.status).not.toBe(0);
     expect(`${refused.stdout}${refused.stderr}`)
       .toContain('hosted database certificate checksum mismatch');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
+    expect(leftoverCaFiles(box.dir)).toEqual([]);
   });
 
   it('019/AC-003.3 refreshes when no success is recorded, even with no seed change', () => {
     const box = fixture();
-    const first = runSeed(box);
+    const first = runSeed(box, { TMPDIR: box.dir });
     expect(first.status, first.stderr).toBe(0);
     const log = readFileSync(box.log, 'utf8');
     expect(log).toContain('run db:migrate');
@@ -303,6 +337,8 @@ describe('hosted catalog seed script (019)', () => {
     expect(log).toContain('GUIDE_SEED=unset');
     expect(log).toContain('MIGRATION_DATABASE_URL=present');
     expect(log).toContain('DATABASE_URL=present');
+    expect(log).toContain('NODE_EXTRA_CA_CERTS=present');
+    expect(leftoverCaFiles(box.dir)).toEqual([]);
     expect(log).not.toContain('MIGRATION_DATABASE_URL=missing');
     expect(log).not.toContain('DATABASE_URL=missing');
     expect(log).not.toContain('secret-owner');
