@@ -41,13 +41,30 @@ async function migrationApplied(database: Sequelize, name: string): Promise<bool
   return (rows as { name: string }[]).length === 1;
 }
 
+async function rollbackMigrationsAfter(
+  database: Sequelize,
+  migrationName: string,
+): Promise<void> {
+  const steps = migrator(database);
+  const executed = await steps.executed();
+  const index = executed.findIndex((migration) => migration.name === migrationName);
+  if (index < 0) {
+    throw new Error(`migration ${migrationName} is not applied`);
+  }
+  const laterCount = executed.length - 1 - index;
+  if (laterCount === 0) {
+    return;
+  }
+  await steps.down({ step: laterCount });
+}
+
 describe('approved-023 rollback (002/NFR-008, XNU-282)', () => {
   it('rolls a database with no operator attendance back and forward', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     try {
       const steps = migrator(database);
-      await steps.down({ step: 1 });
+      await rollbackMigrationsAfter(database, approvedMigration);
       await steps.down({ step: 1 });
       expect(await columnExists(database, 'sender_operator_id')).toBe(false);
       expect(await migrationApplied(database, approvedMigration)).toBe(false);
@@ -105,7 +122,7 @@ describe('approved-023 rollback (002/NFR-008, XNU-282)', () => {
         .toBe(true);
 
       const steps = migrator(database);
-      await steps.down({ step: 1 });
+      await rollbackMigrationsAfter(database, approvedMigration);
       await expect(steps.down({ step: 1 })).rejects.toThrow(
         'approved-023 rollback refused: operator attendance history cannot be represented by the previous schema',
       );
