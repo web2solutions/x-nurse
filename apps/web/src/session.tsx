@@ -7,6 +7,7 @@ import { api } from './api';
 import { PageSkeleton } from './skeletons';
 import { LegalGate } from './legal-gate';
 import ReturnPath from './return-path';
+import SessionRenewal from './session-renewal';
 
 type SessionState =
   | { status: 'checking' }
@@ -33,8 +34,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       // The CSRF cookie lives on the API host, so a reload cannot read it from this origin
       // (decision 0030). The session probe returns the marker without rotating the credential.
-      await api.session();
-      setState({ status: 'signed_in', session: await api.renew() });
+      // Concurrent StrictMode mounts share one renewal so the family is not revoked.
+      setState({ status: 'signed_in', session: await SessionRenewal.run() });
     } catch {
       setState((current) => ({
         status: 'signed_out',

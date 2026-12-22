@@ -361,6 +361,17 @@ export default class PostgresAuthStore implements AuthStore {
     });
   }
 
+  async findSessionFamily(accountId: string, sessionId: string): Promise<string | null> {
+    return this.#asAuth(async (transaction) => {
+      const found = await this.#run(
+        transaction,
+        'SELECT family_id FROM sessions WHERE id = :sessionId AND account_id = :accountId',
+        { accountId, sessionId },
+      ) as { family_id: string }[];
+      return found[0]?.family_id ?? null;
+    });
+  }
+
   async revokeAccountSessions(accountId: string, now: Date): Promise<void> {
     await this.#asAuth(async (transaction) => {
       await this.#lockAccount(transaction, accountId);

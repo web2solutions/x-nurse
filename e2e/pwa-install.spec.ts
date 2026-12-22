@@ -42,7 +42,7 @@ test('the customer app is installable and keeps one inventory on phone and deskt
       const registration = await navigator.serviceWorker.getRegistration('/');
       return registration?.active?.scriptURL ?? '';
     });
-    expect(shell).toContain('sw.js');
+    expect(['/sw.js', '/dev-sw.js']).toContain(new URL(shell).pathname);
 
     await phonePage.getByRole('link', { name: 'Estoque' }).first().click();
     await phonePage.getByRole('button', { name: 'Adicionar item' }).click();
@@ -79,24 +79,155 @@ test('the customer app is installable and keeps one inventory on phone and deskt
 });
 
 test('XNU-267 a root push registration keeps push handling after the shell worker loads', async ({
-  page,
+  page, context,
 }) => {
   await page.goto('/entrar');
   await page.evaluate(async () => {
     await navigator.serviceWorker.register('/push-sw.js');
   });
+  await expect.poll(async () => page.evaluate(async () => {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    return registrations.map((registration) => (
+      registration.active ? new URL(registration.active.scriptURL).pathname : ''
+    ));
+  })).toContain('/push-sw.js');
   await page.reload();
   await expect.poll(async () => page.evaluate(async () => {
     const registrations = await navigator.serviceWorker.getRegistrations();
-    return registrations.map((registration) => registration.active?.scriptURL ?? '');
-  })).toEqual(expect.arrayContaining([expect.stringContaining('sw.js')]));
-  const scripts = await page.evaluate(async () => {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    return Promise.all(registrations.map(async (registration) => {
-      const url = registration.active?.scriptURL;
-      if (!url) return '';
-      return (await fetch(url)).text();
-    }));
+    return registrations.flatMap((registration) => (
+      [registration.active?.scriptURL, registration.waiting?.scriptURL]
+        .filter((url): url is string => Boolean(url))
+        .map((url) => new URL(url).pathname)
+    ));
+  })).toEqual(expect.arrayContaining([expect.stringMatching(/^\/(?:dev-)?sw\.js$/u)]));
+  // A waiting shell worker while the old client stays open is normal. Close that
+  // client first so the upgrade can finish before the next page is controlled.
+  await page.close();
+  const upgraded = await context.newPage();
+  await upgraded.goto('/entrar');
+  await expect.poll(async () => upgraded.evaluate(() => (
+    navigator.serviceWorker.controller
+      ? new URL(navigator.serviceWorker.controller.scriptURL).pathname
+      : ''
+  ))).toMatch(/^\/(?:dev-)?sw\.js$/u);
+  const shell = await upgraded.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    const controller = navigator.serviceWorker.controller?.scriptURL ?? '';
+    return {
+      active: registration?.active ? new URL(registration.active.scriptURL).pathname : '',
+      path: controller === '' ? '' : new URL(controller).pathname,
+      source: controller === '' ? '' : await (await fetch(controller)).text(),
+    };
   });
-  expect(scripts.some((source) => source.includes('notificationclick'))).toBe(true);
+  expect(['/sw.js', '/dev-sw.js']).toContain(shell.active);
+  expect(['/sw.js', '/dev-sw.js']).toContain(shell.path);
+  expect(shell.source).toContain('push-sw.js');
+  const worker = context.serviceWorkers().find((candidate) => (
+    new URL(candidate.url()).pathname === shell.path
+  ));
+  if (worker === undefined) {
+    throw new Error('expected the active shell worker');
+  }
+  await worker.evaluate(() => {
+    const scope = globalThis as typeof globalThis & {
+      registration: ServiceWorkerRegistration;
+      clients: Clients;
+      xnuPush?: {
+        shown: { title: string; tag: string; page: string }[];
+        opened: string[];
+      };
+    };
+    const shown: { title: string; tag: string; page: string }[] = [];
+    const opened: string[] = [];
+    const { registration } = scope;
+    registration.showNotification = (async (title: string, options?: NotificationOptions) => {
+      const payload = options?.data as { page?: string } | undefined;
+      shown.push({
+        title,
+        tag: options?.tag ?? '',
+        page: payload?.page ?? '',
+      });
+    }) as typeof registration.showNotification;
+    scope.clients.openWindow = (async (url: string | URL) => {
+      opened.push(String(url));
+      return null;
+    }) as typeof scope.clients.openWindow;
+    scope.xnuPush = { shown, opened };
+  });
+
+  const registrations: { registrationId: string; scopeURL: string; isDeleted: boolean }[] = [];
+  const cdp = await context.newCDPSession(upgraded);
+  cdp.on('ServiceWorker.workerRegistrationUpdated', (event: {
+    registrations: { registrationId: string; scopeURL: string; isDeleted: boolean }[];
+  }) => {
+    registrations.splice(0, registrations.length, ...event.registrations);
+  });
+  await cdp.send('ServiceWorker.enable');
+  await expect.poll(() => registrations.some((row) => (
+    !row.isDeleted && new URL(row.scopeURL).pathname === '/'
+  ))).toBe(true);
+  const root = registrations.find((row) => !row.isDeleted && new URL(row.scopeURL).pathname === '/');
+  if (root === undefined) {
+    throw new Error('expected the root shell registration');
+  }
+  const { origin } = new URL(upgraded.url());
+  await cdp.send('ServiceWorker.deliverPushMessage', {
+    origin,
+    registrationId: root.registrationId,
+    data: JSON.stringify({ title: 'Lembrete', body: '', topic: 'dose' }),
+  });
+  await cdp.send('ServiceWorker.deliverPushMessage', {
+    origin,
+    registrationId: root.registrationId,
+    data: JSON.stringify({ title: 'Lembrete', body: '', topic: 'meal' }),
+  });
+  await expect.poll(async () => worker.evaluate(() => {
+    const scope = globalThis as typeof globalThis & {
+      xnuPush?: { shown: unknown[] };
+    };
+    return scope.xnuPush?.shown.length ?? 0;
+  })).toBe(2);
+
+  const invoked = await worker.evaluate(async () => {
+    const scope = globalThis as typeof globalThis & {
+      xnuPush: {
+        shown: { title: string; tag: string; page: string }[];
+        opened: string[];
+      };
+      location: Location;
+      dispatchEvent: (event: Event) => boolean;
+    };
+    const { xnuPush } = scope;
+    const click = async (destination: string) => {
+      const pending: Promise<unknown>[] = [];
+      const event = new ExtendableEvent('notificationclick');
+      Object.defineProperty(event, 'notification', {
+        value: { close: () => undefined, data: { page: destination } },
+      });
+      const waitUntil = event.waitUntil.bind(event);
+      event.waitUntil = (work) => {
+        pending.push(Promise.resolve(work));
+        waitUntil(work);
+      };
+      scope.dispatchEvent(event);
+      await Promise.all(pending);
+    };
+    await click('hoje');
+    await click('nutricao');
+    return {
+      shown: xnuPush.shown,
+      opened: xnuPush.opened,
+      base: new URL('./', scope.location.href).href,
+    };
+  });
+  expect(invoked.shown).toEqual([
+    { title: 'Lembrete', tag: 'dose-alert', page: 'hoje' },
+    { title: 'Lembrete', tag: 'nutrition-meal', page: 'nutricao' },
+  ]);
+  expect(invoked.opened).toEqual([
+    new URL('hoje', invoked.base).href,
+    new URL('nutricao', invoked.base).href,
+  ]);
+  await cdp.detach();
+  await upgraded.close();
 });

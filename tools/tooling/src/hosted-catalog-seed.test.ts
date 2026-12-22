@@ -31,6 +31,9 @@ const seedInputs = [
   'tools/seed/data/supplement-names.json',
   'tools/seed/data/glycemic-indices.json',
   'tools/seed/data/ingredient-names.json',
+  'tools/seed/data/diets.json',
+  'tools/seed/data/diet-recipes.json',
+  'tools/seed/data/diet-menus.json',
   'seed/sarms-supplies.json',
   'seed/stacks.json',
   'seed/peptide-guide.json',
@@ -117,6 +120,16 @@ function fixture(): {
   writeFileSync(path.join(bin, 'bun'), `#!/bin/sh
 printf '%s\\n' "$*" >> '${log}'
 printf 'APP_ENV=%s GUIDE_SEED=%s\\n' "\${APP_ENV-}" "\${GUIDE_SEED-unset}" >> '${log}'
+if [ -n "\${MIGRATION_DATABASE_URL-}" ]; then
+  printf 'MIGRATION_DATABASE_URL=present\\n' >> '${log}'
+else
+  printf 'MIGRATION_DATABASE_URL=missing\\n' >> '${log}'
+fi
+if [ -n "\${DATABASE_URL-}" ]; then
+  printf 'DATABASE_URL=present\\n' >> '${log}'
+else
+  printf 'DATABASE_URL=missing\\n' >> '${log}'
+fi
 if [ "\${HOSTED_CATALOG_FAIL-}" = migrate ] && [ "$1" = run ] && [ "$2" = db:migrate ]; then
   printf 'could not connect to %s\\n' "$DATABASE_URL" >&2
   exit 1
@@ -207,6 +220,12 @@ describe('hosted catalog seed script (019)', () => {
     expect(log).toContain('run seed');
     expect(log).toContain('APP_ENV=production');
     expect(log).toContain('GUIDE_SEED=unset');
+    expect(log).toContain('MIGRATION_DATABASE_URL=present');
+    expect(log).toContain('DATABASE_URL=present');
+    expect(log).not.toContain('MIGRATION_DATABASE_URL=missing');
+    expect(log).not.toContain('DATABASE_URL=missing');
+    expect(log).not.toContain('secret-owner');
+    expect(log).not.toContain('secret-api');
     expect(readFileSync(box.state, 'utf8')).toContain('status=success');
     expect(`${first.stdout}${first.stderr}`).not.toContain('postgres://');
   });
@@ -275,6 +294,11 @@ describe('hosted catalog seed script (019)', () => {
     expect(output).not.toContain('secret-api');
     expect(output).not.toContain('postgres://owner');
     expect(readFileSync(box.state, 'utf8')).toContain('status=failed');
+    const log = readFileSync(box.log, 'utf8');
+    expect(log).toContain('run db:migrate');
+    expect(log).not.toContain('run seed');
+    expect(log).toContain('MIGRATION_DATABASE_URL=present');
+    expect(log).toContain('DATABASE_URL=present');
   });
 
   it('019/FR-002 sets APP_ENV=production and leaves GUIDE_SEED unset', () => {

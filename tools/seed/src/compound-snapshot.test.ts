@@ -45,12 +45,9 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.rejected).toEqual([]);
     const draft = loaded.ready[0];
     expect(draft?.type).toBe('steroid');
-    expect(draft?.texts.summary?.pt).toBe(
-      'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.',
-    );
-    expect(draft?.texts.summary?.en).toBe(
-      'This is not a prescription, not a dose offer, and not a substitute for professional care.',
-    );
+    expect(draft?.texts.summary?.pt).toBe('Testosterone. Classe descrita: Injectable AAS.');
+    expect(draft?.texts.summary?.en).toBe('Testosterone. Described class: Injectable AAS.');
+    expect(draft?.texts.summary?.pt).not.toContain('Não é prescrição');
     expect(draft?.primaryRoute).toBe('IM');
     expect(draft?.profile.doseFrequency).toBe('twice-weekly');
     expect(draft?.profile.muscleGrowthScore).toBe(9);
@@ -102,7 +99,8 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(loaded.ready.some((item) => item.slug === 'testosterone')).toBe(true);
     const marker = /^\d+[a-zαβ′']*$/iu;
     loaded.ready.forEach((item) => {
-      expect(item.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
+      expect(item.texts.summary?.pt).not.toContain('Não é prescrição');
+      expect(item.texts.summary?.pt?.length).toBeGreaterThan(0);
       expect(item.texts.summary?.pt).not.toContain(item.profile.sourceNotes ?? '___absent___');
       expect(item.profile.synonyms.some((synonym) => marker.test(synonym))).toBe(false);
     });
@@ -135,10 +133,9 @@ describe('compound snapshot (006/FR-022)', () => {
     const loaded = CompoundSnapshot.loadExtras([sarm, supply, { ...row, type: 'peptide' }]);
     expect(loaded.rejected.map((item) => item.reason)).toEqual(['the type is not a SARM or a supply']);
     expect(loaded.ready.map((item) => item.type)).toEqual(['SARM', 'supply']);
-    expect(loaded.ready[0]?.texts.summary?.pt).toBe(
-      'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.',
-    );
-    expect(loaded.ready[1]?.texts.summary?.pt).toBe(loaded.ready[0]?.texts.summary?.pt);
+    expect(loaded.ready[0]?.texts.summary?.pt).toBe('Ostarine. Classe descrita: Injectable AAS.');
+    expect(loaded.ready[0]?.texts.summary?.pt).not.toContain('Não é prescrição');
+    expect(loaded.ready[1]?.texts.summary?.pt).toBe('Enclomiphene. Classe descrita: Injectable AAS.');
     expect(CompoundSnapshot.load([sarm]).rejected[0]?.reason).toBe(
       'the type is not a steroid, a supplement, or a blend',
     );

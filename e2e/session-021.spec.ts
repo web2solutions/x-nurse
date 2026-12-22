@@ -15,20 +15,48 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   test.setTimeout(180_000);
   const client = await db();
   let foodId = '';
+  let meatId = '';
   let steroid: Awaited<ReturnType<typeof publishProduct>> | null = null;
   const recipeId = randomUUID();
+  const ketoRecipe = randomUUID();
+  const tag = recipeId.slice(0, 8);
+  const grainName = `Grão da sessão ${tag}`;
+  const meatName = `Carne da sessão ${tag}`;
   try {
+    await client.query(
+      `DELETE FROM catalog_recipes
+       WHERE slug LIKE 'sessao-%'`,
+    );
+    await client.query(
+      `DELETE FROM foods
+       WHERE name_pt IN ('Grão da sessão', 'Carne da sessão')
+          OR name_pt LIKE 'Grão da sessão %'
+          OR name_pt LIKE 'Carne da sessão %'`,
+    );
     foodId = await seedFood(client, {
-      namePt: 'Grão da sessão',
+      namePt: grainName,
       category: 'Grãos',
       nutrients: {
         calories: 120, protein: 8, carbohydrate: 22, fat: 2,
       },
       confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
     });
+    meatId = await seedFood(client, {
+      namePt: meatName,
+      category: 'Carnes',
+      nutrients: {
+        calories: 180, protein: 26, carbohydrate: 0, fat: 8,
+      },
+      confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
+    });
     await client.query(
       `INSERT INTO diet_pages (slug, name, summary, body, sort)
        VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem carne.', 6)
+       ON CONFLICT (slug) DO NOTHING`,
+    );
+    await client.query(
+      `INSERT INTO diet_pages (slug, name, summary, body, sort)
+       VALUES ('cetogenica', 'Cetogênica', 'Pouco carboidrato.', 'Pouca fruta.', 1)
        ON CONFLICT (slug) DO NOTHING`,
     );
     await client.query(
@@ -45,6 +73,20 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
        VALUES ($1, 1, $2, 'Grão', 100)`,
       [recipeId, foodId],
     );
+    await client.query(
+      `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+       VALUES ($1, $2, 'Carne da sessão', 'meal', 1, '["Grelhe."]')`,
+      [ketoRecipe, `sessao-ceto-${ketoRecipe}`],
+    );
+    await client.query(
+      'INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) VALUES ($1, $2)',
+      [ketoRecipe, 'cetogenica'],
+    );
+    await client.query(
+      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+       VALUES ($1, 1, $2, 'Carne', 100)`,
+      [ketoRecipe, meatId],
+    );
   } finally {
     await client.end();
   }
@@ -59,6 +101,57 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     const headerBox = await header.boundingBox();
     expect(headerBox).not.toBeNull();
     expect(headerBox!.height).toBeLessThan(80);
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    const firstLink = await nav.getByRole('link').first().boundingBox();
+    const lastNav = await nav.getByRole('link').last().boundingBox();
+    expect(firstLink).not.toBeNull();
+    expect(lastNav).not.toBeNull();
+    expect(Math.abs(firstLink!.y - lastNav!.y)).toBeLessThan(4);
+    await page.locator('[data-food-control="Dieta"] input').fill('Cetogenica');
+    await expect(
+      page.locator('[data-food-control="Dieta"]').getByRole('link', { name: /Cetogênica/ }),
+    ).toBeVisible();
+    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Carnes')}`);
+    const meatOnList = await page.locator('[data-design="food-card"] h3').first().textContent();
+    expect(meatOnList).toBeTruthy();
+    const items = page.locator('[data-food-strip="itens"]');
+    await expect(items.getByRole('link', { name: meatOnList ?? '', exact: true })).toBeVisible();
+    expect(await items.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
+    expect(await items.locator('ul').evaluate((node) => getComputedStyle(node).overflowX))
+      .not.toBe('auto');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shownLinks = items.getByRole('link');
+    expect(await shownLinks.count()).toBeGreaterThan(0);
+    const phone = page.viewportSize();
+    const assertShownInView = async () => {
+      await items.scrollIntoViewIfNeeded();
+      const boxes = await shownLinks.evaluateAll((nodes) => nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+          height: rect.height,
+        };
+      }));
+      expect(boxes.length).toBeGreaterThan(0);
+      boxes.forEach((box) => {
+        expect(box.width).toBeGreaterThan(0);
+        expect(box.height).toBeGreaterThan(0);
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual((phone?.width ?? 0) + 1);
+      });
+    };
+    await assertShownInView();
+    const nextItems = items.getByRole('button', { name: 'Próximo, itens' });
+    if (await nextItems.isEnabled()) {
+      const firstShown = await shownLinks.first().textContent();
+      await nextItems.click();
+      await expect(shownLinks.first()).not.toHaveText(firstShown ?? '');
+      await assertShownInView();
+    }
+    await page.setViewportSize(glance);
+    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
     await page.getByRole('link', { name: 'Mais proteína' }).click();
     const cards = page.locator('[data-design="food-card"]');
     await expect(cards.first()).toBeVisible();
@@ -70,11 +163,18 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(categories.filter((text) => text === 'Grãos')).toHaveLength(count);
     await expect(
       page.locator('[data-design="food-card"]')
-        .filter({ hasText: 'Grão da sessão' })
+        .filter({ hasText: grainName })
         .getByTestId('food-glycemic'),
     ).toHaveCount(0);
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent('Grão da sessão')}`);
+    await page.goto(`${site}/alimentos?q=${encodeURIComponent(grainName)}`);
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
+    await page.goto(`${site}/alimentos?dieta=cetogenica`);
+    await expect(
+      page.locator('[data-design="food-card"]').getByText(meatName),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-design="food-card"]').getByText(grainName),
+    ).toHaveCount(0);
     await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     const opening = page.locator('[data-list-opening="food"]');
@@ -143,8 +243,14 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     if (steroid) await steroid.archive();
     const cleanup = await db();
     try {
-      await cleanup.query('DELETE FROM catalog_recipes WHERE id = $1', [recipeId]);
-      await cleanup.query('DELETE FROM foods WHERE id = $1', [foodId]);
+      await cleanup.query(
+        'DELETE FROM catalog_recipes WHERE id = ANY($1::uuid[])',
+        [[recipeId, ketoRecipe]],
+      );
+      await cleanup.query(
+        'DELETE FROM foods WHERE id = ANY($1::uuid[])',
+        [[foodId, meatId].filter(Boolean)],
+      );
     } finally {
       await cleanup.end();
     }

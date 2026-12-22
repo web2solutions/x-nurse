@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import { foodChoiceMatches } from '../../lib/food-list';
 
 export type FoodChoice = { id: string; label: string; href: string; count?: number };
 
@@ -19,11 +20,10 @@ export function FoodChoiceControl({
 }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
-  const matched = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('pt-BR');
-    if (!needle) return choices;
-    return choices.filter((choice) => choice.label.toLocaleLowerCase('pt-BR').includes(needle));
-  }, [choices, query]);
+  const matched = useMemo(
+    () => choices.filter((choice) => foodChoiceMatches(choice.label, query)),
+    [choices, query],
+  );
   const pages = Math.max(1, Math.ceil(matched.length / pageSize));
   const safePage = Math.min(page, pages - 1);
   const shown = matched.slice(safePage * pageSize, safePage * pageSize + pageSize);

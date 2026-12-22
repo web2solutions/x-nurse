@@ -8,7 +8,7 @@ export default class DeviceLabel {
   static of(userAgent: string): string {
     const raw = userAgent.trim();
     if (raw === '') {
-      return 'Dispositivo desconhecido';
+      return 'Unknown device';
     }
     const device = DeviceLabel.#device(raw);
     const browser = DeviceLabel.#browser(raw);

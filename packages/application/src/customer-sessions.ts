@@ -239,7 +239,10 @@ export default class CustomerSessions {
     if (!ended) {
       return { status: 'missing' };
     }
-    return { status: 'ended', current: sessionId === current.sessionId };
+    // Compare families, not the presented refresh credential. Actor renewal
+    // replaces that credential without ending the actor family (XNU-284).
+    const endedFamily = await this.#ports.store.findSessionFamily(accountId, sessionId);
+    return { status: 'ended', current: endedFamily === current.familyId };
   }
 
   /** Ends every session of the account, including the presented one (018/AC-003.1). */
@@ -256,14 +259,16 @@ export default class CustomerSessions {
     return { status: 'ended', current: true };
   }
 
-  async #live(refreshToken: string): Promise<{ id: string; accountId: string } | null> {
+  async #live(
+    refreshToken: string,
+  ): Promise<{ id: string; accountId: string; familyId: string } | null> {
     const current = await this.#ports.store.findSessionByRefresh(
       this.#ports.tokens.hash(refreshToken),
     );
     if (!current || this.#policy.verdict(current, this.#ports.clock.now()) !== 'renew') {
       return null;
     }
-    return { id: current.id, accountId: current.accountId };
+    return { id: current.id, accountId: current.accountId, familyId: current.familyId };
   }
 
   async #reauth(
@@ -271,7 +276,7 @@ export default class CustomerSessions {
     accountId: string,
     password: string,
   ): Promise<
-    | { status: 'ok'; sessionId: string }
+    | { status: 'ok'; sessionId: string; familyId: string }
     | { status: 'rejected' }
     | { status: 'reauth_failed' }
     > {
@@ -285,7 +290,7 @@ export default class CustomerSessions {
     if (!valid) {
       return { status: 'reauth_failed' };
     }
-    return { status: 'ok', sessionId: current.id };
+    return { status: 'ok', sessionId: current.id, familyId: current.familyId };
   }
 
   static #view(row: ActiveSession, currentId: string): ListedSession {

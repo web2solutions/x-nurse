@@ -16,7 +16,10 @@ type NavLink = { href: string; label: string };
 function Brand() {
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15 shadow-[0_0_24px_-8px_var(--color-primary)]" aria-hidden>
+      <span
+        className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15 shadow-[0_0_24px_-8px_var(--color-primary)]"
+        aria-hidden
+      >
         <svg viewBox="0 0 24 24" className="size-5" fill="none">
           <path d="M7 7l10 10M17 7L7 17" className="stroke-primary" strokeWidth="2.4" strokeLinecap="round" />
           <circle cx="12" cy="12" r="2" className="fill-accent" />
@@ -49,33 +52,74 @@ export function SiteHeader({
   ];
   return (
     // Solid background: a translucent blurred header smears the logo over scrolled content.
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl" data-design="public-shell">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 lg:h-16 lg:flex-nowrap lg:gap-6 lg:px-8">
+    <header
+      className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-xl"
+      data-design="public-shell"
+    >
+      <div
+        className={
+          'mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2'
+          + ' lg:h-16 lg:flex-nowrap lg:gap-3 lg:px-6'
+        }
+      >
         <Link href="/" aria-label="X-Coach, início" className="shrink-0"><Brand /></Link>
-        <nav aria-label="Principal" className="hidden min-w-0 flex-1 items-center gap-1 lg:flex">
+        <nav
+          aria-label="Principal"
+          className="hidden min-w-0 flex-1 flex-nowrap items-center gap-0.5 lg:flex"
+        >
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className={cn('rounded-lg px-3 py-2 text-sm transition-colors', path.startsWith(l.href) ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated/60 hover:text-foreground')}
+              className={cn(
+                'whitespace-nowrap rounded-lg px-2 py-1.5 text-sm transition-colors',
+                path.startsWith(l.href)
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted hover:bg-elevated/60 hover:text-foreground',
+              )}
             >
               {l.label}
             </Link>
           ))}
         </nav>
-        <div className="min-w-0 w-full basis-full sm:w-auto sm:basis-auto sm:flex-1 lg:max-w-xs lg:flex-none">
+        <div
+          className={
+            'min-w-0 w-full basis-full sm:w-auto sm:basis-auto sm:flex-1'
+            + ' lg:w-40 lg:max-w-40 lg:flex-none'
+          }
+        >
           <SiteSearch records={records} />
         </div>
         <div className="ml-auto flex items-center gap-2">
           <AccountNav />
-          <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(!open)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={() => setOpen(!open)}
+          >
             {open ? <X /> : <Menu />}
           </Button>
         </div>
       </div>
-        <nav id={menuId} hidden={!open} aria-label="Principal (móvel)" className="border-t border-border bg-background px-4 py-3 lg:hidden">
+        <nav
+          id={menuId}
+          hidden={!open}
+          aria-label="Principal (móvel)"
+          className="border-t border-border bg-background px-4 py-3 lg:hidden"
+        >
           {links.map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm text-muted hover:bg-elevated hover:text-foreground">{l.label}</Link>
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setOpen(false)}
+              className="block rounded-lg px-3 py-2.5 text-sm text-muted hover:bg-elevated hover:text-foreground"
+            >
+              {l.label}
+            </Link>
           ))}
         </nav>
     </header>

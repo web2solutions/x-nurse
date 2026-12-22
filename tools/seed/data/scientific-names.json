@@ -1538,5 +1538,30 @@
     "sourceId": "cecb14ec-03a2-435c-92e1-04aa788c94df",
     "scientificName": "Pisum sativum",
     "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172428"
+  },
+  {
+    "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+    "scientificName": "Linum usitatissimum",
+    "source": "FoodOn, CC BY 4.0, FOODON_00001088; NCBI Taxonomy 4006"
+  },
+  {
+    "sourceId": "6b617e5b-5926-4393-9201-d19b41b85cfe",
+    "scientificName": "Linum usitatissimum",
+    "source": "FoodOn, CC BY 4.0, FOODON_00001088; NCBI Taxonomy 4006"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171027",
+    "scientificName": "Carthamus tinctorius",
+    "source": "FoodOn, CC BY 4.0, FOODON_03302780; NCBI Taxonomy 4222"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171079",
+    "scientificName": "Columbidae",
+    "source": "FoodOn, CC BY 4.0, FOODON_03000301; NCBI Taxonomy 8930"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170106",
+    "scientificName": "Capsicum",
+    "source": "FoodOn, CC BY 4.0, FOODON_00003744; NCBI Taxonomy 4071"
   }
 ]

@@ -179,6 +179,10 @@ it('019/FR-004 runs the hosted catalog seed only on main after the required chec
   expect(script).toContain('unset GUIDE_SEED');
   expect(script).toContain('bun run db:migrate');
   expect(script).toContain('bun run seed');
+  expect(script).toContain('NODE_EXTRA_CA_CERTS');
+  expect(script).toContain('prod-ca-2021.crt');
+  expect(script).toContain('MIGRATION_DATABASE_URL="$migration_url"');
+  expect(script).toContain('DATABASE_URL="$database_url"');
   expect(script).toContain('git diff --name-only');
   expect(script).toContain('createHmac');
   expect(script).toContain('NODE_OPTIONS=');

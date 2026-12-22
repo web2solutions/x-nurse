@@ -13,7 +13,8 @@ describe('committed SARM, supply, and stack seeds (006/FR-024)', () => {
     expect(extras.ready.filter((item) => item.type === 'SARM')).toHaveLength(13);
     expect(extras.ready.filter((item) => item.type === 'supply')).toHaveLength(24);
     const ostarine = extras.ready.find((item) => item.slug === 'ostarine');
-    expect(ostarine?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
+    expect(ostarine?.texts.summary?.pt).not.toContain('Não é prescrição');
+    expect(ostarine?.texts.summary?.pt?.length).toBeGreaterThan(0);
     expect(loaded.rejected).toEqual([]);
     expect(loaded.ready).toHaveLength(32);
     const recomp = loaded.ready.find((item) => item.slug === 'first-sarm-cycle-recomp');

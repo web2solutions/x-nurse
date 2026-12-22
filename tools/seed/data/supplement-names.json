@@ -183,5 +183,10 @@
     "slug": "laxogenin",
     "scientificName": "Laxogenin",
     "source": "PubChem, CID 10950057"
+  },
+  {
+    "slug": "tongkat-ali",
+    "scientificName": "Eurycoma longifolia",
+    "source": "NCBI Taxonomy 458531"
   }
 ]
