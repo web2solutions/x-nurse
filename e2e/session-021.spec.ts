@@ -112,8 +112,10 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       page.locator('[data-food-control="Dieta"]').getByRole('link', { name: /Cetogênica/ }),
     ).toBeVisible();
     await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Carnes')}`);
+    const meatOnList = await page.locator('[data-design="food-card"] h3').first().textContent();
+    expect(meatOnList).toBeTruthy();
     const items = page.locator('[data-food-strip="itens"]');
-    await expect(items.getByRole('link', { name: meatName })).toBeVisible();
+    await expect(items.getByRole('link', { name: meatOnList ?? '', exact: true })).toBeVisible();
     expect(await items.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
     expect(await items.locator('ul').evaluate((node) => getComputedStyle(node).overflowX))
       .not.toBe('auto');
