@@ -28,7 +28,7 @@ export default class PharmacopoeiaSeed {
   static drafts(items: readonly PharmacopoeiaItem[]): CatalogSnapshotDraft[] {
     return items.map((item) => ({
       slug: item.slug,
-      name: item.nameEn ?? item.namePt ?? item.scientificName,
+      name: item.namePt ?? item.scientificName,
       type: 'supplement',
       categorySlug: 'su-pharmacopoeia',
       categoryNameEn: 'Pharmacopoeia',
@@ -54,7 +54,9 @@ export default class PharmacopoeiaSeed {
   }
 
   static #summary(item: PharmacopoeiaItem, language: 'pt' | 'en'): string {
-    const name = item.nameEn ?? item.namePt ?? item.scientificName;
+    const name = language === 'pt'
+      ? (item.namePt ?? item.scientificName)
+      : (item.nameEn ?? item.scientificName);
     if (language === 'pt') {
       return `${name} é ${item.scientificName}. O identificador gravado é ${item.identifier}.`;
     }

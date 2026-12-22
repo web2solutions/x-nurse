@@ -1,8 +1,5 @@
 import { CatalogProfile, type CatalogSnapshotDraft } from '@x-nurse/application';
 
-const noticePt = 'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.';
-const noticeEn = 'This is not a prescription, not a dose offer, and not a substitute for professional care.';
-
 const cards = [
   { slug: 'bpc-157', name: 'BPC-157' },
   { slug: 'tb-500', name: 'TB-500' },
@@ -26,12 +23,12 @@ export default class PeptideCards {
       primaryRoute: 'SubQ',
       texts: {
         summary: {
-          pt: `${noticePt} ${card.name} é uma ficha de referência (peptídeo). Via descrita: subcutânea.`,
-          en: `${noticeEn} ${card.name} is a reference card (peptide). Described route: subcutaneous.`,
+          pt: `${card.name} é uma ficha de referência (peptídeo). Via descrita: subcutânea.`,
+          en: `${card.name} is a reference card (peptide). Described route: subcutaneous.`,
         },
         description: {
-          pt: `${noticePt} ${card.name} é uma ficha de referência (peptídeo).`,
-          en: `${noticeEn} ${card.name} is a reference card (peptide).`,
+          pt: `${card.name} é uma ficha de referência (peptídeo).`,
+          en: `${card.name} is a reference card (peptide).`,
         },
       },
       profile: CatalogProfile.blank(),

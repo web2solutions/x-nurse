@@ -32,6 +32,7 @@ import { FoodReadingStrip, NutrientCompare } from './guides/nutrient-compare';
 import { PropStage } from './guides/prop-stage';
 import { FoodBoard } from './guides/food-board';
 import { FoodChoiceControl } from './guides/food-controls';
+import { FoodStrip } from './guides/food-strip';
 import { PublicLearningArt } from './UI/public-learning-art';
 
 type LabeledValue = FoodPage['fields'][number]['values'][number];
@@ -414,6 +415,14 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
           rankings={rankings(plateFoods(list))}
           color={domainGuides.food.color}
           compact
+        />
+        <FoodStrip
+          key={`strip|${query.q}|${query.categoria}|${query.dieta}|${query.glicemia}`}
+          items={list.map((food) => ({
+            id: food.id,
+            label: foodTitle(food),
+            href: `/alimentos/${encodeURIComponent(food.id)}`,
+          }))}
         />
         <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2 sm:px-8">
           <FoodChoiceControl

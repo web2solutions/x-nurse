@@ -55,6 +55,9 @@ seed_inputs=(
   tools/seed/data/supplement-names.json
   tools/seed/data/glycemic-indices.json
   tools/seed/data/ingredient-names.json
+  tools/seed/data/diets.json
+  tools/seed/data/diet-recipes.json
+  tools/seed/data/diet-menus.json
   seed/sarms-supplies.json
   seed/stacks.json
   seed/peptide-guide.json

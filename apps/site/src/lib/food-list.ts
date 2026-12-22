@@ -34,6 +34,17 @@ export function dietLabel(slug: string): string {
   return dietNames[slug] ?? slug;
 }
 
+/** Fold case and accents so "Ceto" matches "Cetogênica" and "Graos" matches "Grãos". */
+export function foldFoodChoice(value: string): string {
+  return value.trim().normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+}
+
+export function foodChoiceMatches(label: string, query: string): boolean {
+  const needle = foldFoodChoice(query);
+  if (!needle) return true;
+  return foldFoodChoice(label).includes(needle);
+}
+
 /**
  * WHO Eastern Mediterranean healthy-diet guide, Box 7.2: low GI is 55 or less,
  * high GI is 70 or more. The filters stay off until a food has a published value.

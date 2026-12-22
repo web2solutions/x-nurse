@@ -89,9 +89,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> => (
 // Those are not names a reader can search for.
 const positionMarker = /^\d+[a-zαβ′']*$/iu;
 
-const noticePt = 'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.';
-const noticeEn = 'This is not a prescription, not a dose offer, and not a substitute for professional care.';
-
 /**
  * Turns a compound snapshot into catalog drafts. Public text is written here from the
  * structured fields. Source prose is stored on the profile and is not copied into the text.
@@ -257,7 +254,11 @@ export default class CompoundSnapshot {
   }
 
   static #summary(row: CompoundRow, language: 'pt' | 'en'): string {
-    const bits = [language === 'pt' ? noticePt : noticeEn];
+    const classLabel = language === 'pt' ? 'Classe descrita' : 'Described class';
+    const named = row.productClass
+      ? `${row.name}. ${classLabel}: ${row.productClass}.`
+      : `${row.name}.`;
+    const bits = [named];
     if (row.type === 'blend') {
       const count = (row.components ?? []).length;
       bits.push(language === 'pt'

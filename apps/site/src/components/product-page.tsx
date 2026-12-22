@@ -434,7 +434,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   };
   const back = backs[section];
   const guideKind = guideKindLabel(p.type);
-  const summary = localText(p.texts, 'summary') || view.text('summary');
+  const summary = withoutDoseNotice(localText(p.texts, 'summary') || view.text('summary'));
   const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
   const sequence = view.scalar('aminoAcidSequence');
@@ -867,7 +867,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
   if (!p) return {};
-  const summary = localText(p.texts, 'summary') || new GuideView(p).text('summary');
+  const summary = withoutDoseNotice(localText(p.texts, 'summary') || new GuideView(p).text('summary'));
   const description = PublishedText.short(summary);
   return {
     title: p.name,
