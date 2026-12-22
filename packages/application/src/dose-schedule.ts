@@ -417,6 +417,50 @@ export default class DoseSchedule {
   }
 
   /**
+   * The Monday-through-Sunday week that contains `day`, in the group's time zone
+   * (001/FR-052, FR-054). Past days keep their stored doses. Today runs the day plan.
+   * Later days plan the active configuration. Null when `day` is not a local day.
+   */
+  async week(customer: CustomerContext, day: string): Promise<{
+    today: string;
+    timeZone: string;
+    monday: string;
+    windows: RoutineWindowRecord[];
+    days: { day: string; doses: DoseRecord[] }[];
+  } | null> {
+    const calendar = await this.#calendar(customer);
+    const today = calendar.dayOf(this.#clock.now());
+    const anchor = day === '' ? today : day;
+    if (!DoseSchedule.#calendarDay(anchor)) {
+      return null;
+    }
+    const monday = DoseSchedule.#monday(anchor);
+    const storedZone = await this.#store.groupTimeZone(customer.groupId);
+    const days = await [0, 1, 2, 3, 4, 5, 6].reduce(async (previous, offset) => {
+      const collected = await previous;
+      const local = LocalCalendar.shift(monday, offset);
+      if (local === today) {
+        await this.today(customer);
+      } else if (local > today) {
+        await this.#planDay(customer, local);
+      }
+      const doses = (await this.#store.doses(customer.groupId, local))
+        .filter((dose) => DoseSchedule.#visible(customer, dose))
+        .sort((left, right) => left.dueTime.localeCompare(right.dueTime));
+      return [...collected, { day: local, doses }];
+    }, Promise.resolve([] as { day: string; doses: DoseRecord[] }[]));
+    const named = new Set(days.flatMap((column) => column.doses.map((dose) => dose.windowId)));
+    return {
+      today,
+      timeZone: DoseSchedule.#zone(storedZone, customer.timeZone),
+      monday,
+      windows: (await this.#windows.allWindows(customer.groupId))
+        .filter((window) => named.has(window.id)),
+      days,
+    };
+  }
+
+  /**
    * The ruling phase's dose for the local day (001/FR-016, AC-016.1): the first phase holds
    * until its taken doses run out, then the second rules until its end day passes. Doses taken
    * today do not count — the day's doses are planned before any of them is confirmed. Null
@@ -750,6 +794,62 @@ export default class DoseSchedule {
   async #found(customer: CustomerContext, id: string): Promise<ScheduleResult<DoseRecord>> {
     const dose = await this.#own(customer, id);
     return dose ? { status: 'ok', value: dose } : { status: 'not_found' };
+  }
+
+  /** Plans the doses of one local day for active protocols whose item is in use. */
+  async #planDay(customer: CustomerContext, day: string): Promise<void> {
+    const protocols = (await this.#store.protocols(customer.groupId)).filter((protocol) => (
+      protocol.state === 'active'
+      && protocol.doseMg !== null
+      && protocol.times.length > 0
+      && ProtocolCalendar.due({
+        frequency: protocol.frequency,
+        startedOn: protocol.startedOn,
+        day,
+        weekdays: DoseSchedule.#dueWeekdays(protocol),
+        intervalDays: protocol.intervalDays,
+      })
+    ));
+    const items = await this.#inventory.items(customer.groupId, false);
+    const usable = new Set(items
+      .filter((item) => item.state === 'in_use' && (item.expiresOn === null || item.expiresOn >= day))
+      .map((item) => item.id));
+    const allWindows = await this.#windows.allWindows(customer.groupId);
+    const planned = await Promise.all(protocols
+      .filter((protocol) => usable.has(protocol.itemId))
+      .map(async (protocol) => {
+        const effective = RoutineWindows.effective(allWindows, protocol.memberId);
+        const phaseDose = await this.#phaseDose(customer, protocol, day);
+        return protocol.times.map((time) => ({
+          id: this.#ids.next(),
+          protocolId: protocol.id,
+          itemId: protocol.itemId,
+          name: protocol.name,
+          dueOn: day,
+          dueTime: time,
+          doseMg: phaseDose ?? protocol.doseMg ?? 0,
+          windowId: protocol.windowId ?? RoutineWindows.containing(effective, time)?.id ?? null,
+        }));
+      }));
+    await this.#store.plan(customer.groupId, planned.flat());
+  }
+
+  static #calendarDay(day: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(day)) {
+      return false;
+    }
+    const year = Number(day.slice(0, 4));
+    const month = Number(day.slice(5, 7));
+    const date = Number(day.slice(8, 10));
+    const utc = new Date(Date.UTC(year, month - 1, date));
+    return utc.getUTCFullYear() === year
+      && utc.getUTCMonth() === month - 1
+      && utc.getUTCDate() === date;
+  }
+
+  static #monday(day: string): string {
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+    return LocalCalendar.shift(day, weekday === 0 ? -6 : 1 - weekday);
   }
 
   async #today(customer: CustomerContext): Promise<string> {

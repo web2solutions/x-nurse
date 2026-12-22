@@ -183,6 +183,14 @@ export default class ScheduleController {
     }), 'member');
   }
 
+  /** The Agenda week that contains the requested local day (001/FR-052, FR-054). */
+  week(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.run(request, async (customer) => {
+      const view = await this.#schedule.week(customer, request.query.get('day') ?? '');
+      return view ? { status: 200, body: view } : fail(400, 'validation_failed', ['day']);
+    }, 'member');
+  }
+
   editDose(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => {
       const input = editDoseSchema.safeParse(request.body);

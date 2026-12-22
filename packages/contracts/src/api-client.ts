@@ -161,6 +161,7 @@ import {
   protocolSchema,
   schedulePaths,
   todaySchema,
+  weekSchema,
   windowDecisionSchema,
   windowsListSchema,
   type Adherence,
@@ -174,6 +175,7 @@ import {
   type RoutineWindow,
   type SaveWindows,
   type Today,
+  type Week,
 } from './schedule';
 import {
   addInjectionSiteSchema,
@@ -1486,6 +1488,12 @@ export default class ApiClient {
 
   async today(token: string): Promise<Today> {
     return todaySchema.parse(await this.#get(schedulePaths.today, token));
+  }
+
+  /** The Monday-through-Sunday week that contains `day` (001/FR-052). */
+  async week(token: string, day: string): Promise<Week> {
+    const query = new URLSearchParams({ day });
+    return weekSchema.parse(await this.#get(`${schedulePaths.week}?${query}`, token));
   }
 
   /** Confirms, rejects, or undoes a dose. A confirmation may carry the site it used. */

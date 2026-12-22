@@ -164,12 +164,13 @@ export {
   schedulePaths,
   titrationPhaseSchema,
   todaySchema,
+  weekSchema,
   windowDecisionSchema,
   windowsListSchema,
 } from './schedule';
 export type {
   Adherence, Adjustment, AdjustmentReason, Dose, EditProtocol, NewProtocol, Proposal, Protocol,
-  ProtocolDetail, RoutineWindow, SaveWindows, TitrationPhase, Today,
+  ProtocolDetail, RoutineWindow, SaveWindows, TitrationPhase, Today, Week,
 } from './schedule';
 export {
   addInjectionSiteSchema,

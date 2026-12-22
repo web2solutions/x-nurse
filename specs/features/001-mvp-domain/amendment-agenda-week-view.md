@@ -1,9 +1,9 @@
 # Spec 001 amendment: Agenda week calendar view
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-20
 - **Related:** [approved baseline](spec.md) (001/FR-010, FR-011, FR-018, FR-019, FR-038, FR-039),
   spec 011 (customer area, mobile rules), spec 016 audit finding 19 (XNU-209, XNU-226),
   decisions 0010 (assume-taken window) and 0019 (routine windows)
@@ -146,3 +146,4 @@ directions.
 | --- | --- | --- |
 | 2026-12-19 | Draft for owner approval, from spec 016 audit finding 19 (XNU-209). | Kimi for Eduardo Almeida |
 | 2026-12-19 | Owner approved Monday through Sunday and free navigation. Status Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-20 | Week view implemented and proved by API and Playwright. Status Done. | Grok Build for Eduardo Almeida |
