@@ -16,6 +16,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   const client = await db();
   let foodId = '';
   let meatId = '';
+  const extraMeatIds: string[] = [];
   let steroid: Awaited<ReturnType<typeof publishProduct>> | null = null;
   const recipeId = randomUUID();
   const ketoRecipe = randomUUID();
@@ -53,14 +54,14 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     // Carnes cut with more than six foods so previous and next always page.
     await [0, 1, 2, 3, 4, 5].reduce(async (chain, index) => {
       await chain;
-      await seedFood(client, {
+      extraMeatIds.push(await seedFood(client, {
         namePt: `Carne da sessão ${tag} extra ${index} com nome completo`,
         category: 'Carnes',
         nutrients: {
           calories: 180, protein: 26, carbohydrate: 0, fat: 8,
         },
         confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
-      });
+      }));
     }, Promise.resolve());
     await client.query(
       `INSERT INTO diet_pages (slug, name, summary, body, sort)
@@ -167,6 +168,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await nextItems.click();
     await expect(shownLinks.first()).not.toHaveText(firstShown ?? '');
     await assertShownReadable();
+    const previousItems = items.getByRole('button', { name: 'Anterior, itens' });
+    await expect(previousItems).toBeEnabled();
+    await previousItems.click();
+    await expect(shownLinks.first()).toHaveText(firstShown ?? '');
+    await assertShownReadable();
     await page.setViewportSize(glance);
     await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
     await page.getByRole('link', { name: 'Mais proteína' }).click();
@@ -266,7 +272,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       );
       await cleanup.query(
         'DELETE FROM foods WHERE id = ANY($1::uuid[])',
-        [[foodId, meatId].filter(Boolean)],
+        [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
       );
     } finally {
       await cleanup.end();

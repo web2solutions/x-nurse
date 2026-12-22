@@ -272,6 +272,34 @@ describe('hosted catalog seed script (019)', () => {
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
   });
 
+  it('019/AC-007.1 refuses a 127.0.0.1 database URL on its own and prints no secret', () => {
+    const box = fixture();
+    const refused = runSeed(box, {
+      MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@127.0.0.1:5432/xnurse',
+    });
+    expect(refused.status).not.toBe(0);
+    const output = `${refused.stdout}${refused.stderr}`;
+    expect(output).toContain('remote database credential is not the hosted database');
+    expect(output).not.toContain('postgres://');
+    expect(output).not.toContain('secret-owner');
+    expect(output).not.toContain('127.0.0.1');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-007.1 refuses a 127.0.0.1 API URL when the owner URL is hosted', () => {
+    const box = fixture();
+    const refused = runSeed(box, {
+      DATABASE_URL: 'postgres://api:secret-api@127.0.0.1:5432/xnurse',
+    });
+    expect(refused.status).not.toBe(0);
+    const output = `${refused.stdout}${refused.stderr}`;
+    expect(output).toContain('remote database credential is not the hosted database');
+    expect(output).not.toContain('postgres://');
+    expect(output).not.toContain('secret-api');
+    expect(output).not.toContain('127.0.0.1');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
   it('019/AC-007.1 refuses an IPv6 loopback database URL and prints no secret', () => {
     const box = fixture();
     const refused = runSeed(box, {
