@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-21
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -22,6 +22,7 @@
 | T-014 | Page Profissionais of the backoffice | FR-021 | T-010 | `e2e/nutrition-professional.spec.ts` |
 | T-015 | Claude reader, free reader, and the order between them (XNU-254) | FR-010, FR-012, FR-014, FR-017 | T-008 | `meal-readers.test.ts`, `api-config.test.ts`, `e2e/nutrition-meal-photo.spec.ts` |
 | T-016 | English copy for the added screens and the professional mails (XNU-245) | NFR-005 | T-014 | `e2e/nutrition-professional.spec.ts`, `e2e/nutrition-barcode.spec.ts`, `e2e/nutrition-meal-photo.spec.ts`, `format.test.ts` |
+| T-017 | Existing attendance refuses the next professional read after suspension, ended access, or expiry (XNU-281) | FR-021, AC-021.2, FR-025, AC-025.1, AC-025.2 | T-013 | `postgres-attendance-store.test.ts`, `e2e/session-021.spec.ts` |
 
 ## Progress
 
@@ -41,6 +42,7 @@
 - [x] T-014
 - [x] T-015
 - [x] T-016
+- [x] T-017
 
 ## Done when
 

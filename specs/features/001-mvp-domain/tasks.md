@@ -44,7 +44,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 
 ### Phase A progress
 
-- [ ] T-001 (partial, XNU-182: no payment route proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-033.1 — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` not found; installable PWA and the store builds still need their e2e proof)
+- [ ] T-001 (partial, XNU-182: no payment route proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-033.1 — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` not found; the installable PWA is proved in `e2e/pwa-install.spec.ts` (XNU-227); the store builds stay with the later mobile app)
 - [ ] T-002 (superseded 2026-12-17: owner decided the product is English-only — decision 0027 — so the same-flows-in-Portuguese criterion no longer applies; if a second language ever returns, this task reopens with its e2e)
 - [ ] T-003 (partial, XNU-182: e-mail sign-up, confirmation before use — an unconfirmed account does not get past the confirmation screen — sign-in, renewal, and sign-out proven on the real stack, `e2e/customer-auth.spec.ts` AC-001.1; Google sign-in open in XNU-43, blocked on the owner creating the OAuth client)
 - [x] T-004 (XNU-182: profile with its fields and the 500 and 1000 limits proven on the real stack in T-104, `e2e/profile.spec.ts` AC-002.1 — text over the limit is refused)
@@ -116,7 +116,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 
 ### Phase B progress
 
-- [ ] T-101
+- [x] T-101 (XNU-227: installable PWA caches only the static shell; `e2e/pwa-install.spec.ts`)
 - [ ] T-102
 - [ ] T-103 (partial: e-mail sign-up, confirmation before use, sign-in, renewal, and sign-out on the real stack, e2e `e2e/customer-auth.spec.ts` AC-001.1. Google sign-in (AC-001.2) open)
 - [x] T-104 (XNU-98, decision 0012: one profile per member, display name kept on the member, read and saved by the member through `GET` and `PUT /v1/app/profile`; weight, height, biological sex, date of birth, goals, and health notes sealed with `HealthFieldVault` under `HEALTH_FIELD_KEYS`, the one health key ring, and private to the member's account (NFR-001); nutrition reads and writes the same sealed profile and the plaintext `member_profiles` is dropped; goals up to 500 and notes up to 1000 characters; an accepted invitation moves the profile to the member the account becomes; e2e `e2e/profile.spec.ts` AC-002.1, PGlite `profile-flow.test.ts`, API `profile-routes.test.ts`. Default chosen: an owner editing a dependent's profile is a later slice and reuses the same table)
@@ -145,7 +145,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [x] T-126 (XNU-13: no plan refusal and no checkout proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-032.1 — items at the 1.000.000 mg contract ceiling, one open cycle per item, and a 500.000 mg use record are all accepted — and AC-033.1 — the sign-up screen states "Grátis, sem cartão.", asks only for e-mail, password, and terms, and no checkout route exists)
 - [x] T-127 (XNU-190: account deletion succession proven on the real stack, `e2e/account-succession.spec.ts` — with three accounts in one group, the owner deleting passes the group to the oldest remaining account; the group data survives; the deleted account reads empty)
 - [ ] T-128
-- [ ] T-129
+- [x] T-129 (XNU-225: the password form and strength indicator stay on the settings screen, proven by `e2e/change-password.spec.ts`; the active-session list, end one, and end all are proven by `e2e/account-sessions.spec.ts` — 018/AC-001.1, AC-002.1, AC-002.2, AC-003.1)
 - [ ] T-130
 - [ ] T-131
 - [x] T-132 (XNU-201: member product citations proven on the real product record in `e2e/product-citations.spec.ts` — AC-051.1 the paper keeps title, journal, year, and public identifier when its fact agrees with the catalog citations, AC-051.2 the community report carries the community label and never publication metadata, AC-051.3 the reference-app citation renders with no name and no address — no link for an identifier that is not a public DOI/PMID and no link outside the public resolvers anywhere in the section — and AC-051.4 a dose stated only by a citation never enters the dosage presentation, which keeps the catalog dose; the record also carries the FR-031 notice, closing AC-031.1's catalog half)

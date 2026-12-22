@@ -35,4 +35,22 @@ describe('csrf guard (XNU-42)', () => {
       'x-csrf-token': 'marker-1',
     })).toBe(true);
   });
+
+  it('demands the marker on the session-end cookie routes (018/FR-003)', () => {
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sessions/end-all', {
+      cookie: '__Host-xn_renew=refresh-1',
+    })).toBe(false);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sessions/session-1/end', {
+      cookie: jar,
+    })).toBe(false);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sessions/end-all', {
+      cookie: jar,
+      'x-csrf-token': 'marker-1',
+    })).toBe(true);
+    expect(CsrfGuard.allows('POST', '/v1/app/auth/sessions/session-1/end', {
+      cookie: jar,
+      'x-csrf-token': 'marker-1',
+    })).toBe(true);
+    expect(CsrfGuard.allows('GET', '/v1/app/auth/sessions', { cookie: jar })).toBe(true);
+  });
 });

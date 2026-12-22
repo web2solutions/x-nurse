@@ -1,5 +1,6 @@
 import {
   PeptideGuide,
+  PeptideMassFloor,
   type PeptideGuideDocument,
   type PeptideGuideFacts,
   type PeptideGuideScalar,
@@ -55,12 +56,18 @@ export interface GuideSeedStore {
   apply(record: GuideWrite, at: Date, id: string): Promise<GuideApplyStatus>;
 }
 
+export type GuideRefusal = {
+  slug: string;
+  reason: string;
+};
+
 export type GuideImportResult = {
   status: 'applied' | 'denied';
   field: string | null;
   applied: number;
   kept: number;
   refused: number;
+  refusals: GuideRefusal[];
 };
 
 const maxNameLength = 160;
@@ -101,15 +108,22 @@ export default class GuideImporter {
     const hit = this.#walk(changeSet.guides, 'guides');
     if (hit) {
       return {
-        status: 'denied', field: hit, applied: 0, kept: 0, refused: 0,
+        status: 'denied', field: hit, applied: 0, kept: 0, refused: 0, refusals: [],
       };
     }
     const at = this.#clock.now();
     const counts = { applied: 0, kept: 0, refused: 0 };
+    const refusals: GuideRefusal[] = [];
     await changeSet.guides.reduce(async (previous, record) => {
       await previous;
       const resolved = this.#categories.resolve(record.category);
       const normalized = resolved === record.category ? record : { ...record, category: resolved };
+      const chemistry = GuideImporter.#chemistryRefusal(normalized);
+      if (chemistry) {
+        counts.refused += 1;
+        refusals.push(chemistry);
+        return;
+      }
       if (!GuideImporter.#fits(normalized)) {
         counts.refused += 1;
         return;
@@ -131,7 +145,19 @@ export default class GuideImporter {
       }, at, this.#ids.next());
       counts[status] += 1;
     }, Promise.resolve());
-    return { status: 'applied', field: null, ...counts };
+    return {
+      status: 'applied', field: null, ...counts, refusals,
+    };
+  }
+
+  static #chemistryRefusal(record: GuideSeedRecord): GuideRefusal | null {
+    const sequence = record.scalars.aminoAcidSequence;
+    const mass = record.scalars.molarMass;
+    const reason = PeptideMassFloor.refusal(
+      typeof sequence === 'string' ? sequence : null,
+      typeof mass === 'number' ? mass : null,
+    );
+    return reason ? { slug: record.slug, reason } : null;
   }
 
   static #fits(record: GuideSeedRecord): boolean {

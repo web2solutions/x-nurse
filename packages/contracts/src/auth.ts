@@ -44,6 +44,23 @@ export const changePasswordRequestSchema = z.object({
   password: z.string().max(1024),
 });
 
+/** Re-authentication that ends one session or every session (018/FR-003, 002/FR-029). */
+export const endSessionRequestSchema = z.object({
+  password: z.string().min(1).max(1024),
+});
+
+export const accountSessionSchema = z.object({
+  id: z.string().uuid(),
+  device: z.string(),
+  signedInAt: z.iso.datetime(),
+  lastUsedAt: z.iso.datetime(),
+  current: z.boolean(),
+});
+
+export const accountSessionListSchema = z.object({
+  sessions: z.array(accountSessionSchema),
+});
+
 export const signUpResponseSchema = z.object({ status: z.literal('confirmation_required') });
 
 export const confirmResponseSchema = z.object({ status: z.literal('confirmed') });
@@ -77,6 +94,9 @@ export type SignInRequest = z.infer<typeof signInRequestSchema>;
 export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
 export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+export type EndSessionRequest = z.infer<typeof endSessionRequestSchema>;
+export type AccountSession = z.infer<typeof accountSessionSchema>;
+export type AccountSessionList = z.infer<typeof accountSessionListSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 export type SessionProbe = z.infer<typeof sessionProbeSchema>;
 export type MeResponse = z.infer<typeof meResponseSchema>;
@@ -88,6 +108,8 @@ export const authErrorCodes = [
   'invalid_token',
   'session_ended',
   'unauthorized',
+  'reauth_failed',
+  'not_found',
 ] as const;
 
 export type AuthErrorCode = (typeof authErrorCodes)[number];
@@ -103,5 +125,8 @@ export const appAuthPaths = {
   resetPassword: '/v1/app/auth/reset-password',
   /** Cookie route (CSRF-guarded) so the server knows the session that survives (002/FR-030). */
   changePassword: '/v1/app/auth/change-password',
+  sessions: '/v1/app/auth/sessions',
+  endSession: '/v1/app/auth/sessions/:id/end',
+  endAllSessions: '/v1/app/auth/sessions/end-all',
   me: '/v1/app/me',
 } as const;

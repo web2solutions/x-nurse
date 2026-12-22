@@ -61,11 +61,28 @@ export default class CatalogEditor {
 
   readonly #publication = new CatalogPublication();
 
-  constructor(store: CatalogStore, clock: Clock, ids: IdSource, site: SiteRefresh | null = null) {
+  readonly #recommendations: {
+    missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]>;
+    markPublished(owner: { kind: 'product'; id: string }, version: number): Promise<string[]>;
+    restore(owner: { kind: 'product'; id: string }, version: number): Promise<void>;
+  } | null;
+
+  constructor(
+    store: CatalogStore,
+    clock: Clock,
+    ids: IdSource,
+    site: SiteRefresh | null = null,
+    recommendations: {
+      missingLinks(owner: { kind: 'product'; id: string }): Promise<string[]>;
+      markPublished(owner: { kind: 'product'; id: string }, version: number): Promise<string[]>;
+      restore(owner: { kind: 'product'; id: string }, version: number): Promise<void>;
+    } | null = null,
+  ) {
     this.#store = store;
     this.#clock = clock;
     this.#ids = ids;
     this.#site = site;
+    this.#recommendations = recommendations;
     this.#gate = new OperatorGate((row) => store.audit(row));
   }
 
@@ -144,6 +161,12 @@ export default class CatalogEditor {
     if (openComponents.length > 0) {
       return { status: 'incomplete', missing: openComponents.map((sourceId) => `component:${sourceId}`) };
     }
+    const unlinked = this.#recommendations
+      ? await this.#recommendations.missingLinks({ kind: 'product', id })
+      : [];
+    if (unlinked.length > 0) {
+      return { status: 'incomplete', missing: unlinked };
+    }
     // 003/FR-009, AC-009.1 (decision 0019 item 13): the publish keeps an immutable publication
     // with the content snapshot; restoring an earlier version copies it back as a draft.
     const version = await this.#store.recordPublication(
@@ -152,6 +175,13 @@ export default class CatalogEditor {
       operator.operatorId,
       this.#clock.now(),
     );
+    if (this.#recommendations) {
+      const refused = await this.#recommendations.markPublished({ kind: 'product', id }, version);
+      if (refused.length > 0) {
+        await this.#store.discardPublication(id, version);
+        return { status: 'incomplete', missing: refused };
+      }
+    }
     await this.#store.setLifecycle(id, 'published', this.#clock.now());
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
@@ -196,6 +226,9 @@ export default class CatalogEditor {
     }
     if (outcome !== 'saved') {
       return { status: 'conflict', code: outcome };
+    }
+    if (this.#recommendations) {
+      await this.#recommendations.restore({ kind: 'product', id }, version);
     }
     await this.#store.setLifecycle(id, 'draft', this.#clock.now());
     const siteRefresh = await this.#confirmSite();

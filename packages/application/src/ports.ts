@@ -47,6 +47,14 @@ export type SessionRecord = {
   revokedAt: Date | null;
 };
 
+/** One live session of an account, as the account screen lists it (018/FR-001). */
+export type ActiveSession = {
+  id: string;
+  userAgent: string;
+  signedInAt: Date;
+  lastUsedAt: Date;
+};
+
 export type NewSession = {
   id: string;
   accountId: string;
@@ -85,6 +93,15 @@ export interface AuthStore {
   /** Replaces a session that was not yet replaced; false when another renewal won the race. */
   rotateSession(previousId: string, next: NewSession, now: Date): Promise<boolean>;
   revokeFamily(familyId: string, now: Date): Promise<void>;
+  /** Live sessions of the account: not replaced, not revoked, inside both lifetime limits. */
+  listActiveSessions(accountId: string, now: Date): Promise<ActiveSession[]>;
+  /**
+   * Revokes the live session family named by one of the account's session ids, including a
+   * replaced id of that family. False when the id is missing, foreign, or already ended.
+   */
+  revokeSession(accountId: string, sessionId: string, now: Date): Promise<boolean>;
+  /** Revokes every live session of the account, including the presented one (018/AC-003.1). */
+  revokeAccountSessions(accountId: string, now: Date): Promise<void>;
 }
 
 export interface Clock {

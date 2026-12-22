@@ -9,7 +9,7 @@ const keto = new URL('../data/keto-foods.json', import.meta.url);
 type CatalogFood = { sourceId: string; namePt: string };
 
 describe('scientific names (023/FR-011)', () => {
-  it('stores a sourced name and leaves shrimp unnamed', () => {
+  it('stores a sourced name and leaves a prepared food unnamed', () => {
     const rows = ScientificNameSeed.load(JSON.parse(readFileSync(names, 'utf8')));
     const catalog = [
       ...JSON.parse(readFileSync(foods, 'utf8')) as CatalogFood[],
@@ -24,11 +24,31 @@ describe('scientific names (023/FR-011)', () => {
     const banana = catalog.find((food) => food.namePt === 'Banana');
     const rice = catalog.find((food) => food.namePt === 'Arroz Branco');
     const shrimp = catalog.find((food) => food.namePt === 'Camarão');
+    const cookedShrimp = catalog.find((food) => food.namePt === 'Camarão Cozido');
+    const frenchBread = catalog.find((food) => food.namePt === 'Pão francês');
+    const splitPeas = catalog.find((food) => food.namePt === 'Ervilha Partida');
+    const venison = catalog.find((food) => food.namePt === 'Carne de Veado');
+    const scallops = catalog.filter((food) => food.namePt === 'Vieira');
     expect(rows.find((row) => row.sourceId === banana?.sourceId)?.scientificName)
       .toBe('Musa acuminata Colla');
     expect(rows.find((row) => row.sourceId === rice?.sourceId)?.scientificName)
       .toBe('Oryza sativa');
-    expect(rows.find((row) => row.sourceId === shrimp?.sourceId)).toBeUndefined();
+    const shrimpRow = rows.find((row) => row.sourceId === shrimp?.sourceId);
+    expect(shrimpRow?.scientificName).toBe('Penaeidae and Pandalidae');
+    expect(shrimpRow?.source).toBe(
+      'USDA FoodData Central, SR Legacy, April 2018, FDC 174210',
+    );
+    expect(rows.find((row) => row.sourceId === splitPeas?.sourceId)?.scientificName)
+      .toBe('Pisum sativum');
+    expect(rows.find((row) => row.sourceId === venison?.sourceId)?.scientificName)
+      .toBe('Odocoileus spp.');
+    expect(scallops).toHaveLength(2);
+    scallops.forEach((food) => {
+      expect(rows.find((row) => row.sourceId === food.sourceId)?.scientificName)
+        .toBe('Pectinidae');
+    });
+    expect(rows.find((row) => row.sourceId === cookedShrimp?.sourceId)).toBeUndefined();
+    expect(rows.find((row) => row.sourceId === frenchBread?.sourceId)).toBeUndefined();
   });
 
   it('refuses a row that has no source, name, or source id', () => {

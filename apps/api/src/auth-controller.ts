@@ -6,6 +6,7 @@ import {
   changePasswordRequestSchema,
   confirmRequestSchema,
   csrfCookieName,
+  endSessionRequestSchema,
   forgotPasswordRequestSchema,
   resetPasswordRequestSchema,
   signInRequestSchema,
@@ -202,11 +203,72 @@ export default class AuthController {
     return { status: 204, body: null, headers: { 'set-cookie': AuthController.#clearCookies() } };
   }
 
+  /** Lists the caller's active sessions (018/FR-001, FR-002, NFR-001). */
+  async listSessions(request: ApiRequest): Promise<ApiResponse> {
+    const caller = this.#caller(request);
+    if (!caller) {
+      return fail(401, 'unauthorized');
+    }
+    const result = await this.#sessions.list(caller.refreshToken, caller.accountId);
+    return result.status === 'listed'
+      ? { status: 200, body: { sessions: result.sessions } }
+      : fail(401, 'unauthorized');
+  }
+
+  /** Ends one session after the current password (018/FR-003, AC-002.1, AC-002.2). */
+  async endSession(request: ApiRequest): Promise<ApiResponse> {
+    return this.#end(request, request.params?.id ?? '');
+  }
+
+  /** Ends every session, including the current one (018/AC-003.1). */
+  async endAllSessions(request: ApiRequest): Promise<ApiResponse> {
+    return this.#end(request, null);
+  }
+
   async me(request: ApiRequest): Promise<ApiResponse> {
     const header = request.headers.authorization ?? '';
     const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
     const profile = accountId ? await this.#sessions.profile(accountId) : null;
     return profile ? { status: 200, body: profile } : fail(401, 'unauthorized');
+  }
+
+  async #end(request: ApiRequest, sessionId: string | null): Promise<ApiResponse> {
+    const caller = this.#caller(request);
+    if (!caller || !AuthController.#isJson(request)) {
+      return fail(401, 'unauthorized');
+    }
+    const input = AuthController.#parse(endSessionRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    const result = sessionId === null
+      ? await this.#sessions.endAll(caller.refreshToken, caller.accountId, input.password)
+      : await this.#sessions.endOne(
+        caller.refreshToken,
+        caller.accountId,
+        sessionId,
+        input.password,
+      );
+    if (result.status === 'reauth_failed') {
+      return fail(403, 'reauth_failed');
+    }
+    if (result.status === 'missing') {
+      return fail(404, 'not_found');
+    }
+    if (result.status !== 'ended') {
+      return fail(401, 'unauthorized');
+    }
+    if (!result.current) {
+      return { status: 204, body: null };
+    }
+    return { status: 204, body: null, headers: { 'set-cookie': AuthController.#clearCookies() } };
+  }
+
+  #caller(request: ApiRequest): { accountId: string; refreshToken: string } | null {
+    const header = request.headers.authorization ?? '';
+    const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
+    const refreshToken = AuthController.#cookie(request);
+    return accountId && refreshToken ? { accountId, refreshToken } : null;
   }
 
   static #session(session: IssuedSession): ApiResponse {

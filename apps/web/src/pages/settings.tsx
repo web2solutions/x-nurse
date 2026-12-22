@@ -8,7 +8,9 @@ import {
 import {
   Button, Card, CardContent, CardHeader, CardTitle, Dialog, Field, Input, PageHeader,
 } from '@x-nurse/ui';
-import { ApiFailure, type GroupSettings, type RoutineWindow } from '@x-nurse/contracts';
+import {
+  ApiFailure, type AccountSession, type GroupSettings, type RoutineWindow,
+} from '@x-nurse/contracts';
 import { TimeField } from '../fields';
 import { Choice } from '../choice';
 import { api } from '../api';
@@ -36,6 +38,14 @@ const windowFailure = (error: unknown) => {
 /** The signed-in password change (002/FR-027..FR-030): the current password re-authenticates
  *  (FR-029), the new one follows policy and breached list (FR-027), and every other session
  *  ends (FR-030), which the success notice says in plain words. */
+const sessionFailure = (error: unknown) => {
+  const code = error instanceof ApiFailure ? error.code : '';
+  if (code === 'reauth_failed') return 'A senha atual está incorreta.';
+  if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
+  if (code === 'not_found') return 'Essa sessão já não está ativa.';
+  return 'Não foi possível encerrar a sessão. Tente de novo.';
+};
+
 const passwordFailure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
   const fields = error instanceof ApiFailure ? error.fields : [];
@@ -73,6 +83,20 @@ export function SettingsPage() {
   const [windowsOwner, setWindowsOwner] = useState(false);
   const [ownWindows, setOwnWindows] = useState(false);
   const [windowRows, setWindowRows] = useState<WindowRow[] | null>(null);
+  const [sessions, setSessions] = useState<AccountSession[] | null>(null);
+  const [ending, setEnding] = useState<{ id: string | null } | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let current = true;
+    api.listSessions(token).then((rows) => {
+      if (current) setSessions(rows);
+    }, (problem: unknown) => {
+      if (current) setSessionError(sessionFailure(problem));
+    });
+    return () => { current = false; };
+  }, [token]);
 
   useEffect(() => {
     // A late answer of an earlier load must not overwrite what the person already chose.
@@ -264,6 +288,52 @@ export function SettingsPage() {
         </Card>
       ) : null}
       <Card>
+        <CardHeader><CardTitle>Segurança</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-subtle">
+            Sessões ativas desta conta. Encerrar uma sessão pede a senha atual.
+          </p>
+          {sessionError && ending === null ? (
+            <p role="alert" className="text-sm text-danger">{sessionError}</p>
+          ) : null}
+          {sessions === null && sessionError === null ? (
+            <p className="text-sm">Carregando sessões.</p>
+          ) : null}
+          {sessions?.length === 0 ? <p className="text-sm">Nenhuma sessão ativa.</p> : null}
+          <ul className="space-y-3">
+            {(sessions ?? []).map((session) => (
+              <li key={session.id} className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium">
+                    {session.device}
+                    {session.current ? ' · Esta sessão' : ''}
+                  </p>
+                  <p className="text-xs text-subtle">
+                    Último uso {new Date(session.lastUsedAt).toLocaleString('pt-BR')}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Encerrar ${session.device}`}
+                  onClick={() => { setSessionError(null); setEnding({ id: session.id }); }}
+                >
+                  Encerrar
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => { setSessionError(null); setEnding({ id: null }); }}
+          >
+            Encerrar todas as sessões
+          </Button>
+        </CardContent>
+      </Card>
+      <Card>
         <CardHeader><CardTitle>Senha</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={changePassword} className="space-y-5">
@@ -297,6 +367,46 @@ export function SettingsPage() {
           </Button>
         </CardContent>
       </Card>
+      <Dialog
+        open={ending !== null}
+        onClose={() => setEnding(null)}
+        title="Confirmar a senha"
+        description="A senha atual confirma que é você quem encerra a sessão."
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const password = String(new FormData(event.currentTarget).get('password') ?? '');
+            const target = ending;
+            if (!target) return;
+            const request = target.id === null
+              ? api.endAllSessions(token, password)
+              : api.endSession(token, target.id, password);
+            void request.then(async () => {
+              const current = target.id === null
+                || sessions?.some((session) => session.id === target.id && session.current);
+              setEnding(null);
+              if (current) {
+                await signOut();
+                await navigate('/entrar', { replace: true });
+                return;
+              }
+              setSessions(await api.listSessions(token));
+            }, (problem: unknown) => setSessionError(sessionFailure(problem)));
+          }}
+        >
+          {sessionError ? <p role="alert" className="text-sm text-danger">{sessionError}</p> : null}
+          <Field label="Senha atual">{(id) => (
+            <Password id={id} name="password" autoComplete="current-password" />
+          )}
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setEnding(null)}>Voltar</Button>
+            <Button type="submit">Encerrar</Button>
+          </div>
+        </form>
+      </Dialog>
       <Dialog
         open={closing}
         onClose={() => setClosing(false)}

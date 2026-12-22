@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  accountSessionListSchema,
   appAuthPaths,
   changePasswordResponseSchema,
   confirmResponseSchema,
@@ -11,6 +12,7 @@ import {
   sessionProbeSchema,
   sessionResponseSchema,
   signUpResponseSchema,
+  type AccountSession,
   type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
@@ -159,6 +161,7 @@ import {
   protocolSchema,
   schedulePaths,
   todaySchema,
+  weekSchema,
   windowDecisionSchema,
   windowsListSchema,
   type Adherence,
@@ -172,6 +175,7 @@ import {
   type RoutineWindow,
   type SaveWindows,
   type Today,
+  type Week,
 } from './schedule';
 import {
   addInjectionSiteSchema,
@@ -232,6 +236,10 @@ import {
 import {
   citationListSchema,
   coachPaths,
+  publicRecommendationListSchema,
+  recommendationInputSchema,
+  recommendationListSchema,
+  recommendationViewSchema,
   cycleBoardSchema,
   cycleEstimateResponseSchema,
   savedEstimateListSchema,
@@ -486,6 +494,31 @@ export default class ApiClient {
     changePasswordResponseSchema.parse(
       await this.#post(appAuthPaths.changePassword, input, this.#csrfMarker()),
     );
+  }
+
+  /** Lists the signed-in account's active sessions (018/FR-001). */
+  async listSessions(accessToken: string): Promise<AccountSession[]> {
+    return accountSessionListSchema.parse(
+      await this.#get(appAuthPaths.sessions, accessToken),
+    ).sessions;
+  }
+
+  /** Ends one session after the current password (018/FR-003). */
+  async endSession(accessToken: string, id: string, password: string): Promise<void> {
+    const path = appAuthPaths.endSession.replace(':id', id);
+    await this.#post(path, { password }, {
+      ...ApiClient.#bearer(accessToken),
+      ...this.#csrfMarker(),
+    });
+  }
+
+  /** Ends every session, including the current one (018/AC-003.1). */
+  async endAllSessions(accessToken: string, password: string): Promise<void> {
+    await this.#post(appAuthPaths.endAllSessions, { password }, {
+      ...ApiClient.#bearer(accessToken),
+      ...this.#csrfMarker(),
+    });
+    this.#csrfToken = '';
   }
 
   /** Renews the session from the HttpOnly cookie; the browser sends it, scripts never see it. */
@@ -1459,6 +1492,12 @@ export default class ApiClient {
 
   async today(token: string): Promise<Today> {
     return todaySchema.parse(await this.#get(schedulePaths.today, token));
+  }
+
+  /** The Monday-through-Sunday week that contains `day` (001/FR-052). */
+  async week(token: string, day: string): Promise<Week> {
+    const query = new URLSearchParams({ day });
+    return weekSchema.parse(await this.#get(`${schedulePaths.week}?${query}`, token));
   }
 
   /** Confirms, rejects, or undoes a dose. A confirmation may carry the site it used. */
@@ -2562,6 +2601,66 @@ export default class ApiClient {
   }[]> {
     const path = catalogPath(coachPaths.publicCitations, { id });
     return citationListSchema.parse(await this.#get(path)).citations;
+  }
+
+  async adminProductRecommendations(token: string, id: string) {
+    const path = catalogPath(coachPaths.productRecommendations, { id });
+    return recommendationListSchema.parse(await this.#get(path, token));
+  }
+
+  async adminSaveProductRecommendation(
+    token: string,
+    id: string,
+    input: z.infer<typeof recommendationInputSchema>,
+  ) {
+    const path = catalogPath(coachPaths.productRecommendations, { id });
+    return recommendationViewSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  async adminDeleteProductRecommendation(
+    token: string,
+    id: string,
+    recommendationId: string,
+  ): Promise<void> {
+    const path = catalogPath(coachPaths.productRecommendation, {
+      id, recommendation: recommendationId,
+    });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async adminArticleRecommendations(token: string, id: string) {
+    const path = catalogPath(coachPaths.articleRecommendations, { id });
+    return recommendationListSchema.parse(await this.#get(path, token));
+  }
+
+  async adminSaveArticleRecommendation(
+    token: string,
+    id: string,
+    input: z.infer<typeof recommendationInputSchema>,
+  ) {
+    const path = catalogPath(coachPaths.articleRecommendations, { id });
+    return recommendationViewSchema.parse(await this.#post(path, input, ApiClient.#bearer(token)));
+  }
+
+  async adminDeleteArticleRecommendation(
+    token: string,
+    id: string,
+    recommendationId: string,
+  ): Promise<void> {
+    const path = catalogPath(coachPaths.articleRecommendation, {
+      id, recommendation: recommendationId,
+    });
+    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+  }
+
+  async publicProductRecommendations(id: string) {
+    const path = catalogPath(coachPaths.publicProductRecommendations, { id });
+    return publicRecommendationListSchema.parse(await this.#get(path)).recommendations;
+  }
+
+  async publicArticleRecommendations(slug: string) {
+    const path = catalogPath(coachPaths.publicArticleRecommendations, { slug });
+    return publicRecommendationListSchema.parse(await this.#get(path)).recommendations;
   }
 
   async publicExerciseVideo(name: string): Promise<VideoState | null> {

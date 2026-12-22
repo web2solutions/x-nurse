@@ -95,12 +95,13 @@ export default class ImportGuidesCli {
       if (result.status === 'denied') {
         return { code: 2, out: `import:guides: blocked name at ${result.field}; nothing written.\n` };
       }
-      return {
-        code: 0,
-        out: `${JSON.stringify({
-          applied: result.applied, kept: result.kept, refused: result.refused,
-        })}\n`,
-      };
+      const counts = `${JSON.stringify({
+        applied: result.applied, kept: result.kept, refused: result.refused,
+      })}\n`;
+      const refusals = result.refusals
+        .map((refusal) => `refused ${refusal.slug}: ${refusal.reason}\n`)
+        .join('');
+      return { code: 0, out: `${counts}${refusals}` };
     } finally {
       await this.#close(sequelize);
     }

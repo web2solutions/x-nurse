@@ -211,6 +211,8 @@ export interface CatalogStore {
     publishedBy: string,
     at: Date,
   ): Promise<number>;
+  /** Drops a publication that never captured its recommendation set (005/FR-026). */
+  discardPublication(id: string, version: number): Promise<void>;
   /** Every publication of a product, newest first. */
   publicationHistory(id: string): Promise<ProductPublication[]>;
   /**

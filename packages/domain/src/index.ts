@@ -197,6 +197,7 @@ export type { CompoundComponent, ProgressRecord } from './records';
 
 export { default as SessionPolicy } from './session-policy';
 export type { RenewalVerdict, SessionState } from './session-policy';
+export { default as DeviceLabel } from './device-label';
 export { default as LocaleNegotiator } from './locale-negotiator';
 export type { SiteLocale } from './locale-negotiator';
 export { default as ComparisonPair } from './comparison-pair';
@@ -213,6 +214,7 @@ export {
   peptideGuideStringKeys,
   peptideGuideTextKeys,
 } from './peptide-guide';
+export { default as PeptideMassFloor } from './peptide-mass-floor';
 export type {
   PeptideGuideDocument,
   PeptideGuideFacts,
@@ -220,6 +222,10 @@ export type {
   PeptideGuideScalar,
   PeptideGuideText,
 } from './peptide-guide';
+export { default as GuideRecommendation } from './guide-recommendation';
+export type {
+  AcceptedRecommendation, RecommendationCitation, RecommendationDraft,
+} from './guide-recommendation';
 export { default as ProgramRules } from './training-program';
 export { default as SetRules } from './training-set';
 export { default as ExerciseName } from './exercise-name';

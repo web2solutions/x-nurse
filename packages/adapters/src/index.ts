@@ -100,6 +100,7 @@ export { default as PostgresMeasurementStore } from './postgres-measurement-stor
 export type { MeasurementDayRecord, MeasurementRecord } from './postgres-measurement-store';
 export { default as PostgresProfileStore } from './postgres-profile-store';
 export { default as PostgresCoachStore } from './postgres-coach-store';
+export { default as PostgresRecommendationStore } from './postgres-recommendation-store';
 export type { NutritionProfile } from './postgres-profile-store';
 export { default as ImportFoodsCli } from './import-foods-cli';
 export {

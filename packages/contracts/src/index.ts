@@ -33,8 +33,11 @@ export { default as ApiFailure } from './api-failure';
 export {
   appAuthPaths,
   authErrorCodes,
+  accountSessionListSchema,
+  accountSessionSchema,
   changePasswordRequestSchema,
   changePasswordResponseSchema,
+  endSessionRequestSchema,
   confirmRequestSchema,
   confirmResponseSchema,
   csrfCookieName,
@@ -51,8 +54,11 @@ export {
   signUpResponseSchema,
 } from './auth';
 export type {
+  AccountSession,
+  AccountSessionList,
   AuthErrorCode,
   ChangePasswordRequest,
+  EndSessionRequest,
   ForgotPasswordRequest,
   MeResponse,
   ResetPasswordRequest,
@@ -158,12 +164,13 @@ export {
   schedulePaths,
   titrationPhaseSchema,
   todaySchema,
+  weekSchema,
   windowDecisionSchema,
   windowsListSchema,
 } from './schedule';
 export type {
   Adherence, Adjustment, AdjustmentReason, Dose, EditProtocol, NewProtocol, Proposal, Protocol,
-  ProtocolDetail, RoutineWindow, SaveWindows, TitrationPhase, Today,
+  ProtocolDetail, RoutineWindow, SaveWindows, TitrationPhase, Today, Week,
 } from './schedule';
 export {
   addInjectionSiteSchema,
@@ -529,6 +536,10 @@ export {
   citationListSchema,
   citationViewSchema,
   coachPaths,
+  publicRecommendationListSchema,
+  recommendationInputSchema,
+  recommendationListSchema,
+  recommendationViewSchema,
   cycleBoardSchema,
   cycleEstimateResponseSchema,
   savedEstimateListSchema,

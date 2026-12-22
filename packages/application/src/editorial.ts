@@ -89,6 +89,8 @@ export interface EditorialStore {
   publish(kind: EditorialKind, id: string, publication: {
     id: string; by: string; at: Date; visibleFrom: Date; state: 'published' | 'scheduled';
   }): Promise<number | 'not_found'>;
+  /** Drops a publication that never captured its recommendation set (005/FR-026). */
+  discardPublication(kind: EditorialKind, id: string, version: number): Promise<void>;
   setState(
     kind: EditorialKind, id: string, state: EditorialState, by: string, at: Date,
   ): Promise<boolean>;
@@ -132,6 +134,12 @@ export default class EditorialDesk {
 
   readonly #reserved: readonly string[];
 
+  readonly #recommendations: {
+    missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]>;
+    markPublished(owner: { kind: 'article'; id: string }, version: number): Promise<string[]>;
+    restore(owner: { kind: 'article'; id: string }, version: number): Promise<void>;
+  } | null;
+
   constructor(ports: {
     store: EditorialStore;
     ids: { next(): string };
@@ -140,12 +148,18 @@ export default class EditorialDesk {
     site?: SiteRefresh | null;
     /** Article addresses the site keeps for its own pages (005/AC-028.5). */
     reservedArticleSlugs?: readonly string[];
+    recommendations?: {
+      missingLinks(owner: { kind: 'article'; id: string }): Promise<string[]>;
+      markPublished(owner: { kind: 'article'; id: string }, version: number): Promise<string[]>;
+      restore(owner: { kind: 'article'; id: string }, version: number): Promise<void>;
+    };
   }) {
     this.#store = ports.store;
     this.#ids = ports.ids;
     this.#clock = ports.clock;
     this.#site = ports.site ?? null;
     this.#reserved = ports.reservedArticleSlugs ?? [];
+    this.#recommendations = ports.recommendations ?? null;
     this.#gate = new OperatorGate(ports.saveAudit);
   }
 
@@ -233,15 +247,37 @@ export default class EditorialDesk {
     if (missing.length > 0) {
       return { status: 'incomplete', missing };
     }
+    if (kind === 'article' && this.#recommendations) {
+      const unlinked = await this.#recommendations.missingLinks({ kind: 'article', id });
+      if (unlinked.length > 0) {
+        return { status: 'incomplete', missing: unlinked };
+      }
+    }
     const at = this.#clock.now();
     const scheduled = typeof entry.fields.scheduledAt === 'string' ? new Date(entry.fields.scheduledAt) : null;
     const visibleFrom = scheduled && scheduled > at ? scheduled : at;
     // News stores `scheduled` until its time arrives; terms and articles publish at once
     // (decision 0019 item 16). Republishing clears the withdrawal moment.
     const state = kind === 'news' && visibleFrom > at ? 'scheduled' as const : 'published' as const;
-    await this.#store.publish(kind, id, {
+    const version = await this.#store.publish(kind, id, {
       id: this.#ids.next(), by: operator.operatorId, at, visibleFrom, state,
     });
+    if (version === 'not_found') {
+      return { status: 'not_found' };
+    }
+    if (kind === 'article' && this.#recommendations) {
+      const refused = await this.#recommendations.markPublished(
+        { kind: 'article', id },
+        version,
+      );
+      if (refused.length > 0) {
+        await this.#store.discardPublication(kind, id, version);
+        return { status: 'incomplete', missing: refused };
+      }
+    }
+    if (kind === 'article') {
+      await this.#store.setState(kind, id, state, operator.operatorId, at);
+    }
     return this.#withRefresh(kind, id, `editorial:${kind}`);
   }
 
@@ -305,6 +341,9 @@ export default class EditorialDesk {
     );
     if (outcome === 'slug_taken') {
       return { status: 'conflict', code: 'slug_taken' };
+    }
+    if (kind === 'article' && this.#recommendations) {
+      await this.#recommendations.restore({ kind: 'article', id }, version);
     }
     return this.#found(kind, id);
   }

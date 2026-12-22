@@ -2,7 +2,9 @@ export { default as CycleBoard } from './cycle-board';
 export { default as CustomerSignUp } from './customer-sign-up';
 export type { SignUpInput, SignUpResult } from './customer-sign-up';
 export { default as CustomerSessions } from './customer-sessions';
-export type { IssuedSession, RenewResult, SignInResult } from './customer-sessions';
+export type {
+  EndSessionResult, IssuedSession, ListedSession, RenewResult, SessionListResult, SignInResult,
+} from './customer-sessions';
 export { default as CustomerRecovery } from './customer-recovery';
 export type { ResetResult } from './customer-recovery';
 export type {
@@ -21,6 +23,7 @@ export type {
   NewSession,
   OperationalLogSink,
   PasswordHasher,
+  ActiveSession,
   SessionRecord,
   TokenCodec,
 } from './ports';
@@ -244,11 +247,17 @@ export { default as LaunchSwitch } from './launch-switch';
 export type { LaunchAuditRow, OperatorVerifier } from './launch-switch';
 export { default as GuideCategoryVocabulary } from './guide-category-vocabulary';
 export type { GuideCategory } from './guide-category-vocabulary';
+export { default as GuideRecommendations } from './guide-recommendations';
+export type {
+  AcceptedRecommendation, LinkableCitation, RecommendationOwner, RecommendationStore,
+  StoredRecommendation,
+} from './guide-recommendations';
 export { default as GuideImporter } from './guide-importer';
 export type {
   GuideApplyStatus,
   GuideChangeSet,
   GuideImportResult,
+  GuideRefusal,
   GuideSeedRecord,
   GuideSeedStore,
   GuideWrite,

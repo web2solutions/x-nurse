@@ -236,4 +236,99 @@ describe('attendance store (023/FR-015)', () => {
       await database.close();
     }
   });
+
+  it('refuses the next professional read and recording after suspension, grant end, or expiry (021/FR-021, FR-025)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const grantId = '55555555-5555-4555-8555-555555555555';
+    const accountProfessional = '66666666-6666-4666-8666-666666666666';
+    try {
+      await database.query(
+        'INSERT INTO groups (id, group_id) VALUES (:groupId, :groupId)',
+        { replacements: { groupId } },
+      );
+      await database.query(
+        `INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at)
+         VALUES (:patientId, :groupId, 'pac@example.com', 'America/Sao_Paulo', now())`,
+        { replacements: { patientId, groupId } },
+      );
+      await database.query(
+        `INSERT INTO professional_accounts
+           (id, email, name, council, region, registration, status, created_at)
+         VALUES
+           (:accountProfessional, 'nutri@example.com', 'Clara', 'CRN', '3', '12345',
+            'approved', now())`,
+        { replacements: { accountProfessional } },
+      );
+      await database.query(
+        `INSERT INTO nutrition_grants (
+           id, account_id, member_name, sections, period_days, token_hash, invite_expires_at,
+           professional_id, professional_name, council, region, registration,
+           accepted_at, confirmed_at, expires_at
+         ) VALUES (
+           :grantId, :patientId, 'Paciente', ARRAY['diary']::text[], 30, :tokenHash,
+           now() + interval '1 day', :accountProfessional, 'Clara', 'CRN', '3', '12345',
+           now(), now(), now() + interval '30 day'
+         )`,
+        {
+          replacements: {
+            grantId, patientId, accountProfessional, tokenHash: 'a'.repeat(64),
+          },
+        },
+      );
+      const vault = new HealthFieldVault({ k1: Buffer.alloc(32, 7) });
+      const store = new PostgresAttendanceStore(database, vault);
+      const id = randomUUID();
+      expect(await store.createForProfessional(accountProfessional, grantId, id)).toBe(true);
+      await store.consentForProfessional(accountProfessional, id);
+      await store.consent(patientId, id);
+      expect(await store.saveRecordingForProfessional(accountProfessional, id, 'dGVzdGU='))
+        .toBe(true);
+      const sealed = async () => {
+        const [rows] = await database.query(
+          'SELECT recording_sealed FROM attendances WHERE id = :id',
+          { replacements: { id } },
+        );
+        return (rows as { recording_sealed: string | null }[])[0]?.recording_sealed ?? null;
+      };
+      const kept = await sealed();
+      expect(kept).not.toBeNull();
+
+      const refused = async () => {
+        expect(await store.readForProfessional(accountProfessional, id)).toBeNull();
+        expect(await store.saveRecordingForProfessional(accountProfessional, id, 'bmV3cmVj'))
+          .toBe(false);
+        expect(await sealed()).toBe(kept);
+        expect((await store.read(patientId, id))?.recordingStored).toBe(true);
+      };
+
+      await database.query(
+        "UPDATE professional_accounts SET status = 'suspended' WHERE id = :accountProfessional",
+        { replacements: { accountProfessional } },
+      );
+      await refused();
+
+      await database.query(
+        "UPDATE professional_accounts SET status = 'approved' WHERE id = :accountProfessional",
+        { replacements: { accountProfessional } },
+      );
+      expect(await store.readForProfessional(accountProfessional, id)).not.toBeNull();
+
+      await database.query(
+        'UPDATE nutrition_grants SET ended_at = now() WHERE id = :grantId',
+        { replacements: { grantId } },
+      );
+      await refused();
+
+      await database.query(
+        `UPDATE nutrition_grants
+         SET ended_at = NULL, expires_at = now() - interval '1 minute'
+         WHERE id = :grantId`,
+        { replacements: { grantId } },
+      );
+      await refused();
+    } finally {
+      await database.close();
+    }
+  });
 });

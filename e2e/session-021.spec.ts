@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
-  expect, test, type APIRequestContext, type Page,
+  expect, test, type APIRequestContext, type Browser, type Page,
 } from '@playwright/test';
 import { origins } from './origins';
 import {
@@ -191,7 +191,7 @@ async function approvedProfessional(
   await page.getByRole('button', { name: 'Verify' }).click();
   const { token } = await (await answer).json() as { token: string };
   await expect(page.getByTestId('professional-status')).toHaveText('Approved');
-  return token;
+  return { token, email };
 }
 
 test('023 a spec 021 professional opens attendance from a grant', async ({
@@ -200,7 +200,7 @@ test('023 a spec 021 professional opens attendance from a grant', async ({
   test.setTimeout(240_000);
   const patient = await member(request, 'pac');
   const professionalPage = await (await browser.newContext()).newPage();
-  const token = await approvedProfessional(professionalPage, request);
+  const { token } = await approvedProfessional(professionalPage, request);
   const made = await (await request.post(`${api}/v1/app/nutrition/professionals`, {
     headers: bearer(patient.token),
     data: { sections: ['diary'], periodDays: 90 },
@@ -247,4 +247,173 @@ test('023 a spec 021 professional opens attendance from a grant', async ({
   await expect(professionalPage.getByText('The patient released the record.'))
     .toBeVisible({ timeout: 15_000 });
   await professionalPage.close();
+});
+
+async function sealedRecording(attendanceId: string): Promise<string | null> {
+  const client = await db();
+  try {
+    const found = await client.query(
+      'SELECT recording_sealed FROM attendances WHERE id = $1',
+      [attendanceId],
+    );
+    const row = found.rows[0] as { recording_sealed: string | null } | undefined;
+    return row?.recording_sealed ?? null;
+  } finally {
+    await client.end();
+  }
+}
+
+async function consentedAttendance(
+  browser: Browser,
+  request: APIRequestContext,
+): Promise<{
+    professionalPage: Page;
+    token: string;
+    email: string;
+    patientEmail: string;
+    patientToken: string;
+    attendanceId: string;
+    grantId: string;
+  }> {
+  const patient = await member(request, 'pac');
+  const professionalPage = await (await browser.newContext()).newPage();
+  const { token, email } = await approvedProfessional(professionalPage, request);
+  const made = await (await request.post(`${api}/v1/app/nutrition/professionals`, {
+    headers: bearer(patient.token),
+    data: { sections: ['diary'], periodDays: 90 },
+  })).json() as { token: string; grant: { id: string } };
+  expect((await request.post(`${api}/v1/professional/invitations`, {
+    headers: bearer(token), data: { token: made.token },
+  })).status()).toBe(204);
+  expect((await request.put(
+    `${api}/v1/app/nutrition/professionals/${made.grant.id}/confirmation`,
+    { headers: bearer(patient.token), data: {} },
+  )).ok()).toBe(true);
+  await professionalPage.getByRole('button', { name: 'Refresh list' }).click();
+  await professionalPage.getByTestId(`person-${made.grant.id}`).click();
+  await professionalPage.getByRole('button', { name: 'Start attendance' }).click();
+  await expect(professionalPage.getByRole('heading', { name: 'Attendance' })).toBeVisible();
+  const attendanceId = professionalPage.url().split('/').pop() ?? '';
+  expect(attendanceId).toMatch(/^[0-9a-f-]{36}$/u);
+  expect((await request.post(`${api}/v1/professional/attendances/${attendanceId}/consent`, {
+    headers: bearer(token), data: {},
+  })).ok()).toBe(true);
+  expect((await request.post(`${api}/v1/app/attendances/${attendanceId}/consent`, {
+    headers: bearer(patient.token), data: {},
+  })).ok()).toBe(true);
+  const stored = await request.post(
+    `${api}/v1/professional/attendances/${attendanceId}/recording`,
+    {
+      headers: { ...bearer(token), 'content-type': 'application/json' },
+      data: { recording: 'dGVzdGU=' },
+    },
+  );
+  expect(stored.status()).toBe(200);
+  return {
+    professionalPage,
+    token,
+    email,
+    patientEmail: patient.email,
+    patientToken: patient.token,
+    attendanceId,
+    grantId: made.grant.id,
+  };
+}
+
+test('021 suspension stops the next attendance read and recording (AC-021.2)', async ({
+  browser, request,
+}) => {
+  test.setTimeout(240_000);
+  const opened = await consentedAttendance(browser, request);
+  const kept = await sealedRecording(opened.attendanceId);
+  expect(kept).not.toBeNull();
+  const client = await db();
+  try {
+    await client.query(
+      "UPDATE professional_accounts SET status = 'suspended' WHERE email = $1",
+      [opened.email],
+    );
+  } finally {
+    await client.end();
+  }
+  await expect(opened.professionalPage.getByTestId('access-gone')).toBeVisible({ timeout: 15_000 });
+  const refused = await request.post(
+    `${api}/v1/professional/attendances/${opened.attendanceId}/recording`,
+    {
+      headers: { ...bearer(opened.token), 'content-type': 'application/json' },
+      data: { recording: 'bmV3cmVj' },
+    },
+  );
+  expect(refused.status()).toBe(404);
+  expect((await request.get(`${api}/v1/professional/attendances/${opened.attendanceId}`, {
+    headers: bearer(opened.token),
+  })).status()).toBe(404);
+  expect((await request.get(`${api}/v1/app/attendances/${opened.attendanceId}`, {
+    headers: bearer(opened.patientToken),
+  })).status()).toBe(200);
+  expect(await sealedRecording(opened.attendanceId)).toBe(kept);
+  await opened.professionalPage.close();
+});
+
+test('021 ended or expired access stops the next attendance read (AC-025.1, AC-025.2)', async ({
+  browser, page, request,
+}) => {
+  test.setTimeout(240_000);
+  const opened = await consentedAttendance(browser, request);
+  const kept = await sealedRecording(opened.attendanceId);
+  const client = await db();
+  try {
+    await client.query(
+      "UPDATE nutrition_grants SET expires_at = now() - interval '1 minute' WHERE id = $1",
+      [opened.grantId],
+    );
+  } finally {
+    await client.end();
+  }
+  await expect(opened.professionalPage.getByTestId('access-gone')).toBeVisible({ timeout: 15_000 });
+  expect((await request.post(
+    `${api}/v1/professional/attendances/${opened.attendanceId}/recording`,
+    {
+      headers: { ...bearer(opened.token), 'content-type': 'application/json' },
+      data: { recording: 'bmV3cmVj' },
+    },
+  )).status()).toBe(404);
+  expect(await sealedRecording(opened.attendanceId)).toBe(kept);
+
+  const restore = await db();
+  try {
+    await restore.query(
+      "UPDATE nutrition_grants SET expires_at = now() + interval '30 day' WHERE id = $1",
+      [opened.grantId],
+    );
+  } finally {
+    await restore.end();
+  }
+  await expect(opened.professionalPage.getByTestId('access-gone')).toHaveCount(0);
+  expect((await request.get(`${api}/v1/professional/attendances/${opened.attendanceId}`, {
+    headers: bearer(opened.token),
+  })).status()).toBe(200);
+
+  await signInMemberUi(page, opened.patientEmail);
+  await page.goto('/nutricao/acessos');
+  const card = page.getByTestId(`grant-${opened.grantId}`);
+  await card.getByRole('button', { name: 'End access' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End access' }).click();
+  await expect(page.getByTestId('grant-notice')).toHaveText('Access ended.');
+  await expect(opened.professionalPage.getByTestId('access-gone')).toBeVisible({ timeout: 15_000 });
+  expect((await request.get(`${api}/v1/professional/attendances/${opened.attendanceId}`, {
+    headers: bearer(opened.token),
+  })).status()).toBe(404);
+  expect((await request.post(
+    `${api}/v1/professional/attendances/${opened.attendanceId}/recording`,
+    {
+      headers: { ...bearer(opened.token), 'content-type': 'application/json' },
+      data: { recording: 'bmV3cmVj' },
+    },
+  )).status()).toBe(404);
+  expect(await sealedRecording(opened.attendanceId)).toBe(kept);
+  expect((await request.get(`${api}/v1/app/attendances/${opened.attendanceId}`, {
+    headers: bearer(opened.patientToken),
+  })).status()).toBe(200);
+  await opened.professionalPage.close();
 });

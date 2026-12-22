@@ -31,7 +31,7 @@ const jar = (header: string | undefined): Map<string, string> => {
 export default class CsrfGuard {
   /** True when the request may proceed to the router. */
   static allows(method: string, path: string, headers: Record<string, string>): boolean {
-    if (method.toUpperCase() !== 'POST' || !cookieRoutes.has(path)) {
+    if (method.toUpperCase() !== 'POST' || !CsrfGuard.#cookieRoute(path)) {
       return true;
     }
     const cookies = jar(headers.cookie);
@@ -40,5 +40,11 @@ export default class CsrfGuard {
     }
     const marker = cookies.get(csrfCookieName);
     return marker !== undefined && headers[csrfHeaderName] === marker;
+  }
+
+  static #cookieRoute(path: string): boolean {
+    return cookieRoutes.has(path)
+      || path === '/v1/app/auth/sessions/end-all'
+      || /^\/v1\/app\/auth\/sessions\/[^/]+\/end$/u.test(path);
   }
 }

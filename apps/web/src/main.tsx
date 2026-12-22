@@ -5,6 +5,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './styles.css';
 import { App } from './app';
 
+if ('serviceWorker' in navigator) {
+  const base = import.meta.env.BASE_URL;
+  const worker = import.meta.env.DEV ? `${base}dev-sw.js?dev-sw` : `${base}sw.js`;
+  void navigator.serviceWorker.register(worker, {
+    scope: base,
+    type: import.meta.env.DEV ? 'module' : 'classic',
+  });
+}
+
 const queryClient = new QueryClient();
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 

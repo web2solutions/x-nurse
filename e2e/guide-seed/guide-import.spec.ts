@@ -68,6 +68,53 @@ test('the seeded BPC-157 row keeps dose, vial, and protocol levels for the estim
   expect(product.guide?.scalars.offeredVialMg).toBe('2, 5, 10, 20');
 });
 
+test('the corrected adamax and igf-des records publish the sequence mass (013/AC-004.1, AC-004.2)', async ({ request, page }) => {
+  const adamax = await request.get(`${api}/v1/public/catalog/products/adamax`);
+  expect(adamax.status()).toBe(200);
+  const adamaxBody = await adamax.json() as {
+    guide: { scalars: Record<string, string | number | null> } | null;
+  };
+  expect(adamaxBody.guide?.scalars.aminoAcidSequence).toBe('Ac-Met-Glu-His-Phe-Pro-Gly-Pro-AdGly-NH2');
+  expect(adamaxBody.guide?.scalars.molarMass).toBe(1046.25);
+  expect(adamaxBody.guide?.scalars.moleculeStructure).toBeNull();
+  expect(adamaxBody.guide?.scalars.moleculeSource).toBeNull();
+
+  const igf = await request.get(`${api}/v1/public/catalog/products/igf-des`);
+  expect(igf.status()).toBe(200);
+  const igfBody = await igf.json() as {
+    guide: {
+      scalars: Record<string, string | number | null>;
+      texts: { description: { en: string | null; pt: string | null } };
+    } | null;
+  };
+  expect(igfBody.guide?.scalars.molarMass).toBe(7371.46);
+  expect(igfBody.guide?.scalars.moleculeStructure).toBeNull();
+  expect(igfBody.guide?.scalars.moleculeSource).toBeNull();
+  expect(igfBody.guide?.texts.description.pt).toContain('A dose deste item não está no cadastro.');
+
+  await page.goto(`${origins.site}/peptideos/adamax`);
+  await expect(page.getByRole('heading', { name: 'Adamax', exact: true })).toBeVisible();
+  await expect(page.getByText('1046.25 g/mol').first()).toBeVisible();
+  await expect(page.getByText('PubChem 3D')).toHaveCount(0);
+  await expect(page.getByText('Benzyl Alcohol')).toHaveCount(0);
+});
+
+test('the modified ss-31 chain stays published at its stored mass (013/AC-001.2, XNU-262)', async ({ request, page }) => {
+  const response = await request.get(`${api}/v1/public/catalog/products/ss-31`);
+  expect(response.status()).toBe(200);
+  const body = await response.json() as {
+    guide: { scalars: Record<string, string | number | null> } | null;
+  };
+  expect(body.guide?.scalars.aminoAcidSequence).toBe('H-D-Arg-Dmt-Lys-Phe-NH2');
+  expect(body.guide?.scalars.molarMass).toBe(639.8);
+
+  await page.goto(`${origins.site}/peptideos/ss-31`);
+  await expect(page.getByRole('heading', { name: 'SS-31', exact: true })).toBeVisible();
+  await expect(page.getByText('639.8 g/mol').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Sequência de aminoácidos em 3D' })).toBeVisible();
+  await expect(page.getByText('4 aminoácidos').first()).toBeVisible();
+});
+
 test('the import landed in Postgres, not in a runtime fake', async () => {
   test.skip(!databaseUrl, 'MIGRATION_DATABASE_URL is required for the boundary proof');
   const client = new pg.Client({ connectionString: databaseUrl });
