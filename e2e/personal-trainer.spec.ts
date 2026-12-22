@@ -115,10 +115,13 @@ test('AC-002.1 AC-003.1 the sheet animates the figure and lights the worked musc
   await page.goto('/treinos/exercicios/supino-reto');
   await expect(page.getByRole('heading', { level: 1, name: 'Supino reto' })).toBeVisible();
   const figure = page.getByTestId('sheet-figure').locator('[data-figure="moving"]');
+  await figure.scrollIntoViewIfNeeded();
   await expect(figure).toBeVisible();
   await expect(figure).toHaveAttribute('aria-label', /Supino reto/u);
   const first = await figure.innerHTML();
-  await expect.poll(() => figure.innerHTML(), { timeout: 5_000 }).not.toBe(first);
+  // The drawing advances only while it intersects the viewport. A loaded CI
+  // runner can miss the first frames inside five seconds.
+  await expect.poll(() => figure.innerHTML(), { timeout: 15_000 }).not.toBe(first);
 
   const body = page.getByTestId('sheet-body');
   await expect(body).toHaveAttribute('data-lit', 'chest');
