@@ -96,6 +96,42 @@ const statements = [
      ))`,
 ];
 
+const downStatements = [
+  'DROP TABLE food_ingredient_scientific_names',
+  'DROP POLICY attendance_signals_operator ON attendance_signals',
+  'DROP POLICY attendances_operator ON attendances',
+  'REVOKE SELECT, INSERT, UPDATE ON attendances FROM app_operator',
+  'REVOKE SELECT, INSERT ON attendance_signals FROM app_operator',
+  'REVOKE SELECT ON accounts FROM app_operator',
+  'REVOKE SELECT (ended_at) ON nutrition_grants FROM app_professional',
+  'ALTER TABLE attendance_signals DROP CONSTRAINT attendance_signals_sender',
+  'ALTER TABLE attendance_signals DROP COLUMN sender_operator_id',
+  `ALTER TABLE attendance_signals ADD CONSTRAINT attendance_signals_sender CHECK (
+     (sender_account_id IS NOT NULL AND sender_professional_id IS NULL)
+     OR (sender_account_id IS NULL AND sender_professional_id IS NOT NULL)
+   )`,
+  'ALTER TABLE attendances DROP CONSTRAINT attendances_party_kind',
+  'ALTER TABLE attendances DROP COLUMN purpose',
+  'ALTER TABLE attendances DROP COLUMN operator_id',
+  `ALTER TABLE attendances ADD CONSTRAINT attendances_professional_kind CHECK (
+     (
+       professional_id IS NOT NULL
+       AND professional_account_id IS NULL
+       AND grant_id IS NOT NULL
+     )
+     OR (
+       professional_account_id IS NOT NULL
+       AND professional_id IS NULL
+       AND grant_id IS NULL
+       AND professional_account_id <> patient_account_id
+     )
+   )`,
+];
+
+function keepsOperatorHistory(value) {
+  return value === true || value === 't' || value === 'true';
+}
+
 module.exports = {
   async up({ context }) {
     for (const statement of statements) {
@@ -103,51 +139,31 @@ module.exports = {
     }
   },
 
+  // 002/NFR-008: refuse before any drop when operator rows cannot fit the previous schema.
+  // The check and the statements share one transaction, so a refusal leaves schema and data.
   async down({ context }) {
-    await context.sequelize.query('DROP TABLE food_ingredient_scientific_names');
-    await context.sequelize.query('DROP POLICY attendance_signals_operator ON attendance_signals');
-    await context.sequelize.query('DROP POLICY attendances_operator ON attendances');
-    await context.sequelize.query(
-      'REVOKE SELECT, INSERT, UPDATE ON attendances FROM app_operator',
-    );
-    await context.sequelize.query(
-      'REVOKE SELECT, INSERT ON attendance_signals FROM app_operator',
-    );
-    await context.sequelize.query('REVOKE SELECT ON accounts FROM app_operator');
-    await context.sequelize.query(
-      'REVOKE SELECT (ended_at) ON nutrition_grants FROM app_professional',
-    );
-    await context.sequelize.query(
-      'ALTER TABLE attendance_signals DROP CONSTRAINT attendance_signals_sender',
-    );
-    await context.sequelize.query(
-      'ALTER TABLE attendance_signals DROP COLUMN sender_operator_id',
-    );
-    await context.sequelize.query(
-      `ALTER TABLE attendance_signals ADD CONSTRAINT attendance_signals_sender CHECK (
-         (sender_account_id IS NOT NULL AND sender_professional_id IS NULL)
-         OR (sender_account_id IS NULL AND sender_professional_id IS NOT NULL)
-       )`,
-    );
-    await context.sequelize.query(
-      'ALTER TABLE attendances DROP CONSTRAINT attendances_party_kind',
-    );
-    await context.sequelize.query('ALTER TABLE attendances DROP COLUMN purpose');
-    await context.sequelize.query('ALTER TABLE attendances DROP COLUMN operator_id');
-    await context.sequelize.query(
-      `ALTER TABLE attendances ADD CONSTRAINT attendances_professional_kind CHECK (
-         (
-           professional_id IS NOT NULL
-           AND professional_account_id IS NULL
-           AND grant_id IS NOT NULL
-         )
-         OR (
-           professional_account_id IS NOT NULL
-           AND professional_id IS NULL
-           AND grant_id IS NULL
-           AND professional_account_id <> patient_account_id
-         )
-       )`,
-    );
+    const sequelize = context.sequelize;
+    await sequelize.transaction(async (transaction) => {
+      const [rows] = await sequelize.query(
+        `SELECT
+           EXISTS (SELECT 1 FROM attendances WHERE operator_id IS NOT NULL) AS operator_attendance,
+           EXISTS (
+             SELECT 1 FROM attendance_signals WHERE sender_operator_id IS NOT NULL
+           ) AS operator_signal`,
+        { transaction },
+      );
+      const found = rows[0] ?? {};
+      if (
+        keepsOperatorHistory(found.operator_attendance)
+        || keepsOperatorHistory(found.operator_signal)
+      ) {
+        throw new Error(
+          'approved-023 rollback refused: operator attendance history cannot be represented by the previous schema',
+        );
+      }
+      for (const statement of downStatements) {
+        await sequelize.query(statement, { transaction });
+      }
+    });
   },
 };

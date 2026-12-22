@@ -21,6 +21,7 @@
 | T-013 | Operator starts an identity-check session and a test session | FR-014, AC-014.5, AC-014.6 | T-011 | unit and Playwright |
 | T-014 | Prepared food stores ingredient scientific names only when a source named them | FR-011, AC-011.2 | T-009 | unit and Playwright |
 | T-015 | Supplement-name seed leaves an operator-owned or operator-edited product unchanged | FR-011 | T-009 | seed-to-page acceptance |
+| T-016 | Rollback of operator attendance refuses before any drop, or completes when no operator row exists (XNU-282) | FR-015, 002/NFR-008 | T-013 | `approved-023-rollback.test.ts` |
 
 ## Progress
 
@@ -39,6 +40,7 @@
 - [x] T-013
 - [x] T-014
 - [x] T-015
+- [x] T-016
 
 ## Done when
 
