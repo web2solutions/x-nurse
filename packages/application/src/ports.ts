@@ -100,6 +100,8 @@ export interface AuthStore {
    * replaced id of that family. False when the id is missing, foreign, or already ended.
    */
   revokeSession(accountId: string, sessionId: string, now: Date): Promise<boolean>;
+  /** Family of one of the account's session ids, including a replaced or revoked row. */
+  findSessionFamily(accountId: string, sessionId: string): Promise<string | null>;
   /** Revokes every live session of the account, including the presented one (018/AC-003.1). */
   revokeAccountSessions(accountId: string, now: Date): Promise<void>;
 }

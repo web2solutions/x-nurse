@@ -22,7 +22,9 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: false,
-        devOptions: { enabled: true, type: 'module' },
+        // Classic worker: Workbox loads push-sw.js with importScripts, which a
+        // module worker refuses (XNU-267).
+        devOptions: { enabled: true, type: 'classic' },
         manifest: {
           name: 'X-Coach',
           short_name: 'X-Coach',

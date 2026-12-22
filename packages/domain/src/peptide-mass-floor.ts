@@ -87,14 +87,14 @@ export default class PeptideMassFloor {
 
   /**
    * A leading H is a free amine when the next token starts a readable chain (XNU-262).
-   * A single one-letter token stays a residue, so H-K-D counts the same as HKD.
+   * The public sequence reader uses the same rule: a three-letter residue, D, or γ.
+   * A mixed spelling such as H-KD keeps the leading H, so the count stays aligned.
    */
   static #startsChain(token: string): boolean {
     return token === 'D'
       || token === 'γ'
       || threeLetter.test(token)
-      || namedResidue.test(token)
-      || (oneLetterRun.test(token) && token.length > 1);
+      || namedResidue.test(token);
   }
 
   static #residueSize(token: string): number | null {

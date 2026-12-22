@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import { migrateUp, migrationsDirectory, PostgresAuthStore } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import Container from './container';
 
@@ -258,6 +258,120 @@ describe('account sessions (018)', () => {
         .toBe(true);
       expect((await post('/v1/app/auth/renew', {}, againHeaders)).status).toBe(401);
     } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  }, 60_000);
+
+  it('keeps the actor cookies when ending another family races an actor renewal (XNU-284)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(
+      `${base}${path}`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+      },
+    );
+    const get = (path: string, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      headers,
+    });
+    const original = PostgresAuthStore.prototype.revokeSession;
+    let release: () => void = () => undefined;
+    const paused = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let entered = false;
+    PostgresAuthStore.prototype.revokeSession = async function revokeAfterPause(
+      accountId: string,
+      sessionId: string,
+      now: Date,
+    ) {
+      entered = true;
+      await paused;
+      return original.call(this, accountId, sessionId, now);
+    };
+    try {
+      const password = 'correct horse battery';
+      const before = sent.length;
+      expect((await post('/v1/app/auth/sign-up', {
+        email: 'carla@example.com', password, timeZone: 'UTC',
+      })).status).toBe(202);
+      const link = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[before] ?? '{}').Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: link?.[1] ?? '' })).status).toBe(200);
+      const phone = await post(
+        '/v1/app/auth/sign-in',
+        { email: 'carla@example.com', password },
+        { 'user-agent': 'Mozilla/5.0 (iPhone)' },
+      );
+      const desktop = await post(
+        '/v1/app/auth/sign-in',
+        { email: 'carla@example.com', password },
+        { 'user-agent': 'Mozilla/5.0 (Macintosh)' },
+      );
+      expect(phone.status).toBe(200);
+      expect(desktop.status).toBe(200);
+      const desktopBody = await desktop.json() as { accessToken: string };
+      const desktopHeaders: Record<string, string> = {
+        ...sessionHeaders(desktop),
+        authorization: `Bearer ${desktopBody.accessToken}`,
+      };
+      const listed = ((await (await get('/v1/app/auth/sessions', desktopHeaders)).json()) as {
+        sessions: SessionRow[];
+      }).sessions;
+      const phoneId = listed.find((row) => !row.current && row.device.includes('iPhone'))?.id;
+      expect(phoneId).toBeTruthy();
+
+      const ending = post(
+        `/v1/app/auth/sessions/${phoneId}/end`,
+        { password },
+        desktopHeaders,
+      );
+      await new Promise<void>((resolve, reject) => {
+        const started = Date.now();
+        const tick = (): void => {
+          if (entered) {
+            resolve();
+            return;
+          }
+          if (Date.now() - started > 5_000) {
+            reject(new Error('timed out waiting for the paused revocation'));
+            return;
+          }
+          setTimeout(tick, 20);
+        };
+        tick();
+      });
+      const renewed = await post('/v1/app/auth/renew', {}, desktopHeaders);
+      expect(renewed.status).toBe(200);
+      const renewedHeaders = {
+        ...sessionHeaders(renewed),
+        authorization: desktopHeaders.authorization ?? '',
+      };
+      release();
+      const ended = await ending;
+      expect(ended.status).toBe(204);
+      expect(ended.headers.getSetCookie()
+        .some((cookie) => cookie.startsWith('__Host-xn_renew=;'))).toBe(false);
+      expect(ended.headers.getSetCookie()
+        .some((cookie) => cookie.startsWith('__Host-xn_csrf=;'))).toBe(false);
+      const listedAfter = await get('/v1/app/auth/sessions', renewedHeaders);
+      expect(listedAfter.status).toBe(200);
+      const after = ((await listedAfter.json()) as { sessions: SessionRow[] }).sessions;
+      expect(after).toHaveLength(1);
+      expect(after[0]?.current).toBe(true);
+      expect((await post('/v1/app/auth/renew', {}, renewedHeaders)).status).toBe(200);
+    } finally {
+      release();
+      PostgresAuthStore.prototype.revokeSession = original;
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();
     }

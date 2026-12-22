@@ -24,7 +24,9 @@ describe('peptide mass floor (013/FR-001)', () => {
     expect(PeptideMassFloor.residueCount('GHK')).toBe(3);
     expect(PeptideMassFloor.residueCount('H-K-D')).toBe(3);
     expect(PeptideMassFloor.residueCount('HKD')).toBe(3);
+    expect(PeptideMassFloor.residueCount('H-KD')).toBe(3);
     expect(PeptideMassFloor.floor('H-K-D')).toBe(171);
+    expect(PeptideMassFloor.floor('H-KD')).toBe(171);
     expect(PeptideMassFloor.refusal('H-D-Arg-Dmt-Lys-Phe-NH2', 228)).toBeNull();
     expect(PeptideMassFloor.refusal('H-D-Arg-Dmt-Lys-Phe-NH2', 227)).toBe(
       'mass 227 is below the floor 228',

@@ -33,7 +33,9 @@ when that commit changes no seed file. The owner confirmed that first-run refres
 section 6 seed-input list on 2026-12-19.
 
 The owner credential and the API credential come from a CircleCI context. The script
-refuses to start when either is missing, and it never echoes them. Before migrate, the
+refuses to start when either is missing, and it never echoes them. The migrate and seed
+children receive those two URLs in their own environment; the parent keeps the values
+unexported so a later command cannot inherit them. Before migrate, the
 job downloads the public hosted-database CA and sets `NODE_EXTRA_CA_CERTS`, because the
 runner trust store does not carry that CA. The migration owner on that database is not a
 superuser, so the API login step sets the password without naming superuser attributes

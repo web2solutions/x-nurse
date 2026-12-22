@@ -529,6 +529,77 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     expect(await live()).toBe('1');
   });
 
+  it('keeps the actor family when ending another session races an actor renewal (XNU-284)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const actor = await sessions.signIn({
+      email: 'ana@example.com', password: 'correct horse battery', userAgent: 'desk',
+    });
+    const other = await sessions.signIn({
+      email: 'ana@example.com', password: 'correct horse battery', userAgent: 'phone',
+    });
+    if (actor.status !== 'signed_in' || other.status !== 'signed_in') {
+      throw new Error('sign-in failed');
+    }
+    const access = authorizeAccess(actor.accessToken, 'app', secret, now);
+    if (access.status !== 'authorized') throw new Error('access failed');
+    const listed = await sessions.list(actor.refreshToken, access.accountId);
+    if (listed.status !== 'listed') throw new Error('list failed');
+    const otherId = listed.sessions.find((row) => !row.current)?.id;
+    expect(otherId).toBeTruthy();
+
+    const store = ports.store as PostgresAuthStore;
+    let release: () => void = () => undefined;
+    const paused = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let entered = false;
+    const racing = new CustomerSessions({
+      ...ports,
+      store: Object.assign(Object.create(store) as PostgresAuthStore, {
+        findSessionByRefresh: (hash: string) => store.findSessionByRefresh(hash),
+        findAccountById: (id: string) => store.findAccountById(id),
+        findSessionFamily: (accountId: string, sessionId: string) => (
+          store.findSessionFamily(accountId, sessionId)
+        ),
+        revokeSession: async (accountId: string, sessionId: string, at: Date) => {
+          entered = true;
+          await paused;
+          return store.revokeSession(accountId, sessionId, at);
+        },
+      }),
+    }, signUp);
+    const ending = racing.endOne(
+      actor.refreshToken,
+      access.accountId,
+      otherId ?? '',
+      'correct horse battery',
+    );
+    await new Promise<void>((resolve, reject) => {
+      const started = Date.now();
+      const tick = (): void => {
+        if (entered) {
+          resolve();
+          return;
+        }
+        if (Date.now() - started > 5_000) {
+          reject(new Error('timed out waiting for the paused revocation'));
+          return;
+        }
+        setTimeout(tick, 20);
+      };
+      tick();
+    });
+    const renewed = await sessions.renew(actor.refreshToken, 'desk');
+    expect(renewed.status).toBe('signed_in');
+    release();
+    await expect(ending).resolves.toEqual({ status: 'ended', current: false });
+    if (renewed.status !== 'signed_in') return;
+    await expect(sessions.renew(renewed.refreshToken, 'desk')).resolves.toMatchObject({
+      status: 'signed_in',
+    });
+  });
+
   it('surfaces database errors other than a taken address', async () => {
     const broken = new PostgresAuthStore(database);
     await database.close();

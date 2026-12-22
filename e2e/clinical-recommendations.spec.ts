@@ -5,7 +5,7 @@ import {
 import type { ProductInput } from '@x-nurse/contracts';
 import { origins } from './origins';
 import { createOperator, operatorPassword, operatorSession } from './support';
-import { db, resetAttempts } from './training-support';
+import { db, jobSecret, resetAttempts } from './training-support';
 
 const { api, backoffice, site } = origins;
 const FR021_NOTICE = 'Conteúdo informativo. Não é recomendação de uso nem substitui uma avaliação profissional.';
@@ -387,6 +387,8 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
   await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('searchbox', { name: 'Buscar por nome ou slug' })
+    .fill(`Produto do formulário ${suffix}`);
   await page.getByRole('link', { name: `Produto do formulário ${suffix}` }).click();
   await expect(page.getByRole('heading', { name: 'Recomendações clínicas' })).toBeVisible();
 
@@ -765,6 +767,265 @@ test('XNU-263 a draft article slug keeps recommendations on the published URL', 
   await expect(page.getByTestId('guide-recommendations')).toContainText(
     'The study reports a shorter time to sleep.',
   );
+
+  await request.post(`${api}/v1/admin/catalog/products/${productId}/archive`, {
+    headers: auth, data: {},
+  });
+  await request.post(`${api}/v1/admin/editorial/article/${articleId}/withdraw`, {
+    headers: auth, data: {},
+  });
+});
+
+async function publishProductFromScreen(page: Page, request: APIRequestContext, version: number) {
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('button', { name: 'Publicar no site' }).click();
+  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
+  const confirmed = page.getByRole('status').filter({
+    hasText: new RegExp(`Publicado como versão ${version}`, 'u'),
+  });
+  const pendingBanner = page.getByTestId('site-refresh-pending');
+  await expect(confirmed.or(pendingBanner)).toBeVisible();
+  if (await pendingBanner.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+}
+
+async function saveNamedRecommendation(
+  page: Page,
+  textPt: string,
+  textEn: string,
+  citationTitle: string,
+) {
+  const form = page.locator('form').filter({
+    has: page.getByRole('button', { name: 'Salvar recomendação' }),
+  });
+  await form.getByLabel('Texto (PT)').fill(textPt);
+  await form.getByLabel('Texto (EN)').fill(textEn);
+  await form.getByLabel('População estudada (PT)').fill('Adultos em um ensaio.');
+  await form.getByLabel('População estudada (EN)').fill('Adults in one trial.');
+  await form.getByLabel('Tipo de evidência (PT)').fill('Ensaio clínico.');
+  await form.getByLabel('Tipo de evidência (EN)').fill('Clinical trial.');
+  await form.getByLabel('Publicação').selectOption({ label: citationTitle });
+  await form.getByRole('button', { name: 'Salvar recomendação' }).click();
+  await expect(page.getByText(textPt)).toBeVisible();
+}
+
+test('XNU-263 operator restore keeps the public recommendation set until republish', async ({
+  page, request,
+}) => {
+  test.setTimeout(180_000);
+  const suffix = randomUUID().slice(0, 8);
+  const auth = await headers(request);
+  const paperTitle = `Publicação da restauração ${suffix}`;
+  const firstPt = `Primeira recomendação ${suffix}.`;
+  const firstEn = `First recommendation ${suffix}.`;
+  const secondPt = `Segunda recomendação ${suffix}.`;
+  const secondEn = `Second recommendation ${suffix}.`;
+  const category = await request.post(`${api}/v1/admin/catalog/categories`, {
+    headers: auth,
+    data: {
+      slug: `rec-restore-${suffix}`,
+      namePt: `Restauração ${suffix}`,
+      nameEn: `Restore ${suffix}`,
+      color: null,
+    },
+  });
+  expect(category.status(), await category.text()).toBe(201);
+  const { id: categoryId } = await category.json() as { id: string };
+  const productSlug = `recomendacao-restore-${suffix}`;
+  const created = await request.post(`${api}/v1/admin/catalog/products`, {
+    headers: auth,
+    data: {
+      slug: productSlug,
+      name: `Produto da restauração ${suffix}`,
+      type: 'peptide',
+      categoryId,
+      facts: {
+        evidenceGrade: 'B',
+        safetyGrade: 'C',
+        regulatoryStatus: 'Informação de teste',
+        halfLife: '4 horas',
+        vialSize: '10 mg',
+        commonDose: '250 mcg',
+        primaryRoute: 'Via de teste',
+        storageTemperature: '2–8 °C',
+        needsRefrigeration: true,
+        sealedShelfDays: null,
+        reconstitutedShelfDays: null,
+      },
+      texts: { summary: { pt: 'Resumo de teste.', en: 'Test summary.' } },
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id: productId } = await created.json() as { id: string };
+  expect((await request.post(`${api}/v1/admin/products/${productId}/citations`, {
+    headers: auth,
+    data: {
+      citations: [{
+        chemicalKey: `REC-R-${suffix}`,
+        citationClass: 'publication',
+        title: paperTitle,
+        year: 2026,
+        journal: 'Periódico de teste',
+        publicId: `10.0000/rec-restore-${suffix}`,
+        fact: firstPt,
+        pubchemCid: null,
+      }],
+    },
+  })).status()).toBe(200);
+
+  const openOffice = async () => {
+    await page.goto(`${backoffice}/entrar`);
+    await page.getByLabel('E-mail').fill(createOperator('catalog editor'));
+    await page.getByLabel('Senha').fill(operatorPassword);
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page).toHaveURL(/\/painel$/u);
+  };
+  const openProduct = async () => {
+    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await expect(page).toHaveURL(/\/catalogo$/u);
+    await page.getByRole('searchbox', { name: 'Buscar por nome ou slug' })
+      .fill(`Produto da restauração ${suffix}`);
+    await page.getByRole('link', { name: `Produto da restauração ${suffix}` }).click();
+    await expect(page.getByRole('heading', { name: 'Recomendações clínicas' })).toBeVisible();
+  };
+  await openOffice();
+  await openProduct();
+  await saveNamedRecommendation(page, firstPt, firstEn, paperTitle);
+  await publishProductFromScreen(page, request, 1);
+  await page.getByRole('button', { name: 'Remover recomendação' }).click();
+  await expect(page.getByText(firstPt)).toHaveCount(0);
+  await saveNamedRecommendation(page, secondPt, secondEn, paperTitle);
+  await publishProductFromScreen(page, request, 2);
+
+  await page.goto(`${site}/peptideos/${productSlug}`);
+  await expect(page.getByTestId('guide-recommendations')).toContainText(secondEn);
+  await expect(page.getByTestId('guide-recommendations')).not.toContainText(firstEn);
+
+  await openOffice();
+  await openProduct();
+  await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
+  await expect(page.getByRole('dialog', { name: 'Restaurar esta versão?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Restaurar', exact: true }).click();
+  await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
+  await expect(page.getByText(firstPt)).toBeVisible();
+  await expect(page.getByText(secondPt)).toHaveCount(0);
+  const unpublished = await page.goto(`${site}/peptideos/${productSlug}`);
+  expect(unpublished?.status()).toBe(404);
+  const draftPublic = await request.get(`${api}/v1/public/products/${productId}/recommendations`);
+  expect(draftPublic.status()).toBe(200);
+  expect(((await draftPublic.json()) as { recommendations: { textEn: string }[] }).recommendations)
+    .toEqual([]);
+
+  await openOffice();
+  await openProduct();
+  await publishProductFromScreen(page, request, 3);
+  await page.goto(`${site}/peptideos/${productSlug}`);
+  await expect(page.getByTestId('guide-recommendations')).toContainText(firstEn);
+  await expect(page.getByTestId('guide-recommendations')).not.toContainText(secondEn);
+  await expect(page.getByTestId('guide-recommendations')).toContainText(paperTitle);
+
+  const guideCategory = await request.post(`${api}/v1/admin/content/categories/guide`, {
+    headers: auth,
+    data: {
+      slug: `guia-restore-${suffix}`,
+      namePt: `Guia restauração ${suffix}`,
+      nameEn: `Restore guide ${suffix}`,
+      color: null,
+    },
+  });
+  expect(guideCategory.status(), await guideCategory.text()).toBe(201);
+  const { id: guideCategoryId } = await guideCategory.json() as { id: string };
+  const articleSlug = `artigo-restore-${suffix}`;
+  const article = await request.post(`${api}/v1/admin/editorial/article`, {
+    headers: auth,
+    data: {
+      slug: articleSlug,
+      fields: {
+        categoryId: guideCategoryId,
+        titlePt: `Artigo da restauração ${suffix}`,
+        titleEn: `Restore article ${suffix}`,
+        summaryPt: 'Resumo do artigo.',
+        summaryEn: 'Article summary.',
+        bodyPt: 'Corpo do artigo.',
+        bodyEn: 'Article body.',
+        articleDate: '2026-12-20',
+        relatedProducts: [productId],
+        relatedTerms: [],
+      },
+    },
+  });
+  expect(article.status(), await article.text()).toBe(201);
+  const { id: articleId } = await article.json() as { id: string };
+
+  const openArticle = async () => {
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Artigos' }).click();
+    await page.getByTestId(`editorial-row-${articleSlug}`).click();
+    await expect(page.getByTestId('editorial-editor').getByRole('heading', { name: 'Recomendações clínicas' }))
+      .toBeVisible();
+  };
+  await openOffice();
+  await openArticle();
+  const editor = page.getByTestId('editorial-editor');
+  await saveNamedRecommendation(page, firstPt, firstEn, paperTitle);
+  await editor.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('dialog', { name: 'Publicar no site?' })
+    .getByRole('button', { name: 'Publicar' }).click();
+  await expect(editor.getByTestId('editorial-history-list').getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Remover recomendação' }).click();
+  await expect(page.getByText(firstPt)).toHaveCount(0);
+  await saveNamedRecommendation(page, secondPt, secondEn, paperTitle);
+  await editor.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('dialog', { name: 'Publicar no site?' })
+    .getByRole('button', { name: 'Publicar' }).click();
+  await expect(editor.getByTestId('editorial-history-list').getByRole('listitem')).toHaveCount(2);
+
+  await page.goto(`${site}/guia/${articleSlug}`);
+  await expect(page.getByTestId('guide-recommendations')).toContainText(secondEn);
+  await expect(page.getByTestId('guide-recommendations')).not.toContainText(firstEn);
+
+  await openOffice();
+  await openArticle();
+  await editor.getByRole('button', { name: 'Restaurar v1' }).click();
+  await page.getByRole('dialog', { name: 'Restaurar esta versão?' })
+    .getByRole('button', { name: 'Restaurar' }).click();
+  await expect(page.getByText(firstPt)).toBeVisible();
+  await expect(page.getByText(secondPt)).toHaveCount(0);
+  await page.goto(`${site}/guia/${articleSlug}`);
+  await expect(page.getByTestId('guide-recommendations')).toContainText(secondEn);
+  await expect(page.getByTestId('guide-recommendations')).not.toContainText(firstEn);
+  const stillPublished = await request.get(
+    `${api}/v1/public/editorial/article/${articleSlug}/recommendations`,
+  );
+  expect(stillPublished.status()).toBe(200);
+  expect(((await stillPublished.json()) as { recommendations: { textEn: string }[] })
+    .recommendations.map((row) => row.textEn)).toEqual([secondEn]);
+
+  await openOffice();
+  await openArticle();
+  await editor.getByRole('button', { name: 'Publicar' }).click();
+  await page.getByRole('dialog', { name: 'Publicar no site?' })
+    .getByRole('button', { name: 'Publicar' }).click();
+  await expect(editor.getByTestId('editorial-history-list').getByRole('listitem')).toHaveCount(3);
+  await page.goto(`${site}/guia/${articleSlug}`);
+  await expect(page.getByTestId('guide-recommendations')).toContainText(firstEn);
+  await expect(page.getByTestId('guide-recommendations')).not.toContainText(secondEn);
+
+  const client = await db();
+  try {
+    const versions = await client.query<{ version: number }>(
+      `SELECT version FROM publications
+       WHERE (kind = 'product' AND entry_id = $1) OR (kind = 'article' AND entry_id = $2)
+       ORDER BY kind, version`,
+      [productId, articleId],
+    );
+    expect(versions.rows.map((row) => row.version)).toEqual([1, 2, 3, 1, 2, 3]);
+  } finally {
+    await client.end();
+  }
 
   await request.post(`${api}/v1/admin/catalog/products/${productId}/archive`, {
     headers: auth, data: {},
