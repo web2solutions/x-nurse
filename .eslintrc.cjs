@@ -7,6 +7,7 @@ module.exports = {
   },
   ignorePatterns: [
     'dist/',
+    'dev-dist/',
     'coverage/',
     'node_modules/',
     '*.cjs',

@@ -78,7 +78,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-040.3 | `e2e/lab-proposals.spec.ts` (the scheduled expiry deletes the proposal and its file; XNU-176) | e2e | Covered |
 | AC-041.1 | — | — | **Superseded by decision 0027** (product is English-only, 2026-12-17): the bilingual criterion no longer applies while that decision stands; 001/T-002 is superseded with it. |
 | AC-042.1 | `e2e/modules-orders.spec.ts` (US$ 38,00 shows R$ 190,00 at the seeded PTAX rate; T-122) | e2e | Covered |
-| AC-043.1 | — | — | **Gap.** Same account on phone and desktop is implied by server-side data (every e2e re-reads the same group and inventory after reload, `e2e/customer-auth.spec.ts`), but the install half of FR-043 has no manifest and no test. XNU-60 stays canceled. On 2026-12-19 the owner kept the install claim and reopened the PWA work. 001/T-001 stays open. |
+| AC-043.1 | `e2e/pwa-install.spec.ts` (manifest, shell worker, cache without `/v1`, same inventory on a 375 px session and a desktop session; XNU-227) | e2e | Covered. XNU-60 stays canceled. |
 | AC-044.1 | `e2e/injection-sites.spec.ts` › "adding a site in the app makes the rotation suggest it" (XNU-175) | e2e | Covered |
 | AC-045.1 | `e2e/modules-sharing.spec.ts` (the calendar token feeds the next seven days and dies on revoke; T-121) | e2e | Covered |
 | AC-046.1 | `e2e/inventory.spec.ts` (remaining is always derived from the entries; saving a different remaining by hand does not stick) | e2e | Covered |
@@ -108,7 +108,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 ## Gap summary (mitigations)
 
 1. **AC-001.2 Google sign-in** → XNU-43 (blocked on the owner's Google client credentials).
-2. **FR-043 install-as-web-app** → no manifest, no install test; XNU-60 (PWA shell) was canceled. Owner decision: amend FR-043 or stage install support.
+2. ~~**FR-043 install-as-web-app**~~ → closed by `e2e/pwa-install.spec.ts` (XNU-227). XNU-60 stays canceled.
 3. ~~**AC-015.1/AC-016.1 copy configuration and phases**~~ → closed by `e2e/protocol-copy.spec.ts` (XNU-205) and `e2e/phases.spec.ts` (XNU-212).
 4. ~~**AC-021.1 adherence counts**~~ → closed by `e2e/adherence-counting.spec.ts` (XNU-189).
 5. **AC-024.1/AC-024.2 simulator** → the simulator screen does not exist; needs an owner-approved spec slice (or a descope decision) before code.

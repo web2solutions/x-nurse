@@ -44,7 +44,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 
 ### Phase A progress
 
-- [ ] T-001 (partial, XNU-182: no payment route proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-033.1 — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` not found; installable PWA and the store builds still need their e2e proof)
+- [ ] T-001 (partial, XNU-182: no payment route proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-033.1 — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` not found; the installable PWA is proved in `e2e/pwa-install.spec.ts` (XNU-227); the store builds stay with the later mobile app)
 - [ ] T-002 (superseded 2026-12-17: owner decided the product is English-only — decision 0027 — so the same-flows-in-Portuguese criterion no longer applies; if a second language ever returns, this task reopens with its e2e)
 - [ ] T-003 (partial, XNU-182: e-mail sign-up, confirmation before use — an unconfirmed account does not get past the confirmation screen — sign-in, renewal, and sign-out proven on the real stack, `e2e/customer-auth.spec.ts` AC-001.1; Google sign-in open in XNU-43, blocked on the owner creating the OAuth client)
 - [x] T-004 (XNU-182: profile with its fields and the 500 and 1000 limits proven on the real stack in T-104, `e2e/profile.spec.ts` AC-002.1 — text over the limit is refused)
@@ -116,7 +116,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 
 ### Phase B progress
 
-- [ ] T-101
+- [x] T-101 (XNU-227: installable PWA caches only the static shell; `e2e/pwa-install.spec.ts`)
 - [ ] T-102
 - [ ] T-103 (partial: e-mail sign-up, confirmation before use, sign-in, renewal, and sign-out on the real stack, e2e `e2e/customer-auth.spec.ts` AC-001.1. Google sign-in (AC-001.2) open)
 - [x] T-104 (XNU-98, decision 0012: one profile per member, display name kept on the member, read and saved by the member through `GET` and `PUT /v1/app/profile`; weight, height, biological sex, date of birth, goals, and health notes sealed with `HealthFieldVault` under `HEALTH_FIELD_KEYS`, the one health key ring, and private to the member's account (NFR-001); nutrition reads and writes the same sealed profile and the plaintext `member_profiles` is dropped; goals up to 500 and notes up to 1000 characters; an accepted invitation moves the profile to the member the account becomes; e2e `e2e/profile.spec.ts` AC-002.1, PGlite `profile-flow.test.ts`, API `profile-routes.test.ts`. Default chosen: an owner editing a dependent's profile is a later slice and reuses the same table)
