@@ -12,7 +12,7 @@ describe('DeviceLabel (018/NFR-002)', () => {
   it('shows an unrecognized agent truncated and names an empty agent', () => {
     const raw = `custom-agent-${'x'.repeat(90)}`;
     expect(DeviceLabel.of(raw)).toBe(`${raw.slice(0, 79)}…`);
-    expect(DeviceLabel.of('')).toBe('Dispositivo desconhecido');
+    expect(DeviceLabel.of('')).toBe('Unknown device');
     expect(DeviceLabel.of('short-unknown')).toBe('short-unknown');
   });
 });

@@ -144,7 +144,13 @@ run_child() {
   local output
   local code=0
   set +e
-  output=$("$@" 2>&1)
+  # Pass the private URLs only into this child. The parent keeps them unexported
+  # so a later command cannot inherit them (019/FR-005, XNU-287).
+  output=$(
+    MIGRATION_DATABASE_URL="$migration_url" \
+    DATABASE_URL="$database_url" \
+    "$@" 2>&1
+  )
   code=$?
   set -e
   printf '%s\n' "$output" | redact
@@ -153,11 +159,14 @@ run_child() {
   fi
 }
 
-export MIGRATION_DATABASE_URL=$migration_url
-export DATABASE_URL=$database_url
 export APP_ENV=production
 unset GUIDE_SEED
-export -n MIGRATION_DATABASE_URL DATABASE_URL
+
+# The hosted database certificate is signed by the public Supabase CA, which the
+# runner trust store does not carry. The API deploy already downloads this file.
+ca_file=$(mktemp)
+curl -fsSL https://supabase-downloads.s3.amazonaws.com/prod/ssl/prod-ca-2021.crt -o "$ca_file"
+export NODE_EXTRA_CA_CERTS=$ca_file
 
 run_child migrate bun run db:migrate
 run_child seed bun run seed

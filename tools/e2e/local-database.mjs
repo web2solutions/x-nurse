@@ -13,6 +13,7 @@ import '../tooling/optional-env.mjs';
 //
 // CI is unchanged: its Postgres service is already dedicated to the job, so the wrapper only
 // forwards to playwright there.
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -41,6 +42,30 @@ if (!Number.isInteger(offset) || offset < 0) {
   fail('E2E_PORT_OFFSET must be a non-negative integer.');
 }
 const name = `xnurse_e2e_${offset}`;
+process.stdout.write(`e2e: owned database ${name} offset ${offset}\n`);
+
+const derivedPorts = [8788, 5176, 5177, 3100, 3210, 3211, 3212, 3213, 3214]
+  .map((port) => port + offset);
+
+async function assertPortFree(port) {
+  await new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', () => {
+      reject(new Error(`port ${port} is already in use`));
+    });
+    server.listen(port, '127.0.0.1', () => {
+      server.close((error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+  });
+}
+
+await derivedPorts.reduce(async (previous, port) => {
+  await previous;
+  await assertPortFree(port);
+}, Promise.resolve()).catch((error) => fail(error.message));
 
 // The development database the local servers serve is never a valid e2e target.
 const shared = new URL(owner);

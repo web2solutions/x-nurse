@@ -225,6 +225,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [preview, setPreview] = useState<'pt' | 'en' | null>(null);
   const [sitePending, setSitePending] = useState(false);
+  const [recommendationRevision, setRecommendationRevision] = useState(0);
 
   const load = useCallback(async () => {
     if (!session) {
@@ -318,6 +319,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     try {
       const entry = await api.adminEditorialAction(session.token, kind, current.id, asking);
       await keep(entry);
+      setRecommendationRevision((currentRevision) => currentRevision + 1);
       // 002/FR-024, 003/FR-029: without the site's confirmation the write stays and the
       // screen reads the update as pending until a retry succeeds.
       if (entry.siteRefresh === 'pending') {
@@ -552,7 +554,10 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
               ) : null}
             </form>
             {current && kind === 'article' ? (
-              <RecommendationForm owner={{ kind: 'article', id: current.id }} />
+              <RecommendationForm
+                owner={{ kind: 'article', id: current.id }}
+                revision={recommendationRevision}
+              />
             ) : null}
             {current ? (
               <>

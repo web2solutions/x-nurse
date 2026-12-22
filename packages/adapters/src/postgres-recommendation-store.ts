@@ -228,7 +228,16 @@ export default class PostgresRecommendationStore implements RecommendationStore 
     return this.#asPublic(async (transaction) => {
       const found = await this.#query(
         transaction,
-        'SELECT id FROM guide_articles WHERE slug = :slug AND state = \'published\'',
+        `SELECT latest.entry_id AS id
+           FROM (
+             SELECT DISTINCT ON (entry_id) entry_id, snapshot
+               FROM publications
+              WHERE kind = 'article'
+              ORDER BY entry_id, version DESC
+           ) latest
+           JOIN guide_articles a ON a.id = latest.entry_id
+          WHERE latest.snapshot->>'slug' = :slug
+            AND a.state = 'published'`,
         { slug },
       );
       const article = found[0];

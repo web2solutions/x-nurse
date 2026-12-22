@@ -208,6 +208,7 @@ export function ProductEditorPage() {
   const [confirmArchive, setConfirmArchive] = useState(false);
   // 003/FR-009, AC-009.1: the version history, and the version waiting on the restore confirm.
   const [history, setHistory] = useState<ProductPublication[]>([]);
+  const [recommendationRevision, setRecommendationRevision] = useState(0);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
@@ -282,6 +283,7 @@ export function ProductEditorPage() {
       if (!creating) {
         void api.adminProductHistory(session!.token, saved.id)
           .then(setHistory, () => setHistory([]));
+        setRecommendationRevision((current) => current + 1);
       }
       const pendingText = pending?.(saved) ?? null;
       if (pendingText) {
@@ -670,7 +672,12 @@ export function ProductEditorPage() {
           </div>
         ) : <p className="text-sm text-muted">{t('Seu papel lê o catálogo, mas não o altera.', 'Your role reads the catalog but does not change it.')}</p>}
       </form>
-      {creating || !product ? null : <RecommendationForm owner={{ kind: 'product', id: product.id }} />}
+      {creating || !product ? null : (
+        <RecommendationForm
+          owner={{ kind: 'product', id: product.id }}
+          revision={recommendationRevision}
+        />
+      )}
       {creating ? null : (
         <Card>
           <CardHeader><CardTitle>{t('Citações', 'Citations')}</CardTitle></CardHeader>

@@ -9,7 +9,7 @@ import { useOfficeSession } from '../session';
 type Owner = { kind: 'product' | 'article'; id: string };
 
 /** Saves one clinical recommendation and the publication it links (005/FR-026). */
-export function RecommendationForm({ owner }: { owner: Owner }) {
+export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revision?: number }) {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
   const [rows, setRows] = useState<
@@ -29,7 +29,7 @@ export function RecommendationForm({ owner }: { owner: Owner }) {
 
   useEffect(() => {
     void load().catch(() => setRows({ recommendations: [], citations: [] }));
-  }, [session, owner.kind, owner.id]);
+  }, [session, owner.kind, owner.id, revision]);
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
