@@ -3,8 +3,8 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-19
-- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0022 and 0031, XNU-214
+- **Last updated:** 2026-12-22
+- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0022 and 0031, XNU-214, XNU-289
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
 > update the remote database. Spec 006 already says the owner runs the seed against
@@ -81,6 +81,7 @@ change would repeat that gap.
 | FR-004 | The remote refresh must run only on `main`, and only after the same required checks that already gate `main`. | Must |
 | FR-005 | A missing remote credential, a failed migration, or a failed seed must fail the job and must not print the credential. | Must |
 | FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. | Must |
+| FR-007 | A `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is `localhost`, `127.0.0.1`, or `::1` is not the remote database. The job must fail and must not print the URL. | Must |
 
 **Committed seed inputs** are the files `bun run seed` reads, plus the migration inputs
 that publish catalog values those files need.
@@ -90,6 +91,14 @@ Files the seed command reads:
 - `tools/seed/data/compounds.json`
 - `tools/seed/data/foods.json`
 - `tools/seed/data/keto-foods.json`
+- `tools/seed/data/pharmacopoeia-items.json`
+- `tools/seed/data/scientific-names.json`
+- `tools/seed/data/supplement-names.json`
+- `tools/seed/data/glycemic-indices.json`
+- `tools/seed/data/ingredient-names.json`
+- `tools/seed/data/diets.json`
+- `tools/seed/data/diet-recipes.json`
+- `tools/seed/data/diet-menus.json`
 - `seed/sarms-supplies.json`
 - `seed/stacks.json`
 - `seed/peptide-guide.json`
@@ -125,7 +134,12 @@ that on 2026-12-19.
 The first run after this spec is approved refreshes the remote catalog even when that
 commit itself does not change a seed file, so the hosted site receives the seed already on
 `main`. The owner confirmed that on 2026-12-19, and confirmed the committed seed input
-list in this section.
+list in this section. On 2026-12-22 the list was reconciled with every file the current
+`bun run seed` command reads.
+
+Before migrate, the job downloads the public hosted-database CA `prod-ca-2021.crt`,
+checks its pinned SHA-256, refuses a file that is not PEM, and deletes the temporary CA
+when the job exits.
 
 ### Acceptance criteria
 
@@ -146,9 +160,15 @@ list in this section.
   seed job did not run.
 - **AC-005.1** — Given a missing remote database credential, when the remote refresh starts,
   then the job fails and the log contains no connection secret.
+- **AC-005.2** — Given a downloaded hosted CA whose SHA-256 does not match the pin, or a
+  downloaded file that is not PEM, when the remote refresh starts, then the job fails
+  before migrate and the temporary CA file is gone.
 - **AC-006.1** — Given a successful remote seed of a new food, when the public food list of
   that real database is read, then that food is listed by catalog id. The hosted list read
   after the site refresh bound is the release proof of the same food.
+- **AC-007.1** — Given a `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is
+  `localhost`, `127.0.0.1`, or `::1`, when the remote refresh starts, then the job fails
+  and the log contains no connection URL.
 
 ## 7. Non-functional requirements
 
@@ -157,6 +177,7 @@ list in this section.
 | NFR-001 | The remote database owner credential and the API credential live only in the CI secret store. They are not written to the repository, the job log, or a build artifact. | Review of the job script and a log scan |
 | NFR-002 | The remote refresh is idempotent: a second run with the same seed inputs creates and changes nothing the seed itself would not change. | Second run report |
 | NFR-003 | CircleCI is the runner. No new GitHub Actions workflow is added. | Diff review |
+| NFR-004 | The hosted CA download is pinned by SHA-256, must be PEM, and the temporary file is deleted when the job exits. | Script test |
 
 ## 8. Domain terms and data
 
@@ -188,6 +209,9 @@ list in this section.
   treated as a skip.
 - The seed file is unreadable: the seed fails before writing, and the job fails.
 - The remote database is unreachable: the job fails and prints no credential.
+- A database URL names `localhost`, `127.0.0.1`, or `::1`: the job fails and prints no URL.
+- The hosted CA download is missing, not PEM, or does not match the pinned SHA-256: the
+  job fails before migrate and deletes the temporary CA file.
 - Two `main` pipelines overlap: the later commit wins; the stale job skips.
 - The site cache still holds the previous list: the hosted page may lag by the existing
   refresh bound, then shows the new rows.
@@ -208,3 +232,4 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-19 | Owner: the remote database is the hosted `x-coach.app` database. Spec stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Owner: first run after approval refreshes even when that commit changes no seed file; section 6 seed-input list confirmed. Spec Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Implementation started: CircleCI hosted-catalog-seed job, decision 0031. Status Implementing. T-005 waits for the first green `main` run. | Grok Build for Eduardo Almeida |
+| 2026-12-22 | Reconciled the committed seed-input list with the files `bun run seed` reads. Added loopback refusal (FR-007) and the pinned hosted CA check (NFR-004). Status stays Implementing. T-005 stays open. | Grok Build for Eduardo Almeida |

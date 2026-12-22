@@ -109,6 +109,7 @@ function fixture(): {
   dir: string;
   state: string;
   log: string;
+  curlLog: string;
   bin: string;
   script: string;
 } {
@@ -117,6 +118,8 @@ function fixture(): {
   const bin = path.join(dir, 'bin');
   mkdirSync(bin);
   const log = path.join(dir, 'bun.log');
+  const curlLog = path.join(dir, 'curl.log');
+  const caFile = path.resolve('.circleci/prod-ca-2021.crt');
   writeFileSync(path.join(bin, 'bun'), `#!/bin/sh
 printf '%s\\n' "$*" >> '${log}'
 printf 'APP_ENV=%s GUIDE_SEED=%s\\n' "\${APP_ENV-}" "\${GUIDE_SEED-unset}" >> '${log}'
@@ -141,8 +144,38 @@ fi
 exit 0
 `, { mode: 0o700 });
   chmodSync(path.join(bin, 'bun'), 0o700);
+  writeFileSync(path.join(bin, 'curl'), `#!/bin/sh
+out=''
+prev=''
+for arg in "$@"; do
+  if [ "$prev" = '-o' ]; then
+    out=$arg
+  fi
+  prev=$arg
+done
+case "$*" in
+  *prod-ca-2021.crt*)
+    if [ -z "$out" ]; then
+      exit 1
+    fi
+    if [ "\${HOSTED_CATALOG_CA_STUB-}" = 'not-pem' ]; then
+      printf 'not-a-certificate\\n' > "$out"
+      exit 0
+    fi
+    if [ "\${HOSTED_CATALOG_CA_STUB-}" = 'mismatch' ]; then
+      printf '%s\\n' '-----BEGIN CERTIFICATE-----' 'MIIB' '-----END CERTIFICATE-----' > "$out"
+      exit 0
+    fi
+    cp '${caFile}' "$out"
+    exit 0
+    ;;
+esac
+printf '%s\\n' "$*" >> '${curlLog}'
+printf '204'
+`, { mode: 0o700 });
+  chmodSync(path.join(bin, 'curl'), 0o700);
   return {
-    dir, state: path.join(dir, 'state'), log, bin, script,
+    dir, state: path.join(dir, 'state'), log, curlLog, bin, script,
   };
 }
 
@@ -208,6 +241,54 @@ describe('hosted catalog seed script (019)', () => {
     expect(output).not.toContain('postgres://');
     expect(output).not.toContain('secret-owner');
     expect(output).not.toContain('secret-api');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-007.1 refuses a loopback database URL and prints no secret', () => {
+    const box = fixture();
+    const refused = runSeed(box, {
+      DATABASE_URL: 'postgres://api:secret-api@127.0.0.1:5432/xnurse',
+      MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@localhost:5432/xnurse',
+    });
+    expect(refused.status).not.toBe(0);
+    const output = `${refused.stdout}${refused.stderr}`;
+    expect(output).toContain('remote database credential is not the hosted database');
+    expect(output).not.toContain('postgres://');
+    expect(output).not.toContain('secret-owner');
+    expect(output).not.toContain('secret-api');
+    expect(output).not.toContain('127.0.0.1');
+    expect(output).not.toContain('localhost');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-007.1 refuses an IPv6 loopback database URL and prints no secret', () => {
+    const box = fixture();
+    const refused = runSeed(box, {
+      DATABASE_URL: 'postgres://api:secret-api@[::1]:5432/xnurse',
+    });
+    expect(refused.status).not.toBe(0);
+    const output = `${refused.stdout}${refused.stderr}`;
+    expect(output).toContain('remote database credential is not the hosted database');
+    expect(output).not.toContain('postgres://');
+    expect(output).not.toContain('secret-api');
+    expect(output).not.toContain('::1');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-005.2 refuses a hosted CA that is not PEM', () => {
+    const box = fixture();
+    const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'not-pem' });
+    expect(refused.status).not.toBe(0);
+    expect(`${refused.stdout}${refused.stderr}`).toContain('hosted database certificate is not PEM');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-005.2 refuses a hosted CA whose checksum does not match the pin', () => {
+    const box = fixture();
+    const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'mismatch' });
+    expect(refused.status).not.toBe(0);
+    expect(`${refused.stdout}${refused.stderr}`)
+      .toContain('hosted database certificate checksum mismatch');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
   });
 
@@ -312,12 +393,6 @@ describe('hosted catalog seed script (019)', () => {
 
   it('019/FR-006 signs the catalog refresh with the first rotation secret', () => {
     const box = fixture();
-    const curlLog = path.join(box.dir, 'curl.log');
-    writeFileSync(path.join(box.bin, 'curl'), `#!/bin/sh
-printf '%s\\n' "$*" >> '${curlLog}'
-printf '204'
-`, { mode: 0o700 });
-    chmodSync(path.join(box.bin, 'curl'), 0o700);
     const ran = runSeed(box, {
       SITE_URL: 'https://site.example',
       SITE_REFRESH_SECRET: 'first-secret,second-secret',
@@ -325,7 +400,7 @@ printf '204'
       XNU_TOOLING_RUNTIME: 'required',
     });
     expect(ran.status, ran.stderr).toBe(0);
-    const curl = readFileSync(curlLog, 'utf8');
+    const curl = readFileSync(box.curlLog, 'utf8');
     expect(curl).toContain('https://site.example/internal/refresh');
     expect(curl).not.toContain('first-secret');
     expect(curl).not.toContain('second-secret');
