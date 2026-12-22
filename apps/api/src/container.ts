@@ -14,6 +14,7 @@ import {
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
   PostgresMemberDirectory,
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
+  PostgresRecommendationStore,
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, PostgresHarmControlStore,
@@ -30,6 +31,7 @@ import {
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CloseMember, CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
+  GuideRecommendations,
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
   CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupMembers,
   GroupSettingsEditor, AlertPreferences, DeviceAlerts, DeviceAlertTick, DevicePush, GroupFeed,
@@ -99,6 +101,7 @@ import OrdersController from './orders-controller';
 import SharingController from './sharing-controller';
 import FilesController from './files-controller';
 import CoachController from './coach-controller';
+import RecommendationController from './recommendation-controller';
 import Router from './router';
 import TrainerController from './trainer-controller';
 import TrainingController from './training-controller';
@@ -198,8 +201,13 @@ export default class Container {
       ),
       clock,
     );
+    const recommendations = new GuideRecommendations(
+      new PostgresRecommendationStore(this.sequelize),
+      ports.ids,
+    );
+    const recommendationRoutes = new RecommendationController(recommendations, operators);
     const catalog = new CatalogController(
-      new CatalogEditor(catalogStore, clock, ports.ids, siteRefresh),
+      new CatalogEditor(catalogStore, clock, ports.ids, siteRefresh, recommendations),
       operators,
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
@@ -266,6 +274,7 @@ export default class Container {
       saveAudit: (row) => auditStore.audit(row),
       site: siteRefresh,
       reservedArticleSlugs: reservedGuideSlugs,
+      recommendations,
     }), operators);
     const affiliateLink = (code: string) => `${config.siteOrigin}/convite/${encodeURIComponent(code)}`;
     const affiliates = new AffiliateController(new AffiliateDesk({
@@ -729,6 +738,14 @@ export default class Container {
       .add('GET', coachPaths.exerciseVideo, (request) => coach.exerciseVideo(request))
       .add('GET', coachPaths.publicExerciseVideo, (request) => coach.publicExerciseVideo(request))
       .add('GET', coachPaths.publicCitations, (request) => coach.publicCitations(request))
+      .add('GET', coachPaths.productRecommendations, (request) => recommendationRoutes.listProduct(request))
+      .add('POST', coachPaths.productRecommendations, (request) => recommendationRoutes.saveProduct(request))
+      .add('DELETE', coachPaths.productRecommendation, (request) => recommendationRoutes.removeProduct(request))
+      .add('GET', coachPaths.articleRecommendations, (request) => recommendationRoutes.listArticle(request))
+      .add('POST', coachPaths.articleRecommendations, (request) => recommendationRoutes.saveArticle(request))
+      .add('DELETE', coachPaths.articleRecommendation, (request) => recommendationRoutes.removeArticle(request))
+      .add('GET', coachPaths.publicProductRecommendations, (request) => recommendationRoutes.publicProduct(request))
+      .add('GET', coachPaths.publicArticleRecommendations, (request) => recommendationRoutes.publicArticle(request))
       .add('POST', coachPaths.adminExerciseVideo, (request) => coach.adminExerciseVideo(request))
       .add('GET', coachPaths.posts, (request) => coach.posts(request))
       .add('POST', coachPaths.posts, (request) => coach.writePost(request))

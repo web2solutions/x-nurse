@@ -401,6 +401,15 @@ export default class PostgresCatalogStore implements CatalogStore {
     });
   }
 
+  async discardPublication(id: string, version: number): Promise<void> {
+    await this.#as('app_operator', (transaction) => this.#query(
+      transaction,
+      `DELETE FROM publications
+        WHERE kind = 'product' AND entry_id = :id AND version = :version`,
+      { id, version },
+    ));
+  }
+
   async publicationHistory(id: string): Promise<ProductPublication[]> {
     const rows = await this.#as('app_operator', (transaction) => this.#query(
       transaction,

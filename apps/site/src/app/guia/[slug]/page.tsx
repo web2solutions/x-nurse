@@ -7,6 +7,7 @@ import {
   catalog, productHref, type Product,
 } from '../../../lib/catalog';
 import { publishedArticles } from '../../../lib/editorial';
+import { GuideRecommendations } from '../../../components/guide-recommendations';
 import { SITE_NAME } from '../../../lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +55,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
   const products = article.relatedProducts.length
     ? await catalog.publicProducts().catch(() => [] as Product[])
     : [];
+  const recommendations = await catalog.publicArticleRecommendations(article.slug);
   const related = article.relatedProducts
     .map((id) => products.find((product) => product.id === id))
     .filter((product): product is Product => Boolean(product));
@@ -75,6 +77,9 @@ export default async function Page({ params }: { params: Promise<Params> }) {
       <article className="mt-8 space-y-4 text-sm leading-relaxed text-foreground">
         {paragraphs.map((paragraph) => <p key={paragraph.slice(0, 40)}>{paragraph}</p>)}
       </article>
+      <div className="mt-8">
+        <GuideRecommendations recommendations={recommendations} />
+      </div>
       {related.length ? (
         <nav aria-label="Fichas relacionadas" className="mt-10 rounded-2xl border border-border p-5">
           <h2 className="text-xs font-medium uppercase tracking-wider text-muted">Fichas relacionadas</h2>

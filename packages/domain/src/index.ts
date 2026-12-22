@@ -222,6 +222,10 @@ export type {
   PeptideGuideScalar,
   PeptideGuideText,
 } from './peptide-guide';
+export { default as GuideRecommendation } from './guide-recommendation';
+export type {
+  AcceptedRecommendation, RecommendationCitation, RecommendationDraft,
+} from './guide-recommendation';
 export { default as ProgramRules } from './training-program';
 export { default as SetRules } from './training-set';
 export { default as ExerciseName } from './exercise-name';

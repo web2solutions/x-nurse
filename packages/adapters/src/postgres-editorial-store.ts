@@ -181,13 +181,26 @@ export default class PostgresEditorialStore implements EditorialStore {
           transaction,
         },
       );
-      // Republishing clears the withdrawal moment; only news has the column.
-      await this.#sequelize.query(
-        `UPDATE ${table} SET state = :state, published_at = :at${kind === 'news' ? ', withdrawn_at = NULL' : ''}
-          WHERE id = :id`,
-        { replacements: { id, at: publication.at, state: publication.state }, transaction },
-      );
+      // An article stays in its current state until the recommendation set is captured.
+      if (kind !== 'article') {
+        // Republishing clears the withdrawal moment; only news has the column.
+        await this.#sequelize.query(
+          `UPDATE ${table} SET state = :state, published_at = :at${kind === 'news' ? ', withdrawn_at = NULL' : ''}
+            WHERE id = :id`,
+          { replacements: { id, at: publication.at, state: publication.state }, transaction },
+        );
+      }
       return version;
+    });
+  }
+
+  async discardPublication(kind: EditorialKind, id: string, version: number): Promise<void> {
+    await this.#as('app_operator', async (transaction) => {
+      await this.#sequelize.query(
+        `DELETE FROM publications
+          WHERE kind = :kind AND entry_id = :id AND version = :version`,
+        { replacements: { kind, id, version }, transaction },
+      );
     });
   }
 
@@ -203,9 +216,13 @@ export default class PostgresEditorialStore implements EditorialStore {
     const moment = kind === 'news'
       ? ", withdrawn_at = CASE WHEN :state = 'withdrawn' THEN CAST(:at AS timestamptz) ELSE NULL END"
       : '';
+    const publishedAt = state === 'published' || state === 'scheduled'
+      ? ', published_at = :at'
+      : '';
     return this.#as('app_operator', async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `UPDATE ${tables[kind]} SET state = :state, updated_by = :by, updated_at = :at${moment}
+        `UPDATE ${tables[kind]}
+            SET state = :state, updated_by = :by, updated_at = :at${moment}${publishedAt}
           WHERE id = :id RETURNING id`,
         {
           replacements: {

@@ -1,0 +1,156 @@
+import { type FormEvent, useEffect, useState } from 'react';
+import {
+  Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Select, Textarea,
+} from '@x-nurse/ui';
+import { api } from '../api';
+import { useLanguage } from '../language';
+import { useOfficeSession } from '../session';
+
+type Owner = { kind: 'product' | 'article'; id: string };
+
+/** Saves one clinical recommendation and the publication it links (005/FR-026). */
+export function RecommendationForm({ owner }: { owner: Owner }) {
+  const { session } = useOfficeSession();
+  const { language, t } = useLanguage();
+  const [rows, setRows] = useState<
+  Awaited<ReturnType<typeof api.adminProductRecommendations>> | null
+  >(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const load = async () => {
+    if (!session) {
+      return;
+    }
+    const listed = owner.kind === 'product'
+      ? await api.adminProductRecommendations(session.token, owner.id)
+      : await api.adminArticleRecommendations(session.token, owner.id);
+    setRows(listed);
+  };
+
+  useEffect(() => {
+    void load().catch(() => setRows({ recommendations: [], citations: [] }));
+  }, [session, owner.kind, owner.id]);
+
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!session) {
+      return;
+    }
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const text = (name: string) => String(data.get(name) ?? '').trim();
+    const citationId = text('citationId') || null;
+    const input = {
+      textPt: text('textPt'),
+      textEn: text('textEn'),
+      populationPt: text('populationPt'),
+      populationEn: text('populationEn'),
+      evidenceKindPt: text('evidenceKindPt'),
+      evidenceKindEn: text('evidenceKindEn'),
+      citationId,
+    };
+    try {
+      if (owner.kind === 'product') {
+        await api.adminSaveProductRecommendation(session.token, owner.id, input);
+      } else {
+        await api.adminSaveArticleRecommendation(session.token, owner.id, input);
+      }
+      form.reset();
+      setProblem(null);
+      await load();
+    } catch {
+      setProblem(t(
+        'A recomendação não foi salva. Ligue uma publicação com título, periódico, ano e identificador.',
+        'The recommendation was not saved. Link a publication with title, journal, year, and identifier.',
+      ));
+    }
+  };
+
+  const remove = async (recommendationId: string) => {
+    if (!session) {
+      return;
+    }
+    try {
+      if (owner.kind === 'product') {
+        await api.adminDeleteProductRecommendation(session.token, owner.id, recommendationId);
+      } else {
+        await api.adminDeleteArticleRecommendation(session.token, owner.id, recommendationId);
+      }
+      setProblem(null);
+      await load();
+    } catch {
+      setProblem(t(
+        'A recomendação não foi removida.',
+        'The recommendation was not removed.',
+      ));
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('Recomendações clínicas', 'Clinical recommendations')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        <p>
+          {t(
+            'O texto relata o que um estudo encontrou. Publicar exige uma publicação com título, periódico, ano e identificador.',
+            'The text reports what a study found. Publishing requires a publication with title, journal, year, and identifier.',
+          )}
+        </p>
+        {(rows?.recommendations ?? []).map((row) => (
+          <div key={row.id} className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              {language === 'en' ? row.textEn : row.textPt}
+              {row.citation
+                ? ` · ${row.citation.title}`
+                : t(' · Sem publicação ligada', ' · No linked publication')}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              aria-label={t('Remover recomendação', 'Remove recommendation')}
+              onClick={() => { void remove(row.id); }}
+            >
+              {t('Remover', 'Remove')}
+            </Button>
+          </div>
+        ))}
+        {problem ? <p role="alert" className="text-danger">{problem}</p> : null}
+        <form onSubmit={(event) => { void save(event); }} className="grid gap-3">
+          <Field label={t('Texto (PT)', 'Text (PT)')}>
+            {(id) => <Textarea id={id} name="textPt" required maxLength={2000} />}
+          </Field>
+          <Field label={t('Texto (EN)', 'Text (EN)')}>
+            {(id) => <Textarea id={id} name="textEn" required maxLength={2000} />}
+          </Field>
+          <Field label={t('População estudada (PT)', 'Studied population (PT)')}>
+            {(id) => <Input id={id} name="populationPt" required maxLength={500} />}
+          </Field>
+          <Field label={t('População estudada (EN)', 'Studied population (EN)')}>
+            {(id) => <Input id={id} name="populationEn" required maxLength={500} />}
+          </Field>
+          <Field label={t('Tipo de evidência (PT)', 'Evidence kind (PT)')}>
+            {(id) => <Input id={id} name="evidenceKindPt" required maxLength={500} />}
+          </Field>
+          <Field label={t('Tipo de evidência (EN)', 'Evidence kind (EN)')}>
+            {(id) => <Input id={id} name="evidenceKindEn" required maxLength={500} />}
+          </Field>
+          <Field label={t('Publicação', 'Publication')}>
+            {(id) => (
+              <Select id={id} name="citationId" defaultValue="">
+                <option value="">{t('Sem publicação', 'No publication')}</option>
+                {(rows?.citations ?? []).map((citation) => (
+                  <option key={citation.id} value={citation.id}>
+                    {citation.title || citation.publicId || citation.id}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Button type="submit">{t('Salvar recomendação', 'Save recommendation')}</Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

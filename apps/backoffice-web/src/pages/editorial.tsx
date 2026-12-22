@@ -13,6 +13,7 @@ import {
 import { api } from '../api';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
+import { RecommendationForm } from './recommendation-form';
 
 type Translate = (pt: string, en: string) => string;
 
@@ -141,7 +142,9 @@ export function editorialFailure(failure: unknown, kind: EditorialKindValue, t: 
   const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
   if (code === 'translation_missing' && failure instanceof ApiFailure) {
     const labels = failure.fields.map((name) => (
-      editorialKinds(kind, t).fields.find((field) => field.name === name)?.label ?? name
+      name === 'recommendation.publication'
+        ? t('publicação da recomendação', 'recommendation publication')
+        : editorialKinds(kind, t).fields.find((field) => field.name === name)?.label ?? name
     ));
     return t(`Não publicado. Falta preencher: ${labels.join(', ')}.`, `Not published. Missing: ${labels.join(', ')}.`);
   }
@@ -548,6 +551,9 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
                 </div>
               ) : null}
             </form>
+            {current && kind === 'article' ? (
+              <RecommendationForm owner={{ kind: 'article', id: current.id }} />
+            ) : null}
             {current ? (
               <>
                 <section aria-labelledby="editorial-preview" className="space-y-2">
