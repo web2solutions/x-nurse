@@ -288,11 +288,8 @@ describe('hosted catalog seed script (019)', () => {
 
   it('019/AC-007.1 fails closed when the loopback check cannot run', () => {
     const box = fixture();
-    const bash = spawnSync('bash', ['-lc', 'command -v bash'], { encoding: 'utf8' });
-    expect(bash.status, bash.stderr).toBe(0);
-    const bashDir = path.dirname(bash.stdout.trim());
     const refused = runSeed(box, {
-      PATH: `${box.bin}${path.delimiter}${bashDir}`,
+      XNU_NODE_EXECUTABLE: path.join(box.dir, 'missing-node'),
       DATABASE_URL: 'postgres://api:secret-api@127.0.0.1:5432/xnurse',
       MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@localhost:5432/xnurse',
     });
