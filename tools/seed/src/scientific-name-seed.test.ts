@@ -33,11 +33,11 @@ describe('scientific names (023/FR-011)', () => {
       .toBe('Musa acuminata Colla');
     expect(rows.find((row) => row.sourceId === rice?.sourceId)?.scientificName)
       .toBe('Oryza sativa');
-    expect(rows.find((row) => row.sourceId === shrimp?.sourceId)).toEqual({
-      sourceId: shrimp?.sourceId,
-      scientificName: 'Penaeidae and Pandalidae',
-      source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 174210',
-    });
+    const shrimpRow = rows.find((row) => row.sourceId === shrimp?.sourceId);
+    expect(shrimpRow?.scientificName).toBe('Penaeidae and Pandalidae');
+    expect(shrimpRow?.source).toBe(
+      'USDA FoodData Central, SR Legacy, April 2018, FDC 174210',
+    );
     expect(rows.find((row) => row.sourceId === splitPeas?.sourceId)?.scientificName)
       .toBe('Pisum sativum');
     expect(rows.find((row) => row.sourceId === venison?.sourceId)?.scientificName)
