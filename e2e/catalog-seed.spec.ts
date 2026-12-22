@@ -83,7 +83,7 @@ test('AC-022.1 a seeded steroid, supplement, and food show through the real prod
   try {
     await page.goto(`${site}/esteroides?q=${encodeURIComponent(steroidName)}`);
     await page.getByRole('link', { name: new RegExp(steroidName, 'u') }).click();
-    await expect(page.getByTestId('product-summary')).toContainText('Não é prescrição');
+    await expect(page.getByTestId('product-summary')).not.toContainText('Não é prescrição');
     await expect(page.getByTestId('product-summary')).not.toContainText(`PROSE-${tag}`);
     await expect(page.getByText(`sinonimo-${tag}`)).toBeVisible();
 

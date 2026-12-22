@@ -151,7 +151,8 @@ describe('seed command (006/FR-021, FR-022)', () => {
       const catalog = new PostgresCatalogStore(database);
       const shown = await catalog.publicView().publishedProduct('vitamin-e');
       expect(shown?.type).toBe('supplement');
-      expect(shown?.texts.summary?.pt).toContain('Não é prescrição');
+      expect(shown?.texts.summary?.pt).not.toContain('Não é prescrição');
+      expect(shown?.texts.summary?.pt?.length).toBeGreaterThan(0);
       expect(await catalog.publicView().publishedProduct('bpc-157')).toBeNull();
       // The blend names a component the snapshot does not hold: it stays a draft (0019 item 12).
       expect(await catalog.publicView().publishedProduct('cutting-mix')).toBeNull();
@@ -192,7 +193,8 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect((accounts as { n: number }[])[0]?.n).toBe(0);
       const catalog = new PostgresCatalogStore(database).publicView();
       const peptide = await catalog.publishedProduct('bpc-157');
-      expect(peptide?.texts.summary?.pt?.startsWith('Não é prescrição')).toBe(true);
+      expect(peptide?.texts.summary?.pt).not.toContain('Não é prescrição');
+      expect(peptide?.texts.summary?.pt).toContain('BPC-157');
       expect(await catalog.publishedProduct('tb-500')).not.toBeNull();
       expect(await catalog.publishedProduct('ipamorelin')).not.toBeNull();
     } finally {

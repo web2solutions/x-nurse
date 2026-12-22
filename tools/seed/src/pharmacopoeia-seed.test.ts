@@ -16,8 +16,10 @@ describe('pharmacopoeia items (023/FR-012)', () => {
       expect(item).not.toHaveProperty('monograph');
     });
     const draft = PharmacopoeiaSeed.drafts(items)[0];
+    expect(draft?.name).toBe(items[0]?.namePt ?? items[0]?.scientificName);
     expect(draft?.texts.summary?.pt).toContain(items[0]?.scientificName ?? '');
     expect(draft?.texts.summary?.pt).not.toContain('consists of');
+    expect(draft?.texts.summary?.pt).not.toContain('Não é prescrição');
   });
 
   it('refuses a row that has no source, identifier, or scientific name', () => {

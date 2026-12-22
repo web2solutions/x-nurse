@@ -101,7 +101,8 @@ describe('compound guide builder', () => {
     expect(filled.scalars.pubChemCid).toBe(2526);
     expect(filled.scalars.casNumber).toBe('10418-03-8');
     expect(filled.scalars.references).toBe('PubChem CID 2526');
-    expect(filled.texts.summary.pt.startsWith(notice)).toBe(true);
+    expect(filled.texts.summary.pt).toBe('Winstrol. Classe descrita: DHT-Derived 17α-Alkylated Oral AAS.');
+    expect(filled.texts.summary.pt).not.toContain(notice);
     expect(JSON.stringify(guides[0])).not.toContain('UNIQUE-NOTE');
     expect(insights.winstrol?.pk).toEqual({
       molarMass: 328.5,
