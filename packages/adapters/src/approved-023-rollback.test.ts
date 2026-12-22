@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import type { Sequelize } from 'sequelize';
+import type { QueryInterface, Sequelize } from 'sequelize';
 import { SequelizeStorage, Umzug } from 'umzug';
 import { dryRunDatabase } from './dry-run-database';
 import HealthFieldVault from './health-field-vault';
@@ -13,7 +13,7 @@ const patientId = '33333333-3333-4333-8333-333333333333';
 const operatorId = '77777777-7777-4777-8777-777777777777';
 const approvedMigration = '20261229100000-approved-023.cjs';
 
-function migrator(sequelize: Sequelize): Umzug {
+function migrator(sequelize: Sequelize): Umzug<QueryInterface> {
   return new Umzug({
     migrations: {
       glob: ['*.cjs', { cwd: fileURLToPath(migrationsDirectory) }],
