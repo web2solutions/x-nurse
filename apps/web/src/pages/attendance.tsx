@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { ApiFailure } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useSession } from '../session';
 import { useProfessional } from './professional/session';
@@ -65,6 +66,7 @@ function AttendanceScreen({
   const [both, setBoth] = useState(false);
   const [released, setReleased] = useState(false);
   const [stored, setStored] = useState(false);
+  const [accessGone, setAccessGone] = useState(false);
 
   useEffect(() => {
     if (!token || !id) return undefined;
@@ -76,11 +78,14 @@ function AttendanceScreen({
       try {
         const view = await readView();
         if (stopped) return;
+        setAccessGone(false);
         setBoth(view.professionalConsent && view.patientConsent);
         setReleased(view.recordReleased);
         setStored(view.recordingStored);
-      } catch {
-        // A poll that loses the session or the row must not reject unhandled.
+      } catch (error) {
+        if (!stopped && professional && error instanceof ApiFailure && error.status === 404) {
+          setAccessGone(true);
+        }
       }
     };
     void pull();
@@ -149,7 +154,16 @@ function AttendanceScreen({
       const seen = new Set<string>();
       const poll = async () => {
         if (stopped) return;
-        const signals = await signalsOf();
+        let signals: Awaited<ReturnType<typeof signalsOf>>;
+        try {
+          signals = await signalsOf();
+        } catch (error) {
+          if (!stopped && professional && error instanceof ApiFailure && error.status === 404) {
+            setAccessGone(true);
+            return;
+          }
+          throw error;
+        }
         await signals.reduce(async (chain, signal) => {
           await chain;
           if (seen.has(signal.id)) return;
@@ -188,7 +202,17 @@ function AttendanceScreen({
             else await connection.addIceCandidate(candidate);
           }
         }, Promise.resolve());
-        const latest = await read();
+        let latest: Awaited<ReturnType<typeof read>>;
+        try {
+          latest = await read();
+        } catch (error) {
+          if (!stopped && professional && error instanceof ApiFailure && error.status === 404) {
+            setAccessGone(true);
+            return;
+          }
+          throw error;
+        }
+        setAccessGone(false);
         setBoth(latest.professionalConsent && latest.patientConsent);
         setReleased(latest.recordReleased);
         window.setTimeout(() => { void poll(); }, 1000);
@@ -254,6 +278,13 @@ function AttendanceScreen({
   const body = (
     <>
       <h1 className="text-2xl font-semibold">{copy.title}</h1>
+      {accessGone ? (
+        <p role="alert" data-testid="access-gone" className="mt-2 rounded-lg border border-border bg-card p-4 text-sm">
+          This access ended or changed.
+          {' '}
+          Ask the person for a new invitation if you still work together.
+        </p>
+      ) : null}
       <p className="mt-2 text-sm">{status}</p>
       {professional ? (
         <p className="mt-2 text-sm text-muted">{`Patient address: /atendimento/${id}`}</p>
