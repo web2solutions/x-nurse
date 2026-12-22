@@ -272,6 +272,7 @@ test('a failed week load retries, and a linked member does not see another windo
     .locator('section')
     .first()
     .locator('p')
+    .first()
     .innerText();
 
   // XNU-275: a failed Next or Previous read retries that exact destination.
@@ -293,7 +294,7 @@ test('a failed week load retries, and a linked member does not see another windo
     }));
     await page.getByRole('button', { name: button }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Could not finish.' })).toBeVisible();
-    await expect(page.getByTestId('agenda-week').locator('section').first().locator('p'))
+    await expect(page.getByTestId('agenda-week').locator('section').first().locator('p').first())
       .toHaveText(shownDate(anchor));
     await page.unroute(refuseWeek);
     const retried = page.waitForResponse((response) => (
@@ -301,7 +302,7 @@ test('a failed week load retries, and a linked member does not see another windo
     ));
     await page.getByRole('button', { name: 'Try again' }).click();
     expect(await (await retried).json()).toMatchObject({ monday: intended });
-    await expect(page.getByTestId('agenda-week').locator('section').first().locator('p'))
+    await expect(page.getByTestId('agenda-week').locator('section').first().locator('p').first())
       .toHaveText(shownDate(intended));
     anchor = intended;
   }, Promise.resolve());
