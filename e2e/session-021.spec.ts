@@ -16,6 +16,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   const client = await db();
   let foodId = '';
   let meatId = '';
+  const extraMeatIds: string[] = [];
   let steroid: Awaited<ReturnType<typeof publishProduct>> | null = null;
   const recipeId = randomUUID();
   const ketoRecipe = randomUUID();
@@ -49,6 +50,19 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       },
       confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
     });
+    // The main e2e database is not the committed catalog seed. AC-002.2 needs a
+    // Carnes cut with more than six foods so previous and next always page.
+    await [0, 1, 2, 3, 4, 5].reduce(async (chain, index) => {
+      await chain;
+      extraMeatIds.push(await seedFood(client, {
+        namePt: `Carne da sessão ${tag} extra ${index} com nome completo`,
+        category: 'Carnes',
+        nutrients: {
+          calories: 180, protein: 26, carbohydrate: 0, fat: 8,
+        },
+        confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
+      }));
+    }, Promise.resolve());
     await client.query(
       `INSERT INTO diet_pages (slug, name, summary, body, sort)
        VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem carne.', 6)
@@ -123,7 +137,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     const shownLinks = items.getByRole('link');
     expect(await shownLinks.count()).toBeGreaterThan(0);
     const phone = page.viewportSize();
-    const assertShownInView = async () => {
+    const assertShownReadable = async () => {
       await items.scrollIntoViewIfNeeded();
       const boxes = await shownLinks.evaluateAll((nodes) => nodes.map((node) => {
         const rect = node.getBoundingClientRect();
@@ -132,6 +146,9 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
           right: rect.right,
           width: rect.width,
           height: rect.height,
+          label: node.textContent ?? '',
+          scrollWidth: node.scrollWidth,
+          clientWidth: node.clientWidth,
         };
       }));
       expect(boxes.length).toBeGreaterThan(0);
@@ -140,16 +157,22 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         expect(box.height).toBeGreaterThan(0);
         expect(box.left).toBeGreaterThanOrEqual(0);
         expect(box.right).toBeLessThanOrEqual((phone?.width ?? 0) + 1);
+        expect(box.label.length).toBeGreaterThan(0);
+        expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
       });
     };
-    await assertShownInView();
+    await assertShownReadable();
     const nextItems = items.getByRole('button', { name: 'Próximo, itens' });
-    if (await nextItems.isEnabled()) {
-      const firstShown = await shownLinks.first().textContent();
-      await nextItems.click();
-      await expect(shownLinks.first()).not.toHaveText(firstShown ?? '');
-      await assertShownInView();
-    }
+    await expect(nextItems).toBeEnabled();
+    const firstShown = await shownLinks.first().textContent();
+    await nextItems.click();
+    await expect(shownLinks.first()).not.toHaveText(firstShown ?? '');
+    await assertShownReadable();
+    const previousItems = items.getByRole('button', { name: 'Anterior, itens' });
+    await expect(previousItems).toBeEnabled();
+    await previousItems.click();
+    await expect(shownLinks.first()).toHaveText(firstShown ?? '');
+    await assertShownReadable();
     await page.setViewportSize(glance);
     await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
     await page.getByRole('link', { name: 'Mais proteína' }).click();
@@ -249,7 +272,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       );
       await cleanup.query(
         'DELETE FROM foods WHERE id = ANY($1::uuid[])',
-        [[foodId, meatId].filter(Boolean)],
+        [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
       );
     } finally {
       await cleanup.end();

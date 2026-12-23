@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-22
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -22,6 +22,7 @@
 | T-014 | Prepared food stores ingredient scientific names only when a source named them | FR-011, AC-011.2 | T-009 | unit and Playwright |
 | T-015 | Supplement-name seed leaves an operator-owned or operator-edited product unchanged | FR-011 | T-009 | seed-to-page acceptance |
 | T-016 | Rollback of operator attendance refuses before any drop, or completes when no operator row exists (XNU-282) | FR-015, 002/NFR-008 | T-013 | `approved-023-rollback.test.ts` |
+| T-017 | Remaining food strip shows each name in full and pages a cut with more than six foods | FR-002, AC-002.2 | T-002 | Playwright |
 
 ## Progress
 
@@ -41,6 +42,7 @@
 - [x] T-014
 - [x] T-015
 - [x] T-016
+- [x] T-017
 
 ## Done when
 

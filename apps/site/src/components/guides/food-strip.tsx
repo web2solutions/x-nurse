@@ -35,7 +35,7 @@ export function FoodStrip({ items }: { items: FoodStripItem[] }) {
               <Link
                 href={item.href}
                 className={
-                  'inline-flex min-h-11 max-w-40 items-center truncate rounded-full'
+                  'inline-flex min-h-11 max-w-full items-center whitespace-normal break-words rounded-full'
                   + ' border border-border px-3 text-sm text-muted'
                 }
               >
