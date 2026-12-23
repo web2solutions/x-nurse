@@ -20,7 +20,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC | Test | Level | Status |
 | --- | --- | --- | --- |
 | AC-001.1 | `e2e/customer-auth.spec.ts` › "a customer signs up, confirms by e-mail, signs in, stays signed in, and signs out" | e2e | Covered |
-| AC-001.2 | — | — | **Gap.** Google sign-in has no e2e: the OAuth flow waits on the owner's Google client credentials. Tracked as XNU-43; 001/T-003 stays open for this half. |
+| AC-001.2 | `e2e/customer-auth.spec.ts` › "AC-001.2 a person signs in with Google on the real screen"; `apps/api/src/container.test.ts` › "creates a Google session from a verified ID token"; `packages/adapters/src/customer-auth-flow.test.ts` (Google create, reopen, and link) | e2e, integration | Covered. Local and CI verification uses a tokeninfo stub in the test process; production verifies at Google (decision 0038). |
 | AC-002.1 | `e2e/profile.spec.ts` › "a member saves the profile, reads it back, and out-of-range values are refused" (limits 500/1000 included) | e2e | Covered |
 | AC-003.1 | `e2e/group-settings.spec.ts` › "manual keeps an earlier dose pending…" | e2e | Covered |
 | AC-003.2 | `e2e/group-settings.spec.ts` › "…assume takes it and undo restores it" (stock down, undo restores pending + inventory) | e2e | Covered |
@@ -107,7 +107,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 
 ## Gap summary (mitigations)
 
-1. **AC-001.2 Google sign-in** → XNU-43 (blocked on the owner's Google client credentials).
+1. ~~**AC-001.2 Google sign-in**~~ → closed by `e2e/customer-auth.spec.ts` (XNU-43, decision 0038).
 2. ~~**FR-043 install-as-web-app**~~ → closed by `e2e/pwa-install.spec.ts` (XNU-227). XNU-60 stays canceled.
 3. ~~**AC-015.1/AC-016.1 copy configuration and phases**~~ → closed by `e2e/protocol-copy.spec.ts` (XNU-205) and `e2e/phases.spec.ts` (XNU-212).
 4. ~~**AC-021.1 adherence counts**~~ → closed by `e2e/adherence-counting.spec.ts` (XNU-189).

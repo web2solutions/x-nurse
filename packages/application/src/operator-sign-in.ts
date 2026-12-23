@@ -17,6 +17,8 @@ export type OperatorSignInPorts = {
   secondFactor?: boolean | 'always';
   /** The name the authenticator app shows. */
   label?: string;
+  /** Notice of 002/FR-028 after a second-factor enrollment. */
+  mailer?: { sendSecondFactorNotice(to: string, action: 'enrolled' | 'removed'): Promise<void> };
 };
 
 export type OperatorSession = { status: 'signed_in'; token: string; email: string; roles: string[] };
@@ -96,7 +98,13 @@ export default class OperatorSignIn {
       return this.#refuse(operator, input.origin);
     }
     await store.enroll(operator.id, operator.pendingSecretSealed, step);
+    await store.endAllSessions(operator.id, now);
     await this.#audit(operator, input.origin, 'operator_second_factor_enrolled', 'allowed');
+    try {
+      await this.#ports.mailer?.sendSecondFactorNotice(operator.email, 'enrolled');
+    } catch {
+      // The enrollment stands; a lost notice is not a sign-in failure (002/FR-028).
+    }
     return this.#open(operator, input.origin, 'operator_sign_in');
   }
 

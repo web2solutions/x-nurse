@@ -148,4 +148,24 @@ describe('api config', () => {
     expect(() => read({ MEAL_READER_URL: 'http://x.test' })).toThrow('MEAL_READER_KEY');
     expect(() => read({ MEAL_READER_FREE_KEY: 'free' })).toThrow('MEAL_READER_FREE_URL');
   });
+
+  it('reads the Google client id from GOOGLE_CLIENT_ID or the host name', () => {
+    expect(new ApiConfig({ ...auth, DATABASE_URL: 'postgres://x' }).google).toBeNull();
+    expect(new ApiConfig({
+      ...auth,
+      DATABASE_URL: 'postgres://x',
+      X_COACH_GOOGLE_CLIENT_ID: ' host-client ',
+      X_COACH_GOOGLE_CLIENT_SECRET: ' host-secret ',
+    }).google).toEqual({
+      clientId: 'host-client',
+      clientSecret: 'host-secret',
+      tokenInfoUrl: 'https://oauth2.googleapis.com/tokeninfo',
+    });
+    expect(() => new ApiConfig({
+      ...auth,
+      DATABASE_URL: 'postgres://x',
+      GOOGLE_CLIENT_ID: 'client',
+      GOOGLE_TOKENINFO_URL: 'not-a-url',
+    })).toThrow('GOOGLE_TOKENINFO_URL');
+  });
 });

@@ -146,6 +146,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0035 | Hosted catalog seed reaches the database through the session pooler | Accepted (XNU-214) |
 | 0036 | Prescription suggestions | Accepted (XNU-290) |
 | 0037 | A consenting client keeps their own records | Accepted (XNU-290) |
+| 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
 
 ## Security
 

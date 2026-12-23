@@ -25,8 +25,10 @@ bun run --filter @x-nurse/backoffice-web dev     # http://127.0.0.1:5177
 bun run --filter @x-nurse/backoffice-web build   # tsc + vite build
 ```
 
-In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`). A test
-operator is created with `bun run operator:create`.
+In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`). Outside CI
+the offset is required: a local run that omits `E2E_PORT_OFFSET` stops before it starts a
+server (XNU-277). CI may omit it and use 0. A test operator is created with
+`bun run operator:create`.
 
 ## Layout
 

@@ -29,7 +29,7 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-004.1 | `packages/adapters/src/operator-admin-flow.test.ts` › "the single super admin cannot remove their own role or be deactivated" (database trigger); `apps/api/src/container.test.ts` (003/FR-004, AC-004.1); `e2e/operators.spec.ts` | integration, e2e | Covered |
 | AC-006.1 | `apps/backoffice/src/catalog.test.ts` (publishing a draft without a type answers `field: 'type'`) | unit | Covered at domain level; the Postgres-level publish validation does not name `type` (003/T-107 stays open) |
 | AC-006.2 (half-life) | `apps/backoffice/src/catalog.test.ts` › "publishes a new half-life, keeps older publications, and hides an archived product" (the audit keeps `before` and `after`) | unit | Covered at domain level; no real-stack publish-and-audit proof yet (003/T-107 stays open) |
-| AC-006.2 (shelf life days; duplicate ID in the spec) | — | — | **Gap.** The publish-time refusal of a sealed shelf life text without days (XNU-35) is not implemented; only the import-time flagging exists (`tools/seed/src/product-mapper.test.ts`). The spec also lists this ID twice, which needs an owner decision to renumber. |
+| AC-006.2 (shelf life days; duplicate ID in the spec) | `packages/domain/src/catalog-publication.test.ts` › "names missing shelf-life days when the text has no days"; `apps/api/src/container.test.ts`; `e2e/catalog-provenance.spec.ts` › "publishing a product with shelf-life text and no days is refused" | unit, integration, e2e | Covered. The spec still lists this ID twice; both meanings stay until the owner renumbers. |
 | AC-007.1 | `packages/domain/src/catalog-publication.test.ts` › "names the missing language of a guide section written in one language only"; `packages/adapters/src/catalog-flow.test.ts` (003/FR-007, XNU-155); `e2e/guide-editor.spec.ts` | unit, integration, e2e | Covered |
 | AC-008.1 | `apps/backoffice/src/catalog.test.ts` (an archived product stays readable as an owned item and is no longer offered) | unit | Covered at domain level; no e2e of the customer-side stock item yet (003/T-107 stays open) |
 | AC-009.1 | `packages/adapters/src/catalog-flow.test.ts` › "003/FR-009, AC-009.1 (XNU-171): publish versions, history lists snapshots, and restore copies a version back as a draft"; `apps/api/src/container.test.ts`; `e2e/catalog-versions.spec.ts` | integration, e2e | Covered |
@@ -49,17 +49,17 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-027.1 | `packages/adapters/src/content-categories-flow.test.ts` › "creates, renames, and refuses to delete a category in use"; `e2e/categories.spec.ts` | integration, e2e | Covered |
 | AC-028.1 | `packages/adapters/src/comparison-pairs-flow.test.ts` › "refuses a seventh pair, a repeat, a draft product, and the same product"; `e2e/comparison-pairs.spec.ts` | integration, e2e | Covered |
 | AC-029.1 | `packages/adapters/src/site-refresh-flow.test.ts`; `e2e/site-refresh.spec.ts` (XNU-156: pending after the timeout, success on the retry sweep) | integration, e2e | Covered |
-| AC-030.1 | — | — | **Gap.** Content origin and last import date are shown for foods (XNU-123, `e2e/nutrition-operator.spec.ts` provenance origin badges) but not for products; the import-runs list of FR-030 does not exist. 003/T-127 stays open. |
-| AC-031.1 | — | — | **Gap for products.** The imported-field provenance view exists for foods (`packages/application/src/backoffice-food-editor.test.ts` AC-016.1; `e2e/nutrition-operator.spec.ts`) but not for products. 003/T-129 stays open. |
-| AC-031.2 | — | — | **Gap for products.** Confirming a value that survives the next import exists for foods (`e2e/nutrition-food-import.spec.ts` AC-011.6) but not for products. 003/T-129 stays open. |
+| AC-030.1 | `e2e/catalog-provenance.spec.ts` › "the catalog lists import runs for a catalog editor"; product origin on `e2e/catalog-provenance.spec.ts` | e2e | Covered |
+| AC-031.1 | `e2e/catalog-provenance.spec.ts` › "the editor sees both contributing values and a later confirm keeps the choice"; `apps/api/src/container.test.ts` | e2e, integration | Covered |
+| AC-031.2 | `packages/adapters/src/postgres-catalog-snapshot-store.test.ts` › "records an import run and keeps a confirmed field on the next import"; `e2e/catalog-provenance.spec.ts` | integration, e2e | Covered |
 | AC-031.3 | `packages/application/src/backoffice-food-editor.test.ts` AC-016.2 (the catalog editor role cannot open a member diary); `packages/application/src/backoffice-training.test.ts` AC-013.3 (member session denied); `packages/domain/src/diary-access.test.ts` AC-016.2 | unit | Covered (role gate proven wherever a member log is requested) |
 
 ## What blocks `Done`
 
-- Four acceptance criteria have no passing automated test: the duplicate-ID AC-006.2
-  (shelf life days at publish), AC-030.1, AC-031.1, and AC-031.2. The tasks 003/T-107
-  (shelf life rule), 003/T-127, and 003/T-129 stay open. AC-006.2 appears twice in the
-  spec with different meanings; renumbering needs an owner decision.
+- The duplicate-ID AC-006.2 (shelf life days), AC-030.1, AC-031.1, and AC-031.2 now
+  have passing automated tests. AC-006.2 still appears twice in the spec; both IDs
+  stay until the owner renumbers. Spec 003 stays `Implementing` while other Phase B
+  remainders (every product type form, import edit marks) are open.
 - AC-006.1, AC-006.2 (half-life), and AC-008.1 are proven by domain-level unit tests
   only; the reopened definition of done asks for the e2e proof against real Postgres.
 - Most Phase B task checkboxes in [tasks.md](tasks.md) remain open for the same reason.

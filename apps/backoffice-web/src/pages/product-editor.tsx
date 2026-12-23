@@ -199,6 +199,9 @@ export function ProductEditorPage() {
   const [citations, setCitations] = useState<
   Awaited<ReturnType<typeof api.adminProductCitations>>
   >([]);
+  const [provenance, setProvenance] = useState<
+  Awaited<ReturnType<typeof api.adminProductProvenance>>
+  >([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -238,6 +241,8 @@ export function ProductEditorPage() {
         setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
       });
       void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
+      void api.adminProductProvenance(session.token, id)
+        .then(setProvenance, () => setProvenance([]));
       void api.adminProductHistory(session.token, id).then(setHistory, () => setHistory([]));
     }
   }, [session, id, creating, t]);
@@ -436,6 +441,14 @@ export function ProductEditorPage() {
           </>
         ) : readOnlyStatus}
       />
+      {product ? (
+        <p className="text-sm text-muted" data-testid="product-origin">
+          {t(
+            `Origem: ${product.contentOrigin}${product.importedAt ? ` · importado em ${new Date(product.importedAt).toLocaleString('pt-BR')}` : ''}`,
+            `Origin: ${product.contentOrigin}${product.importedAt ? ` · imported on ${new Date(product.importedAt).toLocaleString('en-US')}` : ''}`,
+          )}
+        </p>
+      ) : null}
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
       ) : null}
@@ -677,6 +690,42 @@ export function ProductEditorPage() {
           owner={{ kind: 'product', id: product.id }}
           revision={recommendationRevision}
         />
+      )}
+      {creating ? null : (
+        <Card>
+          <CardHeader><CardTitle>{t('Proveniência', 'Provenance')}</CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-sm" data-testid="product-provenance">
+            {provenance.length === 0 ? (
+              <p>{t('Nenhum valor contribuinte neste produto.', 'No contributing value on this product.')}</p>
+            ) : provenance.map((value) => (
+              <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
+                <p className="font-medium">{value.field}: {value.value}</p>
+                <p className="text-muted">
+                  {value.class} · {value.sourceKey} · {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
+                  {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
+                  {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
+                </p>
+                {canWriteCatalog(session?.roles ?? []) && !value.confirmed ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="mt-2"
+                    onClick={() => {
+                      void api.adminConfirmProductField(session!.token, id, {
+                        field: value.field, valueId: value.id,
+                      }).then(setProvenance, (failure: unknown) => {
+                        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+                      });
+                    }}
+                  >
+                    {t('Confirmar este valor', 'Confirm this value')}
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       )}
       {creating ? null : (
         <Card>

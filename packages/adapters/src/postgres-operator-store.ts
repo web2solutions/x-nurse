@@ -134,6 +134,14 @@ export default class PostgresOperatorStore implements OperatorStore, OperatorDir
     );
   }
 
+  async endAllSessions(operatorId: string, now: Date): Promise<void> {
+    await this.#run(
+      `UPDATE operator_sessions SET ended_at = COALESCE(ended_at, :now)
+       WHERE operator_id = :operatorId AND ended_at IS NULL`,
+      { operatorId, now },
+    );
+  }
+
   async audit(entry: OperatorAudit): Promise<void> {
     const event = sanitizeAuditEvent({
       id: randomUUID(),

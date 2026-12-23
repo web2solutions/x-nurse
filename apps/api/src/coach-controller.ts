@@ -3,17 +3,19 @@ import type { Sequelize } from 'sequelize';
 import { z } from 'zod';
 import {
   CloseAccount,
+  CycleBoard,
   ExerciseVideo,
   MemberWriting,
   RecordCitations,
   SaveCycleEstimate,
   TrainingRank,
   OperatorPermission,
+  type CustomerSessions,
   type MemberPost,
   type PostStore,
 } from '@x-nurse/application';
-import { CycleBoard } from '@x-nurse/application';
 import { PostgresCoachStore } from '@x-nurse/adapters';
+import { closeAccountRequestSchema } from '@x-nurse/contracts';
 import CustomerGate from './customer-gate';
 import type { ApiRequest, ApiResponse } from './router';
 
@@ -66,6 +68,7 @@ type OperatorSession = { id: string; roles: string[] };
 type CoachDeps = {
   sequelize: Sequelize;
   gate: CustomerGate;
+  sessions: CustomerSessions;
   operators: { session(token: string): Promise<OperatorSession | null> };
 };
 
@@ -326,6 +329,13 @@ export default class CoachController {
 
   closeAccount(request: ApiRequest): Promise<ApiResponse> {
     return this.#deps.gate.run(request, async (customer) => {
+      const parsed = closeAccountRequestSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return fail(400, 'validation_failed');
+      }
+      if (await this.#deps.sessions.confirmSensitive(customer.accountId, parsed.data) !== 'ok') {
+        return fail(403, 'reauth_failed');
+      }
       const result = await new CloseAccount(this.#store()).close(
         customer.accountId,
         customer.accountId,

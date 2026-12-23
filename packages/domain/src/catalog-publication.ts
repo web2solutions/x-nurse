@@ -62,4 +62,24 @@ export default class CatalogPublication {
         .map((language) => `${kind}.${language}`);
     });
   }
+
+  /**
+   * A sealed or reconstituted shelf life given as text without its days cannot be published
+   * (003/FR-006, AC-006.2).
+   */
+  static missingShelfLifeDays(input: {
+    sealedText: string | null;
+    sealedDays: number | null;
+    reconstitutedText: string | null;
+    reconstitutedDays: number | null;
+  }): string[] {
+    const missing: string[] = [];
+    if ((input.sealedText ?? '').trim() !== '' && input.sealedDays === null) {
+      missing.push('sealedShelfDays');
+    }
+    if ((input.reconstitutedText ?? '').trim() !== '' && input.reconstitutedDays === null) {
+      missing.push('reconstitutedShelfDays');
+    }
+    return missing;
+  }
 }

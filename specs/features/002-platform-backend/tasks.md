@@ -142,7 +142,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-104
 - [ ] T-105
 - [ ] T-106
-- [ ] T-107
+- [x] T-107 (XNU-43: Google ID token sign-in, `POST /v1/app/auth/google`, `accounts.google_subject`; `e2e/customer-auth.spec.ts` AC-001.2; decision 0038)
 - [ ] T-108
 - [ ] T-109
 - [ ] T-110
@@ -169,13 +169,13 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [x] T-131 (drill 2026-12-16 on real Postgres; see restore-drill.md)
 - [ ] T-132
 - [x] T-133 (XNU-156: signed site refresh queue with one pending row per scope, `HttpSiteCaller` HMAC-SHA256 with 10s timeout, retry through `POST /v1/jobs/site-refresh` with the job secret, `site-refresh-flow.test.ts` of AC-024.1 against Postgres and `e2e/site-refresh.spec.ts` with the site stopped; pending state on the backoffice screens)
-- [ ] T-134
+- [x] T-134 (XNU-228: snapshot import writes `catalog:import` audit with counts; `postgres-catalog-snapshot-store.test.ts` AC-025.1)
 - [ ] T-135
 - [x] T-136 (PR #34, XNU-89: offline breached list refused at sign-up, recovery reset, and operator provisioning, live strength indicator on the forms, container API test of AC-027.1 and Playwright e2e; CI checks and e2e green)
-- [ ] T-137
-- [ ] T-138
+- [x] T-137 (XNU-235: notices after password, recovery, e-mail change, and second-factor enrollment or removal; mailer tests keep the notice free of secrets)
+- [x] T-138 (XNU-235: e-mail change, export, close account, and factor removal require the current password or a fresh Google token; `e2e/account-security.spec.ts` AC-029.1)
 - [x] T-139 (XNU-225: session lifetime of decision 0006 was already enforced; the account session list, end one, and end all after the current password are proven by `apps/api/src/account-sessions.test.ts` and `e2e/account-sessions.spec.ts`. Ending the current password change's other sessions remains `e2e/change-password.spec.ts`, AC-030.1)
-- [ ] T-140
+- [x] T-140 (XNU-236: group JSON export with stored files, short-lived single-use link, audited; `e2e/account-security.spec.ts` AC-031.1)
 - [ ] T-141
 - [x] T-142
 - [ ] T-143
@@ -184,6 +184,6 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-025.1, AC-029.1, and AC-031.1 have none (XNU-14)
+- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-025.1, AC-029.1, and AC-031.1 are covered; remaining Done-when items stay open
 - [ ] Every row of `specs/security/asvs-l2.md` is closed or N/A
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

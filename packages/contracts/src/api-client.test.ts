@@ -53,7 +53,7 @@ describe('api client', () => {
       [200, {
         accessToken: 'u', accessExpiresAt: '2026-12-07T10:30:00.000Z', email: 'a@b.c', csrfToken: 'csrf-2',
       }],
-      [200, { email: 'a@b.c' }],
+      [200, { email: 'a@b.c', hasPassword: true, googleLinked: false }],
       [204, null],
       [401, { code: 'invalid_credentials', fields: [] }],
       [500, 'not json shape'],
@@ -68,7 +68,9 @@ describe('api client', () => {
     await expect(client.signIn({ email: 'a@b.c', password: 'p' })).resolves.toMatchObject({ accessToken: 't' });
     await expect(client.session()).resolves.toEqual({ email: 'a@b.c', csrfToken: 'csrf-1' });
     await expect(client.renew()).resolves.toMatchObject({ accessToken: 'u' });
-    await expect(client.me('t')).resolves.toEqual({ email: 'a@b.c' });
+    await expect(client.me('t')).resolves.toEqual({
+      email: 'a@b.c', hasPassword: true, googleLinked: false,
+    });
     await client.signOut();
     await expect(client.signIn({ email: 'a@b.c', password: 'p' })).rejects.toMatchObject({
       name: 'ApiFailure', status: 401, code: 'invalid_credentials', fields: [],
@@ -821,7 +823,7 @@ describe('training api client (007)', () => {
       title: 'Nota nova', body: 'Texto',
     })).resolves.toMatchObject({ title: 'Nota nova' });
     await expect(client.deleteMemberPost('token', 'post-1')).resolves.toBeUndefined();
-    await expect(client.closeAccount('token')).resolves.toEqual({
+    await expect(client.closeAccount('token', { password: 'correct horse battery' })).resolves.toEqual({
       deletedGroup: true, ownerAccountId: null,
     });
     expect(answers).toHaveLength(0);

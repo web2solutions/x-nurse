@@ -7,9 +7,12 @@ describe('discard mailer', () => {
     await mailer.sendConfirmation('person@example.com', 'https://app.example/confirm#t');
     await mailer.sendRecovery('person@example.com', 'https://app.example/recover#t');
     await mailer.sendPasswordChangedNotice('person@example.com');
+    await mailer.sendEmailChangeConfirmation('person@example.com', 'https://app.example/confirmar-email#t');
+    await mailer.sendEmailChangedNotice('person@example.com');
+    await mailer.sendSecondFactorNotice('person@example.com', 'enrolled');
     await mailer.sendOperatorInvite('op@example.com', 'https://office.example/invite#t');
     await mailer.sendDeletionConfirmation('person@example.com', 'https://app.example/delete#t');
-    expect(mailer.discarded).toBe(5);
+    expect(mailer.discarded).toBe(8);
     expect(mailer).not.toHaveProperty('to');
   });
 

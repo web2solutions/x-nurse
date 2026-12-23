@@ -33,6 +33,21 @@ describe('catalog publication (003/FR-007, 005/FR-023, AC-023.1)', () => {
     })).toEqual([]);
   });
 
+  it('names missing shelf-life days when the text has no days (003/AC-006.2)', () => {
+    expect(CatalogPublication.missingShelfLifeDays({
+      sealedText: '24 months',
+      sealedDays: null,
+      reconstitutedText: null,
+      reconstitutedDays: null,
+    })).toEqual(['sealedShelfDays']);
+    expect(CatalogPublication.missingShelfLifeDays({
+      sealedText: '24 months',
+      sealedDays: 730,
+      reconstitutedText: '28 days',
+      reconstitutedDays: 28,
+    })).toEqual([]);
+  });
+
   it('covers every product guide text of the catalog model (006 §8)', () => {
     expect(productTextKinds).toEqual([
       'summary',

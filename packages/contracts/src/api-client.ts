@@ -8,6 +8,8 @@ import {
   csrfHeaderName,
   forgotPasswordResponseSchema,
   meResponseSchema,
+  changeEmailResponseSchema,
+  confirmEmailChangeResponseSchema,
   resetPasswordResponseSchema,
   sessionProbeSchema,
   sessionResponseSchema,
@@ -19,6 +21,7 @@ import {
   type ResetPasswordRequest,
   type SessionProbe,
   type SessionResponse,
+  type GoogleSignInRequest,
   type SignInRequest,
   type SignUpRequest,
 } from './auth';
@@ -117,6 +120,8 @@ import {
   productListSchema,
   productPublicationListSchema,
   productSchema,
+  productProvenanceSchema,
+  importRunListSchema,
   publishedProductSchema,
   type Category,
   type CategoryInput,
@@ -145,7 +150,10 @@ import {
   type NewItem,
   type NewItemProposal,
 } from './inventory';
-import { groupPaths, groupSettingsSchema, type GroupSettings } from './group';
+import {
+  groupExportLinkSchema, groupExportPayloadSchema, groupPaths, groupSettingsSchema,
+  type GroupSettings,
+} from './group';
 import { profilePaths, profileSchema, type Profile } from './profile';
 import {
   invitationSchema, memberListSchema, memberPaths, memberSchema, type Invitation, type Member,
@@ -470,8 +478,29 @@ export default class ApiClient {
     confirmResponseSchema.parse(await this.#post(appAuthPaths.confirm, { token }));
   }
 
+  async confirmEmailChange(token: string): Promise<void> {
+    confirmEmailChangeResponseSchema.parse(
+      await this.#post(appAuthPaths.confirmEmailChange, { token }),
+    );
+  }
+
+  async changeEmail(
+    token: string,
+    input: { email: string; password?: string; idToken?: string },
+  ): Promise<void> {
+    changeEmailResponseSchema.parse(
+      await this.#post(appAuthPaths.changeEmail, input, ApiClient.#bearer(token)),
+    );
+  }
+
   async signIn(input: SignInRequest): Promise<SessionResponse> {
     const body = await this.#post(appAuthPaths.signIn, input);
+    return this.#remember(sessionResponseSchema.parse(body));
+  }
+
+  /** Google ID-token sign-in (001/FR-001, AC-001.2, decision 0038). */
+  async signInWithGoogle(input: GoogleSignInRequest): Promise<SessionResponse> {
+    const body = await this.#post(appAuthPaths.google, input);
     return this.#remember(sessionResponseSchema.parse(body));
   }
 
@@ -587,6 +616,26 @@ export default class ApiClient {
   async adminProduct(token: string, id: string): Promise<Product> {
     const body = await this.#get(catalogPath(catalogPaths.adminProduct, { id }), token);
     return productSchema.parse(body);
+  }
+
+  async adminProductProvenance(token: string, id: string) {
+    const path = catalogPath(catalogPaths.adminProductProvenance, { id });
+    return productProvenanceSchema.parse(await this.#get(path, token)).values;
+  }
+
+  async adminConfirmProductField(
+    token: string,
+    id: string,
+    input: { field: string; valueId: string },
+  ) {
+    const path = catalogPath(catalogPaths.adminProductProvenanceConfirm, { id });
+    return productProvenanceSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token)),
+    ).values;
+  }
+
+  async adminImportRuns(token: string) {
+    return importRunListSchema.parse(await this.#get(catalogPaths.adminImportRuns, token)).runs;
   }
 
   async adminCreateProduct(token: string, input: ProductInput): Promise<Product> {
@@ -1590,6 +1639,20 @@ export default class ApiClient {
   async saveGroupSettings(token: string, input: GroupSettings): Promise<GroupSettings> {
     const body = await this.#post(groupPaths.settings, input, ApiClient.#bearer(token), 'PUT');
     return groupSettingsSchema.parse(body);
+  }
+
+  async requestGroupExport(
+    token: string,
+    proof: { password?: string; idToken?: string },
+  ): Promise<{ token: string; expiresAt: string }> {
+    return groupExportLinkSchema.parse(
+      await this.#post(groupPaths.export, proof, ApiClient.#bearer(token)),
+    );
+  }
+
+  async downloadGroupExport(token: string, exportToken: string) {
+    const path = groupPaths.exportDownload.replace(':token', encodeURIComponent(exportToken));
+    return groupExportPayloadSchema.parse(await this.#get(path, token));
   }
 
   /** The signed-in member's own profile (001/FR-002, decision 0012). */
@@ -2703,11 +2766,11 @@ export default class ApiClient {
     await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 
-  async closeAccount(token: string): Promise<{
-    deletedGroup: boolean;
-    ownerAccountId: string | null;
-  }> {
-    const body = await this.#post(coachPaths.account, {}, ApiClient.#bearer(token), 'DELETE');
+  async closeAccount(
+    token: string,
+    proof: { password?: string; idToken?: string },
+  ): Promise<{ deletedGroup: boolean; ownerAccountId: string | null }> {
+    const body = await this.#post(coachPaths.account, proof, ApiClient.#bearer(token), 'DELETE');
     return z.object({
       deletedGroup: z.boolean(),
       ownerAccountId: z.string().nullable(),

@@ -1,5 +1,5 @@
 import {
-  DeviceLabel, PasswordPolicy, SessionPolicy, writeOperationalLog,
+  DeviceLabel, LocalCalendar, PasswordPolicy, SessionPolicy, writeOperationalLog,
 } from '@x-nurse/domain';
 import type CustomerSignUp from './customer-sign-up';
 import type { CustomerContext } from './inventory-ports';
@@ -82,12 +82,63 @@ export default class CustomerSessions {
       await this.#signUp.resend(account.id, account.email);
       return { status: 'confirmation_required' };
     }
+    return this.#open(account.id, account.email, input.userAgent);
+  }
+
+  /**
+   * Google sign-in (001/FR-001, AC-001.2, 002/FR-004, decision 0038): verifies the ID token,
+   * creates or reopens the account, and issues the same session as password sign-in.
+   */
+  async signInWithGoogle(
+    input: { idToken: string; timeZone: string; userAgent: string },
+  ): Promise<SignInResult> {
+    const verifier = this.#ports.google;
+    if (!verifier || !LocalCalendar.knows(input.timeZone)) {
+      return { status: 'rejected' };
+    }
+    const identity = await verifier.verify(input.idToken);
+    if (!identity) {
+      return { status: 'rejected' };
+    }
+    const email = identity.email.trim().toLowerCase();
+    const { store } = this.#ports;
+    const existing = await store.findAccountByGoogleSubject(identity.subject)
+      ?? await store.findAccountByEmail(email);
+    if (!existing) {
+      const created = await store.createGoogleAccount({
+        id: this.#ports.ids.next(),
+        groupId: this.#ports.ids.next(),
+        memberId: this.#ports.ids.next(),
+        email,
+        timeZone: input.timeZone,
+        googleSubject: identity.subject,
+        now: this.#ports.clock.now(),
+      });
+      if (created === 'taken') {
+        return { status: 'rejected' };
+      }
+      const account = await store.findAccountByGoogleSubject(identity.subject);
+      if (!account) {
+        return { status: 'rejected' };
+      }
+      return this.#open(account.id, account.email, input.userAgent);
+    }
+    if (existing.googleSubject && existing.googleSubject !== identity.subject) {
+      return { status: 'rejected' };
+    }
+    if (!await store.linkGoogleSubject(existing.id, identity.subject, this.#ports.clock.now())) {
+      return { status: 'rejected' };
+    }
+    return this.#open(existing.id, existing.email, input.userAgent);
+  }
+
+  async #open(accountId: string, email: string, userAgent: string): Promise<SignInResult> {
     const now = this.#ports.clock.now();
     const refreshToken = this.#ports.tokens.newToken();
     const familyId = this.#ports.ids.next();
-    const session = this.#session(account.id, familyId, refreshToken, now, input.userAgent);
-    await store.createSession(session);
-    return this.#issue(account.id, account.email, refreshToken, now, now);
+    const session = this.#session(accountId, familyId, refreshToken, now, userAgent);
+    await this.#ports.store.createSession(session);
+    return this.#issue(accountId, email, refreshToken, now, now);
   }
 
   async renew(refreshToken: string, userAgent: string): Promise<RenewResult> {
@@ -201,10 +252,104 @@ export default class CustomerSessions {
       : null;
   }
 
-  /** The signed-in customer's own profile, or null when the account no longer exists. */
-  async profile(accountId: string): Promise<{ email: string } | null> {
+  /**
+   * Re-authentication of 002/FR-029: the current password, or a fresh Google ID token
+   * for a Google account.
+   */
+  async confirmSensitive(
+    accountId: string,
+    proof: { password?: string | undefined; idToken?: string | undefined },
+  ): Promise<'ok' | 'reauth_failed'> {
     const account = await this.#ports.store.findAccountById(accountId);
-    return account?.emailConfirmedAt ? { email: account.email } : null;
+    if (!account?.emailConfirmedAt) {
+      return 'reauth_failed';
+    }
+    if (account.passwordHash && proof.password) {
+      return await this.#ports.hasher.verify(account.passwordHash, proof.password)
+        ? 'ok'
+        : 'reauth_failed';
+    }
+    if (account.googleSubject && proof.idToken && this.#ports.google) {
+      const identity = await this.#ports.google.verify(proof.idToken);
+      return identity?.subject === account.googleSubject ? 'ok' : 'reauth_failed';
+    }
+    return 'reauth_failed';
+  }
+
+  /** The signed-in customer's own profile, or null when the account no longer exists. */
+  async profile(accountId: string): Promise<{
+    email: string;
+    hasPassword: boolean;
+    googleLinked: boolean;
+  } | null> {
+    const account = await this.#ports.store.findAccountById(accountId);
+    return account?.emailConfirmedAt
+      ? {
+        email: account.email,
+        hasPassword: account.passwordHash !== null,
+        googleLinked: account.googleSubject !== null,
+      }
+      : null;
+  }
+
+  /**
+   * Starts an e-mail change after re-authentication (002/FR-029, AC-029.1). The new address
+   * is stored pending until the confirmation link is used.
+   */
+  async requestEmailChange(
+    accountId: string,
+    email: string,
+    proof: { password?: string | undefined; idToken?: string | undefined },
+  ): Promise<'sent' | 'reauth_failed' | 'invalid' | 'taken'> {
+    if (await this.confirmSensitive(accountId, proof) !== 'ok') {
+      return 'reauth_failed';
+    }
+    const next = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(next) || next.length > 254) {
+      return 'invalid';
+    }
+    const account = await this.#ports.store.findAccountById(accountId);
+    if (!account || next === account.email) {
+      return 'invalid';
+    }
+    if (await this.#ports.store.savePendingEmail(accountId, next) === 'taken') {
+      return 'taken';
+    }
+    const token = this.#ports.tokens.newToken();
+    await this.#ports.store.saveEmailToken(accountId, {
+      hash: this.#ports.tokens.hash(token),
+      kind: 'email_change',
+      expiresAt: new Date(this.#ports.clock.now().getTime() + 24 * 60 * 60 * 1000),
+    });
+    try {
+      await this.#ports.mailer.sendEmailChangeConfirmation(
+        next,
+        this.#ports.links.emailChange(token),
+      );
+    } catch {
+      this.#log('email-change confirmation delivery failed', accountId);
+    }
+    return 'sent';
+  }
+
+  /** Completes the e-mail change and notifies the previous address (002/FR-028). */
+  async confirmEmailChange(token: string): Promise<'changed' | 'rejected'> {
+    if (token.length === 0 || token.length > 256) {
+      return 'rejected';
+    }
+    const changed = await this.#ports.store.confirmEmailChange(
+      this.#ports.tokens.hash(token),
+      this.#ports.clock.now(),
+    );
+    if (!changed) {
+      return 'rejected';
+    }
+    try {
+      await this.#ports.mailer.sendEmailChangedNotice(changed.previousEmail);
+    } catch {
+      this.#log('email-changed notice delivery failed', changed.accountId);
+    }
+    return 'changed';
   }
 
   /** Active sessions of the account behind the renewal cookie (018/FR-001, FR-002). */
@@ -285,9 +430,10 @@ export default class CustomerSessions {
       return { status: 'rejected' };
     }
     const account = await this.#ports.store.findAccountById(accountId);
-    const valid = account?.passwordHash
-      && await this.#ports.hasher.verify(account.passwordHash, password);
-    if (!valid) {
+    const valid = account
+      ? await this.confirmSensitive(accountId, { password })
+      : 'reauth_failed';
+    if (valid !== 'ok') {
       return { status: 'reauth_failed' };
     }
     return { status: 'ok', sessionId: current.id, familyId: current.familyId };

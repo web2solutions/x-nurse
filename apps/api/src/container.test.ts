@@ -200,7 +200,9 @@ describe('api composition root', () => {
       expect(JSON.stringify(session)).not.toContain(cookie.split(';')[0]!.split('=')[1]);
 
       const me = await fetch(`${base}/v1/app/me`, { headers: { authorization: `Bearer ${session.accessToken}` } });
-      expect(await me.json()).toEqual({ email: 'ana@example.com' });
+      expect(await me.json()).toEqual({
+        email: 'ana@example.com', hasPassword: true, googleLinked: false,
+      });
       expect((await fetch(`${base}/v1/app/me`)).status).toBe(401);
       expect((await fetch(`${base}/v1/app/me`, { headers: { authorization: 'Bearer x.y.z' } })).status).toBe(401);
 
@@ -1169,6 +1171,186 @@ describe('api composition root', () => {
         .toBe(true);
       expect(rows.some((row) => row.action === 'accounts:read' && row.result === 'allowed'))
         .toBe(true);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('creates a Google session from a verified ID token (001/AC-001.2)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const container = new Container({
+      ...env,
+      GOOGLE_CLIENT_ID: 'test-google-client',
+      GOOGLE_TOKENINFO_URL: 'http://google.test/tokeninfo',
+    }, () => database, async (url) => {
+      if (String(url).includes('/tokeninfo')) {
+        return new Response(JSON.stringify({
+          aud: 'test-google-client',
+          sub: 'google-api-1',
+          email: 'google.api@example.com',
+          email_verified: 'true',
+        }), { status: 200 });
+      }
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    try {
+      const refused = await fetch(`${base}/v1/app/auth/google`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: '', timeZone: 'UTC' }),
+      });
+      expect(refused.status).toBe(400);
+      const signed = await fetch(`${base}/v1/app/auth/google`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': 'e2e' },
+        body: JSON.stringify({ idToken: 'good-token', timeZone: 'America/Sao_Paulo' }),
+      });
+      expect(signed.status).toBe(200);
+      const session = await signed.json() as { email: string; accessToken: string };
+      expect(session.email).toBe('google.api@example.com');
+      expect(session.accessToken.length).toBeGreaterThan(0);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('changes e-mail, exports the group, and refuses a shelf-life publish without days (002/AC-029.1, AC-031.1, 003/AC-006.2)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'ana@example.com', password: 'correct horse battery' };
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const confirm = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: confirm![1] })).status).toBe(200);
+      const signed = await post('/v1/app/auth/sign-in', credentials);
+      const session = await signed.json() as { accessToken: string };
+      const bearer = { authorization: `Bearer ${session.accessToken}` };
+
+      expect((await post('/v1/app/auth/change-email', { email: 'nova@example.com' }, bearer)).status).toBe(400);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'nova@example.com', password: 'wrong password!!',
+      }, bearer)).status).toBe(403);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'nova@example.com', password: credentials.password,
+      }, bearer)).status).toBe(202);
+      const change = /confirmar-email#([\w-]+)/u.exec(
+        JSON.parse(sent[sent.length - 1]!).Text as string,
+      );
+      expect((await post('/v1/app/auth/confirm-email-change', { token: change![1] })).status).toBe(200);
+      const me = await fetch(`${base}/v1/app/me`, { headers: bearer });
+      expect(await me.json()).toMatchObject({ email: 'nova@example.com' });
+
+      expect((await post('/v1/app/group/export', {}, bearer)).status).toBe(400);
+      const issued = await post('/v1/app/group/export', { password: credentials.password }, bearer);
+      expect(issued.status).toBe(201);
+      const link = await issued.json() as { token: string };
+      const downloaded = await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer });
+      expect(downloaded.status).toBe(200);
+      const payload = await downloaded.json() as { groupId: string; members: unknown[] };
+      expect(payload.members.length).toBeGreaterThan(0);
+      expect((await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer })).status).toBe(404);
+      const [audit] = await database.query(
+        "SELECT action FROM audit_events WHERE action = 'group-export'",
+      );
+      expect(audit).toEqual([{ action: 'group-export' }]);
+
+      const hash = await hashPassword('operator long password');
+      await database.query(
+        `INSERT INTO operators (id, email, password_hash, roles)
+         VALUES ('00000000-0000-4000-8000-0000000000e1', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
+        { replacements: { hash } },
+      );
+      const editor = await post('/v1/admin/auth/sign-in', {
+        email: 'editor@example.com', password: 'operator long password',
+      });
+      const editorToken = (await editor.json() as { token: string }).token;
+      const editorAuth = { authorization: `Bearer ${editorToken}` };
+      const category = await post('/v1/admin/catalog/categories', {
+        slug: 'shelf', nameEn: 'Shelf', namePt: 'Prazo', color: null,
+      }, editorAuth);
+      const { id: categoryId } = await category.json() as { id: string };
+      const created = await post('/v1/admin/catalog/products', {
+        slug: 'shelf-life',
+        name: 'Shelf Life',
+        type: 'peptide',
+        categoryId,
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: null,
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: null,
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+      }, editorAuth);
+      expect(created.status).toBe(201);
+      const product = await created.json() as { id: string };
+      await database.query(
+        'UPDATE products SET guide = :guide::jsonb WHERE id = :id',
+        {
+          replacements: {
+            id: product.id,
+            guide: JSON.stringify({
+              scalars: { shelfLife: '2 anos' },
+              texts: {},
+              reconstitution: [],
+              syringe: null,
+              protocolTiers: [],
+              blendComponents: null,
+              gaps: [],
+            }),
+          },
+        },
+      );
+      const refused = await post(`/v1/admin/catalog/products/${product.id}/publish`, {}, editorAuth);
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({
+        code: 'translation_missing', fields: ['sealedShelfDays'],
+      });
+
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000f1', :id, 'name', 'Shelf Life', 'import', 'src-a', now(), true, false),
+           ('00000000-0000-4000-8000-0000000000f2', :id, 'name', 'Outro nome', 'import', 'src-b', now(), false, false)`,
+        { replacements: { id: product.id } },
+      );
+      const provenance = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      expect(provenance.status).toBe(200);
+      const values = await provenance.json() as { values: { sourceKey: string }[] };
+      expect(values.values.map((row) => row.sourceKey).sort()).toEqual(['src-a', 'src-b']);
+      expect(JSON.stringify(values)).not.toMatch(/https?:\/\//u);
+      const runs = await fetch(`${base}/v1/admin/catalog/import-runs`, { headers: editorAuth });
+      expect(runs.status).toBe(200);
+      expect((await fetch(`${base}/v1/admin/accounts`, { headers: editorAuth })).status).toBe(403);
+      expect((await fetch(`${base}/v1/app/nutrition/diary`, { headers: editorAuth })).status).toBe(401);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

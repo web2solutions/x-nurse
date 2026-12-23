@@ -16,12 +16,14 @@ import { Choice } from '../choice';
 import { api } from '../api';
 import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
+import { GoogleSignIn } from '../google-sign-in';
 
 const failure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
   if (code === 'validation_failed') return 'Revise o nome (até 80 caracteres) e o fuso horário.';
   if (code === 'owner_only') return 'Somente o dono do grupo muda as configurações.';
   if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
+  if (code === 'reauth_failed') return 'A senha atual está incorreta.';
   return 'Não foi possível concluir. Tente de novo.';
 };
 
@@ -86,10 +88,19 @@ export function SettingsPage() {
   const [sessions, setSessions] = useState<AccountSession[] | null>(null);
   const [ending, setEnding] = useState<{ id: string | null } | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [hasPassword, setHasPassword] = useState(true);
+  const [googleLinked, setGoogleLinked] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     if (!token) return undefined;
     let current = true;
+    api.me(token).then((profile) => {
+      if (current) {
+        setHasPassword(profile.hasPassword);
+        setGoogleLinked(profile.googleLinked);
+      }
+    }, () => undefined);
     api.listSessions(token).then((rows) => {
       if (current) setSessions(rows);
     }, (problem: unknown) => {
@@ -355,6 +366,58 @@ export function SettingsPage() {
         </CardContent>
       </Card>
       <Card>
+        <CardHeader><CardTitle>E-mail</CardTitle></CardHeader>
+        <CardContent>
+          <form
+            className="space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              setError(null);
+              setNotice(null);
+              void api.changeEmail(token, {
+                email: String(data.get('nextEmail') ?? ''),
+                password: String(data.get('emailPassword') ?? '') || undefined,
+              }).then(() => {
+                setNotice('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.');
+              }, (problem: unknown) => setError(failure(problem)));
+            }}
+          >
+            <Field label="Novo e-mail">{(id) => (
+              <Input id={id} name="nextEmail" type="email" autoComplete="email" required />
+            )}
+            </Field>
+            {hasPassword ? (
+              <Field label="Senha atual">{(id) => (
+                <Password id={id} name="emailPassword" autoComplete="current-password" />
+              )}
+              </Field>
+            ) : null}
+            {googleLinked && !hasPassword ? (
+              <GoogleSignIn onToken={(idToken) => {
+                const email = (document.querySelector('[name="nextEmail"]') as HTMLInputElement | null)?.value ?? '';
+                void api.changeEmail(token, { email, idToken }).then(() => {
+                  setNotice('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.');
+                }, (problem: unknown) => setError(failure(problem)));
+              }}
+              />
+            ) : null}
+            {hasPassword ? <div className="flex justify-end"><Button type="submit">Alterar e-mail</Button></div> : null}
+          </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Exportar dados do grupo</CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p>
+            Baixa o JSON do grupo e os arquivos guardados. O link vale uma vez e por pouco tempo.
+          </p>
+          <Button type="button" variant="secondary" onClick={() => setExporting(true)}>
+            Exportar dados
+          </Button>
+        </CardContent>
+      </Card>
+      <Card>
         <CardHeader><CardTitle>Encerrar a conta</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>
@@ -408,26 +471,96 @@ export function SettingsPage() {
         </form>
       </Dialog>
       <Dialog
+        open={exporting}
+        onClose={() => setExporting(false)}
+        title="Exportar dados do grupo"
+        description="A senha atual, ou um Google recente, confirma o pedido."
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const password = String(new FormData(event.currentTarget).get('exportPassword') ?? '');
+            void api.requestGroupExport(token, { password }).then(async (link) => {
+              const payload = await api.downloadGroupExport(token, link.token);
+              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+              const href = URL.createObjectURL(blob);
+              const anchor = document.createElement('a');
+              anchor.href = href;
+              anchor.download = 'grupo.json';
+              anchor.click();
+              URL.revokeObjectURL(href);
+              setExporting(false);
+              setNotice('Exportação baixada. O link não vale de novo.');
+            }, (problem: unknown) => setError(failure(problem)));
+          }}
+        >
+          {hasPassword ? (
+            <Field label="Senha atual">{(id) => (
+              <Password id={id} name="exportPassword" autoComplete="current-password" />
+            )}
+            </Field>
+          ) : null}
+          {googleLinked && !hasPassword ? (
+            <GoogleSignIn onToken={(idToken) => {
+              void api.requestGroupExport(token, { idToken }).then(async (link) => {
+                const payload = await api.downloadGroupExport(token, link.token);
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const href = URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = href;
+                anchor.download = 'grupo.json';
+                anchor.click();
+                URL.revokeObjectURL(href);
+                setExporting(false);
+                setNotice('Exportação baixada. O link não vale de novo.');
+              }, (problem: unknown) => setError(failure(problem)));
+            }}
+            />
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setExporting(false)}>Voltar</Button>
+            {hasPassword ? <Button type="submit">Baixar</Button> : null}
+          </div>
+        </form>
+      </Dialog>
+      <Dialog
         open={closing}
         onClose={() => setClosing(false)}
         title="Encerrar a conta"
         description="Apaga a conta, o treino e a nutrição no servidor. Se outra conta permanecer no grupo, o grupo passa para a conta mais antiga. Se esta for a única, o grupo sai junto."
       >
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => setClosing(false)}>Voltar</Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => {
-              void api.closeAccount(token).then(async () => {
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const password = String(new FormData(event.currentTarget).get('closePassword') ?? '');
+            void api.closeAccount(token, { password }).then(async () => {
+              await navigate('/entrar', { replace: true });
+              await signOut();
+            }, (problem: unknown) => setError(failure(problem)));
+          }}
+        >
+          {hasPassword ? (
+            <Field label="Senha atual">{(id) => (
+              <Password id={id} name="closePassword" autoComplete="current-password" />
+            )}
+            </Field>
+          ) : null}
+          {googleLinked && !hasPassword ? (
+            <GoogleSignIn onToken={(idToken) => {
+              void api.closeAccount(token, { idToken }).then(async () => {
                 await navigate('/entrar', { replace: true });
                 await signOut();
               }, (problem: unknown) => setError(failure(problem)));
             }}
-          >
-            Apagar a conta
-          </Button>
-        </div>
+            />
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setClosing(false)}>Voltar</Button>
+            {hasPassword ? <Button type="submit" variant="destructive">Apagar a conta</Button> : null}
+          </div>
+        </form>
       </Dialog>
     </div>
   );

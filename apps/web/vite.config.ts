@@ -6,6 +6,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '../..', '');
   const api = process.env.API_ORIGIN || env.API_ORIGIN || 'http://127.0.0.1:8788';
+  const googleClientId = process.env.VITE_GOOGLE_CLIENT_ID || env.VITE_GOOGLE_CLIENT_ID
+    || process.env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID
+    || process.env.X_COACH_GOOGLE_CLIENT_ID || env.X_COACH_GOOGLE_CLIENT_ID || '';
+  const googleGisUrl = process.env.VITE_GOOGLE_GIS_URL || env.VITE_GOOGLE_GIS_URL
+    || 'https://accounts.google.com/gsi/client';
   const browserApi = process.env.VITE_API_URL || env.VITE_API_URL || (
     mode === 'production' && !process.env.API_ORIGIN && !env.API_ORIGIN
       ? 'https://x-coach-api.vercel.app'
@@ -15,7 +20,11 @@ export default defineConfig(({ mode }) => {
   const rooted = base.endsWith('/') ? base : `${base}/`;
   return {
     base: rooted,
-    define: { 'import.meta.env.VITE_API_URL': JSON.stringify(browserApi) },
+    define: {
+      'import.meta.env.VITE_API_URL': JSON.stringify(browserApi),
+      'import.meta.env.VITE_GOOGLE_CLIENT_ID': JSON.stringify(googleClientId),
+      'import.meta.env.VITE_GOOGLE_GIS_URL': JSON.stringify(googleGisUrl),
+    },
     plugins: [
       react(),
       tailwindcss(),

@@ -46,7 +46,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 
 - [ ] T-001 (partial, XNU-182: no payment route proven on the real stack, `e2e/no-plan-limits.spec.ts` AC-033.1 — `/checkout`, `/pagamento`, `/planos`, `/assinar`, `/upgrade` not found; the installable PWA is proved in `e2e/pwa-install.spec.ts` (XNU-227); the store builds stay with the later mobile app)
 - [ ] T-002 (superseded 2026-12-17: owner decided the product is English-only — decision 0027 — so the same-flows-in-Portuguese criterion no longer applies; if a second language ever returns, this task reopens with its e2e)
-- [ ] T-003 (partial, XNU-182: e-mail sign-up, confirmation before use — an unconfirmed account does not get past the confirmation screen — sign-in, renewal, and sign-out proven on the real stack, `e2e/customer-auth.spec.ts` AC-001.1; Google sign-in open in XNU-43, blocked on the owner creating the OAuth client)
+- [x] T-003 (XNU-43: e-mail sign-up, confirmation before use, sign-in, renewal, sign-out, and Google sign-in proven on the real stack, `e2e/customer-auth.spec.ts` AC-001.1 and AC-001.2; decision 0038)
 - [x] T-004 (XNU-182: profile with its fields and the 500 and 1000 limits proven on the real stack in T-104, `e2e/profile.spec.ts` AC-002.1 — text over the limit is refused)
 - [x] T-005 (XNU-182: group, device time zone, manual and assume modes proven on the real stack in T-105, `e2e/group-settings.spec.ts` AC-003.1 and AC-003.2, decision 0010)
 - [x] T-006 (XNU-182: members, single-use invitation, and linked-member scoping proven on the real stack in T-106 and T-134, `e2e/members.spec.ts` AC-004.1 and `e2e/invitation-race.spec.ts` — a linked member cannot read the owner's inventory or progress)
@@ -118,7 +118,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 
 - [x] T-101 (XNU-227: installable PWA caches only the static shell; `e2e/pwa-install.spec.ts`)
 - [ ] T-102
-- [ ] T-103 (partial: e-mail sign-up, confirmation before use, sign-in, renewal, and sign-out on the real stack, e2e `e2e/customer-auth.spec.ts` AC-001.1. Google sign-in (AC-001.2) open)
+- [x] T-103 (XNU-43: e-mail and Google sign-in, confirmation before use, renewal, and sign-out on the real stack, `e2e/customer-auth.spec.ts` AC-001.1 and AC-001.2)
 - [x] T-104 (XNU-98, decision 0012: one profile per member, display name kept on the member, read and saved by the member through `GET` and `PUT /v1/app/profile`; weight, height, biological sex, date of birth, goals, and health notes sealed with `HealthFieldVault` under `HEALTH_FIELD_KEYS`, the one health key ring, and private to the member's account (NFR-001); nutrition reads and writes the same sealed profile and the plaintext `member_profiles` is dropped; goals up to 500 and notes up to 1000 characters; an accepted invitation moves the profile to the member the account becomes; e2e `e2e/profile.spec.ts` AC-002.1, PGlite `profile-flow.test.ts`, API `profile-routes.test.ts`. Default chosen: an owner editing a dependent's profile is a later slice and reuses the same table)
 - [x] T-105 (XNU-81: group name, time zone, and confirmation mode on the group; assume mode closes earlier days' pending doses when the schedule is read, decision 0010; a decision is written only over the state it expects, so concurrent reads never deduct twice; e2e `e2e/group-settings.spec.ts` AC-003.1, AC-003.2)
 - [x] T-106 (XNU-56, decision 0011: members with roles, owner-only group admin, single-use 7-day invitation stored as a hash, accept moves an empty account into the group, a linked member sees and decides only the doses of their own cycles; e2e `e2e/members.spec.ts` AC-004.1, PGlite `member-flow.test.ts` and `schedule-flow.test.ts`. "Their own progress" applies when progress exists: T-115 filters progress by the same member rule)
@@ -164,5 +164,5 @@ does not replace its existing real-screen `e2e/profile.spec.ts` acceptance proof
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test — 39 of 51 ACs covered; 11 gaps with mitigations in [traceability.md](traceability.md) (NFR-004 is partial; AC-041.1 is superseded by decision 0027, not a gap)
+- [ ] Every acceptance criterion has a passing automated test — 40 of 51 ACs covered; 10 gaps with mitigations in [traceability.md](traceability.md) (NFR-004 is partial; AC-041.1 is superseded by decision 0027, not a gap)
 - [ ] Spec status set to `Done` and `specs/README.md` index updated — stays `Implementing` while the traceability gaps are open

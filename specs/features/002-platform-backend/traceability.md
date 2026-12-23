@@ -46,15 +46,15 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 | AC-022.1 | `packages/domain/src/stock-alerts.test.ts` (the re-run sends nothing twice); `packages/adapters/src/operations-flow.test.ts` (the re-run is recorded with its result and does not duplicate effects) | unit, integration | Covered |
 | AC-023.1 | `packages/contracts/src/parse-body.test.ts` › "rejects a bad body in Portuguese and names the field", "keeps the same code in English and translates only the message" | unit | Covered |
 | AC-024.1 | `packages/adapters/src/site-refresh-flow.test.ts` (site stopped: the write stays published, one pending row per scope, the retry sweep confirms); `e2e/site-refresh.spec.ts` (XNU-156) | integration, e2e | Covered |
-| AC-025.1 | — | — | **Gap.** The catalog import of spec 006 (status Approved, not Implementing) does not exist yet: there is no import run and no audit record of one. 002/T-134 stays open. |
+| AC-025.1 | `packages/adapters/src/postgres-catalog-snapshot-store.test.ts` › "records an import run and keeps a confirmed field on the next import" (audit `catalog:import` holds the counts) | integration | Covered |
 | AC-026.1 | `apps/api/src/csrf-guard.test.ts` (a cookie-authenticated request without the anti-forgery token is rejected) | unit | Covered |
 | AC-026.2 | `packages/adapters/src/customer-auth-flow.test.ts` › "renews by replacing the credential and ends the sign-in on reuse", "treats a lost renewal race as reuse"; `packages/domain/src/session-policy.test.ts` › "treats a replaced credential as reuse" | unit, integration | Covered |
 | AC-027.1 | `apps/api/src/container.test.ts` › "refuses an 11-character and a breached password, accepts 128 characters"; `packages/adapters/src/customer-auth-flow.test.ts` (002/FR-027); `e2e/customer-auth.spec.ts` | integration, e2e | Covered |
 | AC-028.1 | `packages/adapters/src/gmail-mailer.test.ts` › "keeps the FR-028 notice free of secrets and sign-in links"; `packages/adapters/src/mailpit-mailer.test.ts` (002/FR-028) | unit | Covered |
-| AC-029.1 | — | — | **Gap.** Re-authentication is enforced where the sensitive actions exist (password change in `packages/adapters/src/customer-auth-flow.test.ts`; deletion confirmed by typing the e-mail in `e2e/deletion-requests.spec.ts`), but the e-mail change of FR-029 is not implemented, so the AC as written — change the e-mail without the current password — has no test. 002/T-138 stays open. |
+| AC-029.1 | `e2e/account-security.spec.ts` › "an e-mail change without the current password is refused on the real screen"; `packages/adapters/src/customer-auth-flow.test.ts` › "refuses an e-mail change without the current password and completes it after confirmation"; `apps/api/src/container.test.ts` (change without password is 400, wrong password is 403); `e2e/account-succession.spec.ts` (close account asks for the current password) | e2e, integration | Covered |
 | AC-030.1 | `packages/adapters/src/customer-auth-flow.test.ts` (a password change ends every other session); `apps/api/src/container.test.ts` (AC-030.1); `e2e/password-recovery.spec.ts` (XNU-90) | integration, e2e | Covered |
 | AC-030.2 | `packages/domain/src/session-policy.test.ts` › "ends after 7 days without use and 30 days after sign-in" (decision 0006); `packages/adapters/src/customer-auth-flow.test.ts` › "ends a session after 7 idle days and on sign-out" | unit, integration | Covered |
-| AC-031.1 | — | — | **Gap.** The group data export of FR-031 (JSON plus files, short-lived single-use link, audited) is not implemented; only member-scoped training and nutrition exports exist (`training.exportData`, `nutrition.exportData` in `apps/api/src/container.ts`). 002/T-140 stays open. |
+| AC-031.1 | `e2e/account-security.spec.ts` › "the owner exports the group once after the current password"; `apps/api/src/container.test.ts` (single-use download and `group-export` audit) | e2e, integration | Covered |
 | AC-032.1 | `packages/domain/src/audit-log.test.ts` › "keeps a correlation code and drops health, password, and token fields"; `packages/adapters/src/audit-log.test.ts`; `apps/api/src/api-server.test.ts` (correlation id echoed or regenerated, never forged) | unit, integration | Covered |
 
 ## Non-functional evidence
@@ -73,9 +73,9 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 
 ## What blocks `Done`
 
-- AC-025.1, AC-029.1, and AC-031.1 have no passing automated test because the features
-  (catalog import audit run, e-mail change with re-authentication, group data export)
-  are not implemented. The tasks 002/T-134, 002/T-138, and 002/T-140 stay open.
+- AC-025.1, AC-029.1, and AC-031.1 now have passing automated tests. Spec 002 stays
+  `Implementing` while ASVS rows and remaining Phase B e2e checkboxes are open.
+  Zite work (XNU-47, XNU-73) stays deferred.
 - `specs/security/asvs-l2.md` still lists 197 rows as `Planned`; the "Done when" item
   "every row of `asvs-l2.md` is closed or N/A" is not met.
 - Most Phase B task checkboxes in [tasks.md](tasks.md) remain open: the tests above

@@ -2,6 +2,14 @@ export { default as CycleBoard } from './cycle-board';
 export { default as CustomerSignUp } from './customer-sign-up';
 export type { SignUpInput, SignUpResult } from './customer-sign-up';
 export { default as CustomerSessions } from './customer-sessions';
+export { default as GroupExport } from './group-export';
+export type {
+  GroupExportFile, GroupExportPayload, GroupExportRecord, GroupExportStore,
+} from './group-export';
+export { default as ProductProvenance } from './product-provenance';
+export type {
+  ImportRun, ProductFieldValue, ProductProvenanceStore, ProductProvenanceResult,
+} from './product-provenance';
 export type {
   EndSessionResult, IssuedSession, ListedSession, RenewResult, SessionListResult, SignInResult,
 } from './customer-sessions';
@@ -20,12 +28,15 @@ export type {
   IdSource,
   Links,
   NewAccount,
+  NewGoogleAccount,
   NewSession,
   OperationalLogSink,
   PasswordHasher,
   ActiveSession,
   SessionRecord,
   TokenCodec,
+  GoogleIdTokenVerifier,
+  GoogleIdentity,
 } from './ports';
 export { default as OperatorSignIn } from './operator-sign-in';
 export { default as ProfessionalAccounts } from './professional-accounts';

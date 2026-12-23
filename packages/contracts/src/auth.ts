@@ -27,6 +27,12 @@ export const signInRequestSchema = z.object({
   password: z.string().max(1024),
 });
 
+/** Google ID token from the sign-in screen (001/FR-001, decision 0038). */
+export const googleSignInRequestSchema = z.object({
+  idToken: z.string().min(1).max(4096),
+  timeZone: z.string().max(64),
+});
+
 /** Password recovery (002/FR-004, FR-028): request a link, then set a new password with it. */
 export const forgotPasswordRequestSchema = z.object({ email: z.string().max(254) });
 
@@ -47,6 +53,14 @@ export const changePasswordRequestSchema = z.object({
 /** Re-authentication that ends one session or every session (018/FR-003, 002/FR-029). */
 export const endSessionRequestSchema = z.object({
   password: z.string().min(1).max(1024),
+});
+
+/** Re-authentication that deletes the account (002/FR-029). */
+export const closeAccountRequestSchema = z.object({
+  password: z.string().min(1).max(1024).optional(),
+  idToken: z.string().min(1).max(4096).optional(),
+}).refine((value) => Boolean(value.password || value.idToken), {
+  message: 'password or idToken',
 });
 
 export const accountSessionSchema = z.object({
@@ -81,7 +95,23 @@ export const sessionResponseSchema = z.object({
   csrfToken: z.string().min(1),
 });
 
-export const meResponseSchema = z.object({ email: z.string() });
+export const meResponseSchema = z.object({
+  email: z.string(),
+  hasPassword: z.boolean(),
+  googleLinked: z.boolean(),
+});
+
+export const changeEmailRequestSchema = z.object({
+  email: z.string().max(254),
+  password: z.string().min(1).max(1024).optional(),
+  idToken: z.string().min(1).max(4096).optional(),
+}).refine((value) => Boolean(value.password || value.idToken), {
+  message: 'password or idToken',
+});
+
+export const changeEmailResponseSchema = z.object({ status: z.literal('confirmation_sent') });
+
+export const confirmEmailChangeResponseSchema = z.object({ status: z.literal('changed') });
 
 /** Read-only session probe: does not rotate the renewal credential (005/FR-033). */
 export const sessionProbeSchema = z.object({
@@ -91,6 +121,7 @@ export const sessionProbeSchema = z.object({
 
 export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
 export type SignInRequest = z.infer<typeof signInRequestSchema>;
+export type GoogleSignInRequest = z.infer<typeof googleSignInRequestSchema>;
 export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
 export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
@@ -118,6 +149,7 @@ export const appAuthPaths = {
   signUp: '/v1/app/auth/sign-up',
   confirm: '/v1/app/auth/confirm',
   signIn: '/v1/app/auth/sign-in',
+  google: '/v1/app/auth/google',
   renew: '/v1/app/auth/renew',
   session: '/v1/app/auth/session',
   signOut: '/v1/app/auth/sign-out',
@@ -125,6 +157,8 @@ export const appAuthPaths = {
   resetPassword: '/v1/app/auth/reset-password',
   /** Cookie route (CSRF-guarded) so the server knows the session that survives (002/FR-030). */
   changePassword: '/v1/app/auth/change-password',
+  changeEmail: '/v1/app/auth/change-email',
+  confirmEmailChange: '/v1/app/auth/confirm-email-change',
   sessions: '/v1/app/auth/sessions',
   endSession: '/v1/app/auth/sessions/:id/end',
   endAllSessions: '/v1/app/auth/sessions/end-all',

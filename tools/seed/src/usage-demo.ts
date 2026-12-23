@@ -806,8 +806,15 @@ export default class UsageDemo {
         sendConfirmation: async (_to, link) => { captured = link; },
         sendRecovery: async () => {},
         sendPasswordChangedNotice: async () => {},
+        sendEmailChangeConfirmation: async () => {},
+        sendEmailChangedNotice: async () => {},
+        sendSecondFactorNotice: async () => {},
       },
-      links: { confirmation: (token) => token, recovery: (token) => token },
+      links: {
+        confirmation: (token) => token,
+        recovery: (token) => token,
+        emailChange: (token) => token,
+      },
       logs: { write: () => {} },
       breached: this.#breached as never,
     });

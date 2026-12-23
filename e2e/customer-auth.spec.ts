@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { api, confirmationLink } from './support';
+import { ports } from './origins';
 
 // S1 (XNU-79): a customer signs up, confirms from the real e-mail in Mailpit, signs in, keeps
 // the session across a reload through the HttpOnly renewal cookie, and signs out. Real screen,
@@ -89,6 +90,28 @@ test('a customer signs up, confirms by e-mail, signs in, stays signed in, and si
   await expect(page).toHaveURL(/\/entrar$/u);
   await page.goto('/hoje');
   await expect(page).toHaveURL(/\/entrar$/u);
+});
+
+test('AC-001.2 a person signs in with Google on the real screen', async ({ page, request }) => {
+  const email = `e2e-google-${randomUUID()}@example.test`;
+  const subject = `google-${randomUUID()}`;
+  const stub = `http://127.0.0.1:${ports.googleStub}`;
+  const configured = await request.post(`${stub}/identity`, {
+    data: { email, subject },
+  });
+  expect(configured.status()).toBe(204);
+
+  await page.goto('/entrar');
+  await page.getByRole('button', { name: 'Continuar com Google' }).click();
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+
+  await page.getByRole('button', { name: 'Continuar com Google' }).click();
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
 });
 
 test('XNU-42 the real API sends HSTS and a correlation id and guards the cookie routes', async ({ request }) => {

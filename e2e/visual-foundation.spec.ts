@@ -59,7 +59,7 @@ test('the shared primary action uses the approved blue and a refused sign-in sta
 // 009/AC-003.1: the same action keeps the same label and the same button treatment.
 test('Mostrar senha looks the same on sign-in and sign-up', async ({ page }) => {
   await page.goto('/entrar');
-  await expect(page.getByRole('button', { name: 'Continuar com Google' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
   const signIn = page.getByRole('button', { name: 'Mostrar senha' });
   const signInStyle = await signIn.evaluate((element) => {
     const style = getComputedStyle(element);

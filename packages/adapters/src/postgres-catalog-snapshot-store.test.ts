@@ -239,4 +239,61 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('records an import run and keeps a confirmed field on the next import (003/FR-030, AC-031.2)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const at = new Date('2026-12-09T03:00:00Z');
+      await store.apply([draft()], at);
+      const [runs] = await database.query(
+        'SELECT created_count, status FROM catalog_import_runs ORDER BY started_at',
+      );
+      expect(runs).toEqual([{ created_count: 1, status: 'succeeded' }]);
+      const [audits] = await database.query(
+        'SELECT action, after_values FROM audit_events WHERE action = \'catalog:import\'',
+      );
+      expect(audits).toEqual([{
+        action: 'catalog:import',
+        after_values: JSON.stringify({
+          created: '1',
+          updated: '0',
+          unchanged: '0',
+          skipped: '0',
+          rejected: '0',
+          missingComponents: '0',
+        }),
+      }]);
+
+      const [products] = await database.query("SELECT id FROM products WHERE slug = 'testosterone'");
+      const productId = (products as { id: string }[])[0]!.id;
+      const [values] = await database.query(
+        "SELECT id FROM product_field_values WHERE product_id = :id AND field = 'name'",
+        { replacements: { id: productId } },
+      );
+      const valueId = (values as { id: string }[])[0]!.id;
+      await database.query(
+        `UPDATE product_field_values SET confirmed = true, chosen = true, value = 'Nome confirmado'
+          WHERE id = :valueId`,
+        { replacements: { valueId } },
+      );
+      await database.query(
+        "UPDATE products SET name = 'Nome confirmado' WHERE id = :id",
+        { replacements: { id: productId } },
+      );
+
+      await store.apply([draft('Outro nome')], new Date('2026-12-10T03:00:00Z'));
+      const catalog = new PostgresCatalogStore(database);
+      const kept = await catalog.product(productId);
+      expect(kept?.name).toBe('Nome confirmado');
+      const [later] = await database.query(
+        'SELECT value, confirmed FROM product_field_values WHERE id = :valueId',
+        { replacements: { valueId } },
+      );
+      expect(later).toEqual([{ value: 'Nome confirmado', confirmed: true }]);
+    } finally {
+      await database.close();
+    }
+  });
 });
