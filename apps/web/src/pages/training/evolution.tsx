@@ -257,7 +257,7 @@ function Performance({ weeks }: { weeks: (typeof trainerPeriods)[number] }) {
           );
         })}
       </ul>
-      <p className="text-xs text-muted">Fatos calculados a partir dos seus treinos. As sugestões são estimativas, não diagnóstico nem prescrição.</p>
+      <p className="text-xs text-muted">Fatos calculados a partir dos seus treinos. As sugestões de carga são estimativas. Ainda não foram aceitas como prescrição. Não são diagnóstico.</p>
     </div>
   );
 }

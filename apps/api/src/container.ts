@@ -10,7 +10,8 @@ import {
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
-  PostgresProfessionalStore, PostgresGrantedReadingStore, accountTimeZone, PostgresRevealStore,
+  PostgresProfessionalStore, PostgresGrantedReadingStore, PostgresPrescriptionStore,
+  accountTimeZone, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
   PostgresMemberDirectory,
   PostgresEditorialStore, PostgresComparisonPairStore, PostgresLegalDocumentStore,
@@ -43,7 +44,7 @@ import {
   type AuthPorts,
 } from '@x-nurse/application';
 import {
-  professionalPaths,
+  professionalPaths, prescriptionPaths,
   adminAuthPaths, appAuthPaths, auditPaths, backofficePaths, catalogPaths,
   coachPaths, groupPaths, injectionSitePaths, inventoryPaths, memberPaths, nutritionPaths,
   operatorPaths, profilePaths, trainerPaths,
@@ -92,6 +93,7 @@ import NutritionEvolutionController from './nutrition-evolution-controller';
 import NutritionGrantController from './nutrition-grant-controller';
 import ProfessionalController from './professional-controller';
 import NutritionDietController from './nutrition-diet-controller';
+import PrescriptionController from './prescription-controller';
 import NutritionServices from './nutrition-services';
 import ScheduleController from './schedule-controller';
 import ProgressController from './progress-controller';
@@ -626,6 +628,14 @@ export default class Container {
     const diets = new NutritionDietController({
       services: nutritionServices, accountOf: nutritionCaller,
     });
+    const prescriptions = new PrescriptionController({
+      store: new PostgresPrescriptionStore(this.sequelize),
+      accountOf: nutritionCaller,
+      professionalOf: async (token) => {
+        const session = await professionalSignIn.session(token);
+        return session?.id ?? null;
+      },
+    });
     this.router = new Router()
       .add('GET', '/v1/health', () => health.get())
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
@@ -994,6 +1004,13 @@ export default class Container {
       .add('PUT', professionalPaths.memberGrantSections, (request) => grants.setSections(request))
       .add('GET', professionalPaths.memberReads, (request) => grants.reads(request))
       .add('POST', professionalPaths.signUp, (request) => professional.signUp(request))
+      .add('POST', professionalPaths.adminInvitations, (request) => professional.invite(request))
+      .add('POST', professionalPaths.adminInvitationResend, (request) => (
+        professional.resendInvitation(request)
+      ))
+      .add('POST', professionalPaths.adminInvitationRevoke, (request) => (
+        professional.revokeInvitation(request)
+      ))
       .add('POST', professionalPaths.passwordLink, (request) => professional.passwordLink(request))
       .add('POST', professionalPaths.password, (request) => professional.setPassword(request))
       .add('POST', professionalPaths.signIn, (request) => professional.signIn(request))
@@ -1004,6 +1021,9 @@ export default class Container {
       .add('POST', professionalPaths.removal, (request) => professional.remove(request))
       .add('POST', professionalPaths.invitations, (request) => professional.accept(request))
       .add('GET', professionalPaths.people, (request) => professional.people(request))
+      .add('POST', prescriptionPaths.professionalSuggest, (request) => (
+        prescriptions.professionalSuggest(request)
+      ))
       .add('GET', professionalPaths.section, (request) => professional.section(request))
       .add('GET', professionalPaths.adminProfessionals, (request) => professional.list(request))
       .add('PUT', professionalPaths.adminDecision, (request) => professional.decide(request))
@@ -1031,6 +1051,16 @@ export default class Container {
       .add('GET', nutritionPaths.memberSharedDiary, (request) => nutrition.sharedDiary(request))
       .add('GET', nutritionPaths.memberTarget, (request) => nutrition.target(request))
       .add('POST', nutritionPaths.memberTargetPreview, (request) => nutrition.previewTarget(request))
+      .add('GET', prescriptionPaths.member, (request) => prescriptions.board(request))
+      .add('GET', prescriptionPaths.export, (request) => prescriptions.exportData(request))
+      .add('POST', prescriptionPaths.accept, (request) => prescriptions.accept(request))
+      .add('POST', prescriptionPaths.dismiss, (request) => prescriptions.dismiss(request))
+      .add('PUT', prescriptionPaths.coach, (request) => prescriptions.declare(request))
+      .add('POST', prescriptionPaths.coachClients, (request) => prescriptions.invite(request))
+      .add('POST', prescriptionPaths.coachConsent, (request) => prescriptions.consent(request))
+      .add('POST', prescriptionPaths.coachWithdraw, (request) => prescriptions.withdraw(request))
+      .add('POST', prescriptionPaths.coachSuggest, (request) => prescriptions.coachSuggest(request))
+      .add('GET', prescriptionPaths.coachSupervise, (request) => prescriptions.supervise(request))
       .add('GET', nutritionPaths.memberDiets, (request) => diets.list(request))
       .add('PUT', nutritionPaths.memberDietChoice, (request) => diets.saveChoice(request))
       .add('PUT', nutritionPaths.memberDietSuggestion, (request) => diets.dismiss(request))

@@ -258,7 +258,7 @@ test('a typed fixture still saves 14 mg, 2 vials, and 100 USD', async ({ page, r
   await expect(page.getByTestId('saved-estimate')).toHaveCount(0);
   await page.getByRole('button', { name: 'Estimar' }).click();
   await expect(page.getByTestId('saved-estimate').first()).toContainText('14 mg');
-  await expect(page.getByText('Isto não é a sua dose')).toBeVisible();
+  await expect(page.getByText('Sugestão de prescrição. Ainda não foi aceita.')).toBeVisible();
   await page.goto('/estimativa');
   await expect(page.getByTestId('saved-estimate').first()).toContainText('14 mg');
 });

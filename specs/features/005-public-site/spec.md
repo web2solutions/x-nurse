@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import), XNU-218, XNU-230
 
 ## 1. Problem
@@ -28,7 +28,7 @@ A public website that search engines can index, with the catalog, product pages,
 
 - Signing in or creating an account on this site. Those screens live in the customer app (spec 001). The site may show that a session already exists and offer shortcuts into the private area (FR-033).
 - Selling, prices, carts, checkout, or supplier links. The product is free and does not sell substances.
-- Personalized advice or prescription addressed to one person. Content is informational (constitution VI). General clinical recommendations sourced from identified scientific publications are in scope (FR-026); advice that tells a specific visitor what to take or dose is not.
+- Personalized advice or prescription addressed to one visitor. A personal suggestion belongs to the signed-in member in spec 025. General clinical recommendations sourced from identified scientific publications are in scope (FR-026); advice that tells a specific visitor what to take or dose is not.
 - Comments, ratings, or any content written by visitors.
 - Editing content. Operators edit it in the backoffice (spec 003).
 
@@ -244,7 +244,7 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 
 - Recommendations live only in peptide guide content: the guide sections of a product page (FR-003) and guide articles (FR-009). Catalog lists, comparison pages, glossary, and calculator pages carry none.
 - "Kind of evidence" is stated in the source's own terms as stored with the citation; the spec does not invent a numeric evidence grade for recommendations.
-- Spec 009 needs no change: 009/FR-010 keeps prohibiting a personal prescribed dose or an automatic clinical action, which FR-026 does not introduce.
+- Spec 009/FR-010 still keeps a public page from addressing a visitor with a personal dose. Spec 025 lets the signed-in member see a suggested dose that is not accepted.
 
 ## 12. Changelog
 
@@ -269,3 +269,5 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-19 | Amendment (XNU-218): FR-006 gains the sign-in return and the live inventory address; FR-024 and NFR-006 allow the API session cookie on a credentialed call; FR-033 signed-in header; FR-034 live home counts; comparison stays available on every compound catalog; the comparison tray writes no browser storage. The owner approved the implementation plan on 2026-12-19. FR-026 stays in review. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Owner approved FR-026 as written (XNU-230). Spec stays In Review while XNU-218 is open. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Amendment for spec 023: FR-021 drops the fixed notice and keeps the personal-dose rule; FR-027 and FR-028 name Controle de danos; FR-032 includes every public list and a one-row desktop header. | Grok for Eduardo Almeida |
+| 2026-12-22 | Spec 025: a visitor still receives no personal suggestion. | Grok Build for Eduardo Almeida |
+| 2026-12-22 | The historical note on 009/FR-010 now matches the signed-in suggestion of spec 025. | Grok Build for Eduardo Almeida |

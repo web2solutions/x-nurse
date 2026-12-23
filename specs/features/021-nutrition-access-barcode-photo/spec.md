@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 - **Related:** [008 Nutrition](../008-nutrition/spec.md), [014 Nutrition follow-up](../014-nutrition-follow-up/spec.md), [decision 0029](../../decisions/0029-label-photo-extraction.md), [decision 0032](../../decisions/0032-professional-access-barcode-meal-photo.md), [decision 0033](../../decisions/0033-meal-readers.md), XNU-188, XNU-254
 
 ## 1. Problem
@@ -20,8 +20,8 @@ several foods takes one search for each food. The owner decided the three on 202
 
 ## 3. Non-goals
 
-- A professional who writes in the member's diary, plan, target, or assessment.
-- Access to doses, protocols, inventory, training, lab results, or photos.
+- A professional who writes in the member's diary, plan, target, or assessment. Spec 025 lets the professional write a prescription suggestion. Only the member accepts.
+- Direct access that writes doses, protocols, inventory, training, lab results, or photos. Spec 025 lets an approved professional with access in force read what a suggestion needs.
 - An outside product database, or a shared base of barcodes.
 - A model that fills or estimates a nutrient, or that gives advice. A suggested amount in grams is not a nutrient.
 - Payment between the member and the professional.
@@ -81,11 +81,11 @@ several foods takes one search for each food. The owner decided the three on 202
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-020 | A person creates a professional account with name, professional council, region, and registration number. It is separate from a customer account and holds no diary of its own. A second factor is required. | Must |
-| FR-021 | A support operator checks the registration and approves or refuses it with a reason. Until it is approved, the account cannot accept an invitation. The operator can suspend it, which stops every access at once. Each step is audited. | Must |
+| FR-020 | An operator invitation creates the path to a professional account. The credential stores name, kind, country, authority, and registration number. Kind is physician, nutrologist, nutritionist, or personal trainer. The account is separate from a customer account and holds no diary of its own. A second factor is required. Public sign-up is refused. Spec 025 states the invitation. | Must |
+| FR-021 | A support operator invites the professional, checks the credential, and approves or refuses it with a reason. The operator can suspend, reactivate, correct the credential, resend, and revoke the invitation. Until it is approved, the account cannot accept a member invitation and cannot suggest. Suspension stops every access at once. Each step is audited. | Must |
 | FR-022 | The member creates a single-use invitation that expires after 7 days, chooses the sections, and chooses a period of 30, 90, or 180 days, 90 by default. The sections are diary and target, weight and measurements, plan, record of the day, and assessment. Only diary and target starts selected. | Must |
-| FR-023 | After the professional accepts, the member sees their name, council, and registration, and confirms. No data is readable before that confirmation. | Must |
-| FR-024 | The professional only reads, and only the granted sections. Any other section, or a member who granted nothing, answers as not found. | Must |
+| FR-023 | After the professional accepts, the member sees their name, kind, country, authority, and registration, and confirms. No data is readable before that confirmation. | Must |
+| FR-024 | The professional reads the granted sections. Spec 025 also lets an approved professional with access in force read what a prescription suggestion needs and write that suggestion. Any other section, a direct write to the member's records, or a member who granted nothing, answers as not found. | Must |
 | FR-025 | The member sees each access in force, changes its sections, and ends it. Ending it, or reaching the end of the period, stops the next read. Renewing needs a new confirmation by the member. | Must |
 | FR-026 | Each read by a professional is recorded with who, which section, and when. The member sees this history. | Must |
 | FR-027 | Only the member grants access to their own nutrition. A group owner cannot grant it for another member, and the share flag of 007/FR-011 does not grant it. | Must |
@@ -200,3 +200,4 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | 2026-12-19 | Review of the pull request: section 10 gained the unproven address, the approval of what was checked, and the closed photo dialog. | Claude Code for Eduardo Almeida |
 | 2026-12-19 | The owner chose Claude Haiku 5.5 as the reader and a free reader for when its credit runs out (FR-017, AC-017.1, XNU-254). | Claude Code for Eduardo Almeida |
 | 2026-12-19 | The owner chose English for the screens this spec adds, as decision 0027 says (NFR-005, XNU-245). | Claude Code for Eduardo Almeida |
+| 2026-12-22 | Spec 025: the professional account starts from an operator invitation, the credential stores kind, country, and authority, and an approved professional with access may write a suggestion. Direct writes stay refused. | Grok Build for Eduardo Almeida |

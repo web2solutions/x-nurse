@@ -17,6 +17,7 @@ import { api } from '../api';
 import { useSession } from '../session';
 import { ListEmpty } from '../empty';
 import { NutritionTodayCard } from './nutrition/today-card';
+import { PrescriptionToday } from './prescription';
 
 const doseBadge = {
   pending: ['outline', 'Pendente'],
@@ -387,6 +388,7 @@ export function TodayPage() {
         </Card>
 
         <div className="space-y-6">
+        <PrescriptionToday />
         <NutritionTodayCard />
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />Alertas de estoque</CardTitle></CardHeader>

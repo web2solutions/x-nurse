@@ -29,6 +29,9 @@ export const professionalPaths = {
   adminProfessionals: '/v1/admin/professionals',
   adminDecision: '/v1/admin/professionals/:id/decision',
   adminSecondFactor: '/v1/admin/professionals/:id/second-factor',
+  adminInvitations: '/v1/admin/professional-invitations',
+  adminInvitationResend: '/v1/admin/professional-invitations/resend',
+  adminInvitationRevoke: '/v1/admin/professional-invitations/revoke',
 } as const;
 
 export const professionalStatuses = ['pending', 'approved', 'refused', 'suspended'] as const;

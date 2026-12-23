@@ -11,7 +11,6 @@ import { api } from '../../api';
 import { Password, PasswordStrengthMeter } from '../../password';
 import { field, Notice, Shell } from '../auth';
 import { passwordCopy } from './copy';
-import { RegistrationFields, registrationOf } from './registration';
 import { codeOf, useProfessional } from './session';
 
 const limited = 'Too many attempts. Wait 15 minutes and try again.';
@@ -121,7 +120,7 @@ export function ProfessionalSignInPage() {
         <>
           No professional account yet?
           {' '}
-          <Link to="/profissional/cadastro" className={link}>Register</Link>
+          <Link to="/profissional/cadastro" className={link}>Invitation</Link>
         </>
       )}
     >
@@ -160,12 +159,6 @@ const enterInstead = (
   </>
 );
 
-const emailField = (
-  <Field label="Email" hint="Not the email of your personal account, if you have one.">
-    {(id) => <MaskedInput mask="email" placeholder="name@domain" id={id} name="email" required maxLength={254} />}
-  </Field>
-);
-
 /** One form that answers with a mailed link, whatever the address (021/FR-020). */
 function MailedForm({
   send, label, children, sent,
@@ -200,15 +193,8 @@ function MailedForm({
 
 export function ProfessionalSignUpPage() {
   return (
-    <Shell aside={<ProfessionalAside />} title="Professional registration" description="Our team checks your registration before you can accept invitations." footer={enterInstead}>
-      <MailedForm
-        label="Submit registration"
-        sent="We sent a link to set your password. It works for 24 hours. After you sign in, you can follow the check of your registration."
-        send={(form) => api.professionalSignUp({ ...registrationOf(form), email: field(form, 'email') })}
-      >
-        {emailField}
-        <RegistrationFields />
-      </MailedForm>
+    <Shell aside={<ProfessionalAside />} title="Professional invitation" description="A professional account starts from an invitation sent by the support desk. Public registration is closed." footer={enterInstead}>
+      <p className="text-sm text-muted">Open the password link in the invitation e-mail. If you already have that link, set the password and then sign in.</p>
     </Shell>
   );
 }

@@ -28,11 +28,14 @@ type ProfileRow = {
   decided_at: Date | null;
   second_factor: boolean;
   decided_by: string | null;
+  kind: string | null;
+  country: string | null;
+  authority: string | null;
 };
 
 const profileSelect = `SELECT p.id, p.email, p.name, p.council, p.region, p.registration, p.status,
     p.status_reason, p.created_at, p.decided_at, p.totp_secret_sealed IS NOT NULL AS second_factor,
-    o.email AS decided_by
+    o.email AS decided_by, p.kind, p.country, p.authority
   FROM professional_accounts p LEFT JOIN operators o ON o.id = p.decided_by`;
 
 /**
@@ -144,15 +147,24 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     }
     const created = await this.#run(
       `INSERT INTO professional_accounts
-         (id, email, name, council, region, registration, link_hash, link_expires_at, created_at)
-       VALUES (:id, :email, :name, :council, :region, :registration, :linkHash, :linkExpiresAt, :now)
+         (id, email, name, council, region, registration, kind, country, authority,
+          link_hash, link_expires_at, created_at)
+       VALUES (:id, :email, :name, :council, :region, :registration, :kind, :country, :authority,
+          :linkHash, :linkExpiresAt, :now)
        ON CONFLICT (email) DO UPDATE
           SET name = EXCLUDED.name, council = EXCLUDED.council, region = EXCLUDED.region,
-              registration = EXCLUDED.registration, link_hash = EXCLUDED.link_hash,
+              registration = EXCLUDED.registration, kind = EXCLUDED.kind,
+              country = EXCLUDED.country, authority = EXCLUDED.authority,
+              link_hash = EXCLUDED.link_hash,
               link_expires_at = EXCLUDED.link_expires_at
         WHERE professional_accounts.password_hash IS NULL
        RETURNING id`,
-      input,
+      {
+        ...input,
+        kind: input.kind ?? null,
+        country: input.country ?? null,
+        authority: input.authority ?? null,
+      },
     );
     return created.length === 1 ? 'registered' : 'taken';
   }
@@ -162,6 +174,22 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
       `UPDATE professional_accounts SET link_hash = :linkHash, link_expires_at = :expiresAt
        WHERE email = :email RETURNING id`,
       { email, linkHash, expiresAt },
+    )).length === 1;
+  }
+
+  async resendInvitation(email: string, linkHash: string, expiresAt: Date): Promise<boolean> {
+    return (await this.#run(
+      `UPDATE professional_accounts SET link_hash = :linkHash, link_expires_at = :expiresAt
+       WHERE email = :email AND password_hash IS NULL RETURNING id`,
+      { email, linkHash, expiresAt },
+    )).length === 1;
+  }
+
+  async revokeInvitation(email: string): Promise<boolean> {
+    return (await this.#run(
+      `UPDATE professional_accounts SET link_hash = NULL, link_expires_at = NULL
+       WHERE email = :email AND password_hash IS NULL RETURNING id`,
+      { email },
     )).length === 1;
   }
 
@@ -291,6 +319,9 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
       decidedAt: row.decided_at === null ? null : new Date(row.decided_at),
       secondFactor: row.second_factor,
       decidedBy: row.decided_by,
+      kind: row.kind,
+      country: row.country,
+      authority: row.authority,
     };
   }
 

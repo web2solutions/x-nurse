@@ -11,6 +11,7 @@ import { grantCopy } from '../nutrition/copy';
 import { ProfessionalFrame } from './frame';
 import { GrantedContent } from './sections';
 import { codeOf, usePeople, useProfessional } from './session';
+import { ProfessionalSuggest } from '../prescription';
 
 const weekly: readonly GrantSectionValue[] = ['diary', 'plan', 'record'];
 
@@ -112,6 +113,7 @@ export function ProfessionalPersonPage() {
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
           {`Confidential records${person ? ` of ${person.name}` : ''}. Only to read, for their care. Each time you open a part, it stays in their history.`}
         </p>
+        {person === undefined ? null : <ProfessionalSuggest personId={person.id} />}
       </div>
       {person === undefined || section === undefined || gone ? null : (
         <Tabs

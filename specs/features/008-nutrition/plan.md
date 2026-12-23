@@ -16,7 +16,7 @@ This plan describes how spec 008 will be built after the owner approves it. It a
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
 | V. Explicit uncertainty | Pass | Spec 008 has no open question. |
-| VI. Health data is sensitive | Pass | §6. The target is a calculation, not a prescription. |
+| VI. Health data is sensitive | Pass | §6. The target is a calculation. Spec 025 may show it as a suggestion that is not accepted. |
 | VII. Simplicity | Pass | One food catalog and one measurement row per day. No second weight table. No model in the import. |
 | VIII. Decisions are recorded | Pass | Decision 0007. |
 | IX. Public artifacts stay neutral | Pass | The food page does not name a reference app or a source host. |

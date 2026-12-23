@@ -337,6 +337,8 @@ export {
 } from './activity-factor';
 export type { FactorEdit, FactorSettings, ProfileActivity } from './activity-factor';
 export { default as DailyTarget, goalPresets, nutritionGoals } from './daily-target';
+export { default as PrescriptionDose } from './prescription-dose';
+export type { DoseSuggestion } from './prescription-dose';
 export type { NutritionGoal, TargetResult, TargetSettings } from './daily-target';
 export { default as BodyFatReport } from './body-fat';
 export { default as NavyBodyFat } from './navy-body-fat';

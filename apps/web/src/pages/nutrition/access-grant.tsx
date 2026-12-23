@@ -51,7 +51,12 @@ export function GrantCard({ grant, run, busy }: { grant: GrantView } & GrantWrit
           <h3 className="break-words font-semibold">{name}</h3>
           {professional ? (
             <p className="text-sm text-muted" data-testid="grant-registration">
-              {`${professional.council} ${professional.region} · registration ${professional.registration}`}
+              {[
+                professional.kind,
+                professional.authority ?? professional.council,
+                professional.country ?? professional.region,
+                `registration ${professional.registration}`,
+              ].filter((part) => part !== null && part !== undefined && part !== '').join(' · ')}
             </p>
           ) : null}
         </div>

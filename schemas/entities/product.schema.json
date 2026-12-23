@@ -384,20 +384,20 @@
     },
     "commonDose": {
       "type": "string",
-      "description": "Common dose. Informational, not a prescription",
+      "description": "Common dose. Published catalog value. A visitor does not receive a personal dose.",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "Common dose. Informational, not a prescription"
+        "rule": "Common dose. Published catalog value. A visitor does not receive a personal dose."
       }
     },
     "doseCeiling": {
       "type": "string",
-      "description": "Dose ceiling. Informational, not a prescription",
+      "description": "Dose ceiling. Published catalog value. A visitor does not receive a personal dose.",
       "x-field": {
         "obligation": "unspecified",
         "persistence": "stored",
-        "rule": "Dose ceiling. Informational, not a prescription"
+        "rule": "Dose ceiling. Published catalog value. A visitor does not receive a personal dose."
       }
     },
     "concentration": {

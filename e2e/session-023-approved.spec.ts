@@ -9,7 +9,7 @@ import {
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import {
-  accountId, api, bearer, db, member, newEmail, signInMemberUi, site,
+  accountId, api, bearer, db, inviteProfessional, member, newEmail, signInMemberUi, site,
 } from './nutrition-support';
 import { createOperator, lastLink, operatorPassword } from './support';
 import { totp, withLaunchState } from './training-support';
@@ -262,14 +262,7 @@ test('023 unchecked professional registration cannot open attendance', async ({
 }) => {
   test.setTimeout(180_000);
   const email = newEmail('pend');
-  await page.goto('/profissional/cadastro');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Full name').fill('Clara Lima');
-  await page.getByLabel('Professional council').fill('CRN');
-  await page.getByLabel('Region').fill('3');
-  await page.getByLabel('Registration number').fill('12345');
-  await page.getByRole('button', { name: 'Submit registration' }).click();
-  await expect(page.getByText('Check your email')).toBeVisible();
+  await inviteProfessional(request, email, 'Clara Lima');
   await page.goto(await lastLink(request, email, 'profissional/senha'));
   await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
   await page.getByRole('button', { name: 'Save password' }).click();
