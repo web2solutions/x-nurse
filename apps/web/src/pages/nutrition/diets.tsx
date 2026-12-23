@@ -73,7 +73,7 @@ export function DietShortcut() {
   return (
     <Card className="space-y-2 p-4" data-testid="diet-shortcut">
       <p className="font-medium">Receitas da dieta ativa para o treino de hoje</p>
-      <p className="text-sm text-muted">Atalho, não prescrição.</p>
+      <p className="text-sm text-muted">Sugestão de prescrição. Ainda não foi aceita.</p>
       <ul className="space-y-1 text-sm">
         {view.shortcut.map((recipe) => (
           <li key={recipe.id}>

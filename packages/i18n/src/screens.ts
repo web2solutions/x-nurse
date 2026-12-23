@@ -24,12 +24,12 @@ const copy: Record<Locale, Record<FlowKey, string>> = {
     organizationNotice: 'This is organization, not a recommendation.',
     nutritionCalculationLabel: 'Calculated from your measurements and settings',
     nutritionCalculationNotice: 'An informational calculation from your own data. It is not medical advice.',
-    // 007/FR-014: the member's own record or a suggestion, never a prescription.
+    // 007/FR-014: the member's own record or a suggestion that has not been accepted.
     trainingHistoryLabel: 'History',
     trainingEstimatedLabel: 'Estimated',
     trainingSuggestionLabel: 'Suggestion',
-    trainingRecordNotice: 'This is your own record, not a prescription.',
-    trainingSuggestionNotice: 'This is a suggestion, not a prescription.',
+    trainingRecordNotice: 'This is your own record.',
+    trainingSuggestionNotice: 'This is a prescription suggestion. It has not been accepted.',
   },
   pt: {
     signIn: 'Entrar',
@@ -41,8 +41,8 @@ const copy: Record<Locale, Record<FlowKey, string>> = {
     trainingHistoryLabel: 'Histórico',
     trainingEstimatedLabel: 'Estimado',
     trainingSuggestionLabel: 'Sugestão',
-    trainingRecordNotice: 'Isto é o seu próprio registro, não uma prescrição.',
-    trainingSuggestionNotice: 'Isto é uma sugestão, não uma prescrição.',
+    trainingRecordNotice: 'Isto é o seu próprio registro.',
+    trainingSuggestionNotice: 'Isto é uma sugestão de prescrição. Ainda não foi aceita.',
   },
 };
 

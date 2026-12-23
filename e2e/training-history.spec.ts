@@ -300,7 +300,7 @@ test('XNU-130 completing writes the history-backed target without a separate acc
   expect(JSON.stringify(await routine.json())).toContain('"targetLoadKg":32.5');
 });
 
-test('AC-014.1 records and suggestions are labeled as history or suggestion, never as a prescription', async ({ page, request }) => {
+test('AC-014.1 records and suggestions are labeled as history or suggestion, not accepted', async ({ page, request }) => {
   test.setTimeout(120_000);
   const { email, token } = await member(request, 'labels');
   const { dayId } = await routineWithLine(request, token, {
@@ -319,11 +319,10 @@ test('AC-014.1 records and suggestions are labeled as history or suggestion, nev
   await signInMemberUi(page, email);
   await page.goto(`/treinos/sessao/${sessionId}`);
   await expect(page.getByTestId('suggestion-Supino reto')).toContainText('sugestão');
-  await expect(page.getByText(/prescrição/iu)).toHaveCount(0);
+  await expect(page.getByText('Sugestão de prescrição. Ainda não foi aceita.')).toBeVisible();
 
   await page.goto('/treinos/historico');
   await expect(page.getByTestId('record-Supino reto')).toContainText('estimativa');
-  await expect(page.getByText(/prescrição/iu)).toHaveCount(0);
 
   const next = await openDraft(request, token);
   await page.goto(`/treinos/sessao/${next}`);
@@ -331,7 +330,6 @@ test('AC-014.1 records and suggestions are labeled as history or suggestion, nev
   await page.getByTestId('pick-muscle-chest').click();
   await page.getByTestId('pick-supino-reto').click();
   await expect(page.getByTestId('previous-set')).toContainText('histórico');
-  await expect(page.getByText(/prescrição/iu)).toHaveCount(0);
 });
 
 test('XNU-145 classified and unclassified work sets show together', async ({ page, request }) => {

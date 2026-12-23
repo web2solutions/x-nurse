@@ -38,8 +38,12 @@ spec is approved. Agents never fill gaps with assumptions silently.
 The domain handles personal health and medication data. Every spec that stores, shows or
 transmits such data states who can see it, how it is protected at rest and in transit,
 and how it is deleted. The product organizes, records, and helps the person control
-published collaterals. It does not prescribe, and it does not turn a cited dose range
-into a personal dose. Specs must not require a prescription.
+published collaterals. The signed-in platform may suggest a prescription to the member.
+A Coach may suggest a prescription to a client who consented. A credentialed professional
+with access in force may suggest a prescription to that member. A suggestion is not an
+acceptance. Only the member accepts. A public page does not address a visitor with a
+personal dose. A cited range becomes one suggested dose only by the rule of the
+prescription spec, and the published range stays visible.
 
 ## VII. Simplicity
 
@@ -121,3 +125,4 @@ Decision 0023 records the four roles. Decision 0024 records access and the age g
 | 2026-12-13 | Principle XIII: one coach for nutrition, training, harm containment, and high performance | Eduardo Almeida |
 | 2026-12-13 | Principle XIII: give the information; the customer area is 21 or older, identified by AI | Eduardo Almeida |
 | 2026-12-19 | Principle VI: the product helps control published collaterals and still does not turn a cited range into a personal dose | Eduardo Almeida, 2026-12-21 |
+| 2026-12-22 | Principle VI: the platform, a Coach, and a credentialed professional may suggest a prescription; only the member accepts; health data stays protected | Eduardo Almeida |

@@ -342,8 +342,8 @@ function PublishedRanges({ blocks }: { blocks: GuideBlocks }) {
   );
 }
 
-const DOSE_NOTICE = 'não é prescrição, não é oferta de dose e não substitui avaliação profissional';
-const DOSE_NOTICE_EN = 'this is not a prescription, not a dose offer, and not a substitute for professional care';
+const DOSE_NOTICE = 'não é uma sugestão pessoal, não é oferta de dose e não substitui avaliação profissional';
+const DOSE_NOTICE_EN = 'this is not a personal suggestion, not a dose offer, and not a substitute for professional care';
 const DOSE_NOTICES = new Set([DOSE_NOTICE, DOSE_NOTICE_EN]);
 
 function withoutDoseNotice(content: string): string {

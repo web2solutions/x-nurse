@@ -3012,6 +3012,28 @@ export default class ApiClient {
 
   // The support desk of professional accounts (021/FR-021).
 
+  async adminInviteProfessional(
+    token: string,
+    input: {
+      email: string;
+      name: string;
+      kind: string;
+      country: string;
+      authority: string;
+      registration: string;
+    },
+  ): Promise<void> {
+    await this.#post(professionalPaths.adminInvitations, input, ApiClient.#bearer(token));
+  }
+
+  async adminResendProfessionalInvitation(token: string, email: string): Promise<void> {
+    await this.#post(professionalPaths.adminInvitationResend, { email }, ApiClient.#bearer(token));
+  }
+
+  async adminRevokeProfessionalInvitation(token: string, email: string): Promise<void> {
+    await this.#post(professionalPaths.adminInvitationRevoke, { email }, ApiClient.#bearer(token));
+  }
+
   async adminProfessionals(
     token: string,
     status: ProfessionalStatusValue | null,

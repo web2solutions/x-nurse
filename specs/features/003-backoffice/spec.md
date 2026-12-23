@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-12-11
+- **Last updated:** 2026-12-22
 - **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [002 — backend](../002-platform-backend/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md), XNU-229
 
 The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
@@ -27,7 +27,7 @@ The customer app depends on content and operations nobody can maintain today: ca
 - Billing, prices, plans, or refunds (the product is free).
 - Editing a customer's doses, stock, or protocols on their behalf.
 - Store distribution or installable mobile use.
-- Recommending doses or clinical conduct to customers.
+- Recommending doses or clinical conduct to customers. Spec 025 lets operators invite, credential, and manage professional accounts. The operator does not read a member's suggestion.
 
 ## 4. Users and roles
 
@@ -101,6 +101,7 @@ An operator may hold more than one role.
 | FR-029 | A publish, unpublish, or archive of public content is confirmed only after the public site refreshed. After 10 seconds without that confirmation, the editor sees the site update as pending, and the screen shows when the retry succeeds (002/FR-024). | Must |
 | FR-030 | Catalog editors see each product's content origin and last import date, and super admins and catalog editors see the list of import runs with their counts (006/FR-007, FR-017). | Must |
 | FR-031 | On each imported field of a product, and of a food, a program, and an exercise when those catalogs exist, a super admin or a catalog editor sees every contributing value, not only the working value. Each value shows its class, an opaque source key that is not a host name, and the import time. A PubChem value shows the CID. A scientific publication shows its title, journal, year, and public identifier. An x-synth value says it came from the imported snapshot. A reference peptide app is not named and has no address. The screen separates agreement, conflict, gap, and distinct facts, and a list collects open conflicts, gaps, and uncertain identity pairs. Confirming a value sets the working value. The other values stay visible and marked not chosen. A later import does not replace a confirmed value and does not remove the citations. This screen does not open a member's session, diary, or measurement. The customer app does not show this analysis. Decision 0007 states the four outcomes. | Must |
+| FR-032 | Support and a super admin invite a professional, credential the account, and manage it: approve, refuse, suspend, reactivate, correct the credential, resend, and revoke the invitation. The operator sees the credential and the account state, and does not see diary, dose, suggestion, or the member the professional follows. Spec 025 states the invitation. | Must |
 
 ### 6.1 Role matrix
 
@@ -123,6 +124,7 @@ Confirmed by the owner on 2026-11-29.
 | Scheduled work and exchange rate | Write | — | — | — |
 | Terms and privacy | Write | — | — | — |
 | Aggregate dashboard | Read | Read | Read | Read |
+| Professional invitations and credentials | Write | — | Write | — |
 
 ### Acceptance criteria
 
@@ -152,6 +154,7 @@ Confirmed by the owner on 2026-11-29.
 - **AC-025.1** — Given a seeded glossary draft without a definition, when the editor tries to publish it, then publishing is refused until both definitions exist.
 - **AC-026.1** — Given an article with an English body only, when the editor publishes it, then publishing is refused and names the missing Portuguese body.
 - **AC-006.2** — Given a product with a sealed shelf life text and no days, when the editor publishes it, then publishing is refused and names the missing days.
+- **AC-032.1** — Given a support operator, when the operator lists professionals, then the response has the credential and no diary, dose, or suggestion.
 - **AC-027.1** — Given a category used by a product, when the editor deletes it, then the deletion is refused.
 - **AC-028.1** — Given six pairs in a category, when the editor adds a seventh, then it is refused.
 - **AC-029.1** — Given the public site does not answer, when the editor publishes, then after 10 seconds the screen shows the site update as pending, and it shows success when a retry works.
@@ -225,3 +228,4 @@ Nothing in this spec is still open.
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: operator password policy, security notices, and single-use second-factor codes (FR-002, AC-002.4) | Claude for Eduardo Almeida |
 | 2026-12-06 | Accepted decision 0007 adds the imported-field provenance and conflict view (FR-031). Operators still cannot open a member log | Eduardo Almeida |
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): catalog draft contents, review of group products, reveal duration and item, deletion request states and requester. | Claude Code for Eduardo Almeida |
+| 2026-12-22 | Spec 025: support and a super admin invite, credential, and manage professional accounts (FR-032). The operator still does not read a member's health suggestion. | Grok Build for Eduardo Almeida |

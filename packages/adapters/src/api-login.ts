@@ -4,8 +4,23 @@ import {
 import type { Sequelize } from 'sequelize';
 
 const rolePattern = /^[a-z_][a-z0-9_]{0,62}$/u;
+const tenantPattern = /^[a-z0-9]+$/u;
 
 const scramIterations = 4096;
+
+/** The API role is the URL user, or the part before a pooler tenant suffix (019/FR-008). */
+function apiRoleFromDatabaseUser(user: string): string {
+  const separator = user.indexOf('.');
+  if (separator === -1) {
+    return user;
+  }
+  const role = user.slice(0, separator);
+  const tenant = user.slice(separator + 1);
+  if (!tenantPattern.test(tenant)) {
+    throw new Error('DATABASE_URL must name a lower-case role for the API.');
+  }
+  return role;
+}
 
 /** The database login of the API, taken from DATABASE_URL and kept least-privileged. */
 export default class ApiLogin {
@@ -15,7 +30,7 @@ export default class ApiLogin {
 
   constructor(databaseUrl: string) {
     const url = new URL(databaseUrl);
-    const user = decodeURIComponent(url.username);
+    const user = apiRoleFromDatabaseUser(decodeURIComponent(url.username));
     const password = decodeURIComponent(url.password);
     if (!rolePattern.test(user)) {
       throw new Error('DATABASE_URL must name a lower-case role for the API.');

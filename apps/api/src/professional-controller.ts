@@ -5,7 +5,8 @@ import {
 } from '@x-nurse/application';
 import {
   adminEnrollRequestSchema, adminSignInRequestSchema, grantSectionSchema, grantTokenSchema,
-  professionalDecisionSchema, professionalEmailSchema, professionalPasswordSchema,
+  professionalDecisionSchema, professionalEmailSchema, professionalInviteSchema,
+  professionalPasswordSchema,
   professionalRegistrationSchema, professionalRemovalSchema, professionalSignUpSchema,
   professionalStatusSchema, secondFactorResetSchema,
 } from '@x-nurse/contracts';
@@ -49,11 +50,61 @@ export default class ProfessionalController {
     if (!input.success) {
       return fail(400, 'validation_failed', fieldsOf(input.error.issues));
     }
-    if (!await this.#deps.limits.allow('sign_up', addressOf(request))) {
-      return rateLimited;
+    return this.#deps.accounts ? fail(403, 'invite_required') : fail(403, 'invite_required');
+  }
+
+  async invite(request: ApiRequest): Promise<ApiResponse> {
+    const input = professionalInviteSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', fieldsOf(input.error.issues));
     }
-    await this.#deps.accounts.register(input.data);
-    return accepted;
+    return asOperator(this.#deps.operators, request, async (operator) => {
+      if (!operator.roles.includes('support') && !operator.roles.includes('super admin')) {
+        return fail(403, 'role_denied');
+      }
+      const {
+        email, name, kind, country, authority, registration,
+      } = input.data;
+      const invited = await this.#deps.accounts.invite(operator, {
+        email,
+        name,
+        council: authority.slice(0, 20),
+        region: country.slice(0, 20),
+        registration,
+        kind,
+        country,
+        authority,
+      });
+      return invited ? accepted : fail(403, 'role_denied');
+    });
+  }
+
+  async resendInvitation(request: ApiRequest): Promise<ApiResponse> {
+    return this.#invitationAction(request, (operator, email) => (
+      this.#deps.accounts.resend(operator, email)
+    ));
+  }
+
+  async revokeInvitation(request: ApiRequest): Promise<ApiResponse> {
+    return this.#invitationAction(request, (operator, email) => (
+      this.#deps.accounts.revoke(operator, email)
+    ));
+  }
+
+  async #invitationAction(
+    request: ApiRequest,
+    work: (operator: Parameters<ProfessionalAccounts['invite']>[0], email: string) => Promise<boolean>,
+  ): Promise<ApiResponse> {
+    const input = professionalEmailSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed', ['email']);
+    }
+    return asOperator(this.#deps.operators, request, async (operator) => {
+      if (!operator.roles.includes('support') && !operator.roles.includes('super admin')) {
+        return fail(403, 'role_denied');
+      }
+      return await work(operator, input.data.email) ? accepted : fail(404, 'not_found');
+    });
   }
 
   async passwordLink(request: ApiRequest): Promise<ApiResponse> {
@@ -260,12 +311,12 @@ export default class ProfessionalController {
       return fail(401, 'session_ended');
     }
     const {
-      email, name, council, region, registration, status, reason,
+      email, name, council, region, registration, status, reason, kind, country, authority,
     } = profile;
     return {
       status: 200,
       body: {
-        email, name, council, region, registration, status, reason,
+        email, name, council, region, registration, status, reason, kind, country, authority,
       },
     };
   }

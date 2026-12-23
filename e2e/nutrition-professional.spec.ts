@@ -4,8 +4,8 @@ import {
 } from '@playwright/test';
 import { lastLink } from './support';
 import {
-  accountId, api, backoffice, bearer, createOperator, db, logInto, member, newEmail, readDay,
-  resetAttempts, seedFoods, setProfile, shareGroup, signInMemberUi, type Member,
+  accountId, api, backoffice, bearer, createOperator, db, inviteProfessional, logInto, member,
+  newEmail, readDay, resetAttempts, seedFoods, setProfile, shareGroup, signInMemberUi, type Member,
 } from './nutrition-support';
 import { operatorPassword, totp } from './training-support';
 
@@ -35,14 +35,7 @@ async function sql(text: string, values: unknown[]): Promise<void> {
 /** Signs the professional up by the screen and sets the password by the mailed link. */
 async function signUp(page: Page, request: APIRequestContext, name: string): Promise<string> {
   const email = newEmail('pro');
-  await page.goto('/profissional/cadastro');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Full name').fill(name);
-  await page.getByLabel('Professional council').fill('CRN');
-  await page.getByLabel('Region').fill('3');
-  await page.getByLabel('Registration number').fill('12345');
-  await page.getByRole('button', { name: 'Submit registration' }).click();
-  await expect(page.getByText('Check your email')).toBeVisible();
+  await inviteProfessional(request, email, name);
   await page.goto(await lastLink(request, email, 'profissional/senha'));
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Save password' }).click();
@@ -184,7 +177,8 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await page.reload();
   await expect(memberCard.getByTestId('grant-state')).toHaveText('Waiting for you to confirm');
   await expect(memberCard).toContainText(name);
-  await expect(memberCard.getByTestId('grant-registration')).toHaveText('CRN 3 · registration 12345');
+  await expect(memberCard.getByTestId('grant-registration'))
+    .toHaveText('nutritionist · CRN · BR · registration 12345');
   await memberCard.getByRole('button', { name: 'Confirm access' }).click();
   await expect(memberCard.getByTestId('grant-state')).toHaveText('Active');
 
@@ -291,6 +285,11 @@ test('021 a professional reads every granted part and only of its own people', a
   await expect(pro.page.getByText('No food logged this week.')).toBeVisible();
 
   const scan = async (target: Page) => {
+    await target.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((animation) => (
+        animation.finished.catch(() => undefined)
+      )));
+    });
     const { violations } = await new AxeBuilder({ page: target })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);

@@ -99,4 +99,26 @@ describe('api login', () => {
     expect(() => new ApiLogin('postgres://xnurse_api:short@h/db')).toThrow('12 characters');
     expect(() => new ApiLogin('postgres://Bad-Name:long-enough-password@h/db')).toThrow('lower-case');
   });
+
+  it('019/AC-008.1 ensures the API role when the pooler user carries a tenant suffix', async () => {
+    const owner = await dryRunDatabase();
+    try {
+      await migrateUp(owner, migrationsDirectory);
+      const login = new ApiLogin(
+        'postgres://xnurse_api.yhvkkcspoltvffmlwubx:api-password-long@127.0.0.1:5432/xnurse',
+      );
+      expect(login.user).toBe('xnurse_api');
+      await login.ensure(owner);
+      const [roles] = await owner.query(`
+        SELECT r.rolname, pg_has_role('xnurse_api', 'app_api', 'MEMBER') AS api
+        FROM pg_roles r WHERE r.rolname = 'xnurse_api'
+      `);
+      expect(roles).toEqual([{ rolname: 'xnurse_api', api: true }]);
+    } finally {
+      await owner.close();
+    }
+    expect(() => new ApiLogin(
+      'postgres://xnurse_api.bad.tenant:api-password-long@h/db',
+    )).toThrow('lower-case');
+  });
 });

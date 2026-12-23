@@ -644,7 +644,10 @@ export function EstimatePage() {
                 A leitura não baixa o estoque.
               </p>
             ) : null}
-            <p>Isto não é a sua dose, não é uma oferta e não altera o que está no estoque.</p>
+            <p>
+              Sugestão de prescrição. Ainda não foi aceita.
+              Salvar a estimativa não grava protocolo e não altera o estoque.
+            </p>
             <p className="text-subtle">{shown.notice}</p>
           </CardContent>
         </Card>

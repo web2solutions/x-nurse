@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# 019/FR-001–FR-006, decision 0031, XNU-214: after green main, migrate and seed the
-# hosted x-coach.app catalog. Skip only after a recorded success whose seed inputs
-# still match. A failed refresh is recorded and retried. Credentials never print.
+# 019/FR-001–FR-007, NFR-004, decision 0031, XNU-214, XNU-289: after green main,
+# migrate and seed the hosted x-coach.app catalog. Skip only after a recorded success
+# whose seed inputs still match. A failed refresh is recorded and retried.
+# Credentials never print.
 set +x
 set -euo pipefail
 
@@ -34,6 +35,52 @@ unset MIGRATION_DATABASE_URL DATABASE_URL SITE_REFRESH_SECRET
 if [ -z "$migration_url" ] || [ -z "$database_url" ]; then
   fail 'remote database credential is missing.'
 fi
+
+# Node is the production URL host. The URL stays in the environment, never on argv.
+loopback_url() {
+  local url=$1
+  local node_bin=${XNU_NODE_EXECUTABLE:-node}
+  local code=0
+  set +e
+  LOOPBACK_DATABASE_URL="$url" \
+  NODE_OPTIONS= \
+  XNU_TOOLING_RUNTIME= \
+  "$node_bin" --input-type=commonjs -e '
+    const raw = process.env.LOOPBACK_DATABASE_URL ?? "";
+    let host = "";
+    try {
+      host = new URL(raw).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    } catch {
+      process.exit(2);
+    }
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+      process.exit(0);
+    }
+    process.exit(1);
+  '
+  code=$?
+  set -e
+  unset node_bin
+  return "$code"
+}
+
+refuse_loopback() {
+  local url=$1
+  local code=0
+  loopback_url "$url" || code=$?
+  # Only exit 1 means the host is not loopback. A missing Node binary or any
+  # other unexpected code must fail closed (019/FR-007).
+  if [ "$code" -eq 1 ]; then
+    return 0
+  fi
+  if [ "$code" -eq 0 ]; then
+    fail 'remote database credential is not the hosted database.'
+  fi
+  fail 'remote database credential is not usable.'
+}
+
+refuse_loopback "$migration_url"
+refuse_loopback "$database_url"
 
 state_file=${HOSTED_CATALOG_STATE_FILE:-"$ROOT/.circleci-cache/hosted-catalog-seed/state"}
 mkdir -p "$(dirname "$state_file")"
@@ -164,8 +211,18 @@ unset GUIDE_SEED
 
 # The hosted database certificate is signed by the public Supabase CA, which the
 # runner trust store does not carry. The API deploy already downloads this file.
+# Pin the published bytes so a replaced download cannot become the trust root
+# (019/NFR-004, AC-005.2).
+ca_sha256=700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7
 ca_file=$(mktemp)
+trap 'rm -f "$ca_file"' EXIT
 curl -fsSL https://supabase-downloads.s3.amazonaws.com/prod/ssl/prod-ca-2021.crt -o "$ca_file"
+if ! grep -q 'BEGIN CERTIFICATE' "$ca_file"; then
+  fail 'hosted database certificate is not PEM.'
+fi
+if [ "$(digest < "$ca_file")" != "$ca_sha256" ]; then
+  fail 'hosted database certificate checksum mismatch.'
+fi
 export NODE_EXTRA_CA_CERTS=$ca_file
 
 run_child migrate bun run db:migrate
