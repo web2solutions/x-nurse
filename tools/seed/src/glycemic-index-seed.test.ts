@@ -23,6 +23,13 @@ describe('glycemic indices (023/FR-003)', () => {
     expect(rows.find((row) => row.sourceId === banana?.sourceId)?.glycemicIndex).toBe(51);
     expect(rows.find((row) => row.sourceId === rice?.sourceId)?.glycemicIndex).toBe(73);
     expect(rows.find((row) => row.sourceId === shrimp?.sourceId)).toBeUndefined();
+    const soyMilk = catalog.find((food) => food.namePt === 'Leite de Soja');
+    expect(rows.find((row) => row.sourceId === soyMilk?.sourceId)?.glycemicIndex).toBe(34);
+    expect(GlycemicIndexSeed.load([{
+      sourceId: 'food-1',
+      glycemicIndex: 34,
+      source: 'Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table A1, Soy milk',
+    }])).toHaveLength(1);
   });
 
   it('refuses a row that has no source, value, or source id', () => {

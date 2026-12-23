@@ -4,7 +4,12 @@ export type GlycemicIndexRow = {
   source: string;
 };
 
-const sourcePattern = /^Atkinson et al\., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, .+$/u;
+const sourcePattern = new RegExp(
+  '^Atkinson et al\\., Diabetes Care, 2008, PMC2584181, glucose scale, '
+  + '(?:Table 1|Table A1|Table A2), .+$'
+  + '|^Atkinson et al\\., Am J Clin Nutr, 2021, PMID 34258626, glucose scale, .+$',
+  'u',
+);
 
 /** Reads published glycemic indices. The seed never opens a network connection. */
 export default class GlycemicIndexSeed {

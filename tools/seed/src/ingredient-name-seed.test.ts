@@ -7,11 +7,30 @@ const names = new URL('../data/ingredient-names.json', import.meta.url);
 describe('ingredient name seed (023/FR-011, AC-011.2)', () => {
   it('loads the committed list and refuses a row without a usable source', () => {
     const rows = IngredientNameSeed.load(JSON.parse(readFileSync(names, 'utf8')));
-    expect(Array.isArray(rows)).toBe(true);
+    expect(rows.length).toBeGreaterThan(0);
     rows.forEach((row) => {
       expect(row.scientificName.length).toBeGreaterThan(0);
       expect(row.source.length).toBeGreaterThan(0);
     });
+    expect(rows.some((row) => row.scientificName === 'Malus domestica')).toBe(true);
+    expect(rows.some((row) => row.scientificName === 'Secale cereale')).toBe(true);
+    expect(rows.some((row) => row.scientificName === 'Theobroma cacao')).toBe(true);
+    expect(rows.some((row) => (
+      row.sourceId === 'usda-sr-legacy-171622' && row.scientificName === 'Sus scrofa'
+    ))).toBe(true);
+    expect(rows.some((row) => (
+      row.sourceId === 'usda-sr-legacy-175118' && row.scientificName === 'Clupea harengus'
+    ))).toBe(true);
+    expect(rows.some((row) => (
+      row.sourceId === 'usda-sr-legacy-174183'
+      && row.scientificName === 'Engraulis encrasicolus'
+    ))).toBe(true);
+    expect(IngredientNameSeed.load([{
+      sourceId: 'food-1',
+      ingredient: 'apple',
+      scientificName: 'Malus domestica',
+      source: 'NCBI Taxonomy 3750',
+    }])).toHaveLength(1);
     expect(() => IngredientNameSeed.load([{ scientificName: 'Triticum aestivum L.' }]))
       .toThrow('no source id');
     expect(() => IngredientNameSeed.load([{

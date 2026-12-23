@@ -1,1 +1,284 @@
-[]
+[
+  {
+    "sourceId": "062240c3-fd82-4b51-93e9-9560b638e133",
+    "ingredient": "soybean",
+    "scientificName": "Glycine max",
+    "source": "NCBI Taxonomy 3847"
+  },
+  {
+    "sourceId": "bf360d3e-a8f7-443b-a0a0-7a86a2afb2ce",
+    "ingredient": "soybean",
+    "scientificName": "Glycine max",
+    "source": "NCBI Taxonomy 3847"
+  },
+  {
+    "sourceId": "397e96fd-bded-4c75-8e87-3c7e9bca9411",
+    "ingredient": "apple",
+    "scientificName": "Malus domestica",
+    "source": "NCBI Taxonomy 3750"
+  },
+  {
+    "sourceId": "a945b1a1-19ef-4428-802a-b992ee90a007",
+    "ingredient": "orange",
+    "scientificName": "Citrus sinensis",
+    "source": "NCBI Taxonomy 2711"
+  },
+  {
+    "sourceId": "422c268a-2458-4858-b17c-e2b8c21ec696",
+    "ingredient": "grape",
+    "scientificName": "Vitis vinifera",
+    "source": "NCBI Taxonomy 29760"
+  },
+  {
+    "sourceId": "98106e77-8115-4be8-a511-de058eddb55a",
+    "ingredient": "pineapple",
+    "scientificName": "Ananas comosus",
+    "source": "NCBI Taxonomy 4615"
+  },
+  {
+    "sourceId": "af912c3a-9ddc-4dfa-9b0c-d5785583acf4",
+    "ingredient": "tomato",
+    "scientificName": "Solanum lycopersicum",
+    "source": "NCBI Taxonomy 4081"
+  },
+  {
+    "sourceId": "041bf497-9747-46ae-bd57-6bded1503f2a",
+    "ingredient": "watermelon",
+    "scientificName": "Citrullus lanatus",
+    "source": "NCBI Taxonomy 3654"
+  },
+  {
+    "sourceId": "f7ba6715-8eee-4c50-80d5-ba984d7b84f0",
+    "ingredient": "strawberry",
+    "scientificName": "Fragaria x ananassa",
+    "source": "NCBI Taxonomy 3747"
+  },
+  {
+    "sourceId": "3f42396f-00db-4b62-86c4-df21f5ab9bd2",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "c27455cb-88c9-48b8-be4b-260a1e1546e9",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "6a9dc472-0bc3-4fdb-9e85-b5e0e4effe69",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "ec58ca37-f79e-4370-b8b1-5498a9516f75",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "33669652-9a1a-40c9-9338-292479fd0c85",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "1abf0279-44ec-48d3-ba10-2344f965e850",
+    "ingredient": "whole milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168588",
+    "ingredient": "almond",
+    "scientificName": "Prunus dulcis",
+    "source": "NCBI Taxonomy 3755"
+  },
+  {
+    "sourceId": "usda-sr-legacy-168558",
+    "ingredient": "cucumber",
+    "scientificName": "Cucumis sativus",
+    "source": "NCBI Taxonomy 3659"
+  },
+  {
+    "sourceId": "bc51643c-864b-4c85-960a-521606d0cc9b",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173864",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170204",
+    "ingredient": "beef",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171400",
+    "ingredient": "beef",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173435",
+    "ingredient": "goat milk",
+    "scientificName": "Capra hircus",
+    "source": "NCBI Taxonomy 9925"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171280",
+    "ingredient": "buffalo milk",
+    "scientificName": "Bubalus bubalis",
+    "source": "NCBI Taxonomy 89462"
+  },
+  {
+    "sourceId": "5a5e7f76-643c-4378-ba0c-6139a715f782",
+    "ingredient": "rye",
+    "scientificName": "Secale cereale",
+    "source": "NCBI Taxonomy 4550"
+  },
+  {
+    "sourceId": "b8097ff7-7f4e-4714-aa28-c8fbce05ce68",
+    "ingredient": "wheat",
+    "scientificName": "Triticum aestivum",
+    "source": "NCBI Taxonomy 4565"
+  },
+  {
+    "sourceId": "f36a9386-5384-4635-9208-030fa5c76e70",
+    "ingredient": "wheat",
+    "scientificName": "Triticum aestivum",
+    "source": "NCBI Taxonomy 4565"
+  },
+  {
+    "sourceId": "9f6cfed5-6131-4254-aad9-2e234e033767",
+    "ingredient": "cacao",
+    "scientificName": "Theobroma cacao",
+    "source": "NCBI Taxonomy 3641"
+  },
+  {
+    "sourceId": "1abf0279-44ec-48d3-ba10-2344f965e850",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "a2bfa486-40e8-4e2b-bc40-5de8b7fa1d26",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "364c9946-c330-4246-9ff6-31b8e1a932cb",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "54a6a1db-e9a7-4298-ab80-feca6eac7baa",
+    "ingredient": "cream",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174603",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171631",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-167961",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174616",
+    "ingredient": "beef",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171257",
+    "ingredient": "cream",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171255",
+    "ingredient": "cream",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170858",
+    "ingredient": "cream",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170874",
+    "ingredient": "cow milk",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171622",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171622",
+    "ingredient": "beef",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172013",
+    "ingredient": "beef",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-172013",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174575",
+    "ingredient": "beef",
+    "scientificName": "Bos taurus",
+    "source": "NCBI Taxonomy 9913"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174575",
+    "ingredient": "pork",
+    "scientificName": "Sus scrofa",
+    "source": "NCBI Taxonomy 9823"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175118",
+    "ingredient": "Atlantic herring",
+    "scientificName": "Clupea harengus",
+    "source": "NCBI Taxonomy 7950, common name atlantic herring"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174183",
+    "ingredient": "European anchovy",
+    "scientificName": "Engraulis encrasicolus",
+    "source": "NCBI Taxonomy 184585, common name european anchovy"
+  }
+]

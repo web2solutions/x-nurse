@@ -16,9 +16,15 @@ export default async function Page() {
     ...contexts.map((row) => row.productSlug),
   ]);
   const items = harmItems(products, controlSlugs);
-  const detailed = await Promise.all(items.map(async (item) => (
-    await catalog.publicProduct(item.slug) ?? null
-  )));
+  const batches = Array.from(
+    { length: Math.ceil(products.length / 20) },
+    (_, batchIndex) => products.slice(batchIndex * 20, batchIndex * 20 + 20),
+  );
+  const detailed = (await Promise.all(batches.map(async (batch) => (
+    Promise.all(batch.map(async (product) => (
+      await catalog.publicProduct(product.slug) ?? null
+    )))
+  )))).flat();
   const published = publishedCollaterals(detailed.filter((product) => product !== null));
   const names = new Map(products.map((product) => [product.slug, product.name]));
   const collaterals = harmCollaterals(published, contexts, names);
