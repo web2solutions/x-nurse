@@ -14,6 +14,9 @@ export const professionalRegistrationSchema = z.object({
   council: trimmed(2, 20),
   region: trimmed(1, 20),
   registration: trimmed(1, 30),
+  kind: z.string().nullable().optional(),
+  country: z.string().nullable().optional(),
+  authority: z.string().nullable().optional(),
 });
 
 export const grantSchema = z.object({
@@ -29,6 +32,11 @@ export const grantSchema = z.object({
   endedAt: moment.nullable(),
 });
 
+export const grantHistorySections = [...grantSections, 'suggestion'] as const;
+
 export const grantReadSchema = z.object({
-  id: z.string(), professionalName: z.string(), section: grantSectionSchema, readAt: moment,
+  id: z.string(),
+  professionalName: z.string(),
+  section: z.enum(grantHistorySections),
+  readAt: moment,
 });

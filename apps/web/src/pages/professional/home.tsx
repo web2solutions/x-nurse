@@ -45,7 +45,9 @@ function Registration({ me, token }: { me: ProfessionalMe; token: string }) {
       actions={<Badge variant={tone} data-testid="professional-status">{name}</Badge>}
     >
       <p className="text-sm">
-        {`${me.name} · ${me.council} ${me.region} · registration ${me.registration}`}
+        {me.kind && me.country && me.authority
+          ? `${me.name} · ${me.kind} · ${me.authority} ${me.country} · registration ${me.registration}`
+          : `${me.name} · ${me.council} ${me.region} · registration ${me.registration}`}
       </p>
       <p className="text-sm text-muted">{text}</p>
       {me.reason === null ? null : <p className="rounded-lg border border-border p-3 text-sm">{`Reason: ${me.reason}`}</p>}

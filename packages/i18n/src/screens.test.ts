@@ -4,12 +4,12 @@ import { flowKeys, flowText } from './screens';
 import { locales } from './index';
 
 describe('training notices (007/T-025, T-026, FR-014, NFR-005)', () => {
-  it('labels the record and the suggestion as such, never as a prescription (AC-014.1)', () => {
+  it('labels the record as history and the suggestion as not accepted (AC-014.1)', () => {
     expect(flowText('en', 'trainingRecordNotice')).toBe(
-      'This is your own record, not a prescription.',
+      'This is your own record.',
     );
     expect(flowText('en', 'trainingSuggestionNotice')).toBe(
-      'This is a suggestion, not a prescription.',
+      'This is a prescription suggestion. It has not been accepted.',
     );
     expect(flowText('en', 'trainingHistoryLabel')).toBe('History');
     expect(flowText('en', 'trainingSuggestionLabel')).toBe('Suggestion');
@@ -17,10 +17,10 @@ describe('training notices (007/T-025, T-026, FR-014, NFR-005)', () => {
 
   it('carries the same labels and notices in Portuguese (AC-014.1, NFR-005)', () => {
     expect(flowText('pt', 'trainingRecordNotice')).toBe(
-      'Isto é o seu próprio registro, não uma prescrição.',
+      'Isto é o seu próprio registro.',
     );
     expect(flowText('pt', 'trainingSuggestionNotice')).toBe(
-      'Isto é uma sugestão, não uma prescrição.',
+      'Isto é uma sugestão de prescrição. Ainda não foi aceita.',
     );
     expect(flowText('pt', 'trainingHistoryLabel')).toBe('Histórico');
     expect(flowText('pt', 'trainingSuggestionLabel')).toBe('Sugestão');

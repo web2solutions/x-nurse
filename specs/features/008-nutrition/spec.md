@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 - **Related:** decision 0007, 001-mvp-domain, 002-platform-backend, 003-backoffice, 006-seed-and-catalog-import, 007-weight-training
 
 Nutrition for x-coach: a shared food catalog, a computed daily target, a diary, and body measurements. Decision 0007 is accepted. The owner approved this spec on 2026-12-06. Linear tracks the work (label "008 Nutrition"). Implementation follows the prerequisites in plan §10.
@@ -29,7 +29,7 @@ A member needs a food diary and a daily target computed from their own measureme
 - Linking a food, including one in Suplementos, to the supplement or peptide catalog.
 - A customer adding a shared food.
 - Filling a zero micronutrient, or a model writing a nutrient during import.
-- Treating the daily target or a body-fat result as a prescription.
+- Treating a body-fat result as a diagnosis. Spec 025 may include the daily target in a prescription suggestion that the member has not accepted.
 - Training sessions, which are spec 007. The share flag defined there does not include measurements.
 - The development-time pipeline. The product applies a snapshot file. It does not call x-synth.
 - Renaming the repository, the packages, or the Linear key.
@@ -84,7 +84,7 @@ A member needs a food diary and a daily target computed from their own measureme
 | FR-014 | The public site has a page for a shared food. It uses the launch switch of 007/FR-009. While the switch is off, the page sends `noindex`, is absent from the sitemap, and shows every kind of value, each labeled: working, snapshot, default, estimate, conflict, and gap. A visitor without an account can open it, matching 007/FR-009 and the owner reversal of a login gate. The mitigation that remains is `noindex`, exclusion from the sitemap, labeled values, and the absence of source keys, hosts, and raw pages. A zero is shown as zero. A null is shown as absent. When the switch is on, only operator-confirmed fields are shown. An unconfirmed field is omitted. A food with no confirmed field still opens, shows no invented nutrient, and is not listed. The page does not link a Suplementos food to a catalog product. The public food stores a scientific name when a source states one, a glycemic index only when a reusable published value and an accepted cutoff exist, and the illustrated marks of diets whose published recipes include the food. Spec 023 states those three facts. A missing fact is omitted and is not invented. The customer app does not show the backoffice consistency analysis. The page also reads 100 g against the adult 19-to-30 Dietary Reference Intakes already published for 014/FR-024: a strip of the nutrients 100 g covers most, one track per referenced vitamin, mineral, and fiber, both labeled values and no bar when a nutrient is in conflict, a kept zero, and collagen only in the labeled list because that table publishes no collagen reference. The comparison is not a prescription. | Must |
 | FR-015 | Diary entries, nutrition settings, and measurements are server records. Nothing from them is written to browser storage or the service-worker cache. A member reads and writes only their own records. The share flag is the one in 007/FR-011, default off. While it is on, the group owner can read that member's diary and cannot read measurements or nutrition settings. While it is off, the owner is denied and the response has no meal and no count. A member without an account has no diary and no measurements. Nobody creates them, including the group owner. The diary day is the group's time zone. Application logs do not contain meal names, nutrients, or measurements. Account deletion and the export of 001/FR-049 and 002/FR-031 include these records. | Must |
 | FR-016 | A catalog editor creates, edits, and retires shared foods. Provenance, conflicts, gaps, and confirmation are 003/FR-031. Confirming a value sets the working value. A later import does not replace it. An operator cannot open a member's diary, settings, or measurements. | Must |
-| FR-017 | The daily target and each body-fat result are labeled as calculations from the member's inputs. They are not labeled as a prescription. | Must |
+| FR-017 | The daily target and each body-fat result are labeled as calculations from the member's inputs. The target may appear in the prescription suggestion of spec 025, marked as not accepted until the member accepts. A body-fat result is not a diagnosis. | Must |
 | FR-018 | The running product never calls x-synth and never calls a model to fill a food. A model may name the foods of a photo the member sent and suggest their grams; the member reviews them before anything is saved, and the nutrients come from the food record (021/FR-010 to FR-012). The snapshot file is produced outside the product. A missing file fails the import before any write. | Must |
 
 ### Acceptance criteria
@@ -140,7 +140,7 @@ A member needs a food diary and a daily target computed from their own measureme
 - **AC-015.7** — Given member A and member B in the same group, when A's account is deleted and B's account remains, then A's diary, nutrition settings, and measurements are gone, and B's diary and the group remain.
 - **AC-016.1** — Given an imported food with two calorie values, when the editor opens it, then both values are visible as 003/FR-031 requires. When they confirm one, then a later import keeps that working value.
 - **AC-016.2** — Given a member diary, when a catalog editor requests it, then access is denied.
-- **AC-017.1** — Given a target and a body-fat result, when the text is read, then each is labeled as a calculation and neither is labeled as a prescription.
+- **AC-017.1** — Given a target and a body-fat result, when the text is read, then each is labeled as a calculation. A target shown as a prescription suggestion says it has not been accepted. The body-fat result is not labeled as a diagnosis.
 - **AC-018.1** — Given a food import, when the network log of the run is read, then it contains no call to x-synth and no model call. Given a missing snapshot file, when the import starts, then nothing is written.
 
 ### Amendment to spec 006
@@ -236,3 +236,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-19 | FR-018: a model may name the foods of a member's photo and suggest grams for review, never a nutrient (spec 021, XNU-188). | Claude Code for Eduardo Almeida |
 | 2026-12-19 | Amendment for spec 023: FR-014 adds a sourced scientific name, a glycemic index only with a published value and an accepted cutoff, and diet marks from published recipes. A Suplementos food still does not link to a catalog product. | Grok for Eduardo Almeida |
 | 2026-12-20 | Amendment for spec 023: after launch, a food with no confirmed nutrient still opens and is not listed. | Grok for Eduardo Almeida |
+| 2026-12-22 | Spec 025: the daily target may appear in a prescription suggestion that the member has not accepted. | Grok Build for Eduardo Almeida |

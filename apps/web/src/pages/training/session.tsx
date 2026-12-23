@@ -348,6 +348,7 @@ export function TrainingSessionPage() {
             </ul>
           ) : null}
           <h3 className="font-semibold">Próxima carga sugerida</h3>
+          <p className="text-sm text-muted">Sugestão de prescrição. Ainda não foi aceita.</p>
           {suggestions.data?.length ? (
             <ul className="space-y-2">
               {suggestions.data.map((suggestion) => (

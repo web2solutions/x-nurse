@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-20
+- **Last updated:** 2026-12-22
 - **Related:** 008 (nutrition), 014 (nutrition follow-up), 015 (food catalog corrections), 016 (personal trainer), 017 (ketogenic foods), 006 (seed), constitution VI, XNU-219
 
 > The owner asked on 2026-12-19 for recipes divided by diet, a page that explains each
@@ -22,7 +22,7 @@ vegan snack, or a post-training plate has to invent it from the food list.
 Specs 014 and 017 left that gap on purpose: 014 does not tell the member to change a
 diet, and 017 adds foods without a diet label, a meal plan, or a ready-made dish. The
 owner now wants the product to know ten named diets and to offer recipes and menus for
-them, without turning the product into a prescription.
+them. Spec 025 may show a diet as a prescription suggestion that the member has not accepted.
 
 ## 2. Goals
 
@@ -109,7 +109,7 @@ them, without turning the product into a prescription.
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | The customer nutrition area has a Dietas section. It lists the ten diets of section 8, each with its name and a one-line description. | Must |
-| FR-002 | Each diet has a page. The page states what the diet is, the usual foods and limits in section 8, what the evidence cited there does and does not support, and the nutrition notice of 008/FR-017. The page does not tell the member that they must follow the diet. | Must |
+| FR-002 | Each diet has a page. The page states what the diet is, the usual foods and limits in section 8, what the evidence cited there does and does not support, and the nutrition notice of 008/FR-017. Spec 025 may show the diet as a suggestion that has not been accepted. The page does not diagnose. | Must |
 | FR-003 | The catalog holds 30 recipes for each of the ten diets. A recipe may belong to more than one diet when its foods and its computed portion values fit each of those diets' rules. Each diet still lists 30 recipes. | Must |
 | FR-004 | Each catalog recipe has a name, one occasion, a yield in portions, ingredients that are catalog foods with grams, steps, and the kcal, protein, carbohydrate, and fat of one portion computed from the catalog. An unpublished nutrient stays absent and is never displayed as zero. The recipe does not invent a nutrient. An Atkins recipe also names the phase it fits. | Must |
 | FR-005 | The six occasions are breakfast, meal, snack, dessert, pre-training, and post-training. Each diet has at least one recipe for each occasion. | Must |
@@ -236,3 +236,4 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-20 | Owner asked to finish the open work. Corrective criteria of section 11 implemented, including the 12:00–20:00 default and the Atkins phase rule. | Grok Build for Eduardo Almeida |
 | 2026-12-21 | Each Atkins recipe in the catalog file names its phase. The importer writes that stored phase and does not infer one. | Grok Build for Eduardo Almeida |
 | 2026-12-21 | The stored Atkins phases were checked against published portion carbohydrate. All 30 recipes are phase 1, and each portion is at most 2.43 g. The page names the stored phase. | Grok Build for Eduardo Almeida |
+| 2026-12-22 | Spec 025: a diet may appear as a prescription suggestion that the member has not accepted. | Grok Build for Eduardo Almeida |

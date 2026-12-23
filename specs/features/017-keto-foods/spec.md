@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 - **Related:** 008 (nutrition catalog), 015 (published USDA values), 020 (diet recipes), XNU-207, XNU-219
 
 > The catalog grows by foods that can sit in a ketogenic meal, taken from the same published table as 015. Accepting the plan on 2026-12-18 approved the gate in section 6. This file does not add a diet label on a food, a ketone tracker, or medical advice. Spec 020, In Review, may name a ketogenic pattern on a diet page and on a catalog recipe.
@@ -21,7 +21,7 @@ A member building a low-carbohydrate day finds many everyday foods missing from 
 ## 3. Non-goals
 
 - A "ketogenic" label on a food. Spec 020 may label a catalog recipe and a diet page.
-- Ketone measurement, or advice that the member must follow the diet.
+- Ketone measurement. Spec 025 may suggest a diet. The suggestion is not accepted until the member accepts, and the diary still accepts a food outside that diet.
 - Ready-made dishes as food rows. Spec 020 adds catalog recipes built from foods.
 - Replacing or re-checking the 233 foods already corrected under 015.
 - TACO or any source other than the one named in section 8.
@@ -122,3 +122,4 @@ None. The gate, the source, and the nearest-row rule were approved when the plan
 | 2026-12-18 | Status returned to Implementing while the pull request is open. The member Playwright proof of scenario 1 is in `e2e/nutrition-keto-foods.spec.ts`. | Eduardo Almeida |
 | 2026-12-18 | Done. Pull request 235 merged to `dev` after the Playwright proof, green CI, and a re-review with no open must-fix finding. | Eduardo Almeida |
 | 2026-12-19 | Amendment In Review with spec 020: a diet page and catalog recipes may name a ketogenic pattern. Food rows still carry no diet label. | Grok Build for Eduardo Almeida |
+| 2026-12-22 | Spec 025: a diet suggestion is not accepted until the member accepts, and the diary still accepts any food. | Grok Build for Eduardo Almeida |

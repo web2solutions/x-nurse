@@ -113,15 +113,15 @@ export const evolutionCopy = {
   },
   rangeRule: 'Dentro da faixa: energia entre 90% e 110% da meta do dia.',
   gapRule: 'Dia sem registro não vira zero e não entra nas médias.',
-  expenditure: 'Cálculo: consumo médio menos 7.700 kcal por quilo ganho, dividido pelos dias entre os pesos. Não é uma prescrição.',
+  expenditure: 'Cálculo: consumo médio menos 7.700 kcal por quilo ganho, dividido pelos dias entre os pesos. Sugestão de prescrição. Ainda não foi aceita.',
   labs: 'Valores como você registrou, sem faixa de referência e sem interpretação. Leve ao profissional que acompanha você.',
-  reference: 'Referência: Dietary Reference Intakes por sexo e idade, tabelas publicadas pela Health Canada. Serve de comparação, não de prescrição.',
+  reference: 'Referência: Dietary Reference Intakes por sexo e idade, tabelas publicadas pela Health Canada. Serve de comparação. Sugestão de prescrição. Ainda não foi aceita.',
 } as const;
 
 /** Plano. */
 export const planCopy = {
   outcomes: { eaten: 'comido como planejado', replaced: 'trocado' },
-  adjustment: 'Cálculo a partir da sua meta, não é prescrição. Cada alimento escolhido fica entre metade e o dobro da porção atual.',
+  adjustment: 'Sugestão de prescrição a partir da sua meta. Ainda não foi aceita. Cada alimento escolhido fica entre metade e o dobro da porção atual.',
   shopping: 'Gramas do alimento como está no catálogo, cru ou pronto. O nome diz qual: confira antes de comprar.',
   gone: 'Fora do catálogo: escolha outro alimento.',
   past: 'Dia que passou: o plano fica como estava, para comparar com o que você comeu.',
@@ -165,6 +165,7 @@ export const grantCopy = {
     plan: { name: 'Plan', note: 'The planned meals and which ones were followed.' },
     record: { name: 'Daily check-in', note: 'Hunger, energy, digestion, sleep, and the note.' },
     assessment: { name: 'Assessment', note: 'History, allergies, restrictions, and routine.' },
+    suggestion: { name: 'Prescription suggestion', note: 'A suggestion the professional wrote. It is not accepted.' },
   },
   states: {
     invited: 'Invitation open',
@@ -173,7 +174,7 @@ export const grantCopy = {
     expired: 'Expired',
     ended: 'Ended',
   },
-  rule: 'A professional can only read. They change nothing and see only the parts you select.',
+  rule: 'A professional reads the parts you select and may suggest a prescription. Only you accept. They do not write your records.',
   invite: 'The link works for 7 days and for one professional. Nothing is visible before you check the registration and confirm.',
   check: 'Check the name and the registration with your professional. If it is not who you invited, refuse.',
   gone: 'This access changed. The list is up to date now.',

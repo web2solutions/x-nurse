@@ -46,6 +46,7 @@ function CurrentTarget({ view, target }: { view: TargetView; target: Computed })
           <span className="font-mono text-4xl font-semibold tabular-nums">{formatNumber(target.dayCalories, 0)}</span>
           <span className="text-sm text-muted"> kcal por dia</span>
         </p>
+        <p className="text-sm text-muted">Sugestão de prescrição. Ainda não foi aceita.</p>
         <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
           {macrosOf(target).filter(({ share }) => share > 0).map(({ macro, share }) => (
             <span key={macro} className={barColor[macro]} style={{ width: `${share * 100}%` }} />

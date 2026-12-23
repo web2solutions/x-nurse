@@ -8,7 +8,7 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 
 import {
-  api, backoffice, bearer, db, memberToken, newEmail, signUpMember, site,
+  api, backoffice, bearer, createOperator, db, memberToken, newEmail, signUpMember, site, totp,
 } from './training-support';
 
 // Shared helpers of the 008 end-to-end specs: food seeds, the import CLI, operator tokens.
@@ -17,7 +17,7 @@ export {
   api, backoffice, bearer, db, memberToken, newEmail, signUpMember, site,
 };
 export {
-  accountId, resetAttempts, shareGroup, createOperator, signInMemberUi,
+  accountId, resetAttempts, shareGroup, createOperator, signInMemberUi, totp,
 } from './training-support';
 export type { Db } from './training-support';
 
@@ -168,6 +168,48 @@ export async function logMeal(
   expect(res.status()).toBe(201);
   const body = await res.json() as { id: string };
   return body.id;
+}
+
+/** Support enrolls the second factor before a session token exists (003/FR-002). */
+let cachedSupport: string | undefined;
+
+export async function supportToken(request: APIRequestContext): Promise<string> {
+  if (cachedSupport) return cachedSupport;
+  const email = createOperator('support');
+  const first = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email, password: 'operator long password' },
+  });
+  expect(first.status(), await first.text()).toBe(200);
+  const enroll = await first.json() as { status: string; ticket: string; secret: string };
+  expect(enroll.status).toBe('enroll');
+  const enrolled = await request.post(`${api}/v1/admin/auth/enroll`, {
+    data: { ticket: enroll.ticket, code: totp(enroll.secret) },
+  });
+  expect(enrolled.status(), await enrolled.text()).toBe(200);
+  cachedSupport = (await enrolled.json() as { token: string }).token;
+  return cachedSupport;
+}
+
+/** An operator invitation starts the professional account (025/FR-015). */
+export async function inviteProfessional(
+  request: APIRequestContext,
+  email: string,
+  name: string,
+  extra: Record<string, string> = {},
+): Promise<void> {
+  const token = await supportToken(request);
+  const invited = await request.post(`${api}/v1/admin/professional-invitations`, {
+    headers: bearer(token),
+    data: {
+      email,
+      name,
+      kind: extra.kind ?? 'nutritionist',
+      country: extra.country ?? 'BR',
+      authority: extra.authority ?? 'CRN',
+      registration: extra.registration ?? '12345',
+    },
+  });
+  expect(invited.status()).toBe(202);
 }
 
 /** The bearer token of an operator signed in through the admin route (003/FR-002). */

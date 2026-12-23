@@ -3,9 +3,9 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 - **Related:** spec 007 (weight training, amended here), spec 014 (nutrition follow-up),
-  constitution VI (no prescription)
+  constitution VI, spec 025
 
 ## 1. Problem
 
@@ -34,7 +34,7 @@ The owner asked on 2026-12-18 for a complete personal trainer app, without forms
 
 ## 3. Non-goals
 
-- Prescription, diagnosis, pain, injury, or rehabilitation advice. Plans, loads, and readings are labeled as calculated suggestions (spec 007 FR-014 stays).
+- Diagnosis, pain, injury, or rehabilitation advice. Plans, loads, and readings are labeled as suggestions that have not been accepted (spec 007 FR-014, spec 025). A professional may suggest a plan. Only the member accepts.
 - Video, and photographs of people.
 - A professional account that edits a member's plan.
 - Heart rate, wearables, or GPS cardio.
@@ -189,3 +189,4 @@ None. The owner's answers of 2026-12-18 close them:
 | 2026-12-18 | FR-004 and FR-013 drop the typed search, per the owner's no-typed-fields rule; AC-003.1 and AC-018.1 name the catalog's barbell bench press and the tap controls. | Eduardo Almeida |
 | 2026-12-18 | Amends spec 007 AC-004.1 and AC-005.3: with FR-012 the load stepper starts at the history or target load. | Eduardo Almeida |
 | 2026-12-18 | Written and approved with the plan; amends spec 007 (images non-goal removed; goal, level, days, and equipment on programs). | Eduardo Almeida |
+| 2026-12-22 | Spec 025: a professional may suggest a plan. Only the member accepts. | Grok Build for Eduardo Almeida |

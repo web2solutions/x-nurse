@@ -3,10 +3,10 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-28
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 - **Related:** [0001 — platform](../../decisions/0001-platform.md), XNU-227
 
-The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. It does not prescribe and does not give medical advice.
+The MVP delivers the domain already mapped: a person organizes, for themselves and for their group, the inventory, reconstitution, protocols, dose schedule, and usage log of self-administered substances (peptides, steroids, SARMs, supplements, and supplies). The product records and calculates. Spec 025 lets the signed-in platform suggest a prescription. A suggestion is not an acceptance, and the product does not diagnose.
 
 The domain map used as a source lives outside this repository. This spec describes x-nurse on its own terms. Incoherent behaviors observed during the survey are not requirements; the rules below are the coherent behavior.
 
@@ -26,7 +26,7 @@ People who self-administer these substances, or who look after someone in their 
 
 ## 3. Non-goals
 
-- Prescribing doses, diagnosing, or recommending substances. A stored lab result, or one read from a file, does not become a medical report or a course of action.
+- Diagnosing, or turning a stored lab result into a medical report or a course of action. Spec 025 may suggest a dose. The member accepts before that suggestion writes a protocol.
 - Copying branding from another product. Catalog texts are imported as they are, by owner decision, and each product records where its content came from so it can be rewritten later (decision 0005, spec 006).
 - Signing in with an Apple account. E-mail with password and Google are the sign-in methods.
 - Charging, showing prices, applying plan caps, or opening checkout. This is left to a later spec.
@@ -74,7 +74,7 @@ People who self-administer these substances, or who look after someone in their 
 | FR-001 | A person creates an account and signs in with e-mail and password, or with Google. The session identifies the account and its group. They sign out whenever they want. | Must |
 | FR-002 | The profile stores display name, contact e-mail, mobile phone, weight, height, biological sex, date of birth, activity level, training type, goals (up to 500 characters), and health notes (up to 1000). | Must |
 | FR-003 | Each owner account has one group, with a name, time zone, and confirmation mode: manual or assume taken. The initial time zone is the device's at the moment the account is created; the person can change it. In manual mode nothing is recorded as taken without an action. In assume mode, the scheduled dose becomes taken at the end of its window if nobody rejects it, and the person can undo it. | Must |
-| FR-004 | The group has members with a name, role (owner, dependent, partner, or child), notes, and active/inactive. The owner is a member linked to the account. A dependent can receive a single-use invitation. A member with an account sees and changes only their own doses and their own progress. | Must |
+| FR-004 | The group has members with a name, role (owner, dependent, partner, or child), notes, and active/inactive. The owner is a member linked to the account. A dependent can receive a single-use invitation. A member with an account sees and changes only their own doses and their own progress. Spec 025 adds a Coach supervision link for a client who consented. That link does not change these household roles. | Must |
 | FR-005 | The catalog has products of type peptide, steroid, SARM, supplement, or supply, with the attributes of §8 Product. The initial catalog is imported from x-synth, another app by the same authors (spec 006). Customers see published products only. | Must |
 | FR-006 | The person creates a compounded product: formula name and components (name, quantity, unit). It joins the household catalog. | Must |
 | FR-007 | An inventory item instantiates a product in the group: purchase, arrival, and expiry dates, total and remaining quantity, unit, mass+volume or concentration+volume mode, nickname, supplier, batch, cost, refrigeration, notes, and who will use it. | Must |
@@ -281,7 +281,7 @@ The catalog follows the model of spec 006 §8: product, product guide, reconstit
 
 | Attribute | Rule |
 | --- | --- |
-| Type | Peptide, steroid, SARM, supplement, supply. The compound snapshot imports steroids and supplements, x-synth imports peptides, and the SARM and supply seed imports those two types (spec 006). Operators can still create any type (spec 003). A stack is not a product: it cites products by slug and is informative, not a prescription and not an offer (spec 006). |
+| Type | Peptide, steroid, SARM, supplement, supply. The compound snapshot imports steroids and supplements, x-synth imports peptides, and the SARM and supply seed imports those two types (spec 006). Operators can still create any type (spec 003). A stack is not a product: it cites products by slug and is informative, not a personal suggestion and not an offer (spec 006). |
 | Catalog attributes | Spec 006 §8: identity and chemistry, classification, usage facts, lifecycle, content origin and import date |
 | Inventory defaults | Form, default quantity and unit, default reconstitution volume (empty if not reconstituted), needs refrigeration. The import fills them from the x-synth vial size, storage temperature, and primary route when present; operators complete the rest before publishing. |
 | Shelf life in days | Sealed and reconstituted, in days, used for inventory expiry. The catalog text stays for display (spec 006 §8). |
@@ -638,3 +638,4 @@ Nothing is open in this spec.
 | 2026-12-16 | Amendment from decision 0019 item 20 (XNU-177): FR-038 spells out the routine window lifecycle — the initial group windows with their times, the member override, the protocol pointing at one window, the dose deriving its window from the protocol or from its due time, and the assume-taken close at the window end replacing the decision 0010 end-of-day default for doses with a window — with AC-038.2 and AC-038.3. | Kimi for Eduardo Almeida |
 | 2026-12-19 | Amendment In Review with spec 022 (XNU-222): FR-050 keeps the decision 0007 arithmetic. After approval, the estimate may start from the imported x-synth dose and reference prices, and from the member's own protocol and stock item, preview without saving, and list saved estimates. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Amendment for spec 023: FR-031 drops the fixed notice and keeps the rule that a described dose range is not the member's dose. | Grok for Eduardo Almeida |
+| 2026-12-22 | Spec 025: the signed-in platform may suggest a prescription. A suggestion is not an acceptance. | Grok Build for Eduardo Almeida |

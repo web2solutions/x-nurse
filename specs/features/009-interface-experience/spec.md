@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-22
 - **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [003 — backoffice](../003-backoffice/spec.md), [005 — public site](../005-public-site/spec.md), [007 — weight training](../007-weight-training/spec.md), [008 — nutrition](../008-nutrition/spec.md), [0005 — web platform and code standard](../../decisions/0005-web-platform-and-code-standard.md), XNU-232
 
 This specification describes the visual and interaction experience across the existing
@@ -30,7 +30,7 @@ obscuring evidence or sensitive data.
 ## 3. Non-goals
 
 - Changing a dose, calculation, permission, retention rule, source, or domain lifecycle.
-- Creating a purchase flow, prescription, diagnosis, or external public ownership attribution.
+- Creating a purchase flow, diagnosis, or external public ownership attribution. Spec 025 owns the prescription suggestion.
 - Using fabricated evidence, metrics, or clinical data as real product content.
 - Delivering a store-distributed mobile application ahead of its separate delivery plan.
 - Publishing training media before the owner supplies media the product may distribute.
@@ -77,7 +77,7 @@ obscuring evidence or sensitive data.
 | FR-007 | The training and nutrition experiences present the programs, routines, sessions, history, sharing, food diary, targets, and measurements specified by 007 and 008, subject to those specs' approval and delivery prerequisites. | Must |
 | FR-008 | A screen communicates loading, empty, no-result, validation, denied, failure, and success states when each is applicable. A failed action does not appear as a persisted success. Destructive and other confirmed actions follow the governing domain spec. | Must |
 | FR-009 | Images, diagrams, and charts are used where they help explain the content. Charts identify the measure and unit and provide a readable textual or tabular alternative. Missing data is distinguished from zero. An illustration does not assert an unverified scientific identity. | Must |
-| FR-010 | Health and personal data, private actions, and source-review details are shown only to the audiences permitted by the governing specs. The interface does not turn informational source content into a person's prescribed dose or an automatic clinical action. | Must |
+| FR-010 | Health and personal data, private actions, and source-review details are shown only to the audiences permitted by the governing specs. The interface does not turn informational source content into an automatic clinical action. Spec 025 may show a suggested dose, marked as not accepted. | Must |
 | FR-011 | The data model canvas retains the entity, field, relationship, filter, pan, zoom, and error-display behavior of 004. | Must |
 | FR-012 | The interface specification identifies the components and their purposes for every surface and page family listed in the component inventory below. Reused elements keep consistent interaction and presentation without changing domain behavior. | Must |
 
@@ -174,3 +174,4 @@ the approval and delivery prerequisites in those governing specs.
 | 2026-12-06 | Added the component inventory and moved the specification to owner review. | Codex |
 | 2026-12-06 | Owner authorized continuation after review; approved the specification. | Eduardo Almeida |
 | 2026-12-06 | Shared controls gained keyboard focus handling, and a refused sign-in stays on the form. | Cursor |
+| 2026-12-22 | Spec 025: a suggested dose is marked as not accepted. | Grok Build for Eduardo Almeida |

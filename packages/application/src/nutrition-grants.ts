@@ -29,7 +29,7 @@ export type NutritionGrant = {
 export type GrantRead = {
   readonly id: string;
   readonly professionalName: string;
-  readonly section: GrantSection;
+  readonly section: GrantSection | 'suggestion';
   readonly readAt: Date;
 };
 

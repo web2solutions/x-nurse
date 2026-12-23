@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://x-nurse.local/schemas/product-guide.schema.json",
   "title": "Product guide",
-  "description": "The product texts in one language. All informational, never a prescription; the notice is always visible.",
+  "description": "The product texts in one language. Public text is not a personal dose offer; the notice is always visible.",
   "type": "object",
   "additionalProperties": false,
   "x-entity": {

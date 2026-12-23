@@ -56,6 +56,9 @@ export function ProfessionalsPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [invite, setInvite] = useState({
+    email: '', name: '', kind: 'nutritionist', country: '', authority: '', registration: '',
+  });
 
   // Only the newest read fills the table: an older filter can answer last.
   const newest = useRef(0);
@@ -152,6 +155,85 @@ export function ProfessionalsPage() {
     <div className="space-y-4">
       <PageHeader title={t('Profissionais', 'Professionals')} description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
+      <form
+        className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-2"
+        data-testid="professional-invite"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!session) return;
+          setBusy(true);
+          void api.adminInviteProfessional(session.token, invite).then(async () => {
+            setNotice(t('Convite enviado.', 'Invitation sent.'));
+            setInvite({
+              email: '', name: '', kind: 'nutritionist', country: '', authority: '', registration: '',
+            });
+            await load();
+          }, (failure: unknown) => setError(failureOf(failure, t))).finally(() => setBusy(false));
+        }}
+      >
+        <p className="sm:col-span-2 text-sm font-medium">{t('Convidar profissional', 'Invite a professional')}</p>
+        {([
+          ['email', t('E-mail', 'Email')],
+          ['name', t('Nome', 'Name')],
+          ['country', t('País', 'Country')],
+          ['authority', t('Autoridade', 'Authority')],
+          ['registration', t('Número', 'Number')],
+        ] as const).map(([key, label]) => (
+          <label key={key} className="text-sm">
+            {label}
+            <input
+              className="mt-1 h-9 w-full rounded-md border border-border bg-surface px-2"
+              value={invite[key]}
+              onChange={(event) => setInvite({ ...invite, [key]: event.currentTarget.value })}
+              required
+            />
+          </label>
+        ))}
+        <label className="text-sm">
+          {t('Tipo', 'Kind')}
+          <Select
+            className="mt-1 h-9"
+            value={invite.kind}
+            onChange={(event) => setInvite({ ...invite, kind: event.target.value })}
+          >
+            <option value="physician">{t('Médico', 'Physician')}</option>
+            <option value="nutrologist">{t('Nutrólogo', 'Nutrologist')}</option>
+            <option value="nutritionist">{t('Nutricionista', 'Nutritionist')}</option>
+            <option value="personal-trainer">{t('Personal Trainer', 'Personal trainer')}</option>
+          </Select>
+        </label>
+        <Button type="submit" size="sm" disabled={busy}>{t('Enviar convite', 'Send invitation')}</Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy || invite.email.trim() === ''}
+          onClick={() => {
+            if (!session) return;
+            setBusy(true);
+            void api.adminResendProfessionalInvitation(session.token, invite.email).then(() => {
+              setNotice(t('Convite reenviado.', 'Invitation resent.'));
+            }, (failure: unknown) => setError(failureOf(failure, t))).finally(() => setBusy(false));
+          }}
+        >
+          {t('Reenviar convite', 'Resend invitation')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy || invite.email.trim() === ''}
+          onClick={() => {
+            if (!session) return;
+            setBusy(true);
+            void api.adminRevokeProfessionalInvitation(session.token, invite.email).then(() => {
+              setNotice(t('Convite revogado.', 'Invitation revoked.'));
+            }, (failure: unknown) => setError(failureOf(failure, t))).finally(() => setBusy(false));
+          }}
+        >
+          {t('Revogar convite', 'Revoke invitation')}
+        </Button>
+      </form>
       <FilterBar label={t('Filtro de profissionais', 'Professional filter')} onApply={() => { void load(); }}>
         <FilterField label={t('Situação', 'State')}>
           {(id) => (
@@ -193,8 +275,9 @@ export function ProfessionalsPage() {
             {notice ? <p role="status" data-testid="professional-notice" className="rounded-lg border border-border bg-card p-3 text-sm">{notice}</p> : null}
             <Facts
               items={[
-                { label: t('Conselho', 'Council'), value: selected.council },
-                { label: t('Região', 'Region'), value: selected.region },
+                { label: t('Tipo', 'Kind'), value: selected.kind ?? selected.council },
+                { label: t('País', 'Country'), value: selected.country ?? selected.region },
+                { label: t('Autoridade', 'Authority'), value: selected.authority ?? selected.council },
                 { label: t('Registro', 'Registration'), value: selected.registration },
                 { label: t('Cadastro', 'Signed up'), value: when(selected.createdAt, language) },
                 { label: t('Segundo fator', 'Second factor'), value: selected.secondFactor ? t('Ativo', 'On') : t('Ainda não ativou', 'Not set up yet') },

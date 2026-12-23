@@ -39,7 +39,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-022 | Session day from the group time zone | FR-012 | T-021 | T-021 passes |
 | T-023 | Tests for operator edit, retire, and denied member session | FR-013, AC-013.1, AC-013.2, AC-013.3 | T-018 | Tests fail without the editor |
 | T-024 | Backoffice program and exercise use cases | FR-013 | T-023 | T-023 passes |
-| T-025 | Test that record and suggestion copy is not a prescription | FR-014, AC-014.1 | T-008 | Test fails without the notice |
+| T-025 | Test that a record is labeled as history and a suggestion as not accepted | FR-014, AC-014.1 | T-008 | Test fails without the notice |
 | T-026 | Notice on the record and suggestion screens, English and Portuguese | FR-014, NFR-005 | T-025 | T-025 passes in both languages |
 | T-027 | WCAG check of the new screens | NFR-004 | T-016, T-026 | Automated check and the review note |
 | T-028 | Coverage of the training production code and the architecture import test | NFR-003, NFR-006 | T-020, T-024 | Suite report at 99%; domain imports no client |
