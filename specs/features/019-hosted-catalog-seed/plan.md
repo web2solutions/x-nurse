@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-19)
 - **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-23
 
 ## 1. Constitution check
 
@@ -16,7 +16,7 @@
 | V. Explicit uncertainty | Pass | Section 11 is closed; the first run refreshes the remote catalog |
 | VI. Health data is sensitive | Pass | Remote seed uses production rules and writes catalog only |
 | VII. Simplicity | Pass | One CircleCI job, one script, existing seed command |
-| VIII. Decisions are recorded | Pass | CircleCI remains the runner (decision 0022); last-success cache is decision 0031 |
+| VIII. Decisions are recorded | Pass | CircleCI remains the runner (decision 0022); last-success cache is decision 0031; session pooler is decision 0035 |
 | IX. Public artifacts stay neutral | Pass | No external product named in the spec |
 | X. Project tasks live in Linear | Pass | XNU-214, XNU-289 |
 
@@ -58,6 +58,7 @@ No GitHub Actions workflow is added.
 | 019/FR-005 | Missing-credential guard and redacted errors | Script test that unsets the URLs |
 | 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound | Public-list check against a real database; hosted list read is the release proof |
 | 019/FR-007 | Loopback host refusal without printing the URL | Script test with `localhost`, `127.0.0.1`, and `::1` |
+| 019/FR-008 | CircleCI credentials name the hosted pooler in session mode; migrate strips the tenant suffix before it ensures the API role | ApiLogin test with a suffixed user; first green `main` refresh |
 | 019/NFR-001 | Secrets only in the CircleCI context | Log scan |
 | 019/NFR-002 | Existing seed idempotence | Existing seed tests |
 | 019/NFR-003 | Job lives in `.circleci/config.yml` | Diff review |
@@ -99,12 +100,15 @@ class only.
 | The hosted page stays stale | Signed refresh, then the existing 60-second bound |
 | The guide import is skipped | The job leaves `GUIDE_SEED` unset |
 | The food check uses distinct names | The public list is counted and matched by catalog id |
+| The CI runner cannot open the direct database host | Credentials name the hosted pooler in session mode (decision 0035). Migrate uses the API role without the tenant suffix |
 
 ## 8. Decisions
 
 - [0031](../../decisions/0031-hosted-catalog-seed-cache.md): last success and last failure
   live in CircleCI cache. A cache miss refreshes. CircleCI as the only runner is already
   the house rule of 2026-12-18.
+- [0035](../../decisions/0035-hosted-catalog-seed-pooler.md): the hosted refresh reaches
+  the database through the session-mode pooler. A paid IPv4 add-on is not enabled.
 
 ## 9. Rollout
 
