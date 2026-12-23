@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { lastLink, signUpCustomer } from './support';
 import { origins } from './origins';
@@ -49,21 +50,39 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
 
 test('AC-031.1 the owner exports the group once after the current password', async ({ page, request }) => {
   await signUpCustomer(page, request);
+  await page.getByRole('link', { name: 'Exames' }).first().click();
+  await expect(page.getByLabel('Membro')).not.toHaveValue('');
+  await page.getByLabel('Arquivo do exame (PDF, JPEG, PNG ou WebP, até 5 MB)').setInputFiles({
+    name: 'exame.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n1 0 obj << /Length 1 >>\nstream\nBT (Colesterol) Tj ET\nendstream\nendobj\n'),
+  });
+  await expect(page.getByRole('status'))
+    .toHaveText('Proposta guardada por 5 dias. Confirme os valores para salvar o exame.');
+
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'Exportar dados' }).click();
   const dialog = page.getByRole('dialog', { name: 'Exportar dados do grupo' });
   await dialog.getByLabel('Senha atual').fill(password);
+  const issued = page.waitForResponse((response) => (
+    response.url().includes('/v1/app/group/export') && response.request().method() === 'POST'
+  ));
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Baixar' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('grupo.json');
+  const path = await file.path();
+  if (path === null) {
+    throw new Error('export download missing');
+  }
+  const exported = JSON.parse(await readFile(path, 'utf8')) as {
+    members: unknown[]; files: { bytesBase64: string }[];
+  };
+  expect(exported.members.length).toBeGreaterThan(0);
+  expect(exported.files.length).toBeGreaterThan(0);
   await expect(page.getByRole('status')).toContainText('Exportação baixada');
 
-  const token = await page.evaluate(async () => {
-    const session = await fetch('/v1/app/auth/session', { credentials: 'include' });
-    return session.ok;
-  });
-  expect(token).toBe(true);
-  const health = await request.get(`${api}/v1/health`);
-  expect(health.status()).toBe(200);
+  const link = await (await issued).json() as { token: string };
+  const again = await request.get(`${api}/v1/app/group/export/${link.token}`);
+  expect(again.status()).toBeGreaterThanOrEqual(400);
 });

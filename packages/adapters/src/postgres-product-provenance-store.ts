@@ -44,21 +44,76 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
 
   async confirm(productId: string, field: string, valueId: string): Promise<boolean> {
     return this.#as(async (transaction) => {
+      const found = await this.#query(
+        transaction,
+        `SELECT id, value FROM product_field_values
+          WHERE id = :valueId AND product_id = :productId AND field = :field`,
+        { valueId, productId, field },
+      ) as { id: string; value: string }[];
+      const chosen = found[0];
+      if (!chosen) {
+        return false;
+      }
       await this.#query(
         transaction,
         `UPDATE product_field_values SET chosen = false, confirmed = false
           WHERE product_id = :productId AND field = :field`,
         { productId, field },
       );
-      const rows = await this.#query(
+      await this.#query(
         transaction,
         `UPDATE product_field_values SET chosen = true, confirmed = true
-          WHERE id = :valueId AND product_id = :productId AND field = :field
-          RETURNING id`,
+          WHERE id = :valueId AND product_id = :productId AND field = :field`,
         { valueId, productId, field },
       );
-      return rows.length === 1;
+      await this.#applyWorkingValue(transaction, productId, field, chosen.value);
+      return true;
     });
+  }
+
+  /** Confirming a value sets the working catalog field (003/FR-031, AC-031.2). */
+  async #applyWorkingValue(
+    transaction: Transaction,
+    productId: string,
+    field: string,
+    value: string,
+  ): Promise<void> {
+    if (field === 'name') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET name = :value WHERE id = :productId',
+        { productId, value },
+      );
+      return;
+    }
+    if (field === 'halfLife') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET half_life = :value WHERE id = :productId',
+        { productId, value },
+      );
+      return;
+    }
+    if (field === 'primaryRoute') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET primary_route = :value WHERE id = :productId',
+        { productId, value },
+      );
+      return;
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      await this.#query(
+        transaction,
+        `INSERT INTO product_texts (product_id, kind, language, body)
+         VALUES (:productId, :kind, :language, :value)
+         ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
+        {
+          productId, kind, language, value,
+        },
+      );
+    }
   }
 
   async importRuns(): Promise<ImportRun[]> {

@@ -714,7 +714,15 @@ export function ProductEditorPage() {
                     onClick={() => {
                       void api.adminConfirmProductField(session!.token, id, {
                         field: value.field, valueId: value.id,
-                      }).then(setProvenance, (failure: unknown) => {
+                      }).then((values) => {
+                        setProvenance(values);
+                        void api.adminProduct(session!.token, id).then(
+                          setProduct,
+                          (failure: unknown) => {
+                            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+                          },
+                        );
+                      }, (failure: unknown) => {
                         setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
                       });
                     }}

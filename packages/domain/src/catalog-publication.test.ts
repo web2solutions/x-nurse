@@ -46,6 +46,12 @@ describe('catalog publication (003/FR-007, 005/FR-023, AC-023.1)', () => {
       reconstitutedText: '28 days',
       reconstitutedDays: 28,
     })).toEqual([]);
+    expect(CatalogPublication.missingShelfLifeDays({
+      sealedText: null,
+      sealedDays: null,
+      reconstitutedText: '28 days',
+      reconstitutedDays: null,
+    })).toEqual(['reconstitutedShelfDays']);
   });
 
   it('covers every product guide text of the catalog model (006 §8)', () => {

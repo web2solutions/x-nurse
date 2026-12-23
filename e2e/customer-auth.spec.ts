@@ -5,7 +5,7 @@ import { ports } from './origins';
 
 // S1 (XNU-79): a customer signs up, confirms from the real e-mail in Mailpit, signs in, keeps
 // the session across a reload through the HttpOnly renewal cookie, and signs out. Real screen,
-// real API, real Postgres; nothing is stubbed.
+// real API, real Postgres. Google ID-token checks use the test-process stub of decision 0038.
 
 test('AC-027.1 a breached password is refused on the real sign-up screen', async ({ page, request }) => {
   // 'qwerty123456' has 12 characters: the browser length check passes, so the refusal comes

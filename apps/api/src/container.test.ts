@@ -1,7 +1,9 @@
 import { createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
-import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import {
+  hashPassword, HealthFieldVault, migrateUp, migrationsDirectory, PostgresFileStore,
+} from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { Container } from './index';
 
@@ -1185,6 +1187,9 @@ describe('api composition root', () => {
       GOOGLE_CLIENT_ID: 'test-google-client',
       GOOGLE_TOKENINFO_URL: 'http://google.test/tokeninfo',
     }, () => database, async (url) => {
+      if (String(url).includes('id_token=bad-token')) {
+        return new Response(JSON.stringify({ error: 'invalid_token' }), { status: 400 });
+      }
       if (String(url).includes('/tokeninfo')) {
         return new Response(JSON.stringify({
           aud: 'test-google-client',
@@ -1204,6 +1209,12 @@ describe('api composition root', () => {
         body: JSON.stringify({ idToken: '', timeZone: 'UTC' }),
       });
       expect(refused.status).toBe(400);
+      const rejected = await fetch(`${base}/v1/app/auth/google`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: 'bad-token', timeZone: 'UTC' }),
+      });
+      expect(rejected.status).toBe(401);
       const signed = await fetch(`${base}/v1/app/auth/google`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'user-agent': 'e2e' },
@@ -1243,29 +1254,69 @@ describe('api composition root', () => {
       const session = await signed.json() as { accessToken: string };
       const bearer = { authorization: `Bearer ${session.accessToken}` };
 
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'nova@example.com', password: credentials.password,
+      })).status).toBe(401);
       expect((await post('/v1/app/auth/change-email', { email: 'nova@example.com' }, bearer)).status).toBe(400);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'not-an-email', password: credentials.password,
+      }, bearer)).status).toBe(400);
       expect((await post('/v1/app/auth/change-email', {
         email: 'nova@example.com', password: 'wrong password!!',
       }, bearer)).status).toBe(403);
+      expect((await post('/v1/app/auth/sign-up', {
+        email: 'taken@example.com', password: credentials.password, timeZone: 'UTC',
+      })).status).toBe(202);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'taken@example.com', password: credentials.password,
+      }, bearer)).status).toBe(409);
       expect((await post('/v1/app/auth/change-email', {
         email: 'nova@example.com', password: credentials.password,
       }, bearer)).status).toBe(202);
       const change = /confirmar-email#([\w-]+)/u.exec(
         JSON.parse(sent[sent.length - 1]!).Text as string,
       );
+      expect((await post('/v1/app/auth/confirm-email-change', {})).status).toBe(400);
+      expect((await post('/v1/app/auth/confirm-email-change', { token: 'missing-token' })).status)
+        .toBe(400);
       expect((await post('/v1/app/auth/confirm-email-change', { token: change![1] })).status).toBe(200);
       const me = await fetch(`${base}/v1/app/me`, { headers: bearer });
       expect(await me.json()).toMatchObject({ email: 'nova@example.com' });
 
       expect((await post('/v1/app/group/export', {}, bearer)).status).toBe(400);
+      expect((await post('/v1/app/group/export', { password: 'wrong password!!' }, bearer)).status)
+        .toBe(403);
+      const [groups] = await database.query(
+        "SELECT group_id FROM accounts WHERE email = 'nova@example.com'",
+      );
+      const groupId = (groups as { group_id: string }[])[0]?.group_id;
+      if (groupId === undefined) {
+        throw new Error('account group missing');
+      }
+      await new PostgresFileStore(
+        database,
+        new HealthFieldVault({ k1: Buffer.alloc(32, 4) }),
+      ).saveFile(groupId, {
+        id: '00000000-0000-4000-8000-0000000000f9',
+        kind: 'lab_result',
+        contentType: 'application/pdf',
+        bytes: Buffer.from('%PDF'),
+      });
       const issued = await post('/v1/app/group/export', { password: credentials.password }, bearer);
       expect(issued.status).toBe(201);
       const link = await issued.json() as { token: string };
       const downloaded = await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer });
       expect(downloaded.status).toBe(200);
-      const payload = await downloaded.json() as { groupId: string; members: unknown[] };
+      const payload = await downloaded.json() as {
+        groupId: string; members: unknown[]; files: { bytesBase64: string }[];
+      };
       expect(payload.members.length).toBeGreaterThan(0);
+      expect(payload.files).toHaveLength(1);
+      expect(payload.files[0]?.bytesBase64).toBe(Buffer.from('%PDF').toString('base64'));
       expect((await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer })).status).toBe(404);
+      expect((await fetch(`${base}/v1/app/group/export/missing`, { headers: bearer })).status).toBe(404);
+      expect((await fetch(`${base}/v1/app/group/export/${'x'.repeat(257)}`, { headers: bearer })).status)
+        .toBe(404);
       const [audit] = await database.query(
         "SELECT action FROM audit_events WHERE action = 'group-export'",
       );
@@ -1344,11 +1395,60 @@ describe('api composition root', () => {
         { headers: editorAuth },
       );
       expect(provenance.status).toBe(200);
-      const values = await provenance.json() as { values: { sourceKey: string }[] };
+      const values = await provenance.json() as {
+        values: { id: string; sourceKey: string; chosen: boolean; confirmed: boolean }[];
+      };
       expect(values.values.map((row) => row.sourceKey).sort()).toEqual(['src-a', 'src-b']);
       expect(JSON.stringify(values)).not.toMatch(/https?:\/\//u);
+      const chosen = values.values.find((row) => row.sourceKey === 'src-b');
+      if (chosen === undefined) {
+        throw new Error('second provenance value missing');
+      }
+      expect((await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        {},
+        editorAuth,
+      )).status).toBe(400);
+      const confirmed = await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        { field: 'name', valueId: chosen.id },
+        editorAuth,
+      );
+      expect(confirmed.status).toBe(200);
+      expect((await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        { field: 'name', valueId: '00000000-0000-4000-8000-000000000099' },
+        editorAuth,
+      )).status).toBe(404);
+      const afterMiss = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      const kept = await afterMiss.json() as {
+        values: { sourceKey: string; chosen: boolean; confirmed: boolean }[];
+      };
+      expect(kept.values.find((row) => row.sourceKey === 'src-b')).toMatchObject({
+        chosen: true, confirmed: true,
+      });
+      expect(kept.values.find((row) => row.sourceKey === 'src-a')).toMatchObject({
+        chosen: false, confirmed: false,
+      });
+      expect((await fetch(
+        `${base}/v1/admin/catalog/products/00000000-0000-4000-8000-000000000000/provenance`,
+        { headers: editorAuth },
+      )).status).toBe(404);
+      await database.query(
+        `INSERT INTO catalog_import_runs
+           (id, started_at, finished_at, status, created_count, updated_count,
+            skipped_count, failed_count)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000aa', now(), now(), 'succeeded', 1, 0, 0, 0),
+           ('00000000-0000-4000-8000-0000000000ab', now(), NULL, 'running', 0, 0, 0, 0)`,
+      );
       const runs = await fetch(`${base}/v1/admin/catalog/import-runs`, { headers: editorAuth });
       expect(runs.status).toBe(200);
+      const listed = await runs.json() as { runs: { finishedAt: string | null }[] };
+      expect(listed.runs.some((run) => run.finishedAt === null)).toBe(true);
       expect((await fetch(`${base}/v1/admin/accounts`, { headers: editorAuth })).status).toBe(403);
       expect((await fetch(`${base}/v1/app/nutrition/diary`, { headers: editorAuth })).status).toBe(401);
     } finally {

@@ -626,6 +626,9 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await expect(sessions.signInWithGoogle({
       idToken: 'bad-token', timeZone: 'America/Sao_Paulo', userAgent: 'ua',
     })).resolves.toEqual({ status: 'rejected' });
+    await expect(sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'Not/AZone', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'rejected' });
 
     const created = await sessions.signInWithGoogle({
       idToken: 'good-token', timeZone: 'America/Sao_Paulo', userAgent: 'ua',
@@ -646,6 +649,12 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     const stored = await ports.store.findAccountByGoogleSubject('google-1');
     expect(stored?.passwordHash).toBeNull();
     expect(stored?.emailConfirmedAt).not.toBeNull();
+    if (!stored) throw new Error('google account missing');
+    await expect(sessions.confirmSensitive(stored.id, { idToken: 'good-token' }))
+      .resolves.toBe('ok');
+    await expect(sessions.confirmSensitive(stored.id, { idToken: 'bad-token' }))
+      .resolves.toBe('reauth_failed');
+    await expect(sessions.profile('00000000-0000-4000-8000-000000000099')).resolves.toBeNull();
   });
 
   it('links Google to an existing e-mail account (001/AC-001.2)', async () => {
@@ -664,6 +673,21 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     const stored = await ports.store.findAccountByEmail('link@example.com');
     expect(stored?.googleSubject).toBe('google-link');
     expect(stored?.passwordHash).not.toBeNull();
+    await register('other-link@example.com');
+    await signUp.confirm(tokenFrom(mail[mail.length - 1]?.link ?? ''));
+    const other = await ports.store.findAccountByEmail('other-link@example.com');
+    if (!other || !stored) throw new Error('link accounts missing');
+    await expect(ports.store.linkGoogleSubject(other.id, 'google-link', now)).resolves.toBe(false);
+    ports = {
+      ...ports,
+      google: {
+        verify: async () => ({ subject: 'google-other', email: 'link@example.com' }),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+    await expect(sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'rejected' });
   });
 
   it('refuses an e-mail change without the current password and completes it after confirmation (002/AC-029.1, FR-028)', async () => {
@@ -676,11 +700,26 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     const access = authorizeAccess(signed.accessToken, 'app', secret, now);
     if (access.status !== 'authorized') throw new Error('access failed');
 
+    await expect(sessions.confirmSensitive(access.accountId, { password: 'correct horse battery' }))
+      .resolves.toBe('ok');
     await expect(sessions.requestEmailChange(access.accountId, 'nova@example.com', {}))
       .resolves.toBe('reauth_failed');
     await expect(ports.store.findAccountByEmail('ana@example.com')).resolves.toMatchObject({
       email: 'ana@example.com',
     });
+    await expect(sessions.requestEmailChange(access.accountId, 'not-an-email', {
+      password: 'correct horse battery',
+    })).resolves.toBe('invalid');
+    await expect(sessions.requestEmailChange(access.accountId, 'ana@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('invalid');
+    await register('taken@example.com');
+    await signUp.confirm(tokenFrom(mail[mail.length - 1]?.link ?? ''));
+    await expect(sessions.requestEmailChange(access.accountId, 'taken@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('taken');
+    await expect(sessions.confirmEmailChange('')).resolves.toBe('rejected');
+    await expect(sessions.confirmEmailChange('missing-token')).resolves.toBe('rejected');
 
     await expect(sessions.requestEmailChange(
       access.accountId,
@@ -694,6 +733,50 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       email: 'nova@example.com',
     });
     expect(notices).toContain('ana@example.com');
+
+    const failingConfirm = new CustomerSessions({
+      ...ports,
+      mailer: {
+        ...ports.mailer,
+        sendEmailChangeConfirmation: async () => { throw new Error('smtp down'); },
+      },
+    }, signUp);
+    await expect(failingConfirm.requestEmailChange(access.accountId, 'depois@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('sent');
+    expect(logs.some((row) => row.message === 'email-change confirmation delivery failed')).toBe(true);
+
+    await expect(sessions.requestEmailChange(access.accountId, 'aviso@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('sent');
+    const notice = mail.find((entry) => entry.to === 'aviso@example.com');
+    const failingNotice = new CustomerSessions({
+      ...ports,
+      mailer: {
+        ...ports.mailer,
+        sendEmailChangedNotice: async () => { throw new Error('smtp down'); },
+      },
+    }, signUp);
+    await expect(failingNotice.confirmEmailChange(tokenFrom(notice!.link))).resolves.toBe('changed');
+    expect(logs.some((row) => row.message === 'email-changed notice delivery failed')).toBe(true);
+  });
+
+  it('refuses sensitive proof for an unconfirmed account and a taken Google address (001/AC-001.2)', async () => {
+    await register();
+    const pending = await ports.store.findAccountByEmail('ana@example.com');
+    if (!pending) throw new Error('pending account missing');
+    await expect(sessions.confirmSensitive(pending.id, { password: 'correct horse battery' }))
+      .resolves.toBe('reauth_failed');
+
+    await expect(ports.store.createGoogleAccount({
+      id: '00000000-0000-4000-8000-0000000000a1',
+      groupId: '00000000-0000-4000-8000-0000000000a2',
+      memberId: '00000000-0000-4000-8000-0000000000a3',
+      email: 'ana@example.com',
+      timeZone: 'UTC',
+      googleSubject: 'google-taken',
+      now,
+    })).resolves.toBe('taken');
   });
 
   it('surfaces database errors other than a taken address', async () => {
@@ -707,6 +790,15 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       timeZone: 'UTC',
       passwordHash: 'h',
     }, { hash: 'h', kind: 'confirmation', expiresAt: now })).rejects.toThrow();
+    await expect(broken.createGoogleAccount({
+      id: '11111111-1111-4111-8111-111111111121',
+      groupId: '11111111-1111-4111-8111-111111111122',
+      memberId: '11111111-1111-4111-8111-111111111123',
+      email: 'google@example.com',
+      timeZone: 'UTC',
+      googleSubject: 'google-broken',
+      now,
+    })).rejects.toThrow();
     database = await dryRunDatabase();
   });
 });

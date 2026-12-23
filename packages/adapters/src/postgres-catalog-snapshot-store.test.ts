@@ -279,14 +279,26 @@ describe('compound snapshot store (006/FR-022)', () => {
         { replacements: { valueId } },
       );
       await database.query(
+        `UPDATE product_field_values SET confirmed = true, chosen = true
+          WHERE product_id = :id AND field IN ('halfLife', 'primaryRoute', 'summary.pt')`,
+        { replacements: { id: productId } },
+      );
+      await database.query(
         "UPDATE products SET name = 'Nome confirmado' WHERE id = :id",
         { replacements: { id: productId } },
       );
 
-      await store.apply([draft('Outro nome')], new Date('2026-12-10T03:00:00Z'));
+      await store.apply([{
+        ...draft('Outro nome'),
+        halfLife: '9D',
+        primaryRoute: 'SC',
+        texts: { summary: { pt: 'Outro resumo.', en: 'Other summary.' } },
+      }], new Date('2026-12-10T03:00:00Z'));
       const catalog = new PostgresCatalogStore(database);
       const kept = await catalog.product(productId);
       expect(kept?.name).toBe('Nome confirmado');
+      expect(kept?.facts.halfLife).toBe('4.5D');
+      expect(kept?.facts.primaryRoute).toBe('IM');
       const [later] = await database.query(
         'SELECT value, confirmed FROM product_field_values WHERE id = :valueId',
         { replacements: { valueId } },

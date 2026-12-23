@@ -12,7 +12,9 @@ describe('discard mailer', () => {
     await mailer.sendSecondFactorNotice('person@example.com', 'enrolled');
     await mailer.sendOperatorInvite('op@example.com', 'https://office.example/invite#t');
     await mailer.sendDeletionConfirmation('person@example.com', 'https://app.example/delete#t');
-    expect(mailer.discarded).toBe(8);
+    await mailer.sendProfessionalPasswordLink('pro@example.com', 'https://pro.example/definir-senha#t');
+    await mailer.sendProfessionalEmailInUse('pro@example.com');
+    expect(mailer.discarded).toBe(10);
     expect(mailer).not.toHaveProperty('to');
   });
 

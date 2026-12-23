@@ -881,4 +881,67 @@ describe('training api client (007)', () => {
     await expect(client.adminDeleteArticleRecommendation('token', 'a1', recommendation.id))
       .resolves.toBeUndefined();
   });
+
+  it('calls Google, e-mail change, provenance, and group export routes', async () => {
+    const googleSession = {
+      accessToken: 'access-1',
+      accessExpiresAt: '2026-12-22T12:00:00.000Z',
+      email: 'ana@example.com',
+      csrfToken: 'csrf-1',
+    };
+    const field = {
+      id: '00000000-0000-4000-8000-0000000000f1',
+      field: 'name',
+      value: 'Vial',
+      class: 'import',
+      sourceKey: 'src-a',
+      importedAt: '2026-12-09T03:00:00.000Z',
+      chosen: true,
+      confirmed: false,
+    };
+    const run = {
+      id: '00000000-0000-4000-8000-0000000000aa',
+      startedAt: '2026-12-09T03:00:00.000Z',
+      finishedAt: null,
+      status: 'succeeded' as const,
+      createdCount: 1,
+      updatedCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+    };
+    const payload = {
+      groupId: '00000000-0000-4000-8000-0000000000a1',
+      exportedAt: '2026-12-22T12:00:00.000Z',
+      members: [{ id: 'm1', name: 'Ana', role: 'owner' }],
+      files: [],
+    };
+    const answers: unknown[] = [
+      googleSession,
+      { status: 'confirmation_sent' },
+      { status: 'changed' },
+      { values: [field] },
+      { values: [{ ...field, confirmed: true }] },
+      { runs: [run] },
+      { token: 'export-1', expiresAt: '2026-12-22T12:10:00.000Z' },
+      payload,
+    ];
+    const client = new ApiClient('http://api.test', async () => {
+      const body = answers.shift();
+      if (!body) throw new Error('unexpected call');
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    await expect(client.signInWithGoogle({ idToken: 'id-token', timeZone: 'UTC' }))
+      .resolves.toMatchObject({ email: 'ana@example.com' });
+    await expect(client.changeEmail('access-1', { email: 'nova@example.com', password: 'secret' }))
+      .resolves.toBeUndefined();
+    await expect(client.confirmEmailChange('change-token')).resolves.toBeUndefined();
+    await expect(client.adminProductProvenance('op', 'p1')).resolves.toEqual([field]);
+    await expect(client.adminConfirmProductField('op', 'p1', {
+      field: 'name', valueId: field.id,
+    })).resolves.toEqual([{ ...field, confirmed: true }]);
+    await expect(client.adminImportRuns('op')).resolves.toEqual([run]);
+    await expect(client.requestGroupExport('access-1', { password: 'secret' }))
+      .resolves.toMatchObject({ token: 'export-1' });
+    await expect(client.downloadGroupExport('access-1', 'export-1')).resolves.toEqual(payload);
+  });
 });
