@@ -66,6 +66,28 @@ export default class PostgresFileStore {
     };
   }
 
+  /** Every sealed file of the group, opened, for the group export (002/FR-031). */
+  async listFiles(groupId: string): Promise<StoredFile[]> {
+    const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
+      transaction,
+      `SELECT id, kind, content_type, size_bytes, sealed FROM group_files f
+        WHERE NOT EXISTS (
+          SELECT 1 FROM lab_result_proposals p WHERE p.file_id = f.id
+        )
+        ORDER BY id`,
+      {},
+    )) as {
+      id: string; kind: StoredFile['kind']; content_type: string; size_bytes: number; sealed: string;
+    }[];
+    return rows.map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      contentType: row.content_type,
+      sizeBytes: row.size_bytes,
+      bytes: Buffer.from(this.#vault.open(row.sealed), 'base64'),
+    }));
+  }
+
   async deleteFiles(groupId: string, ids: string[]): Promise<void> {
     if (ids.length === 0) {
       return;

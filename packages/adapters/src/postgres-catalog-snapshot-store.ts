@@ -58,29 +58,38 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     this.#sequelize = sequelize;
   }
 
-  apply(rows: readonly CatalogSnapshotDraft[], at: Date): Promise<CatalogSnapshotReport> {
-    return this.#sequelize.transaction(async (transaction) => {
-      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
-      const report: Report = {
-        created: [], updated: [], unchanged: [], skipped: [], rejected: [], missingComponents: [],
-      };
-      const blends: PendingBlend[] = [];
-      await rows.reduce(async (previous, row) => {
-        await previous;
-        const blend = await this.#one(transaction, row, at, report);
-        if (blend) {
-          blends.push(blend);
-        }
-      }, Promise.resolve());
-      // The links reconcile after every product of the snapshot exists, so a blend listed
-      // before its component in the same file still resolves (decision 0019 item 12).
-      await blends.reduce(async (previous, blend) => {
-        await previous;
-        await this.#links(transaction, blend, at, report);
-      }, Promise.resolve());
-      await this.#audit(transaction, report, at);
+  async apply(rows: readonly CatalogSnapshotDraft[], at: Date): Promise<CatalogSnapshotReport> {
+    try {
+      const report = await this.#sequelize.transaction(async (transaction) => {
+        await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+        const applied: Report = {
+          created: [], updated: [], unchanged: [], skipped: [], rejected: [], missingComponents: [],
+        };
+        const blends: PendingBlend[] = [];
+        await rows.reduce(async (previous, row) => {
+          await previous;
+          const blend = await this.#one(transaction, row, at, applied);
+          if (blend) {
+            blends.push(blend);
+          }
+        }, Promise.resolve());
+        // The links reconcile after every product of the snapshot exists, so a blend listed
+        // before its component in the same file still resolves (decision 0019 item 12).
+        await blends.reduce(async (previous, blend) => {
+          await previous;
+          await this.#links(transaction, blend, at, applied);
+        }, Promise.resolve());
+        await this.#audit(transaction, applied, at);
+        return applied;
+      });
+      await this.#recordImportRun(at, report, 'succeeded');
       return report;
-    });
+    } catch (error) {
+      await this.#recordImportRun(at, {
+        created: [], updated: [], unchanged: [], skipped: [], rejected: [], missingComponents: [],
+      }, 'failed');
+      throw error;
+    }
   }
 
   async #one(
@@ -115,10 +124,13 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     const lifecycle = blend ? 'draft' : 'published';
     if (!existing) {
       const id = await this.#insert(transaction, row, categoryId, at, lifecycle);
+      await this.#writeProvenance(transaction, id, row, at);
       report.created.push(row.name);
       return blend ? { row, id, untouched: false } : null;
     }
     await this.#update(transaction, existing.id, row, categoryId, at, lifecycle);
+    await this.#writeProvenance(transaction, existing.id, row, at);
+    await this.#restoreConfirmed(transaction, existing.id);
     report.updated.push(row.name);
     return blend ? { row, id: existing.id, untouched: false } : null;
   }
@@ -263,8 +275,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife,
-        primaryRoute: row.primaryRoute,
+        halfLife: row.halfLife ?? null,
+        primaryRoute: row.primaryRoute ?? null,
         at,
         publishedAt: lifecycle === 'published' ? at : null,
       },
@@ -296,8 +308,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife,
-        primaryRoute: row.primaryRoute,
+        halfLife: row.halfLife ?? null,
+        primaryRoute: row.primaryRoute ?? null,
         at,
       },
     );
@@ -512,6 +524,120 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     );
   }
 
+  async #writeProvenance(
+    transaction: Transaction,
+    productId: string,
+    row: CatalogSnapshotDraft,
+    at: Date,
+  ): Promise<void> {
+    const values: { field: string; value: string }[] = [
+      { field: 'name', value: row.name },
+      { field: 'halfLife', value: row.halfLife ?? '' },
+      { field: 'primaryRoute', value: row.primaryRoute ?? '' },
+      { field: 'summary.pt', value: row.texts.summary?.pt ?? '' },
+      { field: 'summary.en', value: row.texts.summary?.en ?? '' },
+    ];
+    await values.reduce(async (previous, entry) => {
+      await previous;
+      if (entry.value.trim() === '') {
+        return;
+      }
+      await this.#query(
+        transaction,
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+         VALUES (:id, :productId, :field, :value, 'import', :sourceKey, :at, true, false)
+         ON CONFLICT (product_id, field, source_key) DO UPDATE SET
+           value = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.value ELSE EXCLUDED.value END,
+           imported_at = EXCLUDED.imported_at`,
+        {
+          id: randomUUID(),
+          productId,
+          field: entry.field,
+          value: entry.value,
+          sourceKey: row.sourceKey ?? 'imported-snapshot',
+          at,
+        },
+      );
+    }, Promise.resolve());
+  }
+
+  async #restoreConfirmed(transaction: Transaction, productId: string): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT field, value FROM product_field_values
+        WHERE product_id = :productId AND confirmed = true`,
+      { productId },
+    ) as { field: string; value: string }[];
+    await rows.reduce(async (previous, row) => {
+      await previous;
+      if (row.field === 'name') {
+        await this.#query(
+          transaction,
+          'UPDATE products SET name = :value WHERE id = :productId',
+          { productId, value: row.value },
+        );
+        return;
+      }
+      if (row.field === 'halfLife') {
+        await this.#query(
+          transaction,
+          'UPDATE products SET half_life = :value WHERE id = :productId',
+          { productId, value: row.value },
+        );
+        return;
+      }
+      if (row.field === 'primaryRoute') {
+        await this.#query(
+          transaction,
+          'UPDATE products SET primary_route = :value WHERE id = :productId',
+          { productId, value: row.value },
+        );
+        return;
+      }
+      const [kind, language] = row.field.split('.');
+      if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+        await this.#query(
+          transaction,
+          `INSERT INTO product_texts (product_id, kind, language, body)
+           VALUES (:productId, :kind, :language, :value)
+           ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
+          {
+            productId, kind, language, value: row.value,
+          },
+        );
+      }
+    }, Promise.resolve());
+  }
+
+  async #recordImportRun(
+    at: Date,
+    report: Report,
+    status: 'succeeded' | 'failed',
+  ): Promise<void> {
+    await this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      await this.#query(
+        transaction,
+        `INSERT INTO catalog_import_runs
+           (id, started_at, finished_at, status, created_count, updated_count,
+            skipped_count, failed_count)
+         VALUES (:id, :at, :at, :status, :createdCount, :updatedCount,
+           :skippedCount, :failedCount)`,
+        {
+          id: randomUUID(),
+          at,
+          status,
+          createdCount: report.created.length,
+          updatedCount: report.updated.length,
+          skippedCount: report.skipped.length,
+          failedCount: report.rejected.length,
+        },
+      );
+    });
+  }
+
   async #query(
     transaction: Transaction,
     sql: string,
@@ -542,8 +668,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     );
     return existing.name === row.name
       && existing.type === row.type
-      && existing.half_life === row.halfLife
-      && existing.primary_route === row.primaryRoute
+      && existing.half_life === (row.halfLife ?? null)
+      && existing.primary_route === (row.primaryRoute ?? null)
       && existing.category_slug === row.categorySlug
       && existing.category_name_en === row.categoryNameEn
       && existing.category_name_pt === row.categoryNamePt

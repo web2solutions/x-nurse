@@ -153,6 +153,16 @@ export default class CatalogEditor {
     if (missing.length > 0) {
       return { status: 'incomplete', missing };
     }
+    const shelf = CatalogEditor.#shelfLifeTexts(product.guide);
+    const missingDays = CatalogPublication.missingShelfLifeDays({
+      sealedText: shelf.sealed,
+      sealedDays: product.facts.sealedShelfDays,
+      reconstitutedText: shelf.reconstituted,
+      reconstitutedDays: product.facts.reconstitutedShelfDays,
+    });
+    if (missingDays.length > 0) {
+      return { status: 'incomplete', missing: missingDays };
+    }
     // 0019 item 12: a blend with a component link still open cannot be published; a later
     // import completes the link and lifts this refusal.
     const openComponents = product.type === 'blend'
@@ -317,6 +327,21 @@ export default class CatalogEditor {
    */
   async #confirmSite(): Promise<SiteRefreshState> {
     return this.#site ? this.#site.confirm('catalog') : 'confirmed';
+  }
+
+  static #shelfLifeTexts(guide: unknown): { sealed: string | null; reconstituted: string | null } {
+    if (typeof guide !== 'object' || guide === null || !('scalars' in guide)) {
+      return { sealed: null, reconstituted: null };
+    }
+    const { scalars } = guide;
+    if (typeof scalars !== 'object' || scalars === null) {
+      return { sealed: null, reconstituted: null };
+    }
+    const text = (key: string): string | null => {
+      const value = Reflect.get(scalars, key);
+      return typeof value === 'string' ? value : null;
+    };
+    return { sealed: text('shelfLife'), reconstituted: text('reconstShelfLife') };
   }
 
   /** The content a publication snapshot holds: everything the editor writes. */

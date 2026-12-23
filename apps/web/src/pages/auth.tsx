@@ -14,6 +14,7 @@ import { BrandArt } from '../art';
 import { devLogin } from '../dev-login';
 import { Password, PasswordStrengthMeter } from '../password';
 import { useSession } from '../session';
+import { GoogleSignIn } from '../google-sign-in';
 import { SystemStatus } from '../system-status';
 import ReturnPath from '../return-path';
 
@@ -98,7 +99,7 @@ export function SignInPage() {
   const go = useNavigate();
   const location = useLocation() as { search: string; state: { from?: string } | null };
   const destination = rememberedReturn(location.search, location.state?.from);
-  const { signIn } = useSession();
+  const { signIn, signInWithGoogle } = useSession();
   useEffect(() => {
     rememberReturn(destination);
   }, [destination]);
@@ -133,6 +134,26 @@ export function SignInPage() {
         {login ? <p className="text-xs text-muted">A conta de demonstração já está preenchida.</p> : null}
         {error ? <Notice tone="danger" title={error} /> : null}
         <Button type="submit" className="w-full" disabled={busy}>Entrar</Button>
+        <GoogleSignIn
+          disabled={busy}
+          onError={() => setError('Não foi possível entrar com o Google. Tente de novo.')}
+          onToken={(idToken) => {
+            setBusy(true);
+            setError(null);
+            void signInWithGoogle({
+              idToken,
+              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            }).then(() => {
+              forgetReturn();
+              go(destination, { replace: true });
+            }, (failure: unknown) => {
+              const code = failure instanceof ApiFailure ? failure.code : 'unexpected';
+              setError(code === 'rate_limited'
+                ? 'Muitas tentativas. Aguarde 15 minutos e tente de novo.'
+                : 'Não foi possível entrar com o Google. Tente de novo.');
+            }).finally(() => setBusy(false));
+          }}
+        />
         <p className="text-center text-sm"><Link to="/esqueci-a-senha" className="text-primary hover:underline">Esqueci minha senha</Link></p>
       </form>
       <SystemStatus />
@@ -320,6 +341,35 @@ export function ResetPasswordPage() {
 
 /** Opens the link from the confirmation e-mail. The token travels in the fragment,
  * never to a server log. */
+export function ConfirmEmailChangePage() {
+  const [result, setResult] = useState<'checking' | 'changed' | 'rejected' | 'limited'>('checking');
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) {
+      return;
+    }
+    started.current = true;
+    const token = window.location.hash.slice(1);
+    window.history.replaceState(null, '', window.location.pathname);
+    api.confirmEmailChange(token).then(() => setResult('changed'), (failure: unknown) => {
+      setResult(failure instanceof ApiFailure && failure.code === 'rate_limited' ? 'limited' : 'rejected');
+    });
+  }, []);
+  return (
+    <Shell title="Confirmar novo e-mail" description="O endereço novo só vale depois deste passo." footer={<Link to="/entrar" className="text-primary hover:underline">Ir para entrar</Link>}>
+      {result === 'checking' ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-subtle">
+          <Loader2 className="size-4 animate-spin text-primary" aria-hidden />
+          Confirmando…
+        </p>
+      ) : null}
+      {result === 'changed' ? <Notice tone="success" title="E-mail alterado">Entre com o endereço novo.</Notice> : null}
+      {result === 'limited' ? <Notice tone="danger" title="Muitas tentativas. Aguarde 15 minutos e tente de novo." /> : null}
+      {result === 'rejected' ? <Notice tone="danger" title="Link inválido ou expirado">Peça a troca de e-mail de novo nas configurações.</Notice> : null}
+    </Shell>
+  );
+}
+
 export function ConfirmPage() {
   const [result, setResult] = useState<'checking' | 'confirmed' | 'rejected' | 'limited'>('checking');
   const started = useRef(false);

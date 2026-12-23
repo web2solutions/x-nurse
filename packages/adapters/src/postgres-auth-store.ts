@@ -1,5 +1,6 @@
 import type {
-  AccountRecord, ActiveSession, AuthStore, EmailToken, NewAccount, NewSession, SessionRecord,
+  AccountRecord, ActiveSession, AuthStore, EmailToken, NewAccount, NewGoogleAccount, NewSession,
+  SessionRecord,
 } from '@x-nurse/application';
 import { SessionPolicy } from '@x-nurse/domain';
 import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
@@ -12,6 +13,7 @@ type AccountRow = {
   confirmation_mode: AccountRecord['confirmationMode'];
   email_confirmed_at: Date | null;
   password_hash: string | null;
+  google_subject: string | null;
   member_id: string | null;
   member_role: AccountRecord['memberRole'];
 };
@@ -29,7 +31,7 @@ type SessionRow = {
 // The time zone and mode come from the group (decision 0010); the account's own time_zone is the
 // device's at sign-up, which seeds the group.
 const accountColumns = `a.id, a.group_id, a.email, g.time_zone, g.confirmation_mode,
-    a.email_confirmed_at, c.password_hash, m.id AS member_id, m.role AS member_role
+    a.email_confirmed_at, c.password_hash, a.google_subject, m.id AS member_id, m.role AS member_role
   FROM accounts a JOIN groups g ON g.id = a.group_id
   LEFT JOIN account_credentials c ON c.account_id = a.id
   LEFT JOIN members m ON m.account_id = a.id AND m.group_id = a.group_id`;
@@ -145,6 +147,126 @@ export default class PostgresAuthStore implements AuthStore {
 
   async findAccountById(id: string): Promise<AccountRecord | null> {
     return this.#account('a.id = :value', id);
+  }
+
+  async findAccountByGoogleSubject(subject: string): Promise<AccountRecord | null> {
+    return this.#account('a.google_subject = :value', subject);
+  }
+
+  async createGoogleAccount(account: NewGoogleAccount): Promise<'created' | 'taken'> {
+    const professionals = await this.#asAuth((transaction) => this.#run(
+      transaction,
+      'SELECT 1 FROM professional_accounts WHERE email = :email AND password_hash IS NOT NULL',
+      { email: account.email },
+    ));
+    if (professionals.length > 0) {
+      return 'taken';
+    }
+    try {
+      await this.#asAuth(async (transaction) => {
+        const values: Record<string, unknown> = { ...account };
+        await this.#run(
+          transaction,
+          'INSERT INTO groups (id, group_id, time_zone) VALUES (:groupId, :groupId, :timeZone)',
+          values,
+        );
+        await this.#run(
+          transaction,
+          `INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at, google_subject)
+           VALUES (:id, :groupId, :email, :timeZone, :now, :googleSubject)`,
+          values,
+        );
+        await this.#run(
+          transaction,
+          `INSERT INTO members (id, group_id, name, role, account_id)
+           VALUES (:memberId, :groupId, left(split_part(:email, '@', 1), 80), 'owner', :id)`,
+          values,
+        );
+        await this.#run(
+          transaction,
+          `INSERT INTO routine_windows (group_id, member_id, name, starts_at, ends_at, position)
+           VALUES (:groupId, NULL, 'Manhã', '00:00', '12:00', 0),
+                  (:groupId, NULL, 'Tarde', '12:00', '18:00', 1),
+                  (:groupId, NULL, 'Noite', '18:00', '24:00', 2)`,
+          values,
+        );
+        await this.#run(
+          transaction,
+          `INSERT INTO legal_acceptances (account_id, kind, version, accepted_at)
+           SELECT :id, kind, max(version), now() FROM legal_documents GROUP BY kind`,
+          values,
+        );
+      });
+      return 'created';
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        return 'taken';
+      }
+      throw error;
+    }
+  }
+
+  async linkGoogleSubject(accountId: string, subject: string, now: Date): Promise<boolean> {
+    try {
+      const rows = await this.#asAuth((transaction) => this.#run(
+        transaction,
+        `UPDATE accounts
+            SET google_subject = :subject,
+                email_confirmed_at = COALESCE(email_confirmed_at, :now)
+          WHERE id = :accountId
+            AND (google_subject IS NULL OR google_subject = :subject)
+          RETURNING id`,
+        { accountId, subject, now },
+      )) as { id: string }[];
+      return rows.length > 0;
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  async claimUnconfirmedWithGoogle(
+    accountId: string,
+    subject: string,
+    now: Date,
+  ): Promise<boolean> {
+    try {
+      return await this.#asAuth(async (transaction) => {
+        const rows = await this.#run(
+          transaction,
+          `UPDATE accounts
+              SET google_subject = :subject,
+                  email_confirmed_at = :now
+            WHERE id = :accountId
+              AND email_confirmed_at IS NULL
+              AND (google_subject IS NULL OR google_subject = :subject)
+            RETURNING id`,
+          { accountId, subject, now },
+        ) as { id: string }[];
+        if (rows.length === 0) {
+          return false;
+        }
+        await this.#run(
+          transaction,
+          'DELETE FROM account_credentials WHERE account_id = :accountId',
+          { accountId },
+        );
+        await this.#run(
+          transaction,
+          `DELETE FROM account_tokens
+            WHERE account_id = :accountId AND kind = 'confirmation'`,
+          { accountId },
+        );
+        return true;
+      });
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        return false;
+      }
+      throw error;
+    }
   }
 
   async confirmEmail(tokenHash: string, now: Date): Promise<boolean> {
@@ -372,6 +494,74 @@ export default class PostgresAuthStore implements AuthStore {
     });
   }
 
+  async savePendingEmail(accountId: string, email: string): Promise<'saved' | 'taken'> {
+    const taken = await this.findAccountByEmail(email);
+    if (taken && taken.id !== accountId) {
+      return 'taken';
+    }
+    const professionals = await this.#asAuth((transaction) => this.#run(
+      transaction,
+      'SELECT 1 FROM professional_accounts WHERE email = :email AND password_hash IS NOT NULL',
+      { email },
+    ));
+    if (professionals.length > 0) {
+      return 'taken';
+    }
+    await this.#asAuth((transaction) => this.#run(
+      transaction,
+      'UPDATE accounts SET pending_email = :email WHERE id = :accountId',
+      { accountId, email },
+    ));
+    return 'saved';
+  }
+
+  async confirmEmailChange(
+    tokenHash: string,
+    now: Date,
+  ): Promise<{ accountId: string; previousEmail: string; email: string } | null> {
+    return this.#asAuth(async (transaction) => {
+      const found = await this.#run(
+        transaction,
+        `SELECT account_id FROM account_tokens
+         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now`,
+        { tokenHash, now },
+      ) as { account_id: string }[];
+      const accountId = found[0]?.account_id;
+      if (!accountId) {
+        return null;
+      }
+      const rows = await this.#run(
+        transaction,
+        'SELECT email, pending_email FROM accounts WHERE id = :accountId',
+        { accountId },
+      ) as { email: string; pending_email: string | null }[];
+      const row = rows[0];
+      if (!row?.pending_email) {
+        return null;
+      }
+      try {
+        await this.#run(
+          transaction,
+          `UPDATE accounts SET email = :email, pending_email = NULL, email_confirmed_at = :now
+           WHERE id = :accountId`,
+          { accountId, email: row.pending_email, now },
+        );
+      } catch (error) {
+        if (error instanceof UniqueConstraintError) {
+          return null;
+        }
+        throw error;
+      }
+      await this.#run(
+        transaction,
+        `DELETE FROM account_tokens
+         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now`,
+        { tokenHash, now },
+      );
+      return { accountId, previousEmail: row.email, email: row.pending_email };
+    });
+  }
+
   async revokeAccountSessions(accountId: string, now: Date): Promise<void> {
     await this.#asAuth(async (transaction) => {
       await this.#lockAccount(transaction, accountId);
@@ -411,6 +601,7 @@ export default class PostgresAuthStore implements AuthStore {
       confirmationMode: row.confirmation_mode,
       emailConfirmedAt: row.email_confirmed_at ? new Date(row.email_confirmed_at) : null,
       passwordHash: row.password_hash,
+      googleSubject: row.google_subject,
       memberId: row.member_id,
       memberRole: row.member_role,
     };

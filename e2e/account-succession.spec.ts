@@ -36,6 +36,7 @@ const closeOwnAccount = async (page: Page) => {
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'Encerrar conta' }).click();
   const dialog = page.getByRole('dialog', { name: 'Encerrar a conta' });
+  await dialog.getByLabel('Senha atual').fill(password);
   await dialog.getByRole('button', { name: 'Apagar a conta' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
 };

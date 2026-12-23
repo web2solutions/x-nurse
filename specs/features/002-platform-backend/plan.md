@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-22
 
 This plan describes how the approved backend spec is built. It adds no behavior the spec does not ask for. Technology choices are decision 0002.
 
@@ -36,7 +36,7 @@ Jobs are scheduled by Supabase `pg_cron`, call `/v1/jobs/*` with a shared secret
 | FR-001 | `packages/contracts` and the generated OpenAPI document | Contract suite |
 | FR-002 | One use case per spec 001 rule | Unit test per rule, including a direct call the client would have blocked |
 | FR-003 | Unit of work around confirm, reconstitute, receive order, ad-hoc cycle, delete account | Integration test that a failure rolls back |
-| FR-004 | Customer JWT, rotating refresh hash, e-mail confirmation gate, Gmail, Google sign-in | End-to-end auth |
+| FR-004 | Customer JWT, rotating refresh hash, e-mail confirmation gate, Gmail, Google sign-in (GIS ID token, `accounts.google_subject`, tokeninfo; decision 0038) | End-to-end auth, including AC-001.2 of spec 001 |
 | FR-005 | Separate operator audience; optional TOTP | Test that an app token is rejected on `/v1/admin` and the reverse |
 | FR-006 | Group filter plus row-level security | Cross-group test expects not found |
 | FR-007 | Role check against spec 003 §6.1 before the use case | Test each denied role |
@@ -91,7 +91,7 @@ Passwords are Argon2id. Refresh tokens are stored hashed. Operator second factor
 
 ## 8. Decisions
 
-[0001](../../decisions/0001-platform.md) and [0002](../../decisions/0002-backend-backoffice.md).
+[0001](../../decisions/0001-platform.md), [0002](../../decisions/0002-backend-backoffice.md), and [0038](../../decisions/0038-google-id-token-sign-in.md).
 
 ## 9. Rollout
 

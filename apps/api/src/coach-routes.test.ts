@@ -367,7 +367,10 @@ describe('coach routes', () => {
       expect((await call('DELETE', `/v1/admin/accounts/${missingAccount}`, support.token)).status)
         .toBe(404);
 
-      const closed = await call('DELETE', '/v1/app/account', token);
+      expect((await call('DELETE', '/v1/app/account', token)).status).toBe(400);
+      const closed = await call('DELETE', '/v1/app/account', token, {
+        password: 'correct horse battery',
+      });
       expect(closed.status).toBe(200);
       expect(await closed.json()).toMatchObject({ deletedGroup: true, ownerAccountId: null });
     } finally {

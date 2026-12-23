@@ -10,7 +10,11 @@ const suiteOffsets: Record<string, number> = {
   'empty-catalog': 40, 'guide-seed': 80, development: 120, 'site-cache': 160, 'catalog-ac': 200,
 };
 const suiteOffset = suiteOffsets[process.env.E2E_SUITE ?? ''] ?? 0;
-const offset = Number(process.env.E2E_PORT_OFFSET ?? '0') + suiteOffset;
+const rawOffset = process.env.E2E_PORT_OFFSET;
+if (!process.env.CI && (rawOffset === undefined || rawOffset === '')) {
+  throw new Error('E2E_PORT_OFFSET is required so this run owns its database and ports (XNU-277).');
+}
+const offset = Number(rawOffset ?? '0') + suiteOffset;
 
 export const ports = {
   api: 8788 + offset,
@@ -27,6 +31,8 @@ export const ports = {
   mealReaderStub: 3213 + offset,
   // A second API over the same database, with no meal reader configured (021/AC-015.2).
   apiWithoutMealReader: 3214 + offset,
+  // The e2e Google GIS and tokeninfo stub (001/AC-001.2); never a real Google call.
+  googleStub: 3215 + offset,
 };
 
 const local = (port: number) => `http://127.0.0.1:${port}`;

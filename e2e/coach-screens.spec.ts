@@ -79,6 +79,7 @@ test('ranking, estimate, writing, and account close use the server (XNU-114, XNU
   await page.getByRole('button', { name: 'Voltar' }).click();
   await expect(page).toHaveURL(/\/configuracoes$/u);
   await page.getByRole('button', { name: 'Encerrar conta' }).click();
+  await page.getByRole('dialog', { name: 'Encerrar a conta' }).getByLabel('Senha atual').fill(memberPassword);
   await page.getByRole('button', { name: 'Apagar a conta' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
   const again = await request.post(`${api}/v1/app/auth/sign-in`, {

@@ -79,6 +79,16 @@ export default class ApiConfig {
   readonly apiLogFile: string | undefined;
 
   /**
+   * Google sign-in (001/FR-001, decision 0038). Null when no client id is set: the Google
+   * route then refuses. The client secret stays on the host and is never sent to the browser.
+   */
+  readonly google: {
+    readonly clientId: string;
+    readonly clientSecret: string | null;
+    readonly tokenInfoUrl: string;
+  } | null;
+
+  /**
    * The VAPID identity the device-alerts job signs pushes with (001/FR-047). Null when the
    * three PUSH_VAPID_* variables are unset: the feature stays off and no device is registered
    * or alerted. All three or none — a partial set fails at start-up.
@@ -197,6 +207,7 @@ export default class ApiConfig {
     this.labelReader = ApiConfig.#parsePhotoReader(env, 'LABEL_READER');
     this.mealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER', 'https://api.anthropic.com');
     this.freeMealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER_FREE');
+    this.google = ApiConfig.#parseGoogle(env);
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
@@ -207,6 +218,35 @@ export default class ApiConfig {
     const required = [this.siteOrigin, appOrigin, this.backofficeOrigin]
       .filter((origin): origin is string => origin !== null);
     this.allowedOrigins = Object.freeze([...new Set([...listed, ...required])]);
+  }
+
+  static #parseGoogle(env: Env): ApiConfig['google'] {
+    const clientId = (env.GOOGLE_CLIENT_ID ?? env.X_COACH_GOOGLE_CLIENT_ID ?? '').trim();
+    if (clientId === '') {
+      return null;
+    }
+    const secret = (env.GOOGLE_CLIENT_SECRET ?? env.X_COACH_GOOGLE_CLIENT_SECRET ?? '').trim();
+    const tokenInfoUrl = (env.GOOGLE_TOKENINFO_URL ?? 'https://oauth2.googleapis.com/tokeninfo').trim();
+    if (!URL.canParse(tokenInfoUrl)) {
+      throw new Error('GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
+    }
+    const parsed = new URL(tokenInfoUrl);
+    const google = parsed.protocol === 'https:'
+      && parsed.hostname === 'oauth2.googleapis.com'
+      && parsed.pathname === '/tokeninfo';
+    const production = env.APP_ENV === 'production'
+      || (env.NODE_ENV === 'production' && env.APP_ENV !== 'preview');
+    const testHost = parsed.hostname === '127.0.0.1'
+      || parsed.hostname === 'localhost'
+      || parsed.hostname === 'google.test';
+    if (!google && (production || !testHost)) {
+      throw new Error('GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
+    }
+    return Object.freeze({
+      clientId,
+      clientSecret: secret === '' ? null : secret,
+      tokenInfoUrl,
+    });
   }
 
   /** All three VAPID variables or none (001/FR-047); the private key never leaves the host. */

@@ -154,6 +154,8 @@ export type CatalogSnapshotDraft = {
   profile: ProductProfile;
   /** Components of a blend; absent for every other type. */
   components?: readonly BlendComponentDraft[];
+  /** Opaque contributing source; the snapshot default is `imported-snapshot`. */
+  sourceKey?: string;
 };
 
 export type CatalogSnapshotReport = {

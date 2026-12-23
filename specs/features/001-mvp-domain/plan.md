@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-22
 
 The client is the TypeScript Ionic + Vite application described in decision 0001. Each slice in `apps/client` only renders and calls the contract. The spec 001 rules are enforced by the backend of spec 002. This plan creates no behavior the spec does not ask for.
 
@@ -26,6 +26,8 @@ The client is the TypeScript Ionic + Vite application described in decision 0001
 The client organizes code by slice: identity, profile, group, catalog, inventory, protocol, schedule, progress, simulator, calculator, comparison, order, news, affiliate, feedback, and sharing. Fixed texts live in `packages/i18n`, in English and Portuguese. The chosen language does not rewrite text the person typed.
 
 Every write sends an `Idempotency-Key`. The session is a short-lived JWT access token, renewed until the person signs out. An e-mail account stops at the confirmation screen until the address is confirmed. Google sign-in skips that screen.
+
+Google sign-in (001/FR-001, AC-001.2; decision 0038): the sign-in screen obtains a Google ID token. The API verifies that token with Google, stores the Google subject on the account, and issues the same session as password sign-in. The client id is public. The client secret stays on the host and is not sent to the browser. Production verification calls Google. Local and CI end-to-end runs point that verification at a tokeninfo stub that lives only in the test process.
 
 The group's initial time zone is the device's at sign-up. Schedule, weight, alert, and displayed expiry dates use the group's time zone.
 

@@ -53,10 +53,14 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
         sendConfirmation: async (to, link) => { mail.push({ to, link }); },
         sendRecovery: async (to, link) => { mail.push({ to, link }); },
         sendPasswordChangedNotice: async (to) => { notices.push(to); },
+        sendEmailChangeConfirmation: async (to, link) => { mail.push({ to, link }); },
+        sendEmailChangedNotice: async (to) => { notices.push(to); },
+        sendSecondFactorNotice: async () => {},
       },
       links: {
         confirmation: (token) => `http://app.test/confirmar#${token}`,
         recovery: (token) => `http://app.test/recuperar-senha#${token}`,
+        emailChange: (token) => `http://app.test/confirmar-email#${token}`,
       },
       logs: { write: (record) => { logs.push(record); } },
       breached: bundledBreachedPasswords(),
@@ -88,7 +92,9 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     const access = authorizeAccess(signed.accessToken, 'app', secret, now);
     expect(access.status).toBe('authorized');
     if (access.status !== 'authorized') return;
-    await expect(sessions.profile(access.accountId)).resolves.toEqual({ email: 'ana@example.com' });
+    await expect(sessions.profile(access.accountId)).resolves.toEqual({
+      email: 'ana@example.com', hasPassword: true, googleLinked: false,
+    });
     expect(signed.refreshExpiresAt).toEqual(new Date(now.getTime() + 7 * day));
 
     const [hashes] = await database.query('SELECT password_hash, refresh_hash FROM account_credentials, sessions');
@@ -345,6 +351,9 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
         sendConfirmation: async () => { throw new Error('mail down'); },
         sendRecovery: async () => { throw new Error('mail down'); },
         sendPasswordChangedNotice: async () => { throw new Error('mail down'); },
+        sendEmailChangeConfirmation: async () => { throw new Error('mail down'); },
+        sendEmailChangedNotice: async () => { throw new Error('mail down'); },
+        sendSecondFactorNotice: async () => { throw new Error('mail down'); },
       },
     });
     // request() resolves exactly as for an unknown address; the failure is only logged.
@@ -370,6 +379,9 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       sendConfirmation: async () => { throw new Error('mail down'); },
       sendRecovery: async () => { throw new Error('mail down'); },
       sendPasswordChangedNotice: async () => { throw new Error('mail down'); },
+      sendEmailChangeConfirmation: async () => { throw new Error('mail down'); },
+      sendEmailChangedNotice: async () => { throw new Error('mail down'); },
+      sendSecondFactorNotice: async () => { throw new Error('mail down'); },
     };
     const failing = new CustomerSignUp({ ...ports, mailer: failingMailer });
     // A new address under the outage: the account is created, the mail is lost, the answer is
@@ -573,7 +585,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       actor.refreshToken,
       access.accountId,
       otherId ?? '',
-      'correct horse battery',
+      { password: 'correct horse battery' },
     );
     await new Promise<void>((resolve, reject) => {
       const started = Date.now();
@@ -600,6 +612,220 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     });
   });
 
+  it('creates or reopens a Google account and issues a session (001/AC-001.2)', async () => {
+    ports = {
+      ...ports,
+      google: {
+        verify: async (idToken) => (idToken === 'good-token'
+          ? { subject: 'google-1', email: 'Google.User@Example.com' }
+          : null),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+
+    await expect(sessions.signInWithGoogle({
+      idToken: 'bad-token', timeZone: 'America/Sao_Paulo', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'rejected' });
+    await expect(sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'Not/AZone', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'rejected' });
+
+    const created = await sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'America/Sao_Paulo', userAgent: 'ua',
+    });
+    expect(created).toMatchObject({ status: 'signed_in', email: 'google.user@example.com' });
+    if (created.status !== 'signed_in') throw new Error('google sign-in failed');
+    await expect(sessions.profile(
+      (await ports.store.findAccountByEmail('google.user@example.com'))!.id,
+    )).resolves.toEqual({
+      email: 'google.user@example.com', hasPassword: false, googleLinked: true,
+    });
+
+    const again = await sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'phone',
+    });
+    expect(again).toMatchObject({ status: 'signed_in', email: 'google.user@example.com' });
+
+    const stored = await ports.store.findAccountByGoogleSubject('google-1');
+    expect(stored?.passwordHash).toBeNull();
+    expect(stored?.emailConfirmedAt).not.toBeNull();
+    if (!stored) throw new Error('google account missing');
+    await expect(sessions.confirmSensitive(stored.id, { idToken: 'good-token' }))
+      .resolves.toBe('ok');
+    await expect(sessions.confirmSensitive(stored.id, { idToken: 'bad-token' }))
+      .resolves.toBe('reauth_failed');
+    await expect(sessions.profile('00000000-0000-4000-8000-000000000099')).resolves.toBeNull();
+  });
+
+  it('links Google to an existing e-mail account (001/AC-001.2)', async () => {
+    await register('link@example.com');
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    ports = {
+      ...ports,
+      google: {
+        verify: async () => ({ subject: 'google-link', email: 'link@example.com' }),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+    await expect(sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
+    })).resolves.toMatchObject({ status: 'signed_in', email: 'link@example.com' });
+    const stored = await ports.store.findAccountByEmail('link@example.com');
+    expect(stored?.googleSubject).toBe('google-link');
+    expect(stored?.passwordHash).not.toBeNull();
+    await register('other-link@example.com');
+    await signUp.confirm(tokenFrom(mail[mail.length - 1]?.link ?? ''));
+    const other = await ports.store.findAccountByEmail('other-link@example.com');
+    if (!other || !stored) throw new Error('link accounts missing');
+    await expect(ports.store.linkGoogleSubject(other.id, 'google-link', now)).resolves.toBe(false);
+    ports = {
+      ...ports,
+      google: {
+        verify: async () => ({ subject: 'google-other', email: 'link@example.com' }),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+    await expect(sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('claims an unconfirmed password account for Google and drops the unused password (001/AC-001.2)', async () => {
+    await register('claim@example.com');
+    ports = {
+      ...ports,
+      google: {
+        verify: async () => ({ subject: 'google-claim', email: 'claim@example.com' }),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+    await expect(sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
+    })).resolves.toMatchObject({ status: 'signed_in', email: 'claim@example.com' });
+    const stored = await ports.store.findAccountByEmail('claim@example.com');
+    expect(stored?.googleSubject).toBe('google-claim');
+    expect(stored?.passwordHash).toBeNull();
+    expect(stored?.emailConfirmedAt).not.toBeNull();
+    await expect(sessions.signIn({
+      email: 'claim@example.com', password: 'correct horse battery', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'rejected' });
+    const claimed = await ports.store.findAccountByEmail('claim@example.com');
+    if (!claimed) throw new Error('claimed account missing');
+    await expect(ports.store.claimUnconfirmedWithGoogle(claimed.id, 'google-claim', now))
+      .resolves.toBe(false);
+  });
+
+  it('ends a Google-only session after a fresh Google token (002/FR-029, FR-030)', async () => {
+    ports = {
+      ...ports,
+      google: {
+        verify: async (idToken) => (idToken === 'good-token'
+          ? { subject: 'google-end', email: 'google-end@example.com' }
+          : null),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+    const created = await sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
+    });
+    if (created.status !== 'signed_in') throw new Error('google sign-in failed');
+    const access = authorizeAccess(created.accessToken, 'app', secret, now);
+    if (access.status !== 'authorized') throw new Error('access failed');
+    await expect(sessions.endAll(created.refreshToken, access.accountId, { idToken: 'bad-token' }))
+      .resolves.toEqual({ status: 'reauth_failed' });
+    await expect(sessions.endAll(created.refreshToken, access.accountId, { idToken: 'good-token' }))
+      .resolves.toMatchObject({ status: 'ended' });
+  });
+
+  it('refuses an e-mail change without the current password and completes it after confirmation (002/AC-029.1, FR-028)', async () => {
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const signed = await sessions.signIn({
+      email: 'ana@example.com', password: 'correct horse battery', userAgent: 'ua',
+    });
+    if (signed.status !== 'signed_in') throw new Error('sign-in failed');
+    const access = authorizeAccess(signed.accessToken, 'app', secret, now);
+    if (access.status !== 'authorized') throw new Error('access failed');
+
+    await expect(sessions.confirmSensitive(access.accountId, { password: 'correct horse battery' }))
+      .resolves.toBe('ok');
+    await expect(sessions.requestEmailChange(access.accountId, 'nova@example.com', {}))
+      .resolves.toBe('reauth_failed');
+    await expect(ports.store.findAccountByEmail('ana@example.com')).resolves.toMatchObject({
+      email: 'ana@example.com',
+    });
+    await expect(sessions.requestEmailChange(access.accountId, 'not-an-email', {
+      password: 'correct horse battery',
+    })).resolves.toBe('invalid');
+    await expect(sessions.requestEmailChange(access.accountId, 'ana@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('invalid');
+    await register('taken@example.com');
+    await signUp.confirm(tokenFrom(mail[mail.length - 1]?.link ?? ''));
+    await expect(sessions.requestEmailChange(access.accountId, 'taken@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('taken');
+    await expect(sessions.confirmEmailChange('')).resolves.toBe('rejected');
+    await expect(sessions.confirmEmailChange('missing-token')).resolves.toBe('rejected');
+
+    await expect(sessions.requestEmailChange(
+      access.accountId,
+      'nova@example.com',
+      { password: 'correct horse battery' },
+    )).resolves.toBe('sent');
+    const change = mail.find((entry) => entry.to === 'nova@example.com');
+    expect(change?.link).toContain('confirmar-email#');
+    await expect(sessions.confirmEmailChange(tokenFrom(change!.link))).resolves.toBe('changed');
+    await expect(ports.store.findAccountByEmail('nova@example.com')).resolves.toMatchObject({
+      email: 'nova@example.com',
+    });
+    expect(notices).toContain('ana@example.com');
+
+    const failingConfirm = new CustomerSessions({
+      ...ports,
+      mailer: {
+        ...ports.mailer,
+        sendEmailChangeConfirmation: async () => { throw new Error('smtp down'); },
+      },
+    }, signUp);
+    await expect(failingConfirm.requestEmailChange(access.accountId, 'depois@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('sent');
+    expect(logs.some((row) => row.message === 'email-change confirmation delivery failed')).toBe(true);
+
+    await expect(sessions.requestEmailChange(access.accountId, 'aviso@example.com', {
+      password: 'correct horse battery',
+    })).resolves.toBe('sent');
+    const notice = mail.find((entry) => entry.to === 'aviso@example.com');
+    const failingNotice = new CustomerSessions({
+      ...ports,
+      mailer: {
+        ...ports.mailer,
+        sendEmailChangedNotice: async () => { throw new Error('smtp down'); },
+      },
+    }, signUp);
+    await expect(failingNotice.confirmEmailChange(tokenFrom(notice!.link))).resolves.toBe('changed');
+    expect(logs.some((row) => row.message === 'email-changed notice delivery failed')).toBe(true);
+  });
+
+  it('refuses sensitive proof for an unconfirmed account and a taken Google address (001/AC-001.2)', async () => {
+    await register();
+    const pending = await ports.store.findAccountByEmail('ana@example.com');
+    if (!pending) throw new Error('pending account missing');
+    await expect(sessions.confirmSensitive(pending.id, { password: 'correct horse battery' }))
+      .resolves.toBe('reauth_failed');
+
+    await expect(ports.store.createGoogleAccount({
+      id: '00000000-0000-4000-8000-0000000000a1',
+      groupId: '00000000-0000-4000-8000-0000000000a2',
+      memberId: '00000000-0000-4000-8000-0000000000a3',
+      email: 'ana@example.com',
+      timeZone: 'UTC',
+      googleSubject: 'google-taken',
+      now,
+    })).resolves.toBe('taken');
+  });
+
   it('surfaces database errors other than a taken address', async () => {
     const broken = new PostgresAuthStore(database);
     await database.close();
@@ -611,6 +837,15 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       timeZone: 'UTC',
       passwordHash: 'h',
     }, { hash: 'h', kind: 'confirmation', expiresAt: now })).rejects.toThrow();
+    await expect(broken.createGoogleAccount({
+      id: '11111111-1111-4111-8111-111111111121',
+      groupId: '11111111-1111-4111-8111-111111111122',
+      memberId: '11111111-1111-4111-8111-111111111123',
+      email: 'google@example.com',
+      timeZone: 'UTC',
+      googleSubject: 'google-broken',
+      now,
+    })).rejects.toThrow();
     database = await dryRunDatabase();
   });
 });

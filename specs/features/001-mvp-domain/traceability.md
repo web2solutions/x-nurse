@@ -20,7 +20,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC | Test | Level | Status |
 | --- | --- | --- | --- |
 | AC-001.1 | `e2e/customer-auth.spec.ts` › "a customer signs up, confirms by e-mail, signs in, stays signed in, and signs out" | e2e | Covered |
-| AC-001.2 | — | — | **Gap.** Google sign-in has no e2e: the OAuth flow waits on the owner's Google client credentials. Tracked as XNU-43; 001/T-003 stays open for this half. |
+| AC-001.2 | `e2e/customer-auth.spec.ts` › "AC-001.2 a person signs in with Google on the real screen"; `apps/api/src/container.test.ts` › "creates a Google session from a verified ID token"; `packages/adapters/src/customer-auth-flow.test.ts` (Google create, reopen, and link) | e2e, integration | Covered. Local and CI verification uses a tokeninfo stub in the test process; production verifies at Google (decision 0038). |
 | AC-002.1 | `e2e/profile.spec.ts` › "a member saves the profile, reads it back, and out-of-range values are refused" (limits 500/1000 included) | e2e | Covered |
 | AC-003.1 | `e2e/group-settings.spec.ts` › "manual keeps an earlier dose pending…" | e2e | Covered |
 | AC-003.2 | `e2e/group-settings.spec.ts` › "…assume takes it and undo restores it" (stock down, undo restores pending + inventory) | e2e | Covered |
@@ -84,7 +84,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 | AC-046.1 | `e2e/inventory.spec.ts` (remaining is always derived from the entries; saving a different remaining by hand does not stick) | e2e | Covered |
 | AC-047.1 | `e2e/device-alerts.spec.ts` (alerts off → no device alert in the window; XNU-62) | e2e | Covered |
 | AC-048.1 | — | — | **Gap.** The active-sessions screen of FR-048 does not exist in `apps/web`; ending another session is unit level (`packages/domain/src/session-policy.test.ts`) and the password-change variant is integration level (002/AC-030.1). 001/T-001's FR-048 half stays open. Spec 018 is Approved (XNU-213); implementation follows. |
-| AC-049.1 | — | — | **Gap.** The group data export (password-confirmed, files included) is not implemented; only member-scoped training and nutrition exports exist. Same gap as 002/AC-031.1; 002/T-140 stays open. |
+| AC-049.1 | `e2e/account-security.spec.ts` › "the owner exports the group once after the current password"; `apps/api/src/container.test.ts` (single-use download, sealed payload, and `group-export` audit) | e2e, integration | Covered |
 | AC-050.1 | `e2e/coach-screens.spec.ts` › "ranking, estimate, writing, and account close use the server" (500 mcg × 28 days → 14 mg, 2 frascos, 100.00 USD, labeled not-an-offer-or-member-dose; XNU-114) | e2e | Covered |
 | AC-050.2 | `e2e/estimate-omissions.spec.ts` (the missing-duration row names the omission and no estimate-low/estimate-high is rendered; XNU-183) | e2e | Covered |
 | AC-050.3 | `e2e/estimate-omissions.spec.ts` (`GET /v1/app/orders` answers `{ orders: [] }` after the estimate; XNU-183) | e2e | Covered |
@@ -107,7 +107,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 
 ## Gap summary (mitigations)
 
-1. **AC-001.2 Google sign-in** → XNU-43 (blocked on the owner's Google client credentials).
+1. ~~**AC-001.2 Google sign-in**~~ → closed by `e2e/customer-auth.spec.ts` (XNU-43, decision 0038).
 2. ~~**FR-043 install-as-web-app**~~ → closed by `e2e/pwa-install.spec.ts` (XNU-227). XNU-60 stays canceled.
 3. ~~**AC-015.1/AC-016.1 copy configuration and phases**~~ → closed by `e2e/protocol-copy.spec.ts` (XNU-205) and `e2e/phases.spec.ts` (XNU-212).
 4. ~~**AC-021.1 adherence counts**~~ → closed by `e2e/adherence-counting.spec.ts` (XNU-189).
@@ -118,7 +118,7 @@ XNU-56, XNU-62, XNU-81, XNU-98, XNU-174, XNU-176, XNU-177 and earlier slices.
 9. **AC-031.1 notice** → catalog half closed by `e2e/product-citations.spec.ts` (XNU-201); the simulator/calculator halves need the screens to exist (owner decision, items 5 and 7).
 10. ~~**AC-039.1 combined injection**~~ → closed by `e2e/combined-injection.spec.ts` (XNU-199).
 11. **AC-048.1 active-sessions screen** → the FR-048 screen does not exist; spec slice 018 (Draft, XNU-213) is written, code follows after owner approval.
-12. **AC-049.1 group export** → same work as 002/T-140 (002/AC-031.1 gap).
+12. **AC-049.1 group export** → closed by `e2e/account-security.spec.ts` and `apps/api/src/container.test.ts` (002/T-140).
 13. ~~**AC-051.1–051.4 citations**~~ → closed by `e2e/product-citations.spec.ts` (XNU-201).
 14. ~~**NFR-002 succession**~~ → closed by `e2e/account-succession.spec.ts` (XNU-190).
 

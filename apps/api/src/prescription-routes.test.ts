@@ -524,7 +524,7 @@ describe('prescription suggestions (025)', () => {
     };
     expect(reads.reads.some((row) => row.section === 'suggestion')).toBe(true);
     expect((await board(token)).suggestions.some((row) => row.authorKind === 'professional')).toBe(true);
-    expect((await call('DELETE', '/v1/app/account', token)).status).toBe(200);
+    expect((await call('DELETE', '/v1/app/account', token, { password })).status).toBe(200);
     const [left] = await database.query(
       'SELECT count(*)::int AS n FROM prescription_suggestions WHERE member_account_id = :id',
       { replacements: { id: accountId(token) } },

@@ -38,6 +38,10 @@ export {
   changePasswordRequestSchema,
   changePasswordResponseSchema,
   endSessionRequestSchema,
+  closeAccountRequestSchema,
+  changeEmailRequestSchema,
+  changeEmailResponseSchema,
+  confirmEmailChangeResponseSchema,
   confirmRequestSchema,
   confirmResponseSchema,
   csrfCookieName,
@@ -50,6 +54,7 @@ export {
   sessionProbeSchema,
   sessionResponseSchema,
   signInRequestSchema,
+  googleSignInRequestSchema,
   signUpRequestSchema,
   signUpResponseSchema,
 } from './auth';
@@ -65,6 +70,7 @@ export type {
   SessionProbe,
   SessionResponse,
   SignInRequest,
+  GoogleSignInRequest,
   SignUpRequest,
 } from './auth';
 export {
@@ -95,6 +101,9 @@ export {
   productPublicationListSchema,
   productPublicationSchema,
   productRestoreInputSchema,
+  productProvenanceSchema,
+  confirmProductFieldSchema,
+  importRunListSchema,
   productSchema,
   productTypes,
   publishedProductSchema,
@@ -133,7 +142,10 @@ export {
 export type {
   InventoryItem, ItemEdit, ItemProposal, ItemState, NewItem, NewItemProposal,
 } from './inventory';
-export { groupPaths, groupSettingsSchema } from './group';
+export {
+  groupPaths, groupSettingsSchema, groupExportRequestSchema, groupExportLinkSchema,
+  groupExportPayloadSchema,
+} from './group';
 export { profilePaths, profileSchema } from './profile';
 export type { Profile } from './profile';
 export type { GroupSettings } from './group';

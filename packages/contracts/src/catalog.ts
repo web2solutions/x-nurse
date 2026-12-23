@@ -242,11 +242,49 @@ export const catalogPaths = {
   adminRestore: '/v1/admin/catalog/products/:id/restore',
   adminGroupProducts: '/v1/admin/catalog/group-products',
   adminReviewGroupProduct: '/v1/admin/catalog/products/:id/review',
+  adminProductProvenance: '/v1/admin/catalog/products/:id/provenance',
+  adminProductProvenanceConfirm: '/v1/admin/catalog/products/:id/provenance/confirm',
+  adminImportRuns: '/v1/admin/catalog/import-runs',
   appProducts: '/v1/app/products',
   publicProducts: '/v1/public/catalog/products',
   publicProduct: '/v1/public/catalog/products/:slug',
   publicCategories: '/v1/public/catalog/categories',
 } as const;
+
+export const productFieldValueSchema = z.object({
+  id: z.string(),
+  field: z.string(),
+  value: z.string(),
+  class: z.string(),
+  sourceKey: z.string(),
+  importedAt: z.string(),
+  chosen: z.boolean(),
+  confirmed: z.boolean(),
+});
+
+export const productProvenanceSchema = z.object({
+  values: z.array(productFieldValueSchema),
+});
+
+export const confirmProductFieldSchema = z.object({
+  field: z.string().min(1).max(80),
+  valueId: z.string().uuid(),
+});
+
+export const importRunSchema = z.object({
+  id: z.string(),
+  startedAt: z.string(),
+  finishedAt: z.string().nullable(),
+  status: z.enum(['running', 'succeeded', 'failed']),
+  createdCount: z.number().int(),
+  updatedCount: z.number().int(),
+  skippedCount: z.number().int(),
+  failedCount: z.number().int(),
+});
+
+export const importRunListSchema = z.object({
+  runs: z.array(importRunSchema),
+});
 
 /** Fills `:name` segments of a catalog path. */
 export const catalogPath = (path: string, params: Record<string, string>): string => path.replace(

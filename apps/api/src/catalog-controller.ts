@@ -1,10 +1,11 @@
 import type {
   CatalogArchiveResult, CatalogEditor, CatalogResult, CatalogPublishResult, OperatorContext,
-  OperatorSignIn, ProductDraft, ProductPublication, ProductRecord, PublicCatalogStore,
+  OperatorSignIn, ProductDraft, ProductFieldValue, ProductProvenance, ProductPublication,
+  ProductRecord, PublicCatalogStore, ImportRun,
 } from '@x-nurse/application';
 import {
-  categoryInputSchema, lifecycles, peptideGuideSchema, productInputSchema,
-  productRestoreInputSchema, productTypes, reviewGroupProductInputSchema,
+  categoryInputSchema, confirmProductFieldSchema, lifecycles, peptideGuideSchema,
+  productInputSchema, productRestoreInputSchema, productTypes, reviewGroupProductInputSchema,
   type Lifecycle, type ProductType,
 } from '@x-nurse/contracts';
 import type { z } from 'zod';
@@ -30,16 +31,56 @@ export default class CatalogController {
 
   readonly #publicProjection: PublicCatalogProjection;
 
+  readonly #provenance: ProductProvenance;
+
   constructor(
     catalog: CatalogEditor,
     operators: OperatorSignIn,
     publicCatalog: PublicCatalogStore,
     publicProjection: PublicCatalogProjection,
+    provenance: ProductProvenance,
   ) {
     this.#catalog = catalog;
     this.#operators = operators;
     this.#public = publicCatalog;
     this.#publicProjection = publicProjection;
+    this.#provenance = provenance;
+  }
+
+  async provenance(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => {
+      const result = await this.#provenance.values(operator, request.params?.id ?? '');
+      if (result.status === 'denied') return fail(403, 'role_denied');
+      if (result.status === 'not_found') return fail(404, 'not_found');
+      return { status: 200, body: { values: result.value.map(CatalogController.#fieldValue) } };
+    });
+  }
+
+  async confirmProvenance(request: ApiRequest): Promise<ApiResponse> {
+    const input = confirmProductFieldSchema.safeParse(request.body);
+    if (!input.success) {
+      return fail(400, 'validation_failed');
+    }
+    return this.#operator(request, async (operator) => {
+      const result = await this.#provenance.confirm(
+        operator,
+        request.params?.id ?? '',
+        input.data.field,
+        input.data.valueId,
+      );
+      if (result.status === 'denied') return fail(403, 'role_denied');
+      if (result.status === 'not_found') return fail(404, 'not_found');
+      return { status: 200, body: { values: result.value.map(CatalogController.#fieldValue) } };
+    });
+  }
+
+  async importRuns(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => {
+      const result = await this.#provenance.importRuns(operator);
+      if (result.status === 'denied') return fail(403, 'role_denied');
+      if (result.status === 'not_found') return fail(404, 'not_found');
+      return { status: 200, body: { runs: result.value.map(CatalogController.#importRun) } };
+    });
   }
 
   async categories(request: ApiRequest): Promise<ApiResponse> {
@@ -304,6 +345,34 @@ export default class CatalogController {
       reviewedBy: product.reviewedBy,
       reviewedAt: product.reviewedAt ? product.reviewedAt.toISOString() : null,
       components: product.components,
+      contentOrigin: product.contentOrigin,
+      importedAt: product.importedAt ? product.importedAt.toISOString() : null,
+    };
+  }
+
+  static #fieldValue(value: ProductFieldValue) {
+    return {
+      id: value.id,
+      field: value.field,
+      value: value.value,
+      class: value.class,
+      sourceKey: value.sourceKey,
+      importedAt: value.importedAt.toISOString(),
+      chosen: value.chosen,
+      confirmed: value.confirmed,
+    };
+  }
+
+  static #importRun(run: ImportRun) {
+    return {
+      id: run.id,
+      startedAt: run.startedAt.toISOString(),
+      finishedAt: run.finishedAt ? run.finishedAt.toISOString() : null,
+      status: run.status,
+      createdCount: run.createdCount,
+      updatedCount: run.updatedCount,
+      skippedCount: run.skippedCount,
+      failedCount: run.failedCount,
     };
   }
 

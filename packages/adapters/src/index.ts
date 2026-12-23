@@ -21,6 +21,8 @@ export { default as DatabaseHealth } from './database-health';
 export type { DatabaseStatus } from './database-health';
 export { default as ApiLogin } from './api-login';
 export { default as PostgresAuthStore } from './postgres-auth-store';
+export { default as HttpGoogleIdTokenVerifier, verifyGoogleIdToken } from './google-id-token';
+export type { GoogleIdentity } from './google-id-token';
 export { default as SystemClock } from './system-clock';
 export { default as UuidSource } from './uuid-source';
 export { default as ArgonHasher } from './argon-hasher';
@@ -123,6 +125,8 @@ export type {
 } from './postgres-harm-control-store';
 export { default as FileGrantIssuer } from './file-grant-issuer';
 export { default as PostgresFileStore } from './postgres-file-store';
+export { default as PostgresGroupExportStore } from './postgres-group-export-store';
+export { default as PostgresProductProvenanceStore } from './postgres-product-provenance-store';
 export type { StoredFile } from './postgres-file-store';
 export { default as PostgresProgressStore } from './postgres-progress-store';
 export { default as PostgresLabStore } from './postgres-lab-store';

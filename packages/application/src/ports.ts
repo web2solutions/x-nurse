@@ -15,6 +15,8 @@ export type AccountRecord = {
   confirmationMode: ConfirmationMode;
   emailConfirmedAt: Date | null;
   passwordHash: string | null;
+  /** Google subject when the person signed in with Google (001/FR-001, decision 0038). */
+  googleSubject: string | null;
   /** The account's member in its group (decision 0011); null only for a row written by hand. */
   memberId: string | null;
   memberRole: MemberRole | null;
@@ -35,7 +37,22 @@ export type NewAccount = {
   referralCode?: string | null;
 };
 
-export type EmailToken = { hash: string; kind: 'confirmation' | 'recovery'; expiresAt: Date };
+/** A Google sign-in that creates the account (001/AC-001.2). No password is stored. */
+export type NewGoogleAccount = {
+  id: string;
+  groupId: string;
+  memberId: string;
+  email: string;
+  timeZone: string;
+  googleSubject: string;
+  now: Date;
+};
+
+export type EmailToken = {
+  hash: string;
+  kind: 'confirmation' | 'recovery' | 'email_change';
+  expiresAt: Date;
+};
 
 export type SessionRecord = {
   id: string;
@@ -70,6 +87,20 @@ export interface AuthStore {
   saveEmailToken(accountId: string, token: EmailToken): Promise<void>;
   findAccountByEmail(email: string): Promise<AccountRecord | null>;
   findAccountById(id: string): Promise<AccountRecord | null>;
+  findAccountByGoogleSubject(subject: string): Promise<AccountRecord | null>;
+  /** Creates a confirmed Google account with no password (001/AC-001.2). */
+  createGoogleAccount(account: NewGoogleAccount): Promise<'created' | 'taken'>;
+  /**
+   * Links a Google subject to an existing account and confirms the e-mail
+   * (001/AC-001.2). False when another account already holds that subject.
+   */
+  linkGoogleSubject(accountId: string, subject: string, now: Date): Promise<boolean>;
+  /**
+   * Claims an unconfirmed password account for a verified Google identity
+   * (001/AC-001.2): drops the unused password, confirms the e-mail, and links
+   * the subject so the earlier password cannot take the account.
+   */
+  claimUnconfirmedWithGoogle(accountId: string, subject: string, now: Date): Promise<boolean>;
   /** Consumes an unexpired confirmation token and confirms its account; false when none. */
   confirmEmail(tokenHash: string, now: Date): Promise<boolean>;
   /**
@@ -104,6 +135,16 @@ export interface AuthStore {
   findSessionFamily(accountId: string, sessionId: string): Promise<string | null>;
   /** Revokes every live session of the account, including the presented one (018/AC-003.1). */
   revokeAccountSessions(accountId: string, now: Date): Promise<void>;
+  /** Stores the address waiting for confirmation (002/FR-029). */
+  savePendingEmail(accountId: string, email: string): Promise<'saved' | 'taken'>;
+  /**
+   * Consumes an unexpired email-change token, writes the pending address, and returns the
+   * previous address. Null when the token is missing or the new address is taken.
+   */
+  confirmEmailChange(
+    tokenHash: string,
+    now: Date,
+  ): Promise<{ accountId: string; previousEmail: string; email: string } | null>;
 }
 
 export interface Clock {
@@ -128,16 +169,30 @@ export interface AccessIssuer {
   sign(accountId: string, expiresAt: Date): string;
 }
 
+export type GoogleIdentity = { subject: string; email: string };
+
+/** Verifies a Google ID token (001/FR-001, decision 0038). */
+export interface GoogleIdTokenVerifier {
+  verify(idToken: string): Promise<GoogleIdentity | null>;
+}
+
 export interface AuthMailer {
   sendConfirmation(to: string, link: string): Promise<void>;
   sendRecovery(to: string, link: string): Promise<void>;
   /** The notice of 002/FR-028: no secret and no link that signs anyone in. */
   sendPasswordChangedNotice(to: string): Promise<void>;
+  /** Confirmation of a new address (002/FR-029). */
+  sendEmailChangeConfirmation(to: string, link: string): Promise<void>;
+  /** Notice to the previous address after the change completes (002/FR-028). */
+  sendEmailChangedNotice(to: string): Promise<void>;
+  /** Notice after a second-factor enrollment or removal (002/FR-028). */
+  sendSecondFactorNotice(to: string, action: 'enrolled' | 'removed'): Promise<void>;
 }
 
 export interface Links {
   confirmation(token: string): string;
   recovery(token: string): string;
+  emailChange(token: string): string;
 }
 
 /** Sink of operational log records (002/FR-032); the container wires the real transport. */
@@ -157,4 +212,6 @@ export type AuthPorts = {
   logs: OperationalLogSink;
   /** Offline refusal list of 002/FR-027; the password never leaves the server. */
   breached: BreachedPasswords;
+  /** Null when the host has no Google client id; Google sign-in then refuses. */
+  google?: GoogleIdTokenVerifier;
 };

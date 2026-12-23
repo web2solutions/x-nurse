@@ -447,7 +447,24 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
 
   it('ends the session at the sign-out', async () => {
     await database.query('UPDATE professional_accounts SET totp_secret_sealed = NULL');
-    const session = await enrolled('/v1/professional', email, password);
+    const started = await call('POST', '/v1/professional/auth/sign-in', undefined, {
+      email, password,
+    });
+    const enrollment = await started.json() as { status: string; ticket: string; secret: string };
+    expect(enrollment.status).toBe('enroll');
+    const enrolledAnswer = await call('POST', '/v1/professional/auth/enroll', undefined, {
+      ticket: enrollment.ticket, code: totp(enrollment.secret, new Date()),
+    });
+    const session = (await enrolledAnswer.json() as { token: string }).token;
+    // 002/FR-030: a second-factor enrollment ends every other session of the account.
+    expect((await call('GET', '/v1/professional/me', token)).status).toBe(401);
+    const otherAnswer = await call('POST', '/v1/professional/auth/sign-in', undefined, {
+      email,
+      password,
+      code: totp(enrollment.secret, new Date(Date.now() + 30_000)),
+    });
+    expect(otherAnswer.status).toBe(200);
+    token = (await otherAnswer.json() as { token: string }).token;
     expect((await call('GET', '/v1/professional/me', session)).status).toBe(200);
     expect((await call('POST', '/v1/professional/auth/sign-out', session, {})).status).toBe(204);
     expect((await call('GET', '/v1/professional/me', session)).status).toBe(401);

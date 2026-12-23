@@ -78,6 +78,14 @@ const env = {
   // suite ever sends label bytes to a real model.
   LABEL_READER_URL: process.env.LABEL_READER_URL ?? `http://127.0.0.1:${ports.labelReaderStub}/label`,
   LABEL_READER_KEY: process.env.LABEL_READER_KEY ?? 'e2e-local-only-label-reader-key',
+  // 001/AC-001.2: Google verification and GIS stay inside the test process.
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? 'e2e-google-client',
+  VITE_GOOGLE_CLIENT_ID: process.env.VITE_GOOGLE_CLIENT_ID ?? 'e2e-google-client',
+  GOOGLE_TOKENINFO_URL: process.env.GOOGLE_TOKENINFO_URL
+    ?? `http://127.0.0.1:${ports.googleStub}/tokeninfo`,
+  VITE_GOOGLE_GIS_URL: process.env.VITE_GOOGLE_GIS_URL
+    ?? `http://127.0.0.1:${ports.googleStub}/gsi/client`,
+  GOOGLE_STUB_PORT: String(ports.googleStub),
   // 021/FR-010: the meal photo goes to a stub of its own (e2e/nutrition-meal-photo.spec.ts).
   MEAL_READER_URL: process.env.MEAL_READER_URL ?? `http://127.0.0.1:${ports.mealReaderStub}/meal`,
   MEAL_READER_KEY: process.env.MEAL_READER_KEY ?? 'e2e-local-only-meal-reader-key',
@@ -141,6 +149,16 @@ export default defineConfig({
   // checkout or an interrupted run can serve another database or another tree, and the suite
   // would prove nothing. An occupied port fails fast instead of being silently reused.
   webServer: [
+    {
+      command: 'bun e2e/google-stub.mjs',
+      url: `http://127.0.0.1:${ports.googleStub}/gsi/client`,
+      reuseExistingServer: false,
+      timeout: 15_000,
+      env: {
+        GOOGLE_STUB_PORT: String(ports.googleStub),
+        GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID,
+      },
+    },
     {
       ...tooling.api(env),
       url: `${origins.api}/v1/health`,

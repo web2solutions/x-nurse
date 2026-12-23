@@ -2,7 +2,7 @@ import {
   createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import type { SessionResponse, SignInRequest } from '@x-nurse/contracts';
+import type { GoogleSignInRequest, SessionResponse, SignInRequest } from '@x-nurse/contracts';
 import { api } from './api';
 import { PageSkeleton } from './skeletons';
 import { LegalGate } from './legal-gate';
@@ -17,6 +17,7 @@ type SessionState =
 type SessionApi = {
   state: SessionState;
   signIn(input: SignInRequest): Promise<void>;
+  signInWithGoogle(input: GoogleSignInRequest): Promise<void>;
   signOut(): Promise<void>;
 };
 
@@ -65,6 +66,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     state,
     async signIn(input) {
       setState({ status: 'signed_in', session: await api.signIn(input) });
+    },
+    async signInWithGoogle(input) {
+      setState({ status: 'signed_in', session: await api.signInWithGoogle(input) });
     },
     async signOut() {
       await api.signOut();

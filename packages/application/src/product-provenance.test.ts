@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'bun:test';
+import { CatalogProfile, type CatalogStore, type ProductRecord } from './catalog-ports';
+import type { OperatorContext } from './catalog-editor';
+import ProductProvenance, {
+  type ImportRun, type ProductFieldValue, type ProductProvenanceStore,
+} from './product-provenance';
+
+const editor: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000e1',
+  roles: ['catalog editor'],
+  origin: 'test',
+};
+const finance: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000e2',
+  roles: ['affiliate finance'],
+  origin: 'test',
+};
+
+const value: ProductFieldValue = {
+  id: '00000000-0000-4000-8000-0000000000f1',
+  productId: 'product-1',
+  field: 'name',
+  value: 'Vial',
+  class: 'import',
+  sourceKey: 'src-a',
+  importedAt: new Date('2026-12-09T03:00:00Z'),
+  chosen: true,
+  confirmed: false,
+};
+
+function memoryStore(confirmOk: boolean): ProductProvenanceStore {
+  const runs: ImportRun[] = [];
+  return {
+    values: async () => [value],
+    confirm: async () => confirmOk,
+    importRuns: async () => runs,
+    recordImportRun: async (run) => { runs.push(run); },
+  };
+}
+
+const vial: ProductRecord = {
+  id: 'product-1',
+  slug: 'vial',
+  name: 'Vial',
+  type: 'peptide',
+  categoryId: 'cat-1',
+  facts: {
+    evidenceGrade: null,
+    safetyGrade: null,
+    regulatoryStatus: null,
+    halfLife: null,
+    vialSize: null,
+    commonDose: null,
+    primaryRoute: null,
+    storageTemperature: null,
+    needsRefrigeration: false,
+    sealedShelfDays: null,
+    reconstitutedShelfDays: null,
+  },
+  texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+  lifecycle: 'draft',
+  contentOrigin: 'import',
+  importedAt: new Date('2026-12-09T03:00:00Z'),
+  profile: CatalogProfile.blank(),
+  updatedAt: new Date('2026-12-09T03:00:00Z'),
+  publishedAt: null,
+  compounded: false,
+  visibility: 'public',
+  creatorGroupId: null,
+  reviewedBy: null,
+  reviewedAt: null,
+  components: [],
+};
+
+function catalog(found: boolean): CatalogStore {
+  return {
+    categories: async () => [],
+    createCategory: async () => 'created',
+    products: async () => [],
+    product: async () => (found ? vial : null),
+    saveProduct: async () => 'saved',
+    setLifecycle: async () => undefined,
+    unresolvedBlendComponents: async () => [],
+    recordPublication: async () => 1,
+    discardPublication: async () => undefined,
+    publicationHistory: async () => [],
+    groupProductsForReview: async () => [],
+    setReview: async () => 'updated',
+    audit: async () => undefined,
+  };
+}
+
+describe('product provenance (003/FR-030, FR-031)', () => {
+  it('refuses a role without catalog write, a missing product, and a missing value', async () => {
+    const clock = { now: () => new Date('2026-12-09T03:00:00Z') };
+    const allowed = new ProductProvenance(memoryStore(true), catalog(true), clock);
+    await expect(allowed.values(editor, 'product-1')).resolves.toMatchObject({ status: 'ok' });
+    await expect(allowed.confirm(editor, 'product-1', 'name', value.id))
+      .resolves.toMatchObject({ status: 'ok' });
+    await expect(allowed.importRuns(editor)).resolves.toEqual({ status: 'ok', value: [] });
+
+    await expect(allowed.values(finance, 'product-1')).resolves.toEqual({ status: 'denied' });
+    await expect(allowed.confirm(finance, 'product-1', 'name', value.id))
+      .resolves.toEqual({ status: 'denied' });
+    await expect(allowed.importRuns(finance)).resolves.toEqual({ status: 'denied' });
+
+    const missing = new ProductProvenance(memoryStore(true), catalog(false), clock);
+    await expect(missing.values(editor, 'gone')).resolves.toEqual({ status: 'not_found' });
+
+    const refused = new ProductProvenance(memoryStore(false), catalog(true), clock);
+    await expect(refused.confirm(editor, 'product-1', 'name', value.id))
+      .resolves.toEqual({ status: 'not_found' });
+  });
+});

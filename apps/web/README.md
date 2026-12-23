@@ -28,7 +28,7 @@ bun run --filter @x-nurse/web build    # tsc + vite build
 ```
 
 In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`); Playwright
-uses this app as `baseURL`.
+uses this app as `baseURL`. Outside CI the offset is required (XNU-277).
 
 ## Layout
 

@@ -196,6 +196,7 @@ export async function signInWithGoogle(
     email,
     emailConfirmed: true,
     googleSubject: identity.subject,
+    passwordHash: existing.emailConfirmed ? existing.passwordHash : null,
   };
   await deps.store.saveAccount(confirmed);
   return issueSession(deps, confirmed);
