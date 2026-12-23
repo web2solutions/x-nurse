@@ -109,6 +109,7 @@ attendance, because the need is urgent.
 - **AC-001.1** — Given the food list filtered to Grãos, when the visitor chooses Mais proteína, then every listed food is in Grãos and the title count equals that result.
 - **AC-001.2** — Given the food list, when the page is shown, then the group strip has no horizontal scrollbar.
 - **AC-002.1** — Given many groups, when the visitor types in the group control, then only matching groups remain.
+- **AC-002.2** — Given a food cut with more than six foods, when the remaining strip is shown, then each shown name is fully readable, the strip has no scrollbar, and previous and next page the remaining foods.
 - **AC-003.1** — Given no food with a published glycemic index, when the food list opens, then the low and high glycemic filters are absent.
 - **AC-003.2** — Given a food with a published glycemic index, when its card is shown, then the card shows that value.
 - **AC-004.1** — Given a food included in a published diet recipe, when its card is shown, then the card shows that diet mark.
@@ -193,3 +194,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-21 | The owner approved the spec. Attendance keeps spec 021 with no extra credential. Operators may start a customer identity-check session and a test session. AC-014.2 is retired. | Grok for Eduardo Almeida |
 | 2026-12-21 | Implementation matches the approved spec. Status Done. | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025 owns the personal prescription suggestion. A cited range stays visible beside a suggested dose. | Grok Build for Eduardo Almeida |
+| 2026-12-22 | AC-002.2: each shown remaining-strip name is fully readable, and a cut with more than six foods pages with previous and next. Status stays Done. | Grok Build for Eduardo Almeida |

@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Done; the owner approved the spec on 2026-12-21)
 - **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-22
 
 ## 1. Constitution check
 
@@ -34,7 +34,7 @@ browsers. Recording waits for both consents.
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
 | FR-001 | Food query, rankings, list title | Unit and Playwright |
-| FR-002 | Searchable group and diet controls | Playwright |
+| FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
 | FR-003 | Glycemic filter hidden without published values | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |

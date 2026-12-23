@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-19)
 - **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
-- **Last updated:** 2026-12-19
+- **Last updated:** 2026-12-22
 
 ## 1. Constitution check
 
@@ -18,7 +18,7 @@
 | VII. Simplicity | Pass | One CircleCI job, one script, existing seed command |
 | VIII. Decisions are recorded | Pass | CircleCI remains the runner (decision 0022); last-success cache is decision 0031 |
 | IX. Public artifacts stay neutral | Pass | No external product named in the spec |
-| X. Project tasks live in Linear | Pass | XNU-214 |
+| X. Project tasks live in Linear | Pass | XNU-214, XNU-289 |
 
 ## 2. Approach
 
@@ -36,8 +36,10 @@ The owner credential and the API credential come from a CircleCI context. The sc
 refuses to start when either is missing, and it never echoes them. The migrate and seed
 children receive those two URLs in their own environment; the parent keeps the values
 unexported so a later command cannot inherit them. Before migrate, the
-job downloads the public hosted-database CA and sets `NODE_EXTRA_CA_CERTS`, because the
-runner trust store does not carry that CA. The migration owner on that database is not a
+job downloads the public hosted-database CA, checks the pinned SHA-256, refuses a file
+that is not PEM, sets `NODE_EXTRA_CA_CERTS`, and deletes the temporary CA on exit, because
+the runner trust store does not carry that CA. A loopback database URL is refused before
+migrate. The migration owner on that database is not a
 superuser, so the API login step sets the password without naming superuser attributes
 and then refuses a role that can bypass row-level security. After a successful
 seed, the job asks the hosted site to refresh the `catalog` tag when the site refresh
@@ -55,9 +57,11 @@ No GitHub Actions workflow is added.
 | 019/FR-004 | Workflow `filters.branches.only: main` and `requires` the three checks | Config review and a `dev` pipeline that does not run the job |
 | 019/FR-005 | Missing-credential guard and redacted errors | Script test that unsets the URLs |
 | 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound | Public-list check against a real database; hosted list read is the release proof |
+| 019/FR-007 | Loopback host refusal without printing the URL | Script test with `localhost`, `127.0.0.1`, and `::1` |
 | 019/NFR-001 | Secrets only in the CircleCI context | Log scan |
 | 019/NFR-002 | Existing seed idempotence | Existing seed tests |
 | 019/NFR-003 | Job lives in `.circleci/config.yml` | Diff review |
+| 019/NFR-004 | Pinned CA checksum, PEM refusal, temp-file cleanup | Script test with a stubbed `curl` |
 
 ## 4. Data model
 
@@ -87,7 +91,8 @@ class only.
 
 | Risk | Mitigation |
 | --- | --- |
-| The job seeds a development database by mistake | Credentials come from a `main`-only context; the job does not run on `dev` |
+| The job seeds a development database by mistake | Credentials come from a `main`-only context; the job does not run on `dev`; a loopback URL fails the job |
+| The hosted CA download is replaced or truncated | The job pins SHA-256, refuses a non-PEM file, and deletes the temporary CA on exit |
 | A seed change lands before the remote schema | Migrate runs first |
 | A failed refresh is skipped by the next code-only commit | FR-003 skips only after a recorded success; AC-003.2 retries the failure |
 | The log leaks a URL | The script unsets the values after reading them into the child environment and redacts connection errors |
