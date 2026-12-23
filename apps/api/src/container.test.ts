@@ -1331,6 +1331,43 @@ describe('api composition root', () => {
            ('00000000-0000-4000-8000-0000000000a2', :groupId, 'peptide', :memberId, :notes)`,
         { replacements: { groupId, memberId, notes: vault.seal('enjoo depois da dose') } },
       );
+      await database.query(
+        `INSERT INTO routines (id, account_id, title)
+         VALUES ('00000000-0000-4000-8000-0000000000d1', :accountId, 'Plano A')`,
+        { replacements: { accountId: account.id } },
+      );
+      await database.query(
+        `INSERT INTO routine_days (id, routine_id, position, label)
+         VALUES ('00000000-0000-4000-8000-0000000000d2',
+           '00000000-0000-4000-8000-0000000000d1', 0, 'A')`,
+      );
+      await database.query(
+        `INSERT INTO nutrition_assessments (account_id, answers_sealed, updated_on)
+         VALUES (:accountId, :sealed, '2026-12-23')`,
+        {
+          replacements: {
+            accountId: account.id,
+            sealed: vault.seal(JSON.stringify({ goal: 'força' })),
+          },
+        },
+      );
+      await database.query(
+        `INSERT INTO day_check_ins (account_id, local_day, answers_sealed)
+         VALUES (:accountId, '2026-12-23', '')`,
+        { replacements: { accountId: account.id } },
+      );
+      await database.query(
+        `INSERT INTO timeline_marks (id, account_id, local_day, text_sealed)
+         VALUES ('00000000-0000-4000-8000-0000000000d3', :accountId, '2026-12-23', :sealed)`,
+        { replacements: { accountId: account.id, sealed: vault.seal('marca livre') } },
+      );
+      await database.query(
+        `INSERT INTO nutrition_grants
+           (id, account_id, member_name, sections, period_days, token_hash, invite_expires_at)
+         VALUES ('00000000-0000-4000-8000-0000000000d4', :accountId, 'Ana',
+           ARRAY['diary']::text[], 30, :tokenHash, now() + interval '1 day')`,
+        { replacements: { accountId: account.id, tokenHash: 'a'.repeat(64) } },
+      );
       const issued = await post('/v1/app/group/export', { password: credentials.password }, bearer);
       expect(issued.status).toBe(201);
       const link = await issued.json() as { token: string };
@@ -1346,12 +1383,28 @@ describe('api composition root', () => {
           protocols: { notes: string | null }[];
           profiles: { sealed?: string }[];
           cycleEstimates: { id: string }[];
+          routineDays: { label: string }[];
+          nutritionAssessments: { answers?: { goal: string }; answers_sealed?: string }[];
+          dayCheckIns: { answers_sealed: string }[];
+          timelineMarks: { text?: string; text_sealed?: string }[];
+          nutritionGrants: Record<string, unknown>[];
+          routineWindows: unknown[];
         };
       };
       expect(payload.members.length).toBeGreaterThan(0);
       expect(payload.files).toHaveLength(1);
       expect(payload.files[0]?.bytesBase64).toBe(Buffer.from('%PDF').toString('base64'));
       expect(payload.records.group.length).toBeGreaterThan(0);
+      expect(payload.records.routineDays.map((row) => row.label)).toEqual(['A']);
+      expect(payload.records.nutritionAssessments[0]?.answers).toEqual({ goal: 'força' });
+      expect(payload.records.nutritionAssessments[0]?.answers_sealed).toBeUndefined();
+      expect(payload.records.dayCheckIns[0]?.answers_sealed).toBe('');
+      expect(payload.records.timelineMarks[0]?.text).toBe('marca livre');
+      expect(payload.records.timelineMarks[0]?.text_sealed).toBeUndefined();
+      expect(payload.records.nutritionGrants).toHaveLength(1);
+      expect(payload.records.nutritionGrants[0]?.token_hash).toBeUndefined();
+      expect(JSON.stringify(payload.records.nutritionGrants)).not.toContain('a'.repeat(64));
+      expect(payload.records.routineWindows.length).toBeGreaterThan(0);
       expect(payload.records.cycleEstimates.map((row) => row.id))
         .toEqual(['00000000-0000-4000-8000-0000000000c1']);
       expect(payload.records.protocols.map((row) => row.notes)).toEqual(
@@ -1394,10 +1447,39 @@ describe('api composition root', () => {
       expect((await fetch(`${base}/v1/app/group/export/missing`, { headers: bearer })).status).toBe(404);
       expect((await fetch(`${base}/v1/app/group/export/${'x'.repeat(257)}`, { headers: bearer })).status)
         .toBe(404);
+      expect((await post('/v1/app/auth/sign-up', {
+        email: 'outra@example.com', password: credentials.password, timeZone: 'UTC',
+      })).status).toBe(202);
+      const otherConfirm = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[sent.length - 1]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: otherConfirm![1] })).status).toBe(200);
+      const otherSigned = await post('/v1/app/auth/sign-in', {
+        email: 'outra@example.com', password: credentials.password,
+      });
+      const otherBearer = {
+        authorization: `Bearer ${(await otherSigned.json() as { accessToken: string }).accessToken}`,
+      };
+      const otherIssued = await post(
+        '/v1/app/group/export',
+        { password: credentials.password },
+        bearer,
+      );
+      expect(otherIssued.status).toBe(201);
+      const otherLink = await otherIssued.json() as { token: string };
+      expect((await fetch(`${base}/v1/app/group/export/${otherLink.token}`, { headers: otherBearer }))
+        .status).toBe(404);
+      await database.query(
+        "UPDATE group_exports SET expires_at = now() - interval '1 minute' WHERE used_at IS NULL",
+      );
+      expect((await fetch(`${base}/v1/app/group/export/${otherLink.token}`, { headers: bearer }))
+        .status).toBe(404);
       const [audit] = await database.query(
         "SELECT action FROM audit_events WHERE action = 'group-export'",
       );
-      expect(audit).toEqual([{ action: 'group-export' }, { action: 'group-export' }]);
+      expect(audit).toEqual([
+        { action: 'group-export' },
+        { action: 'group-export' },
+        { action: 'group-export' },
+      ]);
 
       const hash = await hashPassword('operator long password');
       await database.query(

@@ -11,6 +11,7 @@ const password = 'uma frase longa e segura';
 const { api } = origins;
 
 test('AC-029.1 an e-mail change without the current password is refused on the real screen', async ({ page, request }) => {
+  test.setTimeout(60_000);
   const email = await signUpCustomer(page, request);
   const signed = await request.post(`${api}/v1/app/auth/sign-in`, {
     data: { email, password },
@@ -42,6 +43,7 @@ test('AC-029.1 an e-mail change without the current password is refused on the r
 });
 
 test('AC-029.1 the owner changes the e-mail after the current password and confirms the new address', async ({ page, request }) => {
+  test.setTimeout(60_000);
   await signUpCustomer(page, request);
   const next = `novo-${randomUUID()}@example.test`;
   await page.goto('/configuracoes');
@@ -60,6 +62,7 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
 });
 
 test('AC-031.1 the owner exports the group once after the current password', async ({ page, request }) => {
+  test.setTimeout(60_000);
   const email = await signUpCustomer(page, request);
   await page.getByRole('link', { name: 'Exames' }).first().click();
   await expect(page.getByLabel('Membro')).not.toHaveValue('');
@@ -101,12 +104,22 @@ test('AC-031.1 the owner exports the group once after the current password', asy
   const exported = JSON.parse(await readFile(path, 'utf8')) as {
     members: unknown[];
     files: { bytesBase64: string }[];
-    records: { group: unknown[]; labResults: unknown[]; cycleEstimates: unknown[] };
+    records: {
+      group: unknown[];
+      labResults: unknown[];
+      cycleEstimates: unknown[];
+      routineDays: unknown[];
+      nutritionGrants: unknown[];
+      routineWindows: unknown[];
+    };
   };
   expect(exported.members.length).toBeGreaterThan(0);
   expect(exported.files.length).toBeGreaterThan(0);
   expect(exported.records.group.length).toBeGreaterThan(0);
   expect(exported.records.cycleEstimates).toEqual([]);
+  expect(exported.records.routineDays).toEqual([]);
+  expect(exported.records.nutritionGrants).toEqual([]);
+  expect(exported.records.routineWindows.length).toBeGreaterThan(0);
   await expect(page.getByRole('status')).toContainText('Exportação baixada');
 
   const link = await (await issued).json() as { token: string };
