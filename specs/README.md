@@ -142,6 +142,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0032 | Professional access, barcode on own foods, and meal-photo proposals | Accepted (XNU-188) |
 | 0033 | Claude Haiku 5.5 reads the meal photo, with a free reader as fallback | Accepted (XNU-254) |
 | 0034 | The product has no Vercel SSO; login is only the product login | Accepted (XNU-278) |
+| 0035 | Hosted catalog seed reaches the database through the session pooler | Accepted (XNU-214) |
 
 ## Security
 

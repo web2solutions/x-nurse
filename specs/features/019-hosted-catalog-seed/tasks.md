@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-23
 
 > Ordered, small, independently verifiable steps. Write tests for an acceptance criterion
 > before the code that satisfies it. Check a box only when its verification passes.
@@ -17,6 +17,7 @@
 | T-004 | After the committed seed, the public food list of a real database matches the imported catalog by food id, including Truta and Limão. The list length is the public row count, not the 448 distinct Portuguese names | 019/AC-001.1 | T-002 | Automated public-list check against that database passes |
 | T-005 | First `main` run after approval refreshes the hosted `x-coach.app` catalog even when that commit changes no seed file | 019/FR-001, FR-003, AC-003.3 | T-002 | The first green `main` pipeline records a successful remote refresh |
 | T-006 | Refuse a loopback database URL; pin the hosted CA checksum; refuse a non-PEM CA; delete the temporary CA; stub `curl` in the script tests | 019/FR-007, NFR-004, AC-005.2, AC-007.1 | T-001 | Script tests fail before the script change |
+| T-007 | Accept a pooler API login name with a tenant suffix and ensure the role without that suffix | 019/FR-008, AC-008.1 | T-002 | ApiLogin test fails before the parser change |
 
 ## Progress
 
@@ -26,6 +27,7 @@
 - [x] T-004
 - [ ] T-005
 - [x] T-006
+- [x] T-007
 
 ## Done when
 
