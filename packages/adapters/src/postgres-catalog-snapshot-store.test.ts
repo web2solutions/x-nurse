@@ -308,4 +308,31 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('imports a snapshot row whose half-life is absent (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const omitted: Record<string, unknown> = {
+        ...draft('Gap Peptide'),
+        slug: 'gap-peptide',
+        type: 'peptide',
+      };
+      delete omitted.halfLife;
+      delete omitted.primaryRoute;
+      // JSON import can omit the keys; the store writes SQL null (003/AC-031.1).
+      const report = await store.apply(
+        [omitted as CatalogSnapshotDraft],
+        new Date('2026-12-09T03:00:00Z'),
+      );
+      expect(report.created).toEqual(['Gap Peptide']);
+      const [saved] = await database.query(
+        "SELECT half_life, primary_route FROM products WHERE slug = 'gap-peptide'",
+      );
+      expect(saved).toEqual([{ half_life: null, primary_route: null }]);
+    } finally {
+      await database.close();
+    }
+  });
 });

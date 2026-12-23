@@ -4,7 +4,7 @@ export type { SignUpInput, SignUpResult } from './customer-sign-up';
 export { default as CustomerSessions } from './customer-sessions';
 export { default as GroupExport } from './group-export';
 export type {
-  GroupExportFile, GroupExportPayload, GroupExportRecord, GroupExportStore,
+  GroupExportFile, GroupExportPayload, GroupExportRecord, GroupExportRecords, GroupExportStore,
 } from './group-export';
 export { default as ProductProvenance } from './product-provenance';
 export type {

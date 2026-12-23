@@ -230,6 +230,18 @@ export default class ApiConfig {
     if (!URL.canParse(tokenInfoUrl)) {
       throw new Error('GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
     }
+    const parsed = new URL(tokenInfoUrl);
+    const google = parsed.protocol === 'https:'
+      && parsed.hostname === 'oauth2.googleapis.com'
+      && parsed.pathname === '/tokeninfo';
+    const production = env.APP_ENV === 'production'
+      || (env.NODE_ENV === 'production' && env.APP_ENV !== 'preview');
+    const testHost = parsed.hostname === '127.0.0.1'
+      || parsed.hostname === 'localhost'
+      || parsed.hostname === 'google.test';
+    if (!google && (production || !testHost)) {
+      throw new Error('GOOGLE_TOKENINFO_URL must be the Google tokeninfo endpoint.');
+    }
     return Object.freeze({
       clientId,
       clientSecret: secret === '' ? null : secret,

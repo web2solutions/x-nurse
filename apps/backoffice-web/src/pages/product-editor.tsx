@@ -122,6 +122,12 @@ function missingNames(field: string, t: Translate): string {
   if (field === 'recommendation.publication') {
     return t('publicação da recomendação', 'recommendation publication');
   }
+  if (field === 'sealedShelfDays') {
+    return t('Validade lacrado (dias)', 'Sealed shelf life (days)');
+  }
+  if (field === 'reconstitutedShelfDays') {
+    return t('Validade reconstituído (dias)', 'Reconstituted shelf life (days)');
+  }
   const [kind, language] = field.split('.');
   const names = textKindNames[kind as TextKind] ?? [kind, kind];
   const label = language === 'pt'
@@ -695,43 +701,97 @@ export function ProductEditorPage() {
         <Card>
           <CardHeader><CardTitle>{t('Proveniência', 'Provenance')}</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm" data-testid="product-provenance">
-            {provenance.length === 0 ? (
-              <p>{t('Nenhum valor contribuinte neste produto.', 'No contributing value on this product.')}</p>
-            ) : provenance.map((value) => (
-              <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
-                <p className="font-medium">{value.field}: {value.value}</p>
-                <p className="text-muted">
-                  {value.class} · {value.sourceKey} · {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
-                  {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
-                  {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
-                </p>
-                {canWriteCatalog(session?.roles ?? []) && !value.confirmed ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    className="mt-2"
-                    onClick={() => {
-                      void api.adminConfirmProductField(session!.token, id, {
-                        field: value.field, valueId: value.id,
-                      }).then((values) => {
-                        setProvenance(values);
-                        void api.adminProduct(session!.token, id).then(
-                          setProduct,
-                          (failure: unknown) => {
-                            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-                          },
-                        );
-                      }, (failure: unknown) => {
-                        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-                      });
-                    }}
-                  >
-                    {t('Confirmar este valor', 'Confirm this value')}
-                  </Button>
+            {(() => {
+              const expectedFields = ['name', 'halfLife', 'primaryRoute', 'summary.pt', 'summary.en'];
+              const present = new Set(provenance.map((value) => value.field));
+              const gaps = expectedFields.filter((field) => !present.has(field));
+              const fields = [
+                ...new Set([...expectedFields, ...provenance.map((value) => value.field)]),
+              ];
+              return (
+              <>
+                <ul className="space-y-1" data-testid="provenance-open-issues">
+                  {fields.flatMap((field) => {
+                    const rows = provenance.filter((value) => value.field === field);
+                    const distinct = new Set(rows.map((value) => value.value));
+                    if (rows.length === 0) {
+                      return [(
+                        <li key={`gap-${field}`}>
+                          {t(`Lacuna em ${field}`, `Gap on ${field}`)}
+                        </li>
+                      )];
+                    }
+                    if (distinct.size > 1) {
+                      return [(
+                        <li key={`conflict-${field}`}>
+                          {t(`Conflito em ${field}`, `Conflict on ${field}`)}
+                        </li>
+                      )];
+                    }
+                    return [];
+                  })}
+                  <li>{t('Nenhum par de identidade incerto neste produto.', 'No uncertain identity pair on this product.')}</li>
+                </ul>
+                {provenance.length === 0 && gaps.length === expectedFields.length ? (
+                  <p>{t('Nenhum valor contribuinte neste produto.', 'No contributing value on this product.')}</p>
                 ) : null}
-              </div>
-            ))}
+                {fields.map((field) => {
+                  const rows = provenance.filter((value) => value.field === field);
+                  const distinct = new Set(rows.map((value) => value.value));
+                  let outcome = t('Acordo', 'Agreement');
+                  if (rows.length === 0) {
+                    outcome = t('Lacuna', 'Gap');
+                  } else if (distinct.size > 1) {
+                    outcome = t('Conflito', 'Conflict');
+                  }
+                  const distinctFact = field === 'halfLife'
+                    ? t('Fato distinto: meia-vida, não duração no tecido.', 'Distinct fact: half-life, not tissue duration.')
+                    : null;
+                  return (
+                    <section key={field} className="space-y-2" data-testid="provenance-field">
+                      <h3 className="font-medium">{field} · {outcome}</h3>
+                      {distinctFact ? <p className="text-muted">{distinctFact}</p> : null}
+                      {rows.map((value) => (
+                        <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
+                          <p className="font-medium">{value.field}: {value.value}</p>
+                          <p className="text-muted">
+                            {value.class} · {value.sourceKey} · {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
+                            {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
+                            {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
+                          </p>
+                          {canWriteCatalog(session?.roles ?? []) && !value.confirmed ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              className="mt-2"
+                              onClick={() => {
+                                void api.adminConfirmProductField(session!.token, id, {
+                                  field: value.field, valueId: value.id,
+                                }).then((values) => {
+                                  setProvenance(values);
+                                  void api.adminProduct(session!.token, id).then(
+                                    setProduct,
+                                    (failure: unknown) => {
+                                      setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+                                    },
+                                  );
+                                }, (failure: unknown) => {
+                                  setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+                                });
+                              }}
+                            >
+                              {t('Confirmar este valor', 'Confirm this value')}
+                            </Button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </section>
+                  );
+                })}
+              </>
+              );
+            })()}
           </CardContent>
         </Card>
       )}

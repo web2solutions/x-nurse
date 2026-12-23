@@ -52,7 +52,10 @@ export const changePasswordRequestSchema = z.object({
 
 /** Re-authentication that ends one session or every session (018/FR-003, 002/FR-029). */
 export const endSessionRequestSchema = z.object({
-  password: z.string().min(1).max(1024),
+  password: z.string().min(1).max(1024).optional(),
+  idToken: z.string().min(1).max(4096).optional(),
+}).refine((value) => Boolean(value.password || value.idToken), {
+  message: 'password or idToken',
 });
 
 /** Re-authentication that deletes the account (002/FR-029). */

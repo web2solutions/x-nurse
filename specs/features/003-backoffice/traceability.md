@@ -52,7 +52,7 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-030.1 | `e2e/catalog-provenance.spec.ts` › "the catalog lists import runs for a catalog editor"; product origin on `e2e/catalog-provenance.spec.ts` | e2e | Covered |
 | AC-031.1 | `e2e/catalog-provenance.spec.ts` › "the editor sees both contributing values and a later confirm keeps the choice"; `apps/api/src/container.test.ts` | e2e, integration | Covered |
 | AC-031.2 | `packages/adapters/src/postgres-catalog-snapshot-store.test.ts` › "records an import run and keeps a confirmed field on the next import"; `e2e/catalog-provenance.spec.ts` | integration, e2e | Covered |
-| AC-031.3 | `packages/application/src/backoffice-food-editor.test.ts` AC-016.2 (the catalog editor role cannot open a member diary); `packages/application/src/backoffice-training.test.ts` AC-013.3 (member session denied); `packages/domain/src/diary-access.test.ts` AC-016.2 | unit | Covered (role gate proven wherever a member log is requested) |
+| AC-031.3 | `e2e/catalog-provenance.spec.ts` › "a catalog editor cannot open a member account search from the provenance screen" (`GET /v1/app/nutrition/diary` denied); `packages/application/src/backoffice-food-editor.test.ts` AC-016.2; `packages/application/src/backoffice-training.test.ts` AC-013.3; `packages/domain/src/diary-access.test.ts` AC-016.2 | e2e, unit | Covered |
 
 ## What blocks `Done`
 

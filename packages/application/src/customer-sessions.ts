@@ -126,7 +126,11 @@ export default class CustomerSessions {
     if (existing.googleSubject && existing.googleSubject !== identity.subject) {
       return { status: 'rejected' };
     }
-    if (!await store.linkGoogleSubject(existing.id, identity.subject, this.#ports.clock.now())) {
+    const now = this.#ports.clock.now();
+    const linked = existing.emailConfirmedAt
+      ? await store.linkGoogleSubject(existing.id, identity.subject, now)
+      : await store.claimUnconfirmedWithGoogle(existing.id, identity.subject, now);
+    if (!linked) {
       return { status: 'rejected' };
     }
     return this.#open(existing.id, existing.email, input.userAgent);
@@ -365,14 +369,14 @@ export default class CustomerSessions {
     };
   }
 
-  /** Ends one session after the current password (018/FR-003, AC-002.2, NFR-001). */
+  /** Ends one session after FR-029 re-authentication (018/FR-003, AC-002.2, NFR-001). */
   async endOne(
     refreshToken: string,
     accountId: string,
     sessionId: string,
-    password: string,
+    proof: { password?: string | undefined; idToken?: string | undefined },
   ): Promise<EndSessionResult> {
-    const current = await this.#reauth(refreshToken, accountId, password);
+    const current = await this.#reauth(refreshToken, accountId, proof);
     if (current.status !== 'ok') {
       return current;
     }
@@ -394,9 +398,9 @@ export default class CustomerSessions {
   async endAll(
     refreshToken: string,
     accountId: string,
-    password: string,
+    proof: { password?: string | undefined; idToken?: string | undefined },
   ): Promise<EndSessionResult> {
-    const current = await this.#reauth(refreshToken, accountId, password);
+    const current = await this.#reauth(refreshToken, accountId, proof);
     if (current.status !== 'ok') {
       return current;
     }
@@ -419,7 +423,7 @@ export default class CustomerSessions {
   async #reauth(
     refreshToken: string,
     accountId: string,
-    password: string,
+    proof: { password?: string | undefined; idToken?: string | undefined },
   ): Promise<
     | { status: 'ok'; sessionId: string; familyId: string }
     | { status: 'rejected' }
@@ -431,7 +435,7 @@ export default class CustomerSessions {
     }
     const account = await this.#ports.store.findAccountById(accountId);
     const valid = account
-      ? await this.confirmSensitive(accountId, { password })
+      ? await this.confirmSensitive(accountId, proof)
       : 'reauth_failed';
     if (valid !== 'ok') {
       return { status: 'reauth_failed' };

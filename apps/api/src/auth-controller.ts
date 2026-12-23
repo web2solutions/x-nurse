@@ -300,12 +300,12 @@ export default class AuthController {
       return fail(400, 'validation_failed');
     }
     const result = sessionId === null
-      ? await this.#sessions.endAll(caller.refreshToken, caller.accountId, input.password)
+      ? await this.#sessions.endAll(caller.refreshToken, caller.accountId, input)
       : await this.#sessions.endOne(
         caller.refreshToken,
         caller.accountId,
         sessionId,
-        input.password,
+        input,
       );
     if (result.status === 'reauth_failed') {
       return fail(403, 'reauth_failed');

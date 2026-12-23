@@ -40,8 +40,12 @@ export default class GroupExportController {
 
   download(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.run(request, async (customer) => {
-      const payload = await this.#export.download(request.params?.token ?? '');
-      if (!payload || payload.groupId !== customer.groupId) {
+      const payload = await this.#export.download(
+        request.params?.token ?? '',
+        customer.groupId,
+        customer.accountId,
+      );
+      if (!payload) {
         return fail(404, 'not_found');
       }
       return { status: 200, body: payload };

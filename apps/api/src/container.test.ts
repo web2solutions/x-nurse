@@ -1287,32 +1287,109 @@ describe('api composition root', () => {
       expect((await post('/v1/app/group/export', { password: 'wrong password!!' }, bearer)).status)
         .toBe(403);
       const [groups] = await database.query(
-        "SELECT group_id FROM accounts WHERE email = 'nova@example.com'",
+        "SELECT id, group_id FROM accounts WHERE email = 'nova@example.com'",
       );
-      const groupId = (groups as { group_id: string }[])[0]?.group_id;
-      if (groupId === undefined) {
+      const account = (groups as { id: string; group_id: string }[])[0];
+      const groupId = account?.group_id;
+      if (account === undefined || groupId === undefined) {
         throw new Error('account group missing');
       }
-      await new PostgresFileStore(
-        database,
-        new HealthFieldVault({ k1: Buffer.alloc(32, 4) }),
-      ).saveFile(groupId, {
+      const vault = new HealthFieldVault({ k1: Buffer.alloc(32, 4) });
+      await new PostgresFileStore(database, vault).saveFile(groupId, {
         id: '00000000-0000-4000-8000-0000000000f9',
         kind: 'lab_result',
         contentType: 'application/pdf',
         bytes: Buffer.from('%PDF'),
       });
+      const [memberRows] = await database.query(
+        'SELECT id FROM members WHERE group_id = :groupId',
+        { replacements: { groupId } },
+      );
+      const memberId = (memberRows as { id: string }[])[0]?.id;
+      if (memberId === undefined) {
+        throw new Error('account member missing');
+      }
+      await database.query(
+        `INSERT INTO profiles (member_id, group_id, sealed, updated_at)
+         VALUES (:memberId, :groupId, '', :at)`,
+        { replacements: { memberId, groupId, at: new Date() } },
+      );
+      await database.query(
+        `INSERT INTO member_cycle_estimates (
+           id, account_id, product_id, amount_mg, vials, cost_usd, price_used,
+           high_amount_mg, high_vials, high_cost_usd, high_price_used, notice
+         ) VALUES (
+           '00000000-0000-4000-8000-0000000000c1', :accountId, NULL, '10', 1, '20',
+           'primary', '12', 2, '40', 'primary', 'estimate'
+         )`,
+        { replacements: { accountId: account.id } },
+      );
+      await database.query(
+        `INSERT INTO protocols (id, group_id, kind, member_id, notes)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000a1', :groupId, 'peptide', :memberId, NULL),
+           ('00000000-0000-4000-8000-0000000000a2', :groupId, 'peptide', :memberId, :notes)`,
+        { replacements: { groupId, memberId, notes: vault.seal('enjoo depois da dose') } },
+      );
       const issued = await post('/v1/app/group/export', { password: credentials.password }, bearer);
       expect(issued.status).toBe(201);
       const link = await issued.json() as { token: string };
       const downloaded = await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer });
       expect(downloaded.status).toBe(200);
       const payload = await downloaded.json() as {
-        groupId: string; members: unknown[]; files: { bytesBase64: string }[];
+        groupId: string;
+        members: unknown[];
+        files: { bytesBase64: string }[];
+        records: {
+          group: unknown[];
+          inventoryItems: unknown[];
+          protocols: { notes: string | null }[];
+          profiles: { sealed?: string }[];
+          cycleEstimates: { id: string }[];
+        };
       };
       expect(payload.members.length).toBeGreaterThan(0);
       expect(payload.files).toHaveLength(1);
       expect(payload.files[0]?.bytesBase64).toBe(Buffer.from('%PDF').toString('base64'));
+      expect(payload.records.group.length).toBeGreaterThan(0);
+      expect(payload.records.cycleEstimates.map((row) => row.id))
+        .toEqual(['00000000-0000-4000-8000-0000000000c1']);
+      expect(payload.records.protocols.map((row) => row.notes)).toEqual(
+        expect.arrayContaining([null, 'enjoo depois da dose']),
+      );
+      expect(payload.records.profiles).toEqual(
+        expect.arrayContaining([expect.objectContaining({ sealed: '' })]),
+      );
+      const [stored] = await database.query('SELECT payload FROM group_exports');
+      expect(JSON.stringify(stored)).not.toContain('%PDF');
+      expect(JSON.stringify(stored)).not.toContain('nova@example.com');
+      expect(JSON.stringify(stored)).not.toContain('enjoo depois da dose');
+      await database.query(
+        'UPDATE profiles SET sealed = :sealed WHERE member_id = :memberId',
+        {
+          replacements: {
+            memberId,
+            sealed: vault.seal(JSON.stringify({ weightKg: 61, healthNotes: 'asma leve' })),
+          },
+        },
+      );
+      const issuedAgain = await post('/v1/app/group/export', { password: credentials.password }, bearer);
+      expect(issuedAgain.status).toBe(201);
+      const second = await issuedAgain.json() as { token: string };
+      const opened = await fetch(`${base}/v1/app/group/export/${second.token}`, { headers: bearer });
+      expect(opened.status).toBe(200);
+      const openedPayload = await opened.json() as {
+        records: { profiles: { profile?: { healthNotes?: string } }[] };
+      };
+      expect(openedPayload.records.profiles).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ profile: expect.objectContaining({ healthNotes: 'asma leve' }) }),
+        ]),
+      );
+      const [storedAgain] = await database.query(
+        'SELECT payload FROM group_exports WHERE used_at IS NOT NULL',
+      );
+      expect(JSON.stringify(storedAgain)).not.toContain('asma leve');
       expect((await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer })).status).toBe(404);
       expect((await fetch(`${base}/v1/app/group/export/missing`, { headers: bearer })).status).toBe(404);
       expect((await fetch(`${base}/v1/app/group/export/${'x'.repeat(257)}`, { headers: bearer })).status)
@@ -1320,7 +1397,7 @@ describe('api composition root', () => {
       const [audit] = await database.query(
         "SELECT action FROM audit_events WHERE action = 'group-export'",
       );
-      expect(audit).toEqual([{ action: 'group-export' }]);
+      expect(audit).toEqual([{ action: 'group-export' }, { action: 'group-export' }]);
 
       const hash = await hashPassword('operator long password');
       await database.query(

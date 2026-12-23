@@ -539,7 +539,7 @@ export default class Container {
     );
     const groupExport = new GroupExportController(
       new GroupExport(
-        new PostgresGroupExportStore(this.sequelize, fileStore),
+        new PostgresGroupExportStore(this.sequelize, fileStore, vault),
         clock,
         ports.ids,
         ports.tokens,

@@ -183,11 +183,11 @@ describe('api client', () => {
     globalScope.document = { cookie: '__Host-xn_csrf=marker-3' };
     try {
       await expect(client.listSessions('access-1')).resolves.toEqual([session]);
-      await expect(client.endSession('access-1', session.id, 'correct horse battery'))
+      await expect(client.endSession('access-1', session.id, { password: 'correct horse battery' }))
         .resolves.toBeUndefined();
-      await expect(client.endAllSessions('access-1', 'correct horse battery'))
+      await expect(client.endAllSessions('access-1', { password: 'correct horse battery' }))
         .resolves.toBeUndefined();
-      await expect(client.endAllSessions('access-1', 'wrong password'))
+      await expect(client.endAllSessions('access-1', { password: 'wrong password' }))
         .rejects.toMatchObject({ name: 'ApiFailure', status: 403, code: 'reauth_failed' });
     } finally {
       delete globalScope.document;
@@ -909,11 +909,34 @@ describe('training api client (007)', () => {
       skippedCount: 0,
       failedCount: 0,
     };
+    const emptyRows: Record<string, unknown>[] = [];
     const payload = {
       groupId: '00000000-0000-4000-8000-0000000000a1',
       exportedAt: '2026-12-22T12:00:00.000Z',
       members: [{ id: 'm1', name: 'Ana', role: 'owner' }],
       files: [],
+      records: {
+        group: emptyRows,
+        inventoryItems: emptyRows,
+        usageLogs: emptyRows,
+        protocols: emptyRows,
+        scheduledDoses: emptyRows,
+        doseAdjustments: emptyRows,
+        purchaseOrders: emptyRows,
+        purchaseOrderItems: emptyRows,
+        labResults: emptyRows,
+        labResultValues: emptyRows,
+        memberWeights: emptyRows,
+        progressPhotos: emptyRows,
+        profiles: emptyRows,
+        routines: emptyRows,
+        trainingSessions: emptyRows,
+        trainingSets: emptyRows,
+        diaryEntries: emptyRows,
+        nutritionSettings: emptyRows,
+        measurements: emptyRows,
+        cycleEstimates: emptyRows,
+      },
     };
     const answers: unknown[] = [
       googleSession,

@@ -95,6 +95,12 @@ export interface AuthStore {
    * (001/AC-001.2). False when another account already holds that subject.
    */
   linkGoogleSubject(accountId: string, subject: string, now: Date): Promise<boolean>;
+  /**
+   * Claims an unconfirmed password account for a verified Google identity
+   * (001/AC-001.2): drops the unused password, confirms the e-mail, and links
+   * the subject so the earlier password cannot take the account.
+   */
+  claimUnconfirmedWithGoogle(accountId: string, subject: string, now: Date): Promise<boolean>;
   /** Consumes an unexpired confirmation token and confirms its account; false when none. */
   confirmEmail(tokenHash: string, now: Date): Promise<boolean>;
   /**

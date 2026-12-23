@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import pg from 'pg';
 import { lastLink, signUpCustomer } from './support';
 import { origins } from './origins';
 
@@ -11,6 +12,16 @@ const { api } = origins;
 
 test('AC-029.1 an e-mail change without the current password is refused on the real screen', async ({ page, request }) => {
   const email = await signUpCustomer(page, request);
+  const signed = await request.post(`${api}/v1/app/auth/sign-in`, {
+    data: { email, password },
+  });
+  expect(signed.status()).toBe(200);
+  const access = (await signed.json() as { accessToken: string }).accessToken;
+  const refused = await request.post(`${api}/v1/app/auth/change-email`, {
+    headers: { authorization: `Bearer ${access}` },
+    data: { email: `api-${randomUUID()}@example.test` },
+  });
+  expect(refused.status()).toBe(400);
   await page.goto('/configuracoes');
   const next = `novo-${randomUUID()}@example.test`;
   await page.getByLabel('Novo e-mail').fill(next);
@@ -49,16 +60,28 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
 });
 
 test('AC-031.1 the owner exports the group once after the current password', async ({ page, request }) => {
-  await signUpCustomer(page, request);
+  const email = await signUpCustomer(page, request);
   await page.getByRole('link', { name: 'Exames' }).first().click();
   await expect(page.getByLabel('Membro')).not.toHaveValue('');
   await page.getByLabel('Arquivo do exame (PDF, JPEG, PNG ou WebP, até 5 MB)').setInputFiles({
     name: 'exame.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4\n1 0 obj << /Length 1 >>\nstream\nBT (Colesterol) Tj ET\nendstream\nendobj\n'),
+    buffer: Buffer.from(
+      '%PDF-1.4\n1 0 obj << /Length 1 >>\nstream\n'
+      + 'BT (Colesterol total: 185 mg/dL) Tj ET\nBT (Coleta 2026-12-10) Tj ET\n'
+      + 'endstream\nendobj\n',
+      'latin1',
+    ),
   });
   await expect(page.getByRole('status'))
     .toHaveText('Proposta guardada por 5 dias. Confirme os valores para salvar o exame.');
+  const proposal = page.getByTestId('proposal-row');
+  await expect(proposal).toHaveCount(1);
+  await proposal.getByRole('button', { name: 'Confirmar' }).click();
+  const examDialog = page.getByRole('dialog');
+  await examDialog.getByRole('button', { name: 'Salvar exame' }).click();
+  await expect(page.getByRole('status')).toHaveText('Exame salvo.');
+  await expect(page.getByTestId('exam-row')).toHaveCount(1);
 
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'Exportar dados' }).click();
@@ -76,13 +99,36 @@ test('AC-031.1 the owner exports the group once after the current password', asy
     throw new Error('export download missing');
   }
   const exported = JSON.parse(await readFile(path, 'utf8')) as {
-    members: unknown[]; files: { bytesBase64: string }[];
+    members: unknown[];
+    files: { bytesBase64: string }[];
+    records: { group: unknown[]; labResults: unknown[]; cycleEstimates: unknown[] };
   };
   expect(exported.members.length).toBeGreaterThan(0);
   expect(exported.files.length).toBeGreaterThan(0);
+  expect(exported.records.group.length).toBeGreaterThan(0);
+  expect(exported.records.cycleEstimates).toEqual([]);
   await expect(page.getByRole('status')).toContainText('Exportação baixada');
 
   const link = await (await issued).json() as { token: string };
-  const again = await request.get(`${api}/v1/app/group/export/${link.token}`);
-  expect(again.status()).toBeGreaterThanOrEqual(400);
+  const signed = await request.post(`${api}/v1/app/auth/sign-in`, {
+    data: { email, password },
+  });
+  expect(signed.status()).toBe(200);
+  const access = (await signed.json() as { accessToken: string }).accessToken;
+  const again = await request.get(`${api}/v1/app/group/export/${link.token}`, {
+    headers: { authorization: `Bearer ${access}` },
+  });
+  expect(again.status()).toBe(404);
+  const owner = new pg.Client({
+    connectionString: process.env.MIGRATION_DATABASE_URL,
+  });
+  await owner.connect();
+  try {
+    const audit = await owner.query(
+      "SELECT action FROM audit_events WHERE action = 'group-export'",
+    );
+    expect(audit.rowCount).toBeGreaterThan(0);
+  } finally {
+    await owner.end();
+  }
 });

@@ -70,7 +70,11 @@ export default class PostgresFileStore {
   async listFiles(groupId: string): Promise<StoredFile[]> {
     const rows = await withGroup(this.#sequelize, groupId, (transaction) => this.#query(
       transaction,
-      'SELECT id, kind, content_type, size_bytes, sealed FROM group_files ORDER BY id',
+      `SELECT id, kind, content_type, size_bytes, sealed FROM group_files f
+        WHERE NOT EXISTS (
+          SELECT 1 FROM lab_result_proposals p WHERE p.file_id = f.id
+        )
+        ORDER BY id`,
       {},
     )) as {
       id: string; kind: StoredFile['kind']; content_type: string; size_bytes: number; sealed: string;

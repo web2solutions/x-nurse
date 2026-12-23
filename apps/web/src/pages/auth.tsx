@@ -136,6 +136,7 @@ export function SignInPage() {
         <Button type="submit" className="w-full" disabled={busy}>Entrar</Button>
         <GoogleSignIn
           disabled={busy}
+          onError={() => setError('Não foi possível entrar com o Google. Tente de novo.')}
           onToken={(idToken) => {
             setBusy(true);
             setError(null);

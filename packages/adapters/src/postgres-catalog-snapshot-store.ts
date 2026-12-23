@@ -275,8 +275,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife,
-        primaryRoute: row.primaryRoute,
+        halfLife: row.halfLife ?? null,
+        primaryRoute: row.primaryRoute ?? null,
         at,
         publishedAt: lifecycle === 'published' ? at : null,
       },
@@ -308,8 +308,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife,
-        primaryRoute: row.primaryRoute,
+        halfLife: row.halfLife ?? null,
+        primaryRoute: row.primaryRoute ?? null,
         at,
       },
     );
@@ -546,7 +546,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         transaction,
         `INSERT INTO product_field_values
            (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
-         VALUES (:id, :productId, :field, :value, 'import', 'imported-snapshot', :at, true, false)
+         VALUES (:id, :productId, :field, :value, 'import', :sourceKey, :at, true, false)
          ON CONFLICT (product_id, field, source_key) DO UPDATE SET
            value = CASE WHEN product_field_values.confirmed
              THEN product_field_values.value ELSE EXCLUDED.value END,
@@ -556,6 +556,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
           productId,
           field: entry.field,
           value: entry.value,
+          sourceKey: row.sourceKey ?? 'imported-snapshot',
           at,
         },
       );
@@ -667,8 +668,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     );
     return existing.name === row.name
       && existing.type === row.type
-      && existing.half_life === row.halfLife
-      && existing.primary_route === row.primaryRoute
+      && existing.half_life === (row.halfLife ?? null)
+      && existing.primary_route === (row.primaryRoute ?? null)
       && existing.category_slug === row.categorySlug
       && existing.category_name_en === row.categoryNameEn
       && existing.category_name_pt === row.categoryNamePt

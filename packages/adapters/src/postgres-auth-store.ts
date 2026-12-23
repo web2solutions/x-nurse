@@ -227,6 +227,48 @@ export default class PostgresAuthStore implements AuthStore {
     }
   }
 
+  async claimUnconfirmedWithGoogle(
+    accountId: string,
+    subject: string,
+    now: Date,
+  ): Promise<boolean> {
+    try {
+      return await this.#asAuth(async (transaction) => {
+        const rows = await this.#run(
+          transaction,
+          `UPDATE accounts
+              SET google_subject = :subject,
+                  email_confirmed_at = :now
+            WHERE id = :accountId
+              AND email_confirmed_at IS NULL
+              AND (google_subject IS NULL OR google_subject = :subject)
+            RETURNING id`,
+          { accountId, subject, now },
+        ) as { id: string }[];
+        if (rows.length === 0) {
+          return false;
+        }
+        await this.#run(
+          transaction,
+          'DELETE FROM account_credentials WHERE account_id = :accountId',
+          { accountId },
+        );
+        await this.#run(
+          transaction,
+          `DELETE FROM account_tokens
+            WHERE account_id = :accountId AND kind = 'confirmation'`,
+          { accountId },
+        );
+        return true;
+      });
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
   async confirmEmail(tokenHash: string, now: Date): Promise<boolean> {
     return this.#asAuth(async (transaction) => {
       const rows = await this.#run(
@@ -478,14 +520,13 @@ export default class PostgresAuthStore implements AuthStore {
     now: Date,
   ): Promise<{ accountId: string; previousEmail: string; email: string } | null> {
     return this.#asAuth(async (transaction) => {
-      const consumed = await this.#run(
+      const found = await this.#run(
         transaction,
-        `DELETE FROM account_tokens
-         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now
-         RETURNING account_id`,
+        `SELECT account_id FROM account_tokens
+         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now`,
         { tokenHash, now },
       ) as { account_id: string }[];
-      const accountId = consumed[0]?.account_id;
+      const accountId = found[0]?.account_id;
       if (!accountId) {
         return null;
       }
@@ -511,6 +552,12 @@ export default class PostgresAuthStore implements AuthStore {
         }
         throw error;
       }
+      await this.#run(
+        transaction,
+        `DELETE FROM account_tokens
+         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now`,
+        { tokenHash, now },
+      );
       return { accountId, previousEmail: row.email, email: row.pending_email };
     });
   }

@@ -146,7 +146,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/web`, and the
 - [x] T-127 (XNU-190: account deletion succession proven on the real stack, `e2e/account-succession.spec.ts` — with three accounts in one group, the owner deleting passes the group to the oldest remaining account; the group data survives; the deleted account reads empty)
 - [ ] T-128
 - [x] T-129 (XNU-225: the password form and strength indicator stay on the settings screen, proven by `e2e/change-password.spec.ts`; the active-session list, end one, and end all are proven by `e2e/account-sessions.spec.ts` — 018/AC-001.1, AC-002.1, AC-002.2, AC-003.1)
-- [ ] T-130
+- [x] T-130 (XNU-236: group JSON export with stored files and group records, short-lived single-use link, audited; `e2e/account-security.spec.ts` AC-049.1)
 - [ ] T-131
 - [x] T-132 (XNU-201: member product citations proven on the real product record in `e2e/product-citations.spec.ts` — AC-051.1 the paper keeps title, journal, year, and public identifier when its fact agrees with the catalog citations, AC-051.2 the community report carries the community label and never publication metadata, AC-051.3 the reference-app citation renders with no name and no address — no link for an identifier that is not a public DOI/PMID and no link outside the public resolvers anywhere in the section — and AC-051.4 a dose stated only by a citation never enters the dosage presentation, which keeps the catalog dose; the record also carries the FR-031 notice, closing AC-031.1's catalog half)
 - [ ] T-133

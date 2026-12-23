@@ -69,13 +69,16 @@ test('a signed-in customer changes the password and every other session ends', a
   // FR-029: a wrong current password is refused on the settings screen, and nothing changes.
   await page.goto('/configuracoes');
   await expect(page.getByRole('heading', { name: 'Senha', exact: true })).toBeVisible();
-  await page.getByLabel('Senha atual').fill('senha atual errada de proposito');
+  const passwordForm = page.locator('form').filter({
+    has: page.getByRole('button', { name: 'Alterar senha' }),
+  });
+  await passwordForm.getByLabel('Senha atual').fill('senha atual errada de proposito');
   await page.getByLabel('Nova senha').fill(nextPassword);
   await page.getByRole('button', { name: 'Alterar senha' }).click();
   await expect(page.getByRole('alert')).toContainText('A senha atual está incorreta.');
 
   // FR-027: the strength indicator answers while the person types.
-  await page.getByLabel('Senha atual').fill(password);
+  await passwordForm.getByLabel('Senha atual').fill(password);
   await expect(page.getByText('Força da senha: Forte')).toBeVisible();
 
   await page.getByRole('button', { name: 'Alterar senha' }).click();

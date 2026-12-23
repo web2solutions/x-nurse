@@ -51,7 +51,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
         { valueId, productId, field },
       ) as { id: string; value: string }[];
       const chosen = found[0];
-      if (!chosen) {
+      if (!chosen || !PostgresProductProvenanceStore.#workingField(field)) {
         return false;
       }
       await this.#query(
@@ -114,6 +114,15 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
         },
       );
     }
+  }
+
+  static #workingField(field: string): boolean {
+    if (field === 'name' || field === 'halfLife' || field === 'primaryRoute') {
+      return true;
+    }
+    const [kind, language] = field.split('.');
+    return (kind === 'summary' || kind === 'description')
+      && (language === 'pt' || language === 'en');
   }
 
   async importRuns(): Promise<ImportRun[]> {

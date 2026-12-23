@@ -41,9 +41,11 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       if (name === undefined) {
         throw new Error('imported name missing');
       }
-      await expect(store.confirm(productId, 'name', name.id)).resolves.toBe(true);
       await expect(store.confirm(productId, 'name', '00000000-0000-4000-8000-000000000099'))
         .resolves.toBe(false);
+      const still = (await store.values(productId)).find((row) => row.id === name.id);
+      expect(still).toMatchObject({ chosen: true, confirmed: false });
+      await expect(store.confirm(productId, 'name', name.id)).resolves.toBe(true);
       const confirmed = (await store.values(productId)).find((row) => row.id === name.id);
       expect(confirmed).toMatchObject({ chosen: true, confirmed: true });
       const [named] = await database.query(
@@ -51,6 +53,18 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         { replacements: { id: productId } },
       );
       expect(named).toEqual([{ name: 'Provenance Vial' }]);
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+         VALUES ('00000000-0000-4000-8000-0000000000f8', :productId, 'unknownFact', 'x',
+           'import', 'src-x', now(), false, false)`,
+        { replacements: { productId } },
+      );
+      await expect(store.confirm(
+        productId,
+        'unknownFact',
+        '00000000-0000-4000-8000-0000000000f8',
+      )).resolves.toBe(false);
       const halfLife = values.find((row) => row.field === 'halfLife');
       const route = values.find((row) => row.field === 'primaryRoute');
       const summary = values.find((row) => row.field === 'summary.pt');

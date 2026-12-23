@@ -22,6 +22,8 @@ export const groupExportLinkSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 
+const exportRows = z.array(z.record(z.string(), z.unknown()));
+
 export const groupExportPayloadSchema = z.object({
   groupId: z.string(),
   exportedAt: z.string(),
@@ -36,6 +38,28 @@ export const groupExportPayloadSchema = z.object({
     contentType: z.string(),
     bytesBase64: z.string(),
   })),
+  records: z.object({
+    group: exportRows,
+    inventoryItems: exportRows,
+    usageLogs: exportRows,
+    protocols: exportRows,
+    scheduledDoses: exportRows,
+    doseAdjustments: exportRows,
+    purchaseOrders: exportRows,
+    purchaseOrderItems: exportRows,
+    labResults: exportRows,
+    labResultValues: exportRows,
+    memberWeights: exportRows,
+    progressPhotos: exportRows,
+    profiles: exportRows,
+    routines: exportRows,
+    trainingSessions: exportRows,
+    trainingSets: exportRows,
+    diaryEntries: exportRows,
+    nutritionSettings: exportRows,
+    measurements: exportRows,
+    cycleEstimates: exportRows,
+  }),
 });
 
 export const groupPaths = {

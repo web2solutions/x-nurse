@@ -585,7 +585,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       actor.refreshToken,
       access.accountId,
       otherId ?? '',
-      'correct horse battery',
+      { password: 'correct horse battery' },
     );
     await new Promise<void>((resolve, reject) => {
       const started = Date.now();
@@ -688,6 +688,53 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     await expect(sessions.signInWithGoogle({
       idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
     })).resolves.toEqual({ status: 'rejected' });
+  });
+
+  it('claims an unconfirmed password account for Google and drops the unused password (001/AC-001.2)', async () => {
+    await register('claim@example.com');
+    ports = {
+      ...ports,
+      google: {
+        verify: async () => ({ subject: 'google-claim', email: 'claim@example.com' }),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+    await expect(sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
+    })).resolves.toMatchObject({ status: 'signed_in', email: 'claim@example.com' });
+    const stored = await ports.store.findAccountByEmail('claim@example.com');
+    expect(stored?.googleSubject).toBe('google-claim');
+    expect(stored?.passwordHash).toBeNull();
+    expect(stored?.emailConfirmedAt).not.toBeNull();
+    await expect(sessions.signIn({
+      email: 'claim@example.com', password: 'correct horse battery', userAgent: 'ua',
+    })).resolves.toEqual({ status: 'rejected' });
+    const claimed = await ports.store.findAccountByEmail('claim@example.com');
+    if (!claimed) throw new Error('claimed account missing');
+    await expect(ports.store.claimUnconfirmedWithGoogle(claimed.id, 'google-claim', now))
+      .resolves.toBe(false);
+  });
+
+  it('ends a Google-only session after a fresh Google token (002/FR-029, FR-030)', async () => {
+    ports = {
+      ...ports,
+      google: {
+        verify: async (idToken) => (idToken === 'good-token'
+          ? { subject: 'google-end', email: 'google-end@example.com' }
+          : null),
+      },
+    };
+    sessions = new CustomerSessions(ports, signUp);
+    const created = await sessions.signInWithGoogle({
+      idToken: 'good-token', timeZone: 'UTC', userAgent: 'ua',
+    });
+    if (created.status !== 'signed_in') throw new Error('google sign-in failed');
+    const access = authorizeAccess(created.accessToken, 'app', secret, now);
+    if (access.status !== 'authorized') throw new Error('access failed');
+    await expect(sessions.endAll(created.refreshToken, access.accountId, { idToken: 'bad-token' }))
+      .resolves.toEqual({ status: 'reauth_failed' });
+    await expect(sessions.endAll(created.refreshToken, access.accountId, { idToken: 'good-token' }))
+      .resolves.toMatchObject({ status: 'ended' });
   });
 
   it('refuses an e-mail change without the current password and completes it after confirmation (002/AC-029.1, FR-028)', async () => {

@@ -394,12 +394,14 @@ export function SettingsPage() {
               </Field>
             ) : null}
             {googleLinked && !hasPassword ? (
-              <GoogleSignIn onToken={(idToken) => {
-                const email = (document.querySelector('[name="nextEmail"]') as HTMLInputElement | null)?.value ?? '';
-                void api.changeEmail(token, { email, idToken }).then(() => {
-                  setNotice('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.');
-                }, (problem: unknown) => setError(failure(problem)));
-              }}
+              <GoogleSignIn
+                onError={() => setError('Não foi possível confirmar com o Google. Tente de novo.')}
+                onToken={(idToken) => {
+                  const email = (document.querySelector('[name="nextEmail"]') as HTMLInputElement | null)?.value ?? '';
+                  void api.changeEmail(token, { email, idToken }).then(() => {
+                    setNotice('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.');
+                  }, (problem: unknown) => setError(failure(problem)));
+                }}
               />
             ) : null}
             {hasPassword ? <div className="flex justify-end"><Button type="submit">Alterar e-mail</Button></div> : null}
@@ -444,8 +446,8 @@ export function SettingsPage() {
             const target = ending;
             if (!target) return;
             const request = target.id === null
-              ? api.endAllSessions(token, password)
-              : api.endSession(token, target.id, password);
+              ? api.endAllSessions(token, { password })
+              : api.endSession(token, target.id, { password });
             void request.then(async () => {
               const current = target.id === null
                 || sessions?.some((session) => session.id === target.id && session.current);
@@ -460,13 +462,38 @@ export function SettingsPage() {
           }}
         >
           {sessionError ? <p role="alert" className="text-sm text-danger">{sessionError}</p> : null}
-          <Field label="Current password">{(id) => (
-            <Password id={id} name="password" autoComplete="current-password" />
-          )}
-          </Field>
+          {hasPassword ? (
+            <Field label="Current password">{(id) => (
+              <Password id={id} name="password" autoComplete="current-password" />
+            )}
+            </Field>
+          ) : null}
+          {googleLinked && !hasPassword ? (
+            <GoogleSignIn
+              onError={() => setSessionError('Não foi possível confirmar com o Google. Tente de novo.')}
+              onToken={(idToken) => {
+                const target = ending;
+                if (!target) return;
+                const request = target.id === null
+                  ? api.endAllSessions(token, { idToken })
+                  : api.endSession(token, target.id, { idToken });
+                void request.then(async () => {
+                  const current = target.id === null
+                    || sessions?.some((session) => session.id === target.id && session.current);
+                  setEnding(null);
+                  if (current) {
+                    await signOut();
+                    await navigate('/entrar', { replace: true });
+                    return;
+                  }
+                  setSessions(await api.listSessions(token));
+                }, (problem: unknown) => setSessionError(sessionFailure(problem)));
+              }}
+            />
+          ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setEnding(null)}>Back</Button>
-            <Button type="submit">End</Button>
+            {hasPassword ? <Button type="submit">End</Button> : null}
           </div>
         </form>
       </Dialog>
@@ -502,20 +529,22 @@ export function SettingsPage() {
             </Field>
           ) : null}
           {googleLinked && !hasPassword ? (
-            <GoogleSignIn onToken={(idToken) => {
-              void api.requestGroupExport(token, { idToken }).then(async (link) => {
-                const payload = await api.downloadGroupExport(token, link.token);
-                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-                const href = URL.createObjectURL(blob);
-                const anchor = document.createElement('a');
-                anchor.href = href;
-                anchor.download = 'grupo.json';
-                anchor.click();
-                URL.revokeObjectURL(href);
-                setExporting(false);
-                setNotice('Exportação baixada. O link não vale de novo.');
-              }, (problem: unknown) => setError(failure(problem)));
-            }}
+            <GoogleSignIn
+              onError={() => setError('Não foi possível confirmar com o Google. Tente de novo.')}
+              onToken={(idToken) => {
+                void api.requestGroupExport(token, { idToken }).then(async (link) => {
+                  const payload = await api.downloadGroupExport(token, link.token);
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                  const href = URL.createObjectURL(blob);
+                  const anchor = document.createElement('a');
+                  anchor.href = href;
+                  anchor.download = 'grupo.json';
+                  anchor.click();
+                  URL.revokeObjectURL(href);
+                  setExporting(false);
+                  setNotice('Exportação baixada. O link não vale de novo.');
+                }, (problem: unknown) => setError(failure(problem)));
+              }}
             />
           ) : null}
           <div className="flex justify-end gap-2">
@@ -548,12 +577,14 @@ export function SettingsPage() {
             </Field>
           ) : null}
           {googleLinked && !hasPassword ? (
-            <GoogleSignIn onToken={(idToken) => {
-              void api.closeAccount(token, { idToken }).then(async () => {
-                await navigate('/entrar', { replace: true });
-                await signOut();
-              }, (problem: unknown) => setError(failure(problem)));
-            }}
+            <GoogleSignIn
+              onError={() => setError('Não foi possível confirmar com o Google. Tente de novo.')}
+              onToken={(idToken) => {
+                void api.closeAccount(token, { idToken }).then(async () => {
+                  await navigate('/entrar', { replace: true });
+                  await signOut();
+                }, (problem: unknown) => setError(failure(problem)));
+              }}
             />
           ) : null}
           <div className="flex justify-end gap-2">

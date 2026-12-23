@@ -48,14 +48,17 @@ function loadGis(): Promise<void> {
 
 /** Google Identity Services button (001/FR-001, decision 0038). Hidden without a client id. */
 export function GoogleSignIn({
-  onToken, disabled,
+  onToken, onError, disabled,
 }: {
   onToken(idToken: string): void;
+  onError?(): void;
   disabled?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const tokenHandler = useRef(onToken);
   tokenHandler.current = onToken;
+  const errorHandler = useRef(onError);
+  errorHandler.current = onError;
 
   useEffect(() => {
     if (clientId === '' || disabled) {
@@ -82,7 +85,9 @@ export function GoogleSignIn({
         width: 320,
         locale: 'pt-BR',
       });
-    }).catch(() => undefined);
+    }).catch(() => {
+      errorHandler.current?.();
+    });
     return () => {
       cancelled = true;
     };

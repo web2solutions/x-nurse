@@ -532,18 +532,25 @@ export default class ApiClient {
     ).sessions;
   }
 
-  /** Ends one session after the current password (018/FR-003). */
-  async endSession(accessToken: string, id: string, password: string): Promise<void> {
+  /** Ends one session after FR-029 re-authentication (018/FR-003). */
+  async endSession(
+    accessToken: string,
+    id: string,
+    proof: { password?: string; idToken?: string },
+  ): Promise<void> {
     const path = appAuthPaths.endSession.replace(':id', id);
-    await this.#post(path, { password }, {
+    await this.#post(path, proof, {
       ...ApiClient.#bearer(accessToken),
       ...this.#csrfMarker(),
     });
   }
 
   /** Ends every session, including the current one (018/AC-003.1). */
-  async endAllSessions(accessToken: string, password: string): Promise<void> {
-    await this.#post(appAuthPaths.endAllSessions, { password }, {
+  async endAllSessions(
+    accessToken: string,
+    proof: { password?: string; idToken?: string },
+  ): Promise<void> {
+    await this.#post(appAuthPaths.endAllSessions, proof, {
       ...ApiClient.#bearer(accessToken),
       ...this.#csrfMarker(),
     });
