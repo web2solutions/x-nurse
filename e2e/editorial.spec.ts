@@ -185,6 +185,73 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1);
   }
 });
 
+test('XNU-300 a scheduled revision stays pending while its previous version is public (AC-010.1)', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const suffix = randomUUID().slice(0, 6);
+  const slug = `revisao-${suffix}`;
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  const row = page.getByTestId(`editorial-row-${slug}`);
+  const feedTitle = async () => (await visible(request, 'news'))
+    .find((entry) => entry.slug === slug)?.fields.titlePt;
+  // Leaving and re-entering the section refetches the list.
+  const refetchList = async () => {
+    await page.keyboard.press('Escape');
+    await menu.getByRole('link', { name: 'Glossário' }).click();
+    await menu.getByRole('link', { name: 'Notícias' }).click();
+  };
+  const client = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await client.connect();
+  try {
+    await editorSignIn(page);
+    await menu.getByRole('link', { name: 'Notícias' }).click();
+    await page.getByRole('button', { name: 'Nova notícia' }).click();
+    const editor = page.getByTestId('editorial-editor');
+    await editor.getByLabel('Título (PT)').fill(`Revisão ${suffix}`);
+    await editor.getByLabel('Título (EN)').fill(`Revision ${suffix}`);
+    await editor.getByLabel('Resumo (PT)').fill('Resumo');
+    await editor.getByLabel('Resumo (EN)').fill('Summary');
+    await editor.getByLabel('Fonte').fill('Agência');
+    await editor.getByLabel('Link de destino').fill('https://example.com/revisao');
+    await editor.getByLabel('Data da notícia').fill('2026-12-12');
+    await editor.getByLabel('Identificador').fill(slug);
+    await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await editor.getByRole('button', { name: 'Publicar' }).click();
+    await confirm(page, 'Publicar no site?', 'Publicar');
+    await expectPublished(page, request, 1);
+
+    await editor.getByLabel('Título (PT)').fill(`Revisão nova ${suffix}`);
+    await editor.getByLabel('Publicar a partir de').fill('2099-01-01T09:00');
+    await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await editor.getByRole('button', { name: 'Publicar' }).click();
+    await confirm(page, 'Publicar no site?', 'Publicar');
+    await expectPublished(page, request, 2);
+
+    // The list names the pending revision; the public still reads version 1.
+    await refetchList();
+    await expect(row).toContainText('Agendado');
+    expect(await feedTitle()).toBe(`Revisão ${suffix}`);
+
+    // Move only version 2 to this moment, in place of waiting for the scheduled date. The
+    // XNU-173 test below waits for a real schedule to arrive.
+    const moved = await client.query(
+      `UPDATE publications SET visible_from = now()
+        WHERE version = 2 AND entry_id = (SELECT id FROM news_items WHERE slug = $1)`,
+      [slug],
+    );
+    expect(moved.rowCount).toBe(1);
+    expect(await feedTitle()).toBe(`Revisão nova ${suffix}`);
+    await refetchList();
+    await expect(row).toContainText('Publicado');
+
+    await row.click();
+    await editor.getByRole('button', { name: 'Retirar do ar' }).click();
+    await confirm(page, 'Retirar do ar?', 'Retirar do ar');
+    expect(await feedTitle()).toBeUndefined();
+  } finally {
+    await client.end();
+  }
+});
+
 test('XNU-173 scheduled news appears when its time arrives and the stored state flips without a job (AC-010.1)', async ({ page, request }) => {
   test.setTimeout(240_000);
   const suffix = randomUUID().slice(0, 6);

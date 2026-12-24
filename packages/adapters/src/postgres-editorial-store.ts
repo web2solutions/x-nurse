@@ -338,17 +338,19 @@ export default class PostgresEditorialStore implements EditorialStore {
    * News scheduled whose latest publication is already visible reads as published from then
    * on (decision 0019 item 16). The operator surfaces apply the flip on read, so no job is
    * needed; the public policy shows scheduled entries only through the publication's
-   * visible_from, so a not-yet-flipped row is still hidden until its time.
+   * visible_from, so a not-yet-flipped row is still hidden until its time. Only the latest
+   * publication counts: an earlier public version does not release a scheduled revision.
    */
   async #reconcileScheduled(transaction: Transaction, kind: EditorialKind): Promise<void> {
     if (kind !== 'news') {
       return;
     }
     await this.#sequelize.query(
-      `UPDATE news_items SET state = 'published'
-        WHERE state = 'scheduled'
-          AND id IN (SELECT entry_id FROM publications
-                      WHERE kind = 'news' AND visible_from <= now())`,
+      `UPDATE news_items n SET state = 'published'
+        WHERE n.state = 'scheduled'
+          AND (SELECT p.visible_from FROM publications p
+                WHERE p.kind = 'news' AND p.entry_id = n.id
+                ORDER BY p.version DESC LIMIT 1) <= now()`,
       { transaction },
     );
   }
