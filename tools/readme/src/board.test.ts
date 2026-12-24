@@ -5,6 +5,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
+import ReadmeCli from './cli.ts';
 import LinearStatus from './linear-status.ts';
 import StatusBoard from './status-board.ts';
 
@@ -91,6 +92,23 @@ describe('task board (026/FR-009)', () => {
     expect(LinearStatus.key({}, home)).toBe('from-home');
     expect(() => LinearStatus.key({}, path.join(home, 'none'))).toThrow('Set LINEAR_API_KEY');
   }));
+
+  it('026/AC-009.1 writes the board of the checked-out commit', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'xnu-board-'));
+    try {
+      const file = path.join(directory, 'board.svg');
+      const { status } = answering(page([issue('Todo', 'unstarted')]));
+      expect(await new ReadmeCli(() => status).execute([file])).toBe('1 issues of team XNU drawn.');
+      const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.slice(0, 8);
+      expect(readFileSync(file, 'utf8')).toContain(`main commit ${head}`);
+      const refused = path.join(directory, 'refused.svg');
+      const failing = new ReadmeCli(() => answering(503).status).execute([refused]);
+      await expect(failing).rejects.toThrow('HTTP 503');
+      expect(existsSync(refused)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 
   it('026/AC-010.1 leaves no image when the command fails', () => temporary((home) => {
     const file = path.join(home, 'board.svg');
