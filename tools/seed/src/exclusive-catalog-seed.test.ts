@@ -50,14 +50,14 @@ describe('exclusive catalog seed (023/FR-012, 008/FR-014)', () => {
 
       const flax = JSON.parse(readFileSync(foodsFile, 'utf8')) as SnapshotFoodRow[];
       const row = flax.find((food) => food.namePt === 'Semente de Linhaça');
-      expect(row?.nutrients.vitaminK).toBe(4.3);
+      expect(row?.nutrients.vitaminK).toBeNull();
       expect(row?.nutrients.collagen).toBeNull();
       const keto = JSON.parse(readFileSync(
         new URL('../data/keto-foods.json', import.meta.url),
         'utf8',
       )) as SnapshotFoodRow[];
       const salami = keto.find((food) => food.namePt === 'Salame');
-      expect(salami?.nutrients.vitaminE).toBe(0.22);
+      expect(salami?.nutrients.vitaminE).toBeNull();
       expect(salami?.nutrients.collagen).toBeNull();
       const [salamiWorking] = await database.query(
         `SELECT n.working FROM food_nutrients n

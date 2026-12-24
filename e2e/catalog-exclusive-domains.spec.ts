@@ -88,8 +88,8 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   if (item === undefined || flax === undefined || salami === undefined) {
     throw new Error('the pharmacopoeia item, flax seed, or salami is missing');
   }
-  expect(flax.nutrients.vitaminK).toBe(4.3);
-  expect(salami.nutrients.vitaminE).toBe(0.22);
+  expect(flax.nutrients.vitaminK).toBeNull();
+  expect(salami.nutrients.vitaminE).toBeNull();
   runProductionSeed();
 
   const leftoverName = `Leftover ${item.nameEn ?? item.scientificName}`;
@@ -106,7 +106,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
       [item.sourceId],
     );
     await client.query(
-      `DELETE FROM foods WHERE name_pt LIKE 'Creatina lista %'`,
+      'DELETE FROM foods WHERE name_pt LIKE \'Creatina lista %\'',
     );
     leftoverId = existing.rows[0]?.food_id ?? await seedFood(client, {
       namePt: leftoverName,
@@ -130,7 +130,9 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     ordinaryId = await seedFood(client, {
       namePt: ordinaryName,
       category: 'Suplementos',
-      nutrients: { calories: 40, protein: 99, carbohydrate: 0, fat: 0 },
+      nutrients: {
+        calories: 40, protein: 99, carbohydrate: 0, fat: 0,
+      },
       confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
     });
     const product = await client.query<{ id: string }>(
@@ -141,7 +143,9 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     linkedId = await seedFood(client, {
       namePt: linkedName,
       category: 'Suplementos',
-      nutrients: { calories: 0, protein: 0, carbohydrate: 0, fat: 0 },
+      nutrients: {
+        calories: 0, protein: 0, carbohydrate: 0, fat: 0,
+      },
       confirmedFields: ['calories'],
     });
     await client.query(

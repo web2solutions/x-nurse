@@ -1,0 +1,556 @@
+{
+ "fills": [
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "vitaminA",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "vitaminC",
+   "value": 0.6,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "vitaminE",
+   "value": 0.31,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "vitaminK",
+   "value": 4.3,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "vitaminB3",
+   "value": 3.08,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "vitaminB12",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "iron",
+   "value": 5.73,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "zinc",
+   "value": 4.34,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "manganese",
+   "value": 2.482,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0361cc06-91f3-469c-9407-42b0dc6ec6a3",
+   "nutrient": "magnesium",
+   "value": 392.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 169414: Seeds, flaxseed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "vitaminB1",
+   "value": 0.012,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "vitaminB2",
+   "value": 0.024,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "vitaminB5",
+   "value": 0.366,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "vitaminB6",
+   "value": 0.112,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "vitaminB9",
+   "value": 20.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "selenium",
+   "value": 21.7,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "copper",
+   "value": 0.033,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "leucine",
+   "value": 1.226,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "isoleucine",
+   "value": 0.692,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "valine",
+   "value": 0.645,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "threonine",
+   "value": 0.629,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "lysine",
+   "value": 1.258,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "methionine",
+   "value": 0.487,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "phenylalanine",
+   "value": 0.597,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "tryptophan",
+   "value": 0.173,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "histidine",
+   "value": 0.314,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "tyrosine",
+   "value": 0.503,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "glycine",
+   "value": 1.761,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "0621a0b7-07f4-4c95-989c-0f21dc31371e",
+   "nutrient": "arginine",
+   "value": 1.101,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "vitaminA",
+   "value": 10.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "vitaminC",
+   "value": 4.7,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "vitaminE",
+   "value": 1.2,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "vitaminK",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "vitaminB3",
+   "value": 2.175,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "vitaminB12",
+   "value": 1.3,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "iron",
+   "value": 0.68,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "zinc",
+   "value": 1.53,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "manganese",
+   "value": 0.035,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "1bd91454-4c44-4660-b49d-1fa11cc0dc7f",
+   "nutrient": "magnesium",
+   "value": 33.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 174223: Mollusks, squid, mixed species, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "vitaminA",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "vitaminC",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "vitaminE",
+   "value": 0.47,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "vitaminK",
+   "value": 9.3,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "vitaminB3",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "vitaminB12",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "iron",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "zinc",
+   "value": 0.07,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "manganese",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "3f4a8dba-2c6b-4811-ab99-8284c327ddc6",
+   "nutrient": "magnesium",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "6b617e5b-5926-4393-9201-d19b41b85cfe",
+   "nutrient": "vitaminB1",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "6b617e5b-5926-4393-9201-d19b41b85cfe",
+   "nutrient": "vitaminB2",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "6b617e5b-5926-4393-9201-d19b41b85cfe",
+   "nutrient": "vitaminB6",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "6b617e5b-5926-4393-9201-d19b41b85cfe",
+   "nutrient": "vitaminB9",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "6b617e5b-5926-4393-9201-d19b41b85cfe",
+   "nutrient": "selenium",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "6b617e5b-5926-4393-9201-d19b41b85cfe",
+   "nutrient": "copper",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167702: Oil, flaxseed, cold pressed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "vitaminA",
+   "value": 2.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "vitaminC",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "vitaminE",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "vitaminK",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "vitaminB3",
+   "value": 1.076,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "vitaminB12",
+   "value": 2.15,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "iron",
+   "value": 0.58,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "zinc",
+   "value": 1.55,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "manganese",
+   "value": 0.029,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  },
+  {
+   "sourceId": "76f1402f-739a-4c5f-b114-c3b19a9f1f85",
+   "nutrient": "magnesium",
+   "value": 37.0,
+   "source": "USDA FoodData Central, SR Legacy, April 2018",
+   "reference": "FDC 167742: Mollusks, scallop, (bay and sea), cooked, steamed",
+   "closest": false
+  }
+ ]
+}

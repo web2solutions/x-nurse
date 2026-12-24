@@ -18,19 +18,13 @@ export type PublishedCollateral = {
 };
 
 /** Controle de danos lists published supplies only (023/FR-007). */
-export function inHarmControl(
-  product: Product,
-  _controlSlugs: ReadonlySet<string> = new Set(),
-): boolean {
+export function inHarmControl(product: Product): boolean {
   return product.type === 'supply';
 }
 
-export function harmItems(
-  products: readonly Product[],
-  controlSlugs: ReadonlySet<string> = new Set(),
-): HarmItem[] {
+export function harmItems(products: readonly Product[]): HarmItem[] {
   return products
-    .filter((product) => inHarmControl(product, controlSlugs))
+    .filter((product) => inHarmControl(product))
     .map((product) => ({
       slug: product.slug,
       name: product.name,

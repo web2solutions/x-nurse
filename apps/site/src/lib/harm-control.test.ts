@@ -73,7 +73,7 @@ describe('harm control', () => {
     const sarm = product('ostarine', 'SARM', true, false);
     expect(inHarmControl(supply)).toBe(true);
     expect(inHarmControl(markedSteroid)).toBe(false);
-    expect(inHarmControl(sarm, new Set(['ostarine']))).toBe(false);
+    expect(inHarmControl(sarm)).toBe(false);
     expect(harmItems([supply, markedSteroid, sarm]).map((item) => item.slug)).toEqual(['agulha']);
   });
 

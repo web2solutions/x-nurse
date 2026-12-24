@@ -17,9 +17,7 @@ test('023/FR-008 the harm-control page shows supply collaterals and not a peptid
   expect(body.guide?.insights?.sideEffects.some((effect) => effect.name === 'Náusea')).toBe(true);
 
   await page.goto(`${origins.site}/peptideos/retatrutide`);
-  await expect(
-    page.locator('li').filter({ hasText: 'Náusea' }),
-  ).toBeVisible();
+  await expect(page.getByTestId('safety-board').getByText('Náusea')).toBeVisible();
 
   await page.goto(`${origins.site}/controle-de-danos`);
   await expect(page.getByRole('heading', { name: 'Colaterais publicados' })).toBeVisible();

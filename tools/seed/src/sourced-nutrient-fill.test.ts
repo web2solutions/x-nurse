@@ -8,7 +8,7 @@ const foodsFile = new URL('../data/foods.json', import.meta.url);
 const ketoFile = new URL('../data/keto-foods.json', import.meta.url);
 
 describe('sourced nutrient fills (008, 017)', () => {
-  it('accepts a same-food fill and writes that value on the snapshot', () => {
+  it('accepts a same-food fill and leaves the imported snapshot empty', () => {
     const rows = SourcedNutrientFill.load(JSON.parse(readFileSync(fillsFile, 'utf8')));
     const catalog = [
       ...JSON.parse(readFileSync(foodsFile, 'utf8')) as SnapshotFoodRow[],
@@ -21,18 +21,24 @@ describe('sourced nutrient fills (008, 017)', () => {
       expect(food).toBeDefined();
       expect((nutrientKeys as readonly string[]).includes(row.nutrient)).toBe(true);
       expect(row.nutrient).not.toBe('collagen');
-      expect(food?.nutrients[row.nutrient as keyof typeof food.nutrients]).toBe(row.value);
+      expect(food?.nutrients[row.nutrient as keyof typeof food.nutrients]).toBeNull();
       expect(food?.nutrients.collagen).toBeNull();
     });
     const salami = catalog.find((food) => food.namePt === 'Salame');
     const sausage = catalog.find((food) => food.namePt === 'Salsicha matinal');
     const grouper = catalog.find((food) => food.namePt === 'Garoupa');
-    expect(salami?.nutrients.vitaminE).toBe(0.22);
-    expect(sausage?.nutrients.leucine).toBe(0.93);
-    expect(grouper?.nutrients.vitaminE).toBe(0.5);
+    expect(salami?.nutrients.vitaminE).toBeNull();
+    expect(sausage?.nutrients.leucine).toBeNull();
+    expect(grouper?.nutrients.vitaminE).toBeNull();
     expect(rows.find((row) => (
       row.sourceId === salami?.sourceId && row.nutrient === 'vitaminE'
-    ))?.source).toBe('Canadian Nutrient File, 2026');
+    ))).toMatchObject({ value: 0.22, source: 'Canadian Nutrient File, 2026' });
+    expect(rows.find((row) => (
+      row.sourceId === sausage?.sourceId && row.nutrient === 'leucine'
+    ))?.value).toBe(0.93);
+    expect(rows.find((row) => (
+      row.sourceId === grouper?.sourceId && row.nutrient === 'vitaminE'
+    ))?.value).toBe(0.5);
   });
 
   it('refuses collagen, a closest row, and a source the validator does not accept', () => {

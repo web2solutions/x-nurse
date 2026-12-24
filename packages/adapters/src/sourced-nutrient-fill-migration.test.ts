@@ -1,0 +1,111 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'bun:test';
+import { FoodImporter, type SnapshotFoodRow } from '@x-nurse/domain';
+import type { QueryInterface, Sequelize } from 'sequelize';
+import { dryRunDatabase } from './dry-run-database';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresFoodImportStore from './postgres-food-import-store';
+
+type Migration = {
+  up(input: { context: QueryInterface }): Promise<void>;
+  down(input: { context: QueryInterface }): Promise<void>;
+};
+
+const load = createRequire(import.meta.url);
+const srFill = load('../migrations/20270103100000-sourced-nutrient-fill.cjs') as Migration;
+const laterFill = load('../migrations/20270103110000-sourced-nutrient-fills.cjs') as Migration;
+const foods = JSON.parse(readFileSync(
+  new URL('../../../tools/seed/data/foods.json', import.meta.url),
+  'utf8',
+)) as SnapshotFoodRow[];
+const keto = JSON.parse(readFileSync(
+  new URL('../../../tools/seed/data/keto-foods.json', import.meta.url),
+  'utf8',
+)) as SnapshotFoodRow[];
+
+const flax = foods.find((food) => food.namePt === 'Semente de Linhaça');
+const salami = keto.find((food) => food.namePt === 'Salame');
+const lettuce = foods.find((food) => food.namePt === 'Alface');
+
+const required = (food: SnapshotFoodRow | undefined, name: string): SnapshotFoodRow => {
+  if (food === undefined) {
+    throw new Error(`the catalog is missing ${name}`);
+  }
+  return food;
+};
+
+describe('sourced nutrient fill migrations (008/FR-019, 015/FR-007)', () => {
+  let database: Sequelize;
+  const flaxFood = required(flax, 'flax');
+  const salamiFood = required(salami, 'salami');
+  const lettuceFood = required(lettuce, 'lettuce');
+
+  const nutrient = async (
+    sourceId: string,
+    name: string,
+  ): Promise<{ snapshot: number | null; working: number | null }> => {
+    const [rows] = await database.query(
+      `SELECT n.snapshot, n.working FROM food_nutrients n
+       JOIN food_source_ids s ON s.food_id = n.food_id
+       WHERE s.source_id = :sourceId AND n.nutrient = :nutrient`,
+      { replacements: { sourceId, nutrient: name } },
+    ) as [{ snapshot: string | null; working: string | null }[], unknown];
+    const row = rows[0];
+    return {
+      snapshot: row?.snapshot === null || row?.snapshot === undefined ? null : Number(row.snapshot),
+      working: row?.working === null || row?.working === undefined ? null : Number(row.working),
+    };
+  };
+
+  const published = async (sourceId: string, name: string): Promise<number> => {
+    const [rows] = await database.query(
+      `SELECT count(*) AS n FROM published_nutrients
+       WHERE source_id = :sourceId AND nutrient = :nutrient`,
+      { replacements: { sourceId, nutrient: name } },
+    ) as [{ n: string }[], unknown];
+    return Number(rows[0]?.n ?? 0);
+  };
+
+  beforeEach(async () => {
+    database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const imports = new PostgresFoodImportStore(database);
+    await imports.apply([...foods, ...keto], FoodImporter.plan);
+  }, 120_000);
+
+  afterEach(async () => {
+    await database.close();
+  });
+
+  it('keeps the imported snapshot empty and writes the published working value', async () => {
+    expect(flaxFood.nutrients.vitaminK).toBeNull();
+    expect(salamiFood.nutrients.vitaminE).toBeNull();
+    expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: null, working: 4.3 });
+    expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: 0.22 });
+    expect(await nutrient(salamiFood.sourceId, 'collagen')).toEqual({ snapshot: null, working: null });
+    expect((await nutrient(lettuceFood.sourceId, 'vitaminA')).working).toBe(370);
+  });
+
+  it('undo restores the snapshot and leaves the earlier published corrections', async () => {
+    const context = database.getQueryInterface();
+    await laterFill.down({ context });
+    expect(await published(salamiFood.sourceId, 'vitaminE')).toBe(0);
+    expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: null });
+    expect((await nutrient(lettuceFood.sourceId, 'vitaminA')).working).toBe(370);
+    expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: null, working: 4.3 });
+
+    await srFill.down({ context });
+    expect(await published(flaxFood.sourceId, 'vitaminK')).toBe(0);
+    expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: null, working: null });
+    expect((await nutrient(lettuceFood.sourceId, 'vitaminA')).working).toBe(370);
+
+    await srFill.up({ context });
+    await laterFill.up({ context });
+    await new PostgresFoodImportStore(database).apply([...foods, ...keto], FoodImporter.plan);
+    expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: null, working: 4.3 });
+    expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: 0.22 });
+  });
+});

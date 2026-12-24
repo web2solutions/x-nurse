@@ -46,7 +46,9 @@ export default class SourcedNutrientFill {
       throw new Error(`sourced-nutrient fill ${index} is not an object`);
     }
     const record = row as Record<string, unknown>;
-    const { sourceId, nutrient, value, source, reference, closest } = record;
+    const {
+      sourceId, nutrient, value, source, reference, closest,
+    } = record;
     if (typeof sourceId !== 'string' || sourceId.trim() === '') {
       throw new Error(`sourced-nutrient fill ${index} has no source id`);
     }
