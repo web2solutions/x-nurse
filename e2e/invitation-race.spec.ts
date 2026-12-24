@@ -19,7 +19,7 @@ const { cleanupEmptyGroups } = require('../packages/adapters/migrations/20261209
 
 test('a group insert waiting through a committing group delete fails instead of orphaning', async ({ page, browser, request }) => {
   test.setTimeout(180_000);
-  const ownerEmail = await signUpCustomer(page, request);
+  const ownerEmail = await test.step('Register the group owner', () => signUpCustomer(page, request));
 
   await page.getByRole('link', { name: 'Grupo e membros' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill('Lia');
@@ -32,10 +32,14 @@ test('a group insert waiting through a committing group delete fails instead of 
   expect(link).toMatch(/\/convite\/[\w-]+$/u);
 
   // The invited person signs up with their own account but has not accepted yet.
-  const context = await browser.newContext();
-  const member = await context.newPage();
-  const joinerEmail = await signUpCustomer(member, request);
-  await context.close();
+  const joinerEmail = await test.step('Register the invited account separately', async () => {
+    const context = await browser.newContext();
+    try {
+      return await signUpCustomer(await context.newPage(), request);
+    } finally {
+      await context.close();
+    }
+  });
 
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await owner.connect();
@@ -51,13 +55,15 @@ test('a group insert waiting through a committing group delete fails instead of 
 
     const first = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
     const second = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
-    await Promise.all([first.connect(), second.connect()]);
     try {
-      // Session A mirrors accept_invitation's tail: the accept's FOR UPDATE on the emptied
-      // group, its member rows gone, then the group row itself — held open across a sleep so
-      // session B is guaranteed to wait on the lock.
+      await Promise.all([first.connect(), second.connect()]);
+      // XNU-305: observe the exact two backends. A fixed sleep cannot prove that
+      // the insert reached the trigger before the group was removed.
+      const { rows: [writer] } = await second.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      if (!writer) throw new Error('Missing inventory writer connection');
       await first.query('BEGIN');
-      await first.query('SELECT 1 FROM groups WHERE id = $1 FOR UPDATE', [oldGroup]);
+      const lock = await first.query('SELECT id FROM groups WHERE id = $1 FOR UPDATE', [oldGroup]);
+      expect(lock.rowCount).toBe(1);
       await first.query('DELETE FROM members WHERE group_id = $1', [oldGroup]);
 
       // Session B, as the app customer role with its group set, starts an insert into that
@@ -65,15 +71,34 @@ test('a group insert waiting through a committing group delete fails instead of 
       // re-check must then refuse the insert.
       await second.query('SET ROLE app_customer');
       await second.query('SELECT set_config($1, $2, false)', ['app.group_id', oldGroup]);
-      const blockedInsert = second.query(
+      // Postgres may deliver the rejection to B before A receives its COMMIT
+      // response. Observe it immediately and check the exact failure below.
+      const blockedInsert = Promise.allSettled([second.query(
         'INSERT INTO inventory_items (id, group_id) VALUES ($1, $2)',
         [randomUUID(), oldGroup],
-      );
-      await owner.query('SELECT pg_sleep(2)');
-      await first.query('DELETE FROM groups WHERE id = $1', [oldGroup]);
-      await first.query('COMMIT');
+      )]);
+      await test.step('Verify that the inventory insert waits on the group lock', async () => {
+        await expect.poll(async () => {
+          const { rows } = await first.query<{ blocked: boolean }>(
+            'SELECT pg_backend_pid() = ANY(pg_blocking_pids($1)) AS blocked',
+            [writer.pid],
+          );
+          return rows[0]?.blocked;
+        }).toBe(true);
+      });
+      await test.step('Delete the locked group and commit', async () => {
+        const deleted = await first.query('DELETE FROM groups WHERE id = $1', [oldGroup]);
+        expect(deleted.rowCount).toBe(1);
+        await first.query('COMMIT');
+      });
 
-      await expect(blockedInsert).rejects.toThrow(/does not exist/u);
+      await test.step('Require the missing-group error from the blocked insert', async () => {
+        const [result] = await blockedInsert;
+        expect(result).toMatchObject({
+          status: 'rejected',
+          reason: { code: 'P0001', message: `group ${oldGroup} does not exist` },
+        });
+      });
     } finally {
       await first.end().catch(() => undefined);
       await second.end().catch(() => undefined);
@@ -91,17 +116,23 @@ test('a group insert waiting through a committing group delete fails instead of 
     expect(gone!.n).toBe(0);
     expect(leftovers).toEqual({ items: 0, protocols: 0, members: 0 });
 
-    // cleanupEmptyGroups keeps a leftover group that still holds rows, removes an empty one.
-    const kept = randomUUID();
-    const removed = randomUUID();
-    await owner.query('INSERT INTO groups (id, group_id, time_zone) VALUES ($1, $1, \'UTC\')', [kept]);
-    await owner.query('INSERT INTO groups (id, group_id, time_zone) VALUES ($1, $1, \'UTC\')', [removed]);
-    await owner.query('INSERT INTO inventory_items (id, group_id) VALUES ($1, $2)', [randomUUID(), kept]);
-    await owner.query(cleanupEmptyGroups);
-    const { rows: [keptRow] } = await owner.query('SELECT count(*)::int AS n FROM groups WHERE id = $1', [kept]);
-    const { rows: [removedRow] } = await owner.query('SELECT count(*)::int AS n FROM groups WHERE id = $1', [removed]);
-    expect(keptRow!.n).toBe(1);
-    expect(removedRow!.n).toBe(0);
+    await test.step('Remove only the empty group during cleanup', async () => {
+      // Both groups are briefly empty. Keep the fixtures invisible to parallel
+      // cleanup until the assertions finish and roll back the migration probe.
+      const kept = randomUUID();
+      const removed = randomUUID();
+      await owner.query('BEGIN');
+      try {
+        await owner.query('INSERT INTO groups (id, group_id, time_zone) VALUES ($1, $1, \'UTC\')', [kept]);
+        await owner.query('INSERT INTO groups (id, group_id, time_zone) VALUES ($1, $1, \'UTC\')', [removed]);
+        await owner.query('INSERT INTO inventory_items (id, group_id) VALUES ($1, $2)', [randomUUID(), kept]);
+        await owner.query(cleanupEmptyGroups);
+        const left = await owner.query('SELECT id FROM groups WHERE id IN ($1, $2)', [kept, removed]);
+        expect(left.rows).toEqual([{ id: kept }]);
+      } finally {
+        await owner.query('ROLLBACK');
+      }
+    });
   } finally {
     await owner.end();
   }

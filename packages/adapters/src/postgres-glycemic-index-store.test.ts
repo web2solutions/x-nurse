@@ -24,11 +24,7 @@ describe('glycemic index store (023/FR-003)', () => {
     await migrateUp(database, migrationsDirectory);
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [food],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([food], FoodImporter.plan);
       const enrichment = new PostgresGlycemicIndexStore(database);
       await enrichment.apply([{
         sourceId: 'food-banana',
@@ -67,11 +63,7 @@ describe('glycemic index store (023/FR-003)', () => {
       + 'Table 1, Soft drink/soda';
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [cola],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([cola], FoodImporter.plan);
       const store = new PostgresGlycemicIndexStore(database);
       await database.query(
         `UPDATE foods AS f

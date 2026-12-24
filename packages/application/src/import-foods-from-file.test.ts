@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { ExistingFoodState, ImportPlan } from '@x-nurse/domain';
+import type { ImportPlan } from '@x-nurse/domain';
 import { describe, expect, it } from 'bun:test';
 
 import ImportFoodsFromFile, {
@@ -31,17 +31,10 @@ function recordingStore(): RecordingStore {
   return {
     calls,
     applied: () => state.plan,
-    async existingFoods(): Promise<ExistingFoodState[]> {
-      calls.push('existingFoods');
-      return [];
-    },
-    async publishedValues() {
-      calls.push('publishedValues');
-      return new Map([['a', { fiber: 2.8 }]]);
-    },
-    async apply(plan: ImportPlan) {
+    async apply(rows, build) {
       calls.push('apply');
-      state.plan = plan;
+      state.plan = build(rows, [], new Map([['a', { fiber: 2.8 }]]));
+      return state.plan;
     },
   };
 }
@@ -125,7 +118,7 @@ describe('ImportFoodsFromFile (008/FR-018, T-033)', () => {
     expect(outcome.status).toBe('ok');
     expect(outcome.upserts).toBe(1);
     expect(outcome.report.collapsedTwins).toHaveLength(1);
-    expect(store.calls).toEqual(['existingFoods', 'publishedValues', 'apply']);
+    expect(store.calls).toEqual(['apply']);
     expect(store.applied()?.upserts[0]?.sourceIds).toEqual(['a', 'b']);
     // 015/FR-007: the published value reaches the new food.
     expect(store.applied()?.upserts[0]?.working.fiber).toBe(2.8);

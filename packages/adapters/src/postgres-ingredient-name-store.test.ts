@@ -24,11 +24,7 @@ describe('ingredient name store (023/FR-011, AC-011.2)', () => {
     await migrateUp(database, migrationsDirectory);
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [food],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([food], FoodImporter.plan);
       await new PostgresIngredientNameStore(database).apply([{
         sourceId: 'food-bread',
         ingredient: 'Wheat, hard red winter',
@@ -60,11 +56,7 @@ describe('ingredient name store (023/FR-011, AC-011.2)', () => {
     };
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [mozzarella],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([mozzarella], FoodImporter.plan);
       const store = new PostgresIngredientNameStore(database);
       const [ids] = await database.query(
         `SELECT food_id FROM food_source_ids

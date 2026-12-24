@@ -286,23 +286,26 @@ const professionalPassword = 'outra frase longa e segura';
 async function approvedProfessional(
   page: Page,
   request: APIRequestContext,
-): Promise<string> {
+): Promise<{ token: string; email: string }> {
   const email = newEmail('pro');
-  await inviteProfessional(request, email, 'Clara Lima');
+  await test.step('Invite the professional', () => inviteProfessional(request, email, 'Clara Lima'));
   await page.goto(await lastLink(request, email, 'profissional/senha'));
   await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByText('Password saved')).toBeVisible();
-  const client = await db();
-  try {
-    await resetAttempts(client);
-    await client.query(
-      "UPDATE professional_accounts SET status = 'approved' WHERE email = $1",
-      [email],
-    );
-  } finally {
-    await client.end();
-  }
+  await test.step('Approve the invited professional', async () => {
+    const client = await db();
+    try {
+      await resetAttempts(client);
+      const approved = await client.query(
+        "UPDATE professional_accounts SET status = 'approved' WHERE email = $1",
+        [email],
+      );
+      expect(approved.rowCount).toBe(1);
+    } finally {
+      await client.end();
+    }
+  });
   await page.goto('/profissional/entrar');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
@@ -321,55 +324,87 @@ test('023 a spec 021 professional opens attendance from a grant', async ({
   browser, page, request,
 }) => {
   test.setTimeout(240_000);
-  const patient = await member(request, 'pac');
-  const professionalPage = await (await browser.newContext()).newPage();
-  const { token } = await approvedProfessional(professionalPage, request);
-  const made = await (await request.post(`${api}/v1/app/nutrition/professionals`, {
-    headers: bearer(patient.token),
-    data: { sections: ['diary'], periodDays: 90 },
-  })).json() as { token: string; grant: { id: string } };
-  expect((await request.post(`${api}/v1/professional/invitations`, {
-    headers: bearer(token), data: { token: made.token },
-  })).status()).toBe(204);
-  expect((await request.put(
-    `${api}/v1/app/nutrition/professionals/${made.grant.id}/confirmation`,
-    { headers: bearer(patient.token), data: {} },
-  )).ok()).toBe(true);
+  const patient = await test.step('Sign in the patient', () => member(request, 'pac'));
+  // 023/FR-014, AC-014.3, AC-015.1 (XNU-307). Chromium denies media in this
+  // consent scenario. The call and recording share one status line. Let the
+  // denial finish before testing what the Record button tells the professional.
+  const professional = await browser.newContext({ permissions: [] });
+  try {
+    const professionalPage = await professional.newPage();
+    const { token } = await test.step('Professional enrollment and second-factor notice', () => (
+      approvedProfessional(professionalPage, request)
+    ));
+    const grantId = await test.step('Accept and confirm diary access', async () => {
+      const invitation = await request.post(`${api}/v1/app/nutrition/professionals`, {
+        headers: bearer(patient.token),
+        data: { sections: ['diary'], periodDays: 90 },
+      });
+      expect(invitation.ok()).toBe(true);
+      const made = await invitation.json() as { token: string; grant: { id: string } };
+      expect((await request.post(`${api}/v1/professional/invitations`, {
+        headers: bearer(token), data: { token: made.token },
+      })).status()).toBe(204);
+      expect((await request.put(
+        `${api}/v1/app/nutrition/professionals/${made.grant.id}/confirmation`,
+        { headers: bearer(patient.token), data: {} },
+      )).ok()).toBe(true);
+      return made.grant.id;
+    });
 
-  await professionalPage.getByRole('button', { name: 'Refresh list' }).click();
-  await professionalPage.getByTestId(`person-${made.grant.id}`).click();
-  await professionalPage.getByRole('button', { name: 'Start attendance' }).click();
-  await expect(professionalPage.getByRole('heading', { name: 'Attendance' })).toBeVisible();
-  const attendanceId = professionalPage.url().split('/').pop() ?? '';
-  expect(attendanceId).toMatch(/^[0-9a-f-]{36}$/u);
-  await expect(professionalPage.getByText(`Patient address: /atendimento/${attendanceId}`))
-    .toBeVisible();
-  await professionalPage.getByRole('button', { name: 'Record', exact: true }).click();
-  await expect(professionalPage.getByText('Recording waits for both parties to agree.'))
-    .toBeVisible();
+    const attendanceId = await test.step('Start attendance from the confirmed grant', async () => {
+      await professionalPage.getByRole('button', { name: 'Refresh list' }).click();
+      await professionalPage.getByTestId(`person-${grantId}`).click();
+      await professionalPage.getByRole('button', { name: 'Start attendance' }).click();
+      await expect(professionalPage.getByRole('heading', { name: 'Attendance' })).toBeVisible();
+      const id = professionalPage.url().split('/').pop() ?? '';
+      expect(id).toMatch(/^[0-9a-f-]{36}$/u);
+      await expect(professionalPage.getByText(`Patient address: /atendimento/${id}`)).toBeVisible();
+      await expect(professionalPage.getByText('The direct connection did not open.')).toBeVisible();
+      return id;
+    });
 
-  const refused = await request.post(
-    `${api}/v1/professional/attendances/${attendanceId}/recording`,
-    {
-      headers: { ...bearer(token), 'content-type': 'application/json' },
-      data: { recording: 'dGVzdGU=' },
-    },
-  );
-  expect(refused.status()).toBe(409);
-  const leaked = await request.get(`${api}/v1/professional/attendances/${attendanceId}`, {
-    headers: bearer(token),
-  });
-  expect(leaked.status()).toBe(200);
-  expect(await leaked.json()).not.toHaveProperty('patientAccountId');
+    await test.step('Refuse recording without consent and protect the patient identity', async () => {
+      await professionalPage.getByRole('button', { name: 'Record', exact: true }).click();
+      await expect(professionalPage.getByText('Recording waits for both parties to agree.'))
+        .toBeVisible();
+      const refused = await request.post(
+        `${api}/v1/professional/attendances/${attendanceId}/recording`,
+        {
+          headers: { ...bearer(token), 'content-type': 'application/json' },
+          data: { recording: 'dGVzdGU=' },
+        },
+      );
+      expect(refused.status()).toBe(409);
+      const view = await request.get(`${api}/v1/professional/attendances/${attendanceId}`, {
+        headers: bearer(token),
+      });
+      expect(view.status()).toBe(200);
+      const body: unknown = await view.json();
+      expect(body).not.toHaveProperty('patientAccountId');
+      expect(body).toHaveProperty('recordReleased', false);
+      expect(body).toHaveProperty('recordingStored', false);
+    });
 
-  await signInMemberUi(page, patient.email);
-  await page.goto('/atendimento');
-  await page.getByRole('link', { name: 'Abrir atendimento' }).click();
-  await expect(page.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
-  await page.getByRole('button', { name: 'Liberar registro' }).click();
-  await expect(professionalPage.getByText('The patient released the record.'))
-    .toBeVisible({ timeout: 15_000 });
-  await professionalPage.close();
+    await test.step('Release the record as patient and verify the professional screen', async () => {
+      await signInMemberUi(page, patient.email);
+      await page.goto('/atendimento');
+      await page.getByRole('link', { name: 'Abrir atendimento' }).click();
+      await expect(page.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
+      await expect(page).toHaveURL(`/atendimento/${attendanceId}`);
+      const [release] = await Promise.all([
+        page.waitForResponse((response) => (
+          response.request().method() === 'POST'
+          && response.url() === `${api}/v1/app/attendances/${attendanceId}/release`
+        ), { timeout: 15_000 }),
+        page.getByRole('button', { name: 'Liberar registro' }).click(),
+        expect(professionalPage.getByText('The patient released the record.'))
+          .toBeVisible({ timeout: 15_000 }),
+      ]);
+      expect(release.status()).toBe(200);
+    });
+  } finally {
+    await professional.close();
+  }
 });
 
 async function sealedRecording(attendanceId: string): Promise<string | null> {

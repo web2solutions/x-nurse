@@ -39,11 +39,7 @@ describe('glycemic source migration (023/FR-003, XNU-280)', () => {
     const context = database.getQueryInterface();
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [food],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([food], FoodImporter.plan);
       await new PostgresGlycemicIndexStore(database).apply([{
         sourceId: 'food-banana',
         glycemicIndex: 51,
