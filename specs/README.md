@@ -79,7 +79,7 @@ Only `Approved` (or later) specs may be implemented.
 | 005 | Public website | Implementing (XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
-| 008 | Nutrition | In Review (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
+| 008 | Nutrition | Approved (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
 | 010 | Faster development and verification | Implementing (XNU-223, XNU-224) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
@@ -94,7 +94,7 @@ Only `Approved` (or later) specs may be implemented.
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | In Review (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
 

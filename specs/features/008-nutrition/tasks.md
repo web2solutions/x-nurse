@@ -4,7 +4,7 @@
 - **Plan:** [plan.md](plan.md)
 - **Last updated:** 2026-12-24
 
-The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
+The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment has not started. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 
@@ -76,8 +76,8 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-119 | Drift test: the public 19-to-30 table matches `NutrientReference` | AC-014.8 | — | `packages/adapters/src/daily-reference-drift.test.ts` |
 | T-116 | e2e: privacy, sharing, local day, export, deletion, and logs | AC-015.1 to AC-015.7 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected. Proof: `e2e/nutrition-privacy.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 | T-117 | Food confirmation author: `food_confirmations.confirmed_by`, the store keeps the first confirmer and moment, the provenance screen shows them, and the audit keeps the event (decision 0019 item 14; XNU-172) | FR-016, entity table "Food confirmation" | T-102, T-103, T-105 | PGlite test keeps author and moment across saves; Playwright proof in `e2e/nutrition-operator.spec.ts` reads the row and the audit event on Postgres |
-| T-120 | e2e: public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the food row's stored source id, including a database that already holds the earlier dual import; diary history stays; an ordinary Suplementos nutrient row still logs; logging with and without a stored product id keeps stock and doses unchanged and does not link a compound | FR-010, FR-014, AC-010.1, AC-014.9 | owner approval | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
-| T-121 | Diary save of a Suplementos food with a stored product id and of one without; neither path changes stock or a dose, and neither path links the row to a compound | FR-010, AC-010.1 | owner approval | unit and Playwright |
+| T-120 | e2e: public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import; diary history stays; an ordinary Suplementos nutrient row still logs; logging with and without a stored product id keeps stock and doses unchanged and does not link a compound | FR-010, FR-014, AC-010.1, AC-014.9 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+| T-121 | Diary save of a Suplementos food with a stored product id and of one without; neither path changes stock or a dose, and neither path links the row to a compound | FR-010, AC-010.1 | — | unit and Playwright |
 ## Progress
 
 - [x] T-001
@@ -145,4 +145,4 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Spec 006 contains the food-snapshot amendment described in spec 008
-- [ ] Owner approved the 2026-12-24 amendment before T-120 and T-121 start
+- [x] Owner approved the 2026-12-24 amendment. Product implementation has not started.

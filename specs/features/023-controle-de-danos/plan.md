@@ -1,7 +1,7 @@
 # Plan 023: Food explorer, harm control, and professional attendance
 
-- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-24 waits for the owner)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-24)
+- **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
 - **Last updated:** 2026-12-24
 
@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Fail until approval | Amendment of 2026-12-24 is In Review. Implementation waits for the owner. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation has not started. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
@@ -23,11 +23,11 @@
 
 The food list keeps its current query and adds group-scoped rankings, searchable
 controls, and cards that show a glycemic value or a diet mark only when the public
-record has one. After the owner approves the 2026-12-24 amendment, the seed stops
+record has one. The owner approved the 2026-12-24 amendment. Product implementation has not started. When that work starts, the seed stops
 importing pharmacopoeia items as foods and keeps publishing them as supplements.
 A database that already holds the earlier dual import excludes those earlier food
-rows by the food row's stored source id. That id is not the pharmacopoeia
-identifier stored on the supplement. The public food list, rankings, search,
+rows by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
+That key is not the pharmacopoeia `identifier` stored on the supplement. The public food list, rankings, search,
 title count, home food count, public food page, and nutrition sitemap omit them.
 The exclusion does not drop the whole Suplementos category and does not match by
 name. Diary meals already saved stay.
@@ -48,7 +48,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the food row's stored source id | Unit and Playwright |
+| FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the leftover food row's stored `sourceId` in `food_source_ids.source_id` | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
 | FR-003 | Glycemic filter hidden without published values | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
@@ -77,7 +77,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 - Public food summary may include glycemic index and diet slugs when present.
 - Public harm-control list returns published supplies only.
-- Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the food row's stored source id.
+- Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
 - Former `/insumos` and `/guia/insumos` redirect.
 - Attendance signaling stays on the API. Media stays between the two browsers.
 
@@ -94,8 +94,8 @@ key and no community source name.
 | Invented glycemic values | Store a glucose-scale value only when a published table states it for that food. The owner accepts a copyrighted source and will credit it later. The public page shows the value and not the source. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only |
-| Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the food row's stored source id. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
-| Exclusion drops ordinary nutrient rows | Match the food row's stored source id only. Do not match the pharmacopoeia identifier stored on the supplement, the whole Suplementos category, or the name. |
+| Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
+| Exclusion drops ordinary nutrient rows | Match the leftover food row's stored `sourceId` in `food_source_ids.source_id` only. Do not match the pharmacopoeia `identifier` stored on the supplement, the whole Suplementos category, or the name. |
 | Marked steroid still listed on Controle de danos | Harm-control query keeps `supply` only; Playwright checks the list and the steroid list |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
 | Recording without consent | Both consents required before capture starts |
@@ -106,4 +106,4 @@ None beyond this plan. The owner approved the spec on 2026-12-21.
 
 ## 9. Rollout
 
-After the owner approves the amendment, a pull request to `dev`. No hosted seed of invented rows. Rollback is the revert of that pull request. Implementation does not start while the spec is In Review.
+The owner approved the amendment on 2026-12-24. Product implementation has not started. A later pull request to `dev` carries the code. No hosted seed of invented rows. Rollback is the revert of that pull request.
