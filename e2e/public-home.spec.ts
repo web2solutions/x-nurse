@@ -126,7 +126,20 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
       await expect(expand).toHaveCount(0);
     }
     const chips = main.getByRole('radio', { name: title });
-    if (await chips.count()) await expect(chips.first()).toBeVisible();
+    const client = await db();
+    let officialCategory = false;
+    try {
+      const found = await client.query(
+        'SELECT 1 FROM product_categories WHERE name_pt = $1 LIMIT 1',
+        [title],
+      );
+      officialCategory = found.rows.length > 0;
+    } finally {
+      await client.end();
+    }
+    // When the seeded official category exists, GoalFinder must show that chip
+    // after the list is expanded. A missing chip would leave `danos` in the copy.
+    if (officialCategory) await expect(chips.first()).toBeVisible();
     const text = (await main.innerText()).replaceAll(title, '');
     expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
     expect(text).not.toMatch(/idade verificada|x-pecial/iu);
