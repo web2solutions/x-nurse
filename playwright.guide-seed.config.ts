@@ -1,7 +1,9 @@
 import './tools/tooling/optional-env.mjs';
 import { defineConfig, devices } from '@playwright/test';
+import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
+import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
 
 // XNU-135 (must-fix 2): the guide-seed suite. Run it with `bun run e2e:guide-seed`, which creates
 // and migrates an isolated database and points DATABASE_URL at it before this file loads.
@@ -40,15 +42,15 @@ const env = {
   SITE_PUBLIC_READS_CACHE: 'off',
 } as Record<string, string>;
 
+assertProductionSiteStamp(origins);
+
 export default defineConfig({
   testDir: 'e2e/guide-seed',
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report-guide-seed' }]]
-    : 'list',
+  reporter: BrowserReporter.reporters('playwright-report-guide-seed'),
   expect: { timeout: 15_000 },
   use: {
     baseURL: origins.web,

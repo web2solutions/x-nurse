@@ -848,4 +848,104 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     })).rejects.toThrow();
     database = await dryRunDatabase();
   });
+
+  it('001/AC-001.2 protects confirmed and professional addresses from conflicting identities', async () => {
+    const { ids, store } = ports;
+    const professionalEmail = 'professional@example.test';
+    await database.query(
+      `INSERT INTO professional_accounts
+         (id, email, name, council, region, registration, status, created_at, password_hash)
+       VALUES (:id, :email, 'Clara', 'CRN', '3', '12345', 'approved', :now, :hash)`,
+      {
+        replacements: {
+          id: ids.next(),
+          email: professionalEmail,
+          now,
+          hash: await ports.hasher.hash('account key'),
+        },
+      },
+    );
+    const google = new CustomerSessions({
+      ...ports,
+      google: {
+        verify: async () => ({ subject: 'professional-subject', email: professionalEmail }),
+      },
+    }, signUp);
+    expect(await google.signInWithGoogle({ idToken: 'verified', timeZone: 'UTC', userAgent: 'ua' }))
+      .toEqual({ status: 'rejected' });
+    expect(await store.findAccountByEmail(professionalEmail)).toBeNull();
+
+    await register();
+    const pending = await store.findAccountByEmail('ana@example.com');
+    if (!pending) throw new Error('pending account missing');
+    expect(await store.savePendingEmail(pending.id, professionalEmail)).toBe('taken');
+    const googleAccount = {
+      id: ids.next(),
+      groupId: ids.next(),
+      memberId: ids.next(),
+      now,
+      email: 'linked@example.test',
+      timeZone: 'UTC',
+      googleSubject: 'existing-subject',
+    };
+    expect(await store.createGoogleAccount(googleAccount)).toBe('created');
+    expect(await store.claimUnconfirmedWithGoogle(pending.id, googleAccount.googleSubject, now))
+      .toBe(false);
+    expect(await store.findAccountById(pending.id)).toMatchObject({
+      googleSubject: null, emailConfirmedAt: null,
+    });
+    expect(await signUp.confirm(tokenFrom(mail[0]!.link))).toBe('confirmed');
+    expect(await store.findAccountByGoogleSubject(googleAccount.googleSubject))
+      .toMatchObject({ id: googleAccount.id });
+  });
+
+  it('002/FR-029 keeps the original email if another account claims a pending address', async () => {
+    const { ids, store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    const hash = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash, kind: 'email_change', expiresAt: new Date(now.getTime() + day),
+    });
+    expect(await store.confirmEmailChange(hash, now)).toBeNull();
+    const email = 'claimed@example.test';
+    expect(await store.savePendingEmail(ana.id, email)).toBe('saved');
+    const other = {
+      id: ids.next(),
+      groupId: ids.next(),
+      memberId: ids.next(),
+      now,
+      email,
+      timeZone: 'UTC',
+      googleSubject: 'verified-owner',
+    };
+    expect(await store.createGoogleAccount(other)).toBe('created');
+    expect(await store.confirmEmailChange(hash, now)).toBeNull();
+    expect(await store.findAccountByEmail(email)).toMatchObject({ id: other.id });
+    expect(await store.findAccountById(ana.id)).toMatchObject({ email: 'ana@example.com' });
+  });
+
+  it('018/FR-003 never rotates an unknown session or revokes a family twice', async () => {
+    const { ids, store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const account = await store.findAccountByEmail('ana@example.com');
+    if (!account) throw new Error('account missing');
+    const session = {
+      id: ids.next(),
+      accountId: account.id,
+      familyId: ids.next(),
+      refreshHash: ports.tokens.hash(ports.tokens.newToken()),
+      signedInAt: now,
+      userAgent: 'tablet',
+    };
+    expect(await store.rotateSession(ids.next(), session, now)).toBe(false);
+    expect(await store.findSessionByRefresh(session.refreshHash)).toBeNull();
+    await store.createSession(session);
+    expect(await store.revokeSession(account.id, session.id, now)).toBe(true);
+    expect(await store.revokeSession(account.id, session.id, now)).toBe(false);
+    expect(await store.findSessionByRefresh(session.refreshHash)).toMatchObject({ revokedAt: now });
+  });
 });

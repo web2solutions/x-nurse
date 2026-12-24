@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, db, foodSnapshotFile, importFoods, site,
+  withFoodCatalogWrite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -92,9 +93,9 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
     throw new Error('the sourced catalog foods are missing');
   }
   expect(cola.sourceId).toBe('538e1c57-321d-4361-8582-dd5783d197fb');
-  expect(importFoods(foodSnapshotFile([avocadoOil, appleJuice, soyMilk])))
-    .toContain('"upserts":3');
-  runCommittedFoodSeed();
+  const snapshot = foodSnapshotFile([avocadoOil, appleJuice, soyMilk]);
+  expect(await withFoodCatalogWrite(() => importFoods(snapshot))).toContain('"upserts":3');
+  await withFoodCatalogWrite(runCommittedFoodSeed);
   runCommittedCompoundSeed();
   const oilId = await foodIdOf(avocadoOil.sourceId);
   const juiceId = await foodIdOf(appleJuice.sourceId);
@@ -140,7 +141,7 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
   } finally {
     await seeded.end();
   }
-  runCommittedFoodSeed();
+  await withFoodCatalogWrite(runCommittedFoodSeed);
 
   await withLaunchState(true, async () => {
     const oil = await request.get(`${site}/alimentos/${oilId}`);

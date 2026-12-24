@@ -92,6 +92,7 @@ describe('InsightsCli', () => {
     expect(result.out).toContain('the guide catalog seed is missing or invalid');
   });
 
+  // 024/T-015: only the temporary destination may change.
   it('start writes the report to stderr and returns the code', async () => {
     const paths = fixture({ source, catalog });
     const written: string[] = [];
@@ -101,13 +102,15 @@ describe('InsightsCli', () => {
       return true;
     }) as typeof process.stderr.write;
     try {
-      const code = await InsightsCli.start(['bun', 'cli.ts'], {});
+      const code = await InsightsCli.start(['bun', 'cli.ts'], {}, path.dirname(paths.seed), paths);
       expect(code).toBe(0);
       expect(written.join('')).toContain('wrote');
     } finally {
       process.stderr.write = write;
     }
-    expect(paths.seed).toBeTruthy();
+    expect(JSON.parse(readFileSync(paths.seed, 'utf8'))).toEqual({
+      alfa: { pk: { halfLifeHours: 2, molarMass: 700, ref: 'Estudo 1999' } },
+    });
   });
 
   it('notes when no blocked-name list is configured', async () => {
@@ -156,6 +159,19 @@ describe('InsightsCli', () => {
     });
     expect(missing.code).toBe(2);
     expect(missing.out).toContain('chemistry cache is missing');
+    writeFileSync(chemistry, '{}');
+    const malformed = path.join(dir, 'unexpected-shape.json');
+    writeFileSync(malformed, '[]');
+    const inputs = {
+      ...paths, compounds, sarms, chemistry,
+    };
+    const sources = await InsightsCli.run([], {}, 'unused-home', { ...inputs, sources: malformed });
+    expect(sources.code).toBe(2);
+    expect(sources.out).toContain('source cache is missing');
+    writeFileSync(malformed, '{}');
+    const stacks = await InsightsCli.run([], {}, 'unused-home', { ...inputs, stacks: malformed });
+    expect(stacks.code).toBe(2);
+    expect(stacks.out).toContain('stack file is missing or not a list');
     const both = await InsightsCli.run(['--check', '--fetch'], {}, 'unused-home', paths);
     expect(both.code).toBe(2);
     expect(both.out).toContain('check does not');

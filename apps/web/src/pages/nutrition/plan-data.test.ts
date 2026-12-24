@@ -43,6 +43,7 @@ describe('the plan on the screen', () => {
             brand: null,
             category: 'Grãos',
             serving: null,
+            label: null,
             per100: none,
           },
         }],

@@ -1,7 +1,9 @@
 import './tools/tooling/optional-env.mjs';
 import { defineConfig, devices } from '@playwright/test';
+import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
+import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
 
 // XNU-72: the home-and-catalog acceptance criteria of spec 005 (T-008/T-009). Run it with
 // `bun run e2e:catalog-ac`, which creates and migrates an isolated database and points
@@ -37,6 +39,7 @@ const env = {
 } as Record<string, string>;
 
 const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
+assertProductionSiteStamp(origins);
 
 export default defineConfig({
   testDir: 'e2e/catalog-ac',
@@ -44,9 +47,7 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report-catalog-ac' }]]
-    : 'list',
+  reporter: BrowserReporter.reporters('playwright-report-catalog-ac'),
   expect: { timeout: 15_000 },
   use: {
     baseURL: origins.site,

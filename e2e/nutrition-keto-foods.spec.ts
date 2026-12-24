@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   db, foodSnapshotFile, importFoods, member, openLogger, openNutrition, pickFood,
   readDay, resetAttempts, signInMemberUi,
+  withFoodCatalogWrite,
 } from './nutrition-support';
 
 // Spec 017 (XNU-207): one Brazilian food and one American food from the ketogenic batch
@@ -41,7 +42,7 @@ const ids = new Map<Name, string>();
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
-  expect(importFoods(foodSnapshotFile(rows))).toContain('"upserts":2');
+  expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile(rows)))).toContain('"upserts":2');
   const client = await db();
   try {
     const found = await client.query<{ source_id: string; food_id: string }>(
@@ -137,7 +138,7 @@ test('scenario 1: the diary records Limão with the published fiber and carbohyd
 
 test('AC-009.1: a later import keeps the published fiber of Limão', async ({ page, request }) => {
   test.setTimeout(150_000);
-  expect(importFoods(foodSnapshotFile(rows))).toContain('"upserts":2');
+  expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile(rows)))).toContain('"upserts":2');
   const client = await db();
   try {
     const values = await client.query<{ working: string }>(

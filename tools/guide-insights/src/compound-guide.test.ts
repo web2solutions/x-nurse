@@ -278,6 +278,25 @@ describe('committed steroid and SARM guides', () => {
     'utf8',
   )) as Record<string, unknown>;
 
+  it('023/FR-008 XNU-302 preserves every published entry without adding a mitigation', () => {
+    const effects = built.insights.triptorelin?.sideEffects;
+    expect(effects).toHaveLength(8);
+    expect(effects).toEqual(Array.from([
+      'Hot flushes', 'Skeletal pain', 'Headache', 'Impotence',
+      'Edema in legs', 'Leg pain', 'Erectile dysfunction', 'Testicular atrophy',
+    ], (name) => ({ name, tier: 'common' })));
+    expect(built.guides.find((guide) => guide.slug === 'triptorelin')?.gaps)
+      .not.toContain('insights.sideEffects');
+    const guarded = buildCompoundGuides(
+      supplies.filter((item) => item.slug === 'triptorelin'),
+      cache,
+      { denied: (text) => text === 'Hot flushes' },
+      sources,
+    );
+    expect(guarded.errors).toEqual(['triptorelin.sideEffects[0].name: blocked name (constitution IX)']);
+    expect(guarded.insights).toEqual({});
+  });
+
   it('matches the change set and the insights file, with no source notes', () => {
     expect(built.errors).toEqual([]);
     expect(built.guides).toHaveLength(57);

@@ -36,11 +36,14 @@ describe('supplement name store (023/FR-011)', () => {
     await migrateUp(database, migrationsDirectory);
     try {
       await new PostgresCatalogSnapshotStore(database).apply([draft()], new Date());
-      await new PostgresSupplementNameStore(database).apply([{
+      const enrichment = new PostgresSupplementNameStore(database);
+      await enrichment.apply([{
         slug: 'vitamin-c',
         scientificName: 'L-Ascorbic Acid',
         source: 'PubChem, CID 54670067',
       }]);
+      // 023. An empty update must preserve the sourced value and its attribution.
+      await enrichment.apply([]);
       const [rows] = await database.query(
         `SELECT scientific_name, scientific_name_source
          FROM products WHERE slug = 'vitamin-c'`,

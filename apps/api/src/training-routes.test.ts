@@ -1,7 +1,9 @@
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
-import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import {
+  hashPassword, migrateUp, migrationsDirectory, PostgresFeedStore,
+} from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import type { Sequelize } from 'sequelize';
 import Container from './container';
@@ -355,6 +357,18 @@ describe('training routes (007/T-103)', () => {
       );
       expect(commented.status).toBe(201);
       const comment = await commented.json() as { id: string; html: string };
+      // 007/AC-008.12. Exhausting a member's comment budget leaves the thread unchanged.
+      const action = `comment:address:${follow.followerId}`;
+      await rig.database.query(
+        `INSERT INTO auth_attempts (key_hash, attempted_at)
+         SELECT :hash, now() FROM generate_series(1, 99)`,
+        { replacements: { hash: createHash('sha256').update(action).digest('hex') } },
+      );
+      const limited = await call('POST', `/v1/app/training/posts/${post.id}/comments`, follower, {
+        body: 'Outra mensagem',
+      });
+      expect(limited.status).toBe(429);
+      expect(await limited.json()).toEqual({ code: 'rate_limited', fields: [] });
       expect(comment.html).toBe('&lt;b&gt;bom treino&lt;/b&gt;');
       expect((await call('POST', `/v1/app/training/posts/${post.id}/comments`, follower, {
         body: 'x'.repeat(281),
@@ -370,7 +384,18 @@ describe('training routes (007/T-103)', () => {
         kind: 'clap',
       })).status).toBe(200);
       const viewed = await call('GET', `/v1/app/training/posts/${post.id}`, follower);
-      expect(await viewed.json()).toMatchObject({ reacted: true });
+      expect(await viewed.json()).toMatchObject({
+        reacted: true, comments: [{ id: comment.id }],
+      });
+      // 007/T-101. Removal in the follower's scope changes the persisted feed.
+      await expect(new PostgresFeedStore(rig.database).reactionCount(post.id))
+        .rejects.toThrow('feed store without an account scope');
+      const reactions = new PostgresFeedStore(rig.database, follow.followerId);
+      expect(await reactions.reactionCount(post.id)).toBe(1);
+      await reactions.deleteReaction(post.id, follow.followerId);
+      expect(await reactions.reactionCount(post.id)).toBe(0);
+      const removed = await call('GET', `/v1/app/training/posts/${post.id}`, follower);
+      expect(await removed.json()).toMatchObject({ reacted: false });
       expect((await call('GET', `/v1/app/training/posts/${post.id}`, outsider)).status).toBe(403);
 
       expect((await call('DELETE', `/v1/app/training/comments/${comment.id}`, follower)).status).toBe(403);

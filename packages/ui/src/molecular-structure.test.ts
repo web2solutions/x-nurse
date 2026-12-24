@@ -59,7 +59,7 @@ function pdbAtom(
   const residueField = residue.padEnd(3, ' ');
   const sequenceField = String(sequence).padStart(4, ' ');
   const elementField = element.padStart(2, ' ');
-  return `ATOM  ${serialField} ${field} ${residueField} ${chain}${sequenceField}    ${coord(x)}${coord(y)}${coord(z)}  1.00  0.00           ${elementField}`;
+  return `ATOM  ${serialField} ${field} ${residueField} ${chain}${sequenceField}    ${coord(x)}${coord(y)}${coord(z)}  1.00  0.00          ${elementField}`;
 }
 
 const peptide = [
@@ -107,6 +107,21 @@ describe('published PDB coordinates', () => {
     expect(() => MolecularStructure.read('END\n')).toThrow('O registro PDB não tem átomos legíveis.');
     expect(() => MolecularStructure.read('')).toThrow('Estrutura SDF ausente, incompleta ou incompatível.');
     expect(MolecularStructure.read(sdf).atoms).toHaveLength(3);
+  });
+
+  it('drops unreadable PDB lines and keeps a two-letter element', () => {
+    const kept = pdbAtom(1, 'CA', 'GLY', 'A', 1, 1, 2, 3, 'C');
+    const short = 'ATOM  short';
+    const alternate = `${kept.slice(0, 16)}B${kept.slice(17)}`;
+    const unnamed = pdbAtom(2, '', 'GLY', 'A', 1, 1, 2, 3, 'C');
+    const badElement = pdbAtom(3, 'CA', 'GLY', 'A', 1, 1, 2, 3, '??');
+    const iron = pdbAtom(4, 'FE', 'HEM', 'A', 1, 1, 2, 3, 'FE');
+    const het = `HETATM${kept.slice(6)}`;
+    expect(() => MolecularStructure.fromPdb([short, alternate, unnamed, badElement].join('\n')))
+      .toThrow('O registro PDB não tem átomos legíveis.');
+    const model = MolecularStructure.fromPdb([iron, het, 'END'].join('\n'));
+    expect(model.atoms.map((atom) => atom.element)).toEqual(['Fe', 'C']);
+    expect(MolecularStructure.read(`${kept}\nHETATM\nEND`).atoms).toHaveLength(1);
   });
 
   it('opens a canvas only when the model has more than one bond', () => {

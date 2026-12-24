@@ -1,0 +1,90 @@
+import { spawnSync } from 'node:child_process';
+import { constants, homedir } from 'node:os';
+import path from 'node:path';
+import CoverageCli from '../../test-coverage/src/cli.ts';
+import CoverageParts from './coverage-parts.ts';
+import Selection from './selection.ts';
+import Timings from './timings.ts';
+
+const coverageArgs = ['--timeout=120000', '--coverage', '--coverage-reporter=lcov'];
+const CACHE = path.join(homedir(), '.cache/xnu-bun-timings-v1/last.json');
+
+export default class TestCommand {
+  private readonly selection: Selection;
+
+  constructor(
+    private readonly root: string,
+    private readonly env: NodeJS.ProcessEnv,
+    private readonly stdio: 'inherit' | 'ignore' = 'inherit',
+    private readonly cache = CACHE,
+  ) {
+    this.selection = new Selection(root);
+  }
+
+  private run(args: string[]): number {
+    const child = spawnSync(process.execPath, ['test', '--isolate', '--parallel=4', ...args], {
+      cwd: this.root, stdio: this.stdio,
+    });
+    if (child.error) throw child.error;
+    return child.signal ? 128 + constants.signals[child.signal] : child.status ?? 1;
+  }
+
+  private coverage(): number {
+    const status = this.run(coverageArgs);
+    if (status === 0) this.log(CoverageCli.execute(this.root));
+    return status;
+  }
+
+  private log(message: string): void {
+    if (this.stdio === 'inherit') process.stdout.write(message);
+  }
+
+  private prepare(): number {
+    if (this.env.CIRCLECI !== 'true' || this.env.CIRCLE_JOB !== 'coverage-order') {
+      throw new Error('Only coverage-order prepares timings.');
+    }
+    const parts = new CoverageParts(this.root, this.env);
+    const timings = new Timings(this.selection.inventory());
+    const history = Timings.restore(this.cache, this.root);
+    const selected = history ? this.selection.files('ci') : [];
+    const hints = timings.priority(history?.report, selected, history?.inventory);
+    parts.saveOrder(hints);
+    this.log(hints
+      ? `Bun coverage prioritizing ${selected.length} files within worker chunks.\n`
+      : 'Bun coverage using normal full discovery and order.\n');
+    return 0;
+  }
+
+  private ci(): number {
+    const parts = new CoverageParts(this.root, this.env);
+    const inventory = this.selection.inventory();
+    const timings = new Timings(inventory);
+    if (this.env.CIRCLE_JOB === 'checks') {
+      const report = parts.combine(inventory);
+      this.log(CoverageCli.execute(this.root));
+      const revision = this.env.CIRCLE_SHA1;
+      if (this.env.CIRCLE_BRANCH === 'dev' && revision
+        && !timings.publish(this.cache, this.root, report, revision)) {
+        this.log('Bun timings unavailable for the next run.\n');
+      }
+      return 0;
+    }
+
+    return parts.run(inventory, (args) => this.run([...coverageArgs, ...args]));
+  }
+
+  execute(mode: string): number {
+    if (mode === 'order') return this.prepare();
+    if (mode === 'local') {
+      const selected = this.selection.files();
+      this.log(selected.length ? `Affected Bun files: ${selected.length}\n` : 'Full Bun discovery.\n');
+      return this.run(['--timeout=120000', ...selected.map((file) => `./${file}`)]);
+    }
+    if (mode !== 'coverage') throw new Error('Expected local, order or coverage.');
+    return this.env.CIRCLECI === 'true' && this.env.CIRCLE_JOB ? this.ci() : this.coverage();
+  }
+}
+
+if (import.meta.main) {
+  process.exitCode = new TestCommand(process.cwd(), process.env).execute(process.argv[2] ?? '');
+}

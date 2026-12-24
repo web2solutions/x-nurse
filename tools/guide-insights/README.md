@@ -12,6 +12,10 @@ Exports the curated guide-insights blocks (guide v4, XNU-148) into
   block drops only that slug, with a warning), and hard errors for unknown slugs, synergy
   partners outside the catalog, and missing references.
 - `src/cli.ts` — `generate` writes the seed; `check` compares it without writing.
+- `data/compound-side-effects.json` preserves the reviewed compound entries from #294
+  (XNU-302). It is keyed by attached product slug and is independent of the caches
+  overwritten by `--fetch`. Keep only published fields. Both the public name guard and
+  the insights contract apply before a seed is written.
 - Steroids, SARMs, and supplies use the same command. The sentences are written from
   structured facts: the compound snapshot, `seed/stacks.json`, and the committed source
   cache in `data/source-cache.json`. Chemistry (formula, mass, CAS, CID) stays in

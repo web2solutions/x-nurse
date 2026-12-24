@@ -6,6 +6,7 @@
 # Subcommands:
 #   services   start the job Postgres and Mailpit (idempotent; CI only)
 #   migrate    run the migrations against MIGRATION_DATABASE_URL
+#   pull       fetch the scanner image before either scan starts
 #   build      production-build the site (Next, webpack) and the two Vite apps
 #   serve      boot the API and the three front ends in the background (idempotent)
 #   scan NAME  ZAP baseline against site | web | backoffice | all; fails on FAIL alerts
@@ -47,15 +48,20 @@ logfile() { echo "/tmp/xnu-zap-$1.log"; }
 
 wait_http() {
   local name="$1" url="$2" deadline=$((SECONDS + $3))
-  until curl -fsS -o /dev/null "$url" 2>/dev/null; do
-    if [ "$SECONDS" -ge "$deadline" ]; then
-      echo "$name did not come up at $url; last log lines:" >&2
-      tail -n 20 "$(logfile "$name")" >&2 || true
+  local remaining
+  while true; do
+    remaining=$((deadline - SECONDS))
+    if [ "$remaining" -le 0 ]; then
+      echo "$name did not come up at $url" >&2
+      if [ "${CI:-}" != true ]; then tail -n 20 "$(logfile "$name")" >&2 || true; fi
       exit 1
+    fi
+    if curl --max-time "$remaining" -fsS -o /dev/null "$url" 2>/dev/null; then
+      echo "$name up: $url"
+      return 0
     fi
     sleep 1
   done
-  echo "$name up: $url"
 }
 
 services() {
@@ -172,19 +178,47 @@ scan_one() {
     extra="--network host"
     target="http://127.0.0.1:${port}"
   fi
-  mkdir -p "$REPORTS"
+  local work="$REPORTS/$name"
+  mkdir -p "$work" || return 1
+  rm -f "$work/zap-$name.html" "$work/zap-$name.json" || return 1
   # The container writes reports as its own zap user; a world-writable directory keeps
   # the uid mismatch from failing the report write (EACCES on /zap/wrk/zap.yaml).
-  chmod 777 "$REPORTS"
+  chmod 777 "$work" || return 1
   # Re-probe the target before paying for the scan: when a server is down, dump its log
   # here instead of a bare connection error inside the container.
   wait_http "$name" "http://127.0.0.1:${port}/" 30
   echo "== ZAP baseline: $name at $target (image ${ZAP_IMAGE}) =="
   # shellcheck disable=SC2086
-  docker run --rm $extra -v "$REPORTS:/zap/wrk:rw" "$ZAP_IMAGE" \
+  docker run --rm $extra -v "$work:/zap/wrk:rw" "$ZAP_IMAGE" \
     zap-baseline.py -t "$target" -m "$ZAP_MINUTES" -I \
-    -r "zap-${name}.html" -J "zap-${name}.json"
-  echo "== $name done: reports in zap-reports/zap-${name}.{html,json} =="
+    -r "zap-${name}.html" -J "zap-${name}.json" || return 1
+  # A successful container exit alone cannot prove that the target was scanned.
+  test -s "$work/zap-$name.html" || return 1
+  python3 - "$work/zap-$name.json" "$work/zap-$name.html" "$target" <<'PY' || return 1
+import json, sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+target = urlsplit(sys.argv[3])
+def matches(site):
+    if "@name" in site:
+        name = urlsplit(site["@name"])
+        return (name.scheme, name.hostname, name.port) == (target.scheme, target.hostname, target.port)
+    return (site.get("@host") == target.hostname
+            and str(site.get("@port")) == str(target.port)
+            and str(site.get("@ssl")).lower() == "false")
+
+with open(sys.argv[1], encoding="utf-8") as report:
+    sites = json.load(report).get("site")
+if not isinstance(sites, list) or not all(
+    isinstance(site, dict) and isinstance(site.get("alerts"), list) for site in sites
+) or not any(matches(site) for site in sites):
+    sys.exit("ZAP report missing scan results for the requested origin")
+html = Path(sys.argv[2]).read_text(encoding="utf-8").lower()
+if "<html" not in html or "</html>" not in html:
+    sys.exit("Incomplete ZAP HTML report")
+PY
+  echo "== $name done: reports in zap-reports/$name/zap-${name}.{html,json} =="
 }
 
 port_of() {
@@ -201,9 +235,15 @@ scan() {
   case "$target" in
     site | web | backoffice) scan_one "$target" "$(port_of "$target")" ;;
     all)
-      for name in site web backoffice; do
-        scan_one "$name" "$(port_of "$name")" || failed=1
+      # Run at most two scanners on the large executor. Every target is
+      # reaped even on failure. Isolated mounts prevent zap.yaml collisions.
+      scan_one site "$SITE_PORT" &
+      local site_pid=$!
+      for name in web backoffice; do
+        scan_one "$name" "$(port_of "$name")" &
+        wait "$!" || failed=1
       done
+      wait "$site_pid" || failed=1
       exit "$failed"
       ;;
     *) echo "unknown scan target: $target" >&2; exit 2 ;;
@@ -221,9 +261,10 @@ stop() {
   docker rm --force xnu-zap-postgres xnu-zap-mailpit > /dev/null 2>&1 || true
 }
 
-case "${1:?subcommand services|migrate|build|serve|scan|stop}" in
+case "${1:?subcommand services|migrate|pull|build|serve|scan|stop}" in
   services) services ;;
   migrate) migrate ;;
+  pull) docker pull "$ZAP_IMAGE" ;;
   build) shift; build "${1:-all}" ;;
   serve) serve ;;
   scan) shift; scan "$@" ;;

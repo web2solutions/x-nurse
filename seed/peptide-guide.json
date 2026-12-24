@@ -34243,8 +34243,7 @@
         "reconstitution",
         "protocolTiers",
         "insights.pathway",
-        "insights.effects",
-        "insights.sideEffects"
+        "insights.effects"
       ]
     }
   ],

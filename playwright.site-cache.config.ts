@@ -1,7 +1,9 @@
 import './tools/tooling/optional-env.mjs';
 import { defineConfig, devices } from '@playwright/test';
+import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
+import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
 
 // XNU-165: the site-cache suite. Run it with `bun run e2e:site-cache`, which creates and
 // migrates an isolated database and points DATABASE_URL at it before this file loads. Unlike
@@ -39,6 +41,7 @@ const env = {
 } as Record<string, string>;
 
 const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
+assertProductionSiteStamp(origins);
 
 export default defineConfig({
   testDir: 'e2e/site-cache',
@@ -46,9 +49,7 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI
-    ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report-site-cache' }]]
-    : 'list',
+  reporter: BrowserReporter.reporters('playwright-report-site-cache'),
   expect: { timeout: 15_000 },
   use: {
     baseURL: origins.backoffice,

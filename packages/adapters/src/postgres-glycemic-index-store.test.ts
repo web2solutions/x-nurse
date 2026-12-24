@@ -29,11 +29,14 @@ describe('glycemic index store (023/FR-003)', () => {
         await imports.existingFoods(),
         await imports.publishedValues(),
       ));
-      await new PostgresGlycemicIndexStore(database).apply([{
+      const enrichment = new PostgresGlycemicIndexStore(database);
+      await enrichment.apply([{
         sourceId: 'food-banana',
         glycemicIndex: 51,
         source: 'Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Banana, raw',
       }]);
+      // 023. An empty update must preserve the sourced value and its attribution.
+      await enrichment.apply([]);
       const [rows] = await database.query(
         `SELECT f.glycemic_index, f.glycemic_source
          FROM foods f JOIN food_source_ids s ON s.food_id = f.id

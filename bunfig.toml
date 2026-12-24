@@ -15,4 +15,4 @@ pathIgnorePatterns = ["e2e/**", "node_modules/**", "**/node_modules/**", "**/dis
 coverageReporter = ["text", "lcov"]
 coverageSkipTestFiles = true
 coverageIgnoreSourcemaps = false
-coveragePathIgnorePatterns = ["**/*.test.ts", "packages/adapters/src/dry-run-database.ts", "tools/name-guard/src/cli.ts", "apps/api/src/serve.ts"]
+coveragePathIgnorePatterns = ["**/*.test.ts", "**/*.test.tsx", "packages/adapters/src/dry-run-database.ts", "tools/name-guard/src/cli.ts", "apps/api/src/serve.ts"]

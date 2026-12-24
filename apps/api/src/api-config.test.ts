@@ -184,3 +184,20 @@ describe('api config', () => {
     })).toThrow('GOOGLE_TOKENINFO_URL');
   });
 });
+
+it('001/FR-047 requires complete VAPID credentials and a contact address', () => {
+  const common = { ...auth, DATABASE_URL: 'postgres://x' };
+  const keys = { PUSH_VAPID_PUBLIC_KEY: ' public ', PUSH_VAPID_PRIVATE_KEY: ' private ' };
+  expect(new ApiConfig(common).pushVapid).toBeNull();
+  expect(() => new ApiConfig({ ...common, ...keys })).toThrow('PUSH_VAPID_SUBJECT');
+  expect(() => new ApiConfig({ ...common, ...keys, PUSH_VAPID_SUBJECT: 'http://example.test' }))
+    .toThrow('PUSH_VAPID_SUBJECT');
+  expect(new ApiConfig({ ...common, ...keys, PUSH_VAPID_SUBJECT: ' mailto:ops@example.test ' }).pushVapid)
+    .toEqual({ publicKey: 'public', privateKey: 'private', subject: 'mailto:ops@example.test' });
+});
+
+it('002/T-114 rejects unsupported characters in health key identifiers', () => {
+  expect(() => new ApiConfig({
+    ...auth, DATABASE_URL: 'postgres://x', HEALTH_FIELD_KEYS: auth.HEALTH_FIELD_KEYS.replace('k1:', 'bad.id:'),
+  })).toThrow('HEALTH_FIELD_KEYS ids are alphanumeric');
+});
