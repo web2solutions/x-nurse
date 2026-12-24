@@ -8,7 +8,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { api as client } from './api';
-import { LanguageProvider } from './language';
+import { LanguageProvider, LanguageSwitch } from './language';
 import { CatalogPage } from './pages/catalog';
 import { CategoriesPage } from './pages/categories';
 import { OfficeSessionProvider, useOfficeSession } from './session';
@@ -402,6 +402,26 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('003/FR-006 keeps unsaved guide edits when the interface language changes', async () => {
+    const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
+    const page = createElement(
+      'div',
+      null,
+      createElement(LanguageSwitch),
+      createElement(ProductEditorPage),
+    );
+    await visit(supply, page, async (host) => {
+      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      const tab = '[role="tabpanel"]:not([hidden])';
+      await click(host, '[data-testid="guide-tab-risks"]');
+      await enter(host, `${tab} textarea:not([lang])`, 'Rascunho de idioma.');
+      await click(host, '[data-testid="language-switch"]');
+      await waitText(host, /Unsaved changes/u);
+      expect(field(host, `${tab} textarea:not([lang])`).value).toBe('Rascunho de idioma.');
+      localStorage.setItem('x-nurse.backoffice.language', 'pt');
+    });
+  });
+
   test('003/AC-031.2 resolves competing product names and retains the source labels', async () => {
     await api.seedProductEvidence();
     await visit(`/catalogo/${secondProduct}`, createElement(ProductEditorPage), async (host) => {
@@ -413,7 +433,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(host.textContent).toContain('CID 9999');
       expect(host.textContent).toContain('página de catálogo');
       expect(host.textContent).not.toContain('https://example.test');
-      expect(host.textContent).toContain('fonte');
+      expect(host.textContent).toContain('relato da comunidade');
       expect(host.textContent).toContain('Fatos distintos');
       expect(host.textContent).toContain('Par incerto: tb-500 e tb-500-alt');
       const choice = () => {

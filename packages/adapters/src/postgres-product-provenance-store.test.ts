@@ -35,7 +35,8 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       if (productId === undefined) {
         throw new Error('imported product missing');
       }
-      const store = new PostgresProductProvenanceStore(database);
+      const confirmedAt = new Date('2026-12-20T03:00:00Z');
+      const store = new PostgresProductProvenanceStore(database, { now: () => confirmedAt });
       const values = await store.values(productId);
       expect(values.length).toBeGreaterThan(0);
       await expect(store.valuesFor([])).resolves.toEqual([]);
@@ -61,8 +62,9 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         { replacements: { id: productId } },
       );
       expect(named).toEqual([expect.objectContaining({ name: 'Provenance Vial' })]);
-      expect(new Date((named as { updated_at: Date }[])[0]!.updated_at).getTime())
-        .toBeGreaterThan(new Date(previousUpdated ?? 0).getTime());
+      expect(new Date((named as { updated_at: Date }[])[0]!.updated_at).toISOString())
+        .toBe(confirmedAt.toISOString());
+      expect(new Date(previousUpdated ?? 0).getTime()).toBeLessThan(confirmedAt.getTime());
       await database.query(
         `INSERT INTO product_field_values
            (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
@@ -467,6 +469,20 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         leftSlug: 'other-vial',
         rightSlug: 'renamed-vial',
       });
+      await expect(database.query(
+        `INSERT INTO catalog_identity_pairs
+           (id, left_slug, right_slug, reason, status, recorded_at)
+         VALUES ('00000000-0000-4000-8000-0000000000aa', 'zeta-vial', 'alpha-vial',
+           'reverse', 'open', now())`,
+      )).rejects.toThrow();
+      await expect(database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind)
+         VALUES ('00000000-0000-4000-8000-0000000000ab', :productId, 'name', 'X',
+           'other', 'src-x', now(), false, false, 'name')`,
+        { replacements: { productId } },
+      )).rejects.toThrow();
     } finally {
       await database.close();
     }

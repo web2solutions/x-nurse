@@ -136,7 +136,11 @@ export interface AuthStore {
   findSessionFamily(accountId: string, sessionId: string): Promise<string | null>;
   /** Revokes every live session of the account, including the presented one (018/AC-003.1). */
   revokeAccountSessions(accountId: string, now: Date): Promise<void>;
-  /** Stores the address waiting for confirmation (002/FR-029). */
+  /**
+   * Stores the address waiting for confirmation and rewrites intended_email on every
+   * open email-change token, so a leftover token cannot name a different address
+   * (002/FR-029). Production starts a change through beginEmailChange.
+   */
   savePendingEmail(accountId: string, email: string): Promise<'saved' | 'taken'>;
   /**
    * In one account transaction (002/FR-029): stores the pending address and replaces

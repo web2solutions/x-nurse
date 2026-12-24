@@ -267,6 +267,10 @@ export function ProductEditorPage() {
       setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
     });
     if (!creating) {
+      if (dirtyRef.current) {
+        reloadGeneration.current += 1;
+        return;
+      }
       const generation = reloadGeneration.current + 1;
       reloadGeneration.current = generation;
       void api.adminProduct(session.token, id).then((saved) => {
@@ -322,7 +326,7 @@ export function ProductEditorPage() {
 
   // The saved draft replaces the working copy after load and after each save.
   useEffect(() => {
-    if (!product) {
+    if (!product || dirtyRef.current) {
       return;
     }
     setGuideValues(Object.fromEntries(guideSections.map(([kind]) => [kind, {

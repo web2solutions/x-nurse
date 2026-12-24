@@ -521,11 +521,24 @@ export default class PostgresAuthStore implements AuthStore {
     if (professionals.length > 0) {
       return 'taken';
     }
-    await this.#asAuth((transaction) => this.#run(
-      transaction,
-      'UPDATE accounts SET pending_email = :email WHERE id = :accountId',
-      { accountId, email },
-    ));
+    await this.#asAuth(async (transaction) => {
+      await this.#run(
+        transaction,
+        'SELECT id FROM accounts WHERE id = :accountId FOR UPDATE',
+        { accountId },
+      );
+      await this.#run(
+        transaction,
+        'UPDATE accounts SET pending_email = :email WHERE id = :accountId',
+        { accountId, email },
+      );
+      await this.#run(
+        transaction,
+        `UPDATE account_tokens SET intended_email = :email
+          WHERE account_id = :accountId AND kind = 'email_change'`,
+        { accountId, email },
+      );
+    });
     return 'saved';
   }
 

@@ -1588,9 +1588,31 @@ describe('api composition root', () => {
         {},
         editorAuth,
       )).status).toBe(400);
-      const confirmed = await post(
+      await database.query(
+        `UPDATE product_field_values SET revision = revision + 1
+          WHERE id = '00000000-0000-4000-8000-0000000000f2'`,
+      );
+      const stale = await post(
         `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
         { field: 'name', valueId: chosen.id, revision: chosen.revision },
+        editorAuth,
+      );
+      expect(stale.status).toBe(409);
+      expect(await stale.json()).toEqual({ code: 'stale_confirmation', fields: [] });
+      const refreshed = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      const latest = await refreshed.json() as {
+        values: { id: string; sourceKey: string; revision: number }[];
+      };
+      const current = latest.values.find((row) => row.sourceKey === 'src-b');
+      if (current === undefined) {
+        throw new Error('second provenance value missing after the stale confirm');
+      }
+      const confirmed = await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        { field: 'name', valueId: current.id, revision: current.revision },
         editorAuth,
       );
       expect(confirmed.status).toBe(200);

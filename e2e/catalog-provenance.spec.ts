@@ -515,3 +515,30 @@ test('AC-031.1 confirming an overlong stored summary is refused on the product s
   await expect(page.getByRole('alert')).toContainText('Revise os campos destacados.');
   await expect(page.getByLabel('Resumo (PT)')).toHaveValue('Resumo.');
 });
+
+test('FR-006 unsaved guide text stays after the interface language changes', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `lang-${suffix}`;
+  const name = `Lang ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `lang-cat-${suffix}`,
+    categoryNameEn: `Lang ${suffix}`,
+    categoryNamePt: `Idioma ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  await page.getByTestId('guide-tab-risks').click();
+  await page.getByLabel('Riscos (PT)').fill('Rascunho de idioma.');
+  await expect(page.getByTestId('editor-state')).toContainText('Alterações não salvas.');
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByTestId('editor-state')).toContainText('Unsaved changes.');
+  await expect(page.getByLabel('Risks (PT)')).toHaveValue('Rascunho de idioma.');
+});

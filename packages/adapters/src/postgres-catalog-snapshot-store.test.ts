@@ -396,6 +396,12 @@ describe('compound snapshot store (006/FR-022)', () => {
         { value: 'Testosterone', source_key: 'imported-snapshot', chosen: true },
         { value: 'Nome B', source_key: 'src-b', chosen: false },
       ]);
+      const repeated = await store.apply(
+        [{ ...draft('Nome B'), sourceKey: 'src-b' }],
+        new Date('2026-12-11T04:00:00Z'),
+      );
+      expect(repeated.unchanged).toEqual(['Nome B']);
+      expect((await catalog.product(product.id))?.name).toBe('Testosterone');
 
       await store.apply([{
         ...draft('Nome C'),

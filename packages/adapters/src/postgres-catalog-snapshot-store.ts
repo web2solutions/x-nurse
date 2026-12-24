@@ -130,7 +130,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       const texts = await this.#texts(transaction, existing.id);
       // A blend's lifecycle is derived from its links, so the sameness check leaves it out;
       // an open link alone never turns a second run into an update.
-      if (PostgresCatalogSnapshotStore.#same(existing, row, profile, texts, !blend)) {
+      if (
+        PostgresCatalogSnapshotStore.#same(existing, row, profile, texts, !blend)
+        || await this.#sameContribution(transaction, existing, row, profile, !blend)
+      ) {
         await this.#writeProvenance(transaction, existing.id, row, at);
         await this.#restoreConfirmed(transaction, existing.id);
         await this.#markChosen(transaction, existing.id);
@@ -991,6 +994,55 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       seen.add(key);
       return true;
     });
+  }
+
+  async #sameContribution(
+    transaction: Transaction,
+    existing: Existing,
+    row: CatalogSnapshotDraft,
+    profile: ProductProfile,
+    requirePublished: boolean,
+  ): Promise<boolean> {
+    if (
+      existing.type !== row.type
+      || existing.category_slug !== row.categorySlug
+      || existing.category_name_en !== row.categoryNameEn
+      || existing.category_name_pt !== row.categoryNamePt
+      || (requirePublished && existing.lifecycle !== 'published')
+      || !sameProfile(profile, row.profile)
+    ) {
+      return false;
+    }
+    const sourceKey = row.sourceKey ?? 'imported-snapshot';
+    const stored = await this.#query(
+      transaction,
+      `SELECT field, value FROM product_field_values
+        WHERE product_id = :productId AND source_key = :sourceKey`,
+      { productId: existing.id, sourceKey },
+    ) as { field: string; value: string }[];
+    if (stored.length === 0) {
+      return false;
+    }
+    const incoming = new Map<string, string>([
+      ['name', FieldConsistency.workingText(row.name)],
+      ['halfLife', FieldConsistency.workingText(row.halfLife ?? '')],
+      ['primaryRoute', FieldConsistency.workingText(row.primaryRoute ?? '')],
+      ['summary.pt', FieldConsistency.workingText(row.texts.summary?.pt ?? '')],
+      ['summary.en', FieldConsistency.workingText(row.texts.summary?.en ?? '')],
+      ['description.pt', FieldConsistency.workingText(row.texts.description?.pt ?? '')],
+      ['description.en', FieldConsistency.workingText(row.texts.description?.en ?? '')],
+      ...(row.contributions ?? []).map((entry) => (
+        [entry.field, FieldConsistency.workingText(entry.value)] as const
+      )),
+    ]);
+    const kept = stored.filter((entry) => incoming.has(entry.field));
+    if (kept.length !== stored.length) {
+      return false;
+    }
+    return kept.every((entry) => incoming.get(entry.field) === entry.value)
+      && [...incoming.entries()].every(([field, value]) => (
+        value === '' || stored.some((entry) => entry.field === field && entry.value === value)
+      ));
   }
 
   static #same(

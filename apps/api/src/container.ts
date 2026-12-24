@@ -227,7 +227,7 @@ export default class Container {
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
       new ProductProvenance(
-        new PostgresProductProvenanceStore(this.sequelize),
+        new PostgresProductProvenanceStore(this.sequelize, clock),
         catalogStore,
         clock,
       ),

@@ -1,8 +1,9 @@
 import type { Sequelize, Transaction } from 'sequelize';
 import { FieldConsistency } from '@x-nurse/domain';
 import type {
-  IdentityPair, ImportedProduct, ImportRun, ProductFieldValue, ProductProvenanceStore,
+  Clock, IdentityPair, ImportedProduct, ImportRun, ProductFieldValue, ProductProvenanceStore,
 } from '@x-nurse/application';
+import SystemClock from './system-clock';
 
 type ValueRow = {
   id: string;
@@ -27,8 +28,11 @@ type ValueRow = {
 export default class PostgresProductProvenanceStore implements ProductProvenanceStore {
   readonly #sequelize: Sequelize;
 
-  constructor(sequelize: Sequelize) {
+  readonly #clock: Clock;
+
+  constructor(sequelize: Sequelize, clock: Clock = new SystemClock()) {
     this.#sequelize = sequelize;
+    this.#clock = clock;
   }
 
   async values(productId: string): Promise<ProductFieldValue[]> {
@@ -109,8 +113,8 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       );
       await this.#query(
         transaction,
-        'UPDATE products SET updated_at = now() WHERE id = :productId',
-        { productId },
+        'UPDATE products SET updated_at = :at WHERE id = :productId',
+        { productId, at: this.#clock.now() },
       );
       return 'ok';
     });

@@ -359,7 +359,7 @@ export default class LiveCoverageApi {
           '48–60HR (plasma); ~184D (adipose)', 'catalog', 'src-catalog', now(), true, false,
           'combined-half-life', NULL, 'https://example.test', NULL, NULL, NULL),
          ('00000000-0000-4000-8000-0000000000f6', :sibling, 'primaryRoute', 'IM',
-          'vendor', 'src-vendor', now(), false, false, 'primaryRoute',
+          'community', 'src-community', now(), false, false, 'primaryRoute',
           NULL, NULL, NULL, NULL, NULL)`,
       { replacements: { sibling } },
     );
