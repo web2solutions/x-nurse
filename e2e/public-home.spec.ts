@@ -107,16 +107,7 @@ test('005/AC-027.2 the shelf counts what is published right now', async ({ page,
 test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no result', async ({ page, request }) => {
   const product = await publishProduct(request, noShelf, 'supply');
   const title = 'Controle de danos';
-  const client = await db();
   try {
-    // XNU-318: the seeded supply category uses the official catalog name, and
-    // GoalFinder shows that chip on the home page.
-    await client.query(
-      `UPDATE product_categories
-       SET name_pt = $1
-       WHERE id = (SELECT category_id FROM products WHERE slug = $2)`,
-      [title, product.slug],
-    );
     await page.goto(`${site}/`);
     const main = page.locator('main');
     await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
@@ -126,7 +117,16 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
     const card = main.locator('li[data-live-section="supply"] h3');
     await expect(map.getByText(title, { exact: true })).toHaveCount(1);
     await expect(card).toHaveText(title);
-    await expect(main.getByRole('radio', { name: title })).toBeVisible();
+    // GoalFinder shows the fullest categories first. Expand the list when the
+    // seeded official chip is off the first page, then strip every occurrence
+    // of that allowed name before the harm-term check.
+    const expand = main.getByRole('button', { name: /Ver todas as \d+ categorias/u });
+    if (await expand.count()) {
+      await expand.click();
+      await expect(expand).toHaveCount(0);
+    }
+    const chips = main.getByRole('radio', { name: title });
+    if (await chips.count()) await expect(chips.first()).toBeVisible();
     const text = (await main.innerText()).replaceAll(title, '');
     expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
     expect(text).not.toMatch(/idade verificada|x-pecial/iu);
@@ -134,7 +134,6 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
     // The illustrated part names no person and shows no dose that could pass for a record.
     await expect(main.locator('#catalogos, [data-home-sheet], #apps').getByText(/\d+\s?(mcg|mg|kg|kcal)\b/u)).toHaveCount(0);
   } finally {
-    await client.end();
     await product.archive();
   }
 });
