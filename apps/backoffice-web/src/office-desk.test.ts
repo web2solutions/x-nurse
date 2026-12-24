@@ -82,6 +82,19 @@ function click(node: Element | null | undefined): void {
   if (node instanceof HTMLElement) node.click();
 }
 
+// The success message appears before the follow-up list request releases the controls.
+// Both conditions must hold within the same budget before the next click.
+async function waitForDeskAction(
+  host: HTMLElement,
+  act: typeof import('react').act,
+  notice: RegExp,
+  selector: string,
+): Promise<void> {
+  const started = Date.now();
+  await FrontEndCoverage.waitUntilText(host, act, notice, 20_000, started);
+  await FrontEndCoverage.waitUntilSelector(host, act, selector, 20_000, started);
+}
+
 describe('024/FR-006 office desk workflows', () => {
   beforeAll(async () => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -165,9 +178,16 @@ describe('024/FR-006 office desk workflows', () => {
       FrontEndCoverage.writeField(reason, 'Registro em revisão pelo conselho.');
     });
     await page.act(async () => { click(action(/^(Suspender|Suspend)$/u)); });
-    await FrontEndCoverage.waitUntilText(document.body, page.act, /Conta suspensa|Account suspended/u);
+    await waitForDeskAction(
+      document.body,
+      page.act,
+      /Conta suspensa|Account suspended/u,
+      '[data-testid="professional-detail"] button:not([aria-label]):not([disabled])',
+    );
     expect(state()).toMatch(/Suspenso|Suspended/u);
-    await page.act(async () => { click(action(/^(Reativar|Reinstate)$/u)); });
+    const reinstate = action(/^(Reativar|Reinstate)$/u);
+    expect(reinstate?.disabled).toBe(false);
+    await page.act(async () => { click(reinstate); });
     await FrontEndCoverage.waitUntilText(document.body, page.act, /Registro aprovado|Registration approved/u);
     expect(state()).toMatch(/Aprovado|Approved/u);
     await page.close();
@@ -382,10 +402,12 @@ describe('024/FR-006 office desk workflows', () => {
     const page = await mount('/operadores', '/operadores', createElement(OperatorsPage));
     const status = async () => (await client.adminOperators(api.operatorToken))
       .find((row) => row.email === email);
+    const available = `[data-testid="operator-detail"] button[aria-label$="${email}"]:not([disabled])`;
     const press = async (pattern: RegExp) => {
       const action = [...document.querySelectorAll('button')]
         .filter((node) => pattern.test(node.textContent?.trim() ?? '')).at(-1);
       if (!action) throw new Error(`Missing operator control ${pattern}`);
+      expect(action.disabled).toBe(false);
       await page.act(async () => { action.click(); });
     };
     try {
@@ -402,7 +424,7 @@ describe('024/FR-006 office desk workflows', () => {
       await press(/^(Salvar papéis|Save roles)$/u);
       expect((await status())?.roles).toEqual(['catalog editor']);
       await press(/^(Salvar papéis|Save roles)$/u);
-      await FrontEndCoverage.waitUntilText(page.host, page.act, /Papéis salvos|Roles saved/u);
+      await waitForDeskAction(page.host, page.act, /Papéis salvos|Roles saved/u, available);
       expect((await status())?.roles).toContain('support');
       await press(/^(Desativar|Deactivate)$/u);
       const target = [...document.querySelectorAll('input')]
@@ -412,20 +434,20 @@ describe('024/FR-006 office desk workflows', () => {
       expect((await status())?.status).toBe('active');
       await page.act(async () => { FrontEndCoverage.writeField(target, email); });
       await press(/^(Desativar|Deactivate)$/u);
-      await FrontEndCoverage.waitUntilText(
+      await waitForDeskAction(
         page.host,
         page.act,
         /Operador desativado|Operator deactivated/u,
-        20_000,
+        available,
       );
       expect((await status())?.status).toBe('disabled');
       await press(/^(Reativar|Reactivate)$/u);
       await press(/^(Reativar|Reactivate)$/u);
-      await FrontEndCoverage.waitUntilText(
+      await waitForDeskAction(
         page.host,
         page.act,
         /Operador reativado|Operator reactivated/u,
-        20_000,
+        available,
       );
       expect((await status())?.status).toBe('active');
     } finally {

@@ -339,6 +339,7 @@ it('024/FR-013 bounds worker logs without hiding a failed test or its location',
   const job = configuration.jobs.verification!.steps
     .find((step) => step.run?.command.includes('bun run test:coverage'))!.run!;
   expect(job.command).toContain('set -eo pipefail');
+  expect(job.command).toMatch(/bun run test:coverage[\s\S]+git diff --quiet HEAD -- seed tools\/guide-insights\/data/u);
   expect(job.command).toContain('bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh');
   const lines = [
     'Bun coverage using normal full discovery and order.',

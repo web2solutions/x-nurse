@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-23
+- **Last updated:** 2026-12-24
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,7 @@
 | T-012 | Parallel checks, overlap the ZAP image pull with build and verify every report | FR-013, AC-013.1 | T-002 | Failure and report tests |
 | T-013 | Measure 900-second target | FR-010, NFR-003 | T-009–012 | Exact SHA workflow and resource evidence |
 | T-014 | Freeze one order per workflow, distribute one complete coverage run across two workers, verify evidence and gate the union | FR-001, FR-006, FR-010, FR-011, FR-013 | T-012 | Disjointness, identity, full inventory, LCOV and workflow tests |
+| T-015 | Keep #294 reproducible across shards (XNU-302). Isolate CLI writes, preserve all eight published entries, reject tracked input changes and wait for refreshed backoffice actions | FR-001, FR-006, FR-013, 023/FR-008, AC-008.1 | T-014 | Full catalog comparison, real guide-seed browser proof, both worker receipts and delayed backoffice refresh |
 
 ## Progress
 
@@ -37,6 +38,7 @@
 - [x] T-012
 - [ ] T-013
 - [ ] T-014
+- [ ] T-015
 
 ## Done when
 

@@ -127,6 +127,10 @@ jobs:
               echo "Coverage node $CIRCLE_NODE_INDEX failed ($status)" >&2
               exit "$status"
             }
+            git diff --quiet HEAD -- seed tools/guide-insights/data || {
+              echo "Coverage worker changed tracked catalog inputs or seeds" >&2
+              exit 1
+            }
           no_output_timeout: 60m
           environment:
             CI: 'true'

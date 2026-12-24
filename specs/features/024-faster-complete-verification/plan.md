@@ -136,3 +136,23 @@ Partial metadata fails, and verification always needs both values.
 It combines the original LCOV records, checks the unchanged source inventory and runs the
 99% gate once. Only this job can publish a full dev timing history. Local full verification
 keeps one command and all tests. Missing or conflicting receipts fail the run.
+
+## Integration on dev after #294 (XNU-302, T-015)
+
+Pipeline 605 exposed a test that invokes the exporter on the checkout despite creating
+a temporary fixture. Direct both the input and output of the CLI entry test to that
+fixture. Compare the committed change set in full and reject tracked seed or source
+mutations on either coverage worker. The eight side effects already published by #294
+belong in a durable compound input outside the two refreshable caches. Preserve order
+and exact fields through the contract and name checks. Only clear the corresponding gap
+when the verified list exists. Verify the real catalog API and harm-control page in the
+isolated guide-seed browser case (023/FR-008). Its existing guide-only bootstrap
+returned 404 for attached products because the base products were missing. Load the
+committed compound rows explicitly referenced by guide attachments before API boot in
+the suite's own database. The full snapshot overlaps three guide slugs (XNU-303).
+Restrict the fixture to the declared attachment owners, leave the original peptide
+ownership and count proof intact, and exclude food and demo accounts. No clinical
+content is inferred.
+
+The backoffice reports some writes before the follow-up read enables the next action.
+Exercise the existing assertions after both conditions hold within the original timeout.
