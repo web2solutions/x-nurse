@@ -1358,8 +1358,20 @@ describe('api composition root', () => {
       );
       await database.query(
         `INSERT INTO timeline_marks (id, account_id, local_day, text_sealed)
-         VALUES ('00000000-0000-4000-8000-0000000000d3', :accountId, '2026-12-23', :sealed)`,
-        { replacements: { accountId: account.id, sealed: vault.seal('marca livre') } },
+         VALUES
+           ('00000000-0000-4000-8000-0000000000d3', :accountId, '2026-12-23', :plain),
+           ('00000000-0000-4000-8000-0000000000d5', :accountId, '2026-12-23', :nullText),
+           ('00000000-0000-4000-8000-0000000000d6', :accountId, '2026-12-23', :numberText),
+           ('00000000-0000-4000-8000-0000000000d7', :accountId, '2026-12-23', :quotedText)`,
+        {
+          replacements: {
+            accountId: account.id,
+            plain: vault.seal('marca livre'),
+            nullText: vault.seal('null'),
+            numberText: vault.seal('123'),
+            quotedText: vault.seal('"quoted"'),
+          },
+        },
       );
       await database.query(
         `INSERT INTO nutrition_grants
@@ -1386,7 +1398,7 @@ describe('api composition root', () => {
           routineDays: { label: string }[];
           nutritionAssessments: { answers?: { goal: string }; answers_sealed?: string }[];
           dayCheckIns: { answers_sealed: string }[];
-          timelineMarks: { text?: string; text_sealed?: string }[];
+          timelineMarks: { id?: string; text?: unknown; text_sealed?: string }[];
           nutritionGrants: Record<string, unknown>[];
           routineWindows: unknown[];
         };
@@ -1399,8 +1411,13 @@ describe('api composition root', () => {
       expect(payload.records.nutritionAssessments[0]?.answers).toEqual({ goal: 'força' });
       expect(payload.records.nutritionAssessments[0]?.answers_sealed).toBeUndefined();
       expect(payload.records.dayCheckIns[0]?.answers_sealed).toBe('');
-      expect(payload.records.timelineMarks[0]?.text).toBe('marca livre');
-      expect(payload.records.timelineMarks[0]?.text_sealed).toBeUndefined();
+      expect(payload.records.timelineMarks.map((row) => row.text).sort()).toEqual(
+        ['"quoted"', '123', 'marca livre', 'null'],
+      );
+      expect(payload.records.timelineMarks.every((row) => typeof row.text === 'string')).toBe(true);
+      expect(payload.records.timelineMarks.every((row) => (
+        row.text_sealed === undefined
+      ))).toBe(true);
       expect(payload.records.nutritionGrants).toHaveLength(1);
       expect(payload.records.nutritionGrants[0]?.token_hash).toBeUndefined();
       expect(JSON.stringify(payload.records.nutritionGrants)).not.toContain('a'.repeat(64));

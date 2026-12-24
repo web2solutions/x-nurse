@@ -175,7 +175,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [x] T-137 (XNU-235: notices after password, recovery, e-mail change, and second-factor enrollment or removal; mailer tests keep the notice free of secrets)
 - [x] T-138 (XNU-235: e-mail change, export, close account, and factor removal require the current password or a fresh Google token; `e2e/account-security.spec.ts` AC-029.1)
 - [x] T-139 (XNU-225: session lifetime of decision 0006 was already enforced; the account session list, end one, and end all after the current password are proven by `apps/api/src/account-sessions.test.ts` and `e2e/account-sessions.spec.ts`. Ending the current password change's other sessions remains `e2e/change-password.spec.ts`, AC-030.1)
-- [x] T-140 (XNU-236: group JSON export with stored files, short-lived single-use link, audited; `e2e/account-security.spec.ts` AC-031.1)
+- [x] T-140 (XNU-236: group JSON export with stored files, short-lived single-use link, audited; `e2e/account-security.spec.ts` AC-031.1. XNU-296: a timeline note stays the stored string, including JSON-shaped text)
 - [ ] T-141
 - [x] T-142
 - [ ] T-143

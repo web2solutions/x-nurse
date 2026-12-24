@@ -366,7 +366,7 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         transaction,
         'SELECT * FROM timeline_marks WHERE account_id = :accountId ORDER BY local_day, created_at',
         { accountId },
-      )).map((row) => this.#openSealed(row, 'text_sealed', 'text'));
+      )).map((row) => this.#openText(row, 'text_sealed', 'text'));
       const memberDietChoices = await this.#rows(
         transaction,
         'SELECT * FROM member_diet_choices WHERE account_id = :accountId',
@@ -545,6 +545,16 @@ export default class PostgresGroupExportStore implements GroupExportStore {
       return row;
     }
     return { ...row, [field]: this.#vault.open(value) };
+  }
+
+  #openText(row: Row, sealedField: string, openField: string): Row {
+    const value = row[sealedField];
+    if (typeof value !== 'string' || value === '') {
+      return row;
+    }
+    const rest = { ...row };
+    delete rest[sealedField];
+    return { ...rest, [openField]: this.#vault.open(value) };
   }
 
   #openSealed(row: Row, sealedField: string, openField: string): Row {
