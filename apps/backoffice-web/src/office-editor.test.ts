@@ -353,6 +353,29 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('003/FR-006 hydrates saved guide text after an early edit', async () => {
+    const peptide = `/catalogo/${firstProduct}`;
+    await visit(peptide, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      await waitText(host, /BPC-157/u);
+      await click(host, '[data-testid="guide-tab-mechanism"]');
+      await enter(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])', 'Mecanismo guardado.');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Rascunho salvo\./u);
+    });
+    await visit(peptide, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[data-testid="guide-tab-risks"]');
+      await click(host, '[data-testid="guide-tab-risks"]');
+      await enter(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])', 'Rascunho cedo.');
+      await waitText(host, /BPC-157/u);
+      expect(field(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])').value)
+        .toBe('Rascunho cedo.');
+      await click(host, '[data-testid="guide-tab-mechanism"]');
+      expect(field(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])').value)
+        .toBe('Mecanismo guardado.');
+    });
+  });
+
   test('003/FR-007 AC-009.1 validates translations and restores a published product', async () => {
     const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
     await visit(supply, createElement(ProductEditorPage), async (host) => {
@@ -523,6 +546,87 @@ describe('024/AC-006.2 office edits on the local API', () => {
         await retryGone();
         expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
         expect(host.textContent).not.toContain('A tela foi atualizada.');
+        await waitFor(host, '[data-testid="product-history-list"]');
+        expect(control(host, '[data-testid="product-history-list"]').textContent)
+          .toContain('Versão');
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+  });
+
+  test('003/AC-029.1 retry restores the pending notice and keeps history', async () => {
+    const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
+    await visit(supply, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[aria-label^="Publicar"]');
+      await waitFor(host, '[data-testid="product-history-list"]');
+      expect(control(host, '[data-testid="product-history-list"]').textContent)
+        .toContain('Versão');
+      await press(host, 'Publicar');
+      await press(control(host, dialog), 'Publicar no site');
+      await waitFor(host, '[data-testid="site-refresh-pending"]');
+      await waitText(host, /Publicado, mas o site ainda não confirmou/u);
+      const original = globalThis.fetch.bind(globalThis);
+      let failProduct = true;
+      let failHistory = false;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        let url = '';
+        if (typeof input === 'string') {
+          url = input;
+        } else if (input instanceof URL) {
+          url = input.href;
+        } else {
+          url = input.url;
+        }
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+        if (
+          failProduct
+          && method === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+(?:\?|$)/u.test(url)
+        ) {
+          failProduct = false;
+          return new Response(JSON.stringify({ code: 'unavailable' }), {
+            status: 503,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        if (
+          failHistory
+          && method === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+\/history(?:\?|$)/u.test(url)
+        ) {
+          failHistory = false;
+          return new Response(JSON.stringify({ code: 'unavailable' }), {
+            status: 503,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return original(input, init);
+      }) as typeof fetch;
+      try {
+        await press(host, 'Salvar rascunho');
+        await waitText(host, /Não foi possível concluir/u);
+        await waitText(host, /Tentar de novo/u);
+        failHistory = true;
+        await press(host, 'Tentar de novo');
+        const retryGone = async (start = Date.now()): Promise<void> => {
+          const still = [...host.querySelectorAll('button')]
+            .some((node) => node.textContent === 'Tentar de novo');
+          if (!still) {
+            return;
+          }
+          if (Date.now() - start >= 20000) {
+            throw new Error('Retry stayed on the screen.');
+          }
+          await act(async () => FrontEndCoverage.pause(50));
+          await retryGone(start);
+        };
+        await retryGone();
+        expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
+        expect(host.textContent).not.toContain('Não foi possível concluir');
+        expect(host.textContent).not.toContain('A tela foi atualizada.');
+        expect(control(host, '[data-testid="product-history-list"]').textContent)
+          .toContain('Versão');
       } finally {
         globalThis.fetch = original;
       }

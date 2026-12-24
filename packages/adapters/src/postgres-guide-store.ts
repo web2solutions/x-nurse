@@ -181,6 +181,12 @@ export default class PostgresGuideStore implements GuideSeedStore {
   }
 
   async #texts(transaction: Transaction, productId: string, record: GuideWrite): Promise<void> {
+    const previousRows = await this.#query(
+      transaction,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = $productId AND kind IN ('summary', 'description')`,
+      { productId },
+    ) as { kind: string; language: string; body: string }[];
     await this.#query(transaction, `DELETE FROM product_texts
        WHERE product_id = $productId AND kind IN ('summary', 'description')`, { productId });
     const { summary, description } = record.document.texts;
@@ -189,6 +195,28 @@ export default class PostgresGuideStore implements GuideSeedStore {
       ...PostgresGuideStore.#bodies('description', description?.en ?? null, description?.pt ?? null),
     ];
     await rows.reduce(async (previous, text) => {
+      await previous;
+      await this.#query(transaction, `INSERT INTO product_texts (product_id, kind, language, body)
+         VALUES ($productId, $kind, $language, $body)`, { productId, ...text });
+    }, Promise.resolve());
+    const restore: { kind: string; language: string; body: string }[] = [];
+    (['summary', 'description'] as const).forEach((kind) => {
+      catalogLanguages.forEach((language) => {
+        const raw = record.document.texts[kind]?.[language] ?? null;
+        const incoming = raw === null ? '' : FieldConsistency.workingText(raw);
+        const kept = previousRows.find((row) => (
+          row.kind === kind && row.language === language
+        ))?.body ?? '';
+        if (
+          incoming !== ''
+          && !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
+          && kept !== ''
+        ) {
+          restore.push({ kind, language, body: kept });
+        }
+      });
+    });
+    await restore.reduce(async (previous, text) => {
       await previous;
       await this.#query(transaction, `INSERT INTO product_texts (product_id, kind, language, body)
          VALUES ($productId, $kind, $language, $body)`, { productId, ...text });

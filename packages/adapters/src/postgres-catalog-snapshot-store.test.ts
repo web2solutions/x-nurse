@@ -1039,4 +1039,125 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('keeps a stored summary when a later overlong snapshot also changes another text (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const first = {
+        ...draft('Kept Summary Update'),
+        slug: 'kept-summary-update',
+        texts: {
+          summary: { pt: 'Resumo guardado.', en: 'Kept summary.' },
+          description: { pt: 'Descrição.', en: 'Description.' },
+        },
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-kept-summary-update',
+        },
+      };
+      await store.apply([first], new Date('2026-12-12T13:30:00Z'));
+      const later = await store.apply([{
+        ...first,
+        texts: {
+          summary: { pt: ` ${'a'.repeat(20_001)} `, en: 'Kept summary.' },
+          description: { pt: 'Descrição.', en: 'Changed description.' },
+        },
+      }], new Date('2026-12-12T14:30:00Z'));
+      expect(later.updated).toEqual(['Kept Summary Update']);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'kept-summary-update'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('kept summary update product missing');
+      }
+      const [texts] = await database.query(
+        `SELECT kind, language, body FROM product_texts
+          WHERE product_id = :productId AND kind IN ('summary', 'description')
+          ORDER BY kind, language`,
+        { replacements: { productId } },
+      );
+      expect(texts).toEqual([
+        { kind: 'description', language: 'en', body: 'Changed description.' },
+        { kind: 'description', language: 'pt', body: 'Descrição.' },
+        { kind: 'summary', language: 'en', body: 'Kept summary.' },
+        { kind: 'summary', language: 'pt', body: 'Resumo guardado.' },
+      ]);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('keeps a stored summary when a later guide text is overlong (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([{
+        ...draft('Guide Kept Summary'),
+        slug: 'guide-kept-summary',
+        texts: {
+          summary: { pt: 'Resumo snapshot.', en: 'Snapshot summary.' },
+          description: { pt: 'Descrição.', en: 'Description.' },
+        },
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-kept-summary',
+        },
+      }], new Date('2026-12-12T15:00:00Z'));
+      await new PostgresGuideStore(database).apply({
+        slug: 'guide-kept-summary',
+        name: 'Guide Kept Summary',
+        published: true,
+        attach: 'steroid',
+        category: {
+          slug: 'st-injectable', nameEn: 'Injectable', namePt: 'Injetável', color: null,
+        },
+        document: {
+          scalars: { halfLife: '9D', primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: ` ${'a'.repeat(20_001)} `, en: 'Guide summary.' },
+            description: { pt: 'Descrição guia.', en: 'Guide description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '9D',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      }, new Date('2026-12-12T16:00:00Z'), '00000000-0000-4000-8000-000000000901');
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'guide-kept-summary'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide kept summary product missing');
+      }
+      const [texts] = await database.query(
+        `SELECT body FROM product_texts
+          WHERE product_id = :productId AND kind = 'summary' AND language = 'pt'`,
+        { replacements: { productId } },
+      );
+      expect(texts).toEqual([{ body: 'Resumo snapshot.' }]);
+    } finally {
+      await database.close();
+    }
+  });
 });

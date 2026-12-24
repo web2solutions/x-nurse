@@ -234,6 +234,7 @@ export function ProductEditorPage() {
   const reloadGeneration = useRef(0);
   const [sitePending, setSitePending] = useState(false);
   const sitePendingRef = useRef(false);
+  const sitePendingTextRef = useRef<string | null>(null);
   const [siteRecovered, setSiteRecovered] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -260,6 +261,33 @@ export function ProductEditorPage() {
     dirtyRef.current = value;
     setDirtyState(value);
   };
+  const writeGuide = (saved: Product, next: GuideValues) => {
+    setGuideValues(next);
+    hydratedProductId.current = saved.id;
+  };
+  const savedGuide = (saved: Product): GuideValues => (
+    Object.fromEntries(guideSections.map(([kind]) => [kind, {
+      pt: saved.texts[kind]?.pt ?? '',
+      en: saved.texts[kind]?.en ?? '',
+    }])) as GuideValues
+  );
+  const hydrateGuide = (saved: Product) => {
+    if (dirtyRef.current && hydratedProductId.current === saved.id) {
+      return;
+    }
+    if (dirtyRef.current && hydratedProductId.current !== saved.id) {
+      setGuideValues((current) => Object.fromEntries(guideSections.map(([kind]) => [kind, {
+        pt: current[kind].pt !== '' ? current[kind].pt : (saved.texts[kind]?.pt ?? ''),
+        en: current[kind].en !== '' ? current[kind].en : (saved.texts[kind]?.en ?? ''),
+      }])) as GuideValues);
+      hydratedProductId.current = saved.id;
+      return;
+    }
+    writeGuide(saved, savedGuide(saved));
+  };
+  const replaceGuide = (saved: Product) => {
+    writeGuide(saved, savedGuide(saved));
+  };
 
   useEffect(() => {
     if (!session) {
@@ -280,6 +308,7 @@ export function ProductEditorPage() {
           return;
         }
         setProduct(saved);
+        hydrateGuide(saved);
       }, (failure: unknown) => {
         if (generation !== reloadGeneration.current) {
           return;
@@ -331,19 +360,7 @@ export function ProductEditorPage() {
     if (!product) {
       return;
     }
-    if (dirtyRef.current && hydratedProductId.current === product.id) {
-      return;
-    }
-    const keepDraft = dirtyRef.current && hydratedProductId.current !== product.id;
-    setGuideValues((current) => Object.fromEntries(guideSections.map(([kind]) => [kind, {
-      pt: keepDraft && current[kind].pt !== ''
-        ? current[kind].pt
-        : (product.texts[kind]?.pt ?? ''),
-      en: keepDraft && current[kind].en !== ''
-        ? current[kind].en
-        : (product.texts[kind]?.en ?? ''),
-    }])) as GuideValues);
-    hydratedProductId.current = product.id;
+    hydrateGuide(product);
   }, [product]);
 
   // Unsaved edits block in-app navigation and warn on tab close or reload.
@@ -372,6 +389,7 @@ export function ProductEditorPage() {
       return saved;
     }
     setProduct(saved);
+    hydrateGuide(saved);
     if (view) {
       setProvenance(view);
     }
@@ -392,11 +410,13 @@ export function ProductEditorPage() {
       setInvalid([]);
       setFailureCode(null);
       setDirty(false);
+      replaceGuide(saved);
       // Publish and restore change the version history; reload it with the product.
       const pendingText = pending?.(saved) ?? null;
       if (pendingText) {
         setSitePending(true);
         sitePendingRef.current = true;
+        sitePendingTextRef.current = pendingText;
         setSiteRecovered(false);
         setMessage({ tone: 'danger', text: pendingText });
       }
@@ -418,17 +438,13 @@ export function ProductEditorPage() {
             return;
           }
           setHistory(rows);
-        }, () => {
-          if (generation !== reloadGeneration.current) {
-            return;
-          }
-          setHistory([]);
-        });
+        }, () => undefined);
         setRecommendationRevision((current) => current + 1);
       }
       if (!pendingText) {
         setSitePending(false);
         sitePendingRef.current = false;
+        sitePendingTextRef.current = null;
         setMessage({ tone: 'success', text: typeof done === 'function' ? done(saved) : done });
       }
       if (creating) {
@@ -527,6 +543,7 @@ export function ProductEditorPage() {
         if (!status.scopes.includes('catalog')) {
           setSitePending(false);
           sitePendingRef.current = false;
+          sitePendingTextRef.current = null;
           setSiteRecovered(true);
         }
       }, () => undefined);
@@ -600,11 +617,11 @@ export function ProductEditorPage() {
                   setHistory(rows);
                 }
               } catch {
-                if (generation === reloadGeneration.current) {
-                  setHistory([]);
-                }
+                // A failed history read keeps the versions already on screen.
               }
-              if (sitePendingRef.current) {
+              setRecommendationRevision((current) => current + 1);
+              if (sitePendingRef.current && sitePendingTextRef.current) {
+                setMessage({ tone: 'danger', text: sitePendingTextRef.current });
                 return;
               }
               setMessage({
