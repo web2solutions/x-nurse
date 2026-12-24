@@ -20,10 +20,17 @@ const catalog = JSON.parse(readFileSync(
   new URL('../tools/seed/data/foods.json', import.meta.url),
   'utf8',
 )) as SnapshotRow[];
+const keto = JSON.parse(readFileSync(
+  new URL('../tools/seed/data/keto-foods.json', import.meta.url),
+  'utf8',
+)) as SnapshotRow[];
 
 const avocadoOil = catalog.find((food) => food.namePt === 'Óleo de Abacate');
 const appleJuice = catalog.find((food) => food.namePt === 'Suco de Maçã');
 const soyMilk = catalog.find((food) => food.namePt === 'Leite de Soja');
+const cola = catalog.find((food) => food.namePt === 'Refrigerante Cola');
+const mozzarella = catalog.find((food) => food.namePt === 'Mussarela');
+const horseradish = keto.find((food) => food.sourceId === 'usda-sr-legacy-173472');
 
 function runSeed(compounds: string, foods: string): void {
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -74,9 +81,17 @@ async function foodIdOf(sourceId: string): Promise<string> {
 
 test('023 sourced catalog facts reach the public sheets', async ({ page, request }) => {
   test.setTimeout(900_000);
-  if (avocadoOil === undefined || appleJuice === undefined || soyMilk === undefined) {
+  if (
+    avocadoOil === undefined
+    || appleJuice === undefined
+    || soyMilk === undefined
+    || cola === undefined
+    || mozzarella === undefined
+    || horseradish === undefined
+  ) {
     throw new Error('the sourced catalog foods are missing');
   }
+  expect(cola.sourceId).toBe('538e1c57-321d-4361-8582-dd5783d197fb');
   expect(importFoods(foodSnapshotFile([avocadoOil, appleJuice, soyMilk])))
     .toContain('"upserts":3');
   runCommittedFoodSeed();
@@ -84,9 +99,48 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
   const oilId = await foodIdOf(avocadoOil.sourceId);
   const juiceId = await foodIdOf(appleJuice.sourceId);
   const soyId = await foodIdOf(soyMilk.sourceId);
+  const colaId = await foodIdOf(cola.sourceId);
+  const mozzarellaId = await foodIdOf(mozzarella.sourceId);
+  const horseradishId = await foodIdOf(horseradish.sourceId);
   expect(oilId).not.toBe('');
   expect(juiceId).not.toBe('');
   expect(soyId).not.toBe('');
+  expect(colaId).not.toBe('');
+  expect(mozzarellaId).not.toBe('');
+  expect(horseradishId).not.toBe('');
+  const seeded = await db();
+  try {
+    await seeded.query(
+      `UPDATE foods
+       SET glycemic_index = 59,
+           glycemic_source = $2
+       WHERE id = $1`,
+      [
+        colaId,
+        'Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, '
+          + 'Table 1, Soft drink/soda',
+      ],
+    );
+    await seeded.query(
+      `UPDATE foods
+       SET scientific_name = 'Armoracia rusticana',
+           scientific_name_source = 'NCBI Taxonomy 3704'
+       WHERE id = $1`,
+      [horseradishId],
+    );
+    await seeded.query(
+      `INSERT INTO food_ingredient_scientific_names
+         (food_id, ingredient, scientific_name, source)
+       VALUES ($1, 'cow milk', 'Bos taurus', 'NCBI Taxonomy 9913')
+       ON CONFLICT (food_id, ingredient) DO UPDATE SET
+         scientific_name = EXCLUDED.scientific_name,
+         source = EXCLUDED.source`,
+      [mozzarellaId],
+    );
+  } finally {
+    await seeded.end();
+  }
+  runCommittedFoodSeed();
 
   await withLaunchState(true, async () => {
     const oil = await request.get(`${site}/alimentos/${oilId}`);
@@ -115,6 +169,40 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
     const soyHtml = await page.content();
     expect(soyHtml).not.toContain('PMC2584181');
     expect(soyHtml).not.toContain('Atkinson');
+
+    const colaPage = await request.get(`${api}/v1/public/alimentos/${colaId}`);
+    expect(colaPage.status()).toBe(200);
+    const colaBody = await colaPage.json() as { glycemicIndex: number | null };
+    expect(colaBody.glycemicIndex).toBeNull();
+    await page.goto(`${site}/alimentos/${colaId}`);
+    await expect(page.getByTestId('food-glycemic')).toHaveCount(0);
+
+    const horseradishPage = await request.get(
+      `${api}/v1/public/alimentos/${horseradishId}`,
+    );
+    expect(horseradishPage.status()).toBe(200);
+    const horseradishBody = await horseradishPage.json() as {
+      scientificName: string | null;
+      ingredientScientificNames: string[];
+    };
+    expect(horseradishBody.scientificName).toBeNull();
+    expect(horseradishBody.ingredientScientificNames).toEqual(['Armoracia rusticana']);
+    await page.goto(`${site}/alimentos/${horseradishId}`);
+    await expect(page.getByTestId('food-ingredient-names'))
+      .toContainText('Armoracia rusticana');
+    await expect(page.locator('p.italic')).toHaveCount(0);
+
+    const mozzarellaPage = await request.get(
+      `${api}/v1/public/alimentos/${mozzarellaId}`,
+    );
+    expect(mozzarellaPage.status()).toBe(200);
+    const mozzarellaBody = await mozzarellaPage.json() as {
+      ingredientScientificNames: string[];
+    };
+    expect(mozzarellaBody.ingredientScientificNames).toEqual(['Bos taurus']);
+    await page.goto(`${site}/alimentos/${mozzarellaId}`);
+    await expect(page.getByTestId('food-ingredient-names').locator('li'))
+      .toHaveCount(1);
 
     const serenoa = await request.get(`${site}/suplementos/serenoa`);
     expect(serenoa.status()).toBe(200);

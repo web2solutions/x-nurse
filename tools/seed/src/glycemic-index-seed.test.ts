@@ -25,6 +25,7 @@ describe('glycemic indices (023/FR-003)', () => {
     expect(rows.find((row) => row.sourceId === shrimp?.sourceId)).toBeUndefined();
     const soyMilk = catalog.find((food) => food.namePt === 'Leite de Soja');
     const cola = catalog.find((food) => food.namePt === 'Refrigerante Cola');
+    expect(cola?.sourceId).toBe('538e1c57-321d-4361-8582-dd5783d197fb');
     expect(rows.find((row) => row.sourceId === soyMilk?.sourceId)?.glycemicIndex).toBe(34);
     expect(rows.find((row) => row.sourceId === cola?.sourceId)).toBeUndefined();
     expect(GlycemicIndexSeed.load([{

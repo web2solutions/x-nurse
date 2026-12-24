@@ -162,12 +162,6 @@
     "source": "NCBI Taxonomy 3641"
   },
   {
-    "sourceId": "1abf0279-44ec-48d3-ba10-2344f965e850",
-    "ingredient": "cow milk",
-    "scientificName": "Bos taurus",
-    "source": "NCBI Taxonomy 9913"
-  },
-  {
     "sourceId": "a2bfa486-40e8-4e2b-bc40-5de8b7fa1d26",
     "ingredient": "cow milk",
     "scientificName": "Bos taurus",
@@ -280,5 +274,11 @@
     "ingredient": "European anchovy",
     "scientificName": "Engraulis encrasicolus",
     "source": "NCBI Taxonomy 184585, common name european anchovy"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173472",
+    "ingredient": "horseradish",
+    "scientificName": "Armoracia rusticana",
+    "source": "NCBI Taxonomy 3704"
   }
 ]

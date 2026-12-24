@@ -51,6 +51,7 @@ describe('scientific names (023/FR-011)', () => {
     expect(rows.find((row) => row.sourceId === frenchBread?.sourceId)).toBeUndefined();
     expect(rows.find((row) => row.sourceId === 'usda-sr-legacy-175118')).toBeUndefined();
     expect(rows.find((row) => row.sourceId === 'usda-sr-legacy-174183')).toBeUndefined();
+    expect(rows.find((row) => row.sourceId === 'usda-sr-legacy-173472')).toBeUndefined();
     const avocadoOil = catalog.find((food) => food.namePt === 'Óleo de Abacate');
     const canolaOil = catalog.find((food) => food.namePt === 'Óleo de Canola');
     const tilapia = catalog.find((food) => food.namePt === 'Tilápia crua');

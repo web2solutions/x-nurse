@@ -1610,11 +1610,6 @@
     "source": "NCBI Taxonomy 4072"
   },
   {
-    "sourceId": "usda-sr-legacy-173472",
-    "scientificName": "Armoracia rusticana",
-    "source": "NCBI Taxonomy 3704"
-  },
-  {
     "sourceId": "9730effb-1cbc-4ce0-aa1c-d9d66e1f0fdf",
     "scientificName": "Anser anser",
     "source": "NCBI Taxonomy 8843"

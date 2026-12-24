@@ -25,6 +25,19 @@ describe('ingredient name seed (023/FR-011, AC-011.2)', () => {
       row.sourceId === 'usda-sr-legacy-174183'
       && row.scientificName === 'Engraulis encrasicolus'
     ))).toBe(true);
+    expect(rows.some((row) => (
+      row.sourceId === 'usda-sr-legacy-173472'
+      && row.ingredient === 'horseradish'
+      && row.scientificName === 'Armoracia rusticana'
+    ))).toBe(true);
+    expect(rows.filter((row) => (
+      row.sourceId === '1abf0279-44ec-48d3-ba10-2344f965e850'
+    ))).toEqual([{
+      sourceId: '1abf0279-44ec-48d3-ba10-2344f965e850',
+      ingredient: 'whole milk',
+      scientificName: 'Bos taurus',
+      source: 'NCBI Taxonomy 9913',
+    }]);
     expect(IngredientNameSeed.load([{
       sourceId: 'food-1',
       ingredient: 'apple',
