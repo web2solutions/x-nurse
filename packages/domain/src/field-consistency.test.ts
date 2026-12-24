@@ -13,6 +13,14 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
     expect(FieldConsistency.outcome('halfLife', [{
       value: '48–60HR (plasma); ~184D (adipose)',
     }])).toBe('distinct');
+    expect(FieldConsistency.outcome('halfLife', [{
+      value: '~1–3HR (estimated; no human PK)',
+    }])).toBe('agreement');
+    expect(FieldConsistency.outcome('halfLife', [{
+      value: '~9HR oral; ~24HR injectable (longer tail)',
+    }])).toBe('agreement');
+    expect(FieldConsistency.factKind('halfLife', '~1–3HR (estimated; no human PK)'))
+      .toBe('half-life');
     expect(FieldConsistency.outcome('halfLife', [
       { value: '48HR (plasma)' },
       { value: '184D (adipose)' },

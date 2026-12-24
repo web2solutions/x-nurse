@@ -137,6 +137,28 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   )).status()).toBe(403);
 });
 
+test('FR-031 support can open a product without a provenance denial', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const product = await publishProduct(request, {
+    sealedShelfDays: 365, reconstitutedShelfDays: 30,
+  });
+  const email = createOperator('support');
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('Código').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await expect(page).toHaveURL(/\/catalogo$/u);
+  await openProduct(page, product.slug, product.name);
+  await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('product-provenance')).toHaveCount(0);
+});
+
 test('AC-031.1 AC-031.2 the editor sees both contributing values and a later confirm keeps the choice', async ({ page }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);

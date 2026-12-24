@@ -248,10 +248,13 @@ export function ProductEditorPage() {
         setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
       });
       void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
-      void api.adminProductProvenance(session.token, id).then(setProvenance, (failure: unknown) => {
-        setProvenance({ values: [], fields: [], identityPairs: [] });
-        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-      });
+      if (canWriteCatalog(session.roles)) {
+        void api.adminProductProvenance(session.token, id)
+          .then(setProvenance, (failure: unknown) => {
+            setProvenance({ values: [], fields: [], identityPairs: [] });
+            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+          });
+      }
       void api.adminProductHistory(session.token, id).then(setHistory, () => setHistory([]));
     }
   }, [session, id, creating, t]);

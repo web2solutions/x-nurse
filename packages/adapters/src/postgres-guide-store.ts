@@ -4,6 +4,7 @@ import { catalogLanguages, FieldConsistency } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
 const maxTextLength = 20_000;
+const guideSourceKey = 'imported-guide';
 
 function idOf(row: unknown): string | null {
   if (typeof row !== 'object' || row === null || !('id' in row)) {
@@ -76,6 +77,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
       await this.#texts(transaction, saved, record);
       await this.#writeProvenance(transaction, saved, record, at);
       await this.#restoreConfirmed(transaction, saved);
+      await this.#markChosen(transaction, saved);
       return 'applied';
     });
   }
@@ -123,6 +125,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
     await this.#texts(transaction, existing.id, record);
     await this.#writeProvenance(transaction, existing.id, record, at);
     await this.#restoreConfirmed(transaction, existing.id);
+    await this.#markChosen(transaction, existing.id);
     return 'applied';
   }
 
@@ -207,7 +210,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
            (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
             fact_kind, citation_cid, citation_title, citation_journal, citation_year,
             citation_public_id)
-         VALUES ($id, $productId, $field, $value, 'x-synth', 'imported-snapshot', $at, false, false,
+         VALUES ($id, $productId, $field, $value, 'x-synth', $sourceKey, $at, false, false,
            $factKind, NULL, NULL, NULL, NULL, NULL)
          ON CONFLICT (product_id, field, source_key) DO UPDATE SET
            value = CASE WHEN product_field_values.confirmed
@@ -224,7 +227,51 @@ export default class PostgresGuideStore implements GuideSeedStore {
           value: entry.value,
           at: at.toISOString(),
           factKind: FieldConsistency.factKind(entry.field, entry.value),
+          sourceKey: guideSourceKey,
         },
+      );
+    }, Promise.resolve());
+  }
+
+  async #markChosen(transaction: Transaction, productId: string): Promise<void> {
+    const product = await this.#query(
+      transaction,
+      'SELECT name, half_life, primary_route FROM products WHERE id = $productId',
+      { productId },
+    ) as { name: string; half_life: string | null; primary_route: string | null }[];
+    const texts = await this.#query(
+      transaction,
+      `SELECT language, body FROM product_texts
+        WHERE product_id = $productId AND kind = 'summary'`,
+      { productId },
+    ) as { language: string; body: string }[];
+    const summary = Object.fromEntries(texts.map((row) => [row.language, row.body]));
+    const working: Record<string, string | null> = {
+      name: product[0]?.name ?? null,
+      halfLife: product[0]?.half_life ?? null,
+      primaryRoute: product[0]?.primary_route ?? null,
+      'summary.pt': summary.pt ?? null,
+      'summary.en': summary.en ?? null,
+    };
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const value = working[field] ?? '';
+      await this.#query(
+        transaction,
+        `UPDATE product_field_values
+            SET chosen = CASE
+              WHEN confirmed THEN true
+              WHEN EXISTS (
+                SELECT 1 FROM product_field_values confirmed_row
+                 WHERE confirmed_row.product_id = product_field_values.product_id
+                   AND confirmed_row.field = product_field_values.field
+                   AND confirmed_row.confirmed
+              ) THEN false
+              WHEN $value <> '' AND value = $value THEN true
+              ELSE false
+            END
+          WHERE product_id = $productId AND field = $field`,
+        { productId, field, value },
       );
     }, Promise.resolve());
   }

@@ -95,8 +95,15 @@ export default class FieldConsistency {
       return [{ kind, text: value }];
     }
     const parts = value.split(';').map((part) => part.trim()).filter((part) => part.length > 0);
-    const source = parts.length > 1 ? parts : [value];
-    return source.map((part) => ({
+    const kinds = new Set(parts.map((part) => FieldConsistency.#halfLifeKind(part, factKind)));
+    // A semicolon inside one half-life note is not a second fact. Plasma and tissue stay apart.
+    if (parts.length < 2 || kinds.size < 2) {
+      return [{
+        kind: FieldConsistency.#halfLifeKind(value, factKind),
+        text: value,
+      }];
+    }
+    return parts.map((part) => ({
       kind: FieldConsistency.#halfLifeKind(part, factKind),
       text: part,
     }));

@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   CatalogEditor,
+  CatalogProfile,
   CycleBoard,
+  type CatalogSnapshotDraft,
   type GuideWrite,
   type OperatorContext,
   type ProductDraft,
@@ -21,6 +23,7 @@ import type { Sequelize } from 'sequelize';
 import { dryRunDatabase } from './dry-run-database';
 import ImportGuidesCli, { peptideGuideSeedFile, peptideVialSeedFile } from './import-guides-cli';
 import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresCatalogSnapshotStore from './postgres-catalog-snapshot-store';
 import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresGuideStore from './postgres-guide-store';
 import PostgresProductProvenanceStore from './postgres-product-provenance-store';
@@ -179,7 +182,7 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         throw new Error('guide provenance missing');
       }
       expect(name).toMatchObject({
-        class: 'x-synth', sourceKey: 'imported-snapshot', value: 'DSIP',
+        class: 'x-synth', sourceKey: 'imported-guide', value: 'DSIP', chosen: true,
       });
       await expect(provenance.confirm(productId, 'name', name.id)).resolves.toBe(true);
       const halfLife = (await provenance.values(productId)).find((row) => row.field === 'halfLife');
@@ -215,6 +218,47 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
     } finally {
       rmSync(first.dir, { recursive: true, force: true });
       rmSync(second.dir, { recursive: true, force: true });
+      await database.close();
+    }
+  }, 60_000);
+
+  it('keeps the snapshot contribution when the guide seed writes the same peptide (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const snapshot: CatalogSnapshotDraft = {
+      slug: 'dsip',
+      name: 'DSIP snapshot',
+      type: 'peptide',
+      categorySlug: 'delta-sleep-inducing-compound',
+      categoryNameEn: 'Delta sleep-inducing compound',
+      categoryNamePt: 'Indutor do sono delta',
+      halfLife: '15 minutes',
+      primaryRoute: 'SC',
+      texts: { summary: { pt: 'Resumo snapshot', en: 'Snapshot summary' } },
+      profile: CatalogProfile.blank(),
+    };
+    const file = fileOf([guide('dsip', 'DSIP', true)]);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [snapshot],
+        new Date('2026-12-11T03:00:00Z'),
+      );
+      const env = { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' };
+      expect((await new ImportGuidesCli(() => database, async () => {}).run(env, file.file)).code)
+        .toBe(0);
+      const [products] = await database.query("SELECT id FROM products WHERE slug = 'dsip'");
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide peptide missing');
+      }
+      const names = (await new PostgresProductProvenanceStore(database).values(productId))
+        .filter((row) => row.field === 'name');
+      expect(names.find((row) => row.sourceKey === 'imported-snapshot'))
+        .toMatchObject({ class: 'import', value: 'DSIP snapshot' });
+      expect(names.find((row) => row.sourceKey === 'imported-guide'))
+        .toMatchObject({ class: 'x-synth', value: 'DSIP', chosen: true });
+    } finally {
+      rmSync(file.dir, { recursive: true, force: true });
       await database.close();
     }
   }, 60_000);
