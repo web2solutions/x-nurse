@@ -180,6 +180,14 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
       if (info.retry === 0) throw new Error('${sentinel}');
     });
   `);
+  // 024/AC-012.1: a serial retry replays past successes and runs deferred cases.
+  writeFileSync(path.join(root, 'e2e/serial.spec.ts'), `
+    import { test, expect } from '@playwright/test';
+    test.describe.configure({ mode: 'serial' });
+    test('earlier', () => expect(true).toBe(true));
+    test('trigger', async ({}, info) => expect(info.retry).toBe(1));
+    test('deferred', async ({}, info) => expect(info.retry).toBe(1));
+  `);
   const child = spawnSync(process.execPath, [
     '--no-orphans', '--no-env-file', '--preload', path.resolve('tools/toolchain/runtime.cjs'),
     path.resolve('node_modules/@playwright/test/cli.js'), 'test', '--workers=1',
@@ -201,11 +209,20 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
   expect(child.stdout + child.stderr).not.toContain(sentinel);
   const safe = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
   expect(safe).not.toContain(sentinel);
-  expect(JSON.parse(safe)).toMatchObject({
-    status: 'passed', cases: [{ line: 3, attempts: [{ status: 'failed' }, { status: 'passed' }] }],
+  const report = JSON.parse(safe);
+  expect(report.status).toBe('passed');
+  expect(report.cases[0]).toMatchObject({
+    line: 3, attempts: [{ status: 'failed' }, { status: 'passed' }],
   });
   const receipt = readFileSync(path.join(root, 'tools/e2e/.e2e-receipts/flow/main-2.json'), 'utf8');
   expect(receipt).not.toContain(sentinel);
-  expect(JSON.parse(receipt)).toMatchObject({ cases: [{ attempts: ['failed', 'passed'] }] });
+  expect(JSON.parse(receipt)).toMatchObject({
+    cases: [
+      { attempts: ['failed', 'passed'] },
+      { attempts: ['passed', 'passed'] },
+      { attempts: ['failed', 'passed'] },
+      { attempts: ['skipped', 'passed'] },
+    ],
+  });
   expect(existsSync(path.join(root, 'playwright-report/index.html'))).toBe(false);
 }, 60_000);

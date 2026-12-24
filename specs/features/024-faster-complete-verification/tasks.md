@@ -22,6 +22,7 @@
 | T-014 | Freeze one order per workflow, distribute one complete coverage run across two workers, verify evidence and gate the union | FR-001, FR-006, FR-010, FR-011, FR-013 | T-012 | Disjointness, identity, full inventory, LCOV and workflow tests |
 | T-015 | Keep #294 reproducible across shards (XNU-302). Isolate CLI writes, preserve all eight published entries, reject tracked input changes and wait for refreshed backoffice actions | FR-001, FR-006, FR-013, 023/FR-008, AC-008.1 | T-014 | Full catalog comparison, real guide-seed browser proof, both worker receipts and delayed backoffice refresh |
 | T-016 | Cover the model's test-file scan and both Vite entry points, retain original Bun titles and verify the guide database refusal | FR-001, FR-003, FR-011, AC-001.1, AC-003.1, AC-011.1 | T-010, T-015 | Pinned selector fixture, database rejection probe, title comparison |
+| T-017 | Validate Playwright serial replays while preserving every final result, retry and local-only skip | FR-001, FR-012, FR-013, AC-012.1 | T-011 | Real Playwright replay, malformed groups, parallel food imports, final inventory and full CI |
 
 ## Progress
 
@@ -41,6 +42,7 @@
 - [x] T-014
 - [x] T-015
 - [x] T-016
+- [x] T-017
 
 ### First complete green measurement (024/AC-010.1)
 
@@ -60,6 +62,16 @@ Both Bun shards together passed 2,424 tests in 500 files. The global gate covere
 539 unique cases with zero retries. The one local-only shared-database isolation
 check also passed outside CI against Postgres (8.9 s). CI uses dedicated databases.
 The PR records the verification of the final revision separately.
+
+### Serial retry regression (024/AC-012.1)
+
+Pipeline 609 exposed a valid serial replay rejected by the initial verifier. A local
+Playwright group reproduced it. All 34 reporter, browser, stamp and CircleCI parity
+tests passed after the fix. A two-worker Postgres run also reproduced concurrent
+restoration of a deliberately missing recipe nutrient. After protecting temporary
+writes and restoring the original values in `finally`, all 23 cases across six
+affected files passed on a fresh database with retries disabled (3.7 minutes).
+XNU-304 tracks a separate check of concurrent first imports in production code.
 
 ## Done when
 

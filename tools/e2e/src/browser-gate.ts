@@ -38,7 +38,7 @@ export default class BrowserGate {
   }
 
   record(lane: string, cases: BrowserCase[]): void {
-    cases.forEach((item) => BrowserGate.result(item, lane));
+    BrowserGate.results(cases, lane);
     const folder = path.join(this.root, 'browser-junit');
     mkdirSync(folder, { recursive: true });
     const rows = cases.map(({
@@ -95,12 +95,35 @@ export default class BrowserGate {
     const final = attempts.at(-1);
     const localSkip = id === localOnly && final === 'skipped' && attempts.length === 1;
     if ((!localSkip && final !== 'passed') || attempts.length > (lane === 'development' ? 1 : 2)
-      || attempts.slice(0, -1).some((attempt) => attempt !== 'failed' && attempt !== 'timedOut')) {
+      || attempts.slice(0, -1).some((attempt) => (
+        !['failed', 'timedOut', 'passed', 'skipped'].includes(attempt)
+      ))) {
       throw new Error(`Incomplete browser case ${file} (${id}).`);
     }
     return {
       id, file, duration: item.duration, attempts,
     };
+  }
+
+  private static results(records: unknown[], lane: string): BrowserCase[] {
+    const cases = records.map((record) => BrowserGate.result(record, lane));
+    // A serial replay has the shape [past successes] failure [deferred cases].
+    // Each member must finish successfully. No case can borrow another file's retry.
+    let awaitingFailure: string | undefined;
+    let recovering: string | undefined;
+    cases.forEach(({ attempts, file }) => {
+      const first = attempts.length === 2 ? attempts[0] : undefined;
+      if (awaitingFailure && (awaitingFailure !== file || !first || first === 'skipped')) {
+        throw new Error('Unmatched replay before a serial failure.');
+      }
+      if (first === 'skipped' && recovering !== file) {
+        throw new Error('Unmatched deferred browser case.');
+      }
+      awaitingFailure = first === 'passed' ? file : undefined;
+      recovering = first && first !== 'passed' ? file : undefined;
+    });
+    if (awaitingFailure) throw new Error('Unmatched browser replay.');
+    return cases;
   }
 
   private expected(): Map<string, string> {
@@ -140,8 +163,7 @@ export default class BrowserGate {
     const summary = { cases: 0, retries: 0, skipped: 0 };
     const owners = new Map<string, string>();
     lanes.forEach((lane) => {
-      this.read(lane).forEach((record) => {
-        const { file, id, attempts } = BrowserGate.result(record, lane);
+      BrowserGate.results(this.read(lane), lane).forEach(({ file, id, attempts }) => {
         if (expected.get(id) !== file || (owners.has(file) && owners.get(file) !== lane)) {
           throw new Error(`Unexpected, repeated or split browser case: ${file} (${id}).`);
         }

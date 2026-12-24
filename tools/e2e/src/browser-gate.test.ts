@@ -100,10 +100,34 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
     replace([{ ...cases[0], duration: -1 }]);
     replace([{ ...cases[0], id: 'invalid' }]);
     replace([{ ...cases[0], attempts: ['passed', 'passed'] }]);
+    replace([{ ...cases[0], attempts: ['skipped', 'passed'] }]);
+    replace([{ ...cases[0], attempts: ['interrupted', 'passed'] }]);
+    replace([{ ...cases[0], attempts: ['failed', 'skipped'] }]);
+    replace([{ ...cases[0], attempts: ['failed', 'failed', 'passed'] }]);
     replace([{ ...cases[0], attempts: [] }]);
     replace([{ ...cases[0], file: '../injected.spec.ts' }]);
     rmSync(receipt);
     expect(() => gate.verify('before-legal')).toThrow();
+  });
+
+  test('024/AC-012.1 serial replay needs a contiguous retry in the same file', () => {
+    const { gate, root } = setup();
+    const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
+    const trigger = cases[0]!;
+    const deferred = { ...trigger, id: `${'b'.repeat(20)}-${'3'.repeat(20)}`, attempts: ['skipped', 'passed'] };
+    const earlier = { ...trigger, id: `${'b'.repeat(20)}-${'1'.repeat(20)}`, attempts: ['passed', 'passed'] };
+    rmSync(receipt);
+    expect(() => gate.record('main-0', [deferred, trigger])).toThrow();
+    expect(() => gate.record('main-0', [trigger, earlier])).toThrow();
+    expect(() => gate.record('main-0', [trigger, { ...deferred, file: files[1]! }])).toThrow();
+    expect(() => gate.record('main-0', [trigger, { ...earlier, attempts: ['passed'] }, deferred]))
+      .toThrow();
+    gate.record('main-0', [earlier, trigger, deferred]);
+    expect(readFileSync(path.join(root, 'browser-junit/main-0.xml'), 'utf8'))
+      .toContain('tests="3" skipped="0"');
+    rmSync(path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/inventory-main.json'));
+    gate.inventory('main', [earlier, ...cases.slice(0, 5), deferred]);
+    expect(gate.verify('before-legal')).toEqual({ cases: 11, retries: 3, skipped: 1 });
   });
 
   test('024/AC-001.1 rejects removal of a pre-existing title even when discovery and results agree', () => {

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createOperator, db, foodSnapshotFile, importFoods, member, openLogger, openNutrition, pickFood,
   readDay, resetAttempts, signInCatalogEditorUi, signInMemberUi,
+  withFoodCatalogWrite,
 } from './nutrition-support';
 import choose from './choice';
 
@@ -34,7 +35,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
   // The import is the path a new database takes, and a later import must keep the values.
-  expect(importFoods(foodSnapshotFile(rows))).toContain('"upserts":4');
+  expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile(rows)))).toContain('"upserts":4');
   const client = await db();
   try {
     const found = await client.query<{ source_id: string; food_id: string }>(
@@ -136,7 +137,7 @@ test('AC-006.1 the catalog editor sees the table, the row, and the closest mark'
 
 test('AC-007.1 a later import keeps every corrected value', async () => {
   test.setTimeout(120_000);
-  expect(importFoods(foodSnapshotFile(rows))).toContain('"upserts":4');
+  expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile(rows)))).toContain('"upserts":4');
   const client = await db();
   try {
     const values = await client.query<{ nutrient: string; working: string }>(

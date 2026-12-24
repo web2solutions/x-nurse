@@ -182,5 +182,25 @@ files once, reported the same failing case, kept shard exits 1 and 0, and preser
 the same 62 of 62 executable lines across 21 sources. This measures feedback latency.
 The workflow wall clock is measured separately.
 
+## Playwright serial retries (T-017)
+
+Pipeline 609 exposed a valid replay that the receipt gate rejected. Playwright restarts
+an entire serial group after one failure. Earlier successes run again and deferred cases
+have an initial skipped attempt. Keep both attempts. Require a contiguous same-file
+replay around a failed or timed-out case, ending in a pass for every participant. Apply
+the same validation on capture and reconciliation. Never allow an interrupted run,
+an orphaned skip or a second retry. Keep the single environment-only exception unchanged.
+Test a real serial group and a modified receipt before running all four workers again.
+
+The same worker imported overlapping snapshots in parallel on a new database. Take
+a session-scoped Postgres advisory lock during E2E imports of the shared food source
+IDs. The two-worker run also reproduced a recipe macro being repopulated while its
+temporary absence was under test. Use an independent key for imports and hold it
+through a UI assertion only for a temporary catalog mutation, restoring the row in
+a finally block. Acquire a launch lock first if both are needed. Exercise
+the six relevant files in parallel against a fresh database without retries. XNU-304
+tracks concurrent production imports separately because the sanitized CI log does
+not establish the underlying SQL error.
+
 The backoffice reports some writes before the follow-up read enables the next action.
 Exercise the existing assertions after both conditions hold within the original timeout.
