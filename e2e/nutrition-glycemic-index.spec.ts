@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   db, foodSnapshotFile, importFoods, site,
+  withFoodCatalogWrite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -55,8 +56,8 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
   if (banana === undefined || bananaIndex === undefined) {
     throw new Error('Banana has no published glycemic index');
   }
-  expect(importFoods(foodSnapshotFile([banana]))).toContain('"upserts":1');
-  runCommittedFoodSeed();
+  expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile([banana])))).toContain('"upserts":1');
+  await withFoodCatalogWrite(runCommittedFoodSeed);
   const client = await db();
   let foodId = '';
   try {
@@ -103,42 +104,30 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
   page,
 }) => {
   test.setTimeout(120_000);
-  const client = await db();
-  let saved: GlycemicPair[] = [];
-  try {
-    const current = await client.query<GlycemicPair>(
-      `SELECT id, glycemic_index, glycemic_source
-       FROM foods
-       WHERE glycemic_index IS NOT NULL OR glycemic_source IS NOT NULL`,
-    );
-    saved = current.rows;
-    await client.query(
-      'UPDATE foods SET glycemic_index = NULL, glycemic_source = NULL',
-    );
-  } finally {
-    await client.end();
-  }
-  try {
-    await withLaunchState(true, async () => {
-      await page.goto(`${site}/alimentos`);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: 'Alto índice glicêmico' })).toHaveCount(0);
+  await withLaunchState(true, async () => {
+    await withFoodCatalogWrite(async (client) => {
+      const current = await client.query<GlycemicPair>(
+        `SELECT id, glycemic_index, glycemic_source
+         FROM foods
+         WHERE glycemic_index IS NOT NULL OR glycemic_source IS NOT NULL`,
+      );
+      await client.query('UPDATE foods SET glycemic_index = NULL, glycemic_source = NULL');
+      try {
+        await page.goto(`${site}/alimentos`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Alto índice glicêmico' })).toHaveCount(0);
+      } finally {
+        await current.rows.reduce(async (chain, row) => {
+          await chain;
+          await client.query(
+            `UPDATE foods
+             SET glycemic_index = $1, glycemic_source = $2
+             WHERE id = $3`,
+            [row.glycemic_index, row.glycemic_source, row.id],
+          );
+        }, Promise.resolve());
+      }
     });
-  } finally {
-    const restore = await db();
-    try {
-      await saved.reduce(async (chain, row) => {
-        await chain;
-        await restore.query(
-          `UPDATE foods
-           SET glycemic_index = $1, glycemic_source = $2
-           WHERE id = $3`,
-          [row.glycemic_index, row.glycemic_source, row.id],
-        );
-      }, Promise.resolve());
-    } finally {
-      await restore.end();
-    }
-  }
+  });
 });

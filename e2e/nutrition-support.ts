@@ -8,7 +8,8 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 
 import {
-  api, backoffice, bearer, createOperator, db, memberToken, newEmail, signUpMember, site, totp,
+  api, backoffice, bearer, createOperator, db, type Db,
+  memberToken, newEmail, signUpMember, site, totp,
 } from './training-support';
 
 // Shared helpers of the 008 end-to-end specs: food seeds, the import CLI, operator tokens.
@@ -238,6 +239,20 @@ export async function signInCatalogEditorUi(page: Page, email: string): Promise<
   await expect(page).toHaveURL(/\/painel$/u);
   await page.getByRole('link', { name: 'Alimentos' }).first().click();
   await expect(page).toHaveURL(/\/alimentos$/u);
+}
+
+// 024/T-017: the committed seed and several subsets share food source IDs.
+// Serialize shared imports and temporary mutations through their restoration.
+export async function withFoodCatalogWrite<T>(work: (client: Db) => T | Promise<T>): Promise<T> {
+  const client = await db();
+  try {
+    await client.query('SELECT pg_advisory_lock($1::bigint)', [700_017]);
+    const result = await work(client);
+    return result;
+  } finally {
+    // This dedicated connection owns the session lock, including on CLI failure.
+    await client.end();
+  }
 }
 
 /** Writes a food snapshot file to a temp dir and answers its path (008/FR-018). */

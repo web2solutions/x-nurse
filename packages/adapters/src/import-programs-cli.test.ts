@@ -104,3 +104,24 @@ describe('import:programs CLI (007/T-107)', () => {
     expect(guard?.denied('clean text')).toBe(false);
   });
 });
+
+it('024/FR-006 007/T-107 reads a file guard and refuses truncated JSON before connecting', async () => {
+  const { file, dir } = fileOf(changeSet);
+  try {
+    const guardFile = path.join(dir, 'guard');
+    writeFileSync(guardFile, '  blocked-name\n\n');
+    const env = { DATABASE_URL: 'postgres://unused', NAME_GUARD_FILE: guardFile };
+    const guard = loadGuard(env, dir);
+    expect(guard?.denied('A BLOCKED-Name title')).toBe(true);
+    expect(guard?.denied('permitted')).toBe(false);
+    writeFileSync(file, '{"programs":[');
+    const cli = new ImportProgramsCli(() => {
+      throw new Error('database opened for invalid JSON');
+    });
+    expect(await cli.run(env, file)).toEqual({
+      code: 2, out: 'import:programs: the change-set file is not valid JSON.\n',
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

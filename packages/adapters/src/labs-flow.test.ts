@@ -76,6 +76,15 @@ describe('lab results on Postgres (012/FR-020, FR-021)', () => {
   });
 
   it('AC-013.1 a linked member lists, reads, and deletes only their own results', async () => {
+    // An owner cannot import a result or confirm a proposal into another group.
+    const foreign = {
+      memberId: other.memberId, collectedOn: '2026-12-01', source: 'pdf' as const, values: [],
+    };
+    expect(await book.list(home, foreign.memberId)).toEqual({ status: 'not_found' });
+    expect(await book.add(home, { ...foreign, file: pdf })).toEqual({ status: 'not_found' });
+    expect(await book.addFromProposal(home, { ...foreign, fileId: new UuidSource().next() }))
+      .toEqual({ status: 'not_found' });
+    expect(await fileCount(home.groupId)).toBe(0);
     const ownerResult = await book.add(home, {
       memberId: home.memberId,
       collectedOn: '2026-12-01',
@@ -131,7 +140,19 @@ describe('lab results on Postgres (012/FR-020, FR-021)', () => {
       values: [{ analyte: 'Testosterona total', value: '6', unit: 'mg/dL' }],
     })).resolves.toEqual({ status: 'refused', code: 'unit_not_allowed' });
 
+    expect(await book.edit(home, typed.value.id, {
+      values: [{ analyte: 'Testosterona total', value: '6', unit: 'mg/dL' }],
+    })).toEqual({ status: 'refused', code: 'unit_not_allowed' });
+    expect(await book.one(home, typed.value.id)).toEqual(typed);
+
     // A file result needs its file, of the declared kind.
+    expect(await book.add(home, {
+      memberId: home.memberId,
+      collectedOn: '2026-11-13',
+      source: 'pdf',
+      values: [],
+      file: { ...pdf, dataBase64: '' },
+    })).toEqual({ status: 'refused', code: 'file_too_large' });
     await expect(book.add(home, {
       memberId: home.memberId, collectedOn: '2026-11-13', source: 'pdf', values: [],
     })).resolves.toEqual({ status: 'refused', code: 'file_type' });

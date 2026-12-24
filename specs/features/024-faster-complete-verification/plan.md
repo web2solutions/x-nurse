@@ -1,0 +1,215 @@
+# Plan 024: Faster complete verification
+
+- **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-21)
+- **Status:** Approved
+- **Author:** Grok Build for Eduardo Almeida
+- **Last updated:** 2026-12-24
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | Owner approved spec 024 on 2026-12-21 |
+| II. Spec is source of truth | Pass | Wizard answers recorded in spec section 11 |
+| III. Testable requirements | Pass | Every FR has an AC |
+| IV. Traceability | Pass | Tasks name 024 IDs |
+| V. Explicit uncertainty | Pass | No open questions |
+| VI. Health data is sensitive | Pass | Disposable test records only |
+| VII. Simplicity | Pass | Four slices, one isolated job, one fan-in |
+| VIII. Decisions are recorded | Pass | Decision 0039 |
+| IX. Public artifacts stay neutral | Pass | No external product names |
+
+## 2. Approach
+
+CircleCI job `e2e-main` uses `parallelism: 4`. Each executor starts its own Postgres and
+Mailpit, migrates, builds the site for the default origins, stamps those origins, splits
+`e2e/*.spec.ts` with CircleCI timings, and runs that slice. Job `e2e-isolated` keeps the
+five isolated suites and their origin-specific builds. Job `e2e` requires both and keeps
+the required status name. It restores the site build made by worker zero before
+browsing. Exclude caches from the archive, bind it to the workflow and revision, and
+verify its checksum, BUILD_ID and four origins. A fresh Postgres instance holds the
+prior accepted terms and the new publication. The real site must confirm the signed
+refresh before the acceptance step can succeed. Verify an independent Playwright
+inventory against the baseline and each receipt before and after this step.
+
+`tools/e2e/src/site-build-stamp.ts` writes and checks the compiled origins. Production
+Playwright configs refuse a stamp that does not match the suite origins.
+
+`SourceInventory` adds `apps/web/src`, `apps/site/src`, and `apps/backoffice-web/src`,
+including `.tsx`. Prototype roots stay. The 99% checker stays. Missing lines get unit
+tests. `.husky/pre-push` drops `test:coverage`. CI `checks` keeps it.
+
+Local `bun run e2e` stays unsplit. Visual specs stay.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | Unchanged case files; slice split by file, not by deletion | Parity inventory of spec titles; CircleCI parity |
+| FR-002 | `e2e-main` parallelism 4, per-executor services | CircleCI config test; slice isolation is the machine boundary |
+| FR-003 | `e2e-isolated` sequential suites | CircleCI parity of isolated commands and databases |
+| FR-004 | Fan-in job named `e2e` requiring both browser jobs | Workflow parity; deploy waiter unchanged |
+| FR-005 | Origin stamp write after build, check in production configs | Unit test of mismatch refusal |
+| FR-006 | Widened `SourceInventory` | Inventory test; coverage gate |
+| FR-007 | Prototype roots remain | Inventory test |
+| FR-008 | Pre-push without coverage; CI checks keep coverage | Hook and CircleCI parity tests |
+| FR-009 | Visual specs untouched | File list remains |
+| FR-010 | One PR; wall clocks on the PR | CircleCI pipeline after push |
+| NFR-001–004 | Same gates, isolated machines, local commands | Existing suites plus new parity tests |
+| FR-011 | Use pinned CLI JSON through Bun, conservative local impact and disposable timing hints | Selection, cold/full fallback, priority and error tests |
+| FR-012 | Split ordinary Chromium files, isolate legal, validate identities and reports | Reject missing, repeated and stale evidence |
+| FR-013 | Separate coverage from static work, overlap independent scans and verify reports | Negative exit tests and workflow parity |
+
+Only trust validated timing records. Keep the production Node boundary and exact lock.
+For the 900 second target, measure the slowest simultaneous lane and total elapsed time.
+Use 780 seconds for the initial lane budget and reserve 120 seconds for scheduling and
+aggregation. Compare warm and cold runs separately, never substitutes for the full gate.
+
+Pipeline 599 spent 742 seconds serving and scanning. Two ZAP containers requested the
+same missing image on a cold machine. Download it once alongside the production builds
+on that machine. Require both to succeed in the same step before serving. Preserve
+all three targets, scan durations, report checks and scanner policy (FR-013). Bound each
+readiness probe to its remaining budget, including a server that accepts but stalls.
+
+Pipeline 601 exposed two dependencies on the machine or neighboring cases. Give the
+isolated API a test-only blocked-name pattern and verify that it returns protected catalog
+entries in a clean home directory. Do not change production filtering. The SEO cases own
+a fresh published product, verify its public listing and archive it through the API even
+on failure. Keep every metadata assertion. Add the two new browser IDs from dev fd650eaf
+to the pinned baseline, retaining all 537 earlier IDs. Cold local webpack compilation of
+the six fixed pages took 46.3 seconds on the development machine. Use the Playwright slow
+modifier only on this one case during local development. All CI and production-site time
+budgets stay unchanged. Navigation and per-assertion limits still apply.
+
+## 4. Data model
+
+No product schema change. Each CI slice uses its own Postgres database on its own
+machine.
+
+## 5. Interfaces and contracts
+
+- Stamp file: `apps/site/.next/xnu-build-origins.json` with `api`, `web`, `site`,
+  `backoffice`.
+- Environment: existing `NEXT_PUBLIC_*` and suite ports.
+- CircleCI jobs: `coverage-order`, `verification`, `checks`, `e2e-main`, `e2e-isolated`, `e2e`, `zap-baseline`.
+
+## 6. Security and privacy
+
+Slice isolation keeps confirmation mail and catalog writes off another slice. Reports
+still omit secrets. Name-guard patterns stay in the job environment.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A slice split drops a spec file | Split uses the full `e2e/*.spec.ts` glob; isolated folders stay out of that glob |
+| Fan-in skipped after a failed slice leaves `e2e` pending | Pending is not success; merge stays blocked (AC-004.1) |
+| Widened coverage falls below 99% | Add unit tests; do not lower the gate |
+| Bun LCOV omits a TSX file | Gate fails closed on a missing inventory file; fix instrumentation or add the record path the checker already requires |
+| Stamp missing on a production suite | Check fails closed before servers start |
+| Pre-push no longer catches a coverage drop | CI `checks` still runs `test:coverage` |
+
+## 8. Decisions
+
+- [0039](../../decisions/0039-parallel-browser-slices.md)
+
+## 9. Rollout
+
+One pull request to `dev`. Rollback restores the previous CircleCI job, inventory, and
+pre-push hook together. No data migration.
+
+### T-014. Parallelize the complete coverage run
+
+Pipeline 599 exceeded the 900-second target in the coverage step alone. Use two native
+Bun shards alongside the static checks, on the same CircleCI large executor class.
+Resolve history and run the affected selector once in coverage-order, beside the browser
+and security jobs. Save one order file scoped to the workflow and revision. This avoids
+a race where dev advances or a newer cache appears between the two worker starts.
+Both workers consume that file, including an explicit cold order if selection fails.
+A stale or missing file fails before testing. This adds one short setup machine to the
+coverage branch. Measure it against the full workflow, including queues and executor time.
+Each shard runs discovery with isolation, coverage and timings, then supplies its actual
+test file list and raw LCOV in a workflow-scoped workspace. The required checks job verifies
+both successful shards, the static lane, revision, workflow and the exact disjoint inventory.
+The serial checks job accepts CircleCI's 0 of 1 metadata or both node variables absent.
+Partial metadata fails, and verification always needs both values.
+It combines the original LCOV records, checks the unchanged source inventory and runs the
+99% gate once. Only this job can publish a full dev timing history. Local full verification
+keeps one command and all tests. Missing or conflicting receipts fail the run.
+
+## Integration on dev after #294 (XNU-302, T-015)
+
+Pipeline 605 exposed a test that invokes the exporter on the checkout despite creating
+a temporary fixture. Direct both the input and output of the CLI entry test to that
+fixture. Compare the committed change set in full and reject tracked seed or source
+mutations on either coverage worker. The eight side effects already published by #294
+belong in a durable compound input outside the two refreshable caches. Preserve order
+and exact fields through the contract and name checks. Only clear the corresponding gap
+when the verified list exists. Verify the real catalog API and harm-control page in the
+isolated guide-seed browser case (023/FR-008). Its existing guide-only bootstrap
+returned 404 for attached products because the base products were missing. Load the
+committed compound rows explicitly referenced by guide attachments before API boot in
+the suite's own database. The full snapshot overlaps three guide slugs (XNU-303).
+Restrict the fixture to the declared attachment owners, leave the original peptide
+ownership and count proof intact, and exclude food and demo accounts. No clinical
+content is inferred. Probe the wrapper with the shared database name and a wrong service
+port and require it to fail before starting the seed.
+
+## Dynamic test readers (T-016)
+
+The model's schema scan reads the tests themselves. Vite enters the client and backoffice
+prototypes through HTML, outside the static TypeScript import graph. Include the model
+reader for test edits and both build readers for relevant product or workspace source
+edits. Preserve the normal full fallback for an unexplained change. Recheck every
+original test title against dev and keep the CLI test's original name. Flush the first
+sanitized failure immediately. Bun repeats failures in a summary after the final file,
+so do not attribute a repeated summary to that file.
+
+### Local regression evidence (024/AC-001.1, AC-003.1, AC-011.1 and AC-011.2)
+
+Two failing selector tests reproduced omissions in the model scan and HTML-driven Vite
+builds. Both now include the missing readers. The guide wrapper rejects an unrelated
+database before seeding. The title comparison against fd650eaf found no deleted case
+titles or new skip, only or fixme annotations. The focused run passed 147 tests across
+22 files with 5,061 assertions.
+
+A controlled Bun 1.4.5 comparison used 20 TSX tests, two native shards, four workers
+per shard and the CI log filter. Five paired runs alternated order. With the affected
+file removed from measured timing hints, its median start moved from 10th (248 ms) to
+2nd (62 ms) on its shard. The first visible failure moved from 9th (256 ms) to 1st
+(69 ms). Median shard duration was 328 ms in both conditions. Each pair ran all 20
+files once, reported the same failing case, kept shard exits 1 and 0, and preserved
+the same 62 of 62 executable lines across 21 sources. This measures feedback latency.
+The workflow wall clock is measured separately.
+
+## Playwright serial retries (T-017)
+
+Pipeline 609 exposed a valid replay that the receipt gate rejected. Playwright restarts
+an entire serial group after one failure. Earlier successes run again and deferred cases
+have an initial skipped attempt. Keep both attempts. Require a contiguous same-file
+replay around a failed or timed-out case, ending in a pass for every participant. Apply
+the same validation on capture and reconciliation. Never allow an interrupted run,
+an orphaned skip or a second retry. Keep the single environment-only exception unchanged.
+Test a real serial group and a modified receipt before running all four workers again.
+
+The same worker imported overlapping snapshots in parallel on a new database. Take
+a session-scoped Postgres advisory lock during E2E imports of the shared food source
+IDs. The two-worker run also reproduced a recipe macro being repopulated while its
+temporary absence was under test. Use an independent key for imports and hold it
+through a UI assertion only for a temporary catalog mutation, restoring the row in
+a finally block. Acquire a launch lock first if both are needed. Exercise
+the six relevant files in parallel against a fresh database without retries. XNU-304
+tracks concurrent production imports separately because the sanitized CI log does
+not establish the underlying SQL error.
+
+## Rate-limit isolation (T-018)
+
+Worker zero in pipeline 611 ran the sign-in budget assertion while the attendance
+suite cleared the shared attempts table. Coordinate E2E resets and the three limit
+proofs through a dedicated session lock in their own database. Give each assertion
+a clean initial window and release the lock in finally. No production limiter,
+threshold, HTTP expectation or retry policy changes. Run the real sign-in case with
+concurrent E2E resets on an isolated database and rerun the social budget proofs.
+
+The backoffice reports some writes before the follow-up read enables the next action.
+Exercise the existing assertions after both conditions hold within the original timeout.

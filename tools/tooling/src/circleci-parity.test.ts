@@ -15,13 +15,39 @@ type Step = {
   when?: string;
 };
 type Configuration = {
-  jobs: Record<string, { steps: Step[]; environment?: Record<string, string> }>;
+  jobs: Record<string, {
+    steps: Step[];
+    environment?: Record<string, string>;
+    parallelism?: number;
+  }>;
   workflows: unknown;
 };
 const configuration = YAML.parse(readFileSync('.circleci/config.yml', 'utf8')) as Configuration;
 
+it('024/AC-003.1 refuses the shared database before seeding attached products', () => {
+  const guide = configuration.jobs['e2e-isolated']!.steps
+    .find((step) => step.run?.command.includes('bun run e2e:guide-seed'))!.run!;
+  const service = new URL(guide.environment!.DATABASE_URL!);
+  expect(service.host).toBe('127.0.0.1:5434');
+  expect(service.pathname).toBe('/xnurse');
+  const result = spawnSync(process.execPath, [
+    '--no-env-file', '--no-orphans', '--preload', './tools/toolchain/runtime.cjs',
+    'tools/e2e/guide-seed.mjs',
+  ], {
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      CI: 'true',
+      CIRCLECI: 'true',
+      DATABASE_URL: 'postgres://127.0.0.1:1/xnurse',
+    },
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('The guide seed requires its dedicated database.');
+});
+
 it('010/T-017 retains every quality, security and real-browser acceptance command', () => {
-  const checks = configuration.jobs.checks!.steps.map((step) => step.run?.command ?? '').join('\n');
+  const checks = configuration.jobs.verification!.steps.map((step) => step.run?.command ?? '').join('\n');
   ['install:frozen', 'toolchain:check', 'lint', 'typecheck', 'typecheck:production', 'test:coverage', 'secrets']
     .forEach((command) => expect(checks).toContain(`bun run ${command}`));
   ['bun audit', 'bun run guard history', '-p apps/site/tsconfig.json', '-p apps/web/tsconfig.json',
@@ -29,37 +55,74 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
   ['site', 'web', 'backoffice-web'].forEach((workspace) => {
     expect(checks.split('\n')).toContain(`bun run --filter @x-nurse/${workspace} build`);
   });
-  const browser = configuration.jobs.e2e!.steps.map((step) => step.run?.command ?? '').join('\n');
-  ['bash .circleci/services.sh', 'bun run e2e', 'bun run e2e:guide-seed', 'bun run e2e:empty-catalog',
-    'playwright.development.config.ts', 'apps/web/src/styles.css'].forEach((command) => expect(browser).toContain(command));
-  expect(configuration.jobs.e2e!.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
-  const main = configuration.jobs.e2e!.steps.find((step) => step.run?.name === 'End-to-end tests')?.run;
-  expect(main?.command.split('\n')).toContain('timeout --signal=TERM --kill-after=10s 40m bun run e2e');
-  const buildNames = ['Build the public site for browser tests', 'Build the public site for guide-seed browser tests',
-    'Build the public site for empty-catalog browser tests'];
-  const offsets = [0, 80, 40];
-  buildNames.forEach((name, index) => {
-    const build = configuration.jobs.e2e!.steps.find((step) => step.run?.name === name)?.run;
-    expect(build?.command.split('\n')).toContain('bun run --filter @x-nurse/site build --webpack');
-    expect(build?.environment).toMatchObject({
-      API_ORIGIN: `http://127.0.0.1:${8788 + offsets[index]!}`,
-      NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${5176 + offsets[index]!}`,
-      NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${3100 + offsets[index]!}`,
+  const mainJob = configuration.jobs['e2e-main']!;
+  const isolatedJob = configuration.jobs['e2e-isolated']!;
+  expect(mainJob.parallelism).toBe(4);
+  const main = mainJob.steps.map((step) => step.run?.command ?? '').join('\n');
+  ['bash .circleci/services-main.sh', 'circleci tests split --split-by=timings',
+    'bun run e2e --', 'write-site-stamp.ts'].forEach((command) => expect(main).toContain(command));
+  expect(mainJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
+  const slice = mainJob.steps.find((step) => step.run?.name === 'End-to-end tests')?.run;
+  expect(slice?.command).toContain('circleci tests glob "e2e/*.spec.ts"');
+  const isolated = isolatedJob.steps.map((step) => step.run?.command ?? '').join('\n');
+  ['bash .circleci/services.sh', 'bun run e2e:guide-seed', 'bun run e2e:empty-catalog',
+    'bun run e2e:site-cache', 'bun run e2e:catalog-ac',
+    'playwright.development.config.ts', 'apps/web/src/styles.css'].forEach((command) => {
+    expect(isolated).toContain(command);
+  });
+  expect(isolatedJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
+  const fanIn = configuration.jobs.e2e!.steps.map((step) => step.run?.command ?? '').join('\n');
+  expect(slice?.command).toContain('--timings-type=filename');
+  expect(slice?.command).toContain("grep -vxF 'e2e/legal-acceptance.spec.ts'");
+  expect(slice?.command).toContain('--project=chromium --test-list=/tmp/e2e-slice.txt');
+  const before = fanIn.indexOf('browser-gate.ts before-legal');
+  const legal = fanIn.indexOf('bun run e2e --project=legal --no-deps');
+  expect(before).toBeGreaterThan(-1);
+  expect(legal).toBeGreaterThan(before);
+  expect(fanIn.indexOf('browser-gate.ts complete')).toBeGreaterThan(legal);
+  ['e2e-main', 'e2e-isolated'].forEach((key) => {
+    const serialized = JSON.stringify(configuration.jobs[key]!.steps);
+    ['browser-junit', 'persist_to_workspace', 'tools/e2e/.e2e-receipts'].forEach((expected) => {
+      expect(serialized).toContain(expected);
     });
   });
-  const development = configuration.jobs.e2e!.steps.find((step) => step.run?.name === 'Bun-hosted development browser smoke')?.run;
+  expect(JSON.stringify(configuration.jobs.e2e!.steps)).toContain('attach_workspace');
+  const buildNames = [
+    ['e2e-main', 'Build the public site for browser tests', 0],
+    ['e2e-isolated', 'Build the public site for guide-seed browser tests', 80],
+    ['e2e-isolated', 'Build the public site for empty-catalog browser tests', 40],
+  ] as const;
+  buildNames.forEach(([job, name, offset]) => {
+    const build = configuration.jobs[job]!.steps.find((step) => step.run?.name === name)?.run;
+    expect(build?.command.split('\n')).toContain('bun run --filter @x-nurse/site build --webpack');
+    expect(build?.command).toContain('write-site-stamp.ts');
+    expect(build?.environment).toMatchObject({
+      API_ORIGIN: `http://127.0.0.1:${8788 + offset}`,
+      NEXT_PUBLIC_API_URL: `http://127.0.0.1:${8788 + offset}`,
+      NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${5176 + offset}`,
+      NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${3100 + offset}`,
+    });
+  });
+  const development = isolatedJob.steps.find((step) => step.run?.name === 'Bun-hosted development browser smoke')?.run;
   expect(development?.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'bun', E2E_SITE_PRODUCTION: '0' });
   const services = readFileSync('.circleci/services.sh', 'utf8');
   ['postgres:5432', 'postgres-empty:5433', 'postgres-guide:5434', '127.0.0.1:8025:8025']
     .forEach((service) => expect(services).toContain(service));
+  const mainServices = readFileSync('.circleci/services-main.sh', 'utf8');
+  ['127.0.0.1:5432:5432', '127.0.0.1:8025:8025'].forEach((service) => expect(mainServices).toContain(service));
 });
 
 it('010/T-018 isolates the write key in the main-only job after both required gates', () => {
-  ['checks', 'e2e'].forEach((job) => expect(configuration.jobs[job]!.steps.some((step) => step.add_ssh_keys)).toBe(false));
+  ['coverage-order', 'verification', 'checks', 'e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
+    expect(configuration.jobs[job]!.steps.some((step) => step.add_ssh_keys)).toBe(false);
+  });
   expect(configuration.workflows).toMatchObject({
     CI: {
       jobs: [
-        'checks', 'e2e', 'zap-baseline', {
+        'coverage-order', { verification: { requires: ['coverage-order'] } }, { checks: { requires: ['verification'] } },
+        'e2e-main', 'e2e-isolated', {
+          e2e: { requires: ['e2e-main', 'e2e-isolated'] },
+        }, 'zap-baseline', {
           'hosted-catalog-seed': {
             context: 'x-nurse-hosted-catalog',
             requires: ['checks', 'e2e', 'zap-baseline'],
@@ -127,7 +190,7 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'services', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed'].forEach((name) => {
+  ['bootstrap', 'services', 'services-main', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });
@@ -200,4 +263,140 @@ it('019/FR-004 runs the hosted catalog seed only on main after the required chec
   expect(script).not.toContain('HOSTED_CATALOG_INPUTS_MATCH');
   expect(script).not.toContain('openssl dgst');
   expect(script).not.toContain('GitHub Actions');
+});
+
+it('024/T-014 runs both coverage workers, static checks and one global gate', () => {
+  const order = JSON.stringify(configuration.jobs['coverage-order']!.steps);
+  expect(order).toContain('v1-xnu-bun-timings-dev-0-');
+  expect(order).toContain('persist_to_workspace');
+  expect(order).toContain('coverage-order.json');
+  expect(order).toContain('tools/affected/src/cli.ts order');
+  const { steps, parallelism } = configuration.jobs.verification!;
+  expect(JSON.stringify(steps)).toContain('attach_workspace');
+  expect(JSON.stringify(steps)).not.toContain('v1-xnu-bun-timings-dev-0-');
+  expect(parallelism).toBe(3);
+  const validate = steps.find((step) => step.run?.name === 'Validate checks partition')!.run!;
+  ['0', '1', '2', '3', '', '00'].forEach((index) => {
+    const run = (total: string) => spawnSync('bash', ['-eo', 'pipefail', '-c', validate.command], {
+      env: { CIRCLE_NODE_INDEX: index, CIRCLE_NODE_TOTAL: total },
+    }).status;
+    expect(run('3') === 0).toBe(['0', '1', '2'].includes(index));
+    expect(run('2')).not.toBe(0);
+    expect(run('1')).not.toBe(0);
+  });
+  const commands = steps.flatMap((step) => step.run?.command ?? []);
+  const coverage = commands.filter((command) => command.includes('bun run test:coverage'));
+  expect(coverage).toHaveLength(1);
+  expect(coverage[0]).toContain('[ "$CIRCLE_NODE_INDEX" != 2 ] || exit 0');
+  const staticChecks = commands
+    .filter((command) => command.includes('[ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0'))
+    .join('\n');
+  expect(staticChecks).not.toContain('test:coverage');
+  ['bun run lint', 'bun run typecheck', 'bun run secrets', 'bun audit', 'bun run --filter',
+    'bun run guard history'].forEach((gate) => expect(staticChecks).toContain(gate));
+  const fanIn = configuration.jobs.checks!;
+  expect(fanIn.parallelism ?? 1).toBe(1);
+  const aggregate = fanIn.steps.map((step) => step.run?.command ?? '').join('\n');
+  expect(aggregate.match(/bun run test:coverage/g)).toHaveLength(1);
+  expect(JSON.stringify(steps)).toContain('coverage-parts');
+  expect(JSON.stringify(fanIn.steps)).toContain('attach_workspace');
+  expect(JSON.stringify(fanIn.steps)).toContain('coverage/lcov.info');
+  const config = readFileSync('.circleci/config.yml', 'utf8').split('  e2e-main:')[0]!;
+  expect(config).toContain('v1-xnu-bun-timings-dev-0-');
+  expect(config).toMatch(/equal: \[dev, << pipeline.git.branch >>\][\s\S]*save_cache:[\s\S]*xnu-bun-timings-v1/);
+});
+
+it('024/AC-013.1 fails on any scanner error, malformed report or stale report', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'xnu zap '));
+  try {
+    const script = path.join(dir, 'zap.sh');
+    writeFileSync(script, readFileSync('.circleci/zap-baseline.sh', 'utf8')
+      .replace('REPORTS="$ROOT/zap-reports"', 'REPORTS="$TEST_ROOT/reports"'));
+    writeFileSync(path.join(dir, 'curl'), '#!/bin/sh\necho "$@" >> "$TEST_ROOT/probes"\n', { mode: 0o700 });
+    writeFileSync(path.join(dir, 'docker'), `#!/bin/bash
+set -eu
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -v) work="\${2%:/zap/wrk:rw}"; shift ;;
+    -r) html="$2"; shift ;;
+    -J) json="$2"; shift ;;
+    -t) origin="$2"; shift ;;
+  esac
+  shift
+done
+echo "$html" >> "$TEST_ROOT/calls"
+if [ "$FAIL" = "$html" ]; then exit 3; fi
+if [ "$FAIL" = "absent" ]; then exit 0; fi
+if [ "$FAIL" = "wrong-target" ]; then origin=http://127.0.0.1:9999; fi
+echo "<html><body>Report for $origin</body></html>" > "$work/$html"
+if [ "$FAIL" = "broken-html" ]; then echo error > "$work/$html"; fi
+if [ "$FAIL" = "invalid" ]; then echo error > "$work/$json"
+elif [ "$FAIL" = "no-origin" ]; then echo '{"site":[{"alerts":[]}]}' > "$work/$json"
+else printf '{"site":[{"@name":"%s","alerts":[]}]}' "$origin" > "$work/$json"; fi
+`, { mode: 0o700 });
+    [
+      '', 'zap-site.html', 'zap-web.html', 'zap-backoffice.html', 'absent', 'invalid',
+      'no-origin', 'wrong-target', 'broken-html',
+    ]
+      .forEach((failure) => {
+        writeFileSync(path.join(dir, 'calls'), '');
+        writeFileSync(path.join(dir, 'probes'), '');
+        const result = spawnSync('bash', [script, 'scan', 'all'], {
+          env: { TEST_ROOT: dir, PATH: `${dir}:${process.env.PATH}`, FAIL: failure },
+          encoding: 'utf8',
+        });
+        expect(result.status === 0, result.stderr).toBe(failure === '');
+        const probes = readFileSync(path.join(dir, 'probes'), 'utf8').trim().split('\n');
+        expect(probes).toHaveLength(3);
+        probes.forEach((line) => expect(line).toMatch(/--max-time ([1-9]|[12][0-9]|30) /u));
+        expect(readFileSync(path.join(dir, 'calls'), 'utf8').trim().split('\n').sort())
+          .toEqual(['zap-backoffice.html', 'zap-site.html', 'zap-web.html']);
+      });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('024/FR-013 bounds worker logs without hiding a failed test or its location', () => {
+  const job = configuration.jobs.verification!.steps
+    .find((step) => step.run?.command.includes('bun run test:coverage'))!.run!;
+  expect(job.command).toContain('set -eo pipefail');
+  expect(job.command).toMatch(/bun run test:coverage[\s\S]+git diff --quiet HEAD -- seed tools\/guide-insights\/data/u);
+  expect(job.command).toContain('bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh');
+  const lines = [
+    'Bun coverage using normal full discovery and order.',
+    'apps/site/src/site-pages.test.ts:',
+    'error: expect(received).toBe(expected)',
+    '  private-response'.repeat(20000),
+    '   at <anonymous> (/home/circleci/project/apps/site/src/site-pages.test.ts:256:43)',
+    '(fail) 024/AC-006.2 private-response',
+    'apps/site/src/unrelated.test.ts:',
+    '1 test failed:',
+    '(fail) 024/AC-006.2 private-response',
+    ' 3 pass', ' 1 fail', 'Ran 4 tests across 2 files. [3.12s]',
+  ];
+  const filtered = spawnSync('bash', [
+    '-eo', 'pipefail', '-c', '(cat; exit 17) | bash .circleci/coverage-log.sh',
+  ], { encoding: 'utf8', input: lines.join('\n') });
+  expect(filtered.status).toBe(17);
+  expect(filtered.stdout).toContain('Bun coverage using normal full discovery and order.');
+  expect(filtered.stdout).not.toContain('private-response');
+  expect(filtered.stdout).toContain('apps/site/src/site-pages.test.ts:256:43');
+  expect(filtered.stdout).toContain('apps/site/src/site-pages.test.ts: failed');
+  expect(filtered.stdout).not.toContain('unrelated.test.ts: failed');
+  expect(filtered.stdout).toContain('1 fail');
+  expect(filtered.stdout.length).toBeLessThan(500);
+});
+
+it('024/T-012 waits for both the ZAP image and all builds before scanning', () => {
+  const { steps } = (configuration.jobs['zap-baseline']!);
+  const build = steps.find((s) => s.run?.command.includes('zap-baseline.sh build'))?.run?.command;
+  expect(build).toContain('bash .circleci/zap-baseline.sh pull &');
+  const script = readFileSync('.circleci/zap-baseline.sh', 'utf8');
+  expect(script).toContain('pull) docker pull "$ZAP_IMAGE"');
+  ['pull', 'build', 'neither'].forEach((failure) => {
+    const command = `bash() { test "$2" != "$FAIL"; }\n${build}`;
+    const run = spawnSync('bash', ['-c', command], { env: { FAIL: failure } });
+    expect(run.status).toBe(failure === 'neither' ? 0 : 1);
+  });
 });

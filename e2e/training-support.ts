@@ -32,12 +32,27 @@ export async function db(): Promise<Db> {
   return client;
 }
 
-/**
- * Rate limits count by address, and every e2e call comes from 127.0.0.1; clearing the window
- * between tests keeps one spec's attempts from starving the next (002/FR-021).
- */
-export async function resetAttempts(client: Db): Promise<void> {
-  await client.query('DELETE FROM auth_attempts');
+// 024/T-018, 002/FR-021. All workers in this slice use one loopback address.
+// Coordinate fixture resets with rate-limit assertions, without locking API writes.
+const ATTEMPT_LOCK_KEY = 700_021;
+
+export async function resetAttempts(client: Db, verify?: () => Promise<void>): Promise<void> {
+  await client.query('SELECT pg_advisory_lock($1::bigint)', [ATTEMPT_LOCK_KEY]);
+  try {
+    await client.query('DELETE FROM auth_attempts');
+    await verify?.();
+  } finally {
+    await client.query('SELECT pg_advisory_unlock($1::bigint)', [ATTEMPT_LOCK_KEY]);
+  }
+}
+
+export async function withAttemptWindow(verify: () => Promise<void>): Promise<void> {
+  const client = await db();
+  try {
+    await resetAttempts(client, verify);
+  } finally {
+    await client.end();
+  }
 }
 
 /**

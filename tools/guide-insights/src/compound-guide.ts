@@ -7,6 +7,7 @@ import {
   type PeptideGuideText,
 } from '@x-nurse/domain';
 import CompoundSnapshot, { type CompoundRow } from '@x-nurse/seed/src/compound-snapshot.ts';
+import publishedEffects from '../data/compound-side-effects.json' with { type: 'json' };
 import type { ChemistryCache, ChemistryHit } from './chemistry.ts';
 import { blockStrings, type NameGuard } from './name-guard.ts';
 import normalizeInsights from './normalize.ts';
@@ -16,6 +17,8 @@ import {
   type StackRecord,
 } from './source-facts.ts';
 
+// Reviewed facts survive --fetch, which replaces the generated caches.
+const sideEffectsBySlug = new Map(Object.entries(publishedEffects));
 const positionMarker = /^\d+[a-zαβ′']*$/iu;
 const hourUnit = /(?:hours?|hrs?)\b/iu;
 const dayUnit = /(?:days?|(?<![a-z])d(?![a-z]))\b/iu;
@@ -98,14 +101,20 @@ class CompoundGuideBuilder {
     const chemistry = cache[row.slug] ?? null;
     const source = sources ? sources[row.slug] ?? null : undefined;
     const overlay = guideOverlay(row, chemistry, source, stacks, catalog);
+    const effects = sideEffectsBySlug.get(row.slug);
+    if (effects?.length) {
+      overlay.dropGaps.push('insights.sideEffects');
+    }
     const guide = CompoundGuideBuilder.record(row, chemistry, guard, overlay);
+    const details = CompoundGuideBuilder.insightBlock(row, chemistry, overlay);
+    const insights = effects?.length ? { ...details, sideEffects: effects } : details;
     const hit = guard
-      ? blockStrings(guide, row.slug).find(([, text]) => guard.denied(text))
+      ? [...blockStrings(guide, row.slug), ...blockStrings(insights, row.slug)]
+        .find(([, text]) => guard.denied(text))
       : undefined;
     if (hit) {
       return `${hit[0]}: blocked name (constitution IX)`;
     }
-    const insights = CompoundGuideBuilder.insightBlock(row, chemistry, overlay);
     if (insights !== undefined) {
       const parsed = guideInsightsSchema.safeParse(insights);
       if (!parsed.success) {

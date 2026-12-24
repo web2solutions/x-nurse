@@ -137,6 +137,15 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
   it('AC-018.1 AC-019.1 AC-019.2 plans today in the local day, confirms, rejects, and undoes', async () => {
     const itemId = await vial('bpc-157');
     const [existing] = await schedule.protocols(home);
+    expect(await scheduleStore.assignMember(home.groupId, 'invalid', home.memberId)).toBe(false);
+    expect(await inventory.add(home, {
+      productSlug: 'tb-500',
+      quantityMode: 'mass',
+      totalMg: 10,
+      needsReconstitution: true,
+      protocolId: existing!.id,
+    })).toEqual({ status: 'refused', code: 'protocol_mismatch' });
+    expect(await inventory.list(home, false)).toHaveLength(1);
     if (!existing) throw new Error('expected a cycle');
     const created = await schedule.edit(home, existing.id, {
       itemId, doseMg: 0.5, frequency: 'daily', times: ['21:00', '08:00', '08:00'],
@@ -225,6 +234,11 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     const taken = {
       state: 'taken', decidedAt: now, origin: 'manual', entry: entry('aaaaaaaa-0000-4000-8000-000000000001'),
     } as const;
+    // A stale balance cannot bypass the database guard or leave a decision behind.
+    expect(await store.decide(home.groupId, dose!.id, {
+      ...taken, entry: { ...taken.entry, quantityMg: 11 },
+    })).toBe('over_remaining');
+    expect(await remaining(itemId)).toBe(10);
     await expect(store.decide(home.groupId, dose!.id, taken)).resolves.toBe('saved');
     // A second request read the dose as pending before the first committed: it is refused.
     await expect(store.decide(home.groupId, dose!.id, {
@@ -873,6 +887,30 @@ describe('protocols and doses on Postgres (XNU-81, 001/FR-010..FR-013, FR-018, F
     expect(doses).toHaveLength(2);
     const ids = doses.map((dose) => dose.id);
 
+    // Another client rejects the second dose just after we read it as pending.
+    const firstPending = doses[0]!;
+    const rejected = doses[1]!;
+    expect((await schedule.reject(home, rejected.id)).status).toBe('ok');
+    const source = new UuidSource();
+    expect(await scheduleStore.decideCombined(home.groupId, {
+      group: {
+        id: source.next(), memberId: home.memberId, note: null, siteId: null, at: now,
+      },
+      doses: doses.map((dose) => ({
+        doseId: dose.id,
+        entry: {
+          id: source.next(), itemId: dose.itemId, kind: 'dose', quantityMg: 0.5, at: now,
+        },
+      })),
+      decidedAt: now,
+    })).toBe('stale');
+    expect((await schedule.today(home)).doses).toMatchObject([
+      { id: firstPending.id, state: 'pending', usageLogId: null },
+      { id: rejected.id, state: 'rejected', usageLogId: null },
+    ]);
+    expect(await remaining(firstId)).toBe(10);
+    expect(await remaining(secondId)).toBe(10);
+    expect((await schedule.undo(home, rejected.id)).status).toBe('ok');
     const confirmed = await schedule.confirmCombined(home, ids, null, ' primeira aplicação ');
     expect(confirmed.status).toBe('ok');
     type CombinedDose = { id: string; injectionGroupId: string | null };

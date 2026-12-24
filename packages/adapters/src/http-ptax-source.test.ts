@@ -52,3 +52,14 @@ describe('http ptax source', () => {
     expect(await free.latest()).toBeNull();
   });
 });
+
+it('002/FR-012 withholds rates for unreachable or malformed bulletins', async () => {
+  const unavailable = new HttpPtaxSource(async () => { throw new Error('unreachable'); });
+  const invalid = new HttpPtaxSource(async () => Response.json({ value: {} }));
+  const undated = new HttpPtaxSource(async () => bulletins([
+    { cotacaoVenda: 5.1, dataHoraCotacao: 123 },
+  ]));
+  expect(await unavailable.latest()).toBeNull();
+  expect(await invalid.latest()).toBeNull();
+  expect(await undated.latest()).toBeNull();
+});

@@ -77,6 +77,19 @@ describe('weight records and progress photos on Postgres (012/FR-010, FR-011)', 
   });
 
   it('AC-010.1 saves one record per member and day, and saving again replaces it', async () => {
+    // 012/FR-013. An owner cannot target a member of another group.
+    const day = '2026-12-07';
+    const { memberId } = other;
+    const missing = { status: 'not_found' } as const;
+    expect(await book.list(home, memberId)).toEqual(missing);
+    expect(await book.record(home, memberId, day)).toEqual(missing);
+    expect(await book.save(home, day, { memberId, weightKg: 68 })).toEqual(missing);
+    expect(await book.addPhoto(home, day, {
+      memberId, angle: 'front', file: { contentType: 'image/png', dataBase64: 'cG5n' },
+    })).toEqual(missing);
+    expect(await book.remove(home, day, memberId)).toEqual(missing);
+    expect(await fileCount(home.groupId)).toBe(0);
+
     const saved = await book.save(home, '2026-12-07', { memberId: home.memberId, weightKg: 70.5, note: ' pós-treino ' });
     expect(saved).toEqual({ status: 'ok', value: { memberId: home.memberId, day: '2026-12-07' } });
     await book.save(home, '2026-12-06', { memberId: home.memberId, weightKg: 71 });
@@ -115,6 +128,9 @@ describe('weight records and progress photos on Postgres (012/FR-010, FR-011)', 
       angle: 'front',
       file: { contentType: 'text/plain', dataBase64: photo.dataBase64 },
     })).resolves.toEqual({ status: 'refused', code: 'file_type' });
+    await expect(book.addPhoto(home, '2026-12-07', {
+      memberId: home.memberId, angle: 'front', file: { ...photo, dataBase64: '' },
+    })).resolves.toEqual({ status: 'refused', code: 'file_too_large' });
     const added = await book.addPhoto(home, '2026-12-07', {
       memberId: home.memberId, angle: 'front', note: 'semana 1', file: photo,
     });
@@ -140,6 +156,17 @@ describe('weight records and progress photos on Postgres (012/FR-010, FR-011)', 
     expect(sealed[0]?.note).toMatch(/^v1\./u);
     await expect(fileCount(home.groupId)).resolves.toBe(2);
 
+    // Replacing the same angle changes the file and discards the previous grant's target.
+    expect(await book.addPhoto(home, '2026-12-07', {
+      memberId: home.memberId, angle: 'front', note: 'nova', file: photo,
+    })).toMatchObject({ status: 'ok' });
+    const updated = await book.record(home, home.memberId, '2026-12-07');
+    if (updated.status !== 'ok') throw new Error('expected the updated record');
+    expect(updated.value.photos[0]!.url).not.toBe(record.value.photos[0]!.url);
+    expect(updated.value.photos.map((entry) => [entry.angle, entry.note])).toEqual([
+      ['front', 'nova'], ['side', null],
+    ]);
+    expect(await fileCount(home.groupId)).toBe(2);
     await expect(book.remove(home, '2026-12-07', home.memberId)).resolves.toEqual({ status: 'ok', value: null });
     await expect(book.record(home, home.memberId, '2026-12-07')).resolves.toEqual({ status: 'not_found' });
     await expect(book.remove(home, '2026-12-07', home.memberId)).resolves.toEqual({ status: 'not_found' });

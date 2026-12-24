@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import {
   api, bearer, completeSession, db, logSet, memberToken, newEmail, openDraft, resetAttempts,
-  signInMemberUi, signUpMember,
+  signInMemberUi, signUpMember, withAttemptWindow,
 } from './training-support';
 
 // 007/T-114: follows, posts, comments, reactions, blocks, and rate limits, with two members.
@@ -285,29 +285,29 @@ test('AC-008.9 comments past the rate limit are refused and nothing is saved', a
   await followBetween(request, author, follower);
   const postId = await publish(request, author, await completedSession(request, author));
 
-  // Parallel suites reset auth_attempts in their own beforeEach, which can reopen the
-  // budget mid-run: comment until the limiter refuses instead of assuming a fresh counter.
-  // The exact 100-comment budget is proven by the unit suite (training-feed.test.ts).
-  let accepted = 0;
-  let refused = false;
-  const batches = Array.from({ length: 16 }, (_, batch) => batch);
-  await batches.reduce<Promise<void>>(async (chain, batch) => {
-    await chain;
-    if (refused) return;
-    const results = await Promise.all(Array.from(
-      { length: 25 },
-      (_, at) => comment(request, follower, postId, `Comentário ${batch * 25 + at}`),
-    ));
-    results.forEach((res) => {
-      if (res.status() === 201) accepted += 1;
-      else if (res.status() === 429) refused = true;
-      else expect(res.status()).toBe(201);
-    });
-  }, Promise.resolve());
-  expect(refused).toBe(true);
+  // The shared window stays intact until both the refusal and stored count are verified.
+  await withAttemptWindow(async () => {
+    let accepted = 0;
+    let refused = false;
+    const batches = Array.from({ length: 16 }, (_, batch) => batch);
+    await batches.reduce<Promise<void>>(async (chain, batch) => {
+      await chain;
+      if (refused) return;
+      const results = await Promise.all(Array.from(
+        { length: 25 },
+        (_, at) => comment(request, follower, postId, `Comentário ${batch * 25 + at}`),
+      ));
+      results.forEach((res) => {
+        if (res.status() === 201) accepted += 1;
+        else if (res.status() === 429) refused = true;
+        else expect(res.status()).toBe(201);
+      });
+    }, Promise.resolve());
+    expect(refused).toBe(true);
 
-  const view = await getPost(request, author, postId);
-  expect((await view.json() as { comments: unknown[] }).comments).toHaveLength(accepted);
+    const view = await getPost(request, author, postId);
+    expect((await view.json() as { comments: unknown[] }).comments).toHaveLength(accepted);
+  });
 });
 
 test('AC-008.10 a comment with a script tag is shown as text and does not run', async ({ browser, request }) => {
@@ -348,18 +348,20 @@ test('AC-008.12 follow requests past the rate limit are refused and nothing is s
   test.setTimeout(300_000);
   const author = await member(request, 'author12');
   const follower = await member(request, 'follower12');
-  const results = await Promise.all(
-    Array.from({ length: 20 }, (_, at) => requestFollow(request, follower, `codigo-invalido-${at}`)),
-  );
-  results.forEach((res) => expect(res.ok()).toBe(false));
-  results.forEach((res) => expect(res.status()).not.toBe(429));
+  await withAttemptWindow(async () => {
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, at) => requestFollow(request, follower, `codigo-invalido-${at}`)),
+    );
+    results.forEach((res) => expect(res.ok()).toBe(false));
+    results.forEach((res) => expect(res.status()).not.toBe(429));
 
-  const code = await issueCode(request, author);
-  const over = await requestFollow(request, follower, code);
-  expect(over.status()).toBe(429);
+    const code = await issueCode(request, author);
+    const over = await requestFollow(request, follower, code);
+    expect(over.status()).toBe(429);
 
-  const follows = await request.get(`${api}/v1/app/training/follows`, { headers: bearer(follower.token) });
-  expect((await follows.json() as { follows: unknown[] }).follows).toHaveLength(0);
+    const follows = await request.get(`${api}/v1/app/training/follows`, { headers: bearer(follower.token) });
+    expect((await follows.json() as { follows: unknown[] }).follows).toHaveLength(0);
+  });
 });
 
 test('AC-008.13 after the block is lifted the current code works and an earlier code is refused', async ({ request }) => {

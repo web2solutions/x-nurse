@@ -209,3 +209,11 @@ describe('api client catalog calls (XNU-80)', () => {
     ]);
   });
 });
+
+it('002/FR-023 public views only treat a missing resource as absent', async () => {
+  const unavailable = { code: 'unavailable', fields: [] };
+  const { api } = client([[503, unavailable], [503, unavailable], [404, { code: 'not_found', fields: [] }]]);
+  await expect(api.publicStack('temporarily-unavailable')).rejects.toMatchObject({ status: 503, code: 'unavailable' });
+  await expect(api.publicProtocolLink('unavailable')).rejects.toMatchObject({ status: 503, code: 'unavailable' });
+  expect(await api.publicProtocolLink('missing')).toBeNull();
+});

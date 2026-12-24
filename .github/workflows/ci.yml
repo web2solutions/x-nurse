@@ -262,11 +262,14 @@ jobs:
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8788
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+          BACKOFFICE_ORIGIN: http://127.0.0.1:5177
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
+          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
 
       - name: End-to-end tests
         run: |
@@ -285,11 +288,14 @@ jobs:
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8948
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8948
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5336
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3260
+          BACKOFFICE_ORIGIN: http://127.0.0.1:5337
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
+          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
 
       - name: End-to-end tests of the tagged site cache
         env:
@@ -311,11 +317,14 @@ jobs:
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8868
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8868
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5256
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3180
+          BACKOFFICE_ORIGIN: http://127.0.0.1:5257
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
+          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
 
       - name: End-to-end tests on the seeded peptide guide
         env:
@@ -329,11 +338,14 @@ jobs:
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8828
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8828
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5216
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3140
+          BACKOFFICE_ORIGIN: http://127.0.0.1:5217
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
+          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
 
       - name: End-to-end tests on an empty catalog
         env:
@@ -355,11 +367,14 @@ jobs:
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8988
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8988
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5376
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3300
+          BACKOFFICE_ORIGIN: http://127.0.0.1:5377
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
+          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
 
       - name: End-to-end tests of the home and catalog acceptance criteria
         env:
@@ -381,18 +396,12 @@ jobs:
           git diff --exit-code -- apps/web/src/styles.css
           test -s "$XNU_TOOLING_ATTESTATION_FILE"
 
-      - name: Keep the Playwright report
+      - name: Keep sanitized browser diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            playwright-report-empty-catalog/
-            playwright-report-guide-seed/
-            playwright-report-site-cache/
-            playwright-report-catalog-ac/
-            playwright-report-development/
+          name: browser-diagnostics
+          path: playwright-report/diagnostics/*.json
           retention-days: 7
 
       - name: Require tooling runtime evidence

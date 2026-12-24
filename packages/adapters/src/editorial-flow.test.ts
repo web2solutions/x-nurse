@@ -85,6 +85,24 @@ describe('editorial content on Postgres', () => {
     const visible = await desk.visible('term');
     expect(visible.map((entry) => [entry.version, entry.fields.definitionPt])).toEqual([[3, 'Terceira versão.']]);
 
+    // An address reassigned to another draft cannot be reclaimed by restoring a version.
+    const current = { slug: 'novo-endereco', fields: texts('Endereço novo.') };
+    expect((await desk.save(editor, 'term', id, current)).status).toBe('ok');
+    const reassigned = { slug: 'meia-vida', fields: texts('Outro termo.') };
+    expect((await desk.create(editor, 'term', reassigned)).status).toBe('ok');
+    const conflict = { status: 'conflict', code: 'slug_taken' } as const;
+    expect(await desk.save(editor, 'term', id, reassigned)).toEqual(conflict);
+    expect(await desk.restore(editor, 'term', id, 1)).toEqual(conflict);
+    expect(await desk.list({ ...support, roles: ['affiliate finance'] }, 'term'))
+      .toEqual({ status: 'denied' });
+    expect(await desk.list(editor, 'term')).toMatchObject({
+      entries: expect.arrayContaining([expect.objectContaining({ id, slug: current.slug })]),
+    });
+    const store = new PostgresEditorialStore(database);
+    const ids = new UuidSource();
+    expect(await store.publish('term', ids.next(), {
+      id: ids.next(), by: editor.operatorId, at: now, visibleFrom: now, state: 'published',
+    })).toBe('not_found');
     await desk.withdraw(editor, 'term', id);
     await expect(desk.visible('term')).resolves.toEqual([]);
   });

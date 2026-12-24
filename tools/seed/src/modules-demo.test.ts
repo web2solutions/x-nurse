@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -92,6 +93,54 @@ describe('modules demo (012/T-017)', () => {
       await database.close();
     }
   });
+
+  it('024/T-007 builds schedules once when the demo owner has stock but no protocols', async () => {
+    const { database, close } = await ready();
+    try {
+      const replacements = {
+        accountId: randomUUID(),
+        groupId: randomUUID(),
+        memberId: randomUUID(),
+      };
+      await database.query('INSERT INTO groups (id, group_id) VALUES (:groupId, :groupId)', {
+        replacements,
+      });
+      await database.query(
+        `INSERT INTO accounts (id, group_id, email, time_zone, email_confirmed_at)
+         VALUES (:accountId, :groupId, 'cliente@x-nurse.test', 'UTC', NOW())`,
+        { replacements },
+      );
+      await database.query(
+        `INSERT INTO members (id, group_id, name, role, account_id)
+         VALUES (:memberId, :groupId, 'Titular', 'owner', :accountId)`,
+        { replacements },
+      );
+      const demo = new ModulesDemo();
+      const env = { HEALTH_FIELD_KEYS: key };
+      await expect(demo.apply(database, database, env)).rejects.toThrow('module demo stock is missing');
+      await database.query(
+        `INSERT INTO inventory_items
+           (id, group_id, product_id, product_name, quantity_mode, state, total_mg,
+            needs_reconstitution, created_at)
+         SELECT gen_random_uuid(), :groupId, id, name, 'mass', 'in_use', 5000, false, NOW()
+         FROM products WHERE slug IN ('bpc-157', 'testosterone')`,
+        { replacements },
+      );
+      const first = await demo.apply(database, database, env);
+      expect(first.protocols).toBe(2);
+      expect(first.doses).toBeGreaterThan(0);
+      const second = await demo.apply(database, database, env);
+      expect(second.protocols).toBe(0);
+      expect(second.doses).toBe(0);
+      const [rows] = await database.query(
+        'SELECT count(*)::int AS total FROM protocols WHERE group_id = :groupId',
+        { replacements },
+      );
+      expect(rows).toEqual([{ total: 2 }]);
+    } finally {
+      await close();
+    }
+  }, { timeout: 120_000 });
 
   it('fills the five modules on the demo group once, idempotently', async () => {
     const { database, close } = await ready();

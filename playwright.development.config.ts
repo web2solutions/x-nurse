@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import BrowserReporter from './tools/e2e/src/browser-reporter';
 import base from './playwright.config';
 
 // 010/T-011: real browser acceptance for the Bun-hosted development stack. The normal,
@@ -13,6 +14,6 @@ export default defineConfig({
   testIgnore: [],
   retries: 0,
   workers: 1,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never', outputFolder: 'playwright-report-development' }]] : 'list',
+  reporter: BrowserReporter.reporters('playwright-report-development'),
   projects: [{ name: 'development', use: { ...devices['Desktop Chrome'] }, testIgnore: [] }],
 });

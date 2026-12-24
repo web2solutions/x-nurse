@@ -70,6 +70,8 @@ describe('scheduled work and exchange rate on Postgres (003/FR-019, FR-020)', ()
   });
 
   it('reads stale runs as failed and records a re-run with its result (AC-019.1)', async () => {
+    // An empty selection must not expose the history of all scheduled jobs.
+    expect(await new PostgresOperationsStore(database).runs([], 1)).toEqual([]);
     const before = await desk.jobs(root);
     expect(before.status === 'ok' && before.jobs[0]?.last).toMatchObject({
       status: 'failed', error: 'Sem término depois de uma hora.',

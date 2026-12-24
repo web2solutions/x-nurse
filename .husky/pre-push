@@ -10,5 +10,4 @@ bun run lint < /dev/null
 bun run typecheck < /dev/null
 bun run typecheck:production < /dev/null
 bun run typecheck:site < /dev/null
-bun run test:coverage < /dev/null
 bun run secrets < /dev/null

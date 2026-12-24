@@ -108,6 +108,8 @@ describe('orders and spending on Postgres (012/FR-030..FR-033)', () => {
       notes: '',
       items: [{
         productSlug: 'sem-slug', quantity: 1, contentMg: 5, costUsd: 10,
+      }, {
+        productSlug: 'bpc-157', quantity: 2, contentMg: 5, costUsd: 38,
       }],
     })).resolves.toEqual({ status: 'refused', code: 'product_missing' });
 
@@ -128,6 +130,18 @@ describe('orders and spending on Postgres (012/FR-030..FR-033)', () => {
     expect(created.value).toMatchObject({ state: 'open', notes: 'primeiro pedido' });
     expect(created.value.items).toHaveLength(2);
 
+    // A legacy order missing one product cannot be partially received.
+    const line = created.value.items[1]!;
+    await database.query('UPDATE purchase_order_items SET product_id = NULL WHERE id = :id', {
+      replacements: { id: line.id },
+    });
+    expect(await desk.setState(home, id, 'receive')).toEqual({
+      status: 'refused', code: 'product_missing',
+    });
+    expect(await new PostgresInventoryStore(database).items(home.groupId, false)).toEqual([]);
+    await database.query('UPDATE purchase_order_items SET product_id = :productId WHERE id = :id', {
+      replacements: { id: line.id, productId: line.productId },
+    });
     await expect(desk.setState(home, id, 'receive')).resolves.toMatchObject({
       status: 'ok', value: { state: 'received' },
     });

@@ -92,6 +92,15 @@ describe('modules routes (012/FR-001..FR-042)', () => {
       const listed = await call('GET', '/v1/app/protocols', token);
       const protocolId = (listed.body.protocols as { id: string }[])[0]!.id;
       const protocol = `/v1/app/protocols/${protocolId}`;
+      const missingId = '00000000-0000-4000-8000-000000000099';
+      const extra = await call('POST', '/v1/app/inventory', token, {
+        productSlug: 'bpc-157',
+        quantityMode: 'mass',
+        totalMg: 10,
+        needsReconstitution: true,
+        protocolId: missingId,
+      });
+      expect(extra.status).toBe(404);
 
       // Protocol detail, adherence, and a reasoned dose edit (012/FR-001, FR-003, FR-004).
       expect((await call('PATCH', `${protocol}/detail`, token, { description: 1 })).status).toBe(400);
@@ -123,6 +132,13 @@ describe('modules routes (012/FR-001..FR-042)', () => {
       const progress = await call('GET', '/v1/app/progress', token);
       expect(progress.status).toBe(200);
       const memberId = progress.body.memberId as string;
+      // 012/FR-013. A missing member is never silently replaced with the owner.
+      const target = `?memberId=${missingId}`;
+      expect((await call('GET', `/v1/app/progress${target}`, token)).status).toBe(404);
+      expect((await call('GET', `/v1/app/exams${target}`, token)).status).toBe(404);
+      expect((await call('PUT', '/v1/app/progress/2026-12-06', token, {
+        memberId: missingId, weightKg: 71,
+      })).status).toBe(404);
       expect((await call('GET', `/v1/app/progress?memberId=${memberId}`, token)).status).toBe(200);
       expect((await call('PUT', '/v1/app/progress/2026-12-06', token, { memberId })).status).toBe(400);
       const weight = await call('PUT', '/v1/app/progress/2026-12-06', token, {
@@ -136,6 +152,22 @@ describe('modules routes (012/FR-001..FR-042)', () => {
       expect(noWeight).toEqual({ status: 409, body: { code: 'weight_missing', fields: [] } });
       expect((await call('POST', '/v1/app/progress/2026-12-06/photos', token, { memberId })).status)
         .toBe(400);
+      // 012/NFR-005. The JSON envelope fits, but the decoded file exceeds the 5 MiB limit.
+      const dataBase64 = Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64');
+      const image = { contentType: 'image/png', dataBase64 };
+      const tooLarge = { status: 413, body: { code: 'file_too_large', fields: [] } };
+      expect(await call('POST', '/v1/app/progress/2026-12-06/photos', token, {
+        memberId, angle: 'front', file: image,
+      })).toEqual(tooLarge);
+      expect(await call('POST', '/v1/app/inventory/proposals', token, { file: image }))
+        .toEqual(tooLarge);
+      expect(await call('POST', '/v1/app/exams', token, {
+        memberId,
+        source: 'pdf',
+        collectedOn: '2026-12-10',
+        file: { contentType: 'application/pdf', dataBase64 },
+        values: [{ analyte: 'Colesterol total', value: '185', unit: 'mg/dL' }],
+      })).toEqual(tooLarge);
       const photo = await call('POST', '/v1/app/progress/2026-12-06/photos', token, {
         memberId, angle: 'front', file: { contentType: 'image/png', dataBase64: png.toString('base64') },
       });

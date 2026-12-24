@@ -28,7 +28,7 @@ describe('backoffice /v1 proxy', () => {
   it('forwards /v1 to the API without a Vercel protection bypass', async () => {
     process.env.API_PROTECTION_BYPASS = 'unused-wall-secret';
     const response = await middleware(new Request('https://x-coach-backoffice.vercel.app/v1/health'));
-    expect(response.status).toBe(200);
+    expect(response?.status).toBe(200);
     expect(calls).toHaveLength(1);
     expect(String(calls[0]?.input)).toBe('https://x-coach-api.vercel.app/v1/health');
     const headers = new Headers(calls[0]?.init?.headers);
