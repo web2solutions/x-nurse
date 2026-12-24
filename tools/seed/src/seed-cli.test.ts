@@ -242,6 +242,13 @@ describe('seed command (006/FR-021, FR-022)', () => {
         meals: 4891,
       });
       const [foodsAfterFirst] = await database.query('SELECT count(*)::int AS n FROM foods');
+      const [catalogAfterFirst] = await database.query(
+        `SELECT
+           (SELECT count(*)::int FROM diet_pages) AS diets,
+           (SELECT count(*)::int FROM catalog_recipes) AS recipes,
+           (SELECT count(*)::int FROM guide_articles) AS guides,
+           (SELECT count(*)::int FROM glossary_terms) AS glossary`,
+      );
       const second = await cli.run(
         env,
         new URL('../data/compounds.json', import.meta.url),
@@ -257,8 +264,17 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(JSON.parse(second.out).sarms.unchanged).toBeGreaterThan(0);
       expect(JSON.parse(second.out).stacks).toMatchObject({ created: 0, updated: 0 });
       expect(JSON.parse(second.out).stacks.unchanged).toBeGreaterThan(0);
+      expect(JSON.parse(second.out).diets).toMatchObject({ diets: 10, recipes: 300, skipped: 0 });
       const [foodsAfterSecond] = await database.query('SELECT count(*)::int AS n FROM foods');
       expect(foodsAfterSecond).toEqual(foodsAfterFirst);
+      const [catalogAfterSecond] = await database.query(
+        `SELECT
+           (SELECT count(*)::int FROM diet_pages) AS diets,
+           (SELECT count(*)::int FROM catalog_recipes) AS recipes,
+           (SELECT count(*)::int FROM guide_articles) AS guides,
+           (SELECT count(*)::int FROM glossary_terms) AS glossary`,
+      );
+      expect(catalogAfterSecond).toEqual(catalogAfterFirst);
     } finally {
       await database.close();
     }

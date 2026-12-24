@@ -25,6 +25,7 @@ describe('hosted catalog public list (019)', () => {
         modules: { skipped?: string | null };
       };
       expect(report.demo).toMatchObject({ skipped: 'production', accounts: 0 });
+      expect(report.modules.skipped).toBe('production');
 
       const [accounts] = await database.query(
         "SELECT count(*)::int AS n FROM accounts WHERE email LIKE '%@x-nurse.test'",
@@ -34,10 +35,48 @@ describe('hosted catalog public list (019)', () => {
         "SELECT count(*)::int AS n FROM operators WHERE email LIKE '%@x-nurse.test'",
       ) as [{ n: number }[], unknown];
       expect(operators[0]?.n).toBe(0);
-      const [diary] = await database.query(
-        'SELECT count(*)::int AS n FROM diary_entries',
-      ) as [{ n: number }[], unknown];
-      expect(diary[0]?.n).toBe(0);
+      // 006/FR-023 demo health rows stay out of a production refresh (019/AC-002.1).
+      const [health] = await database.query(
+        `SELECT
+           (SELECT count(*)::int FROM diary_entries) AS diary,
+           (SELECT count(*)::int FROM nutrition_settings) AS settings,
+           (SELECT count(*)::int FROM nutrition_assessments) AS assessments,
+           (SELECT count(*)::int FROM measurements) AS measurements,
+           (SELECT count(*)::int FROM weight_records) AS weights,
+           (SELECT count(*)::int FROM training_sessions) AS sessions,
+           (SELECT count(*)::int FROM training_sets) AS sets,
+           (SELECT count(*)::int FROM routines) AS routines,
+           (SELECT count(*)::int FROM inventory_items) AS items,
+           (SELECT count(*)::int FROM protocols) AS protocols,
+           (SELECT count(*)::int FROM own_foods) AS own_foods,
+           (SELECT count(*)::int FROM saved_meals) AS saved_meals,
+           (SELECT count(*)::int FROM avoided_foods) AS avoided,
+           (SELECT count(*)::int FROM member_measures) AS measures,
+           (SELECT count(*)::int FROM day_check_ins) AS checkins,
+           (SELECT count(*)::int FROM plan_items) AS plan_items,
+           (SELECT count(*)::int FROM recorded_targets) AS targets,
+           (SELECT count(*)::int FROM water_entries) AS water`,
+      ) as [Record<string, number>[], unknown];
+      expect(health[0]).toEqual({
+        diary: 0,
+        settings: 0,
+        assessments: 0,
+        measurements: 0,
+        weights: 0,
+        sessions: 0,
+        sets: 0,
+        routines: 0,
+        items: 0,
+        protocols: 0,
+        own_foods: 0,
+        saved_meals: 0,
+        avoided: 0,
+        measures: 0,
+        checkins: 0,
+        plan_items: 0,
+        targets: 0,
+        water: 0,
+      });
 
       const listed = await new PostgresFoodStore(database).listPublic();
       const lemon = listed.find((food) => food.namePt === 'Limão');
