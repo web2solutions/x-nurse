@@ -93,7 +93,10 @@ selection trigger the full Bun suite. Use `bun run test:coverage` to measure all
 
 CircleCI always runs the full suite. It can prioritize affected tests using validated
 timings from a successful coverage run on `dev`. On a cold cache it uses Bun’s default
-order. Static checks run on a separate executor under the same required `checks` status.
+order. Two Bun workers split test files while a third executor runs static checks.
+The required `checks` job verifies that the workers ran the complete inventory exactly
+once, combines their raw line hits, and applies one global 99% gate. A missing worker,
+duplicate file or receipt from another workflow fails verification.
 
 Locally, `git push` runs the pre-push hook with toolchain checks, name guard, lint, typecheck, site typecheck,
 and secret scan. The 99% line-coverage gate stays on CircleCI and on `bun run test:coverage`.

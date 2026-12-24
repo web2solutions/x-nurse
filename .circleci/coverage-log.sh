@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# 024/FR-013. Bun can dump an entire React tree on a failed DOM assertion.
+# Print test locations and counts only. The caller uses pipefail for Bun's exit status.
+set -euo pipefail
+LC_ALL=C awk '
+  {
+    gsub(/\033\[[0-9;?]*[A-Za-z]/, "")
+  }
+  /^(apps|tools|packages)\/[a-zA-Z0-9_.\/-]+\.test\.tsx?:$/ {
+    file=$0
+    print file
+    fflush()
+    next
+  }
+  /^\(fail\)/ { print file, "failed"; next }
+  /^ *at / && match($0, /(apps|tools|packages)\/[a-zA-Z0-9_.\/-]+\.tsx?:[0-9]+:[0-9]+/) {
+    where=substr($0,RSTART,RLENGTH)
+    if (!seen[where]++) print where
+    next
+  }
+  /^ *[0-9]+ (pass|fail|skip|todo|expect\(\) calls)$/ ||
+  /^Ran [0-9]+ tests? across [0-9]+ files?\. \[[0-9.sm]+\]$/ ||
+  /^Bun coverage (prioritizing [0-9]+ files within worker chunks|using normal full discovery)\.$/ { print }
+'

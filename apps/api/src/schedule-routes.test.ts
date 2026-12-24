@@ -496,11 +496,18 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
     });
     const server = container.server().create();
     const base = await listen(server);
-    const call = async (method: string, path: string, token?: string, body?: unknown) => {
+    const call = async (
+      method: string,
+      path: string,
+      token?: string,
+      body?: unknown,
+      key?: string,
+    ) => {
       const response = await fetch(`${base}${path}`, {
         method,
         headers: {
           'content-type': 'application/json',
+          ...(key ? { 'idempotency-key': key } : {}),
           ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -551,10 +558,14 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
         siteId: '00000000-0000-4000-8000-0000000000ff',
       })).toEqual({ status: 409, body: { code: 'site_unknown', fields: [] } });
 
-      const confirmed = await call('POST', '/v1/app/doses/combined-injection', ana, {
-        doseIds: ids, note: 'aplicação dupla',
-      });
+      const path = '/v1/app/doses/combined-injection';
+      const input = { doseIds: ids, note: 'aplicação dupla' };
+      const confirmed = await call('POST', path, ana, input, 'combined-one');
       expect(confirmed.status).toBe(200);
+      // 002/T-109. Replaying a confirmed group must not deduct stock twice.
+      expect(await call('POST', path, ana, input, 'combined-one')).toEqual(confirmed);
+      expect(await call('POST', path, ana, { ...input, note: 'changed' }, 'combined-one'))
+        .toEqual({ status: 422, body: { code: 'idempotency_conflict', fields: [] } });
       const decided = confirmed.body.doses as { state: string; injectionGroupId: string | null }[];
       expect(decided.map((dose) => dose.state)).toEqual(['taken', 'taken']);
       expect(decided[0]!.injectionGroupId).not.toBeNull();

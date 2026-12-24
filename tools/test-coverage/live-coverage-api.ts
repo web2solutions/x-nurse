@@ -98,7 +98,7 @@ export default class LiveCoverageApi {
   }
 
   async start(
-    scenario: 'catalog' | 'member' | 'nutrition' | 'care' = 'member',
+    scenario: 'catalog' | 'member' | 'nutrition' | 'care' | 'google' = 'member',
     mealPhoto?: readonly PhotoFood[],
   ): Promise<void> {
     const database = await dryRunDatabase();
@@ -119,13 +119,28 @@ export default class LiveCoverageApi {
       await this.importDietCatalog();
     }
     await this.confirmFoodFields();
-    // Only the external model is supplied here, as in nutrition-meal-photo.spec.ts.
+    // Supply the external model and Google token service only in their respective scenarios.
     const reader = {
       MEAL_READER_FREE_URL: 'http://reader.test/meal', MEAL_READER_FREE_KEY: 'test-key',
     };
     const care = scenario === 'care' ? LiveCoverageApi.careConfig() : null;
-    const config = { ...env, ...(mealPhoto ? reader : {}), ...care };
+    const google = scenario === 'google' ? {
+      GOOGLE_CLIENT_ID: 'test-google-client', GOOGLE_TOKENINFO_URL: 'http://google.test/tokeninfo',
+    } : null;
+    const config = {
+      ...env, ...(mealPhoto ? reader : {}), ...care, ...google,
+    };
     this.container = new Container(config, () => database, async (url, init) => {
+      if (google && String(url).startsWith(`${google.GOOGLE_TOKENINFO_URL}?`)) {
+        const token = new URL(String(url)).searchParams.get('id_token');
+        if (token !== 'appointment-test-credential') return new Response(null, { status: 400 });
+        return Response.json({
+          aud: google.GOOGLE_CLIENT_ID,
+          sub: 'appointment-google',
+          email_verified: 'true',
+          email: 'appointment-google@example.test',
+        });
+      }
       if (care && url === care.LABEL_READER_URL) {
         const image: unknown = JSON.parse(String(init?.body));
         return this.labelReader?.(image) ?? new Response(null, { status: 503 });

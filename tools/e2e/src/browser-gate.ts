@@ -73,7 +73,7 @@ export default class BrowserGate {
     return record.cases;
   }
 
-  private static identity(item: unknown): BrowserIdentity {
+  static identity(item: unknown): BrowserIdentity {
     if (!item || typeof item !== 'object'
       || !('id' in item) || typeof item.id !== 'string' || !idPattern.test(item.id)
       || !('file' in item) || typeof item.file !== 'string' || !filePattern.test(item.file)) {

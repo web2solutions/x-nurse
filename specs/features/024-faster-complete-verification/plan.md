@@ -101,3 +101,14 @@ still omit secrets. Name-guard patterns stay in the job environment.
 
 One pull request to `dev`. Rollback restores the previous CircleCI job, inventory, and
 pre-push hook together. No data migration.
+
+### T-014. Parallelize the complete coverage run
+
+Pipeline 599 exceeded the 900-second target in the coverage step alone. Use two native
+Bun shards alongside the static checks, on the same CircleCI large executor class.
+Each shard runs discovery with isolation, coverage and timings, then supplies its actual
+test file list and raw LCOV in a workflow-scoped workspace. The required checks job verifies
+both successful shards, the static lane, revision, workflow and the exact disjoint inventory.
+It combines the original LCOV records, checks the unchanged source inventory and runs the
+99% gate once. Only this job can publish a full dev timing history. Local full verification
+keeps one command and all tests. Missing or conflicting receipts fail the run.

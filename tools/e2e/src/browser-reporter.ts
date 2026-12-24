@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ReporterDescription } from '@playwright/test';
 import type {
@@ -8,7 +9,7 @@ import BrowserGate from './browser-gate.ts';
 type Environment = Record<string, string | undefined>;
 type CaseResult = {
   id: string;
-  location: { file: string };
+  location: { file: string; line?: number };
   results: { status: string; duration: number }[];
 };
 
@@ -18,11 +19,53 @@ export default class BrowserReporter implements Reporter {
 
   private root = process.cwd();
 
+  constructor(private readonly options: { suite?: string } = {}) {}
+
   static reporters(outputFolder: string): ReporterDescription[] | 'list' {
     if (!process.env.CI) return 'list';
-    const reporters: ReporterDescription[] = [['github'], ['html', { open: 'never', outputFolder }]];
-    if (process.env.XNU_BROWSER_EVIDENCE === '1') reporters.push(['./tools/e2e/src/browser-reporter.ts']);
-    return reporters;
+    const suite = outputFolder.replace(/^playwright-report-?/u, '') || 'main';
+    return [['./tools/e2e/src/browser-reporter.ts', { suite }]];
+  }
+
+  private identify(test: Pick<CaseResult, 'id' | 'location'>) {
+    const { id, location } = test;
+    const file = path.relative(this.root, location.file).split(path.sep).join('/');
+    const line = location.line ?? 0;
+    if (!Number.isSafeInteger(line) || line < 0) throw new Error('Invalid test line.');
+    return { ...BrowserGate.identity({ file, id }), line };
+  }
+
+  private static attempt({ status, duration }: CaseResult['results'][number]) {
+    if (!['passed', 'failed', 'timedOut', 'skipped', 'interrupted'].includes(status)
+      || !Number.isFinite(duration) || duration < 0) {
+      throw new Error('Invalid browser attempt.');
+    }
+    return { status, duration };
+  }
+
+  // Emit progress without Playwright's raw errors, application output or attachments.
+  onTestEnd(test: CaseResult, result: CaseResult['results'][number]): void {
+    const { file, line, id } = this.identify(test);
+    const { status, duration } = BrowserReporter.attempt(result);
+    process.stdout.write(`${file}:${line} ${id} ${status} ${duration}ms\n`);
+  }
+
+  private diagnostics({ status, duration }: FullResult): void {
+    const suite = this.options.suite ?? 'main';
+    if (!/^(?:main|site-cache|guide-seed|empty-catalog|catalog-ac|development)$/u.test(suite)
+      || !['passed', 'failed', 'timedout', 'interrupted'].includes(status)
+      || !Number.isFinite(duration) || duration < 0) {
+      throw new Error('Invalid browser run.');
+    }
+    const cases = this.tests.map((test) => ({
+      ...this.identify(test),
+      attempts: test.results.map(BrowserReporter.attempt),
+    }));
+    const folder = path.join(this.root, 'playwright-report/diagnostics');
+    mkdirSync(folder, { recursive: true });
+    const report = JSON.stringify({ status, duration, cases });
+    writeFileSync(path.join(folder, `${suite}.json`), report, { mode: 0o600 });
+    process.stdout.write(`Browser suite ${suite} ${status}: ${cases.length} cases in ${duration}ms.\n`);
   }
 
   static lane(env: Environment): string {
@@ -51,13 +94,16 @@ export default class BrowserReporter implements Reporter {
   }
 
   async onEnd(result: FullResult): Promise<{ status: FullResult['status'] }> {
-    if (result.status !== 'passed') return { status: result.status };
     try {
-      BrowserReporter.publish(this.root, process.env, this.tests);
-      return { status: 'passed' };
-    } catch (error) {
-      // Playwright swallows thrown reporter errors. Return a failing run status explicitly.
-      process.stderr.write(`Browser evidence rejected: ${String(error)}\n`);
+      const discovery = process.env.XNU_BROWSER_DISCOVERY === '1';
+      if (!discovery) this.diagnostics(result);
+      if (result.status === 'passed' && (discovery || process.env.XNU_BROWSER_EVIDENCE === '1')) {
+        BrowserReporter.publish(this.root, process.env, this.tests);
+      }
+      return { status: result.status };
+    } catch {
+      // Playwright swallows thrown reporter errors. Never forward arbitrary errors to CI.
+      process.stderr.write('Browser diagnostics or evidence rejected. Check the run metadata and receipt files.\n');
       return { status: 'failed' };
     }
   }

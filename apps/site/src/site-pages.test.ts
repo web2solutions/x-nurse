@@ -4,8 +4,10 @@ import {
   describe,
   expect,
   mock,
+  spyOn,
   test,
 } from 'bun:test';
+import { ApiClient } from '@x-nurse/contracts';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { createElement, isValidElement, type ReactNode } from 'react';
@@ -185,6 +187,43 @@ describe('024/FR-006 public site pages against the live API', () => {
     host.remove();
   }, 360_000);
 
+  test('005/FR-008 shows curated pairs in a category without a domain illustration', async () => {
+    const guides = await import('./lib/domain-guides');
+    const { CatalogPage } = await import('./components/catalog-page');
+    const { act } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const operator = new ApiClient(api.origin, (input, init) => fetch(input, init));
+    const category = '00000000-0000-4000-8000-000000000801';
+    const [pair] = await operator.adminAddPair(api.operatorToken, category, [
+      '00000000-0000-4000-8000-000000000802',
+      '00000000-0000-4000-8000-000000000806',
+    ]);
+    if (!pair) throw new Error('Expected a saved comparison pair.');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    // Exercise the plain layout independently of which domains currently ship artwork.
+    const illustrated = spyOn(guides, 'hasWorld').mockReturnValue(false);
+    try {
+      const view = await CatalogPage({ type: 'peptide', params: { categoria: 'peptideos' } });
+      await act(async () => { root.render(view); });
+      const comparison = host.querySelector('[data-testid="suggested-pairs"] a');
+      expect(comparison?.textContent).toMatch(/BPC-157 vs TB-500/u);
+      expect(comparison?.getAttribute('href')).toBe('/peptideos/comparar/bpc-157-vs-tb-500');
+      expect(host.querySelector('h1')?.textContent).toContain('Peptídeos');
+      expect(host.querySelectorAll('dl[aria-label="Números do catálogo"] dt').length).toBe(4);
+      expect(host.textContent).toContain('2 publicados');
+      await operator.adminRemovePair(api.operatorToken, category, pair.id);
+      const refreshed = await CatalogPage({ type: 'peptide', params: { categoria: 'peptideos' } });
+      await act(async () => { root.render(refreshed); });
+      expect(host.querySelectorAll('[data-testid="suggested-pairs"]').length).toBe(0);
+    } finally {
+      illustrated.mockRestore();
+      await act(async () => { root.unmount(); });
+      host.remove();
+    }
+  }, 120_000);
+
   test('024/AC-006.2 renders catalog filters, the peptide guide sheet, and an empty search', async () => {
     const { act } = await import('react');
     const { createRoot } = await import('react-dom/client');
@@ -232,6 +271,28 @@ describe('024/FR-006 public site pages against the live API', () => {
       });
       expect(host.querySelector('[data-testid="guide-scalar-aminoAcidSequence"]')?.textContent)
         .toContain('Gly-Glu-Pro');
+      const incomplete = {
+        ...guide,
+        scalars: {},
+        texts: {
+          description: { pt: 'Texto em português', en: null },
+          storage: { en: 'Storage details', pt: null },
+        },
+        syringe: null,
+        protocolTiers: [],
+        blendComponents: [],
+        reconstitution: [],
+      };
+      await act(async () => {
+        root.render(createElement(PeptideGuideView, { guide: incomplete }));
+      });
+      expect(host.querySelectorAll('h3')).toHaveLength(2);
+      expect(host.querySelector('[data-testid="guide-text-description"]')?.textContent)
+        .toContain('Texto em português');
+      expect(host.querySelector('[data-testid="guide-text-storage"]')?.textContent)
+        .toContain('Storage details');
+      const emptySections = 'table, dl, [data-testid="guide-protocol-tiers"]';
+      expect(host.querySelectorAll(emptySections)).toHaveLength(0);
       const structured = {
         ...guide,
         syringe: null,

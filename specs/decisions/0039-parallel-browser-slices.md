@@ -42,6 +42,12 @@ The full suite, raw 99% gate and check names remain mandatory. Balance Chromium 
 from the legal dependency. Verify current-run receipts before publishing the combined status.
 Overlap independent checks and ZAP targets, preserving each exit status and report.
 
+Pipeline 599 exceeded 900 seconds in coverage. Distribute that one complete coverage
+run with two Bun shards. Reconcile the actual timing entries against the repository
+inventory before combining raw line hits. The required checks job gates the combined
+report and fails closed on stale data or partial success. This adds one concurrent large
+executor and a short job to reconcile results. Keep the static checks separate.
+
 ## Consequences
 
 Pull-request wait follows the slowest slice plus fan-in, not the sum of every browser

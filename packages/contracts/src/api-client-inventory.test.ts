@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { ZodError } from 'zod';
 import ApiClient from './api-client';
 
 const item = {
@@ -55,4 +56,31 @@ describe('api client inventory calls (XNU-81)', () => {
     expect(calls.every((call) => call.auth === 'Bearer t')).toBe(true);
     expect(calls[5]!.body).toEqual({ amountMg: 0.5 });
   });
+});
+
+it('001/FR-027 accepts an unsaved proposal and rejects a response claiming a save', async () => {
+  const input = { file: { contentType: 'image/png' as const, dataBase64: 'cG5n' } };
+  const proposal = {
+    productName: 'Item',
+    quantityMode: 'mass',
+    totalMg: 10,
+    concentrationMgPerMl: null,
+    volumeMl: null,
+    needsReconstitution: true,
+    confidence: true,
+    qualityWarning: null,
+    saved: false,
+  };
+  let requests = 0;
+  const api = new ApiClient('http://api.test', async (url, init) => {
+    requests += 1;
+    expect(url).toBe('http://api.test/v1/app/inventory/proposals');
+    expect(init?.method).toBe('POST');
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer member');
+    expect(JSON.parse(String(init?.body))).toEqual(input);
+    return Response.json({ ...proposal, saved: requests > 1 });
+  });
+  expect(await api.proposeItem('member', input)).toEqual(proposal);
+  await expect(api.proposeItem('member', input)).rejects.toThrow(ZodError);
+  expect(requests).toBe(2);
 });

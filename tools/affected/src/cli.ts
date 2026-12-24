@@ -1,13 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import {
-  mkdtempSync, rmSync, writeFileSync,
-} from 'node:fs';
-import { constants, homedir, tmpdir } from 'node:os';
+import { constants, homedir } from 'node:os';
 import path from 'node:path';
 import CoverageCli from '../../test-coverage/src/cli.ts';
+import CoverageParts from './coverage-parts.ts';
 import Selection from './selection.ts';
 import Timings from './timings.ts';
 
+const coverageArgs = ['--timeout=120000', '--coverage', '--coverage-reporter=lcov'];
 const CACHE = path.join(homedir(), '.cache/xnu-bun-timings-v1/last.json');
 
 export default class TestCommand {
@@ -30,8 +29,8 @@ export default class TestCommand {
     return child.signal ? 128 + constants.signals[child.signal] : child.status ?? 1;
   }
 
-  private coverage(args: string[]): number {
-    const status = this.run(['--timeout=120000', '--coverage', '--coverage-reporter=lcov', ...args]);
+  private coverage(): number {
+    const status = this.run(coverageArgs);
     if (status === 0) this.log(CoverageCli.execute(this.root));
     return status;
   }
@@ -41,43 +40,27 @@ export default class TestCommand {
   }
 
   private ci(): number {
-    const revision = this.env.CIRCLE_BRANCH === 'dev' && this.env.CIRCLE_SHA1;
-    let directory: string | undefined;
-    let timings: Timings;
-    let measured: string;
-    try {
-      timings = new Timings(this.selection.inventory());
-      const history = revision ? undefined : Timings.restore(this.cache, this.root);
-      const selected = history ? this.selection.files() : [];
-      const hints = timings.priority(history, selected);
-      directory = mkdtempSync(path.join(tmpdir(), 'xnu-coverage-'));
-      measured = path.join(directory, 'run.json');
-      if (hints) {
-        writeFileSync(measured, JSON.stringify(hints), { flag: 'wx', mode: 0o600 });
-        this.log(`Bun coverage prioritizing ${selected.length} files within worker chunks.\n`);
-      } else {
-        this.log('Bun coverage using normal full discovery and order.\n');
-        if (!revision) measured = '';
-      }
-    } catch {
-      if (directory) rmSync(directory, { force: true, recursive: true });
-      this.log('Bun timings unavailable, using normal full discovery and order.\n');
-      return this.coverage([]);
-    }
-
-    // Never catch or retry the suite. Only dev publishes measurements after a complete gate.
-    try {
-      const status = this.coverage([
-        ...(measured ? [`--timings=${measured}`] : []),
-        ...(revision ? ['--update-timings'] : []),
-      ]);
-      if (status === 0 && revision && !timings.publish(this.cache, this.root, measured, revision)) {
+    const parts = new CoverageParts(this.root, this.env);
+    const inventory = this.selection.inventory();
+    const timings = new Timings(inventory);
+    if (this.env.CIRCLE_JOB === 'checks') {
+      const report = parts.combine(inventory);
+      this.log(CoverageCli.execute(this.root));
+      const revision = this.env.CIRCLE_SHA1;
+      if (this.env.CIRCLE_BRANCH === 'dev' && revision
+        && !timings.publish(this.cache, this.root, report, revision)) {
         this.log('Bun timings unavailable for the next run.\n');
       }
-      return status;
-    } finally {
-      rmSync(directory, { force: true, recursive: true });
+      return 0;
     }
+
+    const history = Timings.restore(this.cache, this.root);
+    const selected = history ? this.selection.files('ci') : [];
+    const hints = timings.priority(history?.report, selected, history?.inventory);
+    this.log(hints
+      ? `Bun coverage prioritizing ${selected.length} files within worker chunks.\n`
+      : 'Bun coverage using normal full discovery and order.\n');
+    return parts.run(hints, (args) => this.run([...coverageArgs, ...args]));
   }
 
   execute(mode: string): number {
@@ -87,7 +70,7 @@ export default class TestCommand {
       return this.run(['--timeout=120000', ...selected.map((file) => `./${file}`)]);
     }
     if (mode !== 'coverage') throw new Error('Expected local or coverage.');
-    return this.env.CIRCLECI === 'true' ? this.ci() : this.coverage([]);
+    return this.env.CIRCLECI === 'true' && this.env.CIRCLE_JOB ? this.ci() : this.coverage();
   }
 }
 

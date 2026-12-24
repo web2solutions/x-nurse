@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { StackSummary } from '@x-nurse/contracts';
+import { HandlingStates } from './components/handling-states';
 import { presentGuideScalar } from './components/guide-value';
 import { shareOf, unitSuffix } from './lib/daily-reference';
 import { buildSearchIndex } from './lib/search';
@@ -61,5 +64,33 @@ describe('024/FR-006 published catalog values', () => {
     const missing = search.find((entry) => entry.title === 'Outra');
     expect(missing?.href).toBe('/stacks/outra');
     expect(missing?.hint).not.toContain('null');
+  });
+
+  test('024/T-007 a partial storage note offers only documented states and no expiry date', () => {
+    const blank = {
+      sealed: '',
+      mixed: '',
+      temperature: '',
+      note: '',
+      why: '',
+      caption: '',
+      aside: '',
+      minDays: null,
+      maxDays: null,
+    };
+    const render = (values: Partial<typeof blank>) => renderToStaticMarkup(
+      createElement(HandlingStates, { ...blank, ...values }),
+    );
+    const notes = render({ aside: 'Leia o rótulo.' });
+    expect(notes).toContain('Leia o rótulo.');
+    expect(notes).not.toContain('<button');
+    const sealed = render({ sealed: 'Embalagem original' });
+    expect(sealed).toContain('Lacrado');
+    expect(sealed).not.toContain('Reconstituído');
+    const mixed = render({ mixed: 'Ver rótulo' });
+    expect(mixed).toContain('Reconstituído');
+    expect(mixed).not.toContain('Lacrado');
+    expect(mixed).not.toContain('Por que este prazo');
+    expect(mixed).not.toContain('type="date"');
   });
 });

@@ -396,18 +396,12 @@ jobs:
           git diff --exit-code -- apps/web/src/styles.css
           test -s "$XNU_TOOLING_ATTESTATION_FILE"
 
-      - name: Keep the Playwright report
+      - name: Keep sanitized browser diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            playwright-report-empty-catalog/
-            playwright-report-guide-seed/
-            playwright-report-site-cache/
-            playwright-report-catalog-ac/
-            playwright-report-development/
+          name: browser-diagnostics
+          path: playwright-report/diagnostics/*.json
           retention-days: 7
 
       - name: Require tooling runtime evidence

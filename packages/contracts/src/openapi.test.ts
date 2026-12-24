@@ -88,3 +88,8 @@ describe('contract suite', () => {
     expect(document.paths['/v1/app/example']?.get?.parameters?.[0]?.name).toBe('input');
   });
 });
+
+it('024/FR-006 reports every missing route schema at the contract boundary', () => {
+  expect(() => assertRoutesHaveSchemas([{ path: '/v1/example', method: 'get' }]))
+    .toThrow('Route GET /v1/example has no schema: input, output, error');
+});

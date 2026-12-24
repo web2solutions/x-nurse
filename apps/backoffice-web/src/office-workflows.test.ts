@@ -233,6 +233,11 @@ describe('024/FR-006 office workflows against the live API', () => {
 
   test('024/AC-006.2 confirms a training exercise and reveals sealed health data', async () => {
     const training = await mount('/treinos', '/treinos', createElement(TrainingAdminPage));
+    const submitLaunch = () => {
+      const form = training.host.querySelector('[data-testid="launch-panel"] form');
+      if (!form) throw new Error('Missing launch form');
+      form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    };
     const launchPassword = training.host.querySelector('[data-testid="launch-password"]');
     if (launchPassword instanceof HTMLInputElement) {
       await training.act(async () => {
@@ -240,9 +245,30 @@ describe('024/FR-006 office workflows against the live API', () => {
       });
     }
     await training.act(async () => {
-      click(training.host.querySelector('[data-testid="launch-toggle"]'));
+      submitLaunch();
     });
     await FrontEndCoverage.waitUntilSettled(training.host, training.act);
+    const { host, act } = training;
+    await FrontEndCoverage.waitUntilSelector(host, act, '[role="alert"]', 5000);
+    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/papel|role/iu);
+    const state = () => host.querySelector('[data-testid="launch-state"]')?.textContent;
+    const original = state();
+    const toggle = async (expected: RegExp) => {
+      await act(async () => { fill(launchPassword, 'operator long password'); });
+      await act(async () => { submitLaunch(); });
+      const badge = host.querySelector<HTMLElement>('[data-testid="launch-state"]')!;
+      await FrontEndCoverage.waitUntilText(badge, act, expected);
+      expect(host.querySelector('[role="alert"]')).toBeNull();
+    };
+    const live = /^(no ar|live)$/iu;
+    const offline = /^(fora do ar|not live)$/iu;
+    await toggle(live.test(original ?? '') ? offline : live);
+    expect(state()).not.toBe(original);
+    await toggle(live.test(original ?? '') ? live : offline);
+    expect(state()).toBe(original);
+    await act(async () => {
+      fill(host.querySelector('[data-testid^="equipment-"]'), 'Barra');
+    });
     const muscle = training.host.querySelector('[data-testid^="muscle-"]');
     if (muscle instanceof HTMLInputElement) {
       await training.act(async () => {
@@ -253,17 +279,40 @@ describe('024/FR-006 office workflows against the live API', () => {
       click(training.host.querySelector('[data-testid^="save-exercise-"]'));
     });
     await FrontEndCoverage.waitUntilSettled(training.host, training.act);
-    const title = training.host.querySelector('[data-testid^="program-title-"]');
-    if (title instanceof HTMLInputElement) {
-      await training.act(async () => {
-        fill(title, `${title.value} `);
-      });
-    }
     await training.act(async () => {
       click(training.host.querySelector('[data-testid^="confirm-title-"]'));
     });
     await FrontEndCoverage.waitUntilSettled(training.host, training.act);
     expect(training.host.textContent ?? '').toMatch(/Treino|Training|exerc/iu);
+    const save = '[data-testid^="save-program-"]';
+    await act(async () => {
+      fill(host.querySelector('[data-testid^="program-title-"]'), 'Rotina revisada');
+    });
+    expect(host.querySelector<HTMLButtonElement>(save)?.disabled).toBe(false);
+    await act(async () => { click(host.querySelector(save)); });
+    const saved = `${save}[aria-label$="Rotina revisada"]:disabled`;
+    await FrontEndCoverage.waitUntilSelector(host, act, saved, 5000);
+    expect(host.querySelector(save)?.getAttribute('aria-label')).toContain('Rotina revisada');
+    const retireEntry = async (kind: 'program' | 'exercise') => {
+      const retire = host.querySelector<HTMLElement>(`[data-testid^="retire-${kind}-"]`);
+      if (!retire) throw new Error(`Missing retirement button for ${kind}`);
+      const row = `[data-testid="${retire.closest('tr')!.dataset.testid}"]`;
+      await act(async () => { retire.click(); });
+      const deadline = Date.now() + 5000;
+      const untilRemoved = async (): Promise<void> => {
+        if (!retire.isConnected || Date.now() >= deadline) return;
+        await act(async () => { await FrontEndCoverage.pause(50); });
+        await untilRemoved();
+      };
+      await untilRemoved();
+      expect(host.querySelector('[role="alert"]')?.textContent).toBeUndefined();
+      expect(retire.isConnected).toBe(false);
+      // The shared exercise library omits retired rows. Program history retains them.
+      if (kind === 'exercise') expect(host.querySelector(row)).toBeNull();
+      else expect(host.querySelector(row)?.textContent).toMatch(/aposentado|retired/iu);
+    };
+    await retireEntry('program');
+    await retireEntry('exercise');
     await training.close();
 
     const accounts = await mount('/contas', '/contas', createElement(AccountsPage));

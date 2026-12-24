@@ -3,8 +3,10 @@ import {
   lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import Selection from './selection.ts';
 
-type Report = { version: 1; files: Record<string, number> };
+export type Report = { version: 1; files: Record<string, number> };
+type History = { report: Report; inventory: ReadonlySet<string> };
 
 /** 024/AC-011.2. Only scheduling data crosses runs, never results or coverage. */
 export default class Timings {
@@ -18,21 +20,35 @@ export default class Timings {
     return !!value && typeof value === 'object' && !Array.isArray(value);
   }
 
-  private valid(input: unknown): input is Report {
+  static measured(input: unknown): input is Report {
     if (!Timings.record(input) || input.version !== 1 || !Timings.record(input.files)) return false;
-    const files = Object.entries(input.files);
-    return files.length > 0 && files.every(([file, ms]) => this.inventory.has(file)
-      && typeof ms === 'number' && Number.isSafeInteger(ms) && ms >= 0 && ms <= 0xffff_ffff);
+    const durations = Object.values(input.files);
+    return durations.length > 0 && durations.every((ms) => (
+      typeof ms === 'number' && Number.isSafeInteger(ms) && ms >= 0 && ms <= 0xffff_ffff
+    ));
+  }
+
+  private static complete(input: unknown, inventory: ReadonlySet<string>): input is Report {
+    if (!Timings.measured(input)) return false;
+    const files = Object.keys(input.files);
+    return files.length === inventory.size && files.every((file) => inventory.has(file));
   }
 
   /** Bun 1.4.5 dispatches untimed files first within each timing-balanced chunk. */
-  priority(input: unknown, selected: string[]): Report | undefined {
-    if (!this.valid(input) || !selected.length
+  priority(
+    input: unknown,
+    selected: string[],
+    measured: ReadonlySet<string> = this.inventory,
+  ): Report | undefined {
+    if (!Timings.complete(input, measured) || !selected.length
       || selected.some((file) => !this.inventory.has(file))) {
       return undefined;
     }
     const affected = new Set(selected);
-    const retained = Object.entries(input.files).filter(([file]) => !affected.has(file));
+    // Never reintroduce removed cases. New cases have no measurement and start untimed.
+    const retained = Object.entries(input.files).filter(([file]) => (
+      this.inventory.has(file) && !affected.has(file)
+    ));
     if (!retained.length) return undefined;
     return { version: 1, files: Object.fromEntries(retained) };
   }
@@ -47,7 +63,7 @@ export default class Timings {
     return Bun.SHA256.hash(readFileSync(path.join(root, 'bun.lock')), 'hex');
   }
 
-  static restore(file: string, root: string): unknown {
+  static restore(file: string, root: string): History | undefined {
     try {
       const data = Timings.read(file);
       if (!Timings.record(data) || data.bun !== Bun.revision || data.lock !== Timings.lock(root)
@@ -55,16 +71,19 @@ export default class Timings {
       execFileSync('git', ['merge-base', '--is-ancestor', data.revision, 'origin/dev'], {
         cwd: root, stdio: 'ignore', timeout: 3000,
       });
-      return data.report;
+      // The PR can change the test inventory. Only the measured dev tree proves completeness.
+      const inventory = new Set(new Selection(root, 3000).inventory(data.revision));
+      if (!Timings.complete(data.report, inventory)) return undefined;
+      return { report: data.report, inventory };
     } catch {
       return undefined;
     }
   }
 
-  publish(file: string, root: string, measured: string, revision: string): boolean {
+  publish(file: string, root: string, measured: string | Report, revision: string): boolean {
     try {
-      const report = Timings.read(measured);
-      if (!this.valid(report) || Object.keys(report.files).length !== this.inventory.size
+      const report = typeof measured === 'string' ? Timings.read(measured) : measured;
+      if (!Timings.complete(report, this.inventory)
         || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== revision) {
         return false;
       }

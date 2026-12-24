@@ -33,14 +33,17 @@ export default class Selection {
     return this.output('git', args);
   }
 
-  inventory(): string[] {
-    return this.git('ls-files', '-z', '--cached', '--others', '--exclude-standard')
-      .split('\0').filter((file) => TEST.test(file));
+  inventory(revision?: string): string[] {
+    const output = revision === undefined
+      ? this.git('ls-files', '-z', '--cached', '--others', '--exclude-standard')
+      : this.git('ls-tree', '-r', '--name-only', '-z', revision, '--', 'apps', 'packages', 'tools');
+    return output.split('\0').filter((file) => TEST.test(file));
   }
 
-  private safe(file: string): boolean {
+  private safe(file: string, removed = false): boolean {
     return /^[\w./@+-]+$/u.test(file) && !file.split('/').some((part) => !part || part.startsWith('.'))
-      && realpathSync(path.join(this.root, file)) === path.join(realpathSync(this.root), file);
+      && (removed ? TEST.test(file) && !existsSync(path.join(this.root, file))
+        : realpathSync(path.join(this.root, file)) === path.join(realpathSync(this.root), file));
   }
 
   private pinned(): boolean {
@@ -53,7 +56,7 @@ export default class Selection {
   }
 
   /** An empty selection always requests normal full discovery. */
-  files(): string[] {
+  files(mode: 'local' | 'ci' = 'local'): string[] {
     try {
       if (!this.pinned()) return [];
       const base = this.git('rev-parse', '--verify', 'refs/remotes/origin/dev');
@@ -65,14 +68,16 @@ export default class Selection {
         ...this.git('ls-files', '--others', '--exclude-standard', '-z').split('\0'),
       ].filter(Boolean));
       const paths = [...changes];
+      // Only scheduling a full CI run can ignore a proven removal of a test.
+      const removed = new Set(mode === 'ci' ? this.git('diff', '--diff-filter=D', '--name-only', '--no-renames', '-z', merge).split('\0').filter(Boolean) : []);
       if (!paths.length || !paths.every((file) => (TEST.test(file) || SOURCE.test(file))
         && !file.startsWith('packages/fixtures/') && !file.startsWith('tools/seed/')
-        && this.safe(file))) return [];
+        && this.safe(file, removed.has(file)))) return [];
       const json = this.output(process.execPath, [
         '--no-env-file', '--no-orphans', '--preload', TOOLCHAIN,
         path.join(PACKAGE, 'src/cli.ts'), 'list', '--mode', 'imports', '--base', BASE, '--json',
       ]);
-      return this.validate(JSON.parse(json), base, merge, paths);
+      return this.validate(JSON.parse(json), base, merge, paths, removed);
     } catch {
       // A failed Git lookup, parser, timeout or invalid path must never suppress tests.
       return [];
@@ -83,12 +88,21 @@ export default class Selection {
     return !!input && typeof input === 'object' && !Array.isArray(input);
   }
 
-  validate(input: unknown, base: string, merge: string, changes: string[]): string[] {
+  validate(
+    input: unknown,
+    base: string,
+    merge: string,
+    changes: string[],
+    removed = new Set<string>(),
+  ): string[] {
     const tests = new Set(this.inventory());
     if (!Selection.record(input) || input.version !== 1 || input.mode !== 'imports'
       || input.base !== BASE || input.baseCommit !== base || input.comparedWith !== merge
       || input.total !== tests.size || input.map !== null
-      || ![input.everything, input.deleted, input.fallbacks]
+      || !Array.isArray(input.deleted) || input.deleted.length !== removed.size
+      || new Set(input.deleted).size !== removed.size
+      || !input.deleted.every((file) => removed.has(file) && !tests.has(file))
+      || ![input.everything, input.fallbacks]
         .every((v) => Array.isArray(v) && !v.length)
       || !Array.isArray(input.changed) || input.changed.length !== changes.length
       || new Set(input.changed).size !== changes.length
@@ -107,8 +121,9 @@ export default class Selection {
       item.reasons.forEach((file: string) => explained.add(file));
       return true;
     });
-    if (!valid || changes.some((file) => !explained.has(file)
-      || (TEST.test(file) && !selected.has(file)))) return [];
+    if (!valid || changes.some((file) => !removed.has(file) && (
+      !explained.has(file) || (TEST.test(file) && !selected.has(file))
+    ))) return [];
 
     // Directory scans and the UI harness load modules without static import edges.
     tests.forEach((file) => {

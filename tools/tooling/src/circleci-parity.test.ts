@@ -25,7 +25,7 @@ type Configuration = {
 const configuration = YAML.parse(readFileSync('.circleci/config.yml', 'utf8')) as Configuration;
 
 it('010/T-017 retains every quality, security and real-browser acceptance command', () => {
-  const checks = configuration.jobs.checks!.steps.map((step) => step.run?.command ?? '').join('\n');
+  const checks = configuration.jobs.verification!.steps.map((step) => step.run?.command ?? '').join('\n');
   ['install:frozen', 'toolchain:check', 'lint', 'typecheck', 'typecheck:production', 'test:coverage', 'secrets']
     .forEach((command) => expect(checks).toContain(`bun run ${command}`));
   ['bun audit', 'bun run guard history', '-p apps/site/tsconfig.json', '-p apps/web/tsconfig.json',
@@ -91,13 +91,14 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
 });
 
 it('010/T-018 isolates the write key in the main-only job after both required gates', () => {
-  ['checks', 'e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
+  ['verification', 'checks', 'e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
     expect(configuration.jobs[job]!.steps.some((step) => step.add_ssh_keys)).toBe(false);
   });
   expect(configuration.workflows).toMatchObject({
     CI: {
       jobs: [
-        'checks', 'e2e-main', 'e2e-isolated', {
+        'verification', { checks: { requires: ['verification'] } },
+        'e2e-main', 'e2e-isolated', {
           e2e: { requires: ['e2e-main', 'e2e-isolated'] },
         }, 'zap-baseline', {
           'hosted-catalog-seed': {
@@ -242,25 +243,35 @@ it('019/FR-004 runs the hosted catalog seed only on main after the required chec
   expect(script).not.toContain('GitHub Actions');
 });
 
-it('024/T-012 assigns every static gate and the complete coverage gate exactly once', () => {
-  const { steps, parallelism } = configuration.jobs.checks!;
-  expect(parallelism).toBe(2);
+it('024/T-014 runs both coverage workers, static checks and one global gate', () => {
+  const { steps, parallelism } = configuration.jobs.verification!;
+  expect(parallelism).toBe(3);
   const validate = steps.find((step) => step.run?.name === 'Validate checks partition')!.run!;
-  ['0', '1', '2', '', '00'].forEach((index) => {
+  ['0', '1', '2', '3', '', '00'].forEach((index) => {
     const run = (total: string) => spawnSync('bash', ['-eo', 'pipefail', '-c', validate.command], {
       env: { CIRCLE_NODE_INDEX: index, CIRCLE_NODE_TOTAL: total },
     }).status;
-    expect(run('2') === 0).toBe(['0', '1'].includes(index));
+    expect(run('3') === 0).toBe(['0', '1', '2'].includes(index));
+    expect(run('2')).not.toBe(0);
     expect(run('1')).not.toBe(0);
   });
   const commands = steps.flatMap((step) => step.run?.command ?? []);
-  const partition = (index: number) => commands
-    .filter((command) => command.includes(`[ "$CIRCLE_NODE_INDEX" = ${index} ] || exit 0`))
+  const coverage = commands.filter((command) => command.includes('bun run test:coverage'));
+  expect(coverage).toHaveLength(1);
+  expect(coverage[0]).toContain('[ "$CIRCLE_NODE_INDEX" != 2 ] || exit 0');
+  const staticChecks = commands
+    .filter((command) => command.includes('[ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0'))
     .join('\n');
-  expect(partition(0).match(/bun run test:coverage/g)).toHaveLength(1);
-  expect(partition(1)).not.toContain('test:coverage');
+  expect(staticChecks).not.toContain('test:coverage');
   ['bun run lint', 'bun run typecheck', 'bun run secrets', 'bun audit', 'bun run --filter',
-    'bun run guard history'].forEach((gate) => expect(partition(1)).toContain(gate));
+    'bun run guard history'].forEach((gate) => expect(staticChecks).toContain(gate));
+  const fanIn = configuration.jobs.checks!;
+  expect(fanIn.parallelism ?? 1).toBe(1);
+  const aggregate = fanIn.steps.map((step) => step.run?.command ?? '').join('\n');
+  expect(aggregate.match(/bun run test:coverage/g)).toHaveLength(1);
+  expect(JSON.stringify(steps)).toContain('coverage-parts');
+  expect(JSON.stringify(fanIn.steps)).toContain('attach_workspace');
+  expect(JSON.stringify(fanIn.steps)).toContain('coverage/lcov.info');
   const config = readFileSync('.circleci/config.yml', 'utf8').split('  e2e-main:')[0]!;
   expect(config).toContain('v1-xnu-bun-timings-dev-0-');
   expect(config).toMatch(/equal: \[dev, << pipeline.git.branch >>\][\s\S]*save_cache:[\s\S]*xnu-bun-timings-v1/);
@@ -311,4 +322,27 @@ else printf '{"site":[{"@name":"%s","alerts":[]}]}' "$origin" > "$work/$json"; f
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it('024/FR-013 bounds worker logs without hiding a failed test or its location', () => {
+  const job = configuration.jobs.verification!.steps
+    .find((step) => step.run?.command.includes('bun run test:coverage'))!.run!;
+  expect(job.command).toContain('set -eo pipefail');
+  expect(job.command).toContain('bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh');
+  const lines = [
+    'apps/site/src/site-pages.test.ts:',
+    'error: expect(received).toBe(expected)',
+    '  private-response'.repeat(20000),
+    '   at <anonymous> (/home/circleci/project/apps/site/src/site-pages.test.ts:256:43)',
+    '(fail) 024/AC-006.2 private-response',
+    ' 3 pass', ' 1 fail', 'Ran 4 tests across 1 file. [3.12s]',
+  ];
+  const filtered = spawnSync('bash', [
+    '-eo', 'pipefail', '-c', '(cat; exit 17) | bash .circleci/coverage-log.sh',
+  ], { encoding: 'utf8', input: lines.join('\n') });
+  expect(filtered.status).toBe(17);
+  expect(filtered.stdout).not.toContain('private-response');
+  expect(filtered.stdout).toContain('apps/site/src/site-pages.test.ts:256:43');
+  expect(filtered.stdout).toContain('1 fail');
+  expect(filtered.stdout.length).toBeLessThan(500);
 });

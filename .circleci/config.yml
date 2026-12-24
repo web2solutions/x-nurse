@@ -7,9 +7,9 @@ executors:
     resource_class: large
     working_directory: ~/project
 jobs:
-  checks:
+  verification:
     executor: linux
-    parallelism: 2
+    parallelism: 3
     environment:
       CI: 'true'
       XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-checks.jsonl
@@ -18,8 +18,8 @@ jobs:
           name: Validate checks partition
           command: |
             case "${CIRCLE_NODE_TOTAL:-}:${CIRCLE_NODE_INDEX:-}" in
-              2:0|2:1) ;;
-              *) echo "Expected two checks executors (coverage, static)" >&2; exit 1 ;;
+              3:0|3:1|3:2) ;;
+              *) echo "Expected three executors (two coverage shards and static checks)" >&2; exit 1 ;;
             esac
       - checkout:
           method: full
@@ -56,14 +56,14 @@ jobs:
       - run:
           name: Lint
           command: |
-            [ "$CIRCLE_NODE_INDEX" = 1 ] || exit 0
+            [ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0
             . ./tools/toolchain/environment.sh
             bun run lint
           no_output_timeout: 20m
       - run:
           name: Typecheck
           command: |
-            [ "$CIRCLE_NODE_INDEX" = 1 ] || exit 0
+            [ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0
             . ./tools/toolchain/environment.sh
             bun run typecheck
             bun run typecheck:production
@@ -75,32 +75,34 @@ jobs:
           keys:
             - v1-xnu-bun-timings-dev-0-
       - run:
-          name: Tests with the 99% line threshold and the architecture test
+          name: Run the assigned Bun coverage shard and record its inventory
           command: |
-            [ "$CIRCLE_NODE_INDEX" = 0 ] || exit 0
+            mkdir -p coverage-parts
+            [ "$CIRCLE_NODE_INDEX" != 2 ] || exit 0
             . ./tools/toolchain/environment.sh
-            bun run test:coverage
+            set -eo pipefail
+            bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh
           no_output_timeout: 60m
           environment:
             CI: 'true'
       - run:
           name: Secret scan
           command: |
-            [ "$CIRCLE_NODE_INDEX" = 1 ] || exit 0
+            [ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0
             . ./tools/toolchain/environment.sh
             bun run secrets
           no_output_timeout: 20m
       - run:
           name: Dependency audit
           command: |
-            [ "$CIRCLE_NODE_INDEX" = 1 ] || exit 0
+            [ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0
             . ./tools/toolchain/environment.sh
             bun audit
           no_output_timeout: 20m
       - run:
           name: Build the web apps
           command: |
-            [ "$CIRCLE_NODE_INDEX" = 1 ] || exit 0
+            [ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0
             . ./tools/toolchain/environment.sh
             bun run --filter @x-nurse/site build
             bun run --filter @x-nurse/web build
@@ -109,7 +111,7 @@ jobs:
       - run:
           name: Confidential-name guard on commits not yet on dev
           command: |
-            [ "$CIRCLE_NODE_INDEX" = 1 ] || exit 0
+            [ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0
             . ./tools/toolchain/environment.sh
             bun run guard history
           no_output_timeout: 20m
@@ -117,14 +119,53 @@ jobs:
           name: Require tooling runtime evidence
           command: test -s "$XNU_TOOLING_ATTESTATION_FILE"
           no_output_timeout: 20m
+      - persist_to_workspace:
+          root: .
+          paths:
+            - coverage-parts
+      - store_artifacts:
+          path: /tmp/tooling-runtime-checks.jsonl
+  checks:
+    executor: linux
+    environment:
+      CI: 'true'
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-checks.jsonl
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Fetch complete integration history
+          command: |-
+            if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+            git fetch origin main dev
+      - restore_cache:
+          keys:
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+      - run:
+          name: Install verified Bun and Node application host
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Install
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run install:frozen
+            git diff --exit-code -- package.json bun.lock '**/package.json'
+          no_output_timeout: 20m
+      - attach_workspace:
+          at: .
+      - run:
+          name: Validate coverage receipts and apply the global 99% line threshold
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run test:coverage
+            test -s "$XNU_TOOLING_ATTESTATION_FILE"
       - when:
           condition:
             equal: [dev, << pipeline.git.branch >>]
           steps:
-            # Only coverage (index 0) supplies the restore namespace. Static checks
-            # have a separate key and can never replace verified coverage timings.
             - save_cache:
-                key: v1-xnu-bun-timings-dev-{{ .Environment.CIRCLE_NODE_INDEX }}-{{ .Revision }}
+                key: v1-xnu-bun-timings-dev-0-{{ .Revision }}
                 paths:
                   - ~/.cache/xnu-bun-timings-v1
       - store_artifacts:
@@ -238,7 +279,7 @@ jobs:
             - tools/e2e/.e2e-receipts
             - tools/e2e/.legal-site
       - store_artifacts:
-          path: playwright-report
+          path: playwright-report/diagnostics
       - store_artifacts:
           path: /tmp/tooling-runtime-e2e.jsonl
       - run:
@@ -458,15 +499,7 @@ jobs:
           paths:
             - tools/e2e/.e2e-receipts
       - store_artifacts:
-          path: playwright-report-empty-catalog
-      - store_artifacts:
-          path: playwright-report-guide-seed
-      - store_artifacts:
-          path: playwright-report-site-cache
-      - store_artifacts:
-          path: playwright-report-catalog-ac
-      - store_artifacts:
-          path: playwright-report-development
+          path: playwright-report/diagnostics
       - store_artifacts:
           path: /tmp/tooling-runtime-development.jsonl
       - run:
@@ -559,7 +592,7 @@ jobs:
       - store_artifacts:
           path: tools/e2e/.e2e-receipts
       - store_artifacts:
-          path: playwright-report
+          path: playwright-report/diagnostics
       - store_artifacts:
           path: /tmp/tooling-runtime-e2e.jsonl
       - run:
@@ -695,7 +728,10 @@ jobs:
 workflows:
   CI:
     jobs:
-      - checks
+      - verification
+      - checks:
+          requires:
+            - verification
       - e2e-main
       - e2e-isolated
       - e2e:

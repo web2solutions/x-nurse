@@ -1,8 +1,9 @@
 import {
   afterEach, expect, test,
 } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdtempSync, readFileSync, rmSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -65,7 +66,13 @@ test('024/AC-004.1 reporter preserves an interrupted run and rejects any write e
     expect(BrowserReporter.reporters('results')).toBe('list');
     Object.assign(process.env, env, { XNU_BROWSER_EVIDENCE: '1' });
     delete process.env.XNU_BROWSER_DISCOVERY;
-    expect(BrowserReporter.reporters('results')).toContainEqual(['./tools/e2e/src/browser-reporter.ts']);
+    const safe: ReturnType<typeof BrowserReporter.reporters> = [
+      ['./tools/e2e/src/browser-reporter.ts', { suite: 'guide-seed' }],
+    ];
+    expect(BrowserReporter.reporters('playwright-report-guide-seed')).toEqual(safe);
+    delete process.env.XNU_BROWSER_EVIDENCE;
+    expect(BrowserReporter.reporters('playwright-report-guide-seed')).toEqual(safe);
+    process.env.XNU_BROWSER_EVIDENCE = '1';
     reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [item] });
     const result = { startTime: new Date(), duration: 32 };
     expect((await reporter.onEnd({ ...result, status: 'interrupted' })).status).toBe('interrupted');
@@ -78,3 +85,127 @@ test('024/AC-004.1 reporter preserves an interrupted run and rejects any write e
     });
   }
 });
+
+test('024/FR-013 CI publishes only allowlisted browser diagnostics', () => {
+  const circle = readFileSync('.circleci/config.yml', 'utf8');
+  const github = readFileSync('.github/workflows/ci.yml', 'utf8');
+  expect(circle.match(/path: playwright-report\/diagnostics$/gmu)).toHaveLength(3);
+  expect(github).toContain('path: playwright-report/diagnostics/*.json');
+  [circle, github].forEach((config) => {
+    expect(config).not.toMatch(/^\s*(?:path: )?(?:playwright-report(?:-[\w-]+)?|test-results)\/?$/mu);
+  });
+});
+
+test('024/FR-013 a failed attempt keeps its location and timing without private payloads', async () => {
+  const { root, item } = fixture();
+  const sentinel = 'private-credential-and-response';
+  const source = {
+    ...item,
+    title: sentinel,
+    location: { ...item.location, line: 27, column: 3 },
+    results: [{
+      status: 'failed',
+      duration: 34,
+      stdout: [sentinel],
+      stderr: [sentinel],
+      attachments: [{ name: 'trace', body: Buffer.from(sentinel) }],
+      errors: [{ message: sentinel, stack: sentinel }],
+    }],
+  };
+  const reporter = new BrowserReporter();
+  reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [source] });
+  reporter.onTestEnd(source, source.results[0]!);
+  const result = await reporter.onEnd({ startTime: new Date(), duration: 51, status: 'failed' });
+  expect(result.status).toBe('failed');
+  const report = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
+  expect(report).not.toContain(sentinel);
+  expect(JSON.parse(report)).toMatchObject({
+    status: 'failed',
+    duration: 51,
+    cases: [{
+      id: item.id,
+      file: 'e2e/customer.spec.ts',
+      line: 27,
+      attempts: [{ status: 'failed', duration: 34 }],
+    }],
+  });
+  expect(existsSync(path.join(root, 'tools/e2e/.e2e-receipts'))).toBe(false);
+});
+
+test('024/FR-013 unsafe metadata cannot enter diagnostics', async () => {
+  const { root, item } = fixture();
+  const unsafe = [
+    { ...item, id: 'unexpected token' },
+    { ...item, location: { file: '/private/catalog.ts' } },
+    { ...item, location: { ...item.location, line: -1 } },
+    { ...item, results: [{ status: 'private message', duration: 10 }] },
+    { ...item, results: [{ status: 'passed', duration: Number.NaN }] },
+  ];
+  const check = async (entry: typeof item) => {
+    const reporter = new BrowserReporter();
+    reporter.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [entry] });
+    const result = await reporter.onEnd({ startTime: new Date(), duration: 41, status: 'passed' });
+    expect(result.status).toBe('failed');
+  };
+  await Promise.all(unsafe.map(check));
+  const invalidSuite = new BrowserReporter({ suite: '../other' });
+  invalidSuite.onBegin({ configFile: path.join(root, 'playwright.config.ts') }, { allTests: () => [item] });
+  const result = await invalidSuite.onEnd({ startTime: new Date(), duration: 41, status: 'passed' });
+  expect(result.status).toBe('failed');
+  expect(existsSync(path.join(root, 'playwright-report/other.json'))).toBe(false);
+  expect(existsSync(path.join(root, 'playwright-report/diagnostics/main.json'))).toBe(false);
+});
+
+test('024/FR-013 Playwright keeps retry diagnostics and never publishes the original failure payload', () => {
+  const { root } = fixture();
+  const sentinel = 'test-only-private-response';
+  mkdirSync(path.join(root, 'tools/e2e'), { recursive: true });
+  symlinkSync(path.resolve('tools/e2e/src'), path.join(root, 'tools/e2e/src'), 'dir');
+  symlinkSync(path.resolve('node_modules'), path.join(root, 'node_modules'), 'dir');
+  mkdirSync(path.join(root, 'e2e'));
+  writeFileSync(path.join(root, 'playwright.config.ts'), `
+    import BrowserReporter from './tools/e2e/src/browser-reporter.ts';
+    export default {
+      testDir: 'e2e',
+      retries: 1,
+      reporter: BrowserReporter.reporters('playwright-report'),
+    };
+  `);
+  writeFileSync(path.join(root, 'e2e/customer.spec.ts'), `
+    import { test } from '@playwright/test';
+    test('${sentinel}', async ({}, info) => {
+      console.log('${sentinel}');
+      console.error('${sentinel}');
+      await info.attach('state', { body: Buffer.from('${sentinel}') });
+      if (info.retry === 0) throw new Error('${sentinel}');
+    });
+  `);
+  const child = spawnSync(process.execPath, [
+    '--no-orphans', '--no-env-file', '--preload', path.resolve('tools/toolchain/runtime.cjs'),
+    path.resolve('node_modules/@playwright/test/cli.js'), 'test', '--workers=1',
+  ], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 45_000,
+    env: {
+      ...process.env,
+      ...env,
+      XNU_BROWSER_DISCOVERY: '0',
+      XNU_BROWSER_EVIDENCE: '1',
+      // Bun parallel workers export this Jest marker. The child is the Playwright CLI.
+      JEST_WORKER_ID: '',
+    },
+  });
+  expect(child.status, child.stderr).toBe(0);
+  expect(child.stdout).toContain('e2e/customer.spec.ts:3');
+  expect(child.stdout + child.stderr).not.toContain(sentinel);
+  const safe = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
+  expect(safe).not.toContain(sentinel);
+  expect(JSON.parse(safe)).toMatchObject({
+    status: 'passed', cases: [{ line: 3, attempts: [{ status: 'failed' }, { status: 'passed' }] }],
+  });
+  const receipt = readFileSync(path.join(root, 'tools/e2e/.e2e-receipts/flow/main-2.json'), 'utf8');
+  expect(receipt).not.toContain(sentinel);
+  expect(JSON.parse(receipt)).toMatchObject({ cases: [{ attempts: ['failed', 'passed'] }] });
+  expect(existsSync(path.join(root, 'playwright-report/index.html'))).toBe(false);
+}, 60_000);

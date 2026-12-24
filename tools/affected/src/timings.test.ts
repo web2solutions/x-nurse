@@ -21,6 +21,7 @@ test('024/T-010 hints retain only real measurements, cold and malformed history 
     ...[-1, Infinity, null, '1', 0.1, 2 ** 40].map((bad) => ({
       ...report, files: { ...report.files, 'a.test.ts': bad },
     })),
+    { ...report, files: { 'b.test.tsx': 45 } },
     { ...report, files: { ...report.files, '../test.ts': 0 } },
   ].forEach((bad) => expect(hints.priority(bad, ['a.test.ts'])).toBeUndefined());
 });

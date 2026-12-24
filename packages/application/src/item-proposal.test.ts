@@ -148,3 +148,18 @@ describe('item proposal (001/FR-027)', () => {
     expect(answer.value.volumeMl).toBe(2);
   });
 });
+
+it('001/FR-027 follows JPEG segments and only warns about dimensions when known', async () => {
+  const label = { ...reading, concentrationMgPerMl: 2.5, volumeMl: 4 };
+  const proposal = new ItemProposal(readerOf(label));
+  const jpeg = Buffer.concat([
+    lowResJpeg.subarray(0, 2), Buffer.from([0xff, 0xe0, 0, 4, 1, 0]), lowResJpeg.subarray(2),
+  ]);
+  expect(await proposal.propose({ contentType: 'image/jpeg', dataBase64: asBase64(jpeg) }))
+    .toEqual({ status: 'ok', value: { ...label, qualityWarning: 'image_low_resolution', saved: false } });
+  const malformed = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(5000)]);
+  const expected = { status: 'ok', value: { ...label, qualityWarning: null, saved: false } };
+  const dataBase64 = asBase64(malformed);
+  expect(await proposal.propose({ contentType: 'image/jpeg', dataBase64 })).toEqual(expected);
+  expect(await proposal.propose({ contentType: 'image/webp', dataBase64 })).toEqual(expected);
+});
