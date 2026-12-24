@@ -395,6 +395,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(host.textContent).toContain('PubChem');
       expect(host.textContent).toContain('CID 9999');
       expect(host.textContent).toContain('página de catálogo');
+      expect(host.textContent).not.toContain('https://example.test');
       expect(host.textContent).toContain('fonte');
       expect(host.textContent).toContain('Fatos distintos');
       expect(host.textContent).toContain('Par incerto: tb-500 e tb-500-alt');
@@ -426,6 +427,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await waitFor(host, '[aria-label="Publicar TB-500 revisto"]');
       expect(choice().textContent).toContain('escolhido · confirmado');
       expect(choice().querySelector('button')).toBeNull();
+      expect(host.textContent).not.toContain('O valor mudou');
     });
   });
 

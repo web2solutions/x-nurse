@@ -78,5 +78,24 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
     expect(FieldConsistency.sourceClass('vendor')).toBe(false);
     expect(FieldConsistency.optionalField('halfLife')).toBe(true);
     expect(FieldConsistency.optionalField('name')).toBe(false);
+    expect(FieldConsistency.citationsAllowed({
+      class: 'catalog', citationTitle: 'https://example.test',
+    })).toBe(false);
+    expect(FieldConsistency.citationsComplete({
+      class: 'catalog', citationTitle: 'https://example.test',
+    })).toBe(false);
+    expect(FieldConsistency.citationsAllowed({
+      class: 'pubchem', citationCid: '5994',
+    })).toBe(true);
+    expect(FieldConsistency.citationsAllowed({
+      class: 'pubchem', citationCid: '5994', citationTitle: 'Paper',
+    })).toBe(false);
+    expect(FieldConsistency.citationsAllowed({
+      class: 'publication',
+      citationTitle: 'Half-life study',
+      citationJournal: 'Journal',
+      citationYear: 2020,
+      citationPublicId: 'pmid-1',
+    })).toBe(true);
   });
 });

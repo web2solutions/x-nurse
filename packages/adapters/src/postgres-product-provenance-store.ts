@@ -237,6 +237,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
   }
 
   static #value(row: ValueRow): ProductFieldValue {
+    const citations = PostgresProductProvenanceStore.#citations(row);
     return {
       id: row.id,
       productId: row.product_id,
@@ -248,12 +249,46 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       chosen: row.chosen,
       confirmed: row.confirmed,
       factKind: row.fact_kind,
-      citationCid: row.citation_cid,
-      citationTitle: row.citation_title,
-      citationJournal: row.citation_journal,
-      citationYear: row.citation_year,
-      citationPublicId: row.citation_public_id,
+      citationCid: citations.citationCid,
+      citationTitle: citations.citationTitle,
+      citationJournal: citations.citationJournal,
+      citationYear: citations.citationYear,
+      citationPublicId: citations.citationPublicId,
       revision: row.revision,
+    };
+  }
+
+  static #citations(row: ValueRow): {
+    citationCid: string | null;
+    citationTitle: string | null;
+    citationJournal: string | null;
+    citationYear: number | null;
+    citationPublicId: string | null;
+  } {
+    if (row.class === 'pubchem') {
+      return {
+        citationCid: row.citation_cid,
+        citationTitle: null,
+        citationJournal: null,
+        citationYear: null,
+        citationPublicId: null,
+      };
+    }
+    if (row.class === 'publication') {
+      return {
+        citationCid: null,
+        citationTitle: row.citation_title,
+        citationJournal: row.citation_journal,
+        citationYear: row.citation_year,
+        citationPublicId: row.citation_public_id,
+      };
+    }
+    return {
+      citationCid: null,
+      citationTitle: null,
+      citationJournal: null,
+      citationYear: null,
+      citationPublicId: null,
     };
   }
 

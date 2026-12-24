@@ -95,7 +95,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
     const found = await this.#query(
       transaction,
       `SELECT id, type, content_origin, last_operator_edit_at
-         FROM products WHERE slug = $slug`,
+         FROM products WHERE slug = $slug
+         FOR UPDATE`,
       { slug: record.slug },
     );
     const existing = found[0];
@@ -107,13 +108,14 @@ export default class PostgresGuideStore implements GuideSeedStore {
       return 'kept';
     }
     const previous = await this.#working(transaction, record.slug);
-    await this.#query(
+    const written = await this.#query(
       transaction,
       `UPDATE products SET guide = CAST($guide AS jsonb), updated_at = $at,
            half_life = $halfLife, primary_route = $primaryRoute,
            reference_unit_price_usd = $referenceUnitPriceUsd,
            second_reference_unit_price_usd = $secondReferenceUnitPriceUsd
-         WHERE id = $id`,
+         WHERE id = $id AND last_operator_edit_at IS NULL
+         RETURNING id`,
       {
         id: existing.id,
         guide: JSON.stringify(record.document),
@@ -124,6 +126,9 @@ export default class PostgresGuideStore implements GuideSeedStore {
         secondReferenceUnitPriceUsd: record.secondReferenceUnitPriceUsd,
       },
     );
+    if (!idOf(written[0])) {
+      return 'kept';
+    }
     await this.#texts(transaction, existing.id, record);
     await this.#writeProvenance(transaction, existing.id, record, at);
     await this.#restoreConfirmed(transaction, existing.id);

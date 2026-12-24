@@ -230,6 +230,8 @@ export function ProductEditorPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reloadFailed, setReloadFailed] = useState(false);
+  const reloadGeneration = useRef(0);
   const [sitePending, setSitePending] = useState(false);
   const [siteRecovered, setSiteRecovered] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
@@ -304,6 +306,26 @@ export function ProductEditorPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  const locked = busy || reloadFailed;
+
+  const reloadSaved = async (token: string, productId: string) => {
+    const generation = reloadGeneration.current + 1;
+    reloadGeneration.current = generation;
+    const saved = await api.adminProduct(token, productId);
+    const view = canWriteCatalog(session?.roles ?? [])
+      ? await api.adminProductProvenance(token, productId)
+      : null;
+    if (generation !== reloadGeneration.current) {
+      return saved;
+    }
+    setProduct(saved);
+    if (view) {
+      setProvenance(view);
+    }
+    setReloadFailed(false);
+    return saved;
+  };
+
   const run = async (
     work: () => Promise<Product>,
     done: string | ((saved: Product) => string),
@@ -322,11 +344,13 @@ export function ProductEditorPage() {
         void api.adminProductHistory(session!.token, saved.id)
           .then(setHistory, () => setHistory([]));
         if (canWriteCatalog(session?.roles ?? [])) {
-          void api.adminProductProvenance(session!.token, saved.id)
-            .then(setProvenance, (failure: unknown) => {
-              setProvenance({ values: [], fields: [], identityPairs: [] });
-              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-            });
+          try {
+            await reloadSaved(session!.token, saved.id);
+          } catch (failure) {
+            setReloadFailed(true);
+            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            return;
+          }
         }
         setRecommendationRevision((current) => current + 1);
       }
@@ -492,6 +516,29 @@ export function ProductEditorPage() {
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
       ) : null}
+      {reloadFailed && product && session ? (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void reloadSaved(session.token, product.id).then(() => {
+              setMessage({
+                tone: 'success',
+                text: t('A tela foi atualizada.', 'The screen was refreshed.'),
+              });
+            }, (failure: unknown) => {
+              setReloadFailed(true);
+              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            }).finally(() => {
+              setBusy(false);
+            });
+          }}
+        >
+          {t('Tentar de novo', 'Try again')}
+        </Button>
+      ) : null}
       {sitePending ? (
         <p
           role="alert"
@@ -520,7 +567,7 @@ export function ProductEditorPage() {
         onChange={() => { setDirty(true); setInvalid([]); setFailureCode(null); }}
         className="space-y-6"
       >
-        <fieldset disabled={!writer} className="contents">
+        <fieldset disabled={!writer || locked} className="contents">
         <Card>
           <CardHeader><CardTitle>{t('Identidade', 'Identity')}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -715,7 +762,7 @@ export function ProductEditorPage() {
             <Button
               type="submit"
               variant="secondary"
-              disabled={busy}
+              disabled={locked}
               aria-label={product
                 ? t(`Salvar rascunho de ${product.name}`, `Save draft of ${product.name}`)
                 : undefined}
@@ -779,12 +826,12 @@ export function ProductEditorPage() {
                     </p>
                   ) : null}
                   {rows.map((value) => {
-                    const citationParts = [
+                    const citationParts = value.class === 'publication' ? [
                       value.citationTitle,
                       value.citationJournal,
                       value.citationYear === null ? null : String(value.citationYear),
                       value.citationPublicId,
-                    ].filter((part) => part !== null && part !== '');
+                    ].filter((part) => part !== null && part !== '') : [];
                     return (
                       <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
                         <p className="font-medium">{value.field}: {value.value}</p>
@@ -797,7 +844,7 @@ export function ProductEditorPage() {
                           {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
                           {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
                         </p>
-                        {value.citationCid ? (
+                        {value.class === 'pubchem' && value.citationCid ? (
                           <p className="text-muted">{`CID ${value.citationCid}`}</p>
                         ) : null}
                         {citationParts.length > 0 ? (
@@ -814,7 +861,7 @@ export function ProductEditorPage() {
                               size="sm"
                               variant="secondary"
                               className="mt-2"
-                              disabled={dirty}
+                              disabled={dirty || locked}
                               onClick={() => {
                                 if (dirty) {
                                   return;
@@ -946,7 +993,7 @@ export function ProductEditorPage() {
         busy={busy}
         onCancel={() => setConfirmValue(null)}
         onConfirm={() => {
-          if (confirmValue === null || !session || busy) {
+          if (confirmValue === null || !session || locked) {
             return;
           }
           if (dirty) {
@@ -966,27 +1013,31 @@ export function ProductEditorPage() {
           void api.adminConfirmProductField(session.token, id, next).then(async (view) => {
             setProvenance(view);
             try {
-              const saved = await api.adminProduct(session.token, id);
-              setProduct(saved);
+              await reloadSaved(session.token, id);
               setDirty(false);
+              setMessage(null);
             } catch (failure) {
+              setReloadFailed(true);
               setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
             }
           }, async (failure: unknown) => {
             if (failure instanceof ApiFailure && failure.code === 'stale_confirmation') {
               try {
-                const view = await api.adminProductProvenance(session.token, id);
-                setProvenance(view);
-              } catch {
-                // The stale message still asks the editor to refresh.
+                await reloadSaved(session.token, id);
+                setMessage({
+                  tone: 'danger',
+                  text: t(
+                    'O valor mudou. A tela foi atualizada; confirme de novo.',
+                    'The value changed. The screen was refreshed; confirm again.',
+                  ),
+                });
+              } catch (reloadFailure) {
+                setReloadFailed(true);
+                setMessage({
+                  tone: 'danger',
+                  text: catalogFailure(reloadFailure, t),
+                });
               }
-              setMessage({
-                tone: 'danger',
-                text: t(
-                  'O valor mudou. A tela foi atualizada; confirme de novo.',
-                  'The value changed. The screen was refreshed; confirm again.',
-                ),
-              });
               return;
             }
             setMessage({ tone: 'danger', text: catalogFailure(failure, t) });

@@ -161,6 +161,39 @@ describe('compound snapshot (006/FR-022)', () => {
         sourceKey: 'src-v',
       }],
     }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'catalog',
+        sourceKey: 'src-dup',
+      }, {
+        field: 'halfLife',
+        value: '9D',
+        class: 'catalog',
+        sourceKey: 'src-dup',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'catalog',
+        sourceKey: 'imported-snapshot',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'catalog',
+        sourceKey: 'src-catalog',
+        citationTitle: 'https://example.test',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
     expect(CompoundSnapshot.load([{ ...row, identityPairs: 'nope' }]).rejected[0]?.reason)
       .toBe('the identity pairs are not a list');
     expect(CompoundSnapshot.load([{ ...row, identityPairs: ['nope'] }]).rejected[0]?.reason)

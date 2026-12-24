@@ -200,6 +200,40 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
     }
   });
 
+  it('hides a catalog citation title that is not a publication (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [draft()],
+        new Date('2026-12-09T03:00:00Z'),
+      );
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'provenance-vial'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind, citation_title)
+         VALUES ('00000000-0000-4000-8000-0000000000f9', :productId, 'halfLife', '4.5D',
+           'catalog', 'src-catalog-url', now(), false, false, 'half-life',
+           'https://example.test')`,
+        { replacements: { productId } },
+      );
+      const rows = await new PostgresProductProvenanceStore(database).values(productId);
+      expect(rows.find((row) => row.sourceKey === 'src-catalog-url')).toMatchObject({
+        citationTitle: null,
+        citationCid: null,
+      });
+    } finally {
+      await database.close();
+    }
+  });
+
   it('refuses a stale confirmation after the displayed revision changes (003/FR-031)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

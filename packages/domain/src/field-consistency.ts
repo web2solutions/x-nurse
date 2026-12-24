@@ -73,6 +73,9 @@ export default class FieldConsistency {
     citationYear?: number | null;
     citationPublicId?: string | null;
   }): boolean {
+    if (!FieldConsistency.citationsAllowed(row)) {
+      return false;
+    }
     if (row.class === 'pubchem') {
       return typeof row.citationCid === 'string' && row.citationCid.trim() !== '';
     }
@@ -83,6 +86,36 @@ export default class FieldConsistency {
         && typeof row.citationPublicId === 'string' && row.citationPublicId.trim() !== '';
     }
     return true;
+  }
+
+  /**
+   * Citation columns belong to one class. A catalog or community row that carries
+   * a title, or a PubChem row that carries a paper, is refused (003/FR-031).
+   */
+  static citationsAllowed(row: {
+    class: string;
+    citationCid?: string | null;
+    citationTitle?: string | null;
+    citationJournal?: string | null;
+    citationYear?: number | null;
+    citationPublicId?: string | null;
+  }): boolean {
+    const cid = FieldConsistency.#filled(row.citationCid);
+    const title = FieldConsistency.#filled(row.citationTitle);
+    const journal = FieldConsistency.#filled(row.citationJournal);
+    const year = row.citationYear !== null && row.citationYear !== undefined;
+    const publicId = FieldConsistency.#filled(row.citationPublicId);
+    if (row.class === 'pubchem') {
+      return !title && !journal && !year && !publicId;
+    }
+    if (row.class === 'publication') {
+      return !cid;
+    }
+    return !cid && !title && !journal && !year && !publicId;
+  }
+
+  static #filled(value: string | null | undefined): boolean {
+    return typeof value === 'string' && value.trim() !== '';
   }
 
   static outcome(field: string, values: readonly ContributingValue[]): ConsistencyOutcome {

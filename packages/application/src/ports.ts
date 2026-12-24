@@ -139,6 +139,16 @@ export interface AuthStore {
   /** Stores the address waiting for confirmation (002/FR-029). */
   savePendingEmail(accountId: string, email: string): Promise<'saved' | 'taken'>;
   /**
+   * In one account transaction (002/FR-029): stores the pending address and replaces
+   * every email-change token, so two overlapping requests cannot leave a token that
+   * names a different address than the pending one.
+   */
+  beginEmailChange(
+    accountId: string,
+    email: string,
+    token: EmailToken,
+  ): Promise<'saved' | 'taken'>;
+  /**
    * Consumes an unexpired email-change token, writes the pending address, and returns the
    * previous address. Null when the token is missing or the new address is taken.
    */

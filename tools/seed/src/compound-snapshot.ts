@@ -225,7 +225,10 @@ export default class CompoundSnapshot {
       extras.sourceKey = item.sourceKey;
     }
     if (item.contributions !== undefined) {
-      const contributions = CompoundSnapshot.#contributions(item.contributions);
+      const contributions = CompoundSnapshot.#contributions(
+        item.contributions,
+        extras.sourceKey ?? 'imported-snapshot',
+      );
       if (typeof contributions === 'string') {
         return contributions;
       }
@@ -241,11 +244,12 @@ export default class CompoundSnapshot {
     return extras;
   }
 
-  static #contributions(value: unknown): CatalogContribution[] | string {
+  static #contributions(value: unknown, baseKey: string): CatalogContribution[] | string {
     if (!Array.isArray(value)) {
       return 'the contributions are not a list';
     }
     const rows: CatalogContribution[] = [];
+    const seen = new Set<string>();
     const broken = value.some((entry) => {
       if (!isRecord(entry)) {
         return true;
@@ -261,6 +265,18 @@ export default class CompoundSnapshot {
       ) {
         return true;
       }
+      if (
+        sourceKey === baseKey
+        || sourceKey === 'imported-snapshot'
+        || sourceKey === 'imported-guide'
+      ) {
+        return true;
+      }
+      const pair = `${field.trim()}\0${sourceKey}`;
+      if (seen.has(pair)) {
+        return true;
+      }
+      seen.add(pair);
       const contribution = {
         field: field.trim(),
         value: text.trim(),
@@ -272,7 +288,10 @@ export default class CompoundSnapshot {
         citationYear: typeof entry.citationYear === 'number' ? entry.citationYear : null,
         citationPublicId: CompoundSnapshot.#citationText(entry.citationPublicId),
       };
-      if (!FieldConsistency.citationsComplete(contribution)) {
+      if (
+        !FieldConsistency.citationsComplete(contribution)
+        || !FieldConsistency.citationsAllowed(contribution)
+      ) {
         return true;
       }
       rows.push(contribution);

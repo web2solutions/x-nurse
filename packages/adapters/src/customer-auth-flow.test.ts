@@ -956,6 +956,44 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     });
   });
 
+  it('002/FR-029 serializes overlapping email-change requests onto one token', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    const first = ports.tokens.hash(ports.tokens.newToken());
+    const second = ports.tokens.hash(ports.tokens.newToken());
+    await Promise.all([
+      store.beginEmailChange(ana.id, 'primeiro@example.test', {
+        hash: first,
+        kind: 'email_change',
+        expiresAt: new Date(now.getTime() + day),
+        intendedEmail: 'primeiro@example.test',
+      }),
+      store.beginEmailChange(ana.id, 'segundo@example.test', {
+        hash: second,
+        kind: 'email_change',
+        expiresAt: new Date(now.getTime() + day),
+        intendedEmail: 'segundo@example.test',
+      }),
+    ]);
+    const [tokens] = await database.query(
+      `SELECT hash, intended_email FROM account_tokens
+        WHERE account_id = :accountId AND kind = 'email_change'`,
+      { replacements: { accountId: ana.id } },
+    ) as [{ hash: string; intended_email: string }[], unknown];
+    expect(tokens).toHaveLength(1);
+    const winner = tokens[0];
+    if (!winner) throw new Error('email-change token missing');
+    const loser = winner.hash === first ? second : first;
+    expect(await store.confirmEmailChange(loser, now)).toBeNull();
+    expect(await store.confirmEmailChange(winner.hash, now)).toMatchObject({
+      email: winner.intended_email,
+      previousEmail: 'ana@example.com',
+    });
+  });
+
   it('018/FR-003 never rotates an unknown session or revokes a family twice', async () => {
     const { ids, store } = ports;
     await register();

@@ -205,14 +205,44 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
     .toContainText('não escolhido');
   await expect(page.getByRole('heading', { name: 'Nome B' })).toBeVisible();
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
+});
 
-  applySnapshot(draft('Nome importado depois'));
+test('AC-031.2 a later import writes new evidence and keeps the confirmed choice', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `reimp-${suffix}`;
+  const name = `Reimport ${suffix}`;
+  const draft = (productName: string) => ({
+    slug,
+    name: productName,
+    type: 'peptide',
+    categorySlug: `reimp-cat-${suffix}`,
+    categoryNameEn: `Reimport ${suffix}`,
+    categoryNamePt: `Reimportação ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  applySnapshot(draft(name));
+  applySnapshot(draft('Nome B'), 'src-b');
+
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  const srcBName = page.getByTestId('provenance-value')
+    .filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
+  await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await page.getByRole('button', { name: 'Confirmar o valor' }).click();
+  await expect(srcBName).toContainText('confirmado');
+
+  applySnapshot(draft('Nome C'), 'src-c');
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
   await openProduct(page, slug, 'Nome B');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome B' })
     .filter({ hasText: 'src-b' })).toContainText('confirmado');
-  await expect(page.getByTestId('provenance-value').filter({ hasText: 'imported-snapshot' })
-    .filter({ hasText: 'name:' })).toContainText('não escolhido');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome C' })
+    .filter({ hasText: 'src-c' })).toContainText('não escolhido');
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
 });
 
 test('AC-031.1 a missing imported field is listed as a gap', async ({ page }) => {

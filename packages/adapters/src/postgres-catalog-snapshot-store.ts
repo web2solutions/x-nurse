@@ -108,6 +108,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       report.rejected.push({ name: row.name, reason: 'a contribution is incomplete' });
       return null;
     }
+    if (!PostgresCatalogSnapshotStore.#keysUnique(row)) {
+      report.rejected.push({ name: row.name, reason: 'a source key is repeated' });
+      return null;
+    }
     const existing = await this.#existing(transaction, row.slug);
     if (existing && (
       existing.last_operator_edit_at
@@ -137,19 +141,12 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     if (!existing) {
       const id = await this.#insert(transaction, row, categoryId, at, lifecycle);
       await this.#writeProvenance(transaction, id, row, at);
-      const insertedTexts: ProductTexts = {};
-      if (row.texts.summary) {
-        insertedTexts.summary = row.texts.summary;
-      }
-      if (row.texts.description) {
-        insertedTexts.description = row.texts.description;
-      }
       await this.#holdOpenConflicts(transaction, {
         id,
         name: row.name,
-        half_life: row.halfLife ?? null,
-        primary_route: row.primaryRoute ?? null,
-      }, insertedTexts);
+        half_life: null,
+        primary_route: null,
+      }, {});
       await this.#markChosen(transaction, id);
       report.created.push(row.name);
       return blend ? { row, id, untouched: false } : null;
@@ -638,6 +635,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         || !FieldConsistency.importedField(entry.field)
         || !FieldConsistency.sourceClass(entry.class)
         || !FieldConsistency.citationsComplete(entry)
+        || !FieldConsistency.citationsAllowed(entry)
       ) {
         return;
       }
@@ -966,7 +964,28 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       FieldConsistency.importedField(entry.field)
       && FieldConsistency.sourceClass(entry.class)
       && FieldConsistency.citationsComplete(entry)
+      && FieldConsistency.citationsAllowed(entry)
     ));
+  }
+
+  static #keysUnique(row: CatalogSnapshotDraft): boolean {
+    const base = row.sourceKey ?? 'imported-snapshot';
+    const seen = new Set<string>();
+    return (row.contributions ?? []).every((entry) => {
+      if (
+        entry.sourceKey === base
+        || entry.sourceKey === 'imported-snapshot'
+        || entry.sourceKey === 'imported-guide'
+      ) {
+        return false;
+      }
+      const key = `${entry.field}\0${entry.sourceKey}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
   }
 
   static #same(

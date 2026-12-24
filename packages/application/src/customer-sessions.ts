@@ -316,16 +316,15 @@ export default class CustomerSessions {
     if (!account || next === account.email) {
       return 'invalid';
     }
-    if (await this.#ports.store.savePendingEmail(accountId, next) === 'taken') {
-      return 'taken';
-    }
     const token = this.#ports.tokens.newToken();
-    await this.#ports.store.saveEmailToken(accountId, {
+    if (await this.#ports.store.beginEmailChange(accountId, next, {
       hash: this.#ports.tokens.hash(token),
       kind: 'email_change',
       expiresAt: new Date(this.#ports.clock.now().getTime() + 24 * 60 * 60 * 1000),
       intendedEmail: next,
-    });
+    }) === 'taken') {
+      return 'taken';
+    }
     try {
       await this.#ports.mailer.sendEmailChangeConfirmation(
         next,

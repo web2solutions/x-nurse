@@ -524,6 +524,84 @@ describe('compound snapshot store (006/FR-022)', () => {
             AND kind = 'summary' AND language = 'pt'`,
       );
       expect(freshSummary).toEqual([]);
+
+      await store.apply([{
+        ...draft('Named Dispute'),
+        slug: 'named-dispute',
+        halfLife: '4.5D',
+        texts: {},
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-named-dispute',
+        },
+        contributions: [{
+          field: 'halfLife',
+          value: '9D',
+          class: 'publication',
+          sourceKey: 'pmid-named',
+          citationTitle: 'Half-life study',
+          citationJournal: 'Journal',
+          citationYear: 2020,
+          citationPublicId: 'pmid-named',
+        }],
+      }], new Date('2026-12-11T04:00:00Z'));
+      const [named] = await database.query(
+        "SELECT half_life FROM products WHERE slug = 'named-dispute'",
+      );
+      expect(named).toEqual([{ half_life: null }]);
+      const provenance = new PostgresProductProvenanceStore(database);
+      const [namedId] = await database.query(
+        "SELECT id FROM products WHERE slug = 'named-dispute'",
+      );
+      const namedProduct = (namedId as { id: string }[])[0]?.id;
+      if (namedProduct === undefined) {
+        throw new Error('named dispute product missing');
+      }
+      const halfLives = (await provenance.values(namedProduct))
+        .filter((row) => row.field === 'halfLife');
+      expect(halfLives).toHaveLength(2);
+      expect(halfLives.every((row) => row.chosen === false)).toBe(true);
+
+      const repeated = await store.apply([{
+        ...draft('Repeated Key'),
+        slug: 'repeated-key',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-repeated-key',
+        },
+        contributions: [{
+          field: 'halfLife',
+          value: '4.5D',
+          class: 'catalog',
+          sourceKey: 'src-dup',
+        }, {
+          field: 'halfLife',
+          value: '9D',
+          class: 'catalog',
+          sourceKey: 'src-dup',
+        }],
+      }], new Date('2026-12-11T05:00:00Z'));
+      expect(repeated.rejected).toEqual([{
+        name: 'Repeated Key', reason: 'a source key is repeated',
+      }]);
+      const catalogTitle = await store.apply([{
+        ...draft('Catalog Title'),
+        slug: 'catalog-title',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-catalog-title',
+        },
+        contributions: [{
+          field: 'halfLife',
+          value: '4.5D',
+          class: 'catalog',
+          sourceKey: 'src-catalog-title',
+          citationTitle: 'https://example.test',
+        }],
+      }], new Date('2026-12-11T06:00:00Z'));
+      expect(catalogTitle.rejected).toEqual([{
+        name: 'Catalog Title', reason: 'a contribution is incomplete',
+      }]);
     } finally {
       await database.close();
     }
