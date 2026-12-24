@@ -96,7 +96,7 @@ Only `Approved` (or later) specs may be implemented.
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 | 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
-| 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
+| 025 | Personal prescription suggestions | Implementing (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)

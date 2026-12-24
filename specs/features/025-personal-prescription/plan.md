@@ -1,7 +1,7 @@
 # Plan 025: Personal prescription suggestions
 
-- **Spec:** [spec.md](spec.md) (Approved)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (Implementing)
+- **Status:** Implementing
 - **Author:** Grok Build for Eduardo Almeida
 - **Last updated:** 2026-12-24
 
@@ -21,7 +21,7 @@
 
 ## 2. Approach
 
-The platform suggestion is computed on read from the member's target, diet, training plan, protocols, and catalog. Coach and professional suggestions are stored rows with author, member, body, and state. Acceptance is one use case, `AcceptPrescription`, over a unit-of-work port: the adapter locks the suggestion row and runs the diet, plan, and protocol writes and the acceptance record in one transaction; a refusal rolls all of it back. The Coach link is a consent table, not a move of the client's household group. Professional accounts gain kind, country, and authority, and they start from an operator invitation.
+The platform suggestion is computed on read from the member's target, diet, training plan, protocols, and catalog. Coach and professional suggestions are stored rows with author, member, body, and state. Acceptance is one use case, `AcceptPrescription`, over a unit-of-work port: the adapter takes an advisory lock per member, then locks the suggestion row, and runs the diet, plan, and protocol writes and the acceptance record in one transaction; a refusal rolls all of it back. The Coach link is a consent table, not a move of the client's household group. Professional accounts gain kind, country, and authority, and they start from an operator invitation.
 
 ## 3. Requirement coverage
 

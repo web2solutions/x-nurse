@@ -83,11 +83,12 @@ export default class PrescriptionAcceptanceWrites implements PrescriptionAccepta
 
   async updateProtocol(protocolId: string, dose: AcceptedDose): Promise<void> {
     await this.#run(
-      `UPDATE protocols
+      `UPDATE protocols p
           SET dose_mg = :doseMg,
-              frequency = COALESCE(CAST(:frequency AS text), frequency),
-              weekday = COALESCE(CAST(:weekday AS integer), weekday)
-        WHERE id = :protocolId`,
+              frequency = COALESCE(CAST(:frequency AS text), p.frequency),
+              weekday = COALESCE(CAST(:weekday AS integer), p.weekday)
+         FROM members m
+        WHERE p.id = :protocolId AND m.id = p.member_id AND m.account_id = :memberId`,
       { protocolId, doseMg: dose.doseMg, ...PrescriptionAcceptanceWrites.#rate(dose) },
     );
   }

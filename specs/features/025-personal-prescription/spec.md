@@ -1,6 +1,6 @@
 # Spec 025: Personal prescription suggestions
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-22
 - **Last updated:** 2026-12-24
@@ -189,3 +189,4 @@ None. On 2026-12-22 the owner approved the plan: suggest, do not treat a suggest
 | 2026-12-22 | Created and approved from the owner's plan. Status Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | Implemented. API tests and e2e on real Postgres prove suggestion, acceptance, Coach consent, and operator invitation. Status Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | The owner asked to resolve every finding of the onboarding audit (XNU-315). FR-006 names the member and the substance; added FR-023 to FR-025, NFR-004, and their criteria. The safe defaults chosen here (refuse an ambiguous or unnamed substance; seal the body) stand unless the owner reverses them. Status Implementing. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Review of the audit pull request (XNU-315): different suggestions of one member are accepted one after the other (FR-024, AC-024.3, AC-024.4). Status stays Implementing until the criteria are proven on the merged commit. | Claude Code for Eduardo Almeida |

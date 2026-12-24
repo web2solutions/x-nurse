@@ -359,6 +359,27 @@ test('025/AC-006.2 AC-006.3 AC-023.1 AC-025.1 a dose reaches only the accepting 
     .toEqual([['Creatina', 3]]);
 });
 
+test('025/AC-006.4 two open protocols of the substance refuse the dose and neither changes', async ({
+  page, request,
+}) => {
+  test.setTimeout(120_000);
+  const owner = await member(request, 'rx-two');
+  await seedProtocol(owner.email, 'Creatina', 1, '2026-01-01');
+  await seedProtocol(owner.email, 'creatina', 2, '2026-02-01');
+  const suggest = await coachOf(request, owner.email, owner.token);
+  await suggest({ substance: 'Creatina', doseText: '5 mg' });
+
+  await signInMemberUi(page, owner.email);
+  await page.goto('/hoje');
+  const card = page.getByTestId('prescription-suggestion').filter({ hasText: 'Dose de Creatina: 5 mg' });
+  await card.getByRole('button', { name: 'Aceitar dose' }).click();
+  await expect(card.getByRole('alert')).toHaveText(
+    'Não foi aceita: você tem mais de um protocolo aberto desta substância.',
+  );
+  expect((await protocolsOf(owner.email)).map((row) => [row.name, row.dose_mg]))
+    .toEqual([['Creatina', 1], ['creatina', 2]]);
+});
+
 test('025/AC-024.1 AC-024.2 NFR-004 acceptance is one unit and the stored body is sealed', async ({ request }) => {
   test.setTimeout(120_000);
   const owner = await member(request, 'rx-unit');

@@ -22,6 +22,8 @@ of a suggestion, which holds doses, was readable `jsonb`, while other health tex
   one transaction that holds a lock on the suggestion row. A refusal rolls everything back.
   Its first statement takes an advisory lock per member, so the acceptances of one member run
   one after the other: no duplicate draft and no deadlock between part orders.
+  There is no unique index on member and substance name: a member may keep two open protocols
+  of one substance, and acceptance refuses that case instead of guessing (025/AC-006.4).
 - The body is sealed with `HealthFieldVault` in the new column `body_sealed`.
 - The migration only adds. SQL has no key, so it cannot seal older rows, and clearing them
   would drop suggestions a Coach or a professional already sent. The API seals older rows in

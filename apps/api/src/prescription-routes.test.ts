@@ -81,6 +81,14 @@ describe('prescription suggestions (025)', () => {
     await (await call('GET', '/v1/app/prescriptions', token)).json(),
   );
 
+  /** A readable row, as an API older than decision 0040 wrote it, with some fields changed. */
+  const rewriteBody = async (row: { id: string; body: object }, change: object) => {
+    await database.query(
+      'UPDATE prescription_suggestions SET body_sealed = NULL, body = CAST(:body AS jsonb) WHERE id = :id',
+      { replacements: { id: row.id, body: JSON.stringify({ ...row.body, ...change }) } },
+    );
+  };
+
   beforeAll(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
@@ -433,11 +441,7 @@ describe('prescription suggestions (025)', () => {
     const current = await board(token);
     const platform = current.suggestions.find((row) => row.authorKind === 'platform')!;
     if (platform.body.trainingLoadKg === null) {
-      await database.query(
-        `UPDATE prescription_suggestions SET body = jsonb_set(body, '{trainingLoadKg}', '42')
-          WHERE id = :id`,
-        { replacements: { id: platform.id } },
-      );
+      await rewriteBody(platform, { trainingLoadKg: 42 });
     }
     expect((await call('POST', `/v1/app/prescriptions/${platform.id}/accept`, token, {
       parts: ['training'],
@@ -546,21 +550,19 @@ describe('prescription suggestions (025)', () => {
     );
     const current = await board(token);
     const platform = current.suggestions.find((row) => row.authorKind === 'platform')!;
-    await database.query(
-      `UPDATE prescription_suggestions
-          SET body = jsonb_set(jsonb_set(body, '{trainingLoadKg}', 'null'), '{frequencyText}', '"weekly"')
-        WHERE id = :id`,
-      { replacements: { id: platform.id } },
-    );
-    expect((await call('POST', `/v1/app/prescriptions/${platform.id}/accept`, token, {
-      parts: ['training'],
-    })).status).toBe(409);
-    await database.query(
-      `UPDATE prescription_suggestions
-          SET body = jsonb_set(jsonb_set(body, '{dietSlug}', 'null'), '{targetCalories}', 'null')
-        WHERE id = :id`,
-      { replacements: { id: platform.id } },
-    );
+    const refusal = async (part: string) => {
+      const path = `/v1/app/prescriptions/${platform.id}/accept`;
+      const answer = await call('POST', path, token, { parts: [part] });
+      const { fields } = await answer.json() as { fields: string[] };
+      return { status: answer.status, fields };
+    };
+    await rewriteBody(platform, {
+      trainingLoadKg: null, doseText: '0.5 mg', frequencyText: 'weekly', weekday: null,
+    });
+    expect(await refusal('training')).toEqual({ status: 409, fields: ['trainingLoadKg'] });
+    expect(await refusal('dose')).toEqual({ status: 409, fields: ['weekday'] });
+    await rewriteBody(platform, { dietSlug: null, targetCalories: null });
+    expect(await refusal('nutrition')).toEqual({ status: 409, fields: ['dietSlug'] });
     const blank = await member('rx-blank@example.com');
     const blankBoard = await board(blank);
     const blankPlatform = blankBoard.suggestions.find((row) => row.authorKind === 'platform')!;
