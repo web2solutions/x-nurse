@@ -100,6 +100,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     report: Report,
   ): Promise<PendingBlend | null> {
     const blend = row.type === 'blend';
+    if (!PostgresCatalogSnapshotStore.#keysOk(row)) {
+      report.rejected.push({ name: row.name, reason: 'the source key is not opaque' });
+      return null;
+    }
     const existing = await this.#existing(transaction, row.slug);
     if (existing && (
       existing.last_operator_edit_at
@@ -843,6 +847,14 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     );
     const [rows] = await this.#sequelize.query(bound, { bind: values, transaction });
     return rows as unknown[];
+  }
+
+  static #keysOk(row: CatalogSnapshotDraft): boolean {
+    const keys = [
+      row.sourceKey ?? 'imported-snapshot',
+      ...(row.contributions ?? []).map((entry) => entry.sourceKey),
+    ];
+    return keys.every((key) => FieldConsistency.opaqueSourceKey(key));
   }
 
   static #same(

@@ -45,6 +45,7 @@ function memoryStore(confirmOk: boolean, pairs: IdentityPair[] = []): ProductPro
   const products: ImportedProduct[] = [{ id: 'product-1', slug: 'vial', name: 'Vial' }];
   return {
     values: async () => [value],
+    valuesFor: async () => [value],
     confirm: async () => confirmOk,
     importRuns: async () => runs,
     recordImportRun: async (run) => { runs.push(run); },

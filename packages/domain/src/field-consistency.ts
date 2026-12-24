@@ -36,6 +36,11 @@ export default class FieldConsistency {
     return only ?? 'half-life';
   }
 
+  /** Opaque key: letters, digits, and hyphens. A host name or a URL is refused (003/FR-031). */
+  static opaqueSourceKey(value: string): boolean {
+    return /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value) && value.length <= 120;
+  }
+
   static outcome(field: string, values: readonly ContributingValue[]): ConsistencyOutcome {
     if (values.length === 0) {
       return 'gap';
@@ -70,7 +75,13 @@ export default class FieldConsistency {
   }
 
   static #halfLifeKind(value: string, factKind?: string): string {
-    if (factKind && factKind !== 'combined-half-life' && factKind !== 'halfLife') {
+    if (
+      factKind
+      && factKind !== 'combined-half-life'
+      && factKind !== 'halfLife'
+      && factKind !== 'working'
+      && factKind !== 'half-life'
+    ) {
       return factKind;
     }
     const lower = value.toLowerCase();

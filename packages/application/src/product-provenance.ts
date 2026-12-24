@@ -73,6 +73,7 @@ export type ImportedProduct = {
 
 export interface ProductProvenanceStore {
   values(productId: string): Promise<ProductFieldValue[]>;
+  valuesFor(productIds: readonly string[]): Promise<ProductFieldValue[]>;
   confirm(productId: string, field: string, valueId: string): Promise<boolean>;
   importRuns(): Promise<ImportRun[]>;
   recordImportRun(run: ImportRun): Promise<void>;
@@ -151,13 +152,15 @@ export default class ProductProvenance {
       return { status: 'denied' };
     }
     const products = await this.#store.importedProducts();
+    const values = await this.#store.valuesFor(products.map((product) => product.id));
     const issues: OpenIssue[] = [];
-    await products.reduce(async (previous, product) => {
-      await previous;
-      const values = await this.#store.values(product.id);
+    products.forEach((product) => {
+      const rows = values.filter((row) => row.productId === product.id);
       FieldConsistency.expectedFields.forEach((field) => {
-        const rows = values.filter((row) => row.field === field);
-        const outcome = FieldConsistency.outcome(field, rows);
+        const outcome = FieldConsistency.outcome(
+          field,
+          rows.filter((row) => row.field === field),
+        );
         if (outcome === 'conflict' || outcome === 'gap') {
           issues.push({
             kind: outcome,
@@ -171,7 +174,7 @@ export default class ProductProvenance {
           });
         }
       });
-    }, Promise.resolve());
+    });
     const pairs = await this.#store.identityPairs();
     pairs.filter((pair) => pair.status === 'open').forEach((pair) => {
       issues.push({

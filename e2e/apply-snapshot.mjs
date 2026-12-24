@@ -13,8 +13,8 @@ if (!raw) {
   throw new Error('SNAPSHOT_DRAFT is required.');
 }
 const draft = JSON.parse(raw);
-const sourceKey = process.env.SNAPSHOT_SOURCE;
-const pairs = process.env.SNAPSHOT_PAIRS;
+const sourceKey = process.env.SNAPSHOT_SOURCE?.trim() || undefined;
+const pairs = process.env.SNAPSHOT_PAIRS?.trim() || undefined;
 const sequelize = createSequelize(databaseUrl);
 try {
   const store = new PostgresCatalogSnapshotStore(sequelize);

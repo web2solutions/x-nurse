@@ -42,8 +42,8 @@ function applySnapshot(
     env: {
       ...process.env,
       SNAPSHOT_DRAFT: JSON.stringify(draft),
-      ...(sourceKey ? { SNAPSHOT_SOURCE: sourceKey } : {}),
-      ...(pairs ? { SNAPSHOT_PAIRS: JSON.stringify(pairs) } : {}),
+      SNAPSHOT_SOURCE: sourceKey ?? '',
+      SNAPSHOT_PAIRS: pairs ? JSON.stringify(pairs) : '',
     },
     stdio: 'pipe',
   });
@@ -171,6 +171,7 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
   await expect(page.getByTestId('product-provenance')).not.toContainText('http');
   const srcBName = values.filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
   await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(srcBName).toContainText('confirmado');
   await expect(values.filter({ hasText: 'imported-snapshot' }).filter({ hasText: 'name:' }))
     .toContainText('não escolhido');

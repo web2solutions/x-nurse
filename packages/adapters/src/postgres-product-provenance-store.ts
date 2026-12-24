@@ -42,6 +42,22 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
     return rows.map((row) => PostgresProductProvenanceStore.#value(row));
   }
 
+  async valuesFor(productIds: readonly string[]): Promise<ProductFieldValue[]> {
+    if (productIds.length === 0) {
+      return [];
+    }
+    const rows = await this.#as((transaction) => this.#query(
+      transaction,
+      `SELECT id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+              fact_kind, citation_cid, citation_title, citation_journal, citation_year,
+              citation_public_id
+         FROM product_field_values WHERE product_id IN (:productIds)
+         ORDER BY product_id, field, imported_at`,
+      { productIds },
+    )) as ValueRow[];
+    return rows.map((row) => PostgresProductProvenanceStore.#value(row));
+  }
+
   async confirm(productId: string, field: string, valueId: string): Promise<boolean> {
     return this.#as(async (transaction) => {
       const found = await this.#query(

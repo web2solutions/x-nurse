@@ -193,6 +193,7 @@ export type CatalogSnapshotReport = {
 /** Writes the compound snapshot in one transaction. It does not open a network connection. */
 export interface CatalogSnapshotStore {
   apply(rows: readonly CatalogSnapshotDraft[], at: Date): Promise<CatalogSnapshotReport>;
+  recordIdentityPairs(pairs: readonly CatalogIdentityPairDraft[], at: Date): Promise<void>;
 }
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';

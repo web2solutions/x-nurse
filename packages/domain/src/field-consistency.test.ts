@@ -29,5 +29,13 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
       { value: '4.5D', factKind: 'plasma-half-life' },
       { value: '5D', factKind: 'plasma-half-life' },
     ])).toBe('conflict');
+    expect(FieldConsistency.outcome('halfLife', [
+      { value: '48HR (plasma)', factKind: 'working' },
+      { value: '184D (adipose)', factKind: 'working' },
+    ])).toBe('distinct');
+    expect(FieldConsistency.opaqueSourceKey('imported-snapshot')).toBe(true);
+    expect(FieldConsistency.opaqueSourceKey('pubchem-cid')).toBe(true);
+    expect(FieldConsistency.opaqueSourceKey('example.com')).toBe(false);
+    expect(FieldConsistency.opaqueSourceKey('https://example.com')).toBe(false);
   });
 });

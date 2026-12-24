@@ -219,6 +219,7 @@ export function ProductEditorPage() {
   const [history, setHistory] = useState<ProductPublication[]>([]);
   const [recommendationRevision, setRecommendationRevision] = useState(0);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
+  const [confirmValue, setConfirmValue] = useState<{ field: string; valueId: string } | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   // Guide sections beyond summary/description (003/FR-007): controlled, so the per-language
@@ -247,8 +248,10 @@ export function ProductEditorPage() {
         setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
       });
       void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
-      void api.adminProductProvenance(session.token, id)
-        .then(setProvenance, () => setProvenance({ values: [], fields: [], identityPairs: [] }));
+      void api.adminProductProvenance(session.token, id).then(setProvenance, (failure: unknown) => {
+        setProvenance({ values: [], fields: [], identityPairs: [] });
+        setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+      });
       void api.adminProductHistory(session.token, id).then(setHistory, () => setHistory([]));
     }
   }, [session, id, creating, t]);
@@ -776,19 +779,7 @@ export function ProductEditorPage() {
                           variant="secondary"
                           className="mt-2"
                           onClick={() => {
-                            void api.adminConfirmProductField(session!.token, id, {
-                              field: value.field, valueId: value.id,
-                            }).then((view) => {
-                              setProvenance(view);
-                              void api.adminProduct(session!.token, id).then(
-                                setProduct,
-                                (failure: unknown) => {
-                                  setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-                                },
-                              );
-                            }, (failure: unknown) => {
-                              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-                            });
+                            setConfirmValue({ field: value.field, valueId: value.id });
                           }}
                         >
                           {t('Confirmar este valor', 'Confirm this value')}
@@ -896,6 +887,36 @@ export function ProductEditorPage() {
             t('Produto arquivado.', 'Product archived.'),
             pendingText,
           );
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmValue !== null}
+        title={t('Confirmar este valor?', 'Confirm this value?')}
+        description={t(
+          'O valor escolhido passa a ser o valor de trabalho. Os outros valores continuam visíveis.',
+          'The chosen value becomes the working value. The other values stay visible.',
+        )}
+        confirmLabel={t('Confirmar o valor', 'Confirm the value')}
+        busy={busy}
+        onCancel={() => setConfirmValue(null)}
+        onConfirm={() => {
+          if (confirmValue === null || !session) {
+            return;
+          }
+          const next = confirmValue;
+          setConfirmValue(null);
+          void api.adminConfirmProductField(session.token, id, next).then((view) => {
+            setProvenance(view);
+            void api.adminProduct(session.token, id).then(
+              setProduct,
+              (failure: unknown) => {
+                setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+              },
+            );
+          }, (failure: unknown) => {
+            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+          });
         }}
       />
 

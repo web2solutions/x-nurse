@@ -385,6 +385,15 @@ describe('compound snapshot store (006/FR-022)', () => {
       expect(heldFields?.facts.halfLife).toBe('4.5D');
       expect(heldFields?.facts.primaryRoute).toBe('IM');
       expect(heldFields?.texts.summary?.pt).toBe('Resumo. Não é prescrição.');
+
+      const refused = await store.apply([{
+        ...draft('Host Key'),
+        slug: 'host-key',
+        sourceKey: 'example.com',
+      }], new Date('2026-12-13T03:00:00Z'));
+      expect(refused.rejected).toEqual([{
+        name: 'Host Key', reason: 'the source key is not opaque',
+      }]);
     } finally {
       await database.close();
     }

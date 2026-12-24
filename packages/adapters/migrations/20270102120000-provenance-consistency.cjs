@@ -8,6 +8,24 @@ module.exports = {
          ADD COLUMN IF NOT EXISTS fact_kind text NOT NULL DEFAULT 'working'`,
     );
     await context.sequelize.query(
+      `UPDATE product_field_values
+          SET fact_kind = field
+        WHERE field <> 'halfLife' AND fact_kind = 'working'`,
+    );
+    await context.sequelize.query(
+      `UPDATE product_field_values
+          SET fact_kind = CASE
+            WHEN value ILIKE '%plasma%'
+              AND (value ILIKE '%adipose%' OR value ILIKE '%tissue%' OR value ILIKE '%tecido%')
+              THEN 'combined-half-life'
+            WHEN value ILIKE '%plasma%' THEN 'plasma-half-life'
+            WHEN value ILIKE '%adipose%' OR value ILIKE '%tissue%' OR value ILIKE '%tecido%'
+              THEN 'tissue-duration'
+            ELSE 'half-life'
+          END
+        WHERE field = 'halfLife' AND fact_kind = 'working'`,
+    );
+    await context.sequelize.query(
       'ALTER TABLE product_field_values ADD COLUMN IF NOT EXISTS citation_cid text',
     );
     await context.sequelize.query(

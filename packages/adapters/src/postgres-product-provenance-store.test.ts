@@ -37,6 +37,8 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       const store = new PostgresProductProvenanceStore(database);
       const values = await store.values(productId);
       expect(values.length).toBeGreaterThan(0);
+      await expect(store.valuesFor([])).resolves.toEqual([]);
+      await expect(store.valuesFor([productId])).resolves.toEqual(values);
       const name = values.find((row) => row.field === 'name');
       if (name === undefined) {
         throw new Error('imported name missing');
