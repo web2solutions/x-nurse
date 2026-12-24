@@ -74,9 +74,7 @@ it, run `bun run test:coverage` and read the coverage summary; the suite fails u
 green run means the badge holds.
 
 Every pull request and every push to `main`/`dev` runs the
-[CircleCI pipeline](.circleci/config.yml) (with the legacy
-[GitHub Actions workflow](.github/workflows/ci.yml) kept in parallel during the
-migration), which enforces:
+[CircleCI pipeline](.circleci/config.yml). It enforces the following checks.
 
 - **Lint** — `bun run lint` (ESLint, airbnb-typescript)
 - **Typecheck** — `bun run typecheck` plus per-app `tsc --noEmit` for site, web and backoffice-web
@@ -85,10 +83,22 @@ migration), which enforces:
 - **Dependency audit** — `bun audit`
 - **Confidential-name guard** — `bun run guard history` (fails closed without the patterns secret)
 - **Builds** — site, web and backoffice-web
-- **End-to-end** — Playwright driving the real UI and API against real Postgres (three databases: default, empty catalog, seeded guide)
+- **End-to-end** — Playwright drives the UI, API and Postgres on four independent Chromium executors. Another executor runs the five isolated suites. The final job reconciles their cases and runs the legal acceptance test once.
+- **Security baseline** — ZAP scans the site, customer app and operator console. Each target must finish and produce fresh HTML and JSON reports.
 
-Locally, `git push` runs six of these gates through the pre-push hook: name guard, lint,
-typecheck, site typecheck, tests with coverage, and secret scan.
+For local feedback, run `bun run test:affected` from the repository root. It compares
+the working tree and untracked sources with the merge base of `origin/dev`. Fetch
+`origin/dev` first. A stale branch, global changes, unknown paths or an unreliable
+selection trigger the full Bun suite. Use `bun run test:coverage` to measure all sources.
+
+CircleCI always runs the full suite. It can prioritize affected tests using validated
+timings from a successful coverage run on `dev`. On a cold cache it uses Bun’s default
+order. Static checks run on a separate executor under the same required `checks` status.
+
+Locally, `git push` runs the pre-push hook with toolchain checks, name guard, lint, typecheck, site typecheck,
+and secret scan. The 99% line-coverage gate stays on CircleCI and on `bun run test:coverage`.
+A production browser suite (`E2E_SITE_PRODUCTION=1`) reuses a public-site build only when
+`apps/site/.next/xnu-build-origins.json` matches that suite's origins.
 
 ## Linear status
 

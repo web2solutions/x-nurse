@@ -9,7 +9,9 @@
   "exclude": [
     "apps/site",
     "apps/web",
-    "apps/backoffice-web"
+    "apps/backoffice-web",
+    "tools/test-coverage/src/front-end-coverage.test.ts",
+    "tools/test-coverage/src/live-coverage-api.test.ts"
   ],
   "compilerOptions": {
     "types": [

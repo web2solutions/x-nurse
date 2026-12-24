@@ -1,0 +1,22 @@
+{
+  "extends": "./apps/web/tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "types": [
+      "bun"
+    ]
+  },
+  "include": [
+    "apps/web/src/**/*.test.ts",
+    "apps/site/src/**/*.test.ts",
+    "apps/backoffice-web/src/**/*.test.ts",
+    "packages/ui/src/**/*.test.tsx",
+    "apps/web/src/vite-env.d.ts",
+    "apps/backoffice-web/src/vite-env.d.ts",
+    "apps/site/next-env.d.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

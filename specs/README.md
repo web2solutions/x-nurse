@@ -95,6 +95,7 @@ Only `Approved` (or later) specs may be implemented.
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 | 023 | Food explorer, harm control, and professional attendance | Done | Eduardo Almeida |
+| 024 | Faster complete verification | Implementing (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
 
 009 retains its approved baseline. The
@@ -147,6 +148,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0036 | Prescription suggestions | Accepted (XNU-290) |
 | 0037 | A consenting client keeps their own records | Accepted (XNU-290) |
 | 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
+| 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
 
 ## Security
 

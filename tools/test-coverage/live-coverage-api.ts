@@ -1,0 +1,1115 @@
+import { createHmac } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import type { Server } from 'node:http';
+import path from 'node:path';
+import ImportFoodsFromFile from '../../packages/application/src/import-foods-from-file.ts';
+import {
+  DietCatalogImport,
+  PostgresFoodImportStore,
+  hashPassword,
+  migrateUp,
+  migrationsDirectory,
+} from '../../packages/adapters/src/index.ts';
+import { dryRunDatabase } from '../../packages/adapters/src/dry-run-database.ts';
+import type { Sequelize } from '../../packages/adapters/node_modules/sequelize';
+import { Container } from '../../apps/api/src/index.ts';
+
+const env = {
+  DATABASE_URL: 'postgres://unused',
+  ALLOWED_ORIGINS: 'http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100',
+  ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
+  APP_ORIGIN: 'http://127.0.0.1:5176',
+  BACKOFFICE_ORIGIN: 'http://127.0.0.1:5177',
+  MAILPIT_URL: 'http://mail.test',
+  OPERATOR_SECRET_KEY: Buffer.alloc(32, 3).toString('base64'),
+  HEALTH_FIELD_KEYS: `k1:${Buffer.alloc(32, 4).toString('base64')}`,
+  JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
+  SITE_URL: 'http://127.0.0.1:3100',
+  SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
+};
+
+/** In-process API on PGlite so front-end coverage talks to real contract answers. */
+export default class LiveCoverageApi {
+  origin = '';
+
+  memberToken = '';
+
+  operatorToken = '';
+
+  operatorSecret = '';
+
+  professionalToken = '';
+
+  professionalSecret = '';
+
+  private readonly lastTotpStep = { operator: -1, professional: -1 };
+
+  professionalEmail = 'nutri@example.test';
+
+  grantId = '';
+
+  articleSlug = 'preparo-cobertura';
+
+  attendanceId = '';
+
+  memberId = '';
+
+  sessionId = '';
+
+  routineId = '';
+
+  dayId = '';
+
+  recipeId = '';
+
+  private server: Server | undefined;
+
+  private container: Container | undefined;
+
+  private database: Sequelize | undefined;
+
+  private readonly sent: string[] = [];
+
+  private readonly nativeFetch = globalThis.fetch;
+
+  private cookies = '';
+
+  async start(scenario: 'catalog' | 'member' | 'nutrition' = 'member'): Promise<void> {
+    const database = await dryRunDatabase();
+    this.database = database;
+    await migrateUp(database, migrationsDirectory);
+    await this.seedCatalog();
+    if (scenario === 'nutrition') {
+      await this.importPublishedFoods();
+      await this.importDietCatalog();
+    }
+    await this.confirmFoodFields();
+    this.container = new Container(env, () => database, async (_url, init) => {
+      this.sent.push(String(init?.body ?? ''));
+      return new Response('{}', { status: 200 });
+    });
+    this.server = this.container.server().create();
+    this.origin = await LiveCoverageApi.listen(this.server);
+    this.operatorToken = await this.signInOperator();
+    await this.seedEditorial();
+    if (scenario !== 'catalog') {
+      this.memberToken = await this.signInMember();
+      await this.seedMemberDay();
+      await this.seedFormula();
+      await this.seedAttendance();
+      await this.seedProfessional();
+    }
+    process.env.API_ORIGIN = this.origin;
+    process.env.VITE_API_URL = this.origin;
+  }
+
+  /** Send requests only to this suite's loopback server, retaining the API's own cookies. */
+  connectBrowser(mode: 'live' | 'refuse-reads' = 'live'): void {
+    const request = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const original = input instanceof Request ? input : undefined;
+      const url = new URL(original?.url ?? String(input), this.origin);
+      const method = init?.method ?? original?.method ?? 'GET';
+      const { pathname, search } = url;
+      if (mode === 'refuse-reads' && method === 'GET' && !pathname.includes('/auth/')
+        && pathname !== '/v1/app/legal/pending') {
+        return Response.json({ code: 'unexpected', fields: [] }, { status: 500 });
+      }
+      const headers = new Headers(init?.headers ?? original?.headers);
+      if (this.cookies && pathname.startsWith('/v1/app/')) headers.set('cookie', this.cookies);
+      const body = init?.body ?? original?.body;
+      const response = await this.nativeFetch(`${this.origin}${pathname}${search}`, {
+        ...init, method, headers, ...(body ? { body } : {}),
+      });
+      if (pathname.startsWith('/v1/app/auth/')) this.readCookies(response);
+      return response;
+    };
+    globalThis.fetch = Object.assign(request, { preconnect: this.nativeFetch.preconnect });
+  }
+
+  private readCookies(response: Response): void {
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length) this.cookies = cookies.map((cookie) => cookie.split(';')[0]).join('; ');
+  }
+
+  private async seedCatalog(): Promise<void> {
+    const category = '00000000-0000-4000-8000-000000000801';
+    const product = '00000000-0000-4000-8000-000000000802';
+    const food = '00000000-0000-4000-8000-000000000803';
+    await this.database?.query(
+      `INSERT INTO product_categories (id, slug, name_en, name_pt)
+       VALUES (:category, 'peptideos', 'Peptides', 'Peptídeos')`,
+      { replacements: { category } },
+    );
+    await this.database?.query(
+      `INSERT INTO products (id, slug, name, type, category_id, lifecycle, published_at, visibility)
+       VALUES (:product, 'bpc-157', 'BPC-157', 'peptide', :category, 'published', now(), 'public')`,
+      { replacements: { product, category } },
+    );
+    const sibling = '00000000-0000-4000-8000-000000000806';
+    await this.database?.query(
+      `INSERT INTO products (id, slug, name, type, category_id, lifecycle, published_at, visibility)
+       VALUES (:sibling, 'tb-500', 'TB-500', 'peptide', :category, 'published', now(), 'public')`,
+      { replacements: { sibling, category } },
+    );
+    await this.database?.query(
+      `INSERT INTO product_texts (product_id, kind, language, body)
+       VALUES (:sibling, 'summary', 'pt', 'Segundo peptídeo publicado.'),
+              (:sibling, 'summary', 'en', 'Second published peptide.')`,
+      { replacements: { sibling } },
+    );
+    await this.database?.query(
+      `INSERT INTO library_exercises (id, name, normalized_name, primary_muscle, muscle_confirmed)
+       VALUES ('00000000-0000-4000-8000-000000000805', 'Supino reto', 'supino reto', 'peito', true)
+       ON CONFLICT (normalized_name) DO NOTHING`,
+    );
+    await this.database?.query(
+      `INSERT INTO product_texts (product_id, kind, language, body)
+       VALUES (:product, 'summary', 'pt', 'Resumo publicado.'),
+              (:product, 'summary', 'en', 'Published summary.')`,
+      { replacements: { product } },
+    );
+    await this.database?.query(
+      `INSERT INTO foods (id, name_pt, name_en, category, retired, serving_unit, serving_size_grams)
+       VALUES (:food, 'Arroz branco', 'White rice', 'Grãos', false, 'g', 100)`,
+      { replacements: { food } },
+    );
+    await this.database?.query(
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       VALUES (:food, 'calories', 130, 130),
+              (:food, 'protein', 2.7, 2.7),
+              (:food, 'carbohydrate', 28, 28),
+              (:food, 'fat', 0.3, 0.3),
+              (:food, 'fiber', 0.4, 0.4),
+              (:food, 'sodium', 1, 1),
+              (:food, 'iron', 0.2, 0.2),
+              (:food, 'vitaminC', 0, 0)`,
+      { replacements: { food } },
+    );
+    await this.database?.query(
+      `INSERT INTO stacks (id, slug, name, categories, risk, summary, published, created_at, updated_at)
+       VALUES ('00000000-0000-4000-8000-000000000804', 'base-diaria', 'Base diária',
+               ARRAY['peptideos'], 'Low', 'Pilha publicada.', true, now(), now())`,
+    );
+    await this.database?.query(
+      'UPDATE products SET guide = :guide::jsonb WHERE id = :product',
+      { replacements: { product, guide: JSON.stringify(LiveCoverageApi.publishedGuide()) } },
+    );
+    await this.seedOtherCatalogs();
+    await this.database?.query(
+      `INSERT INTO stack_phases (id, stack_id, position, label, week_from, week_to, span)
+       VALUES ('00000000-0000-4000-8000-000000000807',
+               '00000000-0000-4000-8000-000000000804', 0, 'Base', 1, 4, 'week')`,
+    );
+    await this.database?.query(
+      `INSERT INTO stack_members (id, stack_id, position, compound_slug, compound_name,
+                                  week_from, week_to, span, dose_min, dose_max, unit, frequency, note)
+       VALUES ('00000000-0000-4000-8000-000000000808',
+               '00000000-0000-4000-8000-000000000804', 0, 'bpc-157', 'BPC-157',
+               1, 4, 'week', 250, 500, 'mcg', 'diária', 'Com o estômago vazio.')`,
+    );
+    await this.database?.query(
+      'UPDATE product_launch SET launched = true, changed_at = now() WHERE id = true',
+    );
+    await this.database?.query(
+      `INSERT INTO programs (id, title, source_key, external_id, confirmed_fields)
+       VALUES ('00000000-0000-4000-8000-000000000809', 'Força de cobertura',
+               'coverage', 'coverage-program', ARRAY['title', 'days'])
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database?.query(
+      `INSERT INTO program_days (id, program_id, position, label)
+       VALUES ('00000000-0000-4000-8000-000000000810',
+               '00000000-0000-4000-8000-000000000809', 1, 'Dia A')
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database?.query(
+      `INSERT INTO program_exercises
+         (id, day_id, position, exercise_name, set_count, rep_low, rep_high, rest_seconds)
+       VALUES ('00000000-0000-4000-8000-000000000811',
+               '00000000-0000-4000-8000-000000000810', 1, 'Supino reto', 3, 6, 8, 90)
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database?.query(
+      `UPDATE library_exercises
+       SET muscle_confirmed = true, primary_muscle = COALESCE(primary_muscle, 'peito')
+       WHERE normalized_name = 'supino reto'`,
+    );
+    await this.database?.query(
+      `UPDATE foods SET scientific_name = 'Oryza sativa', glycemic_index = 73
+       WHERE id = :food`,
+      { replacements: { food } },
+    );
+  }
+
+  /** Two competing source names and one citation for the product editor. */
+  async seedProductEvidence(): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    const sibling = '00000000-0000-4000-8000-000000000806';
+    await this.database.query(
+      `INSERT INTO product_field_values
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+       VALUES
+         ('00000000-0000-4000-8000-0000000000f1', :sibling, 'name', 'TB-500',
+          'import', 'src-a', now(), true, false),
+         ('00000000-0000-4000-8000-0000000000f2', :sibling, 'name', 'TB-500 revisto',
+          'import', 'src-b', now(), false, false)`,
+      { replacements: { sibling } },
+    );
+    await this.database.query(
+      `INSERT INTO product_citations
+         (id, product_id, chemical_key, citation_class, title, journal, year, public_id, fact)
+       VALUES ('00000000-0000-4000-8000-0000000000f3', :sibling, 'tb-500', 'community',
+               'Referência editorial de teste', 'Boletim de teste', 2026, 'ref-024',
+               'Cobertura editorial')`,
+      { replacements: { sibling } },
+    );
+  }
+
+  private async seedOtherCatalogs(): Promise<void> {
+    const rows = [
+      {
+        category: '00000000-0000-4000-8000-000000000811',
+        product: '00000000-0000-4000-8000-000000000812',
+        categorySlug: 'esteroides',
+        nameEn: 'Steroids',
+        namePt: 'Esteroides',
+        slug: 'cobertura-esteroide',
+        name: 'Esteroide de cobertura',
+        type: 'steroid',
+        halfLife: 'Propionate: 2–3D; Enanthate: 7–10D',
+      },
+      {
+        category: '00000000-0000-4000-8000-000000000813',
+        product: '00000000-0000-4000-8000-000000000814',
+        categorySlug: 'sarms',
+        nameEn: 'SARMs',
+        namePt: 'SARMs',
+        slug: 'cobertura-sarm',
+        name: 'SARM de cobertura',
+        type: 'SARM',
+        halfLife: '24 HR',
+      },
+      {
+        category: '00000000-0000-4000-8000-000000000815',
+        product: '00000000-0000-4000-8000-000000000816',
+        categorySlug: 'suplementos',
+        nameEn: 'Supplements',
+        namePt: 'Suplementos',
+        slug: 'cobertura-suplemento',
+        name: 'Suplemento de cobertura',
+        type: 'supplement',
+        halfLife: null,
+      },
+      {
+        category: '00000000-0000-4000-8000-000000000817',
+        product: '00000000-0000-4000-8000-000000000818',
+        categorySlug: 'controle-de-danos',
+        nameEn: 'Harm control',
+        namePt: 'Controle de danos',
+        slug: 'cobertura-insumo',
+        name: 'Insumo de cobertura',
+        type: 'supply',
+        halfLife: null,
+      },
+    ];
+    await rows.reduce(async (previous, row) => {
+      await previous;
+      await this.database?.query(
+        `INSERT INTO product_categories (id, slug, name_en, name_pt)
+         VALUES (:category, :categorySlug, :nameEn, :namePt)`,
+        { replacements: row },
+      );
+      await this.database?.query(
+        `INSERT INTO products (id, slug, name, type, category_id, lifecycle, published_at,
+                               visibility, half_life, evidence_grade, primary_route)
+         VALUES (:product, :slug, :name, :type, :category, 'published', now(),
+                 'public', :halfLife, 'B', 'oral')`,
+        { replacements: row },
+      );
+      if (row.type === 'supplement') {
+        await this.database?.query(
+          `INSERT INTO product_import_profiles
+             (product_id, synonyms, product_class, dose_frequency, strength_score, recovery_score)
+           VALUES (:product, ARRAY['Suplemento de teste'], 'Recuperação', 'daily', 7, 9)`,
+          { replacements: row },
+        );
+      }
+      await this.database?.query(
+        `INSERT INTO product_texts (product_id, kind, language, body)
+         VALUES (:product, 'summary', 'pt', 'Resumo publicado de cobertura.'),
+                (:product, 'summary', 'en', 'Published coverage summary.')`,
+        { replacements: row },
+      );
+    }, Promise.resolve());
+  }
+
+  private async seedProgressPhotos(): Promise<void> {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const shots = [
+      { day: '2026-12-20', angle: 'front' },
+      { day: '2026-12-18', angle: 'side' },
+    ];
+    await shots.reduce(async (previous, shot) => {
+      await previous;
+      const saved = await this.call(
+        'POST',
+        `/v1/app/progress/${shot.day}/photos`,
+        this.memberToken,
+        {
+          memberId: this.memberId,
+          angle: shot.angle,
+          file: { contentType: 'image/png', dataBase64: png },
+        },
+      );
+      if (saved.status !== 201 && saved.status !== 200) {
+        throw new Error(`Coverage progress photo seed failed: ${saved.status}`);
+      }
+    }, Promise.resolve());
+  }
+
+  private async seedNutritionProfile(): Promise<void> {
+    const profile = await this.call('PUT', '/v1/app/nutrition/profile', this.memberToken, {
+      biologicalSex: 'male', birthDay: '1990-05-10', heightCm: 180, activity: 'moderate',
+    });
+    if (profile.status !== 200) {
+      throw new Error(`Coverage nutrition profile seed failed: ${profile.status}`);
+    }
+    const measured = await this.call('PUT', '/v1/app/nutrition/measurements', this.memberToken, {
+      values: { waistCm: 84, neckCm: 38, hipCm: 96 },
+    });
+    if (measured.status !== 200) {
+      throw new Error(`Coverage measurement seed failed: ${measured.status}`);
+    }
+  }
+
+  async seedFoodComparisons(): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    const rice = '00000000-0000-4000-8000-000000000803';
+    const recipe = '00000000-0000-4000-8000-000000000832';
+    await this.database.query(
+      `INSERT INTO foods (id, name_pt, name_en, category, retired, serving_unit, serving_size_grams)
+       VALUES ('00000000-0000-4000-8000-000000000830', 'Milho', 'Corn', 'Grãos', false, 'g', 100),
+              ('00000000-0000-4000-8000-000000000831', 'Quinoa', 'Quinoa', 'Grãos', false, 'g', 100)`,
+    );
+    await this.database.query(
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       SELECT f.id, n.name, n.amount, n.amount FROM foods f
+       CROSS JOIN (VALUES ('calories', 100), ('protein', 4), ('carbohydrate', 20), ('fat', 1))
+         AS n(name, amount)
+       WHERE f.id IN ('00000000-0000-4000-8000-000000000830', '00000000-0000-4000-8000-000000000831')`,
+    );
+    await this.confirmFoodFields();
+    await this.database.query(
+      `INSERT INTO food_ingredient_scientific_names (food_id, ingredient, scientific_name, source)
+       VALUES (:rice, 'arroz', 'Oryza sativa', 'Kew Plants of the World')`,
+      { replacements: { rice } },
+    );
+    await this.database.query(
+      `INSERT INTO diet_pages (slug, name, summary, body, sort)
+       VALUES ('mediterranea', 'Mediterrânea', 'Resumo', 'Texto', 1),
+              ('vegana', 'Vegana', 'Resumo', 'Texto', 2),
+              ('iifym', 'IIFYM', 'Resumo', 'Texto', 3),
+              ('dash', 'DASH', 'Resumo', 'Texto', 4)`,
+    );
+    await this.database.query(
+      `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+       VALUES (:recipe, 'arroz', 'Arroz', 'meal', 1, '["Cozinhe o arroz."]'::jsonb)`,
+      { replacements: { recipe } },
+    );
+    await this.database.query(
+      'INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) SELECT :recipe, slug FROM diet_pages',
+      { replacements: { recipe } },
+    );
+    await this.database.query(
+      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+       VALUES (:recipe, 1, :rice, 'Arroz branco', 100)`,
+      { replacements: { recipe, rice } },
+    );
+  }
+
+  private async importPublishedFoods(): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    const importer = new ImportFoodsFromFile(
+      { read: (file) => readFile(file, 'utf8') },
+      new PostgresFoodImportStore(this.database),
+    );
+    const root = process.cwd();
+    await importer.run(path.join(root, 'tools/seed/data/foods.json'));
+    await importer.run(path.join(root, 'tools/seed/data/keto-foods.json'));
+  }
+
+  private async confirmFoodFields(): Promise<void> {
+    await this.database?.query(
+      `INSERT INTO food_confirmations (food_id, field)
+       SELECT food_id, nutrient FROM food_nutrients
+       ON CONFLICT (food_id, field) DO NOTHING`,
+    );
+  }
+
+  private async importDietCatalog(): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    const root = process.cwd();
+    await new DietCatalogImport(this.database).apply({
+      diets: path.join(root, 'tools/seed/data/diets.json'),
+      recipes: path.join(root, 'tools/seed/data/diet-recipes.json'),
+      menus: path.join(root, 'tools/seed/data/diet-menus.json'),
+    });
+    const queried = await this.database.query(
+      'SELECT id FROM catalog_recipes ORDER BY name LIMIT 1',
+    );
+    const rows = Array.isArray(queried) ? queried[0] : undefined;
+    const row = Array.isArray(rows) ? rows[0] : undefined;
+    if (!row || typeof row !== 'object' || !('id' in row) || typeof row.id !== 'string') {
+      throw new Error('Coverage diet catalog wrote no recipe.');
+    }
+    this.recipeId = row.id;
+  }
+
+  private static publishedGuide(): Record<string, unknown> {
+    const root = process.cwd();
+    const catalog = LiveCoverageApi.readObject(path.join(root, 'seed/peptide-guide.json'));
+    const { guides } = catalog;
+    if (!Array.isArray(guides)) throw new Error('Coverage guide seed has no guides.');
+    const record = guides.find((row) => (
+      typeof row === 'object' && row !== null && 'slug' in row && row.slug === 'bpc-157'
+    ));
+    if (!record || typeof record !== 'object') {
+      throw new Error('Coverage guide seed has no bpc-157 record.');
+    }
+    const insights = LiveCoverageApi.readObject(path.join(root, 'seed/peptide-guide-insights.json'));
+    const scalars = typeof record.scalars === 'object' && record.scalars !== null
+      ? record.scalars as Record<string, unknown>
+      : {};
+    // The published blend line is not a readable chain; coverage needs the 3D sequence path.
+    return {
+      ...record,
+      scalars: {
+        ...scalars,
+        aminoAcidSequence: 'Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val',
+      },
+      insights: insights['bpc-157'] ?? null,
+    };
+  }
+
+  private static readObject(file: string): Record<string, unknown> {
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      throw new Error(`Coverage seed is not an object: ${file}`);
+    }
+    return parsed as Record<string, unknown>;
+  }
+
+  private async seedMemberDay(): Promise<void> {
+    await this.acceptLegal();
+    const food = '00000000-0000-4000-8000-000000000803';
+    const logged = await this.call('POST', '/v1/app/nutrition/diary', this.memberToken, {
+      foodId: food, quantity: 100, unit: 'g',
+    });
+    if (logged.status !== 201) {
+      throw new Error(`Coverage diary seed failed: ${logged.status}`);
+    }
+    const added = await this.call('POST', '/v1/app/inventory', this.memberToken, {
+      productSlug: 'bpc-157', quantityMode: 'mass', totalMg: 10, needsReconstitution: true,
+    });
+    if (added.status !== 201) {
+      throw new Error(`Coverage inventory seed failed: ${added.status}`);
+    }
+    const item = await added.json() as { id?: string };
+    if (!item.id) throw new Error('Coverage inventory seed returned no item.');
+    const mixed = await this.call(
+      'POST',
+      `/v1/app/inventory/${item.id}/reconstitute`,
+      this.memberToken,
+      { volumeMl: 2 },
+    );
+    if (mixed.status !== 200) {
+      throw new Error(`Coverage reconstitution seed failed: ${mixed.status}`);
+    }
+    const listed = await this.call('GET', '/v1/app/protocols', this.memberToken);
+    const protocols = await listed.json() as { protocols?: { id?: string }[] };
+    const protocolId = protocols.protocols?.[0]?.id;
+    if (listed.status !== 200 || !protocolId) {
+      throw new Error(`Coverage protocol list failed: ${listed.status}`);
+    }
+    const scheduled = await this.call('PATCH', `/v1/app/protocols/${protocolId}`, this.memberToken, {
+      itemId: item.id,
+      doseMg: 0.25,
+      frequency: 'daily',
+      weekday: null,
+      weekdays: [],
+      intervalDays: null,
+      times: ['08:00'],
+    });
+    if (scheduled.status !== 200) {
+      throw new Error(`Coverage protocol schedule failed: ${scheduled.status}`);
+    }
+    const progress = await this.call('GET', '/v1/app/progress', this.memberToken);
+    const progressBody = await progress.json() as { memberId?: string };
+    if (progress.status !== 200 || !progressBody.memberId) {
+      throw new Error(`Coverage progress read failed: ${progress.status}`);
+    }
+    this.memberId = progressBody.memberId;
+    const weighed = await this.call('PUT', '/v1/app/progress/2026-12-20', this.memberToken, {
+      memberId: this.memberId, weightKg: 78.4, note: 'coverage',
+    });
+    if (weighed.status !== 200) {
+      throw new Error(`Coverage weight seed failed: ${weighed.status}`);
+    }
+    const earlier = await this.call('PUT', '/v1/app/progress/2026-12-18', this.memberToken, {
+      memberId: this.memberId, weightKg: 79.1, note: 'coverage earlier',
+    });
+    if (earlier.status !== 200) {
+      throw new Error(`Coverage earlier weight seed failed: ${earlier.status}`);
+    }
+    const trained = await this.call('POST', '/v1/app/training/weight', this.memberToken, {
+      weightKg: 78.4,
+    });
+    if (trained.status !== 201) {
+      throw new Error(`Coverage training weight seed failed: ${trained.status}`);
+    }
+    await this.seedProgressPhotos();
+    await this.seedNutritionProfile();
+    await this.seedAffiliate();
+    const exam = await this.call('POST', '/v1/app/exams', this.memberToken, {
+      memberId: this.memberId,
+      collectedOn: '2026-12-18',
+      source: 'typed',
+      values: [{ analyte: 'Testosterona total', value: '612', unit: 'ng/dL' }],
+    });
+    if (exam.status !== 201) {
+      throw new Error(`Coverage exam seed failed: ${exam.status}`);
+    }
+    await this.seedTraining();
+    await this.seedNutritionDay();
+    await this.call('POST', '/v1/app/cycle-estimate', this.memberToken, {
+      doseText: '500 mcg',
+      frequencyText: 'diária',
+      durationText: '28 dias',
+      vialText: '10 mg',
+      reconstitutedText: '2 ml',
+      priceUsd: 50,
+      secondPriceUsd: null,
+      compoundName: 'BPC-157',
+      productId: '00000000-0000-4000-8000-000000000802',
+    });
+  }
+
+  private async seedNutritionDay(): Promise<void> {
+    const assessed = await this.call('PUT', '/v1/app/nutrition/assessment', this.memberToken, {
+      reason: 'Correr 10 km', history: '', allergies: 'Amendoim', restrictions: '', routine: '',
+    });
+    if (assessed.status !== 200) {
+      throw new Error(`Coverage assessment seed failed: ${assessed.status}`);
+    }
+    if (this.recipeId) {
+      const chosen = await this.call('PUT', '/v1/app/nutrition/diets/choice', this.memberToken, {
+        dietSlug: 'cetogenica', fastingWindow: null, fastingLowDays: [],
+      });
+      if (chosen.status !== 200) {
+        throw new Error(`Coverage diet choice seed failed: ${chosen.status}`);
+      }
+    }
+    const water = await this.call('POST', '/v1/app/nutrition/water', this.memberToken, {
+      localDay: new Date().toISOString().slice(0, 10), millilitres: 250,
+    });
+    if (water.status !== 204) {
+      throw new Error(`Coverage water seed failed: ${water.status}`);
+    }
+  }
+
+  private async acceptLegal(): Promise<void> {
+    const pending = await this.call('GET', '/v1/app/legal/pending', this.memberToken);
+    const body = await pending.json() as { documents?: { kind: string; version: number }[] };
+    if (pending.status !== 200) {
+      throw new Error(`Coverage legal pending failed: ${pending.status}`);
+    }
+    const documents = body.documents ?? [];
+    await documents.reduce(async (previous, document) => {
+      await previous;
+      const accepted = await this.call('POST', '/v1/app/legal/accept', this.memberToken, {
+        kind: document.kind, version: document.version,
+      });
+      if (accepted.status !== 200) {
+        throw new Error(`Coverage legal accept failed: ${accepted.status}`);
+      }
+    }, Promise.resolve());
+  }
+
+  private async seedTraining(): Promise<void> {
+    const created = await this.call('POST', '/v1/app/training/routines', this.memberToken, {
+      title: 'Rotina de cobertura',
+      days: [{
+        label: 'Dia A',
+        lines: [{
+          exerciseName: 'Supino reto', setCount: 3, repLow: 6, repHigh: 8, restSeconds: 90,
+        }],
+      }],
+    });
+    const routine = await created.json() as {
+      id?: string; days?: { id?: string }[];
+    };
+    if (created.status !== 201 || !routine.id || !routine.days?.[0]?.id) {
+      throw new Error(`Coverage routine seed failed: ${created.status}`);
+    }
+    this.routineId = routine.id;
+    this.dayId = routine.days[0].id;
+    const session = await this.call('POST', '/v1/app/training/sessions', this.memberToken, {
+      routineDayId: this.dayId,
+    });
+    const draft = await session.json() as { id?: string };
+    if (session.status !== 201 || !draft.id) {
+      throw new Error(`Coverage session seed failed: ${session.status}`);
+    }
+    this.sessionId = draft.id;
+    const logged = await this.call(
+      'POST',
+      `/v1/app/training/sessions/${this.sessionId}/sets`,
+      this.memberToken,
+      {
+        exerciseName: 'Supino reto', loadKg: 80, reps: 6, kind: 'work',
+      },
+    );
+    if (logged.status !== 201) {
+      throw new Error(`Coverage set seed failed: ${logged.status}`);
+    }
+    const finished = await this.call('POST', '/v1/app/training/sessions', this.memberToken, {});
+    const done = await finished.json() as { id?: string };
+    if (finished.status !== 201 || !done.id) {
+      throw new Error(`Coverage finished session seed failed: ${finished.status}`);
+    }
+    const finishedSet = await this.call(
+      'POST',
+      `/v1/app/training/sessions/${done.id}/sets`,
+      this.memberToken,
+      {
+        exerciseName: 'Supino reto', loadKg: 82.5, reps: 5, kind: 'work',
+      },
+    );
+    if (finishedSet.status !== 201) {
+      throw new Error(`Coverage finished set seed failed: ${finishedSet.status}`);
+    }
+    const completed = await this.call(
+      'POST',
+      `/v1/app/training/sessions/${done.id}/complete`,
+      this.memberToken,
+      {},
+    );
+    if (completed.status !== 200) {
+      throw new Error(`Coverage session complete failed: ${completed.status}`);
+    }
+    const plan = await this.call('POST', '/v1/app/training/plan', this.memberToken, {
+      answers: {
+        goal: 'hypertrophy', daysPerWeek: 4, sessionMinutes: 60, equipment: 'gym', level: 'beginner',
+      },
+      swaps: [],
+    });
+    if (plan.status !== 201 && plan.status !== 200) {
+      throw new Error(`Coverage training plan seed failed: ${plan.status}`);
+    }
+  }
+
+  private async seedEditorial(): Promise<void> {
+    const category = await this.call('POST', '/v1/admin/content/categories/guide', this.operatorToken, {
+      slug: 'preparo', nameEn: 'Preparation', namePt: 'Preparo',
+    });
+    const categoryBody = await category.json() as { id?: string };
+    if (category.status !== 201 || !categoryBody.id) {
+      throw new Error(`Coverage guide category seed failed: ${category.status}`);
+    }
+    await this.publishEditorial('term', {
+      slug: 'meia-vida',
+      fields: {
+        termPt: 'Meia-vida',
+        termEn: 'Half-life',
+        definitionPt: 'Tempo para a quantidade cair pela metade.',
+        definitionEn: 'Time for the amount to fall by half.',
+      },
+    });
+    await this.publishEditorial('article', {
+      slug: this.articleSlug,
+      fields: {
+        categoryId: categoryBody.id,
+        titlePt: 'Preparo da cobertura',
+        titleEn: 'Coverage preparation',
+        summaryPt: 'Resumo publicado para a cobertura.',
+        summaryEn: 'Published summary for coverage.',
+        bodyPt: 'Corpo publicado do artigo de cobertura.',
+        bodyEn: 'Published body of the coverage article.',
+        articleDate: '2026-12-20',
+        relatedProducts: ['00000000-0000-4000-8000-000000000802'],
+        relatedTerms: [],
+      },
+    });
+    await this.publishEditorial('news', {
+      slug: 'noticia-cobertura',
+      fields: {
+        titlePt: 'Notícia de cobertura',
+        titleEn: 'Coverage news',
+        summaryPt: 'Resumo da notícia publicada.',
+        summaryEn: 'Summary of the published news.',
+        source: 'Coverage desk',
+        destination: 'https://example.test/coverage-news',
+        newsDate: '2026-12-20',
+      },
+    });
+  }
+
+  private async publishEditorial(
+    kind: string,
+    draft: { slug: string; fields: Record<string, unknown> },
+  ): Promise<void> {
+    const created = await this.call('POST', `/v1/admin/editorial/${kind}`, this.operatorToken, draft);
+    const body = await created.json() as { id?: string };
+    if (created.status !== 201 || !body.id) {
+      throw new Error(`Coverage ${kind} seed failed: ${created.status}`);
+    }
+    const saved = await this.call(
+      'PUT',
+      `/v1/admin/editorial/${kind}/${body.id}`,
+      this.operatorToken,
+      draft,
+    );
+    if (saved.status !== 200) {
+      throw new Error(`Coverage ${kind} save failed: ${saved.status}`);
+    }
+    const published = await this.call(
+      'POST',
+      `/v1/admin/editorial/${kind}/${body.id}/publish`,
+      this.operatorToken,
+      {},
+    );
+    if (published.status !== 200) {
+      throw new Error(`Coverage ${kind} publish failed: ${published.status}`);
+    }
+  }
+
+  private async seedProfessional(): Promise<void> {
+    const registration = {
+      name: 'Clara Lima',
+      council: 'CRN',
+      region: 'BR',
+      registration: '12345',
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+    };
+    const invited = await this.call(
+      'POST',
+      '/v1/admin/professional-invitations',
+      this.operatorToken,
+      { email: this.professionalEmail, ...registration },
+    );
+    if (invited.status !== 202) {
+      throw new Error(`Coverage professional invite failed: ${invited.status}`);
+    }
+    const mail = JSON.parse(this.sent.at(-1) ?? '{}') as { Text?: string };
+    const link = /senha#([\w-]+)/u.exec(mail.Text ?? '');
+    if (!link?.[1]) throw new Error('Coverage professional mail had no password token.');
+    const saved = await this.call('POST', '/v1/professional/password', undefined, {
+      token: link[1], password: 'correct horse battery',
+    });
+    if (saved.status !== 204) {
+      throw new Error(`Coverage professional password failed: ${saved.status}`);
+    }
+    const started = await this.call('POST', '/v1/professional/auth/sign-in', undefined, {
+      email: this.professionalEmail, password: 'correct horse battery',
+    });
+    const enroll = await started.json() as { status?: string; ticket?: string; secret?: string };
+    if (enroll.status !== 'enroll' || !enroll.ticket || !enroll.secret) {
+      throw new Error('Coverage professional sign-in did not start enrollment.');
+    }
+    this.professionalSecret = enroll.secret;
+    const enrolled = await this.call('POST', '/v1/professional/auth/enroll', undefined, {
+      ticket: enroll.ticket,
+      code: await this.professionalCode(),
+    });
+    const session = await enrolled.json() as { token?: string };
+    if (!session.token) throw new Error('Coverage professional enrollment returned no token.');
+    this.professionalToken = session.token;
+    const listed = await this.call(
+      'GET',
+      '/v1/admin/professionals?status=pending',
+      this.operatorToken,
+    );
+    const pending = await listed.json() as { professionals?: { id?: string }[] };
+    const professionalId = pending.professionals?.[0]?.id;
+    if (listed.status !== 200 || !professionalId) {
+      throw new Error(`Coverage professional list failed: ${listed.status}`);
+    }
+    const decided = await this.call(
+      'PUT',
+      `/v1/admin/professionals/${professionalId}/decision`,
+      this.operatorToken,
+      { status: 'approved', checked: registration },
+    );
+    if (decided.status !== 200) {
+      throw new Error(`Coverage professional approval failed: ${decided.status}`);
+    }
+    const grant = await this.call('POST', '/v1/app/nutrition/professionals', this.memberToken, {
+      sections: ['diary', 'plan', 'record'], periodDays: 90,
+    });
+    const invitation = await grant.json() as { token?: string; grant?: { id?: string } };
+    if ((grant.status !== 201 && grant.status !== 200)
+      || !invitation.token
+      || !invitation.grant?.id) {
+      throw new Error(`Coverage grant invite failed: ${grant.status}`);
+    }
+    const accepted = await this.call(
+      'POST',
+      '/v1/professional/invitations',
+      this.professionalToken,
+      { token: invitation.token },
+    );
+    if (accepted.status !== 204) {
+      throw new Error(`Coverage grant accept failed: ${accepted.status}`);
+    }
+    const confirmed = await this.call(
+      'PUT',
+      `/v1/app/nutrition/professionals/${invitation.grant.id}/confirmation`,
+      this.memberToken,
+      {},
+    );
+    if (confirmed.status >= 300) {
+      throw new Error(`Coverage grant confirmation failed: ${confirmed.status}`);
+    }
+    const people = await this.call('GET', '/v1/professional/people', this.professionalToken);
+    const granted = await people.json() as { people?: { id?: string }[] } | { id?: string }[];
+    const rows = Array.isArray(granted) ? granted : granted.people;
+    const grantId = rows?.[0]?.id;
+    if (people.status !== 200 || !grantId) {
+      throw new Error(`Coverage granted people failed: ${people.status}`);
+    }
+    this.grantId = grantId;
+  }
+
+  private async seedFormula(): Promise<void> {
+    const created = await this.call('POST', '/v1/app/products', this.memberToken, {
+      name: 'Fórmula de cobertura',
+      components: [
+        { name: 'BPC-157', quantity: 5, unit: 'mg' },
+        { name: 'TB-500', quantity: 2, unit: 'mg' },
+      ],
+    });
+    if (created.status !== 201 && created.status !== 200) {
+      throw new Error(`Coverage formula seed failed: ${created.status}`);
+    }
+  }
+
+  private async seedAttendance(): Promise<void> {
+    const patientAccountId = await this.accountId('member@example.test');
+    const created = await this.call('POST', '/v1/admin/attendances', this.operatorToken, {
+      patientAccountId,
+      purpose: 'kyc',
+    });
+    const body = await created.json() as { id?: string };
+    if (created.status !== 201 || !body.id) {
+      throw new Error(`Coverage attendance seed failed: ${created.status}`);
+    }
+    const consented = await this.call(
+      'POST',
+      `/v1/app/attendances/${body.id}/consent`,
+      this.memberToken,
+      {},
+    );
+    if (consented.status !== 200) {
+      throw new Error(`Coverage attendance consent failed: ${consented.status}`);
+    }
+    this.attendanceId = body.id;
+  }
+
+  private async seedAffiliate(): Promise<void> {
+    const activated = await this.call('POST', '/v1/app/affiliate', this.memberToken, {
+      code: 'coverage-aff',
+    });
+    if (activated.status !== 200 && activated.status !== 201) {
+      throw new Error(`Coverage affiliate seed failed: ${activated.status}`);
+    }
+    const commission = '00000000-0000-4000-8000-000000000805';
+    const requested = '00000000-0000-4000-8000-000000000806';
+    const approved = '00000000-0000-4000-8000-000000000807';
+    const stored = await this.database?.query(
+      'SELECT id FROM affiliates WHERE code = \'coverage-aff\'',
+    );
+    const rows = Array.isArray(stored) ? stored[0] : undefined;
+    const row = Array.isArray(rows) ? rows[0] : undefined;
+    if (!row || typeof row !== 'object' || !('id' in row) || typeof row.id !== 'string') {
+      throw new Error('Coverage affiliate was not stored.');
+    }
+    const { id } = row;
+    await this.database?.query(
+      `INSERT INTO affiliate_clicks (id, affiliate_id, clicked_at)
+         VALUES ('00000000-0000-4000-8000-000000000808', :id, now()),
+                ('00000000-0000-4000-8000-000000000809', :id, now())`,
+      { replacements: { id } },
+    );
+    await this.database?.query(
+      `INSERT INTO affiliate_commissions (id, affiliate_id, amount_cents, created_at)
+         VALUES (:commission, :id, 2000, now())`,
+      { replacements: { commission, id } },
+    );
+    await this.database?.query(
+      `INSERT INTO affiliate_payouts (id, affiliate_id, amount_cents, requested_at, state)
+         VALUES (:requested, :id, 1500, now(), 'requested'),
+                (:approved, :id, 3000, now(), 'approved')`,
+      { replacements: { requested, approved, id } },
+    );
+  }
+
+  private async accountId(email: string): Promise<string> {
+    const queried = await this.database?.query(
+      'SELECT id FROM accounts WHERE email = :email',
+      { replacements: { email } },
+    );
+    const rows = Array.isArray(queried) ? queried[0] : undefined;
+    const row = Array.isArray(rows) ? rows[0] : undefined;
+    if (!row || typeof row !== 'object' || !('id' in row) || typeof row.id !== 'string') {
+      throw new Error('Coverage member account was not stored.');
+    }
+    return row.id;
+  }
+
+  /** Signs up, confirms, and signs in a second member against the live coverage API. */
+  async registerMember(email: string): Promise<string> {
+    const credentials = {
+      email,
+      password: 'correct horse battery',
+      timeZone: 'UTC',
+    };
+    const before = this.sent.length;
+    const created = await this.call('POST', '/v1/app/auth/sign-up', undefined, credentials);
+    if (created.status !== 202) {
+      throw new Error(`Coverage member sign-up failed: ${created.status}`);
+    }
+    const mail = JSON.parse(this.sent[before] ?? '{}') as { Text?: string };
+    const link = /confirmar#([\w-]+)/u.exec(mail.Text ?? '');
+    if (!link?.[1]) throw new Error('Coverage member confirmation mail had no token.');
+    const confirmed = await this.call('POST', '/v1/app/auth/confirm', undefined, { token: link[1] });
+    if (confirmed.status !== 200) {
+      throw new Error(`Coverage member confirm failed: ${confirmed.status}`);
+    }
+    const signed = await this.call('POST', '/v1/app/auth/sign-in', undefined, credentials);
+    const body = await signed.json() as { accessToken?: string };
+    if (!body.accessToken) throw new Error('Coverage member sign-in returned no access token.');
+    return body.accessToken;
+  }
+
+  professionalCode(): Promise<string> {
+    return this.nextCode('professional', this.professionalSecret);
+  }
+
+  async stop(): Promise<void> {
+    globalThis.fetch = this.nativeFetch;
+    if (this.server) {
+      await new Promise<void>((resolve) => {
+        this.server?.close(() => resolve());
+      });
+    }
+    await this.container?.close();
+    await this.database?.close();
+  }
+
+  private async signInMember(): Promise<string> {
+    const credentials = {
+      email: 'member@example.test',
+      password: 'correct horse battery',
+      timeZone: 'UTC',
+    };
+    const before = this.sent.length;
+    const created = await this.call('POST', '/v1/app/auth/sign-up', undefined, credentials);
+    if (created.status !== 202) {
+      throw new Error(`Coverage member sign-up failed: ${created.status}`);
+    }
+    const mail = JSON.parse(this.sent[before] ?? '{}') as { Text?: string };
+    const link = /confirmar#([\w-]+)/u.exec(mail.Text ?? '');
+    if (!link?.[1]) throw new Error('Coverage member confirmation mail had no token.');
+    const confirmed = await this.call('POST', '/v1/app/auth/confirm', undefined, { token: link[1] });
+    if (confirmed.status !== 200) {
+      throw new Error(`Coverage member confirm failed: ${confirmed.status}`);
+    }
+    const signed = await this.call('POST', '/v1/app/auth/sign-in', undefined, credentials);
+    this.readCookies(signed);
+    const body = await signed.json() as { accessToken?: string };
+    if (!body.accessToken) throw new Error('Coverage member sign-in returned no access token.');
+    return body.accessToken;
+  }
+
+  private async signInOperator(): Promise<string> {
+    const password = 'operator long password';
+    await this.database?.query(
+      `INSERT INTO operators (id, email, password_hash, roles)
+       VALUES ('00000000-0000-4000-8000-00000000000a', 'root@example.test', :hash, ARRAY['super admin'])`,
+      { replacements: { hash: await hashPassword(password) } },
+    );
+    const started = await this.call('POST', '/v1/admin/auth/sign-in', undefined, {
+      email: 'root@example.test',
+      password,
+    });
+    const enroll = await started.json() as { status?: string; ticket?: string; secret?: string };
+    if (enroll.status !== 'enroll' || !enroll.ticket || !enroll.secret) {
+      throw new Error('Coverage operator sign-in did not start enrollment.');
+    }
+    this.operatorSecret = enroll.secret;
+    const enrolled = await this.call('POST', '/v1/admin/auth/enroll', undefined, {
+      ticket: enroll.ticket,
+      code: await this.operatorCode(),
+    });
+    const session = await enrolled.json() as { token?: string };
+    if (!session.token) throw new Error('Coverage operator enrollment returned no token.');
+    return session.token;
+  }
+
+  operatorCode(): Promise<string> {
+    return this.nextCode('operator', this.operatorSecret);
+  }
+
+  private async nextCode(account: 'operator' | 'professional', secret: string): Promise<string> {
+    const step = Math.floor(Date.now() / 30_000);
+    if (this.lastTotpStep[account] === step) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, (step + 1) * 30_000 - Date.now() + 50);
+      });
+    }
+    const at = new Date();
+    this.lastTotpStep[account] = Math.floor(at.getTime() / 30_000);
+    return LiveCoverageApi.totp(secret, at);
+  }
+
+  private call(
+    method: string,
+    requestPath: string,
+    token?: string,
+    body?: unknown,
+  ): Promise<Response> {
+    return fetch(`${this.origin}${requestPath}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  }
+
+  private static listen(server: Server): Promise<string> {
+    return new Promise((resolve) => {
+      server.listen(0, '127.0.0.1', () => {
+        const address = server.address();
+        const port = typeof address === 'object' && address ? address.port : 0;
+        resolve(`http://127.0.0.1:${port}`);
+      });
+    });
+  }
+
+  private static totp(secret: string, at: Date): string {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
+    const chunks = bits.match(/.{8}/gu) ?? [];
+    const key = Buffer.from(chunks.map((byte) => Number.parseInt(byte, 2)));
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(Math.floor(at.getTime() / 30_000)));
+    const digest = createHmac('sha1', key).update(counter).digest();
+    const offset = digest[digest.length - 1] ?? 0;
+    return String((digest.readUInt32BE(offset % 16) % 0x80000000) % 1_000_000).padStart(6, '0');
+  }
+}

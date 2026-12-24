@@ -1,0 +1,126 @@
+import {
+  afterEach, describe, expect, test,
+} from 'bun:test';
+import {
+  mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import BrowserGate, { type BrowserCase } from './browser-gate.ts';
+
+const roots: string[] = [];
+const env = { CIRCLE_SHA1: 'a'.repeat(40), CIRCLE_WORKFLOW_ID: 'workflow-5' };
+const main = ['first', 'second', 'third', 'public-catalog-isolation'];
+const isolated = ['guide-seed', 'empty-catalog', 'site-cache', 'catalog-ac', 'development'];
+const legal = 'e2e/legal-acceptance.spec.ts';
+const files = [
+  ...main.map((name) => `e2e/${name}.spec.ts`), legal,
+  ...isolated.map((name) => `e2e/${name}/test.spec.ts`),
+];
+const cases = files.map((file, index): BrowserCase => ({
+  file,
+  id: index === 3 ? 'ef6db21e76dabf1be598-04386cbe16c2b43ffab0'
+    : `${'a'.repeat(20)}-${String(index).padStart(20, '0')}`,
+  attempts: index === 0 ? ['failed', 'passed'] : ['passed'],
+  duration: 1250,
+}));
+const skipped = 'e2e/public-catalog-isolation.spec.ts';
+const one = (index: number) => cases.slice(index, index + 1);
+
+function setup() {
+  const root = mkdtempSync(path.join(tmpdir(), 'xnu-browser-'));
+  roots.push(root);
+  const gate = new BrowserGate(root, env);
+  files.forEach((file) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), '');
+  });
+  mkdirSync(path.join(root, 'tools/e2e'), { recursive: true });
+  writeFileSync(
+    path.join(root, 'tools/e2e/browser-baseline.txt'),
+    cases.map(({ file, id }) => `${file} ${id}`).join('\n'),
+  );
+  gate.inventory('main', cases.slice(0, 5));
+  isolated.forEach((lane, i) => {
+    gate.inventory(lane, one(i + 5));
+    gate.record(lane, one(i + 5));
+  });
+  main.forEach((_, i) => {
+    gate.record(`main-${i}`, one(i).map((item) => (
+      item.file === skipped ? { ...item, attempts: ['skipped'] } : item
+    )));
+  });
+  return { root, gate };
+}
+
+afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
+
+describe('024/T-005, T-008, T-011 exact browser inventory', () => {
+  test('024/AC-012.1 legal follows all four slices, with retries separate and one local-only skip', () => {
+    const { gate, root } = setup();
+    expect(gate.verify('before-legal')).toEqual({ cases: 9, retries: 1, skipped: 1 });
+    expect(() => gate.verify('complete')).toThrow();
+    gate.record('legal', one(4));
+    expect(gate.verify('complete')).toEqual({ cases: 10, retries: 1, skipped: 1 });
+    expect(() => gate.verify('before-legal')).toThrow();
+    const xml = readFileSync(path.join(root, 'browser-junit/main-0.xml'), 'utf8');
+    expect(xml).toContain('file="e2e/first.spec.ts"');
+    expect(xml).toContain('time="1.25"');
+    expect(readFileSync(path.join(root, 'browser-junit/main-3.xml'), 'utf8')).toContain('<skipped');
+    expect(() => gate.record('legal', one(4))).toThrow();
+  });
+
+  test('024/AC-004.1 rejects stale, absent, duplicate, cancelled and wrong-lane receipts', () => {
+    const { gate, root } = setup();
+    expect(() => new BrowserGate(root, {}).verify('complete')).toThrow();
+    expect(() => gate.verify('unsupported')).toThrow();
+    expect(() => gate.record('main-0', [{
+      id: '12345678901234567890-12345678901234567890',
+      file: skipped,
+      duration: 0,
+      attempts: ['skipped'],
+    }])).toThrow(/Incomplete/u);
+    expect(() => new BrowserGate(root, { ...env, CIRCLE_WORKFLOW_ID: 'stale' }).verify('before-legal')).toThrow();
+    expect(() => new BrowserGate(root, { ...env, CIRCLE_SHA1: 'b'.repeat(40) }).verify('before-legal')).toThrow();
+    const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
+    const valid = JSON.parse(readFileSync(receipt, 'utf8')) as Record<string, unknown>;
+    const replace = (items: unknown) => {
+      writeFileSync(receipt, JSON.stringify({ ...valid, cases: items }));
+      expect(() => gate.verify('before-legal')).toThrow();
+    };
+    replace([]);
+    replace([...one(0), ...one(0)]);
+    replace(one(1));
+    replace(one(4));
+    replace([null]);
+    replace('invalid');
+    ['skipped', 'failed', 'interrupted', 'timedOut'].forEach((status) => {
+      replace([{ ...cases[0], attempts: [status] }]);
+    });
+    replace([{ ...cases[0], duration: -1 }]);
+    replace([{ ...cases[0], id: 'invalid' }]);
+    replace([{ ...cases[0], attempts: ['passed', 'passed'] }]);
+    replace([{ ...cases[0], attempts: [] }]);
+    replace([{ ...cases[0], file: '../injected.spec.ts' }]);
+    rmSync(receipt);
+    expect(() => gate.verify('before-legal')).toThrow();
+  });
+
+  test('024/AC-001.1 rejects removal of a pre-existing title even when discovery and results agree', () => {
+    const { gate, root } = setup();
+    writeFileSync(path.join(root, 'tools/e2e/browser-baseline.txt'), 'e2e/dropped.spec.ts absent');
+    expect(() => gate.verify('before-legal')).toThrow(/baseline/u);
+  });
+
+  test('024/AC-001.1 catches uncollected files and dropped identities', () => {
+    const { gate, root } = setup();
+    const extra = path.join(root, 'e2e/new.spec.ts');
+    writeFileSync(extra, '');
+    expect(() => gate.verify('before-legal')).toThrow();
+    rmSync(extra);
+    const missing = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
+    rmSync(missing);
+    gate.record('main-0', one(0).map((item) => ({ ...item, id: `${'c'.repeat(20)}-${'a'.repeat(20)}` })));
+    expect(() => gate.verify('before-legal')).toThrow();
+  });
+});

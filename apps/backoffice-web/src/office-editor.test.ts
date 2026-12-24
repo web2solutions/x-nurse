@@ -1,0 +1,450 @@
+import {
+  afterAll, beforeAll, describe, expect, test,
+} from 'bun:test';
+import {
+  act, createElement, useEffect, type ReactElement, type ReactNode,
+} from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
+import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
+import { api as client } from './api';
+import { LanguageProvider } from './language';
+import { CatalogPage } from './pages/catalog';
+import { CategoriesPage } from './pages/categories';
+import { OfficeSessionProvider, useOfficeSession } from './session';
+import { AffiliatesPage } from './pages/affiliates';
+import { EditorialPage } from './pages/editorial';
+import { ProductEditorPage } from './pages/product-editor';
+
+const api = new LiveCoverageApi();
+const categoryId = '00000000-0000-4000-8000-000000000801';
+const firstProduct = '00000000-0000-4000-8000-000000000802';
+const secondProduct = '00000000-0000-4000-8000-000000000806';
+type Profile = { role?: 'super admin' | 'support'; token?: string };
+
+function Operator({
+  children, role = 'super admin', token = api.operatorToken,
+}: Profile & { children?: ReactNode }) {
+  const { session, start } = useOfficeSession();
+  useEffect(() => {
+    start({
+      status: 'signed_in',
+      token,
+      email: 'root@example.test',
+      roles: [role],
+    });
+  }, [role, start, token]);
+  return session ? children : null;
+}
+
+async function visit(
+  path: string,
+  page: ReactElement,
+  exercise: (host: HTMLElement) => Promise<void>,
+  profile?: Profile,
+) {
+  const { createRoot } = await import('react-dom/client');
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const router = createMemoryRouter([
+    { path: '/catalogo/:id', element: page },
+    { path: '*', element: page },
+  ], { initialEntries: [path] });
+  try {
+    await act(async () => {
+      root.render(createElement(LanguageProvider, null, createElement(
+        OfficeSessionProvider,
+        null,
+        createElement(Operator, profile, createElement(RouterProvider, { router })),
+      )));
+    });
+    await exercise(host);
+  } finally {
+    await act(async () => root.unmount());
+    router.dispose();
+    host.remove();
+  }
+}
+
+function control(host: HTMLElement, selector: string): HTMLElement {
+  const element = host.querySelector(selector);
+  if (!(element instanceof HTMLElement)) throw new Error(`Missing control ${selector}`);
+  return element;
+}
+
+function field(host: HTMLElement, selector: string) {
+  const element = control(host, selector);
+  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) {
+    throw new Error(`Not a text field: ${selector}`);
+  }
+  return element;
+}
+
+async function enter(host: HTMLElement, selector: string, value: string) {
+  await act(async () => FrontEndCoverage.writeField(field(host, selector), value));
+}
+
+async function choose(item: Element | undefined, value: string) {
+  if (!(item instanceof HTMLSelectElement)) throw new Error('Missing choice control');
+  await act(async () => {
+    const chosenControl = item;
+    chosenControl.value = value;
+    item.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  expect(item.value).toBe(value);
+}
+
+async function select(host: HTMLElement, name: string, value: string) {
+  await choose(control(host, `select[name="${name}"]`), value);
+}
+
+async function untilRemoved(
+  host: HTMLElement,
+  selector: string,
+  start = Date.now(),
+): Promise<void> {
+  if (!host.querySelector(selector)) return;
+  if (Date.now() - start >= 20000) throw new Error(`Still displayed: ${selector}`);
+  await act(async () => FrontEndCoverage.pause(50));
+  await untilRemoved(host, selector, start);
+}
+
+async function click(host: HTMLElement, selector: string) {
+  const target = control(host, selector);
+  expect(target.hasAttribute('disabled')).toBe(false);
+  await act(async () => target.click());
+}
+
+async function press(host: HTMLElement, label: string) {
+  const target = [...host.querySelectorAll('button')]
+    .find((node) => node.textContent?.trim() === label);
+  if (!target) throw new Error(`No button named ${label}`);
+  expect(target.disabled).toBe(false);
+  await act(async () => target.click());
+}
+
+const dialog = 'div[role="dialog"]';
+const waitFor = (host: HTMLElement, selector: string) => (
+  FrontEndCoverage.waitUntilSelector(host, act, selector)
+);
+const waitText = (host: HTMLElement, pattern: RegExp) => (
+  FrontEndCoverage.waitUntilText(host, act, pattern)
+);
+
+describe('024/AC-006.2 office edits on the local API', () => {
+  beforeAll(async () => {
+    FrontEndCoverage.ensureDom();
+    await api.start();
+    api.connectBrowser();
+  }, 300_000);
+
+  afterAll(async () => api.stop());
+
+  test('003/AC-027.1 protects categories in use and confirms removal by name', async () => {
+    await visit('/categorias', createElement(CategoriesPage), async (host) => {
+      const used = '[aria-label="Excluir Peptídeos"]';
+      await waitFor(host, used);
+      expect(control(host, used).hasAttribute('disabled')).toBe(true);
+      await press(host, 'Nova categoria');
+      const draft = control(host, dialog);
+      await enter(draft, 'input:not([lang])', 'Peptídeos');
+      await enter(draft, 'input[lang="en"]', 'Peptides');
+      await press(draft, 'Salvar categoria');
+      await waitText(draft, /Já existe uma categoria com este identificador/u);
+      await enter(draft, 'input:not([lang])', 'Tópicos novos');
+      await enter(draft, 'input[lang="en"]', 'New topics');
+      expect(field(draft, 'input[pattern]').value).toBe('topicos-novos');
+      await press(draft, 'Salvar categoria');
+      const row = '[data-testid="category-row-topicos-novos"]';
+      await waitFor(host, row);
+      expect(control(host, row).textContent).toContain('New topics');
+      await press(control(host, row), 'Excluir');
+      const deletion = control(host, dialog);
+      await enter(deletion, 'input', 'Tópicos');
+      const confirm = [...deletion.querySelectorAll('button')]
+        .find((item) => item.textContent === 'Excluir categoria');
+      expect(confirm?.disabled).toBe(true);
+      await enter(deletion, 'input', 'Tópicos novos');
+      await press(deletion, 'Excluir categoria');
+      await waitText(host, /Categoria “Tópicos novos” excluída/u);
+      await waitFor(host, used);
+      expect(host.querySelector(row)).toBeNull();
+      const stored = await client.adminContentCategories(api.operatorToken, 'product');
+      expect(stored.some((entry) => entry.slug === 'topicos-novos')).toBe(false);
+    });
+  });
+
+  test('003/AC-028.1 rejects repeats, removes a pair and reports a stale removal', async () => {
+    await visit('/categorias', createElement(CategoriesPage), async (host) => {
+      const button = '[aria-label="Pares de Peptídeos"]';
+      await waitFor(host, button);
+      await click(host, button);
+      const drawer = control(host, '[data-testid="pairs-drawer"]');
+      await waitFor(drawer, `option[value="${secondProduct}"]`);
+      const add = async (first: string, second: string) => {
+        const selects = drawer.querySelectorAll('select');
+        await choose(selects[0], first);
+        await choose(selects[1], second);
+        await press(drawer, 'Adicionar par');
+      };
+      await add(firstProduct, firstProduct);
+      await waitText(drawer, /Escolha dois produtos diferentes/u);
+      await add(firstProduct, secondProduct);
+      await waitText(drawer, /Par adicionado/u);
+      const pair = '[data-testid="pairs-list"] li';
+      expect(control(drawer, pair).textContent).toContain('BPC-157');
+      await add(secondProduct, firstProduct);
+      await waitText(drawer, /Este par já está na lista/u);
+      expect(drawer.querySelectorAll(pair)).toHaveLength(1);
+      await press(drawer, 'Remover');
+      await waitText(drawer, /Par removido/u);
+      expect(drawer.querySelector(pair)).toBeNull();
+      await add(firstProduct, secondProduct);
+      await waitText(drawer, /Par adicionado/u);
+      const [saved] = await client.adminPairs(api.operatorToken, categoryId);
+      if (!saved) throw new Error('Missing stored pair.');
+      await client.adminRemovePair(api.operatorToken, categoryId, saved.id);
+      await press(drawer, 'Remover');
+      await waitText(drawer, /Categoria ou par não encontrado/u);
+      expect(await client.adminPairs(api.operatorToken, categoryId)).toEqual([]);
+    });
+  });
+
+  test('003/FR-028 support sees pairs without a form or edit actions', async () => {
+    await visit('/categorias', createElement(CategoriesPage), async (host) => {
+      await waitText(host, /Somente leitura/u);
+      expect(host.querySelector('[aria-label^="Excluir"]')).toBeNull();
+      await click(host, '[aria-label="Pares de Peptídeos"]');
+      const drawer = control(host, '[data-testid="pairs-drawer"]');
+      expect(drawer.querySelector('form')).toBeNull();
+      expect(drawer.textContent).toContain('Pares de Peptídeos');
+    }, { role: 'support' });
+  });
+
+  test('003/FR-006 accepts a unique catalog category and reviews a private formula', async () => {
+    await visit('/catalogo', createElement(CatalogPage), async (host) => {
+      const queue = '[data-testid="group-product-review"]';
+      await waitFor(host, queue);
+      expect(control(host, queue).textContent).toContain('Fórmula de cobertura');
+      const categories = () => client.adminContentCategories(api.operatorToken, 'product');
+      const count = (await categories()).length;
+      await enter(host, 'input[name="namePt"]', 'Catálogo de revisão');
+      await enter(host, 'input[name="nameEn"]', 'Review catalog');
+      await enter(host, 'input[name="slug"]', 'peptideos');
+      await press(host, 'Criar categoria');
+      await waitText(host, /Este slug já está em uso/u);
+      await enter(host, 'input[name="slug"]', 'catalogo-de-revisao');
+      await press(host, 'Criar categoria');
+      await waitText(host, new RegExp(`${count + 1} categorias no catálogo`, 'u'));
+      expect(field(host, 'input[name="slug"]').value).toBe('');
+      expect((await categories()).some((row) => row.slug === 'catalogo-de-revisao')).toBe(true);
+      await press(control(host, queue), 'Manter privado');
+      await untilRemoved(host, queue);
+      expect(await client.adminGroupProducts(api.operatorToken)).toEqual([]);
+    });
+  });
+
+  test('003/FR-010 publishes a news revision, restores the draft and withdraws it', async () => {
+    await visit('/noticias', createElement(EditorialPage, { kind: 'news' }), async (host) => {
+      const row = '[data-testid="editorial-row-noticia-cobertura"]';
+      await waitFor(host, row);
+      await click(host, row);
+      const drawer = control(host, '[data-testid="editorial-editor"]');
+      const title = 'input[lang="pt"]';
+      expect(field(drawer, title).value).toBe('Notícia de cobertura');
+      await enter(drawer, title, 'Atualização editorial');
+      await enter(drawer, 'input[type="url"]', 'https://example.test/editorial');
+      await enter(drawer, 'input[type="date"]', '2026-12-21');
+      await enter(drawer, 'input[type="datetime-local"]', '2099-12-21T14:30');
+      await enter(drawer, 'input[type="datetime-local"]', '');
+      await press(drawer, 'Português');
+      const preview = '[data-testid="editorial-preview-panel"]';
+      expect(control(drawer, preview).textContent).toContain('Atualização editorial');
+      await press(drawer, 'English');
+      expect(control(drawer, preview).textContent).toContain('Coverage news');
+      await press(drawer, 'Salvar rascunho');
+      await waitText(drawer, /Rascunho salvo/u);
+      expect(control(host, row).textContent).toContain('Alterações não publicadas');
+      await press(drawer, 'Publicar');
+      await press(control(host, dialog), 'Publicar');
+      // The API fixture does not serve Next's 204 acknowledgment. The revision persists
+      // while the public refresh stays pending (003/FR-029).
+      await waitFor(drawer, '[data-testid="site-refresh-pending"]');
+      expect(control(host, row).textContent).toContain('v2');
+      expect(control(host, row).textContent).toContain('Publicado');
+      const history = '[data-testid="editorial-history-list"] li';
+      expect(drawer.querySelectorAll(history)).toHaveLength(2);
+      await click(drawer, '[aria-label="Restaurar v1"]');
+      await press(control(host, dialog), 'Restaurar');
+      await waitText(drawer, /Versão 1 copiada para o rascunho/u);
+      expect(field(drawer, title).value).toBe('Notícia de cobertura');
+      await press(drawer, 'Retirar do ar');
+      await press(control(host, dialog), 'Retirar do ar');
+      await waitFor(drawer, '[data-testid="site-refresh-pending"]');
+      expect(control(host, row).textContent).toContain('Retirado do ar');
+      expect(drawer.querySelectorAll(history)).toHaveLength(2);
+      expect(drawer.querySelector('[aria-label^="Retirar do ar"]')).toBeNull();
+    });
+  });
+
+  test('003/FR-010 prevents duplicate news identifiers and incomplete publication', async () => {
+    await visit('/noticias', createElement(EditorialPage, { kind: 'news' }), async (host) => {
+      await waitFor(host, '[data-testid="editorial-row-noticia-cobertura"]');
+      await press(host, 'Nova notícia');
+      const drawer = control(host, '[data-testid="editorial-editor"]');
+      const slug = 'input[pattern]';
+      await enter(drawer, 'input[lang="pt"]', 'Nova regra editorial');
+      expect(field(drawer, slug).value).toBe('nova-regra-editorial');
+      await enter(drawer, slug, 'noticia-cobertura');
+      await press(drawer, 'Salvar rascunho');
+      await waitText(drawer, /Já existe outro item com este identificador/u);
+      expect(drawer.querySelector('[aria-label^="Publicar"]')).toBeNull();
+      await enter(drawer, slug, 'outra-noticia');
+      await press(drawer, 'Salvar rascunho');
+      await waitText(drawer, /Rascunho salvo/u);
+      await press(drawer, 'Publicar');
+      await press(control(host, dialog), 'Publicar');
+      await waitText(drawer, /Não publicado\. Falta preencher/u);
+      const missing = control(drawer, '[data-testid="editorial-problem"]').textContent;
+      expect(missing).toContain('Título (EN)');
+      expect(missing).not.toContain('Título (PT)');
+      expect(control(host, '[data-testid="editorial-row-outra-noticia"]').textContent)
+        .toContain('Rascunho');
+    });
+  });
+
+  test('003/FR-006 keeps a new product in draft until its translations exist', async () => {
+    await visit('/catalogo/novo', createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      await enter(host, 'input[name="name"]', 'Produto em revisão');
+      await enter(host, 'input[name="slug"]', 'bpc-157');
+      await select(host, 'type', 'peptide');
+      await select(host, 'categoryId', '00000000-0000-4000-8000-000000000801');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Este slug já está em uso/u);
+      expect(host.querySelector('[data-testid="product-status"]')).toBeNull();
+      await enter(host, 'input[name="slug"]', 'produto-em-revisao');
+      await press(host, 'Salvar rascunho');
+      await waitFor(host, '[aria-label="Publicar Produto em revisão"]');
+      await press(host, 'Publicar');
+      await press(control(host, dialog), 'Publicar no site');
+      await waitText(host, /Não publicado\. Faltam/u);
+      expect(host.textContent).toContain('Obrigatório para publicar.');
+      expect(control(host, '[data-testid="product-status"]').textContent).toBe('Rascunho');
+      expect(host.querySelector('[data-testid="product-history-list"]')).toBeNull();
+    });
+  });
+
+  test('003/FR-007 AC-009.1 validates translations and restores a published product', async () => {
+    const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
+    await visit(supply, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      const status = '[data-testid="product-status"]';
+      const tab = '[role="tabpanel"]:not([hidden])';
+      await click(host, '[data-testid="guide-tab-risks"]');
+      await enter(host, `${tab} textarea:not([lang])`, 'Texto em revisão.');
+      expect(control(host, '[data-testid="editor-state"]').textContent)
+        .toContain('Alterações não salvas.');
+      const unload = new window.Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(unload);
+      expect(unload.defaultPrevented).toBe(true);
+      await click(host, 'a[href="/catalogo"]');
+      await press(control(host, dialog), 'Continuar editando');
+      await click(host, '[data-testid="guide-preview-pt"]');
+      const preview = '[data-testid="guide-preview-panel"]';
+      expect(control(host, preview).textContent).toBe('Texto em revisão.');
+      await click(host, '[data-testid="guide-preview-en"]');
+      expect(control(host, preview).textContent).toContain('Falta: Riscos (EN)');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Rascunho salvo\./u);
+      await press(host, 'Publicar');
+      await press(control(host, dialog), 'Publicar no site');
+      await waitText(host, /Não publicado\. Faltam/u);
+      expect(host.textContent).toContain('Esta seção exige os dois idiomas.');
+      await enter(host, `${tab} textarea[lang="en"]`, 'Text under review.');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Rascunho salvo\./u);
+      await press(host, 'Publicar');
+      await press(control(host, dialog), 'Publicar no site');
+      await waitFor(host, '[data-testid="site-refresh-pending"]');
+      expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
+      expect(control(host, status).textContent).toBe('Publicado');
+      const restore = '[data-testid="product-history-list"] button';
+      await waitFor(host, restore);
+      await click(host, restore);
+      await press(control(host, dialog), 'Restaurar');
+      await waitText(host, /Retirado, mas o site ainda não confirmou/u);
+      expect(control(host, '[data-testid="product-history-list"]').textContent)
+        .toContain('Versão 1');
+      expect(control(host, status).textContent).toBe('Rascunho');
+      await press(host, 'Arquivar');
+      await press(control(host, dialog), 'Arquivar');
+      await waitText(host, /Arquivado/u);
+      expect(control(host, status).textContent).toBe('Arquivado');
+    });
+  });
+
+  test('003/AC-031.2 resolves competing product names and retains the source labels', async () => {
+    await api.seedProductEvidence();
+    await visit(`/catalogo/${secondProduct}`, createElement(ProductEditorPage), async (host) => {
+      await waitText(host, /Conflito em name/u);
+      await waitText(host, /Referência editorial de teste/u);
+      expect(host.textContent).toContain('Boletim de teste · 2026 · ref-024');
+      expect(host.textContent).toContain('Relato da comunidade, não é artigo.');
+      const choice = () => {
+        const item = [...host.querySelectorAll('[data-testid="provenance-value"]')]
+          .find((node) => node.textContent?.includes('src-b'));
+        if (!(item instanceof HTMLElement)) throw new Error('Missing alternative product name.');
+        return item;
+      };
+      expect(choice().textContent).toContain('não escolhido');
+      await press(choice(), 'Confirmar este valor');
+      await waitFor(host, '[aria-label="Publicar TB-500 revisto"]');
+      expect(choice().textContent).toContain('escolhido · confirmado');
+      expect(choice().querySelector('button')).toBeNull();
+    });
+  });
+
+  test('003/AC-017.1 enforces payout evidence and records commission decisions', async () => {
+    await visit('/afiliados', createElement(AffiliatesPage), async (host) => {
+      const row = '[data-testid="affiliate-row-coverage-aff"]';
+      await waitFor(host, row);
+      const setting = control(host, '[data-testid="commission-setting"]');
+      await enter(setting, 'input', '12,34');
+      await click(setting, 'button[type="submit"]');
+      await waitText(host, /Novos cadastros pelo link geram/u);
+      expect(field(setting, 'input').value).toBe('12,34');
+      await enter(setting, 'input', '0');
+      await click(setting, 'button[type="submit"]');
+      await waitText(host, /Comissão desligada/u);
+      expect(field(setting, 'input').value).toBe('0,00');
+      await click(host, row);
+      const detail = '[data-testid="affiliate-detail"]';
+      await waitFor(host, detail);
+      const drawer = control(host, detail);
+      const submit = 'button[type="submit"]';
+      await press(drawer, 'Rejeitar');
+      const rejection = control(host, dialog);
+      await enter(rejection, 'textarea', 'curt');
+      expect(control(rejection, submit).hasAttribute('disabled')).toBe(true);
+      await enter(rejection, 'textarea', 'Conta bancária divergente');
+      await click(rejection, submit);
+      await waitText(drawer, /Motivo: Conta bancária divergente/u);
+      expect(drawer.textContent).toContain('Rejeitado com o motivo registrado.');
+      await press(drawer, 'Marcar como pago');
+      const payment = control(host, dialog);
+      await enter(payment, 'input[type="date"]', new Date().toISOString().slice(0, 10));
+      expect(control(payment, submit).hasAttribute('disabled')).toBe(true);
+      await enter(payment, 'input[maxlength="120"]', 'PIX-024');
+      await click(payment, submit);
+      await waitText(drawer, /ref\. PIX-024/u);
+      expect(drawer.textContent).toContain('Marcado como pago.');
+      await press(drawer, 'Comissões (1)');
+      await press(drawer, 'Aprovar');
+      await click(control(host, dialog), submit);
+      await waitText(drawer, /Aprovado\./u);
+      expect(control(drawer, '[data-testid="affiliate-balance"]').textContent).toContain('20,00');
+    });
+  });
+});

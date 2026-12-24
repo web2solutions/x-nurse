@@ -10,6 +10,7 @@
     "apps/web",
     "apps/backoffice-web",
     "**/*.test.ts",
+    "tools/affected/**",
     "tools/architecture/**",
     "tools/test-coverage/**",
     "tools/toolchain/**",

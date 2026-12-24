@@ -172,19 +172,30 @@ scan_one() {
     extra="--network host"
     target="http://127.0.0.1:${port}"
   fi
-  mkdir -p "$REPORTS"
+  local work="$REPORTS/$name"
+  mkdir -p "$work" || return 1
+  rm -f "$work/zap-$name.html" "$work/zap-$name.json" || return 1
   # The container writes reports as its own zap user; a world-writable directory keeps
   # the uid mismatch from failing the report write (EACCES on /zap/wrk/zap.yaml).
-  chmod 777 "$REPORTS"
+  chmod 777 "$work" || return 1
   # Re-probe the target before paying for the scan: when a server is down, dump its log
   # here instead of a bare connection error inside the container.
   wait_http "$name" "http://127.0.0.1:${port}/" 30
   echo "== ZAP baseline: $name at $target (image ${ZAP_IMAGE}) =="
   # shellcheck disable=SC2086
-  docker run --rm $extra -v "$REPORTS:/zap/wrk:rw" "$ZAP_IMAGE" \
+  docker run --rm $extra -v "$work:/zap/wrk:rw" "$ZAP_IMAGE" \
     zap-baseline.py -t "$target" -m "$ZAP_MINUTES" -I \
-    -r "zap-${name}.html" -J "zap-${name}.json"
-  echo "== $name done: reports in zap-reports/zap-${name}.{html,json} =="
+    -r "zap-${name}.html" -J "zap-${name}.json" || return 1
+  # A successful container exit alone cannot prove that the target was scanned.
+  test -s "$work/zap-$name.html" || return 1
+  python3 - "$work/zap-$name.json" <<'PY' || return 1
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as report:
+    sites = json.load(report).get("site")
+if not isinstance(sites, list) or not sites or not all(isinstance(s.get("alerts"), list) for s in sites):
+    sys.exit("ZAP report missing scan results")
+PY
+  echo "== $name done: reports in zap-reports/$name/zap-${name}.{html,json} =="
 }
 
 port_of() {
@@ -201,9 +212,15 @@ scan() {
   case "$target" in
     site | web | backoffice) scan_one "$target" "$(port_of "$target")" ;;
     all)
-      for name in site web backoffice; do
-        scan_one "$name" "$(port_of "$name")" || failed=1
+      # Run at most two scanners on the large executor. Every target is
+      # reaped even on failure. Isolated mounts prevent zap.yaml collisions.
+      scan_one site "$SITE_PORT" &
+      local site_pid=$!
+      for name in web backoffice; do
+        scan_one "$name" "$(port_of "$name")" &
+        wait "$!" || failed=1
       done
+      wait "$site_pid" || failed=1
       exit "$failed"
       ;;
     *) echo "unknown scan target: $target" >&2; exit 2 ;;

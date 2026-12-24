@@ -6,12 +6,15 @@ import ts from 'typescript';
 
 export type Manifest = { executable: string[]; typeOnly: string[]; newest: number };
 
-/** Exact production source scope of the previous Vitest V8 line gate (010/AC-004.1). */
+/** Production source scope of the 99% line gate (010/AC-004.1, 024/FR-006, 024/FR-007). */
 export class SourceInventory {
   constructor(private readonly root: string) {}
 
   collect(): Manifest {
-    const roots = ['packages', 'apps/api/src', 'apps/client/src', 'apps/backoffice/src', 'apps/model/src', 'tools'];
+    const roots = [
+      'packages', 'apps/api/src', 'apps/client/src', 'apps/backoffice/src', 'apps/model/src',
+      'apps/web/src', 'apps/site/src', 'apps/backoffice-web/src', 'tools',
+    ];
     const paths = roots.flatMap((part) => this.walk(path.join(this.root, part)))
       .map((file) => path.relative(this.root, file).split(path.sep).join('/'))
       .filter((file) => SourceInventory.inScope(file)).sort();
@@ -32,16 +35,18 @@ export class SourceInventory {
     return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
       const file = path.join(directory, entry.name);
       if (entry.isDirectory()) return this.walk(file);
-      return entry.isFile() && entry.name.endsWith('.ts') ? [file] : [];
+      const source = entry.name.endsWith('.ts') || entry.name.endsWith('.tsx');
+      return entry.isFile() && source ? [file] : [];
     });
   }
 
   private static inScope(file: string): boolean {
-    if (file.endsWith('.test.ts')) return false;
+    if (file.endsWith('.test.ts') || file.endsWith('.test.tsx')) return false;
     if (['packages/adapters/src/dry-run-database.ts', 'tools/name-guard/src/cli.ts',
       'apps/api/src/serve.ts'].includes(file)) return false;
     return /^packages\/[^/]+\/src\/.+\.ts$/u.test(file)
       || /^apps\/(api|client|backoffice|model)\/src\/.+\.ts$/u.test(file)
+      || /^apps\/(web|site|backoffice-web)\/src\/.+\.tsx?$/u.test(file)
       || /^tools\/[^/]+\/src\/.+\.ts$/u.test(file);
   }
 

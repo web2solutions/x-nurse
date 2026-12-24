@@ -1,0 +1,103 @@
+# Plan 024: Faster complete verification
+
+- **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-21)
+- **Status:** Approved
+- **Author:** Grok Build for Eduardo Almeida
+- **Last updated:** 2026-12-21
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | Owner approved spec 024 on 2026-12-21 |
+| II. Spec is source of truth | Pass | Wizard answers recorded in spec section 11 |
+| III. Testable requirements | Pass | Every FR has an AC |
+| IV. Traceability | Pass | Tasks name 024 IDs |
+| V. Explicit uncertainty | Pass | No open questions |
+| VI. Health data is sensitive | Pass | Disposable test records only |
+| VII. Simplicity | Pass | Four slices, one isolated job, one fan-in |
+| VIII. Decisions are recorded | Pass | Decision 0039 |
+| IX. Public artifacts stay neutral | Pass | No external product names |
+
+## 2. Approach
+
+CircleCI job `e2e-main` uses `parallelism: 4`. Each executor starts its own Postgres and
+Mailpit, migrates, builds the site for the default origins, stamps those origins, splits
+`e2e/*.spec.ts` with CircleCI timings, and runs that slice. Job `e2e-isolated` keeps the
+five isolated suites and their origin-specific builds. Job `e2e` requires both and keeps
+the required status name. It restores the site build made by worker zero before
+browsing. Exclude caches from the archive, bind it to the workflow and revision, and
+verify its checksum, BUILD_ID and four origins. A fresh Postgres instance holds the
+prior accepted terms and the new publication. The real site must confirm the signed
+refresh before the acceptance step can succeed. Verify an independent Playwright
+inventory against the baseline and each receipt before and after this step.
+
+`tools/e2e/src/site-build-stamp.ts` writes and checks the compiled origins. Production
+Playwright configs refuse a stamp that does not match the suite origins.
+
+`SourceInventory` adds `apps/web/src`, `apps/site/src`, and `apps/backoffice-web/src`,
+including `.tsx`. Prototype roots stay. The 99% checker stays. Missing lines get unit
+tests. `.husky/pre-push` drops `test:coverage`. CI `checks` keeps it.
+
+Local `bun run e2e` stays unsplit. Visual specs stay.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | Unchanged case files; slice split by file, not by deletion | Parity inventory of spec titles; CircleCI parity |
+| FR-002 | `e2e-main` parallelism 4, per-executor services | CircleCI config test; slice isolation is the machine boundary |
+| FR-003 | `e2e-isolated` sequential suites | CircleCI parity of isolated commands and databases |
+| FR-004 | Fan-in job named `e2e` requiring both browser jobs | Workflow parity; deploy waiter unchanged |
+| FR-005 | Origin stamp write after build, check in production configs | Unit test of mismatch refusal |
+| FR-006 | Widened `SourceInventory` | Inventory test; coverage gate |
+| FR-007 | Prototype roots remain | Inventory test |
+| FR-008 | Pre-push without coverage; CI checks keep coverage | Hook and CircleCI parity tests |
+| FR-009 | Visual specs untouched | File list remains |
+| FR-010 | One PR; wall clocks on the PR | CircleCI pipeline after push |
+| NFR-001–004 | Same gates, isolated machines, local commands | Existing suites plus new parity tests |
+| FR-011 | Use pinned CLI JSON through Bun, conservative local impact and disposable timing hints | Selection, cold/full fallback, priority and error tests |
+| FR-012 | Split ordinary Chromium files, isolate legal, validate identities and reports | Reject missing, repeated and stale evidence |
+| FR-013 | Separate coverage from static work, overlap independent scans and verify reports | Negative exit tests and workflow parity |
+
+Only trust validated timing records. Keep the production Node boundary and exact lock.
+For the 900 second target, measure the slowest simultaneous lane and total elapsed time.
+Use 780 seconds for the initial lane budget and reserve 120 seconds for scheduling and
+aggregation. Compare warm and cold runs separately, never substitutes for the full gate.
+
+## 4. Data model
+
+No product schema change. Each CI slice uses its own Postgres database on its own
+machine.
+
+## 5. Interfaces and contracts
+
+- Stamp file: `apps/site/.next/xnu-build-origins.json` with `api`, `web`, `site`,
+  `backoffice`.
+- Environment: existing `NEXT_PUBLIC_*` and suite ports.
+- CircleCI jobs: `checks`, `e2e-main`, `e2e-isolated`, `e2e`, `zap-baseline`.
+
+## 6. Security and privacy
+
+Slice isolation keeps confirmation mail and catalog writes off another slice. Reports
+still omit secrets. Name-guard patterns stay in the job environment.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A slice split drops a spec file | Split uses the full `e2e/*.spec.ts` glob; isolated folders stay out of that glob |
+| Fan-in skipped after a failed slice leaves `e2e` pending | Pending is not success; merge stays blocked (AC-004.1) |
+| Widened coverage falls below 99% | Add unit tests; do not lower the gate |
+| Bun LCOV omits a TSX file | Gate fails closed on a missing inventory file; fix instrumentation or add the record path the checker already requires |
+| Stamp missing on a production suite | Check fails closed before servers start |
+| Pre-push no longer catches a coverage drop | CI `checks` still runs `test:coverage` |
+
+## 8. Decisions
+
+- [0039](../../decisions/0039-parallel-browser-slices.md)
+
+## 9. Rollout
+
+One pull request to `dev`. Rollback restores the previous CircleCI job, inventory, and
+pre-push hook together. No data migration.
