@@ -47,19 +47,27 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         .resolves.toBe(false);
       const still = (await store.values(productId)).find((row) => row.id === name.id);
       expect(still).toMatchObject({ chosen: true, confirmed: false });
+      const [before] = await database.query(
+        'SELECT updated_at FROM products WHERE id = :id',
+        { replacements: { id: productId } },
+      );
+      const previousUpdated = (before as { updated_at: Date }[])[0]?.updated_at;
       await expect(store.confirm(productId, 'name', name.id)).resolves.toBe(true);
       const confirmed = (await store.values(productId)).find((row) => row.id === name.id);
       expect(confirmed).toMatchObject({ chosen: true, confirmed: true });
       const [named] = await database.query(
-        'SELECT name FROM products WHERE id = :id',
+        'SELECT name, updated_at FROM products WHERE id = :id',
         { replacements: { id: productId } },
       );
-      expect(named).toEqual([{ name: 'Provenance Vial' }]);
+      expect(named).toEqual([expect.objectContaining({ name: 'Provenance Vial' })]);
+      expect(new Date((named as { updated_at: Date }[])[0]!.updated_at).getTime())
+        .toBeGreaterThan(new Date(previousUpdated ?? 0).getTime());
       await database.query(
         `INSERT INTO product_field_values
-           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind)
          VALUES ('00000000-0000-4000-8000-0000000000f8', :productId, 'unknownFact', 'x',
-           'import', 'src-x', now(), false, false)`,
+           'import', 'src-x', now(), false, false, 'unknownFact')`,
         { replacements: { productId } },
       );
       await expect(store.confirm(
@@ -105,6 +113,17 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       expect(runs[1]?.id).toBe('00000000-0000-4000-8000-0000000000aa');
       expect(runs[1]?.finishedAt).toEqual(startedAt);
       expect(runs[2]?.createdCount).toBe(1);
+
+      await new PostgresCatalogSnapshotStore(database).apply([{
+        ...draft(),
+        name: 'Nome B',
+        sourceKey: 'src-b',
+      }], new Date('2026-12-11T03:00:00Z'));
+      const names = (await store.values(productId)).filter((row) => row.field === 'name');
+      expect(names.find((row) => row.sourceKey === 'imported-snapshot'))
+        .toMatchObject({ confirmed: true, chosen: true });
+      expect(names.find((row) => row.sourceKey === 'src-b'))
+        .toMatchObject({ confirmed: false, chosen: false, value: 'Nome B' });
 
       await new PostgresCatalogSnapshotStore(database).recordIdentityPairs([{
         leftSlug: 'provenance-vial',

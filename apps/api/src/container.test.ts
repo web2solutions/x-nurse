@@ -1560,10 +1560,11 @@ describe('api composition root', () => {
 
       await database.query(
         `INSERT INTO product_field_values
-           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind)
          VALUES
-           ('00000000-0000-4000-8000-0000000000f1', :id, 'name', 'Shelf Life', 'import', 'src-a', now(), true, false),
-           ('00000000-0000-4000-8000-0000000000f2', :id, 'name', 'Outro nome', 'import', 'src-b', now(), false, false)`,
+           ('00000000-0000-4000-8000-0000000000f1', :id, 'name', 'Shelf Life', 'import', 'src-a', now(), true, false, 'name'),
+           ('00000000-0000-4000-8000-0000000000f2', :id, 'name', 'Outro nome', 'import', 'src-b', now(), false, false, 'name')`,
         { replacements: { id: product.id } },
       );
       const provenance = await fetch(

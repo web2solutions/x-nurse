@@ -176,6 +176,7 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
   await expect(values.filter({ hasText: 'imported-snapshot' }).filter({ hasText: 'name:' }))
     .toContainText('não escolhido');
   await expect(page.getByRole('heading', { name: 'Nome B' })).toBeVisible();
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
 
   applySnapshot(draft('Nome importado depois'));
   await page.getByRole('link', { name: 'Catálogo' }).first().click();

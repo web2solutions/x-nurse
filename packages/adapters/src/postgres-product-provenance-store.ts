@@ -60,10 +60,16 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
 
   async confirm(productId: string, field: string, valueId: string): Promise<boolean> {
     return this.#as(async (transaction) => {
+      await this.#query(
+        transaction,
+        'SELECT id FROM products WHERE id = :productId FOR UPDATE',
+        { productId },
+      );
       const found = await this.#query(
         transaction,
         `SELECT id, value FROM product_field_values
-          WHERE id = :valueId AND product_id = :productId AND field = :field`,
+          WHERE id = :valueId AND product_id = :productId AND field = :field
+          FOR UPDATE`,
         { valueId, productId, field },
       ) as { id: string; value: string }[];
       const chosen = found[0];
@@ -83,6 +89,11 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
         { valueId, productId, field },
       );
       await this.#applyWorkingValue(transaction, productId, field, chosen.value);
+      await this.#query(
+        transaction,
+        'UPDATE products SET updated_at = now() WHERE id = :productId',
+        { productId },
+      );
       return true;
     });
   }

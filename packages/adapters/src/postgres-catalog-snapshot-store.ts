@@ -291,7 +291,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
          p.half_life, p.primary_route, c.slug AS category_slug, c.name_en AS category_name_en,
          c.name_pt AS category_name_pt
        FROM products p JOIN product_categories c ON c.id = p.category_id
-       WHERE p.slug = :slug`,
+       WHERE p.slug = :slug
+       FOR UPDATE OF p`,
       { slug },
     ) as Existing[];
     return rows[0] ?? null;
@@ -661,9 +662,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
   ): Promise<void> {
     const rows = await this.#query(
       transaction,
-      'SELECT field, value, confirmed FROM product_field_values WHERE product_id = :productId',
+      `SELECT field, value, confirmed, fact_kind FROM product_field_values
+        WHERE product_id = :productId`,
       { productId: existing.id },
-    ) as { field: string; value: string; confirmed: boolean }[];
+    ) as { field: string; value: string; confirmed: boolean; fact_kind: string }[];
     const previous: Record<string, string | null> = {
       name: existing.name,
       halfLife: existing.half_life,
@@ -677,7 +679,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       if (fieldRows.some((row) => row.confirmed)) {
         return;
       }
-      if (FieldConsistency.outcome(field, fieldRows) !== 'conflict') {
+      if (FieldConsistency.outcome(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      ) !== 'conflict') {
         return;
       }
       const held = previous[field];
@@ -710,6 +715,12 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         `UPDATE product_field_values
             SET chosen = CASE
               WHEN confirmed THEN true
+              WHEN EXISTS (
+                SELECT 1 FROM product_field_values confirmed_row
+                 WHERE confirmed_row.product_id = product_field_values.product_id
+                   AND confirmed_row.field = product_field_values.field
+                   AND confirmed_row.confirmed
+              ) THEN false
               WHEN :value <> '' AND value = :value THEN true
               ELSE false
             END
@@ -767,7 +778,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     const rows = await this.#query(
       transaction,
       `SELECT field, value FROM product_field_values
-        WHERE product_id = :productId AND confirmed = true`,
+        WHERE product_id = :productId AND confirmed = true
+        FOR UPDATE`,
       { productId },
     ) as { field: string; value: string }[];
     await rows.reduce(async (previous, row) => {

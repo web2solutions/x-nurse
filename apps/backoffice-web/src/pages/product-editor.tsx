@@ -913,7 +913,10 @@ export function ProductEditorPage() {
           void api.adminConfirmProductField(session.token, id, next).then((view) => {
             setProvenance(view);
             void api.adminProduct(session.token, id).then(
-              setProduct,
+              (saved) => {
+                setProduct(saved);
+                setDirty(false);
+              },
               (failure: unknown) => {
                 setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
               },
