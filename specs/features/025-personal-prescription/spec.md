@@ -143,6 +143,7 @@ councils.
 - **AC-024.1** — Given a suggestion with nutrition and a training load and no training plan, when both parts are accepted in one request, then acceptance is refused and the active diet is unchanged.
 - **AC-024.2** — Given two concurrent acceptances of the same dose, when both finish, then exactly one draft protocol exists.
 - **AC-024.3** — Given two open suggestions of the same substance and no protocol of it, when both are accepted at the same time, then both are accepted and exactly one draft protocol exists.
+- **AC-024.4** — Given two open suggestions that each carry a diet and a dose, when both are accepted at the same time with their parts in opposite order, then both are accepted.
 - **AC-025.1** — Given a refused acceptance, when the member stays on Hoje, then the screen names the missing value.
 
 ## 7. Non-functional requirements

@@ -32,6 +32,10 @@ export default class PostgresPrescriptionAcceptance implements PrescriptionAccep
         );
         return rows as Row[];
       };
+      // First lock of the transaction, held to its end: the acceptances of one member run one
+      // after the other, so each sees the draft of the one before (AC-024.3) and the order of
+      // the parts cannot make two of them wait on each other (AC-024.4).
+      await run("SELECT pg_advisory_xact_lock(hashtext('prescription-acceptance:' || :memberId))");
       const [row] = await run(
         `SELECT ${SuggestionBodyCodec.columns}
            FROM prescription_suggestions

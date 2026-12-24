@@ -428,6 +428,32 @@ test('025/AC-024.3 different suggestions of one substance accepted together leav
   expect((await protocolsOf(owner.email)).map((row) => row.name).sort()).toEqual(substances);
 });
 
+test('025/AC-024.4 parts accepted in opposite orders at the same time do not block each other', async ({ request }) => {
+  test.setTimeout(120_000);
+  const owner = await member(request, 'rx-order');
+  const suggest = await coachOf(request, owner.email, owner.token);
+  const rounds = Array.from({ length: 10 }, (_, index) => `Ordem ${index}`);
+  await rounds.reduce(async (previous, substance) => {
+    await previous;
+    await suggest({ substance, doseText: '5 mg', dietSlug: 'mediterranea' });
+    await suggest({ substance, doseText: '7 mg', dietSlug: 'mediterranea' });
+  }, Promise.resolve());
+  const open = (await board(request, owner.token)).suggestions;
+
+  await rounds.reduce(async (previous, substance) => {
+    await previous;
+    const pair = open.filter((row) => row.body.substance === substance);
+    expect(pair).toHaveLength(2);
+    const orders = [['nutrition', 'dose'], ['dose', 'nutrition']];
+    const answers = await Promise.all(pair.map((row, index) => request.post(
+      `${api}/v1/app/prescriptions/${row.id}/accept`,
+      { headers: bearer(owner.token), data: { parts: orders[index] } },
+    )));
+    expect(answers.map((answer) => answer.status())).toEqual([200, 200]);
+  }, Promise.resolve());
+  expect((await protocolsOf(owner.email)).map((row) => row.name).sort()).toEqual(rounds);
+});
+
 test('025/AC-023.2 a professional names the substance on the screen and the member accepts it', async ({
   browser, page, request,
 }) => {
