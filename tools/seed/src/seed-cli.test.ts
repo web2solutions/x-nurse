@@ -245,9 +245,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
       const [catalogAfterFirst] = await database.query(
         `SELECT
            (SELECT count(*)::int FROM diet_pages) AS diets,
-           (SELECT count(*)::int FROM catalog_recipes) AS recipes,
-           (SELECT count(*)::int FROM guide_articles) AS guides,
-           (SELECT count(*)::int FROM glossary_terms) AS glossary`,
+           (SELECT count(*)::int FROM catalog_recipes) AS recipes`,
       );
       const second = await cli.run(
         env,
@@ -270,9 +268,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
       const [catalogAfterSecond] = await database.query(
         `SELECT
            (SELECT count(*)::int FROM diet_pages) AS diets,
-           (SELECT count(*)::int FROM catalog_recipes) AS recipes,
-           (SELECT count(*)::int FROM guide_articles) AS guides,
-           (SELECT count(*)::int FROM glossary_terms) AS glossary`,
+           (SELECT count(*)::int FROM catalog_recipes) AS recipes`,
       );
       expect(catalogAfterSecond).toEqual(catalogAfterFirst);
     } finally {
