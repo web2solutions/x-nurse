@@ -19,6 +19,14 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
     expect(FieldConsistency.outcome('halfLife', [{
       value: '~9HR oral; ~24HR injectable (longer tail)',
     }])).toBe('agreement');
+    expect(FieldConsistency.outcome('halfLife', [{
+      value: '~6D plasma; ~400D hepatic storage',
+    }])).toBe('agreement');
+    expect(FieldConsistency.outcome('halfLife', [{
+      value: 'Zinc days; Mg ~42D; PLP ~25D (tissue)',
+    }])).toBe('agreement');
+    expect(FieldConsistency.factKind('halfLife', '~6D plasma; ~400D hepatic storage'))
+      .toBe('plasma-half-life');
     expect(FieldConsistency.factKind('halfLife', '~1–3HR (estimated; no human PK)'))
       .toBe('half-life');
     expect(FieldConsistency.outcome('halfLife', [

@@ -96,8 +96,12 @@ export default class FieldConsistency {
     }
     const parts = value.split(';').map((part) => part.trim()).filter((part) => part.length > 0);
     const kinds = new Set(parts.map((part) => FieldConsistency.#halfLifeKind(part, factKind)));
-    // A semicolon inside one half-life note is not a second fact. Plasma and tissue stay apart.
-    if (parts.length < 2 || kinds.size < 2) {
+    // Distinct facts are plasma half-life beside tissue duration (decision 0007).
+    if (
+      parts.length < 2
+      || !kinds.has('plasma-half-life')
+      || !kinds.has('tissue-duration')
+    ) {
       return [{
         kind: FieldConsistency.#halfLifeKind(value, factKind),
         text: value,
