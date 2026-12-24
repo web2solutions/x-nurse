@@ -348,6 +348,19 @@ test('AC-011.6 an operator-confirmed protein survives a later snapshot change', 
     expect(Number(nutrient.rows[0]!.working)).toBe(12);
     expect(Number(nutrient.rows[0]!.snapshot)).toBe(30);
     await withLaunchState(false, async () => {
+      const confirmed = await request.get(`${api}/v1/public/alimentos/${foodId}`);
+      expect(confirmed.status()).toBe(200);
+      expect(await confirmed.json()).toMatchObject({
+        fields: expect.arrayContaining([expect.objectContaining({
+          field: 'protein',
+          values: [{ kind: 'working', value: 12 }, { kind: 'snapshot', value: 30 }],
+        })]),
+      });
+      await page.goto(`${site}/alimentos/${foodId}`);
+      await expect(page.getByRole('heading', { name })).toBeVisible();
+      const protein = page.getByTestId('food-field-protein');
+      await expect(protein).toContainText(/12 g\s*valor de trabalho/u);
+      await expect(protein).toContainText(/30 g\s*importado/u);
       const response = await request.get(`${api}/v1/public/alimentos/${owner.id}`);
       expect(response.status()).toBe(200);
       expect(await response.json()).toMatchObject({ namePt: fresh.namePt });

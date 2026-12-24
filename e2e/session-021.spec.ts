@@ -331,7 +331,7 @@ test('023 a spec 021 professional opens attendance from a grant', async ({
   const professional = await browser.newContext({ permissions: [] });
   try {
     const professionalPage = await professional.newPage();
-    const { token } = await test.step('Professional enrollment and second-factor notice', () => (
+    const { token } = await test.step('Professional enrollment and second-factor setup', () => (
       approvedProfessional(professionalPage, request)
     ));
     const grantId = await test.step('Accept and confirm diary access', async () => {
