@@ -4,7 +4,9 @@ version: 2.1
 setup: true
 parameters:
   # Turn on only after the owner created the context x-nurse-ci-provider: a job that names
-  # a missing context fails, and that would stop every pipeline.
+  # a missing context fails, and that would stop the pipelines of main. The context must
+  # carry the restriction pipeline.git.branch == "main" and not job.ssh.enabled, because a
+  # branch can change this file as well as the script (decision 0042).
   provider-switch:
     type: boolean
     default: false
@@ -26,12 +28,19 @@ jobs:
           name: Continue into the full pipeline when CircleCI is active
           command: bash .circleci/continue.sh /tmp/xnu-ci-provider
 workflows:
+  # Without the credential the decision is CircleCI. No branch but main receives it.
   provider:
-    unless: << pipeline.parameters.provider-switch >>
+    unless:
+      and:
+        - << pipeline.parameters.provider-switch >>
+        - equal: [main, << pipeline.git.branch >>]
     jobs:
       - provider
   provider-switch:
-    when: << pipeline.parameters.provider-switch >>
+    when:
+      and:
+        - << pipeline.parameters.provider-switch >>
+        - equal: [main, << pipeline.git.branch >>]
     jobs:
       - provider:
           context: x-nurse-ci-provider

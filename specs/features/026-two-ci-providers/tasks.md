@@ -10,12 +10,12 @@
 | T-002 | Neutral names and shared scripts | FR-001 | T-001 | `tools/tooling/src/provider-scripts.test.ts` |
 | T-003 | GitHub Actions mirror and parity check | FR-001 / AC-001.1, AC-002.1, NFR-002 | T-002 | `tools/tooling/src/provider-parity.test.ts` |
 | T-004 | Provider switch | FR-003, FR-005 / AC-003.1 to AC-003.3, AC-005.1 | T-001 | `tools/ci-provider/src/cli.test.ts` |
-| T-005 | CircleCI decision job | FR-002, FR-004, FR-007 / AC-002.2, AC-004.1, AC-004.2, AC-007.1, NFR-003 | T-004 | `cli.test.ts`, `provider-scripts.test.ts` |
+| T-005 | CircleCI decision job | FR-002, FR-004, FR-007 / AC-002.2, AC-004.1, AC-004.2, AC-007.1, NFR-003, NFR-004 | T-004 | `cli.test.ts`, `provider-scripts.test.ts` |
 | T-006 | One definition of a verified commit | FR-006 / AC-006.1 | T-004 | `cli.test.ts`, `tools/tooling/src/deploy-provider-gate.test.ts` |
 | T-007 | Task board | FR-009, FR-010 / AC-009.1, AC-010.1, AC-010.2 | T-001 | `tools/readme/src/board.test.ts` |
 | T-008 | README audit | FR-008 / AC-008.1 | T-003, T-007 | `tools/readme/src/readme.test.ts` |
 | T-009 | Owner configures the credentials and enables the mirror | FR-002, FR-003, FR-009 | Merge | Manual run of `CI` is green and its cost is in the README |
-| T-010 | Turn the CircleCI decision on | FR-004 | T-009 | `provider-switch` default is `true`; a push shows the decision |
+| T-010 | Turn the CircleCI decision on | FR-004, NFR-004 | T-009 | The context has the `main` restriction; `provider-switch` default is `true`; a push to `main` shows the decision |
 
 ## Progress
 

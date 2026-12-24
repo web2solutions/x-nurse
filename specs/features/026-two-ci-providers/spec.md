@@ -47,7 +47,8 @@ its description of verification no longer matches the repository.
 ### Scenario 2: The GitHub Actions credit ends
 
 1. A commit is pushed while GitHub Actions is active, and GitHub refuses its jobs.
-2. The CircleCI decision job sees the refusal, makes CircleCI active and runs the pipeline.
+2. On `main`, the CircleCI decision job sees the refusal, makes CircleCI active and runs the
+   pipeline. On any other branch CircleCI verifies the commit without a decision.
 
 ### Scenario 3: Read the README
 
@@ -59,9 +60,9 @@ its description of verification no longer matches the repository.
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-001 | Both providers must carry the same verification jobs, partitions, commands and `main`-only jobs. A check must fail when either provider loses one the other has. | Must |
-| FR-002 | One repository variable names the active provider. The inactive provider runs no verification job and publishes no green gate. | Must |
+| FR-002 | One repository variable names the active provider. The inactive provider runs no verification job and publishes no green gate. One exception: on a branch other than `main`, CircleCI cannot know the active provider (NFR-004) and verifies the commit. | Must |
 | FR-003 | Verification moves from CircleCI to GitHub Actions only when CircleCI confirms that a job of that commit was refused for lack of credit. A failed test, an unreadable answer or an API error never moves it. The same commit is then verified by GitHub Actions. | Must |
-| FR-004 | While GitHub Actions is active, CircleCI runs one decision job on its smallest executor. It moves verification back only when GitHub refused to start the jobs of that commit, and then runs the full pipeline. | Must |
+| FR-004 | While GitHub Actions is active, a push to `main` runs one CircleCI decision job on its smallest executor. It moves verification back only when GitHub refused to start the jobs of that commit, and then runs the full pipeline. | Must |
 | FR-005 | When both providers are out of credit, nothing becomes green and nothing retries by itself. The next push after a renewal resumes. | Must |
 | FR-006 | A commit is verified only when `checks`, `e2e` and `zap-baseline` all succeeded on the same provider for that commit. A skipped or missing gate is not a success. The hosted deploy and the merge rule use this definition. | Must |
 | FR-007 | Until the owner turns the switch on, it is off and CircleCI verifies every push as before. | Must |
@@ -76,7 +77,7 @@ its description of verification no longer matches the repository.
   then the comparison fails.
 - **AC-002.1** — Given CircleCI active, when a branch is pushed, then the GitHub Actions
   verification jobs are skipped.
-- **AC-002.2** — Given GitHub Actions active and able to run, when a branch is pushed, then
+- **AC-002.2** — Given GitHub Actions active and able to run, when `main` is pushed, then
   CircleCI runs only the decision job.
 - **AC-003.1** — Given a CircleCI job refused with reason `free-plan-no-credits-available`,
   when its failed status arrives, then GitHub Actions becomes active and verifies that commit.
@@ -109,7 +110,8 @@ its description of verification no longer matches the repository.
 | --- | --- | --- |
 | NFR-001 | Credentials never appear in a log, a command line or the repository. | Tests with a sentinel credential; secret scan |
 | NFR-002 | Third-party steps are pinned to a commit and each job has only the permissions it uses. | Workflow check |
-| NFR-003 | While GitHub Actions is active, CircleCI spends at most 6 minutes of its smallest executor per push. | Bounded wait, tested |
+| NFR-003 | While GitHub Actions is active, the CircleCI decision on `main` spends at most 6 minutes of its smallest executor per push. | Bounded wait, tested |
+| NFR-004 | The CircleCI provider credential reaches only jobs of `main`. A pushed branch cannot read it, even when it changes the pipeline file. | Configuration test; the owner's restriction on the context |
 
 ## 8. Domain terms and data
 
@@ -134,6 +136,11 @@ state, never titles or people.
 - A provider change makes the hosted catalog refresh run once more, because each provider
   keeps its own success record. The refresh is repeatable (019/FR-003).
 
+- GitHub Actions is active and CircleCI has credit again: a branch is verified by both until
+  `main` returns to CircleCI. This spends credit twice and never makes a gate green wrongly.
+- A `main`-only job fails after the three gates of GitHub Actions are green: the hosted deploy
+  still runs, when the workflow ends.
+
 ## 11. Resolved defaults
 
 - The switch is off until the owner creates the variable, the secrets and the context.
@@ -146,3 +153,4 @@ state, never titles or people.
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-24 | Created from the plan the owner approved; the approval covers this spec | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Review of the pull request: the provider credential is limited to `main` (NFR-004, FR-002, FR-004, AC-002.2) and a job after the gates no longer stops the deploy. Default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |

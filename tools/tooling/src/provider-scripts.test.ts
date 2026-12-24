@@ -74,6 +74,20 @@ it('026/AC-007.1 decides for CircleCI without any request while the switch is of
   expect(setup.parameters['provider-switch']!.default).toBe(false);
 }));
 
+it('026/NFR-001 gives the provider credential to main only', () => {
+  type Entry = string | Record<string, { context?: string }>;
+  type Setup = { workflows: Record<string, { when?: unknown; unless?: unknown; jobs: Entry[] }> };
+  const { workflows } = YAML.parse(readFileSync('.circleci/config.yml', 'utf8')) as Setup;
+  const switched = {
+    and: ['<< pipeline.parameters.provider-switch >>', { equal: ['main', '<< pipeline.git.branch >>'] }],
+  };
+  expect(workflows).toEqual({
+    provider: { unless: switched, jobs: ['provider'] },
+    'provider-switch': { when: switched, jobs: [{ provider: { context: 'x-nurse-ci-provider' } }] },
+  });
+  expect(readFileSync('.circleci/pipeline.yml', 'utf8')).not.toContain('x-nurse-ci-provider');
+});
+
 it('026/AC-002.2 continues only for CircleCI and keeps the key out of the command line', () => temporary((directory) => {
   const decision = path.join(directory, 'decision');
   const [sent, called] = ['sent', 'called'].map((name) => path.join(directory, name)) as [string, string];

@@ -25,9 +25,10 @@ Both providers call the scripts of `.circleci/`. `provider.sh` maps the variable
 provider to neutral names, so a script does not know which provider runs it.
 
 CircleCI starts with a decision job (`config.yml`) that continues into `pipeline.yml`. While the
-switch is off the decision needs no toolchain and no request. While GitHub Actions is active, it
+switch is off the decision needs no toolchain and no request. On `main`, while GitHub Actions is active, it
 waits up to four minutes to see a job of that commit start. It returns to CircleCI only when
-GitHub refused every starting job.
+GitHub refused every starting job. On other branches the job has no credential, so CircleCI
+verifies the commit.
 
 GitHub Actions skips its verification jobs unless `CI_PROVIDER` is `actions`. A failed CircleCI
 status starts `ci-provider.yml`, which asks CircleCI for the recorded reason. Only
@@ -52,6 +53,7 @@ image and pushes it to `readme-status`, without a checkout.
 | NFR-001 | Keys go through the environment and standard input | Sentinel credentials in the tests above; `bun run secrets` |
 | NFR-002 | Pinned actions, `permissions` per job | `provider-parity.test.ts` |
 | NFR-003 | 16 looks, 15 seconds apart | `cli.test.ts` |
+| NFR-004 | `config.yml` names the context only for `main`; the context restriction enforces it | `provider-scripts.test.ts`; owner's configuration |
 
 ## 4. Data model
 
@@ -72,10 +74,15 @@ Not applicable.
 | `LINEAR_API_KEY` | GitHub secret | Count issues |
 | Hosted catalog and dev sync credentials | GitHub environments restricted to `main` | The two `main`-only jobs |
 
-The switch and the board run the copy of their workflow on the default branch. No job that holds a
-credential runs code of a pull request, except the CircleCI decision job. It runs the code of the
-pushed branch, so its token must be limited to this repository, with Actions read and Variables
-write only.
+The switch and the board run the copy of their workflow on the default branch. The CircleCI
+decision job receives its credential only on `main`. A branch can change `config.yml` and name the
+context, so the file alone is not a control. The context must carry this expression restriction:
+
+```text
+pipeline.git.branch == "main" and not job.ssh.enabled
+```
+
+The token is limited to this repository, with Actions read and Variables write only.
 
 ## 7. Risks and mitigations
 
@@ -86,6 +93,7 @@ write only.
 | The two files drift apart | The parity test removes and changes every command on each side and must fail |
 | A repeated refusal loops | One verification per commit; a refused run counts as one |
 | Environments cannot be restricted to `main` on the current GitHub plan | The two jobs also check the branch; the owner is told before adding the credentials |
+| A branch reads a GitHub repository secret through a changed workflow; the current plan has no protected secrets for a private repository | Give each token the least access it can have; only people who may read these secrets may push; move them to an environment limited to `main` when the plan allows it |
 | The cost on GitHub Actions is unknown | The README says so; the first run replaces the sentence |
 
 ## 8. Decisions

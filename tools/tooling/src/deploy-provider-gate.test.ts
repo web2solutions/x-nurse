@@ -48,6 +48,9 @@ it('026/AC-006.1 deploys only when one provider verified the commit', () => {
 it('026/FR-006 listens to both providers and puts every later step behind the gate', () => {
   expect(on).toMatchObject({ workflow_run: { workflows: ['CI'], branches: ['main'] } });
   expect(Object.keys(on)).toContain('status');
+  // Jobs after the gates may fail; only a run that verified nothing is left out.
+  expect(deploy.if).toContain("github.event.workflow_run.conclusion != 'skipped'");
+  expect(deploy.if).not.toContain("workflow_run.conclusion == 'success'");
   ['checks', 'e2e', 'zap-baseline'].forEach((gate) => expect(deploy.if).toContain(`'ci/circleci: ${gate}'`));
   const position = deploy.steps.findIndex((step) => step.id === 'gate');
   expect(position).toBeGreaterThan(0);

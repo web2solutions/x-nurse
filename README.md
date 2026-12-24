@@ -123,6 +123,8 @@ other stands by.
 - The repository variable `CI_PROVIDER` names the active provider. Verification moves only when
   a provider confirms that it refused a job for lack of credit. A red test never moves it. When
   both are out of credit, nothing becomes green and nothing retries.
+- While GitHub Actions is active, CircleCI still verifies branches other than `main` when it has
+  credit, because only `main` receives the credential that reads the active provider.
 - **The switch is off until the owner configures it.** Until then CircleCI verifies every push.
 
 | File | Purpose |

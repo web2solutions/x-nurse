@@ -23,7 +23,8 @@ switch is off and CircleCI is active.
 - **CircleCI to Actions.** `.github/workflows/ci-provider.yml` reacts to a failed CircleCI
   status, asks the CircleCI API for the reason, and moves only on
   `free-plan-no-credits-available`.
-- **Actions to CircleCI.** Actions cannot start a job without credit, so CircleCI looks.
+- **Actions to CircleCI.** Actions cannot start a job without credit, so CircleCI looks, on
+  `main` only.
   `.circleci/config.yml` is a setup configuration with one small decision job. It continues
   into the full pipeline when CircleCI is active, or when GitHub refused the commit's jobs.
 
@@ -38,6 +39,11 @@ The gate is `checks`, `e2e` and `zap-baseline` green on one provider for one com
 - A setup job cannot be rerun after it continued. Rerun the main workflow, or push.
 - The decision job needs a context. A job that names a missing context fails, so the pipeline
   parameter `provider-switch` stays `false` until the owner has created the context.
+- The decision job runs the code of the pushed commit, so its credential is limited to `main`: by
+  the workflow condition, and by the context restriction
+  `pipeline.git.branch == "main" and not job.ssh.enabled`. The restriction is the control,
+  because a branch can change the workflow file. While Actions is active, CircleCI therefore
+  verifies other branches as well when it has credit.
 - GitHub Actions has no per-file timing split and a standard runner is smaller than the
   CircleCI `large` machine. Its slices are balanced by count and may take longer.
 - On a free GitHub plan a private repository has no environment secrets and no branch limit
@@ -53,4 +59,6 @@ The gate is `checks`, `e2e` and `zap-baseline` green on one provider for one com
 | Switch on any failure | A red test would move verification and hide the failure |
 | A classic GitHub token that can read annotations | Its scope reaches every repository of the account |
 | A CircleCI job on the normal configuration that cancels the rest | The large executors would already be starting |
+| Give the decision credential to every branch | A pushed branch could read it |
+| Run the decision script of `main` on every branch | The branch also controls the pipeline file that calls the script |
 | Commit the task board to `main` or `dev` | The owner refused automated commits there |
