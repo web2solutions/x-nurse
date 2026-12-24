@@ -126,6 +126,7 @@ e2e/guide-seed/guide-import.spec.ts 57a21df34c160073e092-f541f1e96e37c084f793
 e2e/guide-seed/guide-insights.spec.ts be579e6491fb167f1246-5083396109812a071f96
 e2e/guide-seed/guide-insights.spec.ts be579e6491fb167f1246-6489be604de7d2f5df78
 e2e/guide-seed/guide-insights.spec.ts be579e6491fb167f1246-a5e1df164088d46539b3
+e2e/guide-seed/harm-collaterals.spec.ts 8ac8dd0124c7d3aaeb93-32f07586b750f86d83ad
 e2e/harm-control-admin.spec.ts a1af41dac79fcadfec56-3d4cefa384fd2100d227
 e2e/health-reveal.spec.ts 1118d83a4bb0f3d898dd-672f2d4d72a8e43f941d
 e2e/health.spec.ts 760d72a3746ac5132f88-f058d09ce90b5847f6e6
@@ -412,6 +413,7 @@ e2e/session-023-approved.spec.ts f5fcfb4f8df19a9c770f-8dfa03376c8a430e7161
 e2e/session-023-approved.spec.ts f5fcfb4f8df19a9c770f-e760f3708d927c6e6565
 e2e/session-023-approved.spec.ts f5fcfb4f8df19a9c770f-f759fe21ab4fa9bab01f
 e2e/session-023-approved.spec.ts f5fcfb4f8df19a9c770f-fc749a5c71f621acf548
+e2e/session-023-sourced-facts.spec.ts 7f93948000ed84c97ce7-c7c6b47018f48b5ca3dc
 e2e/sign-in-limits.spec.ts f37765ea699acdb318de-d089670460158bb7935d
 e2e/site-cache/tagged-cache.spec.ts 3ed0ad6323024a0a02e1-d37909dc9d499aeac769
 e2e/site-empty-catalog.spec.ts 9c10129087c025db96ad-99424406165b8898aa07

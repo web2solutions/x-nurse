@@ -17,6 +17,8 @@ import { Container } from '../../apps/api/src/index.ts';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
+  // 024/T-007. Exercise guarded products even on a clean CI host with no private files.
+  PUBLIC_NAME_GUARD_PATTERNS: 'restricted-coverage-name',
   ALLOWED_ORIGINS: 'http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100',
   ACCESS_TOKEN_SECRET: 'test-only-access-secret-0123456789abcdef',
   APP_ORIGIN: 'http://127.0.0.1:5176',

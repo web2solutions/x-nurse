@@ -71,6 +71,13 @@ on that machine. Require both to succeed in the same step before serving. Preser
 all three targets, scan durations, report checks and scanner policy (FR-013). Bound each
 readiness probe to its remaining budget, including a server that accepts but stalls.
 
+Pipeline 601 exposed two dependencies on the machine or neighboring cases. Give the
+isolated API a test-only blocked-name pattern and verify that it returns protected catalog
+entries in a clean home directory. Do not change production filtering. The SEO cases own
+a fresh published product, verify its public listing and archive it through the API even
+on failure. Keep every metadata assertion. Add the two new browser IDs from dev fd650eaf
+to the pinned baseline, retaining all 537 earlier IDs.
+
 ## 4. Data model
 
 No product schema change. Each CI slice uses its own Postgres database on its own
