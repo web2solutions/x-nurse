@@ -81,7 +81,7 @@ machine.
 - Stamp file: `apps/site/.next/xnu-build-origins.json` with `api`, `web`, `site`,
   `backoffice`.
 - Environment: existing `NEXT_PUBLIC_*` and suite ports.
-- CircleCI jobs: `checks`, `e2e-main`, `e2e-isolated`, `e2e`, `zap-baseline`.
+- CircleCI jobs: `coverage-order`, `verification`, `checks`, `e2e-main`, `e2e-isolated`, `e2e`, `zap-baseline`.
 
 ## 6. Security and privacy
 
@@ -112,6 +112,12 @@ pre-push hook together. No data migration.
 
 Pipeline 599 exceeded the 900-second target in the coverage step alone. Use two native
 Bun shards alongside the static checks, on the same CircleCI large executor class.
+Resolve history and run the affected selector once in coverage-order, beside the browser
+and security jobs. Save one order file scoped to the workflow and revision. This avoids
+a race where dev advances or a newer cache appears between the two worker starts.
+Both workers consume that file, including an explicit cold order if selection fails.
+A stale or missing file fails before testing. This adds one short setup machine to the
+coverage branch. Measure it against the full workflow, including queues and executor time.
 Each shard runs discovery with isolation, coverage and timings, then supplies its actual
 test file list and raw LCOV in a workflow-scoped workspace. The required checks job verifies
 both successful shards, the static lane, revision, workflow and the exact disjoint inventory.

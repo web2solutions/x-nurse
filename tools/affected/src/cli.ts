@@ -39,6 +39,22 @@ export default class TestCommand {
     if (this.stdio === 'inherit') process.stdout.write(message);
   }
 
+  private prepare(): number {
+    if (this.env.CIRCLECI !== 'true' || this.env.CIRCLE_JOB !== 'coverage-order') {
+      throw new Error('Only coverage-order prepares timings.');
+    }
+    const parts = new CoverageParts(this.root, this.env);
+    const timings = new Timings(this.selection.inventory());
+    const history = Timings.restore(this.cache, this.root);
+    const selected = history ? this.selection.files('ci') : [];
+    const hints = timings.priority(history?.report, selected, history?.inventory);
+    parts.saveOrder(hints);
+    this.log(hints
+      ? `Bun coverage prioritizing ${selected.length} files within worker chunks.\n`
+      : 'Bun coverage using normal full discovery and order.\n');
+    return 0;
+  }
+
   private ci(): number {
     const parts = new CoverageParts(this.root, this.env);
     const inventory = this.selection.inventory();
@@ -54,22 +70,17 @@ export default class TestCommand {
       return 0;
     }
 
-    const history = Timings.restore(this.cache, this.root);
-    const selected = history ? this.selection.files('ci') : [];
-    const hints = timings.priority(history?.report, selected, history?.inventory);
-    this.log(hints
-      ? `Bun coverage prioritizing ${selected.length} files within worker chunks.\n`
-      : 'Bun coverage using normal full discovery and order.\n');
-    return parts.run(hints, (args) => this.run([...coverageArgs, ...args]));
+    return parts.run(inventory, (args) => this.run([...coverageArgs, ...args]));
   }
 
   execute(mode: string): number {
+    if (mode === 'order') return this.prepare();
     if (mode === 'local') {
       const selected = this.selection.files();
       this.log(selected.length ? `Affected Bun files: ${selected.length}\n` : 'Full Bun discovery.\n');
       return this.run(['--timeout=120000', ...selected.map((file) => `./${file}`)]);
     }
-    if (mode !== 'coverage') throw new Error('Expected local or coverage.');
+    if (mode !== 'coverage') throw new Error('Expected local, order or coverage.');
     return this.env.CIRCLECI === 'true' && this.env.CIRCLE_JOB ? this.ci() : this.coverage();
   }
 }

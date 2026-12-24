@@ -93,7 +93,9 @@ selection trigger the full Bun suite. Use `bun run test:coverage` to measure all
 
 CircleCI always runs the full suite. It can prioritize affected tests using validated
 timings from a successful coverage run on `dev`. On a cold cache it uses Bun’s default
-order. Two Bun workers split test files while a third executor runs static checks.
+order. The `coverage-order` job fixes that order once per workflow, so a new cache
+or a concurrent merge to `dev` cannot give the workers different inputs.
+Two Bun workers split test files while a third executor runs static checks.
 The required `checks` job verifies that the workers ran the complete inventory exactly
 once, combines their raw line hits, and applies one global 99% gate. A missing worker,
 duplicate file or receipt from another workflow fails verification.

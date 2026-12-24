@@ -31,7 +31,7 @@ export default class CoverageParts {
     }
     if (job === 'verification' && total === '3' && (index === '0' || index === '1')) {
       this.worker = Number(index);
-    } else if (job !== 'checks' || !(
+    } else if ((job !== 'checks' && job !== 'coverage-order') || !(
       (total === '1' && index === '0') || (total === undefined && index === undefined)
     )) {
       throw new Error('Unexpected coverage partition.');
@@ -41,8 +41,33 @@ export default class CoverageParts {
     this.directory = path.join(root, 'coverage-parts');
   }
 
-  run(hints: Report | undefined, execute: (args: string[]) => number): number {
+  saveOrder(hints: Report | undefined): void {
+    const order = { revision: this.revision, workflow: this.workflow, hints: hints ?? null };
+    writeFileSync(path.join(this.root, 'coverage-order.json'), JSON.stringify(order), {
+      flag: 'wx', mode: 0o600,
+    });
+  }
+
+  private order(inventory: Set<string>): Report | undefined {
+    const file = path.join(this.root, 'coverage-order.json');
+    const stat = lstatSync(file);
+    if (!stat.isFile() || stat.size > 1024 * 1024) throw new Error('Invalid coverage order file.');
+    const data: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    if (!data || typeof data !== 'object'
+      || !('revision' in data) || data.revision !== this.revision
+      || !('workflow' in data) || data.workflow !== this.workflow
+      || !('hints' in data)) throw new Error('Invalid coverage order identity.');
+    if (data.hints === null) return undefined;
+    if (!Timings.measured(data.hints)
+      || Object.keys(data.hints.files).some((name) => !inventory.has(name))) {
+      throw new Error('Invalid coverage order hints.');
+    }
+    return data.hints;
+  }
+
+  run(inventory: string[], execute: (args: string[]) => number): number {
     if (this.worker === undefined) throw new Error('Only verification runs a test shard.');
+    const hints = this.order(new Set(inventory));
     const index = this.worker;
     const target = path.join(this.directory, String(index));
     mkdirSync(this.directory, { recursive: true });
@@ -112,7 +137,8 @@ export default class CoverageParts {
     if (this.worker !== undefined) throw new Error('Only checks reconciles coverage.');
     CoverageParts.requireFolder(this.directory, workers.map(String));
     const parts = workers.map((index) => this.read(index));
-    if (new Set(parts.map((part) => part.plan)).size !== 1) {
+    const expected = digest(JSON.stringify(this.order(new Set(inventory)) ?? null));
+    if (parts.some((part) => part.plan !== expected)) {
       throw new Error('Workers used different scheduling data.');
     }
     const remaining = new Set(inventory);

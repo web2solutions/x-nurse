@@ -7,6 +7,48 @@ executors:
     resource_class: large
     working_directory: ~/project
 jobs:
+  coverage-order:
+    executor: linux
+    environment:
+      CI: 'true'
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-order.jsonl
+    steps:
+      - checkout:
+          method: full
+      - run:
+          name: Fetch complete integration history
+          command: |-
+            if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+            git fetch origin main dev
+      - restore_cache:
+          keys:
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+      - run:
+          name: Install verified Bun and Node application host
+          command: bash .circleci/bootstrap.sh
+      - run:
+          name: Install
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun run install:frozen
+            git diff --exit-code -- package.json bun.lock '**/package.json'
+          no_output_timeout: 20m
+      - restore_cache:
+          keys:
+            - v1-xnu-bun-timings-dev-0-
+      - run:
+          name: Freeze one Bun test order for both workers
+          command: |
+            . ./tools/toolchain/environment.sh
+            bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts order
+            test -s "$XNU_TOOLING_ATTESTATION_FILE"
+      - persist_to_workspace:
+          root: .
+          paths:
+            - coverage-order.json
+      - store_artifacts:
+          path: /tmp/tooling-runtime-order.jsonl
   verification:
     executor: linux
     parallelism: 3
@@ -71,9 +113,8 @@ jobs:
             bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json
             bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/backoffice-web/tsconfig.json
           no_output_timeout: 20m
-      - restore_cache:
-          keys:
-            - v1-xnu-bun-timings-dev-0-
+      - attach_workspace:
+          at: .
       - run:
           name: Run the assigned Bun coverage shard and record its inventory
           command: |
@@ -739,7 +780,10 @@ jobs:
 workflows:
   CI:
     jobs:
-      - verification
+      - coverage-order
+      - verification:
+          requires:
+            - coverage-order
       - checks:
           requires:
             - verification

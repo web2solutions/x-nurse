@@ -91,13 +91,13 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
 });
 
 it('010/T-018 isolates the write key in the main-only job after both required gates', () => {
-  ['verification', 'checks', 'e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
+  ['coverage-order', 'verification', 'checks', 'e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
     expect(configuration.jobs[job]!.steps.some((step) => step.add_ssh_keys)).toBe(false);
   });
   expect(configuration.workflows).toMatchObject({
     CI: {
       jobs: [
-        'verification', { checks: { requires: ['verification'] } },
+        'coverage-order', { verification: { requires: ['coverage-order'] } }, { checks: { requires: ['verification'] } },
         'e2e-main', 'e2e-isolated', {
           e2e: { requires: ['e2e-main', 'e2e-isolated'] },
         }, 'zap-baseline', {
@@ -244,7 +244,14 @@ it('019/FR-004 runs the hosted catalog seed only on main after the required chec
 });
 
 it('024/T-014 runs both coverage workers, static checks and one global gate', () => {
+  const order = JSON.stringify(configuration.jobs['coverage-order']!.steps);
+  expect(order).toContain('v1-xnu-bun-timings-dev-0-');
+  expect(order).toContain('persist_to_workspace');
+  expect(order).toContain('coverage-order.json');
+  expect(order).toContain('tools/affected/src/cli.ts order');
   const { steps, parallelism } = configuration.jobs.verification!;
+  expect(JSON.stringify(steps)).toContain('attach_workspace');
+  expect(JSON.stringify(steps)).not.toContain('v1-xnu-bun-timings-dev-0-');
   expect(parallelism).toBe(3);
   const validate = steps.find((step) => step.run?.name === 'Validate checks partition')!.run!;
   ['0', '1', '2', '3', '', '00'].forEach((index) => {

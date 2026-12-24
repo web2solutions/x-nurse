@@ -189,6 +189,20 @@ test('024/T-014 two native shards run every Bun file once and only the full dev 
   const combined = path.join(root, 'coverage/lcov.info');
   const first = lane('verification', '0');
   const final = lane('checks', '0');
+  const order = lane('coverage-order', '0');
+  expect(() => first.execute('coverage')).toThrow();
+  expect(() => first.execute('order')).toThrow();
+  expect(() => order.execute('coverage')).toThrow();
+  expect(order.execute('order')).toBe(0);
+  const orderFile = path.join(root, 'coverage-order.json');
+  const cold = readFileSync(orderFile, 'utf8');
+  expect(JSON.parse(cold)).toMatchObject({ hints: null, revision: git('rev-parse', 'HEAD') });
+  expect(() => order.execute('order')).toThrow();
+  [{ workflow: 'previous' }, { hints: { version: 1, files: { ghost: 5 } } }].forEach((change) => {
+    writeFileSync(orderFile, JSON.stringify({ ...JSON.parse(cold), ...change }));
+    expect(() => first.execute('coverage')).toThrow('Invalid coverage order');
+  });
+  writeFileSync(orderFile, cold);
   expect(first.execute('coverage')).toBe(0);
   expect(existsSync(combined)).toBe(false);
   expect(existsSync(cache)).toBe(false);
@@ -212,7 +226,13 @@ test('024/T-014 two native shards run every Bun file once and only the full dev 
   expect(Object.keys(history.report.files).sort()).toEqual(files.sort());
   const trusted = readFileSync(cache, 'utf8');
   rmSync(path.join(root, 'coverage-parts'), { recursive: true });
-  ['0', '1'].forEach((index) => expect(lane('verification', index, 'feature').execute('coverage')).toBe(0));
+  rmSync(orderFile);
+  expect(order.execute('order')).toBe(0);
+  expect(lane('verification', '0', 'feature').execute('coverage')).toBe(0);
+  // New or stale dev history arriving between executor starts cannot change the frozen order.
+  write('.cache/last.json', 'invalid');
+  expect(lane('verification', '1', 'feature').execute('coverage')).toBe(0);
+  writeFileSync(cache, trusted);
   expect(lane('checks', '0', 'feature').execute('coverage')).toBe(0);
   expect(readFileSync(cache, 'utf8')).toBe(trusted);
   write('bun.lock', 'different');
@@ -222,12 +242,13 @@ test('024/T-014 two native shards run every Bun file once and only the full dev 
   expect(new Timings([testFile]).publish(cache, root, cache, git('rev-parse', 'HEAD'))).toBe(false);
   write('.cache/last.json', JSON.stringify({ version: 1, files: {} }));
   expect(new Timings([testFile]).publish(cache, root, cache, git('rev-parse', 'HEAD'))).toBe(false);
-  expect(() => final.execute('invalid')).toThrow('Expected local or coverage.');
+  expect(() => final.execute('invalid')).toThrow('Expected local, order or coverage.');
 });
 
 test('024/T-014 stale, conflicting, partial or malformed coverage evidence fails before publishing', () => {
   const final = lane('checks', '0');
   const node = subject('verification', '0');
+  expect(lane('coverage-order', '0').execute('order')).toBe(0);
   [
     { CIRCLE_JOB: 'unknown' }, { CIRCLE_NODE_INDEX: '2' }, { CIRCLE_NODE_TOTAL: '2' },
     { CIRCLE_WORKFLOW_ID: '' }, { CIRCLE_SHA1: '0'.repeat(40) },
@@ -269,6 +290,7 @@ test('024/T-014 stale, conflicting, partial or malformed coverage evidence fails
 });
 
 test('024/T-014 a sub-99% union rejects the gate and never creates a dev cache', () => {
+  expect(lane('coverage-order', '0').execute('order')).toBe(0);
   write(source, 'export function notCalled() {\n  return 8;\n}\nexport default 2;');
   ['0', '1'].forEach((index) => expect(lane('verification', index).execute('coverage')).toBe(0));
   expect(() => lane('checks', '0').execute('coverage')).toThrow('Global line coverage below 99%');
@@ -277,6 +299,7 @@ test('024/T-014 a sub-99% union rejects the gate and never creates a dev cache',
 
 test('024/T-014 a failed shard writes no success receipt and CI never retries it', () => {
   write('.git/fail');
+  expect(lane('coverage-order', '0').execute('order')).toBe(0);
   const results = ['0', '1'].map((index) => lane('verification', index).execute('coverage'));
   expect([...results].sort()).toEqual([0, 1]);
   const failed = results.indexOf(1);
@@ -296,7 +319,11 @@ test('024/AC-011.2 restore verifies the entire publishing revision before applyi
   const trusted = readFileSync(cache, 'utf8');
   const fresh = 'tools/added.test.tsx';
   git('rm', unaffected);
-  write(fresh, "import { test } from 'bun:test'; test('new', () => {});");
+  // Every worker imports production code, including after removing the old workspace test.
+  write(fresh, "import '@x-nurse/other'; import { test } from 'bun:test'; test('new', () => {});");
+  [architecture, harness].forEach((file) => {
+    write(file, `import '@x-nurse/other';\n${readFileSync(path.join(root, file), 'utf8')}`);
+  });
   git('add', fresh);
   expect(selector.files()).toEqual([]);
   const history = Timings.restore(cache, root);
@@ -306,10 +333,18 @@ test('024/AC-011.2 restore verifies the entire publishing revision before applyi
   const timings = new Timings(selector.inventory());
   const hints = timings.priority(history.report, selected, history.inventory);
   expect(hints).toEqual({ version: 1, files: { [pages]: files[pages]! } });
+  const prepare = new TestCommand(root, subject('coverage-order', '0', 'feature'), 'ignore', cache);
+  expect(prepare.execute('order')).toBe(0);
+  const frozen = readFileSync(path.join(root, 'coverage-order.json'), 'utf8');
+  expect(JSON.parse(frozen)).toMatchObject({ hints });
+  expect(lane('verification', '0', 'feature').execute('coverage')).toBe(0);
   const metadata = JSON.parse(trusted) as { report: { files: Record<string, number> } };
   delete metadata.report.files[unaffected];
   writeFileSync(cache, JSON.stringify(metadata));
   expect(Timings.restore(cache, root)).toBeUndefined();
+  expect(lane('verification', '1', 'feature').execute('coverage')).toBe(0);
+  expect(lane('checks', '0', 'feature').execute('coverage')).toBe(0);
+  expect(readFileSync(path.join(root, 'coverage-order.json'), 'utf8')).toBe(frozen);
   metadata.report.files[fresh] = 25;
   writeFileSync(cache, JSON.stringify(metadata));
   expect(Timings.restore(cache, root)).toBeUndefined();

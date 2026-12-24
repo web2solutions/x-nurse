@@ -2,6 +2,7 @@ import {
   afterAll, beforeAll, describe, expect, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApiClient } from '@x-nurse/contracts';
 import { createElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
@@ -10,11 +11,7 @@ import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 const api = new LiveCoverageApi();
 let colleagueToken = '';
 
-async function mount(path: string): Promise<{
-  host: HTMLElement;
-  act: typeof import('react').act;
-  close: () => Promise<void>;
-}> {
+async function mount(path: string) {
   const { act } = await import('react');
   const { createRoot } = await import('react-dom/client');
   const { App } = await import('./app');
@@ -39,13 +36,68 @@ async function mount(path: string): Promise<{
     await FrontEndCoverage.pause(250);
   });
   await FrontEndCoverage.waitUntilSettled(host, act);
+  const find = async (selector: string) => {
+    await FrontEndCoverage.waitUntilSelector(host, act, selector);
+    const target = host.querySelector(selector);
+    if (!(target instanceof HTMLElement)) throw new Error(`Missing ${selector}`);
+    return target;
+  };
+  const input = async (selector: string) => {
+    const target = await find(selector);
+    if (!(target instanceof HTMLInputElement)) throw new Error(`Missing input ${selector}`);
+    return target;
+  };
+  const press = async (selector: string) => {
+    const target = await find(selector);
+    if (target.hasAttribute('disabled')) throw new Error(`Disabled control ${selector}`);
+    await act(async () => { target.click(); });
+  };
   return {
     host,
     act,
+    find,
+    input,
+    press,
+    text: (pattern: RegExp) => FrontEndCoverage.waitUntilText(host, act, pattern),
+    button: async (label: string, scope: ParentNode = host) => {
+      const target = [...scope.querySelectorAll('button')]
+        .find((button) => button.textContent?.trim() === label);
+      if (!target || target.disabled) throw new Error(`Unavailable button ${label}`);
+      await act(async () => { target.click(); });
+    },
+    fill: async (selector: string, value: string) => {
+      const field = await input(selector);
+      await act(async () => { FrontEndCoverage.writeField(field, value); });
+    },
+    choose: async (name: string, value: string) => {
+      const field = `[role="dialog"] input[name="${name}"]`;
+      await press(`${field} + [role="combobox"]`);
+      await press(`[role="option"][data-value="${value}"]`);
+      expect((await input(field)).value).toBe(value);
+    },
+    // Happy DOM rejects valid decimal steps. Submit through React, with the real form fields.
+    submit: async (selector: string) => {
+      const button = await find(selector);
+      const form = button.closest('form');
+      if (!form || button.hasAttribute('disabled')) throw new Error(`Cannot submit ${selector}`);
+      await act(async () => {
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+      });
+    },
+    attach: async (selector: string, file: File) => {
+      const field = await input(selector);
+      const transfer = new window.DataTransfer();
+      transfer.items.add(file);
+      await act(async () => {
+        field.files = transfer.files;
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    },
     close: async () => {
       await act(async () => {
         root.unmount();
       });
+      client.clear();
       host.remove();
     },
   };
@@ -90,160 +142,163 @@ describe('024/FR-006 remaining customer workflows', () => {
   });
 
   test('024/AC-006.2 issues a follow code and accepts a colleague', async () => {
+    const client = new ApiClient(api.origin, fetch);
     const page = await mount('/treinos/social');
-    await page.act(async () => {
-      click(page.host.querySelector('[data-testid="issue-code"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    const issued = await fetch(`${api.origin}/v1/app/training/follows/code`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${api.memberToken}`,
-        'content-type': 'application/json',
-      },
-      body: '{}',
-    });
-    expect(issued.status).toBe(201);
-    const codeBody = await issued.json() as { code?: string };
-    const requested = await fetch(`${api.origin}/v1/app/training/follows/requests`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${colleagueToken}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({ code: codeBody.code ?? '' }),
-    });
-    expect(requested.status).toBe(201);
-    await page.close();
-    const again = await mount('/treinos/social');
-    const accept = again.host.querySelector('[data-testid^="accept-follow-"]');
-    await again.act(async () => {
-      click(accept);
-    });
-    await FrontEndCoverage.waitUntilSettled(again.host, again.act);
-    const feed = again.host.querySelector('[data-testid^="feed-"]');
-    await again.act(async () => {
-      click(feed);
-    });
-    await FrontEndCoverage.waitUntilSettled(again.host, again.act);
-    const post = again.host.querySelector('[data-testid^="post-"]');
-    await again.act(async () => {
-      click(post);
-    });
-    await FrontEndCoverage.waitUntilSettled(again.host, again.act);
-    await again.act(async () => {
-      click(again.host.querySelector('[data-testid="react-like"]'));
-    });
-    const comment = again.host.querySelector('[data-testid="comment-input"]');
-    if (comment instanceof HTMLInputElement) {
-      await again.act(async () => {
-        FrontEndCoverage.writeField(comment, 'Bom treino de cobertura');
+    try {
+      await page.press('[data-testid="issue-code"]');
+      const issuedCode = await page.find('[data-testid="follow-code"]');
+      await FrontEndCoverage.waitUntilText(issuedCode, page.act, /^(?!Nenhum código ativo$)\S+/u);
+      const generated = (await client.trainingPreferences(api.memberToken)).followCode;
+      expect(generated).toBeTruthy();
+      expect(generated).toBe(issuedCode.textContent);
+      const issued = await fetch(`${api.origin}/v1/app/training/follows/code`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${api.memberToken}`,
+          'content-type': 'application/json',
+        },
+        body: '{}',
       });
+      expect(issued.status).toBe(201);
+      const codeBody = await issued.json() as { code?: string };
+      const requested = await fetch(`${api.origin}/v1/app/training/follows/requests`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${colleagueToken}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ code: codeBody.code ?? '' }),
+      });
+      expect(requested.status).toBe(201);
+    } finally {
+      await page.close();
     }
-    await again.act(async () => {
-      click(again.host.querySelector('[data-testid="send-comment"]'));
+    // Accepting a follower does not grant access to the follower's own posts.
+    const draft = await client.openTrainingSession(colleagueToken);
+    await client.logTrainingSet(colleagueToken, draft.id, {
+      exerciseName: 'Supino reto', loadKg: 60, reps: 8, kind: 'work',
     });
-    await FrontEndCoverage.waitUntilSettled(again.host, again.act);
-    await FrontEndCoverage.interact(again.host, again.act, 12);
-    expect(again.host.textContent ?? '').toMatch(/Colegas|código|Código/u);
-    await again.close();
+    await client.completeTrainingSession(colleagueToken, draft.id);
+    const post = await client.publishTrainingPost(colleagueToken, draft.id);
+    const code = await client.issueFollowCode(colleagueToken);
+    const again = await mount('/treinos/social');
+    try {
+      await again.press(`[data-testid="accept-follow-${post.authorId}"]`);
+      await again.find(`[data-testid="revoke-${post.authorId}"]`);
+      expect(again.host.querySelector('[data-testid^="feed-"]')).toBeNull();
+      await again.fill('[data-testid="follow-code-input"]', code);
+      await again.press('[data-testid="request-follow"]');
+      await again.find(`[data-testid="outgoing-${post.authorId}"]`);
+      const pending = (await client.trainingFollows(colleagueToken))
+        .find((follow) => follow.authorId === post.authorId && follow.status === 'pending');
+      if (!pending) throw new Error('Expected a reciprocal follow request.');
+      await client.answerFollow(colleagueToken, pending.id, 'accepted');
+    } finally {
+      await again.close();
+    }
+    const feed = await mount('/treinos/social');
+    try {
+      await feed.press(`[data-testid="feed-${post.authorId}"]`);
+      await feed.press(`[data-testid="post-${post.id}"]`);
+      await feed.press('[data-testid="react-like"]');
+      await feed.text(/Curtido · 1/u);
+      await feed.fill('[data-testid="comment-input"]', 'Bom treino de cobertura');
+      await feed.press('[data-testid="send-comment"]');
+      await feed.text(/Bom treino de cobertura/u);
+      const saved = await client.trainingPost(api.memberToken, post.id);
+      expect(saved.reacted).toBe(true);
+      expect(saved.comments).toHaveLength(1);
+      await FrontEndCoverage.interact(feed.host, feed.act, 12);
+      expect(feed.host.textContent ?? '').toMatch(/Colegas|código|Código/u);
+    } finally {
+      await feed.close();
+    }
   }, 360_000);
 
   test('024/AC-006.2 saves a formula and opens the archive tab', async () => {
     const page = await mount('/estoque');
-    await page.act(async () => {
-      click(page.host.querySelector('[data-testid="new-formula"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    const name = page.host.querySelector('input[name="formulaName"]');
-    if (name instanceof HTMLInputElement) {
-      await page.act(async () => {
-        FrontEndCoverage.writeField(name, 'Fórmula de cobertura');
-      });
-    }
-    const rows = [...page.host.querySelectorAll('[data-testid="component-row"] input')];
-    const values = ['BPC-157', '5', 'mg'];
-    await each([...rows.entries()], async ([index, field]) => {
-      if (field instanceof HTMLInputElement) {
-        await page.act(async () => {
-          FrontEndCoverage.writeField(field, values[index] ?? '1');
+    const name = 'Fórmula com dois componentes';
+    try {
+      await page.press('[data-testid="new-formula"]');
+      await page.fill('input[name="formulaName"]', name);
+      await page.press('[data-testid="add-component"]');
+      const rows = [...page.host.querySelectorAll('[data-testid="component-row"]')];
+      expect(rows).toHaveLength(2);
+      await each([...rows.entries()], async ([index, row]) => {
+        const values = index === 0 ? ['BPC-157', '5', 'mg'] : ['TB-500', '2,5', 'mg'];
+        const fields = [...row.querySelectorAll('input')];
+        expect(fields).toHaveLength(values.length);
+        await each([...fields.entries()], async ([position, field]) => {
+          await page.act(async () => { FrontEndCoverage.writeField(field, values[position]!); });
         });
-      }
-    });
-    await page.act(async () => {
-      click(page.host.querySelector('[data-testid="add-component"]'));
-    });
-    const formula = page.host.querySelector('[data-testid="formula-form"]');
-    await page.act(async () => {
-      if (formula instanceof HTMLFormElement) formula.requestSubmit();
-      else click(page.host.querySelector('[data-testid="save-formula"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    await FrontEndCoverage.waitUntilSelector(page.host, page.act, '[data-testid="group-formulas"]');
-    const archive = [...page.host.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Arquivo');
-    await page.act(async () => {
-      click(archive);
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    expect(page.host.textContent ?? '').toContain('Estoque');
-    await page.close();
+      });
+      await page.press('[data-testid="save-formula"]');
+      await page.text(/Fórmula criada no catálogo do grupo/u);
+      await FrontEndCoverage.waitUntilSelector(page.host, page.act, '[data-testid="group-formulas"]');
+      await page.text(/Fórmula com dois componentes/u);
+      const saved = [...page.host.querySelectorAll('[data-testid="formula-row"]')]
+        .find((row) => row.textContent?.includes(name));
+      expect(saved?.textContent).toContain('BPC-157 5 mg · TB-500 2,5 mg');
+      await page.button('Arquivo');
+      expect(page.host.querySelector('[role="tab"][aria-selected="true"]')?.textContent)
+        .toBe('Arquivo');
+      expect(page.host.textContent ?? '').toContain('Estoque');
+    } finally {
+      await page.close();
+    }
     const added = await mount('/estoque?adicionar=bpc-157');
-    await FrontEndCoverage.waitUntilSettled(added.host, added.act);
-    expect(added.host.textContent ?? '').toMatch(/Adicionar item|Estoque/u);
-    await added.close();
+    try {
+      expect((await added.input('[role="dialog"] input[name="product"]')).value).toBe('bpc-157');
+      expect(added.host.textContent ?? '').toMatch(/Adicionar item|Estoque/u);
+    } finally {
+      await added.close();
+    }
     const missing = await mount('/estoque?adicionar=produto-inexistente');
-    await FrontEndCoverage.waitUntilSettled(missing.host, missing.act);
-    expect(missing.host.textContent ?? '').toMatch(/Produto não encontrado|Estoque/u);
-    await missing.close();
+    try {
+      await missing.text(/Produto não encontrado no catálogo/u);
+      expect(missing.host.querySelector('[role="dialog"]')).toBeNull();
+      expect(missing.host.textContent ?? '').toMatch(/Produto não encontrado|Estoque/u);
+    } finally {
+      await missing.close();
+    }
   }, 120_000);
 
   test('024/AC-006.2 saves assessment data and a new target', async () => {
     const page = await mount('/nutricao/avaliacao');
-    const height = page.host.querySelector('[data-testid="data-height"]');
-    if (height instanceof HTMLInputElement) {
-      await page.act(async () => {
-        FrontEndCoverage.writeField(height, '178');
-      });
+    const client = new ApiClient(api.origin, fetch);
+    try {
+      await page.fill('[data-testid="data-height"]', '178');
+      await page.submit('[data-testid="data-save"]');
+      await page.text(/Dados salvos/u);
+      expect((await client.nutritionProfile(api.memberToken)).heightCm).toBe(178);
+      await page.press('[data-testid="settings-goal-lose-fat"]');
+      await page.find('[data-testid="target-comparison"]');
+      await page.submit('[data-testid="target-save"]');
+      await page.text(/Meta salva/u);
+      expect((await client.nutritionTarget(api.memberToken)).settings.goal).toBe('lose-fat');
+      await FrontEndCoverage.interact(page.host, page.act, 12);
+      expect(page.host.textContent ?? '').toMatch(/Avaliação|meta|Meta/u);
+    } finally {
+      await page.close();
     }
-    await page.act(async () => {
-      click(page.host.querySelector('[data-testid="data-save"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    await page.act(async () => {
-      click(page.host.querySelector('[data-testid="settings-goal-lose-fat"]')
-        ?? page.host.querySelector('[data-testid^="settings-goal-"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    await page.act(async () => {
-      click(page.host.querySelector('[data-testid="target-save"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    await FrontEndCoverage.interact(page.host, page.act, 12);
-    expect(page.host.textContent ?? '').toMatch(/Avaliação|meta|Meta/u);
-    await page.close();
   }, 120_000);
 
   test('024/AC-006.2 sends feedback and opens progress, exams, history, and attendance', async () => {
     const feedback = await mount('/feedback');
-    const stars = feedback.host.querySelector('[aria-label="5 de 5 estrelas"]');
-    await feedback.act(async () => {
-      click(stars);
-    });
-    const message = feedback.host.querySelector('textarea');
-    if (message instanceof HTMLTextAreaElement) {
+    try {
+      await feedback.press('[aria-label="5 de 5 estrelas"]');
+      const message = await feedback.find('textarea');
+      if (!(message instanceof HTMLTextAreaElement)) throw new Error('Missing feedback field.');
       await feedback.act(async () => {
         FrontEndCoverage.writeField(message, 'Mensagem de cobertura do aplicativo.');
       });
+      await feedback.button('Enviar feedback');
+      const sent = await feedback.find('[data-testid="feedback-sent"]');
+      expect(sent.textContent).toContain('Sua mensagem chegou à equipe');
+      expect(feedback.host.textContent ?? '').toMatch(/Obrigado|feedback|Feedback/u);
+    } finally {
+      await feedback.close();
     }
-    const send = [...feedback.host.querySelectorAll('button')]
-      .find((button) => /Enviar/u.test(button.textContent ?? ''));
-    await feedback.act(async () => {
-      click(send);
-    });
-    await FrontEndCoverage.waitUntilSettled(feedback.host, feedback.act);
-    expect(feedback.host.textContent ?? '').toMatch(/Obrigado|feedback|Feedback/u);
-    await feedback.close();
 
     const progress = await mount('/progresso');
     await progress.act(async () => {
@@ -289,101 +344,92 @@ describe('024/FR-006 remaining customer workflows', () => {
 
   test('024/AC-006.2 adds, reconstitutes, duplicates, and discards a stock item', async () => {
     const page = await mount('/estoque');
-    const add = [...page.host.querySelectorAll('button')]
-      .find((button) => /Adicionar item/u.test(button.textContent ?? ''));
-    await page.act(async () => {
-      click(add);
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    const product = page.host.querySelector('select[name="product"]');
-    if (product instanceof HTMLSelectElement) {
-      product.value = 'bpc-157';
-      product.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    const total = page.host.querySelector('input[name="totalMg"]');
-    if (total instanceof HTMLInputElement) {
-      await page.act(async () => {
-        FrontEndCoverage.writeField(total, '10');
+    const client = new ApiClient(api.origin, fetch);
+    const token = api.memberToken;
+    const initial = await client.inventory(token);
+    const active = (await client.protocols(token)).find((protocol) => (
+      protocol.name === 'BPC-157' && protocol.state !== 'completed'
+    ));
+    if (!active) throw new Error('Missing seeded BPC-157 protocol.');
+    const row = (batch: string) => {
+      const match = [...page.host.querySelectorAll('[data-testid="inventory-row"]')]
+        .find((node) => node.textContent?.includes(`Lote ${batch}`));
+      if (!(match instanceof HTMLElement)) throw new Error(`Missing batch ${batch}`);
+      return match;
+    };
+    try {
+      await page.find('[data-testid="inventory-row"]');
+      await page.button('Adicionar item');
+      await page.choose('product', 'bpc-157');
+      await page.fill('input[name="totalMg"]', '10');
+      await page.fill('input[name="batch"]', 'FR008-A');
+      await page.choose('protocol', 'ad-hoc');
+      await page.attach('[data-testid="label-photo"]', new File(['not-an-image'], 'rotulo.txt', { type: 'text/plain' }));
+      await page.text(/Formato não aceito/u);
+      await page.button('Salvar item');
+      await page.text(/Já existe um protocolo aberto/u);
+      expect(await client.inventory(token)).toEqual(initial);
+      await page.choose('protocol', active.id);
+      await page.button('Salvar item');
+      await page.text(/Lote FR008-A/u);
+      await page.button('Reconstituir', row('FR008-A'));
+      await page.fill('[role="dialog"] input[name="volume"]', '2');
+      const { day } = await client.today(token);
+      await page.fill('[role="dialog"] input[placeholder="DD/MM/AAAA"]', day);
+      await page.button('Confirmar reconstituição');
+      await page.text(/BPC-157 reconstituído/u);
+      await FrontEndCoverage.waitUntilText(row('FR008-A'), page.act, /5 mg\/ml/u);
+      const mixed = (await client.inventory(token)).find((entry) => entry.batch === 'FR008-A');
+      expect(mixed).toMatchObject({ state: 'in_use', reconstitutedOn: day, concentrationMgPerMl: 5 });
+      await page.button('Duplicar', row('FR008-A'));
+      const field = '[role="dialog"] input[name="batch"]';
+      expect((await page.input(field)).value).toBe('FR008-A');
+      expect((await page.input('input[name="product"]')).value).toBe('bpc-157');
+      expect((await page.input('input[name="totalMg"]')).value).toBe('10');
+      await page.fill(field, 'FR008-B');
+      await page.choose('protocol', active.id);
+      await page.button('Salvar item');
+      await page.text(/Lote FR008-B/u);
+      const copied = (await client.inventory(token)).find((entry) => entry.batch === 'FR008-B');
+      expect(copied).toMatchObject({ state: 'sealed', totalMg: 10, reconstitutedOn: null });
+      expect(copied?.id).not.toBe(mixed?.id);
+      await page.button('Descartar', row('FR008-B'));
+      await page.button('Descartar item');
+      await page.text(/BPC-157 descartado/u);
+      const archived = await client.inventory(token, true);
+      expect(archived.find((entry) => entry.id === copied?.id)).toMatchObject({
+        batch: 'FR008-B', state: 'discarded',
       });
+      expect((await client.inventory(token)).find((entry) => entry.id === mixed?.id))
+        .toEqual(mixed);
+      expect(page.host.textContent ?? '').toContain('Estoque');
+    } finally {
+      await page.close();
     }
-    const protocol = page.host.querySelector('select[name="protocol"]');
-    if (protocol instanceof HTMLSelectElement) {
-      protocol.value = 'ad-hoc';
-      protocol.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    const photo = page.host.querySelector('[data-testid="label-photo"]');
-    if (photo instanceof HTMLInputElement) {
-      const file = new File(['not-an-image'], 'rotulo.txt', { type: 'text/plain' });
-      Object.defineProperty(photo, 'files', { configurable: true, value: [file] });
-      photo.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    const save = [...page.host.querySelectorAll('button')]
-      .find((button) => /Salvar item/u.test(button.textContent ?? ''));
-    await page.act(async () => {
-      click(save);
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    const reconstitute = [...page.host.querySelectorAll('button')]
-      .find((button) => /Reconstituir/u.test(button.textContent ?? ''));
-    await page.act(async () => {
-      click(reconstitute);
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    const volume = page.host.querySelector('input[name="volume"]');
-    if (volume instanceof HTMLInputElement) {
-      await page.act(async () => {
-        FrontEndCoverage.writeField(volume, '2');
-      });
-    }
-    const confirm = [...page.host.querySelectorAll('button')]
-      .find((button) => /Reconstituir|Salvar|Confirmar/u.test(button.textContent ?? ''));
-    await page.act(async () => {
-      click(confirm);
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    const duplicate = page.host.querySelector('[aria-label^="Duplicar"]');
-    await page.act(async () => {
-      click(duplicate);
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    const discard = page.host.querySelector('[aria-label^="Descartar"]');
-    await page.act(async () => {
-      click(discard);
-    });
-    await FrontEndCoverage.waitUntilSettled(page.host, page.act);
-    expect(page.host.textContent ?? '').toContain('Estoque');
-    await page.close();
   }, 120_000);
 
   test('024/AC-006.2 saves a target, records progress photos, and records attendance', async () => {
+    const client = new ApiClient(api.origin, fetch);
+    await client.updateNutritionSettings(api.memberToken, { goal: 'maintain' });
     const assessment = await mount('/nutricao/avaliacao');
-    expect(assessment.host.querySelector('[data-testid="nutrition-target"]')).not.toBeNull();
-    await assessment.act(async () => {
-      click(assessment.host.querySelector('[data-testid="settings-goal-gain-muscle"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(assessment.host, assessment.act);
-    const protein = assessment.host.querySelector('[data-testid="settings-protein-rate"]');
-    if (protein instanceof HTMLInputElement) {
-      await assessment.act(async () => {
-        FrontEndCoverage.writeField(protein, '2.2');
-      });
+    try {
+      await assessment.find('[data-testid="nutrition-target"]');
+      expect(assessment.host.querySelector('[data-testid="nutrition-target"]')).not.toBeNull();
+      await assessment.press('[data-testid="settings-goal-gain-muscle"]');
+      await assessment.fill('[data-testid="settings-protein-rate"]', '2.2');
+      await assessment.find('[data-testid="target-comparison"]');
+      await assessment.press('[data-testid="target-discard"]');
+      expect(assessment.host.querySelector('[data-testid="target-preview"]')).toBeNull();
+      expect((await client.nutritionTarget(api.memberToken)).settings.goal).toBe('maintain');
+      await assessment.press('[data-testid="settings-goal-lose-fat"]');
+      await assessment.find('[data-testid="target-comparison"]');
+      await assessment.submit('[data-testid="target-save"]');
+      await assessment.text(/Meta salva/u);
+      expect((await client.nutritionTarget(api.memberToken)).settings.goal).toBe('lose-fat');
+      expect(assessment.host.textContent ?? '').toMatch(/Meta|kcal/u);
+    } finally {
+      await assessment.close();
     }
-    await FrontEndCoverage.pause(400);
-    await FrontEndCoverage.waitUntilSettled(assessment.host, assessment.act);
-    await assessment.act(async () => {
-      click(assessment.host.querySelector('[data-testid="target-discard"]'));
-    });
-    await assessment.act(async () => {
-      click(assessment.host.querySelector('[data-testid="settings-goal-lose-fat"]'));
-    });
-    await FrontEndCoverage.pause(400);
-    await FrontEndCoverage.waitUntilSettled(assessment.host, assessment.act);
-    await assessment.act(async () => {
-      click(assessment.host.querySelector('[data-testid="target-save"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(assessment.host, assessment.act);
-    expect(assessment.host.textContent ?? '').toMatch(/Meta|kcal/u);
-    await assessment.close();
 
     await fetch(`${api.origin}/v1/app/progress/2026-12-20`, {
       method: 'PUT',
@@ -402,81 +448,59 @@ describe('024/FR-006 remaining customer workflows', () => {
       body: JSON.stringify({ memberId: api.memberId, weightKg: 79.1, note: 'coverage earlier' }),
     });
     const progress = await mount('/progresso');
-    await FrontEndCoverage.waitUntilSelector(progress.host, progress.act, '[data-testid="weight-chart"]');
-    expect(progress.host.querySelector('[data-testid="weight-chart"]')).not.toBeNull();
-    const photos = [...progress.host.querySelectorAll('input[type="checkbox"]')];
-    await each(photos.slice(0, 2), async (photo) => {
-      await progress.act(async () => {
-        click(photo);
-      });
-    });
-    await progress.act(async () => {
-      click(progress.host.querySelector('[data-testid="compare-open"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(progress.host, progress.act);
-    expect(progress.host.querySelector('[data-testid="compare-grid"]')).not.toBeNull();
-    await progress.act(async () => {
-      click([...progress.host.querySelectorAll('button')]
-        .find((button) => /Fechar|Close/u.test(button.getAttribute('aria-label') ?? button.textContent ?? '')));
-    });
-    const attach = [...progress.host.querySelectorAll('button')]
-      .find((button) => /Anexar foto/u.test(button.getAttribute('aria-label') ?? ''));
-    await progress.act(async () => {
-      click(attach);
-    });
-    await FrontEndCoverage.waitUntilSettled(progress.host, progress.act);
-    const angle = progress.host.querySelector('select[name="angle"]');
-    if (angle instanceof HTMLSelectElement) {
-      angle.value = 'back';
-      angle.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    const file = progress.host.querySelector('input[name="file"]');
-    if (file instanceof HTMLInputElement) {
+    try {
+      await FrontEndCoverage.waitUntilSelector(progress.host, progress.act, '[data-testid="weight-chart"]');
+      expect(progress.host.querySelector('[data-testid="weight-chart"]')).not.toBeNull();
+      await progress.press('[aria-label="Comparar foto de 20/12/2026 (Frente)"]');
+      await progress.press('[aria-label="Comparar foto de 18/12/2026 (Lado)"]');
+      await progress.press('[data-testid="compare-open"]');
+      await progress.find('[data-testid="compare-grid"]');
+      expect(progress.host.querySelector('[data-testid="compare-grid"]')).not.toBeNull();
+      await progress.press('[role="dialog"] [aria-label="Fechar"], [role="dialog"] [aria-label="Close"]');
+      await progress.press('[aria-label="Anexar foto em 20/12/2026"]');
+      await progress.choose('angle', 'back');
       const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), (char) => char.charCodeAt(0));
-      const photo = new File([png], 'costas.png', { type: 'image/png' });
-      Object.defineProperty(file, 'files', { configurable: true, value: [photo] });
+      await progress.attach('input[name="file"]', new File([png], 'costas.png', { type: 'image/png' }));
+      await progress.button('Anexar foto', await progress.find('[role="dialog"]'));
+      await progress.text(/Foto anexada/u);
+      const image = await progress.find('img[alt="Foto de Costas em 20/12/2026"]');
+      if (!(image instanceof HTMLImageElement)) throw new Error('Missing back photograph.');
+      const url = image.src;
+      expect(new Uint8Array(await (await fetch(url)).arrayBuffer())).toEqual(png);
+      await progress.press('[aria-label="Remover foto Costas de 20/12/2026"]');
+      await progress.text(/Foto removida/u);
+      expect((await fetch(url)).status).toBe(404);
+      expect(progress.host.textContent ?? '').toMatch(/Progresso|Cintura|Gordura/u);
+    } finally {
+      await progress.close();
     }
-    const submitPhoto = [...progress.host.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Anexar foto');
-    await progress.act(async () => {
-      click(submitPhoto);
-    });
-    await FrontEndCoverage.waitUntilSettled(progress.host, progress.act);
-    const remove = [...progress.host.querySelectorAll('button')]
-      .find((button) => /Remover foto/u.test(button.getAttribute('aria-label') ?? ''));
-    await progress.act(async () => {
-      click(remove);
-    });
-    await FrontEndCoverage.waitUntilSettled(progress.host, progress.act);
-    expect(progress.host.textContent ?? '').toMatch(/Progresso|Cintura|Gordura/u);
-    await progress.close();
 
-    const attendance = await mount(`/atendimento/${api.attendanceId}`);
-    await attendance.act(async () => {
-      await FrontEndCoverage.pause(1500);
-    });
-    expect(attendance.host.querySelector('video')).not.toBeNull();
-    await attendance.act(async () => {
-      click([...attendance.host.querySelectorAll('button')]
-        .find((button) => /Consentir/u.test(button.textContent ?? '')));
-    });
-    await attendance.act(async () => {
-      click([...attendance.host.querySelectorAll('button')]
-        .find((button) => /Liberar registro/u.test(button.textContent ?? '')));
-    });
-    await FrontEndCoverage.waitUntilSettled(attendance.host, attendance.act);
-    await attendance.act(async () => {
-      click([...attendance.host.querySelectorAll('button')]
-        .find((button) => button.textContent === 'Gravar'));
-    });
-    await FrontEndCoverage.waitUntilSettled(attendance.host, attendance.act);
-    await attendance.act(async () => {
-      click([...attendance.host.querySelectorAll('button')]
-        .find((button) => button.textContent === 'Parar'));
-    });
-    await FrontEndCoverage.waitUntilSettled(attendance.host, attendance.act);
-    expect(attendance.host.textContent ?? '').toMatch(/Atendimento|Grava/u);
-    await attendance.close();
+    const id = api.attendanceId;
+    const consent = await client.consentOperatorAttendance(api.operatorToken, id);
+    expect(consent.professionalConsent).toBe(true);
+    const attendance = await mount(`/atendimento/${id}`);
+    try {
+      await attendance.find('video');
+      expect(attendance.host.querySelector('video')).not.toBeNull();
+      await attendance.button('Consentir gravação');
+      await attendance.button('Liberar registro');
+      const waitForRelease = async (started = Date.now()): Promise<void> => {
+        const view = await client.readAttendance(api.memberToken, id);
+        if (view.recordReleased && view.patientConsent && view.professionalConsent) return;
+        if (Date.now() - started >= 20_000) throw new Error('Missing recording consent or release.');
+        await FrontEndCoverage.pause(50);
+        await waitForRelease(started);
+      };
+      await attendance.act(async () => { await waitForRelease(); });
+      await attendance.button('Gravar');
+      await attendance.text(/Gravando\./u);
+      await attendance.button('Parar');
+      await attendance.text(/Gravação guardada/u);
+      expect((await client.readAttendance(api.memberToken, id)).recordingStored).toBe(true);
+      expect(attendance.host.textContent ?? '').toMatch(/Atendimento|Grava/u);
+    } finally {
+      await attendance.close();
+    }
   }, 360_000);
 
   test('024/AC-006.2 opens a food sheet, a finished session, and inventory actions', async () => {
@@ -528,23 +552,35 @@ describe('024/FR-006 remaining customer workflows', () => {
     expect(history.host.textContent ?? '').toMatch(/Supino|recorde|Sessão|sessão/u);
     await history.close();
 
-    const stock = await mount('/estoque');
-    const open = [...stock.host.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Abrir' || /Abrir/u.test(button.textContent ?? ''));
-    if (open) {
-      await stock.act(async () => {
-        click(open);
-      });
-      await FrontEndCoverage.waitUntilSettled(stock.host, stock.act);
-    }
-    const finish = [...stock.host.querySelectorAll('button')]
-      .find((button) => /Finalizar/u.test(button.textContent ?? ''));
-    await stock.act(async () => {
-      click(finish);
+    const client = new ApiClient(api.origin, fetch);
+    const item = await client.addItem(api.memberToken, {
+      productSlug: 'tb-500',
+      quantityMode: 'mass',
+      totalMg: 5,
+      needsReconstitution: false,
+      batch: 'FR008-open',
     });
-    await FrontEndCoverage.waitUntilSettled(stock.host, stock.act);
-    expect(stock.host.textContent ?? '').toContain('Estoque');
-    await stock.close();
+    const stock = await mount('/estoque');
+    const batch = () => {
+      const row = [...stock.host.querySelectorAll('[data-testid="inventory-row"]')]
+        .find((node) => node.textContent?.includes('FR008-open'));
+      if (!row) throw new Error('Missing stock item to open.');
+      return row;
+    };
+    try {
+      await stock.text(/Lote FR008-open/u);
+      await stock.button('Abrir', batch());
+      await stock.text(/TB-500 aberto/u);
+      const active = await client.inventory(api.memberToken);
+      expect(active.find((entry) => entry.id === item.id)?.state).toBe('in_use');
+      await stock.button('Finalizar', batch());
+      await stock.text(/TB-500 finalizado/u);
+      const archived = await client.inventory(api.memberToken, true);
+      expect(archived.find((entry) => entry.id === item.id)?.state).toBe('empty');
+      expect(stock.host.textContent ?? '').toContain('Estoque');
+    } finally {
+      await stock.close();
+    }
   }, 360_000);
 
   test('024/AC-006.2 builds a plan in the wizard and opens an exercise sheet', async () => {

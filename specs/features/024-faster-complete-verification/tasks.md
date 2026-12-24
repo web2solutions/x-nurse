@@ -19,7 +19,7 @@
 | T-011 | Reconcile browser receipts and isolate legal | FR-012, AC-012.1 | T-005 | Exact inventory and fail-closed aggregation |
 | T-012 | Parallel checks, overlap the ZAP image pull with build and verify every report | FR-013, AC-013.1 | T-002 | Failure and report tests |
 | T-013 | Measure 900-second target | FR-010, NFR-003 | T-009–012 | Exact SHA workflow and resource evidence |
-| T-014 | Distribute one complete coverage run across two workers, verify evidence and gate the union | FR-001, FR-006, FR-010, FR-011, FR-013 | T-012 | Disjointness, identity, full inventory, LCOV and workflow tests |
+| T-014 | Freeze one order per workflow, distribute one complete coverage run across two workers, verify evidence and gate the union | FR-001, FR-006, FR-010, FR-011, FR-013 | T-012 | Disjointness, identity, full inventory, LCOV and workflow tests |
 
 ## Progress
 

@@ -48,6 +48,11 @@ inventory before combining raw line hits. The required checks job gates the comb
 report and fails closed on stale data or partial success. This adds one concurrent large
 executor and a short job to reconcile results. Keep the static checks separate.
 
+A moving dev cache can change the partition between worker starts. Resolve the cache
+and the affected set in one preparation job. Share only the order and its revision and
+workflow identity with the workers. Validate both receipts against that order. Count
+the preparation time and its executor in the measurement.
+
 ## Consequences
 
 Pull-request wait follows the slowest slice plus fan-in, not the sum of every browser
