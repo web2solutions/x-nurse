@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import {
-  api, db, logMeal, member, seedFood, signInMemberUi, site,
+  accountId, api, bearer, db, logMeal, member, seedFood, signInMemberUi, site,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -106,6 +107,13 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
       [item.sourceId],
     );
     await client.query(
+      `DELETE FROM diary_entries
+       WHERE food_id IN (
+         SELECT id FROM foods
+         WHERE name_pt LIKE 'Creatina lista %' OR name_pt LIKE 'Creatina ligada %'
+       )`,
+    );
+    await client.query(
       'DELETE FROM foods WHERE name_pt LIKE \'Creatina lista %\'',
     );
     leftoverId = existing.rows[0]?.food_id ?? await seedFood(client, {
@@ -178,6 +186,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   } finally {
     await client.end();
   }
+  runProductionSeed();
 
   const flaxId = await foodIdOf(flax.sourceId);
   const salamiId = await foodIdOf(salami.sourceId);
@@ -354,7 +363,49 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   } finally {
     await before.end();
   }
-  const entryId = await logMeal(request, account.token, leftoverId, 100, 'g');
+  const diaryDay = await request.get(`${api}/v1/app/nutrition/diary`, {
+    headers: bearer(account.token),
+  });
+  expect(diaryDay.status()).toBe(200);
+  const { localDay } = await diaryDay.json() as { localDay: string };
+  const history = await db();
+  let entryId = '';
+  try {
+    const memberId = await accountId(history, account.email);
+    entryId = randomUUID();
+    await history.query(
+      `INSERT INTO diary_entries
+         (id, account_id, local_day, food_id, food_name, grams, nutrients)
+       VALUES ($1, $2, $3, $4, $5, 100, $6::jsonb)`,
+      [entryId, memberId, localDay, leftoverId, leftoverName, JSON.stringify({ calories: 10 })],
+    );
+  } finally {
+    await history.end();
+  }
+  const leftoverRow = await db();
+  let leftoverQuery = leftoverName;
+  try {
+    const named = await leftoverRow.query<{ name_pt: string | null; name_en: string | null }>(
+      'SELECT name_pt, name_en FROM foods WHERE id = $1',
+      [leftoverId],
+    );
+    leftoverQuery = named.rows[0]?.name_pt ?? named.rows[0]?.name_en ?? leftoverName;
+  } finally {
+    await leftoverRow.end();
+  }
+  const leftoverSearch = await request.get(
+    `${api}/v1/app/nutrition/foods?q=${encodeURIComponent(leftoverQuery)}`,
+    { headers: bearer(account.token) },
+  );
+  expect(leftoverSearch.status()).toBe(200);
+  const leftoverFound = await leftoverSearch.json() as { foods: { id: string }[] };
+  expect(leftoverFound.foods.map((food) => food.id)).not.toContain(leftoverId);
+  const refused = await request.post(`${api}/v1/app/nutrition/diary`, {
+    headers: bearer(account.token),
+    data: { foodId: leftoverId, quantity: 100, unit: 'g' },
+  });
+  expect(refused.status()).toBe(400);
+  expect(await refused.json()).toMatchObject({ code: 'refused', fields: ['food-leftover'] });
   const ordinaryEntry = await logMeal(request, account.token, ordinaryId, 5, 'g');
   const linkedEntry = await logMeal(request, account.token, linkedId, 5, 'g');
   await signInMemberUi(page, account.email);

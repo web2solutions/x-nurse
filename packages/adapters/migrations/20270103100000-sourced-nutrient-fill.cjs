@@ -4,8 +4,13 @@
 // published value (015/FR-007). Closest matches stay out.
 // The 015 migration already ran on a database that has the catalog, so these
 // rows cannot ride along inside food-corrections.json.
+// Migrate refuses the file unless SourcedNutrientFill.load accepts it.
 
-const fills = require('../data/sr-legacy-empty-fills.json');
+const SourcedNutrientFill = require('../../../tools/seed/src/sourced-nutrient-fill.ts').default;
+
+const fills = {
+  fills: SourcedNutrientFill.load(require('../data/sr-legacy-empty-fills.json')),
+};
 
 const nutrients = fills.fills.map((entry) => ({
   source_id: entry.sourceId,
@@ -40,6 +45,7 @@ const statements = [
   [`UPDATE food_nutrients n SET working = p.value
      FROM published_nutrients p JOIN food_source_ids s ON s.source_id = p.source_id
      WHERE n.food_id = s.food_id AND n.nutrient = p.nutrient AND ${notConfirmed}
+       AND n.snapshot IS NULL
        AND ${fillMatch}`,
   { keys: JSON.stringify(keys) }],
   [`INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)

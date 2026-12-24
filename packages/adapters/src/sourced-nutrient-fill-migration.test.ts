@@ -94,6 +94,30 @@ describe('sourced nutrient fill migrations (008/FR-019, 015/FR-007)', () => {
     expect((await nutrient(lettuceFood.sourceId, 'vitaminA')).working).toBe(370);
   });
 
+  it('does not overwrite a working value whose snapshot is already present', async () => {
+    await database.query(
+      `UPDATE food_nutrients n SET snapshot = 9.9, working = 9.9
+       FROM food_source_ids s
+       WHERE s.food_id = n.food_id AND s.source_id = :sourceId AND n.nutrient = 'vitaminK'`,
+      { replacements: { sourceId: flaxFood.sourceId } },
+    );
+    await srFill.up({ context: database.getQueryInterface() });
+    expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: 9.9, working: 9.9 });
+  });
+
+  it('refuses migrate unless SourcedNutrientFill.load accepts each fill file', () => {
+    const files = [
+      '../migrations/20270103100000-sourced-nutrient-fill.cjs',
+      '../migrations/20270103110000-sourced-nutrient-fills.cjs',
+      '../migrations/20270103120000-sourced-nutrient-fills-2.cjs',
+    ];
+    files.forEach((file) => {
+      const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+      expect(source).toContain('SourcedNutrientFill.load');
+      expect(source).toContain('n.snapshot IS NULL');
+    });
+  });
+
   it('undo restores the snapshot and leaves the earlier published corrections', async () => {
     const context = database.getQueryInterface();
     await laterFill2.down({ context });

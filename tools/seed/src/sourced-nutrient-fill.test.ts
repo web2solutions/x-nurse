@@ -3,6 +3,7 @@ import { nutrientKeys, type SnapshotFoodRow } from '@x-nurse/domain';
 import { describe, expect, it } from 'bun:test';
 import SourcedNutrientFill from './sourced-nutrient-fill.ts';
 
+const srLegacyFile = new URL('../../../packages/adapters/data/sr-legacy-empty-fills.json', import.meta.url);
 const fillsFile = new URL('../../../packages/adapters/data/sourced-nutrient-fills.json', import.meta.url);
 const laterFillsFile = new URL('../../../packages/adapters/data/sourced-nutrient-fills-2.json', import.meta.url);
 const foodsFile = new URL('../data/foods.json', import.meta.url);
@@ -83,5 +84,21 @@ describe('sourced nutrient fills (008, 017)', () => {
       .toThrow('no published value');
     expect(() => SourcedNutrientFill.load({})).toThrow('no fills');
     expect(() => SourcedNutrientFill.load([])).toThrow('not an object');
+    expect(SourcedNutrientFill.load({
+      fills: [{
+        ...valid,
+        source: 'USDA FoodData Central, SR Legacy, April 2018',
+        reference: 'FDC 169414: Seeds, flaxseed',
+      }],
+    })).toHaveLength(1);
+  });
+
+  it('accepts the committed SR Legacy fill file', () => {
+    const rows = SourcedNutrientFill.load(JSON.parse(readFileSync(srLegacyFile, 'utf8')));
+    expect(rows.length).toBeGreaterThan(0);
+    rows.forEach((row) => {
+      expect(row.source).toBe('USDA FoodData Central, SR Legacy, April 2018');
+      expect(row.closest).toBe(false);
+    });
   });
 });

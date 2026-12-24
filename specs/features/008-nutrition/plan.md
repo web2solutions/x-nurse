@@ -27,7 +27,7 @@ This plan describes how spec 008 is built. The owner approved the spec on 2026-1
 
 Nutrition rules are classes in `packages/domain`: `MifflinStJeor`, `DailyTarget`, `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, `FoodImporter`, and `DiaryEntry`. Each formula class returns a result or the list of missing inputs. It does not call another formula. Use cases in `packages/application` depend on ports. React screens display what the use case returns.
 
-`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. The owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap read shared foods only and omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Logging keeps the product-id rule of decision 0014 and does not link the row to a compound. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
+`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. The owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap read shared foods only and omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That leftover row stays only so a saved meal opens. A new log of that leftover row is refused. Logging keeps the product-id rule of decision 0014 and does not link the row to a compound. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
 
 Later verification follows spec 024 and decision 0039: local suites on PGlite, Playwright on the real screen and API, and CI on real Postgres.
 
@@ -55,6 +55,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-016 | Backoffice food editor and 003/FR-031 | AC-016.1, AC-016.2 |
 | FR-017 | Notice copy | AC-017.1 |
 | FR-018 | Importer has no x-synth port and no model port | AC-018.1 |
+| FR-019 | Empty nutrient filled only from an accepted table of the same food and preparation; a published zero stays zero; collagen stays empty without a proven unit; public responses omit source keys | AC-019.1 |
 | NFR-001 | Same encryption duty as doses | AC-015.1, AC-016.2 |
 | NFR-002 | Log redaction and client-storage scan | AC-015.5 |
 | NFR-003 | Coverage gate | Suite report |
@@ -63,7 +64,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | NFR-006 | Architecture test | Domain package imports no client |
 | NFR-007 | Phase B Playwright suite on the Postgres e2e job of CI | Every AC through the real screen, API, and Postgres |
 
-Decision rules that must not be dropped: Mifflin only for male and female, the four-factor map, editable goal presets, carbohydrate clamped at 0, five body-fat formulas, 100 g default, calorie mismatch imported and flagged, exact twins collapsed, Suplementos unlinked, zeros never filled, group time zone, public food page under the same launch switch, no model, no live x-synth call.
+Decision rules that must not be dropped: Mifflin only for male and female, the four-factor map, editable goal presets, carbohydrate clamped at 0, five body-fat formulas, 100 g default, calorie mismatch imported and flagged, exact twins collapsed, a catalog link on log only when the Suplementos food row already carries a product id (decision 0014), a public food page that does not link that row to a catalog product, a published zero that stays zero, group time zone, public food page under the same launch switch, no model, no live x-synth call.
 
 ## 4. Data model
 
@@ -73,7 +74,7 @@ Decision rules that must not be dropped: Mifflin only for male and female, the f
 - `nutrition_settings` one per member: factor, `factor_edited` boolean, goal, adjustment, protein rate, fat share.
 - `measurement` unique on (member, local day): waist, neck, hip, and the seven skinfold sites, each nullable.
 
-No new weight table. No foreign key from a Suplementos food to a product.
+No new weight table. A Suplementos food may store a catalog product id. Logging creates that catalog link only when the food row already carries the product id (decision 0014). A public food page does not link that row to a catalog product.
 
 On approval, the spec 006 seed calls `FoodImporter` after the catalog import, inside the same all-or-nothing run. A missing file fails that run before either write. This plan does not add that call to spec 006's tasks until the approval.
 

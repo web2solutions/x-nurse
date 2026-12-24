@@ -1,10 +1,5 @@
 [
   {
-    "slug": "vitamin-e",
-    "scientificName": "Vitamin-E",
-    "source": "PubChem, CID 69540411"
-  },
-  {
     "slug": "vitamin-c",
     "scientificName": "L-Ascorbic Acid",
     "source": "PubChem, CID 54670067"

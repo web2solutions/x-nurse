@@ -10,7 +10,8 @@ export type SourcedNutrientFillRow = {
 };
 
 const acceptedSource = new RegExp(
-  '^(USDA FoodData Central, Foundation, October 2026'
+  '^(USDA FoodData Central, SR Legacy, April 2018'
+  + '|USDA FoodData Central, Foundation, October 2026'
   + '|Canadian Nutrient File, 2026'
   + '|CIQUAL 2020'
   + '|Danish Food Composition Database, Frida 6\\.1'

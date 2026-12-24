@@ -215,8 +215,11 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     expect((await store.listPublic('AKARAKARABBHA')).map((row) => row.id)).toEqual([]);
     await expect(store.listedFoodIds()).resolves.toEqual([id('7'), id('8')].sort());
     await expect(store.publicReader().findById(id('9'))).resolves.toBeNull();
-    expect((await store.memberReader().findByIds([id('9')]))[0]?.namePt).toBe('AKARAKARABBHA');
-    expect((await store.search('AKARAKARABBHA')).map((row) => row.id)).toContain(id('9'));
+    const leftoverFood = (await store.memberReader().findByIds([id('9')]))[0];
+    expect(leftoverFood?.namePt).toBe('AKARAKARABBHA');
+    expect(leftoverFood?.leftoverPharmacopoeia).toBe(true);
+    expect((await store.search('AKARAKARABBHA')).map((row) => row.id)).toEqual([]);
+    expect((await store.search('Creatina')).map((row) => row.id)).toContain(id('8'));
   });
 
   it('XNU-172: records the confirmer and keeps the first moment across later saves', async () => {
