@@ -205,6 +205,23 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         'SELECT * FROM routines WHERE account_id = :accountId ORDER BY created_at',
         { accountId },
       );
+      const routineDays = await this.#rows(
+        transaction,
+        `SELECT d.* FROM routine_days d
+           JOIN routines r ON r.id = d.routine_id
+          WHERE r.account_id = :accountId
+          ORDER BY d.routine_id, d.position`,
+        { accountId },
+      );
+      const routineExercises = await this.#rows(
+        transaction,
+        `SELECT e.* FROM routine_exercises e
+           JOIN routine_days d ON d.id = e.day_id
+           JOIN routines r ON r.id = d.routine_id
+          WHERE r.account_id = :accountId
+          ORDER BY e.day_id, e.position`,
+        { accountId },
+      );
       const trainingSessions = await this.#rows(
         transaction,
         'SELECT * FROM training_sessions WHERE account_id = :accountId ORDER BY local_day',
@@ -216,6 +233,38 @@ export default class PostgresGroupExportStore implements GroupExportStore {
            JOIN training_sessions t ON t.id = s.session_id
           WHERE t.account_id = :accountId
           ORDER BY s.session_id, s.position`,
+        { accountId },
+      );
+      const trainingPreferences = await this.#rows(
+        transaction,
+        'SELECT * FROM training_preferences WHERE account_id = :accountId',
+        { accountId },
+      );
+      const weightRecords = await this.#rows(
+        transaction,
+        'SELECT * FROM weight_records WHERE account_id = :accountId ORDER BY local_day',
+        { accountId },
+      );
+      const follows = await this.#rows(
+        transaction,
+        `SELECT * FROM follows
+          WHERE author_id = :accountId OR follower_id = :accountId
+          ORDER BY created_at`,
+        { accountId },
+      );
+      const sessionPosts = await this.#rows(
+        transaction,
+        'SELECT * FROM session_posts WHERE author_id = :accountId ORDER BY published_at',
+        { accountId },
+      );
+      const sessionComments = await this.#rows(
+        transaction,
+        'SELECT * FROM session_comments WHERE author_id = :accountId ORDER BY created_at',
+        { accountId },
+      );
+      const sessionReactions = await this.#rows(
+        transaction,
+        'SELECT * FROM session_reactions WHERE member_id = :accountId ORDER BY created_at',
         { accountId },
       );
       const diaryEntries = await this.#rows(
@@ -231,6 +280,168 @@ export default class PostgresGroupExportStore implements GroupExportStore {
       const measurements = await this.#rows(
         transaction,
         'SELECT * FROM measurements WHERE account_id = :accountId ORDER BY local_day',
+        { accountId },
+      );
+      const ownFoods = await this.#rows(
+        transaction,
+        'SELECT * FROM own_foods WHERE account_id = :accountId ORDER BY name',
+        { accountId },
+      );
+      const favoriteFoods = await this.#rows(
+        transaction,
+        'SELECT * FROM favorite_foods WHERE account_id = :accountId ORDER BY created_at',
+        { accountId },
+      );
+      const avoidedFoods = await this.#rows(
+        transaction,
+        'SELECT * FROM avoided_foods WHERE account_id = :accountId ORDER BY created_at',
+        { accountId },
+      );
+      const memberMeasures = await this.#rows(
+        transaction,
+        'SELECT * FROM member_measures WHERE account_id = :accountId ORDER BY created_at',
+        { accountId },
+      );
+      const savedMeals = await this.#rows(
+        transaction,
+        'SELECT * FROM saved_meals WHERE account_id = :accountId ORDER BY name',
+        { accountId },
+      );
+      const savedMealItems = await this.#rows(
+        transaction,
+        'SELECT * FROM saved_meal_items WHERE account_id = :accountId ORDER BY saved_meal_id, position',
+        { accountId },
+      );
+      const savedMealDiets = await this.#rows(
+        transaction,
+        'SELECT * FROM saved_meal_diets WHERE account_id = :accountId ORDER BY saved_meal_id',
+        { accountId },
+      );
+      const waterEntries = await this.#rows(
+        transaction,
+        'SELECT * FROM water_entries WHERE account_id = :accountId ORDER BY local_day, created_at',
+        { accountId },
+      );
+      const nutritionGoals = await this.#rows(
+        transaction,
+        'SELECT * FROM nutrition_goals WHERE account_id = :accountId',
+        { accountId },
+      );
+      const recordedTargets = await this.#rows(
+        transaction,
+        'SELECT * FROM recorded_targets WHERE account_id = :accountId ORDER BY effective_day',
+        { accountId },
+      );
+      const nutritionAssessments = (await this.#rows(
+        transaction,
+        'SELECT * FROM nutrition_assessments WHERE account_id = :accountId',
+        { accountId },
+      )).map((row) => this.#openSealed(row, 'answers_sealed', 'answers'));
+      const planItems = await this.#rows(
+        transaction,
+        'SELECT * FROM plan_items WHERE account_id = :accountId ORDER BY local_day, meal_slot, position',
+        { accountId },
+      );
+      const planOutcomes = await this.#rows(
+        transaction,
+        'SELECT * FROM plan_outcomes WHERE account_id = :accountId ORDER BY local_day, meal_slot',
+        { accountId },
+      );
+      const shoppingTicks = await this.#rows(
+        transaction,
+        'SELECT * FROM shopping_ticks WHERE account_id = :accountId ORDER BY week_start, food_key',
+        { accountId },
+      );
+      const dayCheckIns = (await this.#rows(
+        transaction,
+        'SELECT * FROM day_check_ins WHERE account_id = :accountId ORDER BY local_day',
+        { accountId },
+      )).map((row) => this.#openSealed(row, 'answers_sealed', 'answers'));
+      const nutritionReminders = await this.#rows(
+        transaction,
+        'SELECT * FROM nutrition_reminders WHERE account_id = :accountId',
+        { accountId },
+      );
+      const timelineMarks = (await this.#rows(
+        transaction,
+        'SELECT * FROM timeline_marks WHERE account_id = :accountId ORDER BY local_day, created_at',
+        { accountId },
+      )).map((row) => this.#openSealed(row, 'text_sealed', 'text'));
+      const memberDietChoices = await this.#rows(
+        transaction,
+        'SELECT * FROM member_diet_choices WHERE account_id = :accountId',
+        { accountId },
+      );
+      const prescriptionSuggestions = await this.#rows(
+        transaction,
+        `SELECT * FROM prescription_suggestions
+          WHERE member_account_id = :accountId ORDER BY created_at`,
+        { accountId },
+      );
+      const prescriptionAcceptances = await this.#rows(
+        transaction,
+        'SELECT * FROM prescription_acceptances WHERE account_id = :accountId',
+        { accountId },
+      );
+      const nutritionGrants = (await this.#rows(
+        transaction,
+        'SELECT * FROM nutrition_grants WHERE account_id = :accountId ORDER BY created_at',
+        { accountId },
+      )).map((row) => {
+        const safe = { ...row };
+        delete safe.token_hash;
+        return safe;
+      });
+      const nutritionGrantReads = await this.#rows(
+        transaction,
+        'SELECT * FROM nutrition_grant_reads WHERE account_id = :accountId ORDER BY read_at',
+        { accountId },
+      );
+      const routineActivations = await this.#rows(
+        transaction,
+        `SELECT * FROM routine_activations
+          WHERE account_id = :accountId ORDER BY started_at`,
+        { accountId },
+      );
+      const routineWindows = await this.#rows(
+        transaction,
+        `SELECT * FROM routine_windows
+          WHERE group_id = :groupId ORDER BY member_id NULLS FIRST, position`,
+        { groupId },
+      );
+      const injectionSites = await this.#rows(
+        transaction,
+        `SELECT s.* FROM injection_sites s
+           JOIN members m ON m.id = s.member_id
+          WHERE m.group_id = :groupId
+          ORDER BY s.member_id, s.position`,
+        { groupId },
+      );
+      const injectionGroups = (await this.#rows(
+        transaction,
+        'SELECT * FROM injection_groups WHERE group_id = :groupId ORDER BY occurred_at',
+        { groupId },
+      )).map((row) => this.#openField(row, 'note'));
+      const coachAccounts = await this.#rows(
+        transaction,
+        'SELECT * FROM coach_accounts WHERE account_id = :accountId',
+        { accountId },
+      );
+      const coachLinks = await this.#rows(
+        transaction,
+        `SELECT * FROM coach_links
+          WHERE coach_account_id = :accountId OR client_account_id = :accountId
+          ORDER BY created_at`,
+        { accountId },
+      );
+      const mealPhotoAccess = await this.#rows(
+        transaction,
+        'SELECT * FROM meal_photo_access WHERE account_id = :accountId',
+        { accountId },
+      );
+      const memberPosts = await this.#rows(
+        transaction,
+        'SELECT * FROM member_posts WHERE account_id = :accountId ORDER BY created_at',
         { accountId },
       );
       // 022/FR-010: saved cycle estimates belong to the account and travel with the export.
@@ -255,11 +466,49 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         progressPhotos,
         profiles,
         routines,
+        routineDays,
+        routineExercises,
         trainingSessions,
         trainingSets,
+        trainingPreferences,
+        weightRecords,
+        follows,
+        sessionPosts,
+        sessionComments,
+        sessionReactions,
         diaryEntries,
         nutritionSettings,
         measurements,
+        ownFoods,
+        favoriteFoods,
+        avoidedFoods,
+        memberMeasures,
+        savedMeals,
+        savedMealItems,
+        savedMealDiets,
+        waterEntries,
+        nutritionGoals,
+        recordedTargets,
+        nutritionAssessments,
+        planItems,
+        planOutcomes,
+        shoppingTicks,
+        dayCheckIns,
+        nutritionReminders,
+        timelineMarks,
+        memberDietChoices,
+        prescriptionSuggestions,
+        prescriptionAcceptances,
+        nutritionGrants,
+        nutritionGrantReads,
+        routineActivations,
+        routineWindows,
+        injectionSites,
+        injectionGroups,
+        coachAccounts,
+        coachLinks,
+        mealPhotoAccess,
+        memberPosts,
         cycleEstimates,
       };
     });
@@ -296,6 +545,21 @@ export default class PostgresGroupExportStore implements GroupExportStore {
       return row;
     }
     return { ...row, [field]: this.#vault.open(value) };
+  }
+
+  #openSealed(row: Row, sealedField: string, openField: string): Row {
+    const value = row[sealedField];
+    if (typeof value !== 'string' || value === '') {
+      return row;
+    }
+    const opened = this.#vault.open(value);
+    const rest = { ...row };
+    delete rest[sealedField];
+    try {
+      return { ...rest, [openField]: JSON.parse(opened) };
+    } catch {
+      return { ...rest, [openField]: opened };
+    }
   }
 
   async #rows(
