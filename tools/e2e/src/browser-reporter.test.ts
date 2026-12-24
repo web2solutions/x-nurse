@@ -63,6 +63,7 @@ test('024/AC-004.1 reporter preserves an interrupted run and rejects any write e
   const saved = { ...process.env };
   try {
     delete process.env.CI;
+    delete process.env.XNU_BROWSER_JUNIT;
     expect(BrowserReporter.reporters('results')).toBe('list');
     Object.assign(process.env, env, { XNU_BROWSER_EVIDENCE: '1' });
     delete process.env.XNU_BROWSER_DISCOVERY;
@@ -79,7 +80,32 @@ test('024/AC-004.1 reporter preserves an interrupted run and rejects any write e
     expect((await reporter.onEnd({ ...result, status: 'passed' })).status).toBe('passed');
     expect((await reporter.onEnd({ ...result, status: 'passed' })).status).toBe('failed');
   } finally {
-    [...Object.keys(env), 'XNU_BROWSER_EVIDENCE', 'XNU_BROWSER_DISCOVERY'].forEach((key) => {
+    [...Object.keys(env), 'XNU_BROWSER_EVIDENCE', 'XNU_BROWSER_DISCOVERY', 'XNU_BROWSER_JUNIT']
+      .forEach((key) => {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      });
+  }
+});
+
+test('026/AC-007.1 writes browser JUnit for a local Smarter Testing run', () => {
+  const { root, item } = fixture();
+  const saved = { ...process.env };
+  try {
+    delete process.env.CI;
+    process.env.XNU_BROWSER_JUNIT = '1';
+    expect(BrowserReporter.reporters('playwright-report')).toEqual([
+      ['./tools/e2e/src/browser-reporter.ts', { suite: 'main' }],
+    ]);
+    BrowserReporter.writeResults(root, { XNU_BROWSER_LANE: 'e2e-main' }, [{
+      ...item,
+      results: [{ status: 'failed', duration: 40 }],
+    }]);
+    const xml = readFileSync(path.join(root, 'browser-junit/e2e-main.xml'), 'utf8');
+    expect(xml).toContain('file="e2e/customer.spec.ts"');
+    expect(xml).toContain('<failure/>');
+  } finally {
+    ['CI', 'XNU_BROWSER_JUNIT'].forEach((key) => {
       if (saved[key] === undefined) delete process.env[key];
       else process.env[key] = saved[key];
     });

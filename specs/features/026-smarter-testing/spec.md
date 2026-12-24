@@ -1,0 +1,148 @@
+# Spec 026: CircleCI Smarter Testing
+
+- **Status:** Implementing
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-24
+- **Last updated:** 2026-12-24
+- **Related:** 010, 024, constitution III and XII, decisions 0022 and 0039, Linear XNU-328
+
+> The owner asked on 2026-12-24 to set up CircleCI Smarter Testing for this project.
+> The owner chose free capabilities only, and asked that both the unit suite and the
+> browser suites use it. Spec 024 remains the complete-verification contract.
+
+## 1. Problem
+
+CircleCI already runs the complete gate. The main browser job still splits files with the
+legacy timing split. Unit results are not uploaded as a test suite. A failed workflow
+rerun repeats every case. The owner wants the free Smarter Testing capabilities without
+dropping a case, lowering the 99% line gate, or changing the required status names.
+
+## 2. Goals
+
+- Run the unit coverage suite and every browser suite through the CircleCI test-suite
+  runner.
+- Keep every case, the 99% line gate, isolated databases, and the required statuses
+  `checks`, `e2e`, and `zap-baseline`.
+- Gain the free capabilities: static split of a homogeneous parallel job, rerun of only
+  failed cases, and uploaded test results.
+- Leave credit-charged capabilities off.
+
+## 3. Non-goals
+
+- Test impact analysis, dynamic test splitting, dynamic parallelism, or automatic rerun
+  of failed cases inside the same job.
+- Product behavior, UI, API, catalog, or coverage-scope changes.
+- Lowering the 99% gate, deleting cases, or changing ZAP.
+- Changing the required GitHub contexts.
+
+## 4. Users and roles
+
+| Role | Description | Need |
+| --- | --- | --- |
+| Developer or agent | Pushes a branch and waits for the complete gate | Same proof, uploaded results, cheaper failed reruns |
+| Reviewer | Reads CI on the pull request | Every previous case still runs and fails closed |
+| Release operator | Merges to `dev` and later `main` | Required status names stay the same |
+
+## 5. User scenarios
+
+### Scenario 1: Pull request verification
+
+1. A branch is pushed and CircleCI starts.
+2. Unit coverage still runs as two shards beside the static checks, then the fan-in
+   applies the 99% gate.
+3. The four main browser slices still run at the same time, each on its own database.
+4. Isolated browser suites and legal acceptance still run in their current jobs.
+5. Each test job uploads results. A missing case, a dropped shard, or a coverage report
+   below 99% still fails the gate.
+
+### Scenario 2: Failed workflow rerun
+
+1. A workflow fails because some cases failed.
+2. The operator reruns the workflow from failed.
+3. Only the failed cases of a suite that uses the test-suite runner run again.
+
+## 6. Functional requirements
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | Complete verification must keep every existing unit, architecture, and browser case that spec 024 keeps. | Must |
+| FR-002 | The unit coverage run in CI must execute through the CircleCI test-suite runner and must still produce the two shard receipts that the 99% fan-in combines. | Must |
+| FR-003 | The mixed verification job must not let the test-suite runner split unit files across the static-checks node. | Must |
+| FR-004 | The main browser job must replace the legacy timing split with the test-suite runner and keep four parallel slices, each with its own database, ports, and site build. | Must |
+| FR-005 | Legal acceptance must stay out of the main browser split and must still run once in the fan-in job after inventory reconciliation. | Must |
+| FR-006 | The isolated browser suites must each run through the test-suite runner and keep their isolated databases and origin-specific builds. | Must |
+| FR-007 | Each suite run must upload JUnit results. A job must not both set suite upload and keep a `store_test_results` step for the same results. | Must |
+| FR-008 | Credit-charged Smarter Testing capabilities must stay off. | Must |
+| FR-009 | Required status names `checks`, `e2e`, and `zap-baseline` must stay. Local `bun run test:coverage` and unsplit `bun run e2e` must stay. | Must |
+
+### Acceptance criteria
+
+- **AC-001.1** — Given the unit and browser manifests from `origin/dev` before this
+  change, when complete verification runs after this change, then every previous case
+  title is still present, and no new skip hides a failure.
+- **AC-002.1** — Given a pull request, when the coverage workers run, then each worker
+  invokes the test-suite runner, writes a shard receipt, and the fan-in still applies
+  the global 99% line gate.
+- **AC-003.1** — Given the verification job with three nodes, when node 2 runs, then it
+  still runs only the static checks and does not run unit coverage.
+- **AC-004.1** — Given a pull request, when the main browser job runs, then four slices
+  execute at the same time through the test-suite runner, the legacy `circleci tests
+  split` command is absent, and legal acceptance is not in that split.
+- **AC-005.1** — Given the fan-in browser job, when Chromium and isolated receipts
+  reconcile, then legal acceptance still runs once afterwards.
+- **AC-006.1** — Given the isolated suites, when CI runs, then empty-catalog, guide-seed,
+  site-cache, catalog-ac, and development each keep their own database and still pass
+  through the test-suite runner.
+- **AC-007.1** — Given a finished unit or browser job, when the CircleCI Tests tab is
+  read, then uploaded results are present, and the job does not store the same results
+  twice.
+- **AC-008.1** — Given the suite configuration, when it is read, then test impact
+  analysis, dynamic test splitting, dynamic parallelism, and automatic in-job rerun are
+  absent.
+- **AC-009.1** — Given the workflow, when it is read, then the required jobs remain
+  `checks`, `e2e`, and `zap-baseline`, and the local coverage and unsplit browser
+  commands remain.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | Quality does not regress. | Same cases, 99% lines, isolated databases, real Postgres browser proof, ZAP unchanged |
+| NFR-002 | Parallel slices stay isolated. | Distinct database, ports, and site build per main slice |
+| NFR-003 | Local complete commands stay valid. | `bun run test:coverage` and `bun run e2e` still run the full local proof |
+
+## 8. Domain terms and data
+
+| Term | Meaning |
+| --- | --- |
+| Test-suite runner | The CircleCI command that discovers and runs a named suite |
+| Free capability | Static split, rerun of failed cases, and uploaded results |
+| Credit-charged capability | Impact analysis, dynamic split, dynamic parallelism, in-job rerun |
+| Mixed verification job | The job whose three nodes split coverage and static checks |
+
+## 9. Health data and privacy
+
+- **Data involved:** Disposable test accounts and test health records only.
+- **Who can see it:** Existing test operators.
+- **Retention and deletion:** Existing isolated test lifecycle. Uploaded results must not
+  contain passwords, tokens, or private catalog inputs.
+
+## 10. Edge cases and errors
+
+- A coverage worker that cannot write a receipt fails before the 99% fan-in.
+- A main browser slice that receives an empty file list fails closed.
+- A suite configuration that enables a credit-charged option fails the parity test.
+- Doctor or CI that cannot find the test-suite runner fails closed; the raw test command
+  is not a silent fallback.
+
+## 11. Open questions
+
+None. The owner chose free capabilities only, and both the unit suite and the browser
+suites, on 2026-12-24, then instructed implementation of the confirmed plan.
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-24 | Draft from the owner's Smarter Testing request. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Owner chose free capabilities only and both unit and browser suites, confirmed the plan, and instructed implementation. | Eduardo Almeida |
