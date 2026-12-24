@@ -25,8 +25,12 @@ The food list keeps its current query and adds group-scoped rankings, searchable
 controls, and cards that show a glycemic value or a diet mark only when the public
 record has one. After the owner approves the 2026-12-24 amendment, the seed stops
 importing pharmacopoeia items as foods and keeps publishing them as supplements.
-The public food list and search omit those items. The home count follows the food
-list. The supplies routes redirect to the harm-control address. The harm-control
+A database that already holds the earlier dual import excludes those earlier food
+rows by stored source identifier. The public food list, rankings, search, title
+count, and home food count omit them. The exclusion does not drop the whole
+Suplementos category and does not match by name. Diary meals already saved stay.
+Ordinary nutrient rows stay. A second seed leaves each supplement listed. The
+supplies routes redirect to the harm-control address. The harm-control
 list reads published supplies only. Peptide, steroid, and SARM stay on their own
 lists; a collateral of those types stays on that type's sheet. Scientific names
 and community citations are stored fields. Serenoa is stored as a supplement, not
@@ -42,7 +46,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| FR-001 | Food query, rankings, list title; pharmacopoeia items absent | Unit and Playwright |
+| FR-001 | Food query, rankings, search, list title, and home count; pharmacopoeia items excluded by stored source identifier | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
 | FR-003 | Glycemic filter hidden without published values | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
@@ -53,7 +57,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | FR-009 | No invented post-cycle link | Unit |
 | FR-010 | Serenoa repens as a supplement only, with a source | Seed test and Playwright |
 | FR-011 | Scientific name field, ingredient names from a source, unnamed community label | Unit and Playwright |
-| FR-012 | Pharmacopoeia item as supplement only; identifier stored; monograph not copied | Seed test and Playwright |
+| FR-012 | Pharmacopoeia item as supplement only; upgraded database and second seed; identifier stored; monograph not copied; public page does not link | Seed test and Playwright |
 | FR-013 | Notice removed; dose range stays a range | Playwright |
 | FR-014 | Spec 021 attendance, operator identity-check and test sessions, ungated harm-control page | Playwright |
 | FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright |
@@ -71,7 +75,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 - Public food summary may include glycemic index and diet slugs when present.
 - Public harm-control list returns published supplies only.
-- Public food list and search omit pharmacopoeia supplements.
+- Public food list, rankings, search, title count, and home food count omit pharmacopoeia supplements by stored source identifier.
 - Former `/insumos` and `/guia/insumos` redirect.
 - Attendance signaling stays on the API. Media stays between the two browsers.
 
@@ -88,7 +92,8 @@ key and no community source name.
 | Invented glycemic values | Store a glucose-scale value only when a published table states it for that food. The owner accepts a copyrighted source and will credit it later. The public page shows the value and not the source. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only |
-| Pharmacopoeia item still listed as food | Seed writes the item as a supplement only; Playwright checks `/alimentos` and `/suplementos` |
+| Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by stored source identifier. Playwright checks list, rankings, search, title count, home count, and `/suplementos`, including after a second seed. |
+| Exclusion drops ordinary nutrient rows | Match stored source identifier only. Do not filter the whole Suplementos category and do not match by name. |
 | Marked steroid still listed on Controle de danos | Harm-control query keeps `supply` only; Playwright checks the list and the steroid list |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
 | Recording without consent | Both consents required before capture starts |

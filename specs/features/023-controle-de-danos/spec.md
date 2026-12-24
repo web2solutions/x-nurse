@@ -101,7 +101,7 @@ steroids and SARMs. The owner now requires each type on its own list.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | The food list shows no scrollbar. Group, diet, sort, and view are controls. When a group is selected, the list and the rankings Mais proteína, Mais carboidrato, Mais gordura, and Menos kcal contain only foods of that group. The title counts the current result. The list contains shared foods only. A pharmacopoeia item published as a supplement is absent. | Must |
+| FR-001 | The food list shows no scrollbar. Group, diet, sort, and view are controls. When a group is selected, the list and the rankings Mais proteína, Mais carboidrato, Mais gordura, and Menos kcal contain only foods of that group. The title counts the current result. The list, the rankings, the search, the title count, and the home food count contain shared foods only. A pharmacopoeia item is excluded by its stored source identifier. The exclusion does not drop the whole Suplementos category and does not match by name. An ordinary nutrient row in Suplementos stays. | Must |
 | FR-002 | Group and diet are two searchable controls. A remaining strip pages with previous and next controls. | Must |
 | FR-003 | The food list offers Baixo índice glicêmico and Alto índice glicêmico only when at least one listed food has a published glycemic index and a cutoff taken from a regulatory body or from WHO. A food without a published value is left out of those filters. The card shows the published value. The product does not invent a value or a cutoff. | Must |
 | FR-004 | A food card shows one illustrated mark for each diet whose published recipe includes that food. Intermittent fasting and flexible dieting do not remove foods. If the marks do not fit, a control opens the list. The card shows no scrollbar. | Must |
@@ -112,7 +112,7 @@ steroids and SARMs. The owner now requires each type on its own list.
 | FR-009 | Post-cycle therapy is stored as a record that names the cycle compounds it follows. The product does not invent that link. Until the record exists, the page shows the stored post-cycle mark and any later phase a published stack already stores. | Must |
 | FR-010 | Serenoa repens is the scientific name of saw palmetto. It may be published as a supplement only when an accepted pharmacopoeia or a community fact supports the record. It is not published as a food. Its stored contexts are a cycle of DHT-based steroids, a prostate complaint, and women's control of virilization. Those contexts stay on the supplement record. They do not place Serenoa on Controle de danos, because that list holds only supplies. Without the matching context, it does not appear in that context. | Must |
 | FR-011 | Every food and every supplement stores a scientific name when a source states one. A plant or fungus uses the binomial. A mineral, vitamin, or chemical uses the published chemical name. A prepared food that is not one organism stores no scientific name for the dish. It stores the scientific name of each ingredient the source names. The product does not invent a name. A community source may support the fact. The public screen labels that source community and does not name it. | Must |
-| FR-012 | The catalog may add items named by the Ayurvedic Pharmacopoeia of India, Part I, or by the Pharmacopoeia of the People's Republic of China, as supplements only, when the stored record has the name, the source identifier, and the source. The product stores those identifiers and does not copy the monograph. Those items do not enter the food catalog and do not appear on the public food list. A food in Suplementos does not link to a catalog product. | Must |
+| FR-012 | The catalog may add items named by the Ayurvedic Pharmacopoeia of India, Part I, or by the Pharmacopoeia of the People's Republic of China, as supplements only, when the stored record has the name, the source identifier, and the source. The product stores those identifiers and does not copy the monograph. A new seed does not write those items as foods. A database that already holds the earlier dual import still excludes each of those items from the public food list, rankings, search, title count, and home food count, by the stored source identifier. A second seed leaves the supplement listed and does not restore the food row to those public surfaces. Diary meals already saved from an earlier food row stay. An ordinary nutrient row stays. A public food page does not link a Suplementos food to a catalog product. Logging that food keeps the product-id rule of 008/FR-010 and decision 0014. | Must |
 | FR-013 | Public catalog, product, comparison, guide, calculator, and harm-control pages do not show the former fixed informational notice. No page turns a described dose range into a dose for the visitor. | Must |
 | FR-014 | Attendance opens from a spec 021 professional account whose registration the operator checked, with access in force. No extra attendance credential is required. A member grant in force is still required. An operator may also start an attendance session for a customer identity check and for a test session. The screen carries real-time voice and video between those two parties. If the direct connection does not open, the call ends and the screen says so. The call does not use a relay. The published harm-control page opens without that screen. | Must |
 | FR-015 | Attendance recording starts only after the professional and the patient have both consented. One consent is not enough. The recording is health data, sealed at rest. It stays while the patient account exists. The patient may delete it. The professional may not. Deleting the patient account removes it. The professional reads a patient record only after that patient releases it for the attendance. | Must |
@@ -121,7 +121,7 @@ steroids and SARMs. The owner now requires each type on its own list.
 
 - **AC-001.1** — Given the food list filtered to Grãos, when the visitor chooses Mais proteína, then every listed food is in Grãos and the title count equals that result.
 - **AC-001.2** — Given the food list, when the page is shown, then the group strip has no horizontal scrollbar.
-- **AC-001.3** — Given a published pharmacopoeia supplement, when the food list opens, then that item is absent and the title count does not include it.
+- **AC-001.3** — Given a published pharmacopoeia supplement, when the food list, a ranking, the search, and the home count are read, then that item is absent from each, and the title count does not include it. An ordinary nutrient row remains listed. The exclusion uses the stored source identifier, not the Suplementos category and not the name.
 - **AC-002.1** — Given many groups, when the visitor types in the group control, then only matching groups remain.
 - **AC-002.2** — Given a food cut with more than six foods, when the remaining strip is shown, then each shown name is fully readable, the strip has no scrollbar, and previous and next page the remaining foods.
 - **AC-003.1** — Given no food with a published glycemic index, when the food list opens, then the low and high glycemic filters are absent.
@@ -140,8 +140,9 @@ steroids and SARMs. The owner now requires each type on its own list.
 - **AC-010.2** — Given the saw palmetto record, when the public food list opens, then Serenoa is absent from that list. When the supplement list opens, then Serenoa may appear there.
 - **AC-011.1** — Given a community fact, when the public page shows it, then the label is community and the source name is absent.
 - **AC-011.2** — Given a prepared food that is not one organism, when its page is read, then the dish has no invented scientific name, and each ingredient name appears only when a source stated it.
-- **AC-012.1** — Given a food in Suplementos, when its page is read, then it does not link to a catalog product.
+- **AC-012.1** — Given a food in Suplementos, when its public page is read, then it does not link to a catalog product.
 - **AC-012.2** — Given a published pharmacopoeia item, when the public food list opens, then that item is absent, and when the supplement list opens, then that item is present.
+- **AC-012.3** — Given a database that already holds the earlier dual import of a pharmacopoeia item as food and as supplement, when the amended seed runs, then that item is absent from the public food list, rankings, search, title count, and home food count, the supplement remains listed, a meal already saved from the earlier food row still opens, and an ordinary nutrient row remains. When the seed runs a second time, then the supplement is still listed and the food row stays off those public surfaces.
 - **AC-013.1** — Given a public catalog page, when it is shown, then the former fixed informational notice is absent.
 - **AC-014.1** — Given the harm-control page, when a visitor opens it, then the page is readable without starting attendance.
 - ~~**AC-014.2**~~ — Retired on 2026-12-21. The extra operator attendance grant is not required.
@@ -186,7 +187,9 @@ steroids and SARMs. The owner now requires each type on its own list.
 - A diet with no published recipe membership shows no diet mark.
 - An unmarked stack does not enlarge the harm-control list.
 - A marked steroid, peptide, or SARM stays off Controle de danos and stays on its own list.
-- A pharmacopoeia item stays off the public food list and stays on the supplement list.
+- A pharmacopoeia item stays off the public food list, rankings, search, title count, and home food count, and stays on the supplement list. An upgraded database that already stored the earlier food row follows the same exclusion by stored source identifier.
+- Filtering the whole Suplementos category, or matching a pharmacopoeia item by name, is not the exclusion rule.
+- A meal already saved from an earlier pharmacopoeia food row still opens. An ordinary nutrient row stays.
 - Recording stays off when either party refuses or has not answered.
 - If the two parties cannot connect, the call ends. The screen says the direct connection did not open. The call does not use a relay.
 - A prepared food that is not one organism shows no scientific name for the dish. An ingredient name appears only when a source stated it.
@@ -201,7 +204,7 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 - The recording stays while the patient account exists. The patient may delete it. The professional may not. Deleting the account removes it.
 - A prepared food stores the scientific names of the ingredients a source names, and no name for the dish.
 - No stack is a control stack until the operator marks it. The spec names no stack.
-- Pharmacopoeia items are supplements only. The public food list omits them.
+- Pharmacopoeia items are supplements only. The public food list, rankings, search, title count, and home food count omit them by stored source identifier, including on a database that already holds the earlier dual import.
 - Controle de danos lists only supplies. Peptide, steroid, and SARM stay on their own lists.
 - Serenoa is not published as a food.
 
@@ -219,3 +222,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-22 | Spec 025 owns the personal prescription suggestion. A cited range stays visible beside a suggested dose. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | AC-002.2: each shown remaining-strip name is fully readable, and a cut with more than six foods pages with previous and next. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Amendment for exclusive public lists (XNU-312): pharmacopoeia items are supplements only; the public food list omits them; Controle de danos lists only supplies; peptide, steroid, and SARM stay on their own lists; AC-007.1 no longer requires a marked steroid on that list; FR-010 no longer publishes Serenoa as food. Status In Review until the owner approves. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 302: exclusion uses the stored source identifier on list, rankings, search, title count, and home count, including an upgraded database and a second seed. Diary history and ordinary nutrient rows stay. Public food pages keep the no-link rule. Logging keeps decision 0014. Status stays In Review. | Grok Build for Eduardo Almeida |
