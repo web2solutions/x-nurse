@@ -202,5 +202,14 @@ the six relevant files in parallel against a fresh database without retries. XNU
 tracks concurrent production imports separately because the sanitized CI log does
 not establish the underlying SQL error.
 
+## Rate-limit isolation (T-018)
+
+Worker zero in pipeline 611 ran the sign-in budget assertion while the attendance
+suite cleared the shared attempts table. Coordinate E2E resets and the three limit
+proofs through a dedicated session lock in their own database. Give each assertion
+a clean initial window and release the lock in finally. No production limiter,
+threshold, HTTP expectation or retry policy changes. Run the real sign-in case with
+concurrent E2E resets on an isolated database and rerun the social budget proofs.
+
 The backoffice reports some writes before the follow-up read enables the next action.
 Exercise the existing assertions after both conditions hold within the original timeout.

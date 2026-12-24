@@ -23,6 +23,7 @@
 | T-015 | Keep #294 reproducible across shards (XNU-302). Isolate CLI writes, preserve all eight published entries, reject tracked input changes and wait for refreshed backoffice actions | FR-001, FR-006, FR-013, 023/FR-008, AC-008.1 | T-014 | Full catalog comparison, real guide-seed browser proof, both worker receipts and delayed backoffice refresh |
 | T-016 | Cover the model's test-file scan and both Vite entry points, retain original Bun titles and verify the guide database refusal | FR-001, FR-003, FR-011, AC-001.1, AC-003.1, AC-011.1 | T-010, T-015 | Pinned selector fixture, database rejection probe, title comparison |
 | T-017 | Validate Playwright serial replays while preserving every final result, retry and local-only skip | FR-001, FR-012, FR-013, AC-012.1 | T-011 | Real Playwright replay, malformed groups, parallel food imports, final inventory and full CI |
+| T-018 | Serialize shared Playwright attempt resets with rate-limit assertions | FR-001, FR-002, FR-012, 002/FR-021, 007/FR-008 | T-017 | Real sign-in and social limits under parallel resets, unchanged budgets |
 
 ## Progress
 
@@ -43,6 +44,7 @@
 - [x] T-015
 - [x] T-016
 - [x] T-017
+- [x] T-018
 
 ### First complete green measurement (024/AC-010.1)
 
@@ -72,6 +74,14 @@ restoration of a deliberately missing recipe nutrient. After protecting temporar
 writes and restoring the original values in `finally`, all 23 cases across six
 affected files passed on a fresh database with retries disabled (3.7 minutes).
 XNU-304 tracks a separate check of concurrent first imports in production code.
+
+### Concurrent reset regression (024/T-018, 002/FR-021)
+
+Pipeline 611 failed the sign-in limit case on both attempts. On fresh Postgres,
+a concurrent fixture reset after the fifth response reproduced HTTP 401 instead of
+429 on the eleventh attempt. After serializing only E2E cleanup and limit checks,
+the real screen verified ten 401s and one 429. The competing cleanup also completed.
+All 14 sign-in and social cases passed with two workers and zero retries in 40.4 s.
 
 ## Done when
 
