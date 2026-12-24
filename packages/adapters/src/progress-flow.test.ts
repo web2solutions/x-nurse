@@ -80,7 +80,7 @@ describe('weight records and progress photos on Postgres (012/FR-010, FR-011)', 
     // 012/FR-013. An owner cannot target a member of another group.
     const day = '2026-12-07';
     const { memberId } = other;
-    const missing = { status: 'not_found' };
+    const missing = { status: 'not_found' } as const;
     expect(await book.list(home, memberId)).toEqual(missing);
     expect(await book.record(home, memberId, day)).toEqual(missing);
     expect(await book.save(home, day, { memberId, weightKg: 68 })).toEqual(missing);

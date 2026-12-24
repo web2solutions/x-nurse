@@ -6,6 +6,7 @@
 # Subcommands:
 #   services   start the job Postgres and Mailpit (idempotent; CI only)
 #   migrate    run the migrations against MIGRATION_DATABASE_URL
+#   pull       fetch the scanner image before either scan starts
 #   build      production-build the site (Next, webpack) and the two Vite apps
 #   serve      boot the API and the three front ends in the background (idempotent)
 #   scan NAME  ZAP baseline against site | web | backoffice | all; fails on FAIL alerts
@@ -47,15 +48,20 @@ logfile() { echo "/tmp/xnu-zap-$1.log"; }
 
 wait_http() {
   local name="$1" url="$2" deadline=$((SECONDS + $3))
-  until curl -fsS -o /dev/null "$url" 2>/dev/null; do
-    if [ "$SECONDS" -ge "$deadline" ]; then
-      echo "$name did not come up at $url; last log lines:" >&2
-      tail -n 20 "$(logfile "$name")" >&2 || true
+  local remaining
+  while true; do
+    remaining=$((deadline - SECONDS))
+    if [ "$remaining" -le 0 ]; then
+      echo "$name did not come up at $url" >&2
+      if [ "${CI:-}" != true ]; then tail -n 20 "$(logfile "$name")" >&2 || true; fi
       exit 1
+    fi
+    if curl --max-time "$remaining" -fsS -o /dev/null "$url" 2>/dev/null; then
+      echo "$name up: $url"
+      return 0
     fi
     sleep 1
   done
-  echo "$name up: $url"
 }
 
 services() {
@@ -255,9 +261,10 @@ stop() {
   docker rm --force xnu-zap-postgres xnu-zap-mailpit > /dev/null 2>&1 || true
 }
 
-case "${1:?subcommand services|migrate|build|serve|scan|stop}" in
+case "${1:?subcommand services|migrate|pull|build|serve|scan|stop}" in
   services) services ;;
   migrate) migrate ;;
+  pull) docker pull "$ZAP_IMAGE" ;;
   build) shift; build "${1:-all}" ;;
   serve) serve ;;
   scan) shift; scan "$@" ;;

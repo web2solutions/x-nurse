@@ -20,5 +20,5 @@ LC_ALL=C awk '
   }
   /^ *[0-9]+ (pass|fail|skip|todo|expect\(\) calls)$/ ||
   /^Ran [0-9]+ tests? across [0-9]+ files?\. \[[0-9.sm]+\]$/ ||
-  /^Bun coverage (prioritizing [0-9]+ files within worker chunks|using normal full discovery)\.$/ { print }
+  /^Bun coverage (prioritizing [0-9]+ files within worker chunks|using normal full discovery and order)\.$/ { print }
 '

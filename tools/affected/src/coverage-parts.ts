@@ -31,7 +31,9 @@ export default class CoverageParts {
     }
     if (job === 'verification' && total === '3' && (index === '0' || index === '1')) {
       this.worker = Number(index);
-    } else if (job !== 'checks' || total !== '1' || index !== '0') {
+    } else if (job !== 'checks' || !(
+      (total === '1' && index === '0') || (total === undefined && index === undefined)
+    )) {
       throw new Error('Unexpected coverage partition.');
     }
     this.workflow = workflow;

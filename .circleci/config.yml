@@ -81,7 +81,11 @@ jobs:
             [ "$CIRCLE_NODE_INDEX" != 2 ] || exit 0
             . ./tools/toolchain/environment.sh
             set -eo pipefail
-            bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh
+            bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh || {
+              status=$?
+              echo "Coverage node $CIRCLE_NODE_INDEX failed ($status)" >&2
+              exit "$status"
+            }
           no_output_timeout: 60m
           environment:
             CI: 'true'
@@ -663,7 +667,14 @@ jobs:
           no_output_timeout: 20m
       - run:
           name: Build the three front ends for the baseline
-          command: bash .circleci/zap-baseline.sh build
+          command: |
+            set -eu
+            bash .circleci/zap-baseline.sh pull &
+            image_pid=$!
+            build_status=0
+            bash .circleci/zap-baseline.sh build || build_status=$?
+            wait "$image_pid"
+            exit "$build_status"
           no_output_timeout: 20m
       - run:
           name: Serve and scan the API and the three front ends

@@ -70,7 +70,7 @@ it('001/FR-027 accepts an unsaved proposal and rejects a response claiming a sav
     confidence: true,
     qualityWarning: null,
     saved: false,
-  };
+  } as const;
   let requests = 0;
   const api = new ApiClient('http://api.test', async (url, init) => {
     requests += 1;

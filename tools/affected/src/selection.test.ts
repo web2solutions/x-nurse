@@ -196,6 +196,11 @@ test('024/T-014 two native shards run every Bun file once and only the full dev 
   expect(() => first.execute('coverage')).toThrow();
   expect(lane('verification', '1').execute('coverage')).toBe(0);
   expect(existsSync(cache)).toBe(false);
+  const serial: NodeJS.ProcessEnv = subject('checks', '0', 'feature');
+  delete serial.CIRCLE_NODE_TOTAL;
+  expect(() => new TestCommand(root, serial, 'ignore', cache).execute('coverage')).toThrow();
+  delete serial.CIRCLE_NODE_INDEX;
+  expect(new TestCommand(root, serial, 'ignore', cache).execute('coverage')).toBe(0);
   expect(lane('checks', '0', 'feature').execute('coverage')).toBe(0);
   expect(existsSync(cache)).toBe(false);
   expect(final.execute('coverage')).toBe(0);
@@ -252,6 +257,10 @@ test('024/T-014 stale, conflicting, partial or malformed coverage evidence fails
   write('apps/web/src/omitted.ts', 'export default 2;');
   expect(() => final.execute('coverage')).toThrow('omits executable source');
   rmSync(path.join(root, 'apps/web/src/omitted.ts'));
+  write('coverage-parts/0/lcov.info', '');
+  writeFileSync(receipt(0), JSON.stringify({ ...first, lcov: Bun.SHA256.hash('', 'hex') }));
+  expect(() => final.execute('coverage')).toThrow('no LCOV source records');
+  writeFileSync(receipt(0), original);
   write('coverage-parts/0/lcov.info', 'truncated');
   expect(() => final.execute('coverage')).toThrow();
   rmSync(receipt(0));

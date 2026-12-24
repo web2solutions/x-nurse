@@ -297,6 +297,56 @@ describe('024/AC-006.2 inventory and dose actions on the member API', () => {
     });
   });
 
+  test('022/FR-005 a protocol preview retains stock and never saves by itself', async () => {
+    const token = live.memberToken;
+    const board = await api.cycleBoard(token);
+    const own = board.protocols.find((row) => row.name === 'BPC-157');
+    if (!own) throw new Error('Expected an active product.');
+    const stock = await api.inventory(token);
+    const saved = await api.savedCycleEstimates(token);
+    await visit('/estimativa', async (host) => {
+      await text(host, /Base diária/u);
+      await press(host, `${own.name}: ${own.doseText}`.trim());
+      await text(host, /Valores do seu protocolo/u);
+      const dose = control(host, 'input[name="dose"]');
+      if (!(dose instanceof HTMLInputElement)) throw new Error('Missing amount input.');
+      expect(dose.value).toBe(own.doseText);
+      await fill(host, 'input[name="price"]', '32');
+      await fill(host, 'input[name="vial"]', '10 mg');
+      await fill(host, 'input[name="duration"]', '');
+      await text(host, /Falta a duração/u);
+      await fill(host, 'input[name="duration"]', '15 dias');
+      await text(host, /A leitura não baixa o estoque/u);
+      expect(host.textContent).toContain(`O item ligado tem ${own.stockMg} mg`);
+    });
+    expect(await api.inventory(token)).toEqual(stock);
+    expect(await api.savedCycleEstimates(token)).toEqual(saved);
+  });
+
+  test('001/FR-019 a single entry changes the balance without scheduling another dose', async () => {
+    const token = live.memberToken;
+    const before = await api.today(token);
+    const stock = await api.inventory(token);
+    const selected = stock.find((row) => row.state === 'in_use' && row.productName === 'BPC-157');
+    if (!selected) throw new Error('Expected active stock.');
+    await visit('/hoje', async (host) => {
+      await text(host, /Uso avulso/u);
+      await press(host, 'Uso avulso');
+      await click(host, `${dialog} [role="combobox"]`);
+      await click(host, `[role="option"][data-value="${selected.id}"]`);
+      await fill(host, 'input[name="amount"]', '0');
+      await press(host, 'Registrar uso avulso');
+      expect(await api.inventory(token)).toEqual(stock);
+      await fill(host, 'input[name="amount"]', '0,5');
+      await press(host, 'Registrar uso avulso');
+      await text(host, /Uso avulso registrado/u);
+      await untilGone(host, dialog);
+    });
+    const after = (await api.inventory(token)).find((row) => row.id === selected.id);
+    expect(after?.remainingMg).toBe(selected.remainingMg - 0.5);
+    expect((await api.today(token)).doses).toEqual(before.doses);
+  });
+
   test('003/FR-008 an archived catalog keeps stock and disables new items', async () => {
     const token = live.memberToken;
     const stock = await api.inventory(token);

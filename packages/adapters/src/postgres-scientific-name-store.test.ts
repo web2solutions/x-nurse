@@ -28,11 +28,14 @@ describe('scientific name store (023/FR-011)', () => {
         await imports.existingFoods(),
         await imports.publishedValues(),
       ));
-      await new PostgresScientificNameStore(database).apply([{
+      const enrichment = new PostgresScientificNameStore(database);
+      await enrichment.apply([{
         sourceId: 'food-banana',
         scientificName: 'Musa acuminata Colla',
         source: 'USDA FoodData Central, SR Legacy, April 2018, FDC 173944',
       }]);
+      // 023. An empty update must preserve the sourced value and its attribution.
+      await enrichment.apply([]);
       const [rows] = await database.query(
         `SELECT f.scientific_name, f.scientific_name_source, f.glycemic_index
          FROM foods f JOIN food_source_ids s ON s.food_id = f.id

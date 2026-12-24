@@ -65,6 +65,12 @@ For the 900 second target, measure the slowest simultaneous lane and total elaps
 Use 780 seconds for the initial lane budget and reserve 120 seconds for scheduling and
 aggregation. Compare warm and cold runs separately, never substitutes for the full gate.
 
+Pipeline 599 spent 742 seconds serving and scanning. Two ZAP containers requested the
+same missing image on a cold machine. Download it once alongside the production builds
+on that machine. Require both to succeed in the same step before serving. Preserve
+all three targets, scan durations, report checks and scanner policy (FR-013). Bound each
+readiness probe to its remaining budget, including a server that accepts but stalls.
+
 ## 4. Data model
 
 No product schema change. Each CI slice uses its own Postgres database on its own
@@ -109,6 +115,8 @@ Bun shards alongside the static checks, on the same CircleCI large executor clas
 Each shard runs discovery with isolation, coverage and timings, then supplies its actual
 test file list and raw LCOV in a workflow-scoped workspace. The required checks job verifies
 both successful shards, the static lane, revision, workflow and the exact disjoint inventory.
+The serial checks job accepts CircleCI's 0 of 1 metadata or both node variables absent.
+Partial metadata fails, and verification always needs both values.
 It combines the original LCOV records, checks the unchanged source inventory and runs the
 99% gate once. Only this job can publish a full dev timing history. Local full verification
 keeps one command and all tests. Missing or conflicting receipts fail the run.

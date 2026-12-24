@@ -283,7 +283,7 @@ it('024/AC-013.1 fails on any scanner error, malformed report or stale report', 
     const script = path.join(dir, 'zap.sh');
     writeFileSync(script, readFileSync('.circleci/zap-baseline.sh', 'utf8')
       .replace('REPORTS="$ROOT/zap-reports"', 'REPORTS="$TEST_ROOT/reports"'));
-    writeFileSync(path.join(dir, 'curl'), '#!/bin/sh\nexit 0\n', { mode: 0o700 });
+    writeFileSync(path.join(dir, 'curl'), '#!/bin/sh\necho "$@" >> "$TEST_ROOT/probes"\n', { mode: 0o700 });
     writeFileSync(path.join(dir, 'docker'), `#!/bin/bash
 set -eu
 while [ "$#" -gt 0 ]; do
@@ -311,11 +311,15 @@ else printf '{"site":[{"@name":"%s","alerts":[]}]}' "$origin" > "$work/$json"; f
     ]
       .forEach((failure) => {
         writeFileSync(path.join(dir, 'calls'), '');
+        writeFileSync(path.join(dir, 'probes'), '');
         const result = spawnSync('bash', [script, 'scan', 'all'], {
           env: { TEST_ROOT: dir, PATH: `${dir}:${process.env.PATH}`, FAIL: failure },
           encoding: 'utf8',
         });
         expect(result.status === 0, result.stderr).toBe(failure === '');
+        const probes = readFileSync(path.join(dir, 'probes'), 'utf8').trim().split('\n');
+        expect(probes).toHaveLength(3);
+        probes.forEach((line) => expect(line).toMatch(/--max-time ([1-9]|[12][0-9]|30) /u));
         expect(readFileSync(path.join(dir, 'calls'), 'utf8').trim().split('\n').sort())
           .toEqual(['zap-backoffice.html', 'zap-site.html', 'zap-web.html']);
       });
@@ -330,6 +334,7 @@ it('024/FR-013 bounds worker logs without hiding a failed test or its location',
   expect(job.command).toContain('set -eo pipefail');
   expect(job.command).toContain('bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh');
   const lines = [
+    'Bun coverage using normal full discovery and order.',
     'apps/site/src/site-pages.test.ts:',
     'error: expect(received).toBe(expected)',
     '  private-response'.repeat(20000),
@@ -341,8 +346,22 @@ it('024/FR-013 bounds worker logs without hiding a failed test or its location',
     '-eo', 'pipefail', '-c', '(cat; exit 17) | bash .circleci/coverage-log.sh',
   ], { encoding: 'utf8', input: lines.join('\n') });
   expect(filtered.status).toBe(17);
+  expect(filtered.stdout).toContain('Bun coverage using normal full discovery and order.');
   expect(filtered.stdout).not.toContain('private-response');
   expect(filtered.stdout).toContain('apps/site/src/site-pages.test.ts:256:43');
   expect(filtered.stdout).toContain('1 fail');
   expect(filtered.stdout.length).toBeLessThan(500);
+});
+
+it('024/T-012 waits for both the ZAP image and all builds before scanning', () => {
+  const { steps } = (configuration.jobs['zap-baseline']!);
+  const build = steps.find((s) => s.run?.command.includes('zap-baseline.sh build'))?.run?.command;
+  expect(build).toContain('bash .circleci/zap-baseline.sh pull &');
+  const script = readFileSync('.circleci/zap-baseline.sh', 'utf8');
+  expect(script).toContain('pull) docker pull "$ZAP_IMAGE"');
+  ['pull', 'build', 'neither'].forEach((failure) => {
+    const command = `bash() { test "$2" != "$FAIL"; }\n${build}`;
+    const run = spawnSync('bash', ['-c', command], { env: { FAIL: failure } });
+    expect(run.status).toBe(failure === 'neither' ? 0 : 1);
+  });
 });

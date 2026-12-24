@@ -158,7 +158,7 @@ it('001/FR-027 follows JPEG segments and only warns about dimensions when known'
   expect(await proposal.propose({ contentType: 'image/jpeg', dataBase64: asBase64(jpeg) }))
     .toEqual({ status: 'ok', value: { ...label, qualityWarning: 'image_low_resolution', saved: false } });
   const malformed = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(5000)]);
-  const expected = { status: 'ok', value: { ...label, qualityWarning: null, saved: false } };
+  const expected = { status: 'ok', value: { ...label, qualityWarning: null, saved: false } } as const;
   const dataBase64 = asBase64(malformed);
   expect(await proposal.propose({ contentType: 'image/jpeg', dataBase64 })).toEqual(expected);
   expect(await proposal.propose({ contentType: 'image/webp', dataBase64 })).toEqual(expected);

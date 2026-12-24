@@ -156,6 +156,19 @@ describe('InsightsCli', () => {
     });
     expect(missing.code).toBe(2);
     expect(missing.out).toContain('chemistry cache is missing');
+    writeFileSync(chemistry, '{}');
+    const malformed = path.join(dir, 'unexpected-shape.json');
+    writeFileSync(malformed, '[]');
+    const inputs = {
+      ...paths, compounds, sarms, chemistry,
+    };
+    const sources = await InsightsCli.run([], {}, 'unused-home', { ...inputs, sources: malformed });
+    expect(sources.code).toBe(2);
+    expect(sources.out).toContain('source cache is missing');
+    writeFileSync(malformed, '{}');
+    const stacks = await InsightsCli.run([], {}, 'unused-home', { ...inputs, stacks: malformed });
+    expect(stacks.code).toBe(2);
+    expect(stacks.out).toContain('stack file is missing or not a list');
     const both = await InsightsCli.run(['--check', '--fetch'], {}, 'unused-home', paths);
     expect(both.code).toBe(2);
     expect(both.out).toContain('check does not');
