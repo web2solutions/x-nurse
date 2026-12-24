@@ -32,7 +32,7 @@ verifies the commit.
 
 GitHub Actions skips its verification jobs unless `CI_PROVIDER` is `actions`. A failed CircleCI
 status starts `ci-provider.yml`, which asks CircleCI for the recorded reason. Only
-`free-plan-no-credits-available` moves the variable and starts the verification.
+a reason that ends in `no-credits-available` moves the variable and starts the verification.
 
 `RequiredGate` holds the one definition of a verified commit. The deploy workflow and the merge
 rule both call it through `bun run ci:gate`.

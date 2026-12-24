@@ -21,8 +21,8 @@ The repository variable `CI_PROVIDER` names the active provider. When it does no
 switch is off and CircleCI is active.
 
 - **CircleCI to Actions.** `.github/workflows/ci-provider.yml` reacts to a failed CircleCI
-  status, asks the CircleCI API for the reason, and moves only on
-  `free-plan-no-credits-available`.
+  status, asks the CircleCI API for the reason, and moves only on a
+  reason that ends in `no-credits-available`.
 - **Actions to CircleCI.** Actions cannot start a job without credit, so CircleCI looks, on
   `main` only.
   `.circleci/config.yml` is a setup configuration with one small decision job. It continues

@@ -3,8 +3,11 @@ import Shape from './shape.ts';
 
 const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const target = new RegExp(`^https://app\\.circleci\\.com/workflow/(${uuid})/job/(${uuid})$`, 'u');
-/** The reason CircleCI recorded for every refused job on 2026-12-16 (026/FR-003). */
-const NO_CREDITS = 'free-plan-no-credits-available';
+/**
+ * CircleCI recorded `free-plan-no-credits-available` for every refused job on 2026-12-16. A
+ * paid plan may use another prefix, so the end of the reason decides (026/FR-003).
+ */
+const NO_CREDITS = /^(?:[a-z]+-)*no-credits-available$/u;
 
 /** Asks CircleCI why a job of a commit status failed. */
 export default class CircleCiJobs {
@@ -19,6 +22,6 @@ export default class CircleCiJobs {
     const number = Shape.number(found.job_number, 'job_number');
     const detail = Shape.object(await this.api.get(`/project/${this.project}/job/${number}`), 'job');
     return Shape.list(detail.messages ?? [], 'messages')
-      .some((message) => message.reason === NO_CREDITS);
+      .some(({ reason }) => typeof reason === 'string' && NO_CREDITS.test(reason));
   }
 }

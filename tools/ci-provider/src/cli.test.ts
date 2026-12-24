@@ -144,6 +144,17 @@ describe('CircleCI to GitHub Actions (026/FR-003)', () => {
     expect(services.writes).toEqual([toActions, start('main')]);
   });
 
+  it('026/AC-003.1 recognizes the refusal of a paid plan and no other reason', async () => {
+    const moved = await Promise.all([
+      'plan-no-credits-available', 'no-credits-available', 'no-credits-available-soon', 'plan-blocked', 7,
+    ].map(async (reason) => {
+      const services = Services.with({ messages: [{ ...noCredit, reason }] });
+      await services.run('switch');
+      return services.writes.length > 0;
+    }));
+    expect(moved).toEqual([true, true, false, false, false]);
+  });
+
   it('026/AC-003.2 stays on CircleCI after a red test', async () => {
     await Promise.all([[], undefined, [{ type: 'warning', message: 'no credits are available', reason: 'other' }]].map(async (messages) => {
       const services = Services.with({ messages });

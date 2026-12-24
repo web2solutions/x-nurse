@@ -79,7 +79,7 @@ its description of verification no longer matches the repository.
   verification jobs are skipped.
 - **AC-002.2** — Given GitHub Actions active and able to run, when `main` is pushed, then
   CircleCI runs only the decision job.
-- **AC-003.1** — Given a CircleCI job refused with reason `free-plan-no-credits-available`,
+- **AC-003.1** — Given a CircleCI job refused with a reason that ends in `no-credits-available`,
   when its failed status arrives, then GitHub Actions becomes active and verifies that commit.
 - **AC-003.2** — Given a CircleCI job that failed for another reason, or an API error, when
   its status arrives, then the active provider does not change and nothing is started.
@@ -144,6 +144,9 @@ state, never titles or people.
 ## 11. Resolved defaults
 
 - The switch is off until the owner creates the variable, the secrets and the context.
+- CircleCI recorded the reason `free-plan-no-credits-available` on 2026-12-16. On 2026-12-24 it
+  refused jobs of this repository on a paid plan, and that reason has not been read yet. The end
+  of the reason decides; an unknown reason moves nothing.
 - GitHub does not let a repository-limited token read the billing annotation. The refusal is
   then recognized by its recorded shape: every starting job failed without a runner and
   without a step. When the annotation is readable, its text must also match.
