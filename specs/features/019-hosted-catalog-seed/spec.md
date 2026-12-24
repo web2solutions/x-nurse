@@ -1,9 +1,9 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-23
+- **Last updated:** 2026-12-24
 - **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031 and 0035, XNU-214, XNU-289
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
@@ -239,3 +239,4 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-19 | Implementation started: CircleCI hosted-catalog-seed job, decision 0031. Status Implementing. T-005 waits for the first green `main` run. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | Reconciled the committed seed-input list with the files `bun run seed` reads. Added loopback refusal (FR-007) and the pinned hosted CA check (NFR-004). Status stays Implementing. T-005 stays open. | Grok Build for Eduardo Almeida |
 | 2026-12-23 | The first hosted refresh reached the direct database host over IPv6 and the CI runner refused that connection. Added FR-008: the job may use the hosted pooler in session mode, and a tenant suffix on the API login name is not part of the role. Status stays Implementing. T-005 stays open. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | First green `main` pipeline on `a6ae3934` recorded hosted-catalog-seed job 1862: migrate and seed exited 0, and the public food list returned 728 catalog rows. T-005 and T-008 close. Status Done. | Grok Build for Eduardo Almeida |

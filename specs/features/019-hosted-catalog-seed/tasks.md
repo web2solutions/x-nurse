@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-23
+- **Last updated:** 2026-12-24
 
 > Ordered, small, independently verifiable steps. Write tests for an acceptance criterion
 > before the code that satisfies it. Check a box only when its verification passes.
@@ -26,13 +26,13 @@
 - [x] T-002
 - [x] T-003
 - [x] T-004
-- [ ] T-005
+- [x] T-005 (CircleCI job 1862 on `main` `a6ae3934`: migrate and seed exited 0; public list returned 728 foods)
 - [x] T-006
 - [x] T-007
-- [ ] T-008
+- [x] T-008 (`packages/adapters/src/api-login.test.ts` 019/T-008; hosted refresh job 1862 succeeded after the pooled-role preserve landed)
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated

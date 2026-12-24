@@ -90,7 +90,7 @@ Only `Approved` (or later) specs may be implemented.
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
 | 017 | Ketogenic foods in the catalog | Done (XNU-207; amendment In Review with 020, XNU-219) | Eduardo Almeida |
 | 018 | Account active sessions | Done (XNU-225) | Eduardo Almeida |
-| 019 | Hosted catalog seed | Implementing (XNU-214) | Eduardo Almeida |
+| 019 | Hosted catalog seed | Done (XNU-214) | Eduardo Almeida |
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
