@@ -70,6 +70,8 @@ test('AC-017.1 a product page declares canonical, title, description, sharing pr
 });
 
 test('AC-017.1 the fixed pages declare a canonical and a sharing preview', async ({ page }) => {
+  // Dev webpack compiles each of the six routes on its first visit (024/T-008).
+  test.slow(!process.env.CI && process.env.E2E_SITE_PRODUCTION !== '1', 'Cold local builds');
   const paths = ['/', '/busca', '/calculadoras', '/glossario', '/termos', '/privacidade'];
   await paths.reduce(async (previous, path) => {
     await previous;

@@ -76,7 +76,10 @@ isolated API a test-only blocked-name pattern and verify that it returns protect
 entries in a clean home directory. Do not change production filtering. The SEO cases own
 a fresh published product, verify its public listing and archive it through the API even
 on failure. Keep every metadata assertion. Add the two new browser IDs from dev fd650eaf
-to the pinned baseline, retaining all 537 earlier IDs.
+to the pinned baseline, retaining all 537 earlier IDs. Cold local webpack compilation of
+the six fixed pages took 46.3 seconds on the development machine. Use the Playwright slow
+modifier only on this one case during local development. All CI and production-site time
+budgets stay unchanged. Navigation and per-assertion limits still apply.
 
 ## 4. Data model
 
