@@ -4,12 +4,16 @@ import { describe, expect, it } from 'bun:test';
 import SourcedNutrientFill from './sourced-nutrient-fill.ts';
 
 const fillsFile = new URL('../../../packages/adapters/data/sourced-nutrient-fills.json', import.meta.url);
+const laterFillsFile = new URL('../../../packages/adapters/data/sourced-nutrient-fills-2.json', import.meta.url);
 const foodsFile = new URL('../data/foods.json', import.meta.url);
 const ketoFile = new URL('../data/keto-foods.json', import.meta.url);
 
 describe('sourced nutrient fills (008, 017)', () => {
   it('accepts a same-food fill and leaves the imported snapshot empty', () => {
-    const rows = SourcedNutrientFill.load(JSON.parse(readFileSync(fillsFile, 'utf8')));
+    const rows = [
+      ...SourcedNutrientFill.load(JSON.parse(readFileSync(fillsFile, 'utf8'))),
+      ...SourcedNutrientFill.load(JSON.parse(readFileSync(laterFillsFile, 'utf8'))),
+    ];
     const catalog = [
       ...JSON.parse(readFileSync(foodsFile, 'utf8')) as SnapshotFoodRow[],
       ...JSON.parse(readFileSync(ketoFile, 'utf8')) as SnapshotFoodRow[],
@@ -39,6 +43,16 @@ describe('sourced nutrient fills (008, 017)', () => {
     expect(rows.find((row) => (
       row.sourceId === grouper?.sourceId && row.nutrient === 'vitaminE'
     ))?.value).toBe(0.5);
+    const lemon = catalog.find((food) => food.namePt === 'Limão');
+    expect(rows.find((row) => (
+      row.sourceId === lemon?.sourceId && row.nutrient === 'leucine'
+    ))).toMatchObject({
+      value: 0.0124,
+      source: 'Danish Food Composition Database, Frida 6.1',
+    });
+    expect(rows.find((row) => (
+      row.sourceId === salami?.sourceId && row.nutrient === 'vitaminK'
+    ))).toBeUndefined();
   });
 
   it('refuses collagen, a closest row, and a source the validator does not accept', () => {
@@ -58,6 +72,13 @@ describe('sourced nutrient fills (008, 017)', () => {
     expect(() => SourcedNutrientFill.load({
       fills: [{ ...valid, source: 'TACO, 2011' }],
     })).toThrow('no usable source');
+    expect(SourcedNutrientFill.load({
+      fills: [{
+        ...valid,
+        source: 'Danish Food Composition Database, Frida 6.1',
+        reference: 'Frida 21: Lemon, raw',
+      }],
+    })).toHaveLength(1);
     expect(() => SourcedNutrientFill.load({ fills: [{ ...valid, value: -1 }] }))
       .toThrow('no published value');
     expect(() => SourcedNutrientFill.load({})).toThrow('no fills');

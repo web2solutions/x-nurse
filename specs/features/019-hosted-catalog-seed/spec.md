@@ -117,6 +117,7 @@ Migration inputs, applied before the seed:
 - `packages/adapters/data/keto-food-sources.json`
 - `packages/adapters/data/sr-legacy-empty-fills.json`
 - `packages/adapters/data/sourced-nutrient-fills.json`
+- `packages/adapters/data/sourced-nutrient-fills-2.json`
 - `packages/adapters/data/exercises.json`
 
 `tools/seed/data/demo-programs.json` is not a committed seed input. The production seed

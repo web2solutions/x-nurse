@@ -12,14 +12,20 @@ export type SourcedNutrientFillRow = {
 const acceptedSource = new RegExp(
   '^(USDA FoodData Central, Foundation, October 2026'
   + '|Canadian Nutrient File, 2026'
-  + '|CIQUAL 2020)$',
+  + '|CIQUAL 2020'
+  + '|Danish Food Composition Database, Frida 6\\.1'
+  + '|German Nutrient Database, BLS 4\\.0'
+  + '|Standard Tables of Food Composition in Japan, 2023)$',
   'u',
 );
 
 const acceptedReference = new RegExp(
   '^(FDC \\d+: .+'
   + '|CNF \\d+: .+'
-  + '|CIQUAL \\d+: .+)$',
+  + '|CIQUAL \\d+: .+'
+  + '|Frida \\d+: .+'
+  + '|BLS [A-Z0-9]+: .+'
+  + '|MEXT \\d+: .+)$',
   'u',
 );
 

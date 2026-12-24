@@ -17,6 +17,7 @@ type Migration = {
 const load = createRequire(import.meta.url);
 const srFill = load('../migrations/20270103100000-sourced-nutrient-fill.cjs') as Migration;
 const laterFill = load('../migrations/20270103110000-sourced-nutrient-fills.cjs') as Migration;
+const laterFill2 = load('../migrations/20270103120000-sourced-nutrient-fills-2.cjs') as Migration;
 const foods = JSON.parse(readFileSync(
   new URL('../../../tools/seed/data/foods.json', import.meta.url),
   'utf8',
@@ -28,6 +29,7 @@ const keto = JSON.parse(readFileSync(
 
 const flax = foods.find((food) => food.namePt === 'Semente de Linhaça');
 const salami = keto.find((food) => food.namePt === 'Salame');
+const lemon = keto.find((food) => food.namePt === 'Limão');
 const lettuce = foods.find((food) => food.namePt === 'Alface');
 
 const required = (food: SnapshotFoodRow | undefined, name: string): SnapshotFoodRow => {
@@ -41,6 +43,7 @@ describe('sourced nutrient fill migrations (008/FR-019, 015/FR-007)', () => {
   let database: Sequelize;
   const flaxFood = required(flax, 'flax');
   const salamiFood = required(salami, 'salami');
+  const lemonFood = required(lemon, 'lemon');
   const lettuceFood = required(lettuce, 'lettuce');
 
   const nutrient = async (
@@ -86,11 +89,17 @@ describe('sourced nutrient fill migrations (008/FR-019, 015/FR-007)', () => {
     expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: null, working: 4.3 });
     expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: 0.22 });
     expect(await nutrient(salamiFood.sourceId, 'collagen')).toEqual({ snapshot: null, working: null });
+    expect(lemonFood.nutrients.leucine).toBeNull();
+    expect(await nutrient(lemonFood.sourceId, 'leucine')).toEqual({ snapshot: null, working: 0.0124 });
     expect((await nutrient(lettuceFood.sourceId, 'vitaminA')).working).toBe(370);
   });
 
   it('undo restores the snapshot and leaves the earlier published corrections', async () => {
     const context = database.getQueryInterface();
+    await laterFill2.down({ context });
+    expect(await published(lemonFood.sourceId, 'leucine')).toBe(0);
+    expect(await nutrient(lemonFood.sourceId, 'leucine')).toEqual({ snapshot: null, working: null });
+    expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: 0.22 });
     await laterFill.down({ context });
     expect(await published(salamiFood.sourceId, 'vitaminE')).toBe(0);
     expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: null });
@@ -104,8 +113,10 @@ describe('sourced nutrient fill migrations (008/FR-019, 015/FR-007)', () => {
 
     await srFill.up({ context });
     await laterFill.up({ context });
+    await laterFill2.up({ context });
     await new PostgresFoodImportStore(database).apply([...foods, ...keto], FoodImporter.plan);
     expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: null, working: 4.3 });
     expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: 0.22 });
+    expect(await nutrient(lemonFood.sourceId, 'leucine')).toEqual({ snapshot: null, working: 0.0124 });
   });
 });
