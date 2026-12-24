@@ -621,8 +621,8 @@ export default class PostgresAuthStore implements AuthStore {
          FOR UPDATE`,
         { tokenHash, accountId, now },
       ) as { intended_email: string | null }[];
-      const intended = found[0]?.intended_email;
       const row = rows[0];
+      const intended = found[0]?.intended_email ?? row?.pending_email ?? null;
       if (!row || !intended || !row.pending_email || row.pending_email !== intended) {
         return null;
       }

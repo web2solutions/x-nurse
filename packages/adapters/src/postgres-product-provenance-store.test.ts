@@ -419,4 +419,56 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       await database.close();
     }
   });
+
+  it('drops a colliding identity pair when a slug rename needs DELETE (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [draft()],
+        new Date('2026-12-09T03:00:00Z'),
+      );
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'provenance-vial'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      const product = await catalog.product(productId);
+      if (product === null) {
+        throw new Error('imported product missing from catalog');
+      }
+      const store = new PostgresProductProvenanceStore(database);
+      await new PostgresCatalogSnapshotStore(database).recordIdentityPairs([
+        {
+          leftSlug: 'provenance-vial',
+          rightSlug: 'other-vial',
+          reason: 'no shared chemical key',
+        },
+        {
+          leftSlug: 'renamed-vial',
+          rightSlug: 'other-vial',
+          reason: 'no shared chemical key',
+        },
+      ], new Date('2026-12-12T03:00:00Z'));
+      await expect(catalog.saveProduct(productId, {
+        slug: 'renamed-vial',
+        name: product.name,
+        type: product.type,
+        categoryId: product.categoryId,
+        facts: product.facts,
+        texts: product.texts,
+      }, new Date('2026-12-13T03:00:00Z'), false)).resolves.toBe('saved');
+      const pairs = await store.identityPairs('renamed-vial');
+      expect(pairs).toHaveLength(1);
+      expect(pairs[0]).toMatchObject({
+        leftSlug: 'other-vial',
+        rightSlug: 'renamed-vial',
+      });
+    } finally {
+      await database.close();
+    }
+  });
 });

@@ -65,10 +65,12 @@ export default class PostgresGuideStore implements GuideSeedStore {
          RETURNING id`, {
         id,
         slug: record.slug,
-        name: record.name,
+        name: FieldConsistency.workingText(record.name),
         categoryId,
         lifecycle: record.published ? 'published' : 'draft',
         ...record.facts,
+        halfLife: PostgresGuideStore.#scalar(record.facts.halfLife),
+        primaryRoute: PostgresGuideStore.#scalar(record.facts.primaryRoute),
         guide: JSON.stringify(record.document),
         publishedAt: record.published ? at.toISOString() : null,
         at: at.toISOString(),
@@ -125,8 +127,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
         id: existing.id,
         guide: JSON.stringify(record.document),
         at: at.toISOString(),
-        halfLife: record.facts.halfLife,
-        primaryRoute: record.facts.primaryRoute,
+        halfLife: PostgresGuideStore.#scalar(record.facts.halfLife),
+        primaryRoute: PostgresGuideStore.#scalar(record.facts.primaryRoute),
         referenceUnitPriceUsd: record.referenceUnitPriceUsd,
         secondReferenceUnitPriceUsd: record.secondReferenceUnitPriceUsd,
       },
@@ -505,5 +507,13 @@ export default class PostgresGuideStore implements GuideSeedStore {
   ): Promise<unknown[]> {
     const [rows] = await this.#sequelize.query(sql, { bind, transaction });
     return Array.isArray(rows) ? rows : [];
+  }
+
+  static #scalar(value: string | null | undefined): string | null {
+    if (value === undefined || value === null) {
+      return null;
+    }
+    const text = FieldConsistency.workingText(value);
+    return text === '' ? null : text;
   }
 }

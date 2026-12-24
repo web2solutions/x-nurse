@@ -384,8 +384,8 @@ test('AC-031.1 a padded summary is the chosen working text', async ({ page }) =>
     categorySlug: `pad-cat-${suffix}`,
     categoryNameEn: `Padded ${suffix}`,
     categoryNamePt: `Espaço ${suffix}`,
-    halfLife: '4.5D',
-    primaryRoute: 'IM',
+    halfLife: '  4.5D  ',
+    primaryRoute: '  IM  ',
     texts: { summary: { pt: '  Resumo com espaço.  ', en: '  Padded summary.  ' } },
   });
   const email = createOperator('catalog editor');
@@ -396,6 +396,11 @@ test('AC-031.1 a padded summary is the chosen working text', async ({ page }) =>
   await expect(summary).toHaveCount(1);
   await expect(summary.locator('p').first()).toHaveText('summary.pt: Resumo com espaço.');
   await expect(summary).toContainText('escolhido');
+  const halfLife = page.getByTestId('provenance-value')
+    .filter({ hasText: 'halfLife: 4.5D' });
+  await expect(halfLife).toHaveCount(1);
+  await expect(halfLife.locator('p').first()).toHaveText('halfLife: 4.5D');
+  await expect(halfLife).toContainText('escolhido');
 });
 
 test('FR-031 a reserved guide source key does not create a product', async ({ page }) => {

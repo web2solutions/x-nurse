@@ -147,7 +147,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       await this.#writeProvenance(transaction, id, row, at);
       await this.#holdOpenConflicts(transaction, {
         id,
-        name: row.name,
+        name: FieldConsistency.workingText(row.name),
         half_life: null,
         primary_route: null,
       }, {});
@@ -330,12 +330,12 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       {
         id,
         slug: row.slug,
-        name: row.name,
+        name: FieldConsistency.workingText(row.name),
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife ?? null,
-        primaryRoute: row.primaryRoute ?? null,
+        halfLife: PostgresCatalogSnapshotStore.#scalar(row.halfLife),
+        primaryRoute: PostgresCatalogSnapshotStore.#scalar(row.primaryRoute),
         at,
         publishedAt: lifecycle === 'published' ? at : null,
       },
@@ -364,12 +364,12 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
        WHERE id = :id`,
       {
         id,
-        name: row.name,
+        name: FieldConsistency.workingText(row.name),
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife ?? null,
-        primaryRoute: row.primaryRoute ?? null,
+        halfLife: PostgresCatalogSnapshotStore.#scalar(row.halfLife),
+        primaryRoute: PostgresCatalogSnapshotStore.#scalar(row.primaryRoute),
         at,
       },
     );
@@ -1004,12 +1004,12 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       texts[kind]?.[language] ?? ''
     );
     const next = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => (
-      row.texts[kind]?.[language] ?? ''
+      FieldConsistency.workingText(row.texts[kind]?.[language] ?? '')
     );
-    return existing.name === row.name
+    return existing.name === FieldConsistency.workingText(row.name)
       && existing.type === row.type
-      && existing.half_life === (row.halfLife ?? null)
-      && existing.primary_route === (row.primaryRoute ?? null)
+      && existing.half_life === PostgresCatalogSnapshotStore.#scalar(row.halfLife)
+      && existing.primary_route === PostgresCatalogSnapshotStore.#scalar(row.primaryRoute)
       && existing.category_slug === row.categorySlug
       && existing.category_name_en === row.categoryNameEn
       && existing.category_name_pt === row.categoryNamePt
@@ -1019,5 +1019,13 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       && text('description', 'pt') === next('description', 'pt')
       && text('description', 'en') === next('description', 'en')
       && sameProfile(profile, row.profile);
+  }
+
+  static #scalar(value: string | null | undefined): string | null {
+    if (value === undefined || value === null) {
+      return null;
+    }
+    const text = FieldConsistency.workingText(value);
+    return text === '' ? null : text;
   }
 }

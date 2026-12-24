@@ -1024,6 +1024,25 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     });
   });
 
+  it('002/FR-029 confirms an email-change token issued before intended_email was stored', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    expect(await store.savePendingEmail(ana.id, 'legado@example.test')).toBe('saved');
+    const legacy = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: legacy,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+    });
+    expect(await store.confirmEmailChange(legacy, now)).toMatchObject({
+      email: 'legado@example.test',
+      previousEmail: 'ana@example.com',
+    });
+  });
+
   it('018/FR-003 never rotates an unknown session or revokes a family twice', async () => {
     const { ids, store } = ports;
     await register();

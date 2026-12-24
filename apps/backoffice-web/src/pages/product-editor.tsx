@@ -385,8 +385,6 @@ export function ProductEditorPage() {
         setMessage({ tone: 'danger', text: pendingText });
       }
       if (!creating) {
-        void api.adminProductHistory(session!.token, saved.id)
-          .then(setHistory, () => setHistory([]));
         if (canWriteCatalog(session?.roles ?? [])) {
           try {
             await reloadSaved(session!.token, saved.id);
@@ -398,6 +396,18 @@ export function ProductEditorPage() {
             return;
           }
         }
+        const generation = reloadGeneration.current;
+        void api.adminProductHistory(session!.token, saved.id).then((rows) => {
+          if (generation !== reloadGeneration.current) {
+            return;
+          }
+          setHistory(rows);
+        }, () => {
+          if (generation !== reloadGeneration.current) {
+            return;
+          }
+          setHistory([]);
+        });
         setRecommendationRevision((current) => current + 1);
       }
       if (!pendingText) {

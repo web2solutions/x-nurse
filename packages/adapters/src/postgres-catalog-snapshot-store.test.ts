@@ -809,4 +809,114 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('marks padded scalars as the working values and keeps a padded reimport unchanged (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const padded = {
+        ...draft('  Padded Name  '),
+        slug: 'padded-scalars',
+        halfLife: '  4.5D  ',
+        primaryRoute: '  IM  ',
+        texts: {
+          summary: { pt: '  Resumo com espaço.  ', en: '  Padded summary.  ' },
+          description: { pt: 'Descrição.', en: 'Description.' },
+        },
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-padded-scalars',
+        },
+      };
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([padded], new Date('2026-12-12T08:00:00Z'));
+      const [products] = await database.query(
+        "SELECT id, name, half_life, primary_route FROM products WHERE slug = 'padded-scalars'",
+      );
+      const product = (products as {
+        id: string; name: string; half_life: string | null; primary_route: string | null;
+      }[])[0];
+      if (product === undefined) {
+        throw new Error('padded scalar product missing');
+      }
+      expect(product).toMatchObject({
+        name: 'Padded Name', half_life: '4.5D', primary_route: 'IM',
+      });
+      const values = await new PostgresProductProvenanceStore(database).values(product.id);
+      expect(values.find((row) => row.field === 'name'))
+        .toMatchObject({ value: 'Padded Name', chosen: true });
+      expect(values.find((row) => row.field === 'halfLife'))
+        .toMatchObject({ value: '4.5D', chosen: true });
+      expect(values.find((row) => row.field === 'primaryRoute'))
+        .toMatchObject({ value: 'IM', chosen: true });
+      const repeat = await store.apply([padded], new Date('2026-12-12T09:00:00Z'));
+      expect(repeat.unchanged).toEqual(['  Padded Name  ']);
+      expect(repeat.updated).toEqual([]);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('marks padded guide scalars as the working values (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresGuideStore(database).apply({
+        slug: 'padded-guide',
+        name: '  Padded Guide  ',
+        published: true,
+        category: {
+          slug: 'padded-guide-cat', nameEn: 'Padded', namePt: 'Espaço', color: null,
+        },
+        document: {
+          scalars: { halfLife: '  15 minutes  ', primaryRoute: '  SC  ' },
+          texts: {
+            summary: { pt: 'Resumo.', en: 'Summary.' },
+            description: { pt: 'Descrição.', en: 'Description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '  15 minutes  ',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: '  SC  ',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      }, new Date('2026-12-12T10:00:00Z'), '00000000-0000-4000-8000-000000000821');
+      const [products] = await database.query(
+        "SELECT id, name, half_life, primary_route FROM products WHERE slug = 'padded-guide'",
+      );
+      const product = (products as {
+        id: string; name: string; half_life: string | null; primary_route: string | null;
+      }[])[0];
+      if (product === undefined) {
+        throw new Error('padded guide missing');
+      }
+      expect(product).toMatchObject({
+        name: 'Padded Guide', half_life: '15 minutes', primary_route: 'SC',
+      });
+      const values = await new PostgresProductProvenanceStore(database).values(product.id);
+      expect(values.find((row) => row.field === 'name'))
+        .toMatchObject({ value: 'Padded Guide', chosen: true });
+      expect(values.find((row) => row.field === 'halfLife'))
+        .toMatchObject({ value: '15 minutes', chosen: true });
+      expect(values.find((row) => row.field === 'primaryRoute'))
+        .toMatchObject({ value: 'SC', chosen: true });
+    } finally {
+      await database.close();
+    }
+  });
 });
