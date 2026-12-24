@@ -1,0 +1,24 @@
+import type JsonApi from './json-api.ts';
+import Shape from './shape.ts';
+
+const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const target = new RegExp(`^https://app\\.circleci\\.com/workflow/(${uuid})/job/(${uuid})$`, 'u');
+/** The reason CircleCI recorded for every refused job on 2026-12-16 (026/FR-003). */
+const NO_CREDITS = 'free-plan-no-credits-available';
+
+/** Asks CircleCI why a job of a commit status failed. */
+export default class CircleCiJobs {
+  constructor(private readonly api: JsonApi, private readonly project: string) {}
+
+  async refusedForCredit(statusUrl: string): Promise<boolean> {
+    const [, workflow, job] = target.exec(statusUrl) ?? [];
+    if (!workflow || !job) throw new Error('The status does not link to a CircleCI job.');
+    const jobs = Shape.object(await this.api.get(`/workflow/${workflow}/job`), 'workflow jobs');
+    const found = Shape.list(jobs.items, 'items').find((item) => item.id === job);
+    if (!found) throw new Error('CircleCI does not list the job of this status.');
+    const number = Shape.number(found.job_number, 'job_number');
+    const detail = Shape.object(await this.api.get(`/project/${this.project}/job/${number}`), 'job');
+    return Shape.list(detail.messages ?? [], 'messages')
+      .some((message) => message.reason === NO_CREDITS);
+  }
+}

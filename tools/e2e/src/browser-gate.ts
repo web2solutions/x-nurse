@@ -24,9 +24,9 @@ export default class BrowserGate {
   private readonly workflow: string;
 
   constructor(private readonly root: string, env: Record<string, string | undefined>) {
-    const { CIRCLE_WORKFLOW_ID: workflow, CIRCLE_SHA1: revision } = env;
+    const { XNU_CI_WORKFLOW_ID: workflow, XNU_CI_SHA: revision } = env;
     if (!workflow || !/^[\w-]+$/u.test(workflow) || !revision || !/^[a-f0-9]{40}$/u.test(revision)) {
-      throw new Error('Browser evidence needs the CircleCI workflow and revision.');
+      throw new Error('Browser evidence needs the CI workflow and revision.');
     }
     this.workflow = workflow;
     this.revision = revision;

@@ -26,7 +26,7 @@ test('024/AC-011.2 cold full coverage checks LCOV and never retries a failure', 
     const command = new TestCommand(root, {}, 'ignore');
     expect(command.execute('coverage')).toBe(0);
     expect(command.execute('local')).toBe(0);
-    const ci = new TestCommand(root, { CIRCLECI: 'true' }, 'ignore');
+    const ci = new TestCommand(root, { XNU_CI: 'true' }, 'ignore');
     expect(ci.execute('coverage')).toBe(0);
     writeFileSync(example, testSource.replace('toBe(1)', 'toBe(2)'));
     expect(command.execute('coverage')).toBe(1);

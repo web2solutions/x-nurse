@@ -27,11 +27,11 @@ function fixture() {
     cwd: root,
     env: {
       PATH: process.env.PATH,
-      CIRCLE_JOB: job,
-      CIRCLE_WORKFLOW_ID: workflow,
-      CIRCLE_SHA1: revision,
-      CIRCLE_NODE_TOTAL: '4',
-      CIRCLE_NODE_INDEX: node,
+      XNU_CI_JOB: job,
+      XNU_CI_WORKFLOW_ID: workflow,
+      XNU_CI_SHA: revision,
+      XNU_CI_NODE_TOTAL: '4',
+      XNU_CI_NODE_INDEX: node,
       ...overrides,
     },
     encoding: 'utf8',
@@ -50,8 +50,8 @@ test('024/T-004 T-011 only slice zero snapshots the pristine stamped site for le
   expect(existsSync(archive)).toBe(true);
   expect(run('e2e', '0').status).not.toBe(0);
   renameSync(site, `${site}-worker`);
-  expect(run('e2e', '0', { CIRCLE_WORKFLOW_ID: 'another' }).status).not.toBe(0);
-  expect(run('e2e', '0', { CIRCLE_SHA1: 'c'.repeat(40) }).status).not.toBe(0);
+  expect(run('e2e', '0', { XNU_CI_WORKFLOW_ID: 'another' }).status).not.toBe(0);
+  expect(run('e2e', '0', { XNU_CI_SHA: 'c'.repeat(40) }).status).not.toBe(0);
   const restored = run('e2e', '0');
   expect(restored.status, restored.stderr).toBe(0);
   expect(readFileSync(path.join(site, 'BUILD_ID'), 'utf8')).toBe('BUILD_ID');
@@ -63,7 +63,7 @@ test('024/T-004 T-011 only slice zero snapshots the pristine stamped site for le
 test('024/AC-012.1 rejects missing or altered production build artifacts before serving', () => {
   const { site, archive, run } = fixture();
   expect(run('e2e-isolated', '0').status).not.toBe(0);
-  expect(run('e2e-main', '0', { CIRCLE_WORKFLOW_ID: '../invalid' }).status).not.toBe(0);
+  expect(run('e2e-main', '0', { XNU_CI_WORKFLOW_ID: '../invalid' }).status).not.toBe(0);
   expect(run('e2e-main', '0').status).toBe(0);
   rmSync(path.join(site, 'xnu-build-origins.json'));
   expect(run('e2e-main', '0').status).not.toBe(0);

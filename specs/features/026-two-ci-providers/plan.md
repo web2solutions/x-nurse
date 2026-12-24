@@ -1,0 +1,103 @@
+# Plan 026: Two verification providers and a current README
+
+- **Spec:** [spec.md](spec.md) (Implementing)
+- **Status:** Approved
+- **Author:** Claude Code for Eduardo Almeida
+- **Last updated:** 2026-12-24
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | The owner approved the plan of this feature on 2026-12-24 |
+| II. Spec is source of truth | Pass | 010, 019 and 024 are amended in the same change |
+| III. Testable requirements | Pass | Every criterion has an automated test; the live switch is listed in section 7 |
+| IV. Traceability | Pass | Tests carry the qualified IDs |
+| V. Explicit uncertainty | Pass | The cost on GitHub Actions is stated as not measured |
+| VI. Health data is sensitive | N/A | Test records and issue counts only |
+| VII. Simplicity | Pass | One variable, one switch module, shared scripts |
+| VIII. Decisions are recorded | Pass | 0042 |
+| IX. Public artifacts stay neutral | Pass | Name guard |
+
+## 2. Approach
+
+Both providers call the scripts of `.circleci/`. `provider.sh` maps the variables of each
+provider to neutral names, so a script does not know which provider runs it.
+
+CircleCI starts with a decision job (`config.yml`) that continues into `pipeline.yml`. While the
+switch is off the decision needs no toolchain and no request. While GitHub Actions is active, it
+waits up to four minutes to see a job of that commit start. It returns to CircleCI only when
+GitHub refused every starting job.
+
+GitHub Actions skips its verification jobs unless `CI_PROVIDER` is `actions`. A failed CircleCI
+status starts `ci-provider.yml`, which asks CircleCI for the recorded reason. Only
+`free-plan-no-credits-available` moves the variable and starts the verification.
+
+`RequiredGate` holds the one definition of a verified commit. The deploy workflow and the merge
+rule both call it through `bun run ci:gate`.
+
+The README board is drawn as SVG from Linear. A script builds a commit that contains only the
+image and pushes it to `readme-status`, without a checkout.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | `pipeline.yml`, `ci.yml`, `provider.sh`, `browser-slice.sh` | `provider-parity.test.ts`, `provider-scripts.test.ts` |
+| FR-002, FR-007 | `config.yml`, `decide-provider.sh`, `continue.sh`, job conditions | `provider-scripts.test.ts`, `provider-parity.test.ts`, `cli.test.ts` |
+| FR-003, FR-004, FR-005 | `ProviderSwitch`, `CircleCiJobs`, `ci-provider.yml` | `cli.test.ts` with recorded answers |
+| FR-006 | `RequiredGate`, `deploy-vercel.yml`, `AGENTS.md` | `cli.test.ts`, `deploy-provider-gate.test.ts` |
+| FR-008 | `README.md` | `readme.test.ts` |
+| FR-009, FR-010 | `LinearStatus`, `StatusBoard`, `publish-status.sh`, `readme-status.yml` | `board.test.ts` |
+| NFR-001 | Keys go through the environment and standard input | Sentinel credentials in the tests above; `bun run secrets` |
+| NFR-002 | Pinned actions, `permissions` per job | `provider-parity.test.ts` |
+| NFR-003 | 16 looks, 15 seconds apart | `cli.test.ts` |
+
+## 4. Data model
+
+Not applicable.
+
+## 5. Interfaces and contracts
+
+- `CI_PROVIDER`: absent (switch off), `circleci` or `actions`. Any other value is an error.
+- `bun run ci:gate <full-sha>` prints `circleci`, `actions` or `none`.
+- `bun run readme:linear <file>` writes the board. It writes nothing when Linear fails.
+
+## 6. Security and privacy
+
+| Credential | Where | Used for |
+| --- | --- | --- |
+| `CIRCLECI_READ_TOKEN` | GitHub secret | Read why a CircleCI job failed |
+| `XNU_CI_PROVIDER_TOKEN` | GitHub secret and CircleCI context `x-nurse-ci-provider` | Read runs, write the variable |
+| `LINEAR_API_KEY` | GitHub secret | Count issues |
+| Hosted catalog and dev sync credentials | GitHub environments restricted to `main` | The two `main`-only jobs |
+
+The switch and the board run the copy of their workflow on the default branch. No job that holds a
+credential runs code of a pull request, except the CircleCI decision job. It runs the code of the
+pushed branch, so its token must be limited to this repository, with Actions read and Variables
+write only.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| A real switch cannot be proven before a credit ends | Recorded answers of both refusals in the tests; the switch stays off by default |
+| GitHub does not let the limited token read the billing annotation | Recognize the recorded shape; match the text when it is readable |
+| The two files drift apart | The parity test removes and changes every command on each side and must fail |
+| A repeated refusal loops | One verification per commit; a refused run counts as one |
+| Environments cannot be restricted to `main` on the current GitHub plan | The two jobs also check the branch; the owner is told before adding the credentials |
+| The cost on GitHub Actions is unknown | The README says so; the first run replaces the sentence |
+
+## 8. Decisions
+
+[0042](../../decisions/0042-two-ci-providers.md), which amends
+[0022](../../decisions/0022-circleci-continuous-integration.md).
+
+## 9. Rollout
+
+1. Merge with the switch off. CircleCI verifies as before.
+2. The owner adds the credentials and the variable, and enables the `CI` workflow.
+3. A manual run of `CI` proves the mirror and measures its cost.
+4. A later change sets the `provider-switch` default to `true`.
+
+To roll back, delete the variable `CI_PROVIDER` and set `provider-switch` to `false`.

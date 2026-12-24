@@ -80,7 +80,7 @@ while omitting the product front ends.
 | FR-001 | Complete verification must keep every existing unit, architecture, and browser case that proves an acceptance criterion, a privacy rule, an accessibility rule, or an isolated catalog state. | Must |
 | FR-002 | Continuous integration must run the main browser suite as four parallel slices. Each slice uses its own database, ports, and public-site build. | Must |
 | FR-003 | The empty-catalog, guide-seed, site-cache, catalog-ac, and development browser suites must keep their isolated databases and must run in one job beside the main slices, sequential inside that job. | Must |
-| FR-004 | The required CircleCI status `e2e` must succeed only when every browser slice and every isolated suite succeeded. Deploy and branch protection keep that status name. | Must |
+| FR-004 | The required gate `e2e` of the active provider must succeed only when every browser slice and every isolated suite succeeded. Deploy and the merge rule keep that name on both providers (026/FR-006). | Must |
 | FR-005 | A public-site production build must be reused only when its compiled public origins match the slice that serves it. A mismatched origin fails closed. | Must |
 | FR-006 | The coverage inventory must include the product front ends `apps/web`, `apps/site`, and `apps/backoffice-web`, including `.ts` and `.tsx` production files, and must keep the global 99% line gate. | Must |
 | FR-007 | Until decision 0005 retires them, `apps/client`, `apps/backoffice`, and `apps/model` stay in the coverage inventory and keep their unit tests. | Must |
@@ -202,3 +202,4 @@ None. The owner answered the 2026-12-21 wizard:
 | 2026-12-21 | Draft from the owner's request to mitigate the test-suite report in one pull request to `dev`. Implementation not started. | Grok Build for Eduardo Almeida |
 | 2026-12-21 | Owner answered the wizard, approved the spec, and instructed implementation in one pull request to `dev`. Pre-push coverage is the one reversal of the draft default. | Eduardo Almeida |
 | 2026-12-23 | Approved 15-minute goal, local bun-affected, full CI priority, checks, caching, builds and ZAP in the same PR. | Eduardo Almeida |
+| 2026-12-24 | Owner amended FR-004: the gate `e2e` belongs to the active provider of spec 026 (XNU-325, decision 0042). | Claude Code for Eduardo Almeida |

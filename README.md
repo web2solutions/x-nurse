@@ -9,7 +9,9 @@
 
 x-nurse is a coaching companion built around peptides and supplements. It records and
 calculates — inventory, protocols, dose schedules, weight training, nutrition — and it
-informs; it never prescribes and it is not a store. One API owns every rule and every byte
+informs. Signed-in members can receive prescription suggestions from the platform, a consented
+Coach, or a credentialed professional; a suggestion changes nothing until the member accepts
+it. It is not a store. One API owns every rule and every byte
 of data; the apps are thin surfaces over it.
 
 | App | Surface | Stack |
@@ -17,11 +19,13 @@ of data; the apps are thin surfaces over it.
 | [`apps/web`](apps/web/README.md) | Customer app (sign-in SPA, installable PWA) | Vite 8 + React 19 |
 | [`apps/site`](apps/site/README.md) | Public website: catalog, guides, calculators (no sign-in) | Next.js 16 + React 19, SSR |
 | [`apps/backoffice-web`](apps/backoffice-web/README.md) | Operator console (internal, role-based) | Vite 8 + React 19 |
-| [`apps/api`](apps/api/README.md) | The backend: single owner of rules and data, `/v1` HTTP | Node 22 on TypeScript sources, Sequelize 6 |
+| [`apps/api`](apps/api/README.md) | The backend: single owner of rules and data, `/v1` HTTP | Node 22 on TypeScript sources (Bun in local development), Sequelize 6 |
 | [`apps/model`](apps/model/README.md) | Data-model canvas (internal dev tool) | Vite 8 + plain TypeScript |
 
 Retired references kept in the tree: [`apps/client`](apps/client/README.md) (Ionic
 prototype) and [`apps/backoffice`](apps/backoffice/README.md) (string-HTML prototype).
+
+The [spec index](specs/README.md#index) lists every feature with its current status.
 
 ## Architecture
 
@@ -48,7 +52,7 @@ flowchart LR
 ## Quickstart
 
 Requires Bun 1.4.5 (`.bun-version`), Node 22.23.1 for the production host, and
-Docker (for Postgres).
+Docker (for Postgres and the local mailbox).
 
 ```sh
 bun run install:frozen
@@ -56,7 +60,7 @@ bun dev
 ```
 
 `bun dev` does everything: creates `.env` from `.env.example` with fresh random keys,
-starts Postgres through `docker compose`, applies the migrations (`bun run db:migrate`),
+starts Postgres and Mailpit through `docker compose`, applies the migrations (`bun run db:migrate`),
 and runs the API plus the three web apps together:
 
 - API — <http://127.0.0.1:8788> (`GET /v1/health`)
@@ -64,8 +68,9 @@ and runs the API plus the three web apps together:
 - Operator console — <http://127.0.0.1:5177> (create a test operator with `bun run operator:create`)
 - Public site — <http://127.0.0.1:3100>
 
-Useful extras: `bun run seed` (demo data), `bun run model` (data-model canvas on
-<http://127.0.0.1:5175>), `bun run e2e` (Playwright against the real stack).
+Useful extras: `bun run seed` (catalog, foods, guides and demo data), `bun run model` (data-model
+canvas on <http://127.0.0.1:5175>), `bun run e2e` (Playwright against the real screens and API;
+locally on PGlite, an in-process PostgreSQL engine, and on real Postgres in CI).
 
 ## Quality gates
 
@@ -73,8 +78,8 @@ The badge above is a static mirror of the enforced gate, not a live service. To 
 it, run `bun run test:coverage` and read the coverage summary; the suite fails under 99% lines, so a
 green run means the badge holds.
 
-Every pull request and every push to `main`/`dev` runs the
-[CircleCI pipeline](.circleci/config.yml). It enforces the following checks.
+Every push runs the complete verification on one of [two providers](#continuous-integration).
+It enforces the following checks.
 
 - **Lint** — `bun run lint` (ESLint, airbnb-typescript)
 - **Typecheck** — `bun run typecheck` plus per-app `tsc --noEmit` for site, web and backoffice-web
@@ -91,7 +96,7 @@ the working tree and untracked sources with the merge base of `origin/dev`. Fetc
 `origin/dev` first. A stale branch, global changes, unknown paths or an unreliable
 selection trigger the full Bun suite. Use `bun run test:coverage` to measure all sources.
 
-CircleCI always runs the full suite. It can prioritize affected tests using validated
+CI always runs the full suite. It can prioritize affected tests using validated
 timings from a successful coverage run on `dev`. On a cold cache it uses Bun’s default
 order. The `coverage-order` job fixes that order once per workflow, so a new cache
 or a concurrent merge to `dev` cannot give the workers different inputs.
@@ -100,41 +105,59 @@ The required `checks` job verifies that the workers ran the complete inventory e
 once, combines their raw line hits, and applies one global 99% gate. A missing worker,
 duplicate file or receipt from another workflow fails verification.
 
-Locally, `git push` runs the pre-push hook with toolchain checks, name guard, lint, typecheck, site typecheck,
-and secret scan. The 99% line-coverage gate stays on CircleCI and on `bun run test:coverage`.
+Locally, `git push` runs the pre-push hook with toolchain checks, name guard, lint, typecheck,
+production and site typecheck, and secret scan. The 99% line-coverage gate stays on CI and on
+`bun run test:coverage`.
 A production browser suite (`E2E_SITE_PRODUCTION=1`) reuses a public-site build only when
 `apps/site/.next/xnu-build-origins.json` matches that suite's origins.
 
-## Linear status
+## Continuous integration
 
-All work is tracked in the Linear team
-[XNU](https://linear.app/jumentix/team/XNU/) — Linear is the source of truth for tasks
-(AGENTS.md section 4). The block below is generated; refresh it with:
+CircleCI and GitHub Actions carry the same jobs and commands, and a test compares the two files
+([spec 026](specs/features/026-two-ci-providers/spec.md)). One of them verifies a commit; the
+other stands by.
+
+- A commit is verified when `checks`, `e2e` and `zap-baseline` are green **from the same
+  provider**. A skipped or missing gate is not green. `bun run ci:gate <full-sha>` answers
+  `circleci`, `actions` or `none`; it reads GitHub with `GH_TOKEN`.
+- The repository variable `CI_PROVIDER` names the active provider. Verification moves only when
+  a provider confirms that it refused a job for lack of credit. A red test never moves it. When
+  both are out of credit, nothing becomes green and nothing retries.
+- **The switch is off until the owner configures it.** Until then CircleCI verifies every push.
+
+| File | Purpose |
+| --- | --- |
+| [`.circleci/config.yml`](.circleci/config.yml) | Decision job on the smallest executor; continues into the pipeline |
+| [`.circleci/pipeline.yml`](.circleci/pipeline.yml) | The verification on CircleCI |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | The same verification on GitHub Actions |
+| [`.github/workflows/ci-provider.yml`](.github/workflows/ci-provider.yml) | Moves verification after a confirmed CircleCI refusal |
+| [`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml) | Publishes the hosted API, customer app and operator console from a verified tip of `main` |
+| [`.github/workflows/main-source.yml`](.github/workflows/main-source.yml) | Accepts pull requests to `main` only from `dev` |
+| [`.github/workflows/readme-status.yml`](.github/workflows/readme-status.yml) | Refreshes the task board below |
+
+On `main`, two more jobs run after the three gates: `hosted-catalog-seed` migrates and refreshes
+the hosted catalog, and `sync-dev` fast-forwards `dev`.
+
+**Cost of one full run.** On CircleCI, the run of commit `a3334a05` on 2026-12-24 took 12 min 40 s
+and about 90 machine-minutes on `large`. At 20 credits a minute that is at most 1,800 credits, so
+the 30,000 free credits of a month pay for about 16 runs. **The cost on GitHub Actions has not
+been measured:** its workflow is disabled in the repository settings. The first run there replaces
+this sentence with its billed minutes.
+
+## Task board
+
+All work is tracked in the Linear team [XNU](https://linear.app/jumentix/team/XNU/). Linear is the
+source of truth for tasks (AGENTS.md section 4).
+
+[![Linear team XNU: number of issues in each state, with the time and the main commit of the drawing](https://github.com/web2solutions/x-nurse/raw/readme-status/linear-status.svg)](https://linear.app/jumentix/team/XNU/)
+
+Every commit on `main` redraws the image on the branch `readme-status`, which holds nothing else.
+When Linear does not answer, the previous image stays. To draw it locally:
 
 ```sh
-# Auth: LINEAR_API_KEY, or a token file at LINEAR_TOKEN_FILE (default ~/.linear)
-bun run readme:linear
+# Auth: LINEAR_API_KEY, or a token file at LINEAR_TOKEN_FILE (default ~/apps/.linear, then ~/.linear)
+bun run readme:linear board.svg
 ```
-
-<!-- LINEAR-STATUS:START -->
-_Generated by `bun run readme:linear` at 2026-12-13T00:31:58.863Z — 163 issues in team XNU. Do not edit by hand._
-
-```mermaid
-pie showData title XNU issues by workflow state
-    "Backlog" : 9
-    "Unstarted" : 33
-    "Started" : 7
-    "Completed" : 114
-```
-
-| State | Type | Issues | Share |
-| --- | --- | ---: | ---: |
-| Backlog | Backlog | 9 | 5.5% |
-| Todo | Unstarted | 33 | 20.2% |
-| In Progress | Started | 7 | 4.3% |
-| Done | Completed | 114 | 69.9% |
-
-<!-- LINEAR-STATUS:END -->
 
 ## Documentation
 

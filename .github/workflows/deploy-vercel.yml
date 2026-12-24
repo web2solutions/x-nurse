@@ -1,14 +1,19 @@
 name: Deploy Vercel
 
-# Publishes the hosted preview after CircleCI is green on main. The GitHub
-# Actions CI workflow is disabled, so this waits for the three required
-# CircleCI statuses. Vercel Git stays disconnected: this workflow is the only
-# deployer. The file that runs is the copy on the default branch.
+# Publishes the hosted preview after one provider verified the tip of main: checks, e2e and
+# zap-baseline green from CircleCI, or all three from GitHub Actions, on the same commit
+# (026/FR-006). A mix of the two providers never deploys. Vercel Git stays disconnected: this
+# workflow is the only deployer. The file that runs is the copy on the default branch.
 
 on:
   status:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 permissions:
+  actions: read
   contents: read
   statuses: read
 
@@ -16,55 +21,63 @@ concurrency:
   group: deploy-vercel
   cancel-in-progress: false
 
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.event.sha }}
+
 jobs:
   deploy:
     if: >-
       ${{
-        github.event.state == 'success' &&
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
         (
-          github.event.context == 'ci/circleci: checks' ||
-          github.event.context == 'ci/circleci: e2e' ||
-          github.event.context == 'ci/circleci: zap-baseline'
+          github.event.state == 'success' &&
+          (
+            github.event.context == 'ci/circleci: checks' ||
+            github.event.context == 'ci/circleci: e2e' ||
+            github.event.context == 'ci/circleci: zap-baseline'
+          )
         )
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Deploy only the green tip of main
-        id: gate
+      - name: Continue only on the tip of main
+        id: tip
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.sha }}
         run: |
           set -euo pipefail
           main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
-          if [ "$main_sha" != "$SHA" ]; then
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "This status is not the tip of main."
-            exit 0
-          fi
-          ready="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/status" --jq '
-            [.statuses[]
-              | select(.context == "ci/circleci: checks"
-                or .context == "ci/circleci: e2e"
-                or .context == "ci/circleci: zap-baseline")
-              | .state]
-            | if length == 3 and all(. == "success") then "true" else "false" end
-          ')"
-          echo "deploy=${ready}" >> "$GITHUB_OUTPUT"
-          if [ "$ready" != "true" ]; then
-            echo "CircleCI has not finished green on main."
+          if [ "$main_sha" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "This commit is not the tip of main."
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         with:
-          ref: ${{ github.event.sha }}
+          ref: ${{ env.SHA }}
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        if: steps.gate.outputs.deploy == 'true'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.tip.outputs.current == 'true'
         with:
           bun-version-file: .bun-version
+
+      - name: Require every gate from one provider
+        id: gate
+        if: steps.tip.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          provider="$(bun run --silent ci:gate "$SHA")"
+          echo "Verified by: $provider"
+          case "$provider" in
+            circleci | actions) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "deploy=false" >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - name: Install
         if: steps.gate.outputs.deploy == 'true'

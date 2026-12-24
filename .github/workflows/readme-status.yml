@@ -1,0 +1,32 @@
+# 026/FR-009, FR-010: draws the task board of the README after every commit on main and
+# writes it to the branch readme-status, never to main or dev. When Linear fails, the job
+# fails before the branch is touched and the previous image stays.
+name: README status
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: readme-status
+  cancel-in-progress: true
+
+jobs:
+  board:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes the image to readme-status
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Draw the board from Linear
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/readme/src/cli.ts "$RUNNER_TEMP/linear-status.svg"
+      - name: Publish only the image
+        run: bash tools/readme/publish-status.sh "$RUNNER_TEMP/linear-status.svg"

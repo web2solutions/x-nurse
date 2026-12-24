@@ -36,7 +36,8 @@
     "toolchain:check": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/toolchain/src/check.ts",
     "audit": "bun audit",
     "typecheck:production": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.production.json",
-    "readme:linear": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/readme/linear-status.mjs",
+    "ci:gate": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/ci-provider/src/cli.ts gate",
+    "readme:linear": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/readme/src/cli.ts",
     "install:frozen": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/toolchain/install.mjs"
   },
   "devDependencies": {

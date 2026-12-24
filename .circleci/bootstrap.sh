@@ -24,7 +24,7 @@ bun_bin="$tool_dir/bun/bun-linux-x64"
 node_bin="$tool_dir/node-v$node_version-linux-x64/bin"
 test "$("$bun_bin/bun" --version)" = "$bun_version"
 test "$("$node_bin/node" --version)" = "v$node_version"
-: "${BASH_ENV:?CircleCI BASH_ENV is required}"
+: "${BASH_ENV:?BASH_ENV is required to share the environment with later steps}"
 {
   # Prepend to the incoming PATH instead of replacing it: every non-interactive bash
   # sources BASH_ENV, including dependency lifecycle children, and a baked PATH would
@@ -33,5 +33,6 @@ test "$("$node_bin/node" --version)" = "v$node_version"
     "$bun_bin" "$bun_bin:$node_bin:\$PATH"
   printf 'export XNU_NODE_EXECUTABLE=%q\n' "$node_bin/node"
   printf 'export API_LOG_FILE=%q\n' "$task_root/api-requests.log"
+  printf '. %q\n' "$task_root/.circleci/provider.sh"
   printf '. %q\n' "$task_root/tools/toolchain/environment.sh"
 } >> "$BASH_ENV"

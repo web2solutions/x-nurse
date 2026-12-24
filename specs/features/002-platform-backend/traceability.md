@@ -62,7 +62,7 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 | NFR | Evidence |
 | --- | --- |
 | NFR-001 | `packages/adapters/src/health-field-vault.test.ts` (sealed value unreadable without the key; key ids per value for rotation); `packages/adapters/src/profile-flow.test.ts` (001/AC-002.1, NFR-001: sealed profile on Postgres) |
-| NFR-002 | `bun run secrets` in the CI `checks` job (`.circleci/config.yml`); `packages/adapters/src/customer-auth-flow.test.ts` › "keeps the auth tables away from the API login and the customer role" |
+| NFR-002 | `bun run secrets` in the CI `checks` job (`.circleci/pipeline.yml`); `packages/adapters/src/customer-auth-flow.test.ts` › "keeps the auth tables away from the API login and the customer role" |
 | NFR-003 | [configuration-review.md](configuration-review.md) (002/T-029/T-129) |
 | NFR-004 | [load-report.md](load-report.md) (002/T-030/T-130) |
 | NFR-005 | [restore-drill.md](restore-drill.md) (002/T-031/T-131) |

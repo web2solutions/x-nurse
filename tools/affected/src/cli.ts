@@ -40,7 +40,7 @@ export default class TestCommand {
   }
 
   private prepare(): number {
-    if (this.env.CIRCLECI !== 'true' || this.env.CIRCLE_JOB !== 'coverage-order') {
+    if (this.env.XNU_CI !== 'true' || this.env.XNU_CI_JOB !== 'coverage-order') {
       throw new Error('Only coverage-order prepares timings.');
     }
     const parts = new CoverageParts(this.root, this.env);
@@ -59,11 +59,11 @@ export default class TestCommand {
     const parts = new CoverageParts(this.root, this.env);
     const inventory = this.selection.inventory();
     const timings = new Timings(inventory);
-    if (this.env.CIRCLE_JOB === 'checks') {
+    if (this.env.XNU_CI_JOB === 'checks') {
       const report = parts.combine(inventory);
       this.log(CoverageCli.execute(this.root));
-      const revision = this.env.CIRCLE_SHA1;
-      if (this.env.CIRCLE_BRANCH === 'dev' && revision
+      const revision = this.env.XNU_CI_SHA;
+      if (this.env.XNU_CI_BRANCH === 'dev' && revision
         && !timings.publish(this.cache, this.root, report, revision)) {
         this.log('Bun timings unavailable for the next run.\n');
       }
@@ -81,7 +81,7 @@ export default class TestCommand {
       return this.run(['--timeout=120000', ...selected.map((file) => `./${file}`)]);
     }
     if (mode !== 'coverage') throw new Error('Expected local, order or coverage.');
-    return this.env.CIRCLECI === 'true' && this.env.CIRCLE_JOB ? this.ci() : this.coverage();
+    return this.env.XNU_CI === 'true' && this.env.XNU_CI_JOB ? this.ci() : this.coverage();
   }
 }
 

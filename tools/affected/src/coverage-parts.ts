@@ -22,8 +22,8 @@ export default class CoverageParts {
 
   constructor(private readonly root: string, env: NodeJS.ProcessEnv) {
     const {
-      CIRCLE_WORKFLOW_ID: workflow, CIRCLE_SHA1: revision, CIRCLE_JOB: job,
-      CIRCLE_NODE_INDEX: index, CIRCLE_NODE_TOTAL: total,
+      XNU_CI_WORKFLOW_ID: workflow, XNU_CI_SHA: revision, XNU_CI_JOB: job,
+      XNU_CI_NODE_INDEX: index, XNU_CI_NODE_TOTAL: total,
     } = env;
     if (!workflow || !/^[\w-]+$/u.test(workflow) || !revision || !/^[a-f0-9]{40}$/u.test(revision)
       || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== revision) {

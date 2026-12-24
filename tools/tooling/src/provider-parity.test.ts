@@ -1,0 +1,187 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { YAML } from 'bun';
+import { describe, expect, it } from 'bun:test';
+
+type Environment = Record<string, string>;
+type CircleRun = { name: string; command: string; environment?: Environment; when?: string };
+type CircleStep = { run?: CircleRun; store_artifacts?: { path: string } };
+type CircleFilter = { requires?: string[]; filters?: { branches: { only: string } } };
+type Circle = {
+  jobs: Record<string, { steps: CircleStep[]; environment?: Environment; parallelism?: number }>;
+  workflows: { CI: { jobs: Array<string | Record<string, CircleFilter>> } };
+};
+type ActionsStep = {
+  name?: string; run?: string; env?: Environment; if?: string; uses?: string;
+  with?: Record<string, string | number | boolean>;
+};
+type Actions = {
+  permissions: Environment;
+  jobs: Record<string, {
+    steps: ActionsStep[]; env?: Environment; needs?: string[]; if?: string;
+    strategy?: { matrix: { slice: number[] } }; permissions?: Environment;
+  }>;
+};
+type Job = {
+  slices: number; needs: string[]; mainOnly: boolean; environment: Environment;
+  steps: string[]; artifacts: string[];
+};
+
+// A parsed anchor is one shared object; the copy lets a test change a single job.
+const load = <T>(file: string) => JSON.parse(
+  JSON.stringify(YAML.parse(readFileSync(file, 'utf8'))),
+) as T;
+const circleFile = () => load<Circle>('.circleci/pipeline.yml');
+const actionsFile = () => load<Actions>('.github/workflows/ci.yml');
+
+/** Actions names its secrets and slices in the file; CircleCI injects both from outside. */
+const own = (environment: Environment = {}) => Object.fromEntries(Object.entries(environment)
+  .filter(([, value]) => !/^\$\{\{ (?:secrets|strategy)\./u.test(value)).sort());
+const step = (name: string, command: string, environment?: Environment, always = false) => (
+  JSON.stringify([name, command.trim(), own(environment), always])
+);
+
+function fromCircle(file: Circle): Record<string, Job> {
+  const placed = new Map<string, CircleFilter>(file.workflows.CI.jobs.flatMap((entry) => (
+    typeof entry === 'string' ? [] : Object.entries(entry))));
+  return Object.fromEntries(Object.entries(file.jobs).map(([name, job]) => [name, {
+    slices: job.parallelism ?? 1,
+    needs: [...placed.get(name)?.requires ?? []].sort(),
+    mainOnly: placed.get(name)?.filters?.branches.only === 'main',
+    environment: own(job.environment),
+    steps: job.steps.flatMap(({ run }) => (run
+      ? [step(run.name, run.command, run.environment, run.when === 'always')] : [])),
+    artifacts: job.steps.flatMap((item) => item.store_artifacts?.path ?? []),
+  }]));
+}
+
+function fromActions(file: Actions): Record<string, Job> {
+  return Object.fromEntries(Object.entries(file.jobs).map(([name, job]) => [name, {
+    slices: job.strategy?.matrix.slice.length ?? 1,
+    needs: [...job.needs ?? []].sort(),
+    mainOnly: Boolean(job.if?.includes("github.ref == 'refs/heads/main'")),
+    environment: own(job.env),
+    steps: job.steps.flatMap((item) => (item.run
+      ? [step(item.name ?? '', item.run, item.env, item.if === 'always()')] : [])),
+    artifacts: job.steps.filter((item) => item.uses?.startsWith('actions/upload-artifact@'))
+      // The mirror names the sanitized reports by pattern (browser-reporter.test.ts).
+      .flatMap((item) => String(item.with?.path).trim().replace('/*.json', '').split('\n')),
+  }]));
+}
+
+/** Every difference between the two providers, in both directions. */
+function differences(circle: Circle, actions: Actions): string[] {
+  const [left, right] = [fromCircle(circle), fromActions(actions)];
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].flatMap((name) => {
+    const [a, b] = [left[name], right[name]];
+    if (!a || !b) return [`${name}: missing on ${a ? 'GitHub Actions' : 'CircleCI'}`];
+    const found = (['slices', 'needs', 'mainOnly', 'environment'] as const)
+      .filter((key) => JSON.stringify(a[key]) !== JSON.stringify(b[key])).map((key) => `${name}: ${key}`);
+    if (a.steps.join('\n') !== b.steps.join('\n')) {
+      const only = [
+        ...a.steps.filter((item) => !b.steps.includes(item)).map((item) => `only on CircleCI ${item}`),
+        ...b.steps.filter((item) => !a.steps.includes(item)).map((item) => `only on GitHub Actions ${item}`),
+      ];
+      found.push(...(only.length ? only : ['steps in another order']).map((text) => `${name}: ${text}`));
+    }
+    return [...found, ...a.artifacts.filter((item) => !b.artifacts.includes(item))
+      .map((item) => `${name}: GitHub Actions does not keep ${item}`)];
+  });
+}
+
+describe('two providers, one verification (026/FR-001, 010/FR-008)', () => {
+  it('026/AC-001.1 has the same jobs, slices, order, environment and commands', () => {
+    expect(differences(circleFile(), actionsFile())).toEqual([]);
+  });
+
+  it('026/AC-001.1 fails when either provider loses a job', () => {
+    Object.keys(circleFile().jobs).forEach((name) => {
+      const circle = circleFile();
+      delete circle.jobs[name];
+      expect(differences(circle, actionsFile())).toContain(`${name}: missing on CircleCI`);
+      const actions = actionsFile();
+      delete actions.jobs[name];
+      expect(differences(circleFile(), actions)).toContain(`${name}: missing on GitHub Actions`);
+    });
+  });
+
+  it('026/AC-001.1 fails when either provider loses or changes any command', () => {
+    let compared = 0;
+    const circleSteps = Object.entries(circleFile().jobs)
+      .flatMap(([name, job]) => job.steps.map(({ run }, index) => ({ name, run, index })));
+    circleSteps.forEach(({ name, run, index }) => {
+      if (!run) return;
+      compared += 1;
+      const circle = circleFile();
+      circle.jobs[name]!.steps.splice(index, 1);
+      expect(differences(circle, actionsFile()).join()).toContain(`${name}: only on GitHub Actions`);
+      const changed = circleFile();
+      changed.jobs[name]!.steps[index]!.run!.command += ' || true';
+      expect(differences(changed, actionsFile()).join()).toContain(`${name}: only on CircleCI`);
+    });
+    const actionsSteps = Object.entries(actionsFile().jobs)
+      .flatMap(([name, job]) => job.steps.map(({ run }, index) => ({ name, run, index })));
+    actionsSteps.forEach(({ name, run, index }) => {
+      if (!run) return;
+      compared -= 1;
+      const actions = actionsFile();
+      actions.jobs[name]!.steps.splice(index, 1);
+      expect(differences(circleFile(), actions).join()).toContain(`${name}: only on CircleCI`);
+    });
+    expect(compared).toBe(0);
+  });
+
+  it('026/AC-001.1 fails on another slice count, dependency, branch rule or variable', () => {
+    const broken = (change: (file: Actions) => void) => {
+      const actions = actionsFile();
+      change(actions);
+      return differences(circleFile(), actions);
+    };
+    expect(broken(({ jobs }) => jobs['e2e-main']!.strategy!.matrix.slice.pop())).toEqual(['e2e-main: slices']);
+    expect(broken(({ jobs }) => jobs.e2e!.needs!.pop())).toEqual(['e2e: needs']);
+    expect(broken(({ jobs }) => Reflect.deleteProperty(jobs['sync-dev']!, 'if'))).toEqual(['sync-dev: mainOnly']);
+    expect(broken(({ jobs }) => Object.assign(jobs['e2e-main']!.env!, { E2E_SITE_PRODUCTION: '0' })))
+      .toEqual(['e2e-main: environment']);
+  });
+});
+
+describe('workflow supply chain (026/NFR-002)', () => {
+  const directory = '.github/workflows';
+  const workflows = readdirSync(directory).filter((file) => file.endsWith('.yml'));
+
+  it('pins every action to a commit and limits the default permissions', () => {
+    expect(workflows).toContain('ci.yml');
+    workflows.forEach((file) => {
+      const source = readFileSync(path.join(directory, file), 'utf8');
+      [...source.matchAll(/uses: (\S+@\S+)(.*)$/gmu)].forEach(([, action, comment]) => {
+        expect(`${file} ${action}`).toMatch(/@[a-f0-9]{40}$/u);
+        expect(`${file} ${action}${comment}`).toMatch(/ # v\d+/u);
+      });
+      const { permissions } = load<Actions>(path.join(directory, file));
+      expect(permissions, file).toBeDefined();
+      expect(Object.values(permissions), file).not.toContain('write');
+    });
+  });
+
+  it('grants a write permission only to the job that needs it', () => {
+    const writes = workflows.flatMap((file) => Object
+      .entries(load<Actions>(path.join(directory, file)).jobs)
+      .flatMap(([job, { permissions = {} }]) => Object.entries(permissions)
+        .filter(([, access]) => access === 'write').map(([scope]) => `${file} ${job} ${scope}`)));
+    expect(writes.sort()).toEqual([
+      'ci-provider.yml leave-circleci actions', 'readme-status.yml board contents',
+    ]);
+  });
+
+  it('026/FR-007 keeps the mirror off until the owner names a provider', () => {
+    const { jobs } = actionsFile();
+    Object.values(jobs).filter((job) => !job.needs)
+      .forEach((job) => expect(job.if).toBe(
+        "vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'",
+      ));
+    Object.values(jobs).filter((job) => job.if?.includes('refs/heads/main'))
+      .forEach((job) => expect(job.if).toBe(
+        "vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'",
+      ));
+  });
+});

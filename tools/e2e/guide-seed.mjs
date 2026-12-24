@@ -32,7 +32,7 @@ function fail(message) {
 function runSuite(environment) {
   const target = new URL(environment.DATABASE_URL);
   const isolated = /^\/xnurse_guide_seed_\d+$/u.test(target.pathname);
-  const service = environment.CIRCLECI === 'true'
+  const service = environment.XNU_CI === 'true'
     && target.host === '127.0.0.1:5434' && target.pathname === '/xnurse';
   if (!isolated && !service) fail('The guide seed requires its dedicated database.');
   const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));

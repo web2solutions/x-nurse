@@ -1,0 +1,56 @@
+# 0042: CircleCI and GitHub Actions cover for each other
+
+- **Status:** Accepted
+- **Date:** 2026-12-24
+- **Deciders:** Eduardo Almeida
+- **Related specs:** 026; 010/FR-008, 019/NFR-003, 024/FR-004. Amends decision 0022
+
+## Context
+
+Decision 0022 made CircleCI the only provider. Its free credit ended on 2026-12-16. GitHub
+Actions refused jobs for billing on 2026-12-14. The owner wants each provider to work until
+its credit ends and the other to take over.
+
+## Decision
+
+Both providers carry the same pipeline. `.circleci/pipeline.yml` and
+`.github/workflows/ci.yml` call the same scripts; `.circleci/provider.sh` gives them neutral
+variable names, and a parity test compares the two files.
+
+The repository variable `CI_PROVIDER` names the active provider. When it does not exist the
+switch is off and CircleCI is active.
+
+- **CircleCI to Actions.** `.github/workflows/ci-provider.yml` reacts to a failed CircleCI
+  status, asks the CircleCI API for the reason, and moves only on
+  `free-plan-no-credits-available`.
+- **Actions to CircleCI.** Actions cannot start a job without credit, so CircleCI looks.
+  `.circleci/config.yml` is a setup configuration with one small decision job. It continues
+  into the full pipeline when CircleCI is active, or when GitHub refused the commit's jobs.
+
+The gate is `checks`, `e2e` and `zap-baseline` green on one provider for one commit.
+`tools/ci-provider` holds the rule for the deploy workflow, the agents and the tests.
+
+## Consequences
+
+- A red pipeline never moves the provider, and a provider that cannot run is never green.
+- Every CircleCI pipeline starts with a short decision job, and the project must allow setup
+  configurations. This is the default for CircleCI projects created after 2023-12-01.
+- A setup job cannot be rerun after it continued. Rerun the main workflow, or push.
+- The decision job needs a context. A job that names a missing context fails, so the pipeline
+  parameter `provider-switch` stays `false` until the owner has created the context.
+- GitHub Actions has no per-file timing split and a standard runner is smaller than the
+  CircleCI `large` machine. Its slices are balanced by count and may take longer.
+- On a free GitHub plan a private repository has no environment secrets and no branch limit
+  for them. The `main`-only jobs name their environments and fail closed without the secrets.
+- A fine-grained GitHub token cannot read check annotations. The refusal is recognized by the
+  recorded shape of the jobs. A wrong match costs one CircleCI run and never a green gate.
+
+## Alternatives considered
+
+| Option | Why not chosen |
+| --- | --- |
+| Run both providers on every push | Spends both credits at once |
+| Switch on any failure | A red test would move verification and hide the failure |
+| A classic GitHub token that can read annotations | Its scope reaches every repository of the account |
+| A CircleCI job on the normal configuration that cancels the rest | The large executors would already be starting |
+| Commit the task board to `main` or `dev` | The owner refused automated commits there |
