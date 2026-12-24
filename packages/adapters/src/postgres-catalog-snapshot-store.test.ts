@@ -394,6 +394,27 @@ describe('compound snapshot store (006/FR-022)', () => {
       expect(refused.rejected).toEqual([{
         name: 'Host Key', reason: 'the source key is not opaque',
       }]);
+      const local = await store.apply([{
+        ...draft('Local Host'),
+        slug: 'local-host',
+        sourceKey: 'localhost',
+      }], new Date('2026-12-13T04:00:00Z'));
+      expect(local.rejected).toEqual([{
+        name: 'Local Host', reason: 'the source key is not opaque',
+      }]);
+      const incomplete = await store.apply([{
+        ...draft('No Cid'),
+        slug: 'no-cid',
+        contributions: [{
+          field: 'halfLife',
+          value: '4.5D',
+          class: 'pubchem',
+          sourceKey: 'pubchem-cid',
+        }],
+      }], new Date('2026-12-13T05:00:00Z'));
+      expect(incomplete.rejected).toEqual([{
+        name: 'No Cid', reason: 'a contribution is incomplete',
+      }]);
     } finally {
       await database.close();
     }

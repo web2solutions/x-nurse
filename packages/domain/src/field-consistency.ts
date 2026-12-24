@@ -38,7 +38,34 @@ export default class FieldConsistency {
 
   /** Opaque key: letters, digits, and hyphens. A host name or a URL is refused (003/FR-031). */
   static opaqueSourceKey(value: string): boolean {
-    return /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value) && value.length <= 120;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value) || value.length > 120) {
+      return false;
+    }
+    return value !== 'localhost';
+  }
+
+  /**
+   * A PubChem contribution names its CID. A scientific publication names title,
+   * journal, year, and public identifier (003/FR-031).
+   */
+  static citationsComplete(row: {
+    class: string;
+    citationCid?: string | null;
+    citationTitle?: string | null;
+    citationJournal?: string | null;
+    citationYear?: number | null;
+    citationPublicId?: string | null;
+  }): boolean {
+    if (row.class === 'pubchem') {
+      return typeof row.citationCid === 'string' && row.citationCid.trim() !== '';
+    }
+    if (row.class === 'publication') {
+      return typeof row.citationTitle === 'string' && row.citationTitle.trim() !== ''
+        && typeof row.citationJournal === 'string' && row.citationJournal.trim() !== ''
+        && typeof row.citationYear === 'number' && Number.isInteger(row.citationYear)
+        && typeof row.citationPublicId === 'string' && row.citationPublicId.trim() !== '';
+    }
+    return true;
   }
 
   static outcome(field: string, values: readonly ContributingValue[]): ConsistencyOutcome {
@@ -64,7 +91,8 @@ export default class FieldConsistency {
 
   static #facts(field: string, value: string, factKind?: string): Fact[] {
     if (field !== 'halfLife') {
-      return [{ kind: factKind ?? field, text: value }];
+      const kind = !factKind || factKind === 'working' ? field : factKind;
+      return [{ kind, text: value }];
     }
     const parts = value.split(';').map((part) => part.trim()).filter((part) => part.length > 0);
     const source = parts.length > 1 ? parts : [value];

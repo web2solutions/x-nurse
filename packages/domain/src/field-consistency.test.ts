@@ -37,5 +37,24 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
     expect(FieldConsistency.opaqueSourceKey('pubchem-cid')).toBe(true);
     expect(FieldConsistency.opaqueSourceKey('example.com')).toBe(false);
     expect(FieldConsistency.opaqueSourceKey('https://example.com')).toBe(false);
+    expect(FieldConsistency.opaqueSourceKey('localhost')).toBe(false);
+    expect(FieldConsistency.outcome('name', [
+      { value: 'Vial', factKind: 'working' },
+      { value: 'Other', factKind: 'name' },
+    ])).toBe('conflict');
+    expect(FieldConsistency.citationsComplete({
+      class: 'pubchem', citationCid: '5994',
+    })).toBe(true);
+    expect(FieldConsistency.citationsComplete({ class: 'pubchem' })).toBe(false);
+    expect(FieldConsistency.citationsComplete({
+      class: 'publication',
+      citationTitle: 'Half-life study',
+      citationJournal: 'Journal',
+      citationYear: 2020,
+      citationPublicId: 'pmid-1',
+    })).toBe(true);
+    expect(FieldConsistency.citationsComplete({
+      class: 'publication', citationTitle: 'Half-life study',
+    })).toBe(false);
   });
 });

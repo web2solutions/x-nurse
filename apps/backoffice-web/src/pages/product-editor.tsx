@@ -747,46 +747,49 @@ export function ProductEditorPage() {
                       )}
                     </p>
                   ) : null}
-                  {rows.map((value) => (
-                    <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
-                      <p className="font-medium">{value.field}: {value.value}</p>
-                      <p className="text-muted">
-                        {value.class === 'import'
-                          ? t('snapshot importado', 'imported snapshot')
-                          : value.class}
-                        {' · '}
-                        {value.sourceKey}
-                        {' · '}
-                        {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
-                        {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
-                        {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
-                      </p>
-                      {value.citationCid ? (
-                        <p className="text-muted">{`CID ${value.citationCid}`}</p>
-                      ) : null}
-                      {value.citationTitle ? (
+                  {rows.map((value) => {
+                    const citationParts = [
+                      value.citationTitle,
+                      value.citationJournal,
+                      value.citationYear === null ? null : String(value.citationYear),
+                      value.citationPublicId,
+                    ].filter((part) => part !== null && part !== '');
+                    return (
+                      <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
+                        <p className="font-medium">{value.field}: {value.value}</p>
                         <p className="text-muted">
-                          {value.citationTitle}
-                          {value.citationJournal ? ` · ${value.citationJournal}` : ''}
-                          {value.citationYear ? ` · ${value.citationYear}` : ''}
-                          {value.citationPublicId ? ` · ${value.citationPublicId}` : ''}
+                          {value.class === 'import'
+                            ? t('snapshot importado', 'imported snapshot')
+                            : value.class}
+                          {' · '}
+                          {value.sourceKey}
+                          {' · '}
+                          {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
+                          {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
+                          {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
                         </p>
-                      ) : null}
-                      {canWriteCatalog(session?.roles ?? []) && !value.confirmed ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          className="mt-2"
-                          onClick={() => {
-                            setConfirmValue({ field: value.field, valueId: value.id });
-                          }}
-                        >
-                          {t('Confirmar este valor', 'Confirm this value')}
-                        </Button>
-                      ) : null}
-                    </div>
-                  ))}
+                        {value.citationCid ? (
+                          <p className="text-muted">{`CID ${value.citationCid}`}</p>
+                        ) : null}
+                        {citationParts.length > 0 ? (
+                          <p className="text-muted">{citationParts.join(' · ')}</p>
+                        ) : null}
+                        {canWriteCatalog(session?.roles ?? []) && !value.confirmed ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            className="mt-2"
+                            onClick={() => {
+                              setConfirmValue({ field: value.field, valueId: value.id });
+                            }}
+                          >
+                            {t('Confirmar este valor', 'Confirm this value')}
+                          </Button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </section>
               );
             })}
@@ -901,11 +904,12 @@ export function ProductEditorPage() {
         busy={busy}
         onCancel={() => setConfirmValue(null)}
         onConfirm={() => {
-          if (confirmValue === null || !session) {
+          if (confirmValue === null || !session || busy) {
             return;
           }
           const next = confirmValue;
           setConfirmValue(null);
+          setBusy(true);
           void api.adminConfirmProductField(session.token, id, next).then((view) => {
             setProvenance(view);
             void api.adminProduct(session.token, id).then(
@@ -916,6 +920,8 @@ export function ProductEditorPage() {
             );
           }, (failure: unknown) => {
             setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+          }).finally(() => {
+            setBusy(false);
           });
         }}
       />

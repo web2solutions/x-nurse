@@ -261,7 +261,7 @@ export default class CompoundSnapshot {
       ) {
         return true;
       }
-      rows.push({
+      const contribution = {
         field: field.trim(),
         value: text.trim(),
         class: kind.trim(),
@@ -271,7 +271,11 @@ export default class CompoundSnapshot {
         citationJournal: typeof entry.citationJournal === 'string' ? entry.citationJournal : null,
         citationYear: typeof entry.citationYear === 'number' ? entry.citationYear : null,
         citationPublicId: typeof entry.citationPublicId === 'string' ? entry.citationPublicId : null,
-      });
+      };
+      if (!FieldConsistency.citationsComplete(contribution)) {
+        return true;
+      }
+      rows.push(contribution);
       return false;
     });
     return broken ? 'a contribution is incomplete or names a host' : rows;

@@ -104,6 +104,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       report.rejected.push({ name: row.name, reason: 'the source key is not opaque' });
       return null;
     }
+    if (!PostgresCatalogSnapshotStore.#citationsOk(row)) {
+      report.rejected.push({ name: row.name, reason: 'a contribution is incomplete' });
+      return null;
+    }
     const existing = await this.#existing(transaction, row.slug);
     if (existing && (
       existing.last_operator_edit_at
@@ -855,6 +859,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       ...(row.contributions ?? []).map((entry) => entry.sourceKey),
     ];
     return keys.every((key) => FieldConsistency.opaqueSourceKey(key));
+  }
+
+  static #citationsOk(row: CatalogSnapshotDraft): boolean {
+    return (row.contributions ?? []).every((entry) => FieldConsistency.citationsComplete(entry));
   }
 
   static #same(
