@@ -49,4 +49,49 @@ describe('glycemic index store (023/FR-003)', () => {
       await database.close();
     }
   });
+
+  it('clears the untouched cola value and keeps an operator edit', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const cola: SnapshotFoodRow = {
+      ...food,
+      sourceId: '538e1c57-321d-4361-8582-dd5783d197fb',
+      namePt: 'Refrigerante Cola',
+      nameEn: 'Cola Soda',
+      category: 'Bebidas',
+    };
+    const colaSource = 'Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, '
+      + 'Table 1, Soft drink/soda';
+    try {
+      const imports = new PostgresFoodImportStore(database);
+      await imports.apply(FoodImporter.plan(
+        [cola],
+        await imports.existingFoods(),
+        await imports.publishedValues(),
+      ));
+      const store = new PostgresGlycemicIndexStore(database);
+      await database.query(
+        `UPDATE foods AS f
+         SET glycemic_index = 59,
+             glycemic_source = :source
+         FROM food_source_ids AS s
+         WHERE f.id = s.food_id
+           AND s.source_id = :sourceId`,
+        { replacements: { source: colaSource, sourceId: cola.sourceId } },
+      );
+      await store.apply([]);
+      const published = await new PostgresFoodStore(database).listPublic('Refrigerante Cola');
+      expect(published[0]?.glycemicIndex).toBeNull();
+      await store.apply([{
+        sourceId: cola.sourceId,
+        glycemicIndex: 53,
+        source: 'operator edit',
+      }]);
+      await store.apply([]);
+      const edited = await new PostgresFoodStore(database).listPublic('Refrigerante Cola');
+      expect(edited[0]?.glycemicIndex).toBe(53);
+    } finally {
+      await database.close();
+    }
+  });
 });

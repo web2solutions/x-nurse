@@ -1563,5 +1563,80 @@
     "sourceId": "usda-sr-legacy-170106",
     "scientificName": "Capsicum",
     "source": "FoodOn, CC BY 4.0, FOODON_00003744; NCBI Taxonomy 4071"
+  },
+  {
+    "sourceId": "27987115-32cf-4677-a021-3ffb2b98e747",
+    "scientificName": "Persea americana",
+    "source": "NCBI Taxonomy 3435"
+  },
+  {
+    "sourceId": "9795c30e-8911-43fc-9517-23eadc37564f",
+    "scientificName": "Oryza sativa",
+    "source": "NCBI Taxonomy 4530"
+  },
+  {
+    "sourceId": "be175fc6-dce6-4f87-821c-3f06a943829d",
+    "scientificName": "Glycine max",
+    "source": "NCBI Taxonomy 3847"
+  },
+  {
+    "sourceId": "fe4e17e1-8d3d-40e0-b31c-2138c4d3f73b",
+    "scientificName": "Zea mays",
+    "source": "NCBI Taxonomy 4577"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171016",
+    "scientificName": "Sesamum indicum",
+    "source": "NCBI Taxonomy 4182"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171427",
+    "scientificName": "Corylus avellana",
+    "source": "NCBI Taxonomy 13451"
+  },
+  {
+    "sourceId": "usda-sr-legacy-171031",
+    "scientificName": "Prunus dulcis",
+    "source": "NCBI Taxonomy 3755"
+  },
+  {
+    "sourceId": "usda-sr-legacy-173570",
+    "scientificName": "Virola surinamensis",
+    "source": "NCBI Taxonomy 224910"
+  },
+  {
+    "sourceId": "usda-sr-legacy-170108",
+    "scientificName": "Capsicum annuum",
+    "source": "NCBI Taxonomy 4072"
+  },
+  {
+    "sourceId": "9730effb-1cbc-4ce0-aa1c-d9d66e1f0fdf",
+    "scientificName": "Anser anser",
+    "source": "NCBI Taxonomy 8843"
+  },
+  {
+    "sourceId": "usda-sr-legacy-174473",
+    "scientificName": "Phasianus colchicus",
+    "source": "NCBI Taxonomy 9054"
+  },
+  {
+    "sourceId": "edea4ead-c064-4bd7-8c05-86a82d48a9b1",
+    "scientificName": "Coturnix spp. and Colinus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172418"
+  },
+  {
+    "sourceId": "dabf1554-0ec4-4803-9cfb-eb0ef90fbcb7",
+    "scientificName": "Coturnix spp. and Colinus spp.",
+    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 172418"
+  },
+  {
+    "sourceId": "306b41e7-2284-4f58-8334-eceef99f9595",
+    "scientificName": "Brassica napus var. napus",
+    "source": "NCBI Taxonomy 138011, common name canola"
+  },
+  {
+    "sourceId": "usda-sr-legacy-175176",
+    "scientificName": "Tilapia",
+    "source": "NCBI Taxonomy 8126"
   }
 ]

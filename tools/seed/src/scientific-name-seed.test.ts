@@ -49,6 +49,23 @@ describe('scientific names (023/FR-011)', () => {
     });
     expect(rows.find((row) => row.sourceId === cookedShrimp?.sourceId)).toBeUndefined();
     expect(rows.find((row) => row.sourceId === frenchBread?.sourceId)).toBeUndefined();
+    expect(rows.find((row) => row.sourceId === 'usda-sr-legacy-175118')).toBeUndefined();
+    expect(rows.find((row) => row.sourceId === 'usda-sr-legacy-174183')).toBeUndefined();
+    expect(rows.find((row) => row.sourceId === 'usda-sr-legacy-173472')).toBeUndefined();
+    const avocadoOil = catalog.find((food) => food.namePt === 'Óleo de Abacate');
+    const canolaOil = catalog.find((food) => food.namePt === 'Óleo de Canola');
+    const tilapia = catalog.find((food) => food.namePt === 'Tilápia crua');
+    expect(rows.find((row) => row.sourceId === avocadoOil?.sourceId)?.scientificName)
+      .toBe('Persea americana');
+    expect(rows.find((row) => row.sourceId === canolaOil?.sourceId)?.scientificName)
+      .toBe('Brassica napus var. napus');
+    expect(rows.find((row) => row.sourceId === tilapia?.sourceId)?.scientificName)
+      .toBe('Tilapia');
+    expect(ScientificNameSeed.load([{
+      sourceId: 'food-1',
+      scientificName: 'Persea americana',
+      source: 'NCBI Taxonomy 3435',
+    }])).toHaveLength(1);
   });
 
   it('refuses a row that has no source, name, or source id', () => {
