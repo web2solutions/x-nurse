@@ -178,6 +178,32 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     });
   });
 
+  test('024/T-007 024/AC-006.2 expands category choices and narrows to strong evidence', async () => {
+    const { GoalFinder } = await import('./components/home-lab');
+    const goals = Array.from({ length: 13 }, (_, index) => ({
+      slug: `goal-${index}`,
+      name: `Categoria ${index}`,
+      href: '/peptideos',
+      total: 14 - index,
+      strong: 1,
+    }));
+    const view = await mount(createElement(GoalFinder, { goals }));
+    const { act, host } = view;
+    expect(host.querySelectorAll('[role="radio"]')).toHaveLength(12);
+    const all = host.querySelector<HTMLButtonElement>('button:not([role="radio"])');
+    if (!all) throw new Error('No expansion for hidden categories.');
+    await act(async () => { all.click(); });
+    const last = host.querySelectorAll<HTMLButtonElement>('[role="radio"]')[12];
+    const onlyStrong = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    if (!last || !onlyStrong) throw new Error('Missing category controls.');
+    await act(async () => { last.click(); });
+    await act(async () => { onlyStrong.click(); });
+    expect(host.querySelector('a')?.getAttribute('href'))
+      .toBe('/peptideos?categoria=goal-12&evidencia=A');
+    expect(host.querySelector('[aria-live="polite"]')?.textContent).toContain('1 ficha');
+    await view.close();
+  });
+
   test('024/T-007 024/AC-006.2 caps search results and keeps the address in sync', async () => {
     const { SearchScreen } = await import('./components/search-screen');
     const records = Array.from({ length: 42 }, (_, index) => ({
@@ -456,68 +482,343 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
       }],
     }));
     const field = search.host.querySelector('input');
-    if (field instanceof HTMLInputElement) {
-      await search.act(async () => {
-        FrontEndCoverage.writeField(field, 'BPC');
-        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-      });
-    }
-    expect(search.host.textContent ?? '').toMatch(/BPC-157|Nada publicado/u);
-    await search.act(async () => {
-      const clear = search.host.querySelector('[aria-label="Limpar busca"]');
-      if (clear instanceof HTMLElement) clear.click();
+    if (!field) throw new Error('The search widget needs an input.');
+    const key = async (name: string) => search.act(async () => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
     });
+    await search.act(async () => {
+      FrontEndCoverage.writeField(field, 'BPC');
+    });
+    await key('ArrowDown');
+    await key('ArrowUp');
+    expect(search.host.querySelector('a[href="/peptideos/bpc-157"]')?.textContent)
+      .toContain('BPC-157');
+    await key('Escape');
+    expect(search.host.querySelector('a[href="/peptideos/bpc-157"]')).toBeNull();
+    await search.act(async () => {
+      FrontEndCoverage.writeField(field, 'nenhum');
+    });
+    expect(search.host.textContent).toContain('Nada publicado com esse texto.');
+    await search.act(async () => {
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    expect(search.host.textContent).not.toContain('Nada publicado com esse texto.');
+    const clear = search.host.querySelector<HTMLButtonElement>('[aria-label="Limpar busca"]');
+    if (!clear) throw new Error('The query has no clear button.');
+    await search.act(async () => {
+      clear.click();
+    });
+    expect(field.value).toBe('');
     await search.close();
   }, 120_000);
 
-  test('024/AC-006.2 renders a shared protocol link and a missing one', async () => {
-    const listed = await fetch(`${api.origin}/v1/app/protocols`, {
-      headers: { authorization: `Bearer ${api.memberToken}` },
-    });
-    const listedBody: unknown = await listed.json();
-    const protocols = listedBody && typeof listedBody === 'object' && 'protocols' in listedBody
-      && Array.isArray(listedBody.protocols)
-      ? listedBody.protocols
-      : [];
-    const first = protocols[0];
-    const protocolId = first && typeof first === 'object' && 'id' in first
-      && typeof first.id === 'string'
-      ? first.id
-      : '';
-    const shared = await fetch(`${api.origin}/v1/app/protocols/${protocolId}/share`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${api.memberToken}`,
-        'content-type': 'application/json',
-      },
-      body: '{}',
-    });
-    const sharedBody: unknown = await shared.json();
-    const link = sharedBody && typeof sharedBody === 'object' && 'link' in sharedBody
-      ? sharedBody.link
-      : null;
-    const token = link && typeof link === 'object' && 'token' in link
-      && typeof link.token === 'string'
-      ? link.token
-      : 'missing';
+  test('024/AC-006.2 shows public schedule details until the owner revokes the link', async () => {
+    const { ApiClient } = await import('@x-nurse/contracts');
+    const client = new ApiClient(api.origin, fetch);
+    const [protocol] = await client.protocols(api.memberToken);
+    if (!protocol?.doseMg) throw new Error('Missing scheduled protocol.');
     const Page = (await import('./app/p/protocolo/[token]/page')).default;
-    const foundTree = await FrontEndCoverage.resolveServerTree(
-      await Page({ params: Promise.resolve({ token }) }),
-    );
-    const found = await mount(foundTree);
-    expect(found.host.textContent ?? '').toMatch(/BPC-157|Protocolo compartilhado/u);
-    await found.close();
-    const missingTree = await FrontEndCoverage.resolveServerTree(
-      await Page({ params: Promise.resolve({ token: 'token' }) }),
-    );
-    const missing = await mount(missingTree);
+    const {
+      itemId, doseMg, times, id,
+    } = protocol;
+    const edit = {
+      itemId, doseMg, times, weekday: null,
+    };
+    await client.editProtocol(api.memberToken, id, {
+      ...edit,
+      frequency: '2_per_week',
+      weekdays: [1, 3],
+      intervalDays: null,
+    });
+    await client.saveProtocolDetail(api.memberToken, id, {
+      description: 'Acompanhamento',
+      notes: 'Nota privada',
+      plannedEnd: '2035-06-20',
+    });
+    const link = await client.shareProtocol(api.memberToken, id);
+    const open = async (token: string) => {
+      const tree = await Page({ params: Promise.resolve({ token }) });
+      return mount(await FrontEndCoverage.resolveServerTree(tree));
+    };
+    const published = await open(link.token);
+    expect(published.host.textContent).toContain('BPC-157');
+    expect(published.host.textContent).toContain('segunda, quarta');
+    expect(published.host.textContent).toContain('20/06/2035');
+    expect(published.host.textContent).not.toContain('Nota privada');
+    await published.close();
+    await client.editProtocol(api.memberToken, id, {
+      ...edit,
+      frequency: 'every_n_days',
+      weekdays: [],
+      intervalDays: 3,
+    });
+    const interval = await open(link.token);
+    expect(interval.host.textContent).toContain('A cada 3 dias');
+    expect(interval.host.textContent).not.toContain('Dias da semana');
+    await interval.close();
+    await client.revokeProtocolLink(api.memberToken, link.id);
+    const missing = await open(link.token);
     expect(missing.host.querySelector('[data-testid="public-protocol-missing"]')).not.toBeNull();
+    expect(missing.host.textContent).not.toContain('BPC-157');
     await missing.close();
-  }, 180_000);
+    const unknown = await open('token');
+    expect(unknown.host.querySelector('[data-testid="public-protocol-missing"]')).not.toBeNull();
+    await unknown.close();
+  }, 60_000);
+
+  test('024/T-007 024/AC-006.2 links a published citation and searches glossary anchors', async () => {
+    const { GuideRecommendations } = await import('./components/guide-recommendations');
+    const { GlossaryBrowser } = await import('./components/glossary-browser');
+    const citation = {
+      title: 'Exemplo de teste', journal: 'Boletim', year: 2026, publicId: '10.1000/example',
+    };
+    const view = await mount(createElement(GuideRecommendations, {
+      recommendations: [{
+        id: 'source',
+        textEn: 'Published recommendation.',
+        populationEn: 'Adults',
+        evidenceKindEn: 'Review',
+        citation,
+      }],
+    }));
+    const source = view.host.querySelector<HTMLAnchorElement>('a');
+    expect(source?.href).toBe('https://doi.org/10.1000/example');
+    expect(source?.rel).toBe('noopener noreferrer');
+    expect(view.host.textContent).toContain('Boletim · 2026 · 10.1000/example');
+    await view.close();
+    const terms = [{
+      id: 'amino', term: 'Aminoácido', text: 'Verbete', haystack: 'aminoacido',
+    }];
+    const glossary = await mount(createElement(GlossaryBrowser, { terms }));
+    expect(glossary.host.querySelector('a[href="#amino"]')).not.toBeNull();
+    const input = glossary.host.querySelector<HTMLInputElement>('#busca-glossario');
+    if (!input) throw new Error('Missing glossary search.');
+    await glossary.act(async () => { FrontEndCoverage.writeField(input, 'inexistente'); });
+    expect(glossary.host.textContent).toContain('Nenhum termo encontrado.');
+    await glossary.close();
+    const empty = await mount(createElement(GlossaryBrowser, { terms: [] }));
+    expect(empty.host.textContent).toContain('Nenhum termo publicado ainda.');
+    await empty.close();
+  });
+
+  test('024/T-007 024/AC-006.2 loads the chosen program and counts only distinct foods', async () => {
+    const { PlateStage } = await import('./components/guides/plate-stage');
+    const { BarStage } = await import('./components/guides/bar-stage');
+    const { catalog } = await import('./lib/catalog');
+    const program = await catalog.publicProgramPage('00000000-0000-4000-8000-000000000809');
+    const first = program?.structure[0];
+    if (!first) throw new Error('No day published for the bar.');
+    const alternate = {
+      ...first,
+      lines: first.lines.map((line) => ({ ...line, setCount: 5 })),
+    };
+    const bars = await mount(createElement(BarStage, {
+      programs: [
+        { title: 'Plano A', href: '/programas/a', days: [first] },
+        { title: 'Plano B', href: '/programas/b', days: [alternate] },
+      ],
+      color: '#3377ee',
+      className: 'h-80',
+    }));
+    const bar = bars.host.querySelector('[data-testid="bar-stage"]');
+    expect(bar?.getAttribute('data-sets')).toBe('3');
+    const second = bars.host.querySelectorAll<HTMLButtonElement>('[aria-label="Programa"] button')[1];
+    if (!second) throw new Error('No alternative program.');
+    await bars.act(async () => { second.click(); });
+    expect(second.getAttribute('aria-pressed')).toBe('true');
+    expect(bar?.getAttribute('data-sets')).toBe('5');
+    await bars.close();
+    const macros = {
+      calories: 100, protein: 4, carbohydrate: 19, fat: 1,
+    };
+    const plate = await mount(createElement(PlateStage, {
+      foods: [
+        {
+          id: 'corn', href: '/milho', name: 'Milho', category: 'Grãos', macros,
+        },
+        {
+          id: 'grain', href: '/grao', name: 'Grão', category: 'Grãos', macros,
+        },
+      ],
+      starters: ['corn'],
+      color: '#3377ee',
+    }));
+    const input = plate.host.querySelector('input');
+    const drop = plate.host.querySelector('[data-testid="plate"]');
+    if (!input || !drop) throw new Error('Missing plate controls.');
+    await plate.act(async () => { FrontEndCoverage.writeField(input, 'grao'); });
+    expect(plate.host.textContent).toContain('Grão');
+    const transfer = new DataTransfer();
+    transfer.setData('text/plain', 'grain');
+    const add = async () => plate.act(async () => {
+      const event = new DragEvent('drop', { bubbles: true });
+      Object.defineProperty(event, 'dataTransfer', { value: transfer });
+      drop.dispatchEvent(event);
+    });
+    await add();
+    await add();
+    expect(plate.host.querySelector('[data-testid="plate-stage"]')?.getAttribute('data-foods'))
+      .toBe('2');
+    await plate.close();
+  });
+
+  test('024/T-007 024/AC-006.2 distinguishes published combinations, controls and stack lengths', async () => {
+    await api.seedSiteDetails();
+    const { ProductPage } = await import('./components/product-page');
+    const { SheetOpening } = await import('./components/guides/sheet-opening');
+    const { StackIndex } = await import('./components/stack-index');
+    const { StackGuidePage } = await import('./components/guides/training-guide-pages');
+    const { TrainingCatalog } = await import('./components/training-catalogs');
+    const { TrainingProgramPage } = await import('./components/training-pages');
+    const { catalog } = await import('./lib/catalog');
+    const { default: ControlPage } = await import('./app/controle-de-danos/page');
+
+    const combination = await ProductPage({ slug: 'mistura-publicada', section: 'peptideos' });
+    const resolved = await FrontEndCoverage.resolveServerTree(combination, [SheetOpening]);
+    const blend = await mount(resolved);
+    expect(blend.host.querySelector('h1')?.textContent).toContain('Mistura publicada');
+    const links = blend.host.querySelector('#combinacoes');
+    expect(links?.querySelector('a[href="/peptideos/bpc-157"]')).not.toBeNull();
+    expect(links?.querySelector('a[href="/peptideos/tb-500"]')).not.toBeNull();
+    expect(blend.host.querySelector('[data-testid="guide-cycle-record"]')?.textContent)
+      .toContain('4–6 semanas');
+    await blend.close();
+
+    const steroid = await ProductPage({ slug: 'cobertura-esteroide', section: 'esteroides' });
+    const source = await mount(await FrontEndCoverage.resolveServerTree(steroid, [SheetOpening]));
+    const periods = source.host.querySelectorAll('[data-testid="compound-stacks"] li');
+    expect(periods).toHaveLength(2);
+    expect(periods[0]?.textContent).toContain('4 sem');
+    expect(periods[1]?.textContent).toContain('8–12 sem');
+    await source.close();
+
+    const controls = await mount(await ControlPage());
+    expect(controls.host.textContent).toContain('Efeito publicado');
+    expect(controls.host.textContent).toContain('Sem mitigação gravada.');
+    expect(controls.host.textContent).toContain('Marca de terapia pós-ciclo.');
+    await controls.close();
+
+    const stacks = await mount(await StackIndex({ params: { vista: 'tabela' } }));
+    expect(stacks.host.querySelector('nav[aria-label="Duração"]')?.textContent)
+      .toContain('De 9 a 16');
+    expect(stacks.host.querySelectorAll('nav[aria-label="Índice de A a Z"] a')).toHaveLength(2);
+    await stacks.close();
+    const guide = await mount(await StackGuidePage());
+    expect(guide.host.querySelector('#duracao')?.textContent).toContain('12 semanas');
+    expect(guide.host.querySelector('a[href="/stacks/sequencia-publicada"]')).not.toBeNull();
+    await guide.close();
+
+    const programs = await catalog.publicProgramCatalog();
+    const [program] = programs.programs.filter((entry) => entry.volume);
+    if (!program) throw new Error('The seeded program has no published volume.');
+    const one = await mount(TrainingCatalog({
+      kind: 'programs',
+      catalog: {
+        ...programs,
+        programs: [
+          program,
+          {
+            ...program, id: 'two', title: 'Duas sessões', volume: { days: 2, sets: 8 },
+          },
+        ],
+      },
+      band: '2-dias',
+    }));
+    const active = one.host.querySelector('nav[aria-label="Dias de treino"] a[aria-current="true"]');
+    expect(active?.textContent).toContain('2 dias');
+    await one.close();
+
+    const emptyProgram = await TrainingProgramPage({
+      id: '00000000-0000-4000-8000-000000000844',
+    });
+    const empty = await mount(await FrontEndCoverage.resolveServerTree(emptyProgram));
+    expect(empty.host.querySelector('[data-testid="estrutura-vazia"]')).not.toBeNull();
+    await empty.close();
+  }, 90_000);
+
+  test('024/T-007 024/AC-006.2 hides an archived category and preserves counts on read failure', async () => {
+    const { ApiClient } = await import('@x-nurse/contracts');
+    const { LiveCounts } = await import('./components/live-counts');
+    const client = new ApiClient(api.origin, fetch);
+    const supply = await client.publicProduct('cobertura-insumo');
+    if (!supply) throw new Error('Missing supply record.');
+    const token = api.operatorToken;
+    const section = createElement('section', {
+      'data-live-section': '',
+      'aria-label': 'Controle de danos',
+    }, createElement('span', { 'data-live-count': 'supply' }));
+    const view = await mount(createElement(
+      'div',
+      null,
+      createElement(LiveCounts),
+      section,
+      createElement('span', { 'data-live-count': 'food' }),
+    ));
+    const { host, act } = view;
+    try {
+      await FrontEndCoverage.waitUntilText(host, act, /1 ficha/u);
+      expect(host.querySelector('section')?.getAttribute('aria-label'))
+        .toBe('Controle de danos: 1 ficha');
+      api.connectBrowser('refuse-reads');
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'));
+        await FrontEndCoverage.pause(100);
+      });
+      expect(host.querySelector('section')?.textContent).toBe('1 ficha');
+      api.connectBrowser();
+      await client.adminArchive(token, supply.id);
+      await act(async () => { window.dispatchEvent(new Event('focus')); });
+      await FrontEndCoverage.waitUntilSelector(host, act, 'section[hidden]');
+      expect(host.querySelector('section')?.textContent).toBe('');
+      expect(host.querySelector('[data-live-count="food"]')?.textContent).toBe('3 alimentos');
+    } finally {
+      api.connectBrowser();
+      await view.close();
+    }
+  }, 60_000);
+
+  test('024/T-007 024/AC-006.2 retries a dropped catalog read once and reports other errors', async () => {
+    const { catalog } = await import('./lib/catalog');
+    const request = globalThis.fetch;
+    let attempts = 0;
+    const failOnce = async (input: RequestInfo | URL, init?: RequestInit) => {
+      attempts += 1;
+      if (attempts === 1) throw new TypeError('Socket closed');
+      return request(input, init);
+    };
+    try {
+      globalThis.fetch = Object.assign(failOnce, { preconnect: request.preconnect });
+      expect((await catalog.publicProduct('bpc-157'))?.name).toBe('BPC-157');
+      expect(attempts).toBe(2);
+      const fail = async (): Promise<Response> => {
+        attempts += 1;
+        throw new Error('Catalog unavailable');
+      };
+      globalThis.fetch = Object.assign(fail, { preconnect: request.preconnect });
+      await expect(catalog.publicProduct('bpc-157')).rejects.toThrow('Catalog unavailable');
+      expect(attempts).toBe(3);
+    } finally {
+      globalThis.fetch = request;
+    }
+  });
 
   test('024/T-007 024/AC-006.2 ends the live session and refreshes both account offers', async () => {
     const { AccountNav, AccountOffer } = await import('./components/account-nav');
+    const { ApiClient } = await import('@x-nurse/contracts');
+    const request = globalThis.fetch;
+    const otherTab = new ApiClient(api.origin, request);
+    let attempts = 0;
+    const duringRenewal = async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/v1/app/auth/sign-out')) {
+        attempts += 1;
+        if (attempts === 1) throw new TypeError('Socket closed');
+        if (attempts === 2) {
+          await otherTab.session();
+          await otherTab.renew();
+        }
+      }
+      return request(input, init);
+    };
     const view = await mount(createElement(
       'header',
       null,
@@ -539,11 +840,17 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
       expect(host.querySelectorAll('a[role="menuitem"]')).toHaveLength(7);
       const signOut = host.querySelector<HTMLButtonElement>('button[role="menuitem"]');
       if (!signOut) throw new Error('Signed-in menu has no sign-out button.');
+      globalThis.fetch = Object.assign(duringRenewal, { preconnect: request.preconnect });
+      await act(async () => { signOut.click(); });
+      await FrontEndCoverage.waitUntilText(host, act, /Could not sign out/u);
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain('Try again.');
       await act(async () => { signOut.click(); });
       await FrontEndCoverage.waitUntilText(host, act, /Registrar/u);
+      expect(attempts).toBe(3);
       expect(host.querySelector('a[href$="/entrar"]')?.textContent).toBe('Entrar');
       expect(host.querySelector('[role="menu"]')).toBeNull();
     } finally {
+      globalThis.fetch = request;
       await view.close();
     }
   }, 60_000);

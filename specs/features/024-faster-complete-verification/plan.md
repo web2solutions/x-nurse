@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-21)
 - **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
-- **Last updated:** 2026-12-21
+- **Last updated:** 2026-12-24
 
 ## 1. Constitution check
 

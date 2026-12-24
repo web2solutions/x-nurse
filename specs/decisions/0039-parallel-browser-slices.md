@@ -15,7 +15,7 @@ inventory without an approved change. The owner answered the spec 024 wizard on
 2026-12-21.
 
 After that answer, `origin/dev` raised the single end-to-end job from 30 minutes to 40
-minutes (`ed613104`). That longer kill switch does not shorten the wall clock. Decision
+minutes (`ed613104`). That longer kill switch does not shorten the wall clock.
 Decisions 0034 through 0038 were already assigned when the work was integrated.
 
 ## Decision

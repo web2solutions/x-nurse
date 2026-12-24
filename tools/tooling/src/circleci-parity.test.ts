@@ -280,17 +280,24 @@ while [ "$#" -gt 0 ]; do
     -v) work="\${2%:/zap/wrk:rw}"; shift ;;
     -r) html="$2"; shift ;;
     -J) json="$2"; shift ;;
+    -t) origin="$2"; shift ;;
   esac
   shift
 done
 echo "$html" >> "$TEST_ROOT/calls"
 if [ "$FAIL" = "$html" ]; then exit 3; fi
 if [ "$FAIL" = "absent" ]; then exit 0; fi
-echo report > "$work/$html"
+if [ "$FAIL" = "wrong-target" ]; then origin=http://127.0.0.1:9999; fi
+echo "<html><body>Report for $origin</body></html>" > "$work/$html"
+if [ "$FAIL" = "broken-html" ]; then echo error > "$work/$html"; fi
 if [ "$FAIL" = "invalid" ]; then echo error > "$work/$json"
-else echo '{"site":[{"alerts":[]}]}' > "$work/$json"; fi
+elif [ "$FAIL" = "no-origin" ]; then echo '{"site":[{"alerts":[]}]}' > "$work/$json"
+else printf '{"site":[{"@name":"%s","alerts":[]}]}' "$origin" > "$work/$json"; fi
 `, { mode: 0o700 });
-    ['', 'zap-site.html', 'zap-web.html', 'zap-backoffice.html', 'absent', 'invalid']
+    [
+      '', 'zap-site.html', 'zap-web.html', 'zap-backoffice.html', 'absent', 'invalid',
+      'no-origin', 'wrong-target', 'broken-html',
+    ]
       .forEach((failure) => {
         writeFileSync(path.join(dir, 'calls'), '');
         const result = spawnSync('bash', [script, 'scan', 'all'], {

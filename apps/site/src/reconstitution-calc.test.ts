@@ -259,4 +259,68 @@ describe('024/FR-006 reconstitution calculator', () => {
       host.remove();
     }
   });
+
+  test('024/T-007 024/AC-006.2 reports precision limits and rejects an inconsistent syringe', async () => {
+    FrontEndCoverage.ensureDom();
+    const { act } = await import('react');
+    const free = await renderCalc({});
+    const first = free.host.querySelector('input');
+    if (!first) throw new Error('Free calculator has no mass field.');
+    await act(async () => { FrontEndCoverage.writeField(first, '0.0000001'); });
+    expect(free.text()).toContain('Estes valores passam da precisão do cálculo.');
+    await free.unmount();
+    const excessive = await renderCalc({
+      vialOptions: [1, 2],
+      defaultDoseMcg: 10000,
+      defaultWaterMl: 2,
+      doseOptions: [250, 500],
+    });
+    expect(excessive.text()).toContain('Não cabe numa seringa de 1 mL.');
+    expect(excessive.text()).toContain('Nenhum volume deixa esta dose legível');
+    await excessive.unmount();
+  });
+
+  test('024/T-007 024/AC-006.2 keeps two dose fields in sync after editing the shared vial', async () => {
+    const { GuideSyncProvider } = await import('@x-nurse/ui/guide');
+    const { HeroPrep } = await import('./components/hero-prep');
+    FrontEndCoverage.ensureDom();
+    const { act } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const planner = { vialOptions: [5], doseOptions: [250, 500] };
+    const children = createElement(
+      'div',
+      null,
+      createElement(HeroPrep, { vials: [10] }),
+      createElement(ReconstitutionCalc, planner),
+      createElement(ReconstitutionCalc, planner),
+    );
+    try {
+      await act(async () => {
+        root.render(createElement(GuideSyncProvider, {
+          initialVialMg: 5,
+          initialDoseMcg: 250,
+          initialWaterMl: 4,
+          publishedWaterMl: 4,
+          children,
+        }));
+      });
+      expect(host.textContent).toContain('A conta usa até 3 mL.');
+      const free = host.querySelector<HTMLInputElement>('input[step="0.5"]');
+      if (!free) throw new Error('Missing free vial mass input.');
+      await act(async () => { FrontEndCoverage.writeField(free, '10'); });
+      const fields = host.querySelectorAll<HTMLInputElement>('input[aria-label^="Dose sugerida"]');
+      const [first, other] = fields;
+      if (!first || !other) throw new Error('Each planner must have a dose field.');
+      await act(async () => { FrontEndCoverage.writeField(first, '500'); });
+      expect(other.value).toContain('500');
+      await act(async () => { FrontEndCoverage.writeField(first, '1.500'); });
+      expect(other.value).toContain('1.500');
+    } finally {
+      await act(async () => { root.unmount(); });
+      host.remove();
+    }
+  });
 });

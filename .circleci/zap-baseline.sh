@@ -188,12 +188,29 @@ scan_one() {
     -r "zap-${name}.html" -J "zap-${name}.json" || return 1
   # A successful container exit alone cannot prove that the target was scanned.
   test -s "$work/zap-$name.html" || return 1
-  python3 - "$work/zap-$name.json" <<'PY' || return 1
+  python3 - "$work/zap-$name.json" "$work/zap-$name.html" "$target" <<'PY' || return 1
 import json, sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+target = urlsplit(sys.argv[3])
+def matches(site):
+    if "@name" in site:
+        name = urlsplit(site["@name"])
+        return (name.scheme, name.hostname, name.port) == (target.scheme, target.hostname, target.port)
+    return (site.get("@host") == target.hostname
+            and str(site.get("@port")) == str(target.port)
+            and str(site.get("@ssl")).lower() == "false")
+
 with open(sys.argv[1], encoding="utf-8") as report:
     sites = json.load(report).get("site")
-if not isinstance(sites, list) or not sites or not all(isinstance(s.get("alerts"), list) for s in sites):
-    sys.exit("ZAP report missing scan results")
+if not isinstance(sites, list) or not all(
+    isinstance(site, dict) and isinstance(site.get("alerts"), list) for site in sites
+) or not any(matches(site) for site in sites):
+    sys.exit("ZAP report missing scan results for the requested origin")
+html = Path(sys.argv[2]).read_text(encoding="utf-8").lower()
+if "<html" not in html or "</html>" not in html:
+    sys.exit("Incomplete ZAP HTML report")
 PY
   echo "== $name done: reports in zap-reports/$name/zap-${name}.{html,json} =="
 }

@@ -5,6 +5,7 @@ import {
   createElement, useEffect, type ReactElement, type ReactNode,
 } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { ApiClient } from '@x-nurse/contracts';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -13,7 +14,6 @@ import { ProfessionalsPage } from './pages/professionals';
 import { AuditPage } from './pages/audit';
 import { LegalPage } from './pages/legal';
 import { RatesPage } from './pages/operations';
-import { api as client } from './api';
 import { AccountsPage } from './pages/accounts';
 import { CategoriesPage } from './pages/categories';
 import { DeletionsPage } from './pages/deletions';
@@ -23,6 +23,7 @@ import { TrainingAdminPage } from './pages/training';
 import { OperatorAttendancePage } from './pages/attendance';
 
 const api = new LiveCoverageApi();
+let client: ApiClient;
 
 function SignedIn({ children }: { children: ReactNode }) {
   const { session, start } = useOfficeSession();
@@ -87,6 +88,7 @@ describe('024/FR-006 office desk workflows', () => {
     FrontEndCoverage.ensureDom();
     await api.start();
     api.connectBrowser();
+    client = new ApiClient(api.origin, fetch);
     const submitted = await fetch(`${api.origin}/v1/app/feedback`, {
       method: 'POST',
       headers: {
@@ -369,6 +371,142 @@ describe('024/FR-006 office desk workflows', () => {
       expect(JSON.stringify(history)).toContain(id!);
     } finally {
       HTMLAnchorElement.prototype.click = anchor;
+      await page.close();
+    }
+  }, 45_000);
+
+  test('003/FR-004 changes roles and requires typed confirmation to disable an operator', async () => {
+    const email = 'desk-operator@example.test';
+    await client.adminInviteOperator(api.operatorToken, { email, roles: ['catalog editor'] });
+    await client.acceptOperatorInvite(api.inviteToken(), 'long operator password');
+    const page = await mount('/operadores', '/operadores', createElement(OperatorsPage));
+    const status = async () => (await client.adminOperators(api.operatorToken))
+      .find((row) => row.email === email);
+    const press = async (pattern: RegExp) => {
+      const action = [...document.querySelectorAll('button')]
+        .filter((node) => pattern.test(node.textContent?.trim() ?? '')).at(-1);
+      if (!action) throw new Error(`Missing operator control ${pattern}`);
+      await page.act(async () => { action.click(); });
+    };
+    try {
+      const row = page.host.querySelector(`[data-testid="operator-row-${email}"]`);
+      expect(row).not.toBeNull();
+      await page.act(async () => { click(row); });
+      const roles = [...page.host.querySelectorAll<HTMLInputElement>(
+        '[data-testid="operator-detail"] input[type="checkbox"]',
+      )];
+      const support = roles
+        .find((input) => /Suporte|Support/u.test(input.parentElement?.textContent ?? ''));
+      expect(support?.checked).toBe(false);
+      await page.act(async () => { click(support); });
+      await press(/^(Salvar papéis|Save roles)$/u);
+      expect((await status())?.roles).toEqual(['catalog editor']);
+      await press(/^(Salvar papéis|Save roles)$/u);
+      await FrontEndCoverage.waitUntilText(page.host, page.act, /Papéis salvos|Roles saved/u);
+      expect((await status())?.roles).toContain('support');
+      await press(/^(Desativar|Deactivate)$/u);
+      const target = [...document.querySelectorAll('input')]
+        .filter((field) => field.type === 'text').at(-1);
+      if (!target) throw new Error('Missing typed confirmation');
+      await page.act(async () => { FrontEndCoverage.writeField(target, 'incorrect'); });
+      expect((await status())?.status).toBe('active');
+      await page.act(async () => { FrontEndCoverage.writeField(target, email); });
+      await press(/^(Desativar|Deactivate)$/u);
+      await FrontEndCoverage.waitUntilText(
+        page.host,
+        page.act,
+        /Operador desativado|Operator deactivated/u,
+        20_000,
+      );
+      expect((await status())?.status).toBe('disabled');
+      await press(/^(Reativar|Reactivate)$/u);
+      await press(/^(Reativar|Reactivate)$/u);
+      await FrontEndCoverage.waitUntilText(
+        page.host,
+        page.act,
+        /Operador reativado|Operator reactivated/u,
+        20_000,
+      );
+      expect((await status())?.status).toBe('active');
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  test('003/FR-011 sends each support link to the selected account after confirmation', async () => {
+    const pending = 'pending-desk@example.test';
+    const created = await fetch(`${api.origin}/v1/app/auth/sign-up`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: pending, password: 'long pending password', timeZone: 'UTC' }),
+    });
+    expect(created.status).toBe(202);
+    const send = async (email: string, action: RegExp, expected: RegExp) => {
+      const page = await mount('/contas', '/contas', createElement(AccountsPage));
+      try {
+        const row = [...page.host.querySelectorAll('tr')]
+          .find((node) => node.textContent?.includes(email));
+        expect(row).toBeDefined();
+        await page.act(async () => { click(row); });
+        const find = () => [...document.querySelectorAll('button')]
+          .filter((node) => action.test(node.textContent?.trim() ?? '')).at(-1);
+        await page.act(async () => { click(find()); });
+        expect(document.body.textContent).toContain(email);
+        expect(page.host.querySelector('[data-testid="account-support-notice"]')).toBeNull();
+        await page.act(async () => { click(find()); });
+        await FrontEndCoverage.waitUntilText(page.host, page.act, expected);
+        const notice = page.host.querySelector('[data-testid="account-support-notice"]');
+        expect(notice?.textContent).toContain(email);
+      } finally {
+        await page.close();
+      }
+    };
+    await send(
+      pending,
+      /Reenviar confirmação|Resend confirmation/u,
+      /Link de confirmação enviado|Confirmation link sent/u,
+    );
+    await send(
+      'member@example.test',
+      /Enviar recuperação de senha|Send password recovery/u,
+      /Link de recuperação enviado|Recovery link sent/u,
+    );
+  }, 60_000);
+
+  test('003/FR-011 support can target a dependent without closing the group owner', async () => {
+    const child = await client.addMember(api.memberToken, { name: 'Davi', role: 'dependent' });
+    const page = await mount('/contas', '/contas', createElement(AccountsPage));
+    try {
+      const row = [...page.host.querySelectorAll('tr')]
+        .find((node) => node.textContent?.includes('member@example.test'));
+      await page.act(async () => { click(row); });
+      await FrontEndCoverage.waitUntilSelector(page.host, page.act, '[data-testid="group-members"]');
+      const line = [...page.host.querySelectorAll('[data-testid="group-members"] li')]
+        .find((item) => item.textContent?.includes(child.name));
+      expect(line).toBeDefined();
+      await page.act(async () => { click(line?.querySelector('button')); });
+      expect(document.body.textContent).toMatch(/exclusão de Davi|deletion of Davi/u);
+      const reason = [...document.querySelectorAll('textarea')].at(-1);
+      if (!reason) throw new Error('Missing member deletion reason.');
+      await page.act(async () => {
+        FrontEndCoverage.writeField(reason, 'Pedido específico para remover o dependente');
+      });
+      const submit = [...document.querySelectorAll('button')]
+        .find((item) => /Registrar pedido|Record request/u.test(item.textContent ?? ''));
+      await page.act(async () => { click(submit); });
+      await FrontEndCoverage.waitUntilSelector(
+        page.host,
+        page.act,
+        '[data-testid="account-support-notice"]',
+      );
+      const rows = await client.adminDeletions(api.operatorToken);
+      expect(rows.find((request) => request.memberId === child.id)).toMatchObject({
+        accountEmail: 'member@example.test',
+        state: 'pending_confirmation',
+      });
+      expect(rows.some((request) => request.memberId === null
+        && request.state === 'pending_confirmation')).toBe(false);
+    } finally {
       await page.close();
     }
   }, 45_000);

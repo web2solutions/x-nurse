@@ -13,3 +13,7 @@ test('024/FR-006 024/T-007 lets different accounts enroll in the same TOTP windo
     setSystemTime();
   }
 });
+
+test('024/FR-006 024/T-007 refuses to invent an operator invite without an e-mail', () => {
+  expect(() => new LiveCoverageApi().inviteToken()).toThrow('operator invite');
+});

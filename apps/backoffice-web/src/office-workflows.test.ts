@@ -306,6 +306,36 @@ describe('024/FR-006 office workflows against the live API', () => {
     await accounts.close();
   }, 360_000);
 
+  test('008/FR-012, 024/T-007 keeps the imported calories after accepting a correction', async () => {
+    const id = await api.seedCalorieMismatch();
+    const foods = await mount('/alimentos', '/alimentos', createElement(NutritionAdminPage));
+    const control = (name: string) => foods.host.querySelector(`[data-testid="${name}-${id}"]`);
+    const open = async () => {
+      await foods.act(async () => { click(control('provenance')); });
+      await FrontEndCoverage.waitUntilSelector(
+        foods.host,
+        foods.act,
+        `[data-testid="provenance-origin-imported-${id}"]`,
+        20_000,
+      );
+    };
+    try {
+      await open();
+      await foods.act(async () => { fill(control('calorie-correction-value'), '80'); });
+      await foods.act(async () => { click(control('calorie-correction-save')); });
+      await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
+      if (!control('provenance-panel')) await open();
+      const data = foods.host.querySelector('[data-testid="prov-field-calories"]');
+      expect(data?.textContent).toContain('80');
+      expect(data?.textContent).toContain('10');
+      expect(data?.textContent).toMatch(/confirmado|confirmed/iu);
+      expect(control('calorie-correction')).toBeNull();
+      expect(control('provenance-flags')?.textContent).toContain('calorie-mismatch');
+    } finally {
+      await foods.close();
+    }
+  }, 30_000);
+
   test('024/AC-006.2 invites an operator and reads nutrition refusals in English', async () => {
     const operators = await mount('/operadores', '/operadores', createElement(OperatorsPage));
     await operators.act(async () => {

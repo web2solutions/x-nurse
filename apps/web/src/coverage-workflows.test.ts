@@ -8,6 +8,8 @@ import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 
 const api = new LiveCoverageApi();
+let coach: string;
+let customer: string;
 
 async function mount(path: string): Promise<{
   host: HTMLElement;
@@ -61,12 +63,89 @@ describe('024/FR-006 customer workflows against the live API', () => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
     FrontEndCoverage.ensureDom();
     await api.start();
+    coach = await api.registerMember('coach@example.test');
+    customer = await api.registerMember('client@example.test');
     api.connectBrowser();
   }, 300_000);
 
   afterAll(async () => {
     await api.stop();
   });
+
+  test('025/FR-001, 024/T-007 consent scopes the coach view and an unaccepted suggestion', async () => {
+    const request = (token: string, path: string, method = 'GET', data?: object) => fetch(
+      `${api.origin}/v1/app/${path}`,
+      {
+        method,
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        ...(data ? { body: JSON.stringify(data) } : {}),
+      },
+    );
+    const board = async (token: string) => {
+      const response = await request(token, 'prescriptions');
+      expect(response.ok).toBe(true);
+      return response.json() as Promise<{
+        pendingConsents: { id: string }[];
+        activeCoaches: { id: string }[];
+        history: { id: string }[];
+        suggestions: { authorKind: string; accepted: boolean }[];
+      }>;
+    };
+    expect((await request(coach, 'coach', 'PUT', { coach: true })).status).toBe(200);
+    const link = await request(coach, 'coach/clients', 'POST', { email: 'member@example.test' });
+    expect(link.status).toBe(201);
+    const press = async (page: Awaited<ReturnType<typeof mount>>, label: string) => {
+      const field = [...page.host.querySelectorAll('[data-testid="prescription-today"] button')]
+        .find((node) => node.textContent?.trim() === label);
+      if (!(field instanceof HTMLButtonElement)) throw new Error(`Missing coach action ${label}`);
+      await page.act(async () => { field.click(); });
+    };
+    const member = await mount('/hoje');
+    try {
+      const { host, act: update } = member;
+      await FrontEndCoverage.waitUntilText(host, update, /convidou você para supervisão/u);
+      await press(member, 'Consentir');
+      await FrontEndCoverage.waitUntilText(host, update, /supervisiona você/u);
+      expect((await board(api.memberToken)).activeCoaches).toHaveLength(1);
+      await press(member, 'Retirar consentimento');
+      await FrontEndCoverage.waitUntilSettled(host, update);
+      expect((await board(api.memberToken)).activeCoaches).toHaveLength(0);
+      await press(member, 'Declarar papel de Coach');
+      await FrontEndCoverage.waitUntilText(host, update, /Convidar cliente/u);
+      const field = host.querySelector<HTMLInputElement>('[data-testid="prescription-today"] input');
+      if (!field) throw new Error('Missing coach client email');
+      await update(async () => { FrontEndCoverage.writeField(field, 'client@example.test'); });
+      await press(member, 'Convidar cliente');
+      await FrontEndCoverage.waitUntilText(host, update, /client@example.test/u);
+      expect(host.textContent).not.toContain('Supervisionar');
+      const invitation = (await board(customer)).pendingConsents[0];
+      if (!invitation) throw new Error('Client invitation was not stored.');
+      const consent = await request(customer, `coach/clients/${invitation.id}/consent`, 'POST');
+      expect(consent.status).toBe(200);
+    } finally {
+      await member.close();
+    }
+    const supervisor = await mount('/hoje');
+    try {
+      await FrontEndCoverage.waitUntilText(supervisor.host, supervisor.act, /Supervisionar/u);
+      await press(supervisor, 'Supervisionar');
+      await FrontEndCoverage.waitUntilText(
+        supervisor.host,
+        supervisor.act,
+        /client@example\.test: dieta/u,
+        20_000,
+      );
+      const { history, suggestions } = await board(customer);
+      expect(supervisor.host.textContent).toContain(`${history.length + suggestions.length} sugestões`);
+      await press(supervisor, 'Sugerir');
+      await FrontEndCoverage.waitUntilSettled(supervisor.host, supervisor.act);
+      expect((await board(customer)).suggestions).toContainEqual(
+        expect.objectContaining({ authorKind: 'coach', accepted: false }),
+      );
+    } finally {
+      await supervisor.close();
+    }
+  }, 60_000);
 
   test('024/T-007 024/AC-006.2 ships and receives an order, then cancels a second one', async () => {
     const { api: member } = await import('./api');

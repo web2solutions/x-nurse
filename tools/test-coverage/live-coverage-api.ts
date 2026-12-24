@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createECDH, createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
@@ -27,6 +27,13 @@ const env = {
   JOB_SECRET: 'test-only-job-secret-0123456789abcdef',
   SITE_URL: 'http://127.0.0.1:3100',
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
+};
+
+type PhotoFood = {
+  name: string;
+  grams?: number;
+  confidence?: boolean;
+  calories?: number;
 };
 
 /** In-process API on PGlite so front-end coverage talks to real contract answers. */
@@ -75,17 +82,58 @@ export default class LiveCoverageApi {
 
   private cookies = '';
 
-  async start(scenario: 'catalog' | 'member' | 'nutrition' = 'member'): Promise<void> {
+  labelReader: ((image: unknown) => Response) | undefined;
+
+  /** Ephemeral browser keys, with no running delivery job or external photo requests. */
+  private static careConfig() {
+    const keys = createECDH('prime256v1');
+    keys.generateKeys();
+    return {
+      PUSH_VAPID_PUBLIC_KEY: keys.getPublicKey('base64url'),
+      PUSH_VAPID_PRIVATE_KEY: keys.getPrivateKey('base64url'),
+      PUSH_VAPID_SUBJECT: 'mailto:coverage@example.test',
+      LABEL_READER_URL: 'http://reader.test/label',
+      LABEL_READER_KEY: 'test-label-key',
+    };
+  }
+
+  async start(
+    scenario: 'catalog' | 'member' | 'nutrition' | 'care' = 'member',
+    mealPhoto?: readonly PhotoFood[],
+  ): Promise<void> {
     const database = await dryRunDatabase();
     this.database = database;
     await migrateUp(database, migrationsDirectory);
     await this.seedCatalog();
+    if (scenario === 'care') {
+      await database.query(
+        "UPDATE products SET reference_unit_price_usd = 50 WHERE slug = 'bpc-157'",
+      );
+      await database.query(
+        `INSERT INTO product_import_profiles (product_id, dose_frequency)
+         SELECT id, '2–3x/week' FROM products WHERE slug = 'tb-500'`,
+      );
+    }
     if (scenario === 'nutrition') {
       await this.importPublishedFoods();
       await this.importDietCatalog();
     }
     await this.confirmFoodFields();
-    this.container = new Container(env, () => database, async (_url, init) => {
+    // Only the external model is supplied here, as in nutrition-meal-photo.spec.ts.
+    const reader = {
+      MEAL_READER_FREE_URL: 'http://reader.test/meal', MEAL_READER_FREE_KEY: 'test-key',
+    };
+    const care = scenario === 'care' ? LiveCoverageApi.careConfig() : null;
+    const config = { ...env, ...(mealPhoto ? reader : {}), ...care };
+    this.container = new Container(config, () => database, async (url, init) => {
+      if (care && url === care.LABEL_READER_URL) {
+        const image: unknown = JSON.parse(String(init?.body));
+        return this.labelReader?.(image) ?? new Response(null, { status: 503 });
+      }
+      if (mealPhoto && url === reader.MEAL_READER_FREE_URL) {
+        const text = JSON.stringify({ foods: mealPhoto });
+        return Response.json({ choices: [{ message: { content: text } }] });
+      }
       this.sent.push(String(init?.body ?? ''));
       return new Response('{}', { status: 200 });
     });
@@ -242,6 +290,22 @@ export default class LiveCoverageApi {
     );
   }
 
+  /** Date an API-completed workout without changing its sets or replacing a history response. */
+  async backdateTrainingSession(sessionId: string, days: number): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    if (!Number.isSafeInteger(days) || days <= 0) throw new Error('Expected a positive day count.');
+    const [records] = await this.database.query(
+      `UPDATE training_sessions SET
+         local_day = local_day - :days,
+         updated_at = updated_at - :days * interval '1 day',
+         completed_at = completed_at - :days * interval '1 day'
+       WHERE id = :sessionId AND status = 'completed'
+       RETURNING id`,
+      { replacements: { sessionId, days } },
+    );
+    if (records.length !== 1) throw new Error('Completed training session not found.');
+  }
+
   /** Two competing source names and one citation for the product editor. */
   async seedProductEvidence(): Promise<void> {
     if (!this.database) throw new Error('Coverage database is missing.');
@@ -381,6 +445,96 @@ export default class LiveCoverageApi {
     if (measured.status !== 200) {
       throw new Error(`Coverage measurement seed failed: ${measured.status}`);
     }
+  }
+
+  /** A published combination, two durations and an editorial control record for the public site. */
+  async seedSiteDetails(): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    const combination = '00000000-0000-4000-8000-000000000840';
+    const longer = '00000000-0000-4000-8000-000000000841';
+    const entries = {
+      scalars: {},
+      texts: {},
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: [],
+    };
+    const guide = {
+      ...entries,
+      scalars: { routePt: 'Subcutânea' },
+      texts: {
+        titrationProtocol: {
+          pt: JSON.stringify([{ title: 'Fase inicial', text: 'Etapa publicada.' }]),
+          en: JSON.stringify([{ title: 'First phase', text: 'Published stage.' }]),
+        },
+      },
+      blendComponents: [
+        { slug: 'bpc-157', name: 'BPC-157' },
+        { slug: 'tb-500', name: 'TB-500' },
+      ],
+    };
+    await this.database.query(
+      `INSERT INTO products
+         (id, slug, name, type, category_id, lifecycle, published_at, visibility,
+          guide, half_life, sealed_shelf_days, reconstituted_shelf_days)
+       SELECT :combination, 'mistura-publicada', 'Mistura publicada', 'peptide', category_id,
+              'published', now(), 'public', :guide::jsonb, '4 HR', 120, 14
+       FROM products WHERE slug = 'bpc-157'`,
+      { replacements: { combination, guide: JSON.stringify(guide) } },
+    );
+    await this.database.query(
+      `INSERT INTO product_texts (product_id, kind, language, body)
+       VALUES (:combination, 'summary', 'pt', 'Combinação publicada.'),
+              (:combination, 'summary', 'en', 'Published combination.')`,
+      { replacements: { combination } },
+    );
+    await this.database.query(
+      `INSERT INTO product_import_profiles
+         (product_id, synonyms, product_class, dose_frequency, cycle_min_weeks, cycle_max_weeks)
+       VALUES (:combination, ARRAY['Combinação'], 'Mistura', 'daily', 4, 6)`,
+      { replacements: { combination } },
+    );
+    const compound = {
+      ...entries,
+      insights: {
+        cycles: [
+          { label: 'Curto', weeksMin: 4, weeksMax: 4 },
+          { label: 'Longo', weeksMin: 8, weeksMax: 12 },
+        ],
+        sideEffects: [{ name: 'Efeito publicado', tier: 'rare', mitigation: null }],
+      },
+    };
+    await this.database.query(
+      "UPDATE products SET guide = :guide::jsonb WHERE slug = 'cobertura-esteroide'",
+      { replacements: { guide: JSON.stringify(compound) } },
+    );
+    await this.database.query(
+      `INSERT INTO product_import_profiles (product_id, pct_required, ancillary_required)
+       SELECT id, true, true FROM products WHERE slug = 'cobertura-esteroide'`,
+    );
+    await this.database.query(
+      `INSERT INTO stacks (id, slug, name, categories, risk, summary, control_stack)
+       VALUES (:longer, 'sequencia-publicada', 'Sequência publicada', ARRAY['controle'],
+               'High', 'Duas fases publicadas.', true)`,
+      { replacements: { longer } },
+    );
+    await this.database.query(
+      `INSERT INTO stack_members
+         (id, stack_id, position, compound_slug, compound_name, week_from, week_to,
+          span, dose_min, dose_max, unit)
+       VALUES ('00000000-0000-4000-8000-000000000842', :longer, 0,
+               'bpc-157', 'BPC-157', 1, 9, 'week', 0, 0, 'mg'),
+              ('00000000-0000-4000-8000-000000000843', :longer, 1,
+               'tb-500', 'TB-500', 7, 12, 'week', 0, 0, 'mg')`,
+      { replacements: { longer } },
+    );
+    await this.database.query(
+      `INSERT INTO programs (id, title, source_key, external_id, confirmed_fields)
+       VALUES ('00000000-0000-4000-8000-000000000844', 'Programa sem estrutura',
+               'coverage', 'no-days', ARRAY['title'])`,
+    );
   }
 
   async seedFoodComparisons(): Promise<void> {
@@ -1101,7 +1255,72 @@ export default class LiveCoverageApi {
     });
   }
 
-  private static totp(secret: string, at: Date): string {
+  async seedCalorieMismatch(): Promise<string> {
+    const id = '00000000-0000-4000-8000-000000000983';
+    if (!this.database) throw new Error('The coverage database is unavailable.');
+    await this.database.query(
+      `INSERT INTO foods
+         (id, name_pt, name_en, category, flags, serving_unit, serving_size_grams, retired)
+       VALUES (:id, 'Alimento importado', 'Imported food', 'Outros',
+         ARRAY['calorie-mismatch'], 'g', 100, false)`,
+      { replacements: { id } },
+    );
+    await this.database.query(
+      "INSERT INTO food_source_ids (source_id, food_id) VALUES ('coverage-import', :id)",
+      { replacements: { id } },
+    );
+    await this.database.query(
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       VALUES (:id, 'calories', 10, 10), (:id, 'protein', 20, 20),
+              (:id, 'carbohydrate', 0, 0), (:id, 'fat', 0, 0)`,
+      { replacements: { id } },
+    );
+    return id;
+  }
+
+  /** Approve the seeded commission, leaving 5500 cents after existing payout requests. */
+  async seedAvailableCommission(): Promise<void> {
+    if (!this.database) throw new Error('Start the coverage API first.');
+    const [rows] = await this.database.query(
+      `UPDATE affiliate_commissions SET state = 'approved', amount_cents = 10000
+       WHERE id = '00000000-0000-4000-8000-000000000805'
+         AND affiliate_id = (SELECT id FROM affiliates WHERE code = 'coverage-aff')
+       RETURNING id`,
+    );
+    if (!rows.length) throw new Error('Coverage affiliate has no seeded commission.');
+  }
+
+  /** Apply the Google-only account shape to this instance's isolated member. */
+  async seedGoogleOnlyMember(): Promise<void> {
+    const accountId = await this.accountId('member@example.test');
+    const { database } = this;
+    if (!database) throw new Error('Start the coverage API first.');
+    await database.transaction(async (transaction) => {
+      const options = { replacements: { accountId }, transaction };
+      await database.query(
+        "UPDATE accounts SET google_subject = 'coverage-member' WHERE id = :accountId",
+        options,
+      );
+      await database.query('DELETE FROM account_credentials WHERE account_id = :accountId', options);
+    });
+  }
+
+  latestMailText(): string {
+    const mail = JSON.parse(this.sent.at(-1) ?? '{}') as { Text?: string };
+    if (!mail.Text) throw new Error('Coverage API sent no email text.');
+    return mail.Text;
+  }
+
+  inviteToken(): string {
+    const base = `${env.BACKOFFICE_ORIGIN}/convite#`;
+    const latest = [...this.sent].reverse().find((raw) => raw.includes(base));
+    const mail = JSON.parse(latest ?? '{}') as { Text?: string };
+    const token = mail.Text?.split(base)[1]?.match(/^[\w-]+/u)?.[0];
+    if (!token) throw new Error('Coverage operator invite had no token.');
+    return token;
+  }
+
+  static totp(secret: string, at = new Date()): string {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
     const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
     const chunks = bits.match(/.{8}/gu) ?? [];
