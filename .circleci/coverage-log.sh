@@ -12,7 +12,12 @@ LC_ALL=C awk '
     fflush()
     next
   }
-  /^\(fail\)/ { print file, "failed"; next }
+  # Bun repeats failures after discovery. That summary has no current file.
+  /^[[:space:]]*[0-9]+ tests? failed:$/ { summary=1; next }
+  /^\(fail\)/ {
+    if (!summary) { print file, "failed"; fflush() }
+    next
+  }
   /^ *at / && match($0, /(apps|tools|packages)\/[a-zA-Z0-9_.\/-]+\.tsx?:[0-9]+:[0-9]+/) {
     where=substr($0,RSTART,RLENGTH)
     if (!seen[where]++) print where

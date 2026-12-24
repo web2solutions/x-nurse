@@ -92,7 +92,8 @@ describe('InsightsCli', () => {
     expect(result.out).toContain('the guide catalog seed is missing or invalid');
   });
 
-  it('024/T-015 start writes only the selected fixture and reports the exact output', async () => {
+  // 024/T-015: only the temporary destination may change.
+  it('start writes the report to stderr and returns the code', async () => {
     const paths = fixture({ source, catalog });
     const written: string[] = [];
     const write = process.stderr.write.bind(process.stderr);

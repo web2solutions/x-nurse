@@ -24,6 +24,28 @@ type Configuration = {
 };
 const configuration = YAML.parse(readFileSync('.circleci/config.yml', 'utf8')) as Configuration;
 
+it('024/AC-003.1 refuses the shared database before seeding attached products', () => {
+  const guide = configuration.jobs['e2e-isolated']!.steps
+    .find((step) => step.run?.command.includes('bun run e2e:guide-seed'))!.run!;
+  const service = new URL(guide.environment!.DATABASE_URL!);
+  expect(service.host).toBe('127.0.0.1:5434');
+  expect(service.pathname).toBe('/xnurse');
+  const result = spawnSync(process.execPath, [
+    '--no-env-file', '--no-orphans', '--preload', './tools/toolchain/runtime.cjs',
+    'tools/e2e/guide-seed.mjs',
+  ], {
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      CI: 'true',
+      CIRCLECI: 'true',
+      DATABASE_URL: 'postgres://127.0.0.1:1/xnurse',
+    },
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('The guide seed requires its dedicated database.');
+});
+
 it('010/T-017 retains every quality, security and real-browser acceptance command', () => {
   const checks = configuration.jobs.verification!.steps.map((step) => step.run?.command ?? '').join('\n');
   ['install:frozen', 'toolchain:check', 'lint', 'typecheck', 'typecheck:production', 'test:coverage', 'secrets']
@@ -348,7 +370,10 @@ it('024/FR-013 bounds worker logs without hiding a failed test or its location',
     '  private-response'.repeat(20000),
     '   at <anonymous> (/home/circleci/project/apps/site/src/site-pages.test.ts:256:43)',
     '(fail) 024/AC-006.2 private-response',
-    ' 3 pass', ' 1 fail', 'Ran 4 tests across 1 file. [3.12s]',
+    'apps/site/src/unrelated.test.ts:',
+    '1 test failed:',
+    '(fail) 024/AC-006.2 private-response',
+    ' 3 pass', ' 1 fail', 'Ran 4 tests across 2 files. [3.12s]',
   ];
   const filtered = spawnSync('bash', [
     '-eo', 'pipefail', '-c', '(cat; exit 17) | bash .circleci/coverage-log.sh',
@@ -357,6 +382,8 @@ it('024/FR-013 bounds worker logs without hiding a failed test or its location',
   expect(filtered.stdout).toContain('Bun coverage using normal full discovery and order.');
   expect(filtered.stdout).not.toContain('private-response');
   expect(filtered.stdout).toContain('apps/site/src/site-pages.test.ts:256:43');
+  expect(filtered.stdout).toContain('apps/site/src/site-pages.test.ts: failed');
+  expect(filtered.stdout).not.toContain('unrelated.test.ts: failed');
   expect(filtered.stdout).toContain('1 fail');
   expect(filtered.stdout.length).toBeLessThan(500);
 });

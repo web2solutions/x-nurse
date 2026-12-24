@@ -1,9 +1,9 @@
 # Spec 024: Faster complete verification
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-21
-- **Last updated:** 2026-12-23
+- **Last updated:** 2026-12-24
 - **Related:** 010 (faster development and verification), 005, 009, constitution III and XII, decisions 0005, 0022 and 0039, AGENTS.md section 9, Linear XNU-276
 
 > The owner asked on 2026-12-21 for a report on whether every test is necessary, then

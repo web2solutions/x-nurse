@@ -21,6 +21,7 @@
 | T-013 | Measure 900-second target | FR-010, NFR-003 | T-009–012 | Exact SHA workflow and resource evidence |
 | T-014 | Freeze one order per workflow, distribute one complete coverage run across two workers, verify evidence and gate the union | FR-001, FR-006, FR-010, FR-011, FR-013 | T-012 | Disjointness, identity, full inventory, LCOV and workflow tests |
 | T-015 | Keep #294 reproducible across shards (XNU-302). Isolate CLI writes, preserve all eight published entries, reject tracked input changes and wait for refreshed backoffice actions | FR-001, FR-006, FR-013, 023/FR-008, AC-008.1 | T-014 | Full catalog comparison, real guide-seed browser proof, both worker receipts and delayed backoffice refresh |
+| T-016 | Cover the model's test-file scan and both Vite entry points, retain original Bun titles and verify the guide database refusal | FR-001, FR-003, FR-011, AC-001.1, AC-003.1, AC-011.1 | T-010, T-015 | Pinned selector fixture, database rejection probe, title comparison |
 
 ## Progress
 
@@ -30,18 +31,38 @@
 - [x] T-004
 - [x] T-005
 - [x] T-006
-- [ ] T-007
+- [x] T-007
 - [x] T-008
-- [ ] T-009
+- [x] T-009
 - [x] T-010
 - [x] T-011
 - [x] T-012
-- [ ] T-013
-- [ ] T-014
-- [ ] T-015
+- [x] T-013
+- [x] T-014
+- [x] T-015
+- [x] T-016
+
+### First complete green measurement (024/AC-010.1)
+
+[CircleCI 607](https://app.circleci.com/pipelines/github/web2solutions/x-nurse/607/workflows/151b4eb7-0d05-4375-ad58-03be49c1db50) on
+`563f86549f05fa6ccdbcbaabd5e3275d77531a19` took **855.828 seconds** from workflow
+creation through the final required status, including queues, on the same large
+resource class. One successful sample. Compare pipeline 500 at 33m54s and pipeline 595
+at 40m23s. The latter predates the additional cases. The sum of measured executor step
+spans rose from approximately 72.7 to 80.142 minutes. These spans estimate total machine
+time. Preparation took 13.059 s. Verification started at +44.417 s
+and ran for 518.146 s. The final checks job finished at +620.825 s. The main browser
+job took 637.569 s, the isolated suites 333.568 s and the final browser job 82.450 s.
+ZAP took 847.269 s and finished last.
+
+Both Bun shards together passed 2,424 tests in 500 files. The global gate covered
+89,397 of 90,219 executable lines (99.09%). The final browser receipt accounted for
+539 unique cases with zero retries. The one local-only shared-database isolation
+check also passed outside CI against Postgres (8.9 s). CI uses dedicated databases.
+The PR records the verification of the final revision separately.
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated

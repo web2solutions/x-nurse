@@ -7,8 +7,11 @@ const SHA = 'd94eb41b6a01c77b4d24027ca303bf562d43e3f9';
 const TEST = /^(apps|packages|tools)\/(?!.*(?:^|\/)(?:dist|node_modules)\/).+\.test\.tsx?$/u;
 const SOURCE = /^(apps|packages)\/[^/]+\/src\/.+\.tsx?$/u;
 const FRONT_END = /^apps\/(web|site|backoffice-web)\/src\//u;
+const MODEL_READER = 'apps/model/src/read-schemas.test.ts';
 const DIRECTORY_READERS = new Map([
-  ['apps/model/src/read-schemas.test.ts', /^apps\/model\//u],
+  [MODEL_READER, /^apps\/model\//u],
+  ['apps/client/src/shell.test.ts', /^(apps\/client|packages)\//u],
+  ['apps/backoffice/src/origin.test.ts', /^(apps\/backoffice|packages)\//u],
   ['apps/site/src/site-pages.test.ts', /^(apps\/site|packages)\//u],
   ['tools/architecture/src/architecture.test.ts', SOURCE],
 ]);
@@ -128,7 +131,9 @@ export default class Selection {
     // Directory scans and the UI harness load modules without static import edges.
     tests.forEach((file) => {
       const scope = DIRECTORY_READERS.get(file);
-      if (scope && changes.some((name) => !TEST.test(name) && scope.test(name))) selected.add(file);
+      // Only the schema reader scans the test files themselves.
+      if (scope && changes.some((name) => scope.test(name)
+        && (file === MODEL_READER || !TEST.test(name)))) selected.add(file);
       if (file.endsWith('/front-end-coverage.test.ts') && changes.some((name) => (
         name.startsWith('packages/') || name.startsWith('apps/api/')
         || FRONT_END.exec(name)?.[0] === FRONT_END.exec(file)?.[0]

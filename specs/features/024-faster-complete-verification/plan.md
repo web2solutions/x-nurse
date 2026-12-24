@@ -152,7 +152,35 @@ committed compound rows explicitly referenced by guide attachments before API bo
 the suite's own database. The full snapshot overlaps three guide slugs (XNU-303).
 Restrict the fixture to the declared attachment owners, leave the original peptide
 ownership and count proof intact, and exclude food and demo accounts. No clinical
-content is inferred.
+content is inferred. Probe the wrapper with the shared database name and a wrong service
+port and require it to fail before starting the seed.
+
+## Dynamic test readers (T-016)
+
+The model's schema scan reads the tests themselves. Vite enters the client and backoffice
+prototypes through HTML, outside the static TypeScript import graph. Include the model
+reader for test edits and both build readers for relevant product or workspace source
+edits. Preserve the normal full fallback for an unexplained change. Recheck every
+original test title against dev and keep the CLI test's original name. Flush the first
+sanitized failure immediately. Bun repeats failures in a summary after the final file,
+so do not attribute a repeated summary to that file.
+
+### Local regression evidence (024/AC-001.1, AC-003.1, AC-011.1 and AC-011.2)
+
+Two failing selector tests reproduced omissions in the model scan and HTML-driven Vite
+builds. Both now include the missing readers. The guide wrapper rejects an unrelated
+database before seeding. The title comparison against fd650eaf found no deleted case
+titles or new skip, only or fixme annotations. The focused run passed 147 tests across
+22 files with 5,061 assertions.
+
+A controlled Bun 1.4.5 comparison used 20 TSX tests, two native shards, four workers
+per shard and the CI log filter. Five paired runs alternated order. With the affected
+file removed from measured timing hints, its median start moved from 10th (248 ms) to
+2nd (62 ms) on its shard. The first visible failure moved from 9th (256 ms) to 1st
+(69 ms). Median shard duration was 328 ms in both conditions. Each pair ran all 20
+files once, reported the same failing case, kept shard exits 1 and 0, and preserved
+the same 62 of 62 executable lines across 21 sources. This measures feedback latency.
+The workflow wall clock is measured separately.
 
 The backoffice reports some writes before the follow-up read enables the next action.
 Exercise the existing assertions after both conditions hold within the original timeout.

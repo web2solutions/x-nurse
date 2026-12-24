@@ -95,7 +95,7 @@ Only `Approved` (or later) specs may be implemented.
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 | 023 | Food explorer, harm control, and professional attendance | Done | Eduardo Almeida |
-| 024 | Faster complete verification | Implementing (XNU-276) | Eduardo Almeida |
+| 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
 
 009 retains its approved baseline. The

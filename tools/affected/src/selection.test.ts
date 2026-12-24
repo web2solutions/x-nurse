@@ -30,6 +30,21 @@ function git(...args: string[]): string {
   }).trim();
 }
 
+function commitFixture(): void {
+  git('add', '.');
+  const id = git(
+    '-c',
+    'user.email=fixture@example.invalid',
+    '-c',
+    'user.name=Fixture',
+    'commit-tree',
+    git('write-tree'),
+    '-m',
+    '024/AC-011.1 fixture',
+  );
+  ['HEAD', 'refs/remotes/origin/dev', 'refs/heads/dev'].forEach((ref) => git('update-ref', ref, id));
+}
+
 beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), 'xnu-impact-'));
   git('init', '-q', '-b', 'fixture');
@@ -53,18 +68,7 @@ beforeEach(() => {
       ${file === testFile ? "import value from './value.tsx';" : ''}
       test('fixture', () => expect(${file === testFile ? 'value' : '2'}).toBe(2));`);
   });
-  git('add', '.');
-  const id = git(
-    '-c',
-    'user.email=fixture@example.invalid',
-    '-c',
-    'user.name=Fixture',
-    'commit-tree',
-    git('write-tree'),
-    '-m',
-    '024/AC-011.1 fixture',
-  );
-  ['HEAD', 'refs/remotes/origin/dev', 'refs/heads/dev'].forEach((ref) => git('update-ref', ref, id));
+  commitFixture();
   write(source, 'export default 2;');
 });
 
@@ -86,6 +90,31 @@ test('024/AC-011.1 local filters unrelated failures and follows workspace links 
   const expected = [testFile, harness, architecture, unaffected, pages];
   expect(new Selection(root).files().sort()).toEqual(expected.sort());
   expect(command.execute('local')).toBe(1);
+});
+
+test('024/AC-011.1 includes the model directory scan when a test itself changes', () => {
+  const board = 'apps/model/src/board.test.ts';
+  const reader = 'apps/model/src/read-schemas.test.ts';
+  write(board);
+  write(reader);
+  commitFixture();
+  write(board, '// also read by the model scan');
+  expect(new Selection(root).files().sort()).toEqual([board, reader].sort());
+});
+
+test('024/AC-011.1 includes both HTML-driven Vite builds even with a static test match', () => {
+  const builds = ['apps/client/src/shell.test.ts', 'apps/backoffice/src/origin.test.ts'];
+  const entries = ['apps/client/src/main.ts', 'apps/backoffice/src/main.ts'];
+  const witness = 'tools/vite.test.ts';
+  builds.forEach((file) => write(file));
+  entries.forEach((file) => write(file, 'export default 1;'));
+  write(witness, entries.map((file) => `import '../${file}';`).join('\n'));
+  commitFixture();
+  entries.forEach((file) => write(file, 'export default 2;'));
+  const selected = new Selection(root).files();
+  expect(selected).toContain(witness);
+  builds.forEach((file) => expect(selected).toContain(file));
+  expect(selected).not.toContain(unaffected);
 });
 
 test('024/AC-011.1 stale dev, unavailable dev and timeout use the full suite', () => {
