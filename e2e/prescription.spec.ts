@@ -403,6 +403,31 @@ test('025/AC-024.1 AC-024.2 NFR-004 acceptance is one unit and the stored body i
   }
 });
 
+test('025/AC-024.3 different suggestions of one substance accepted together leave one draft', async ({ request }) => {
+  test.setTimeout(120_000);
+  const owner = await member(request, 'rx-race');
+  const suggest = await coachOf(request, owner.email, owner.token);
+  const substances = Array.from({ length: 8 }, (_, index) => `Substância ${index}`);
+  await substances.reduce(async (previous, substance) => {
+    await previous;
+    await suggest({ substance, doseText: '5 mg' });
+    await suggest({ substance, doseText: '7 mg' });
+  }, Promise.resolve());
+  const open = (await board(request, owner.token)).suggestions;
+
+  await substances.reduce(async (previous, substance) => {
+    await previous;
+    const pair = open.filter((row) => row.body.substance === substance);
+    expect(pair).toHaveLength(2);
+    const answers = await Promise.all(pair.map((row) => request.post(
+      `${api}/v1/app/prescriptions/${row.id}/accept`,
+      { headers: bearer(owner.token), data: { parts: ['dose'] } },
+    )));
+    expect(answers.map((answer) => answer.status())).toEqual([200, 200]);
+  }, Promise.resolve());
+  expect((await protocolsOf(owner.email)).map((row) => row.name).sort()).toEqual(substances);
+});
+
 test('025/AC-023.2 a professional names the substance on the screen and the member accepts it', async ({
   browser, page, request,
 }) => {

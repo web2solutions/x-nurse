@@ -1,4 +1,4 @@
-import type { Server } from 'node:http';
+import { request as rawRequest, type Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import ApiServer from './api-server';
 import ClientAddress from './client-address';
@@ -50,6 +50,33 @@ describe('api server failures', () => {
       const who = await fetch(`${base}/who`, { headers: { 'x-client': '203.0.113.9' } });
       expect(await who.json()).toEqual({ address: '203.0.113.9' });
     } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('002/AC-032.2 answers and logs a request target that is not a valid URL', async () => {
+    const lines: string[] = [];
+    const server = new ApiServer(new Router(), [], undefined, {
+      report: (line) => { lines.push(line); },
+    }).create();
+    const { port } = new URL(await listen(server));
+    try {
+      const status = await new Promise((resolve, reject) => {
+        const call = rawRequest({
+          host: '127.0.0.1', port, path: '//', timeout: 5000,
+        }, (response) => {
+          response.resume();
+          resolve(response.statusCode);
+        });
+        call.on('timeout', () => call.destroy(new Error('no answer')));
+        call.on('error', reject);
+        call.end();
+      });
+      expect(status).toBe(500);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(' GET (invalid target) TypeError code=ERR_INVALID_URL');
+    } finally {
+      server.closeAllConnections();
       await new Promise((resolve) => { server.close(resolve); });
     }
   });

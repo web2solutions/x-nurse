@@ -64,7 +64,13 @@ export default class PrescriptionAcceptanceWrites implements PrescriptionAccepta
     return true;
   }
 
+  /**
+   * The member's open protocols. The advisory lock holds until the transaction ends, so another
+   * suggestion of the same member sees the draft this one creates: with no protocol yet, there
+   * is no row to lock (025/AC-024.3).
+   */
   async openProtocols(): Promise<OpenProtocol[]> {
+    await this.#run("SELECT pg_advisory_xact_lock(hashtext('prescription-dose:' || :memberId))");
     const rows = await this.#run(
       `SELECT p.id, p.name, pr.name AS product_name
          FROM protocols p

@@ -86,9 +86,8 @@ export default class ApiServer {
     const inbound = request.headers[CorrelationId.header];
     const correlation = new CorrelationId(typeof inbound === 'string' ? inbound : undefined);
     return this.#serve(request, response, correlation).catch((error: unknown) => {
-      const { pathname } = new URL(request.url ?? '/', 'http://api.local');
       this.#report(
-        `request failed ${correlation.value} ${request.method ?? 'GET'} ${pathname} ${FailureLine.of(error)}`,
+        `request failed ${correlation.value} ${request.method ?? 'GET'} ${ApiServer.#pathOf(request)} ${FailureLine.of(error)}`,
       );
       if (response.headersSent) {
         response.destroy();
@@ -175,6 +174,14 @@ export default class ApiServer {
       'access-control-allow-headers': 'content-type, authorization, idempotency-key, x-locale, x-csrf-token, x-correlation-id',
       'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     };
+  }
+
+  /** The path for a failure line. A target that is not a URL must not break the answer. */
+  static #pathOf(request: IncomingMessage): string {
+    const target = request.url ?? '/';
+    return URL.canParse(target, 'http://api.local')
+      ? new URL(target, 'http://api.local').pathname
+      : '(invalid target)';
   }
 
   static #send(response: ServerResponse, answer: ApiResponse, cors: Record<string, string>): void {

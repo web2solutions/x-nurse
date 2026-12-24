@@ -107,7 +107,7 @@ councils.
 | FR-021 | The suggestion never diagnoses, never uses a lab as a course of action, never suggests Detox on its own, and never invents a price. | Must |
 | FR-022 | One member's test data feeds only that member's suggestion. Export and deletion include that member's suggestions and acceptances. | Must |
 | FR-023 | A suggestion that carries a dose names its substance, and the screen shows that name beside the dose. A platform suggestion also points to the member's protocol the dose was read from, and acceptance writes only to that protocol. A dose without a substance can be stored and read, and its dose part cannot be accepted (FR-007). | Must |
-| FR-024 | Accepting is one unit: every requested part and the record of the acceptance are written together, or nothing is written. Two concurrent acceptances of one suggestion apply it once. Acceptance uses the suggestion the member was shown, not a recomputed one. | Must |
+| FR-024 | Accepting is one unit: every requested part and the record of the acceptance are written together, or nothing is written. Two concurrent acceptances of one suggestion apply it once. Concurrent acceptances of different suggestions of one member run one after the other. Acceptance uses the suggestion the member was shown, not a recomputed one. | Must |
 | FR-025 | When acceptance is refused, the screen says so and names what is missing. | Must |
 
 ### Acceptance criteria
@@ -142,6 +142,7 @@ councils.
 - **AC-023.2** — Given a professional with access in force, when the professional suggests a substance and a dose on the screen, then the member sees both and accepting creates the draft of that substance.
 - **AC-024.1** — Given a suggestion with nutrition and a training load and no training plan, when both parts are accepted in one request, then acceptance is refused and the active diet is unchanged.
 - **AC-024.2** — Given two concurrent acceptances of the same dose, when both finish, then exactly one draft protocol exists.
+- **AC-024.3** — Given two open suggestions of the same substance and no protocol of it, when both are accepted at the same time, then both are accepted and exactly one draft protocol exists.
 - **AC-025.1** — Given a refused acceptance, when the member stays on Hoje, then the screen names the missing value.
 
 ## 7. Non-functional requirements
