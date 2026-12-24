@@ -279,3 +279,9 @@ The item hero is one grid aligned to the start. The left column holds the name a
 | The preparation card under the scene pushes the stock action below the fold. | The scene cap and the two-column facts leave the card in the right column of the same grid; the proof fails if the stock action is not fully visible. |
 | A shorter scene becomes a thumbnail. | The cap keeps a minimum height of 12 rem, and the scene stays operable. |
 | A phone loses the stacked reading. | Below the large breakpoint the columns stack; AC-032.4 keeps the 390 px overflow check. |
+
+### XNU-310 — affirmative copy with a populated supply catalog (005/FR-027)
+
+Exercise the required title in the live map and catalog card. Limit the
+AC-027.3 title exception to those two labels. Keep checking the entire
+remaining copy, every claim, the age rule and the illustrated dose guard.

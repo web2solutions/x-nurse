@@ -48,6 +48,7 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-034 | Seed the committed steroid and supplement snapshot and the x-synth food snapshot. Extend the product with the import profile. Publish them on separate site catalogs. Public text is generated and does not copy source prose | FR-021, FR-022, AC-022.1, AC-022.2, AC-022.3, 005/FR-002 | — | `pnpm seed` writes both files; `e2e/catalog-seed.spec.ts` shows a steroid, a supplement, and a searchable food |
 | T-035 | Seed twelve confirmed local customers and, when the migration URL is set, the operator. Each customer stocks three peptides, two steroids, and three supplements, and has a meal day, a training plan, confirmed doses, one pending dose, a finished session, measurements, and fourteen weight days. Development sign-in forms open filled with that account | FR-023, AC-023.1, AC-023.2, AC-023.3 | T-034 | `tools/seed/src/usage-demo.test.ts` on PGlite; the sign-in modules contain the demo account |
 | T-036 | Playwright proof of the SARM, supply, and stack seed: each SARM is a published product of type SARM and each supply of type supply; the public stack read keeps a stated dose range a minimum and a maximum; a member links to its product only when that product is published; a second run with the same files changes nothing | FR-024, AC-024.1, 005/FR-002 | T-034 | `e2e/stacks.spec.ts`, test titled `AC-024.1 …`, green in the CI e2e job on Postgres |
+| T-037 | Verify the three shared slugs through both import orders and re-import, retaining identity, links, guide and operator edits (XNU-303) | FR-004, FR-005, FR-022, FR-024, NFR-005 | T-036 | Playwright, public API and Postgres in `e2e/catalog-guide-order.spec.ts` |
 
 ## Progress
 
@@ -87,6 +88,7 @@ Write each test before the code that makes it pass, and check a box only when it
 - [x] T-034
 - [x] T-035
 - [x] T-036 (XNU-72 fatia 2: `e2e/stacks.spec.ts` prova AC-024.1 na suíte principal do CI e2e contra Postgres real)
+- [x] T-037 (XNU-303, PostgreSQL 16, Chromium, both orders and re-import)
 
 ## Done when
 

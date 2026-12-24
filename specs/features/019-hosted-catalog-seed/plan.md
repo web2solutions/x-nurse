@@ -40,8 +40,16 @@ job downloads the public hosted-database CA, checks the pinned SHA-256, refuses 
 that is not PEM, sets `NODE_EXTRA_CA_CERTS`, and deletes the temporary CA on exit, because
 the runner trust store does not carry that CA. A loopback database URL is refused before
 migrate. The migration owner on that database is not a
-superuser, so the API login step sets the password without naming superuser attributes
-and then refuses a role that can bypass row-level security. After a successful
+superuser, so the API login step provisions a new role without naming superuser
+attributes and refuses a role that can bypass row-level security. On subsequent
+session-pooler migrations it preserves the existing credential, rechecks role safety
+and requires an effective API grant. An existing role without that grant or with
+unsafe attributes fails closed, before any role change. A misdirected URL must
+never authorize another existing role. Writing a fresh verifier on every migration can invalidate
+the pooler's cached login immediately before the seed. Rotation of an existing hosted
+credential requires a coordinated change with the deployed API. A rejected login must
+fail the seed without falling back to the migration owner. Direct local roles retain
+the existing password update path. After a successful
 seed, the job asks the hosted site to refresh the `catalog` tag when the site refresh
 secret is present; otherwise the site's existing 60-second bound still applies.
 
