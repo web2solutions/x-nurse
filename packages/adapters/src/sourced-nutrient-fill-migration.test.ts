@@ -130,9 +130,16 @@ describe('sourced nutrient fill migrations (008/FR-019, 015/FR-007)', () => {
     expect(await published(lemonFood.sourceId, 'leucine')).toBe(0);
     expect(await nutrient(lemonFood.sourceId, 'leucine')).toEqual({ snapshot: null, working: null });
     expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: 0.22 });
+    await laterFill2.up({ context });
     await laterFill.down({ context });
     expect(await published(salamiFood.sourceId, 'vitaminE')).toBe(0);
     expect(await nutrient(salamiFood.sourceId, 'vitaminE')).toEqual({ snapshot: null, working: null });
+    expect(await nutrient(lemonFood.sourceId, 'leucine')).toEqual({ snapshot: null, working: 0.0124 });
+    await laterFill2.down({ context });
+    expect(await nutrient(lemonFood.sourceId, 'leucine')).toEqual({ snapshot: null, working: null });
+    await laterFill2.up({ context });
+    await laterFill.up({ context });
+    await laterFill2.down({ context });
     expect((await nutrient(lettuceFood.sourceId, 'vitaminA')).working).toBe(370);
     expect(await nutrient(flaxFood.sourceId, 'vitaminK')).toEqual({ snapshot: null, working: 4.3 });
 

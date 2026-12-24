@@ -32,7 +32,7 @@ A member needs a food diary and a daily target computed from their own measureme
 
 - A public food page linking a food, including one in Suplementos, to the supplement or peptide catalog. Logging keeps the product-id rule of decision 0014: a catalog link is created only when that food row already carries a product id.
 - A customer adding a shared food.
-- Filling a zero micronutrient, or a model writing a nutrient during import.
+- Inventing a zero micronutrient, or a model writing a nutrient during import. A published zero from an accepted table may fill an empty field.
 - Treating a body-fat result as a diagnosis. Spec 025 may include the daily target in a prescription suggestion that the member has not accepted.
 - Training sessions, which are spec 007. The share flag defined there does not include measurements.
 - The development-time pipeline. The product applies a snapshot file. It does not call x-synth.
@@ -253,3 +253,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-24 | The owner required empty nutrients to be filled from an accepted source, and from a later composition table when the validator accepts it and the record is the same food and the same preparation. FR-019 and AC-019.1. Collagen stays empty without a proven unit. Status stays Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | The owner approved the FR-019 text: an empty nutrient is filled only from an accepted composition table of the same food and the same preparation; a published zero stays zero; collagen stays empty without a proven unit; the public response omits source keys. Status stays Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: the non-goal is the public-page no-link rule, with the decision 0014 product-id exception on log. Diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That row stays only so a saved meal opens. A new log of that row is refused. Status stays Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 305: the non-goal keeps an invented zero out. A published zero from an accepted table may fill an empty field. Status stays Approved. | Grok Build for Eduardo Almeida |

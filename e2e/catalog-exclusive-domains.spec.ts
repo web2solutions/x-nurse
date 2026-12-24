@@ -46,6 +46,12 @@ const item = pharmacopoeia[0];
 const flax = foods.find((food) => food.namePt === 'Semente de Linhaça');
 const salami = keto.find((food) => food.namePt === 'Salame');
 const steroidCollateral = 'Acne da sessão exclusiva';
+const proteinRanking = 'Mais proteína';
+const carbohydrateRanking = 'Mais carboidrato';
+const fatRanking = 'Mais gordura';
+const calorieRanking = 'Menos kcal';
+const otherRankings = [carbohydrateRanking, fatRanking, calorieRanking] as const;
+const allRankings = [proteinRanking, carbohydrateRanking, fatRanking, calorieRanking] as const;
 
 function runProductionSeed(): void {
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -248,9 +254,23 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   await page.goto(`${site}/alimentos?q=Serenoa`);
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: 'Serenoa' })).toHaveCount(0);
   await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Suplementos')}`);
-  await page.getByRole('button', { name: 'Mais proteína' }).click();
-  await expect(page.getByRole('list', { name: 'Mais proteína' })).toContainText(ordinaryName);
-  await expect(page.getByRole('list', { name: 'Mais proteína' })).not.toContainText(leftoverName);
+  await page.getByRole('button', { name: proteinRanking }).click();
+  await expect(page.getByRole('list', { name: proteinRanking })).toContainText(ordinaryName);
+  await expect(page.getByRole('list', { name: proteinRanking })).not.toContainText(leftoverName);
+  // A macronutrient that no remaining food has leads nothing, so that ranking is absent.
+  for (const ranking of otherRankings) {
+    const button = page.getByRole('button', { name: ranking });
+    if (await button.count() === 0) {
+      continue;
+    }
+    await button.click();
+    await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
+  }
+  await page.goto(`${site}/alimentos`);
+  for (const ranking of allRankings) {
+    await page.getByRole('button', { name: ranking }).click();
+    await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
+  }
 
   await page.goto(`${site}/`);
   await expect(page.locator('[data-live-count="food"]')).toHaveText(
@@ -287,6 +307,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     };
     const vitaminK = flaxBody.fields.find((field) => field.field === 'vitaminK');
     expect(vitaminK?.values[0]?.value).toBe(4.3);
+    expect(flaxBody.fields.find((field) => field.field === 'collagen')).toBeUndefined();
     const flaxText = JSON.stringify(flaxBody);
     expect(flaxText).not.toContain('169414');
     expect(flaxText).not.toContain('FoodData');
@@ -297,6 +318,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     await page.goto(`${site}/alimentos/${flaxId}`);
     await expect(page.getByTestId('food-reading')).toContainText('Vitamina K');
     await expect(page.getByTestId('food-reading')).toContainText('4,3');
+    await expect(page.getByText('Colágeno', { exact: true })).toHaveCount(0);
     const flaxHtml = await page.content();
     expect(flaxHtml).not.toContain('169414');
     expect(flaxHtml).not.toContain('FoodData Central');

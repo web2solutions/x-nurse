@@ -18,7 +18,8 @@
 > Pharmacopoeia items are supplements only. The public food list does not show them.
 > Controle de danos lists only supplies. Peptide, steroid, and SARM stay on their own
 > lists. The owner approved this amendment on 2026-12-24. Product implementation
-> of the new rules has not started.
+> of the new rules is on pull request 305. Status stays Approved until that
+> pull request merges.
 
 ## 1. Problem
 
@@ -226,3 +227,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-24 | Bugbot on pull request 302: exclusion uses the food row's stored source id, not the supplement pharmacopoeia identifier. The public food page and the nutrition sitemap omit the leftover row. Diary logging still does not link a Suplementos row to a compound. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | The owner approved the exclusive-list amendment. Exclusion names the leftover food row's stored `sourceId` in `food_source_ids.source_id`, not the supplement pharmacopoeia `identifier`. Status Approved. Product implementation has not started. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That row stays only so a saved meal opens. A new log of that row is refused. Status stays Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 305: product implementation of the exclusive-list rules is on that pull request. Status stays Approved until merge. | Grok Build for Eduardo Almeida |

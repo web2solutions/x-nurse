@@ -85,11 +85,13 @@ const fromTextArray = (value: string[] | string): string[] => {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 /** Public and diary food search omit leftover pharmacopoeia food rows by stored source id. */
+const leftoverPrefix = LeftoverPharmacopoeiaFood.sourceIdPrefix;
+
 const leftoverFoodSql = (foodAlias: string): string => (
   `NOT EXISTS (
      SELECT 1 FROM food_source_ids leftover
      WHERE leftover.food_id = ${foodAlias}.id
-       AND starts_with(leftover.source_id, '${LeftoverPharmacopoeiaFood.sourceIdPrefix}')
+       AND starts_with(leftover.source_id, :leftoverPrefix)
    )`
 );
 
@@ -211,6 +213,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
          LIMIT :limit`,
         {
           category, needle: `%${text}%`, prefix: `${text}%`, limit: category === null ? 20 : 120,
+          leftoverPrefix,
         },
       ) as unknown as FoodRow[];
       return this.#hydrate(transaction, rows);
@@ -279,7 +282,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
              )
            )
          ORDER BY name_pt, name_en`,
-        { needle, launched },
+        { needle, launched, leftoverPrefix },
       ) as unknown as {
         id: string;
         name_pt: string | null;
@@ -312,7 +315,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
          WHERE EXISTS (SELECT 1 FROM food_confirmations c WHERE c.food_id = f.id)
            AND ${leftoverFoodSql('f')}
          ORDER BY id`,
-        {},
+        { leftoverPrefix },
       ) as unknown as { id: string }[];
       return rows.map((row) => row.id);
     });
@@ -426,7 +429,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       const rows = await this.#query(
         transaction,
         `SELECT ${foodColumns} FROM foods WHERE id IN (:ids) ${publicOnly}`,
-        { ids: known },
+        role === 'app_public' ? { ids: known, leftoverPrefix } : { ids: known },
       ) as unknown as FoodRow[];
       return this.#hydrate(transaction, rows, role === 'app_operator');
     });
