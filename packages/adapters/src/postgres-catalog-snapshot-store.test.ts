@@ -1156,6 +1156,20 @@ describe('compound snapshot store (006/FR-022)', () => {
         { replacements: { productId } },
       );
       expect(texts).toEqual([{ body: 'Resumo snapshot.' }]);
+      const [guides] = await database.query(
+        'SELECT guide FROM products WHERE id = :productId',
+        { replacements: { productId } },
+      );
+      const storedGuide = (guides as {
+        guide: { texts?: { summary?: { pt?: string | null } } };
+      }[])[0]?.guide;
+      expect(storedGuide?.texts?.summary?.pt).toBe('Resumo snapshot.');
+      const detail = await new PostgresCatalogStore(database).publicView()
+        .publishedProduct('guide-kept-summary');
+      const detailGuide = detail?.guide as
+        { texts?: { summary?: { pt?: string | null } } } | undefined;
+      expect(detail?.texts.summary?.pt).toBe('Resumo snapshot.');
+      expect(detailGuide?.texts?.summary?.pt).toBe('Resumo snapshot.');
     } finally {
       await database.close();
     }

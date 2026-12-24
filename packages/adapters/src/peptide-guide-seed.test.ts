@@ -156,7 +156,15 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       const detail = await store.publicView().publishedProduct('long-summary');
       const detailGuide = detail?.guide as
         { texts: Record<string, { en: string | null; pt: string | null }> } | undefined;
-      expect(detailGuide?.texts.summary?.pt).toBe(long);
+      expect(detailGuide?.texts.summary?.pt ?? null).toBeNull();
+      expect(detail?.texts.summary?.pt ?? '').toBe('');
+      const [storedGuide] = await database.query(
+        "SELECT guide FROM products WHERE slug = 'long-summary'",
+      );
+      const stored = (storedGuide as {
+        guide: { texts?: { summary?: { pt?: string | null } } };
+      }[])[0]?.guide;
+      expect(stored?.texts?.summary?.pt ?? null).toBeNull();
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await database.close();

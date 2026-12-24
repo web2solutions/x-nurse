@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { GuideApplyStatus, GuideSeedStore, GuideWrite } from '@x-nurse/application';
-import { catalogLanguages, FieldConsistency } from '@x-nurse/domain';
+import {
+  catalogLanguages, FieldConsistency, type PeptideGuideDocument,
+} from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
 const maxTextLength = FieldConsistency.maxImportedTextLength;
@@ -42,6 +44,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
         { slug: record.slug },
       );
       const previous = await this.#working(transaction, record.slug);
+      const previousFitting = await this.#previousFitting(transaction, record.slug, previous);
       const rows = await this.#query(transaction, `INSERT INTO products (
            id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
            regulatory_status, half_life, vial_size, common_dose, primary_route,
@@ -76,7 +79,10 @@ export default class PostgresGuideStore implements GuideSeedStore {
         ...record.facts,
         halfLife: PostgresGuideStore.#scalar(record.facts.halfLife),
         primaryRoute: PostgresGuideStore.#scalar(record.facts.primaryRoute),
-        guide: JSON.stringify(record.document),
+        guide: JSON.stringify(PostgresGuideStore.#fittedDocument(
+          record.document,
+          previousFitting,
+        )),
         publishedAt: record.published ? at.toISOString() : null,
         at: at.toISOString(),
         referenceUnitPriceUsd: record.referenceUnitPriceUsd,
@@ -120,6 +126,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
       return 'kept';
     }
     const previous = await this.#working(transaction, record.slug);
+    const previousFitting = await this.#previousFitting(transaction, record.slug, previous);
     const written = await this.#query(
       transaction,
       `UPDATE products SET guide = CAST($guide AS jsonb), updated_at = $at,
@@ -130,7 +137,10 @@ export default class PostgresGuideStore implements GuideSeedStore {
          RETURNING id`,
       {
         id: existing.id,
-        guide: JSON.stringify(record.document),
+        guide: JSON.stringify(PostgresGuideStore.#fittedDocument(
+          record.document,
+          previousFitting,
+        )),
         at: at.toISOString(),
         halfLife: PostgresGuideStore.#scalar(record.facts.halfLife),
         primaryRoute: PostgresGuideStore.#scalar(record.facts.primaryRoute),
@@ -337,6 +347,88 @@ export default class PostgresGuideStore implements GuideSeedStore {
         { productId, field, value },
       );
     }, Promise.resolve());
+  }
+
+  async #previousFitting(
+    transaction: Transaction,
+    slug: string,
+    working: Record<string, string | null>,
+  ): Promise<Record<string, string | null>> {
+    const stored = await this.#query(
+      transaction,
+      'SELECT guide FROM products WHERE slug = $slug',
+      { slug },
+    ) as { guide: PeptideGuideDocument | string | null }[];
+    const document = PostgresGuideStore.#guideDocument(stored[0]?.guide ?? null);
+    const pick = (field: string, kind: 'summary' | 'description', language: 'pt' | 'en') => {
+      const fromTexts = working[field] ?? null;
+      if (fromTexts !== null && FieldConsistency.importedTextFits(field, fromTexts)) {
+        return FieldConsistency.workingText(fromTexts);
+      }
+      const fromGuide = document?.texts[kind]?.[language] ?? null;
+      if (fromGuide !== null && FieldConsistency.importedTextFits(field, fromGuide)) {
+        return FieldConsistency.workingText(fromGuide);
+      }
+      return null;
+    };
+    return {
+      'summary.pt': pick('summary.pt', 'summary', 'pt'),
+      'summary.en': pick('summary.en', 'summary', 'en'),
+      'description.pt': pick('description.pt', 'description', 'pt'),
+      'description.en': pick('description.en', 'description', 'en'),
+    };
+  }
+
+  static #guideDocument(raw: PeptideGuideDocument | string | null): PeptideGuideDocument | null {
+    if (raw === null) {
+      return null;
+    }
+    if (typeof raw !== 'string') {
+      return raw;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || !('texts' in parsed)) {
+      return null;
+    }
+    return parsed as PeptideGuideDocument;
+  }
+
+  static #fittedDocument(
+    document: PeptideGuideDocument,
+    previous: Record<string, string | null>,
+  ): PeptideGuideDocument {
+    const texts = { ...document.texts };
+    (['summary', 'description'] as const).forEach((kind) => {
+      const current = texts[kind] ?? { en: null, pt: null };
+      texts[kind] = {
+        en: PostgresGuideStore.#keptGuideText(
+          `${kind}.en`,
+          current.en,
+          previous[`${kind}.en`] ?? null,
+        ),
+        pt: PostgresGuideStore.#keptGuideText(
+          `${kind}.pt`,
+          current.pt,
+          previous[`${kind}.pt`] ?? null,
+        ),
+      };
+    });
+    return { ...document, texts };
+  }
+
+  static #keptGuideText(
+    field: string,
+    incoming: string | null,
+    previous: string | null,
+  ): string | null {
+    if (incoming === null) {
+      return null;
+    }
+    const text = FieldConsistency.workingText(incoming);
+    if (text === '' || FieldConsistency.importedTextFits(field, text)) {
+      return incoming;
+    }
+    return previous;
   }
 
   async #working(

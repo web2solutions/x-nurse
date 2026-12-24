@@ -49,6 +49,17 @@ function applySnapshot(
   });
 }
 
+function applyGuide(record: Record<string, unknown>) {
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('e2e/guide-attach.mjs'), {
+    env: {
+      ...process.env,
+      GUIDE_ATTACH: JSON.stringify(record),
+      GUIDE_ATTACH_ID: randomUUID(),
+    },
+    stdio: 'pipe',
+  });
+}
+
 test('AC-006.2 publishing a product with shelf-life text and no days is refused', async ({ page, request }) => {
   test.setTimeout(120_000);
   const product = await publishProduct(request, {
@@ -541,4 +552,65 @@ test('FR-006 unsaved guide text stays after the interface language changes', asy
   await page.getByTestId('language-switch').click();
   await expect(page.getByTestId('editor-state')).toContainText('Unsaved changes.');
   await expect(page.getByLabel('Risks (PT)')).toHaveValue('Rascunho de idioma.');
+});
+
+test('AC-031.1 a later overlong guide summary stays off the public page', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `over-${suffix}`;
+  const name = `Overlong ${suffix}`;
+  const kept = 'Resumo guardado.';
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `over-cat-${suffix}`,
+    categoryNameEn: `Overlong ${suffix}`,
+    categoryNamePt: `Overlong ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: kept, en: 'Kept summary.' } },
+  });
+  applyGuide({
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `over-cat-${suffix}`,
+      nameEn: `Overlong ${suffix}`,
+      namePt: `Overlong ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '4.5D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: 'a'.repeat(20_001), en: 'Guide summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4.5D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  });
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByTestId('product-summary')).toContainText(kept);
+  await expect(page.getByTestId('product-summary')).not.toContainText('a'.repeat(40));
+  await expect(page.locator('body')).not.toContainText('a'.repeat(80));
 });
