@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-24
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,7 @@
 | T-004 | Diet marks only from published membership | FR-004, AC-004.1 | T-002 | unit |
 | T-005 | Hero fit and one-row desktop header | FR-005, AC-005.1 | — | Playwright |
 | T-006 | Rename public supplies surfaces and redirect former addresses | FR-006, AC-006.1, AC-006.2 | — | Playwright |
-| T-007 | Harm-control list from post-cycle mark, ancillary mark, and marked stacks | FR-007, AC-007.1, AC-007.2 | T-006 | unit and Playwright |
+| T-007 | Harm-control list from post-cycle mark, ancillary mark, and marked stacks | FR-007, AC-007.1, AC-007.2 | T-006 | unit and Playwright. The 2026-12-24 amendment replaces this list with supplies only; T-018 covers the new rule. |
 | T-008 | Collateral page invents no mitigation and no post-cycle link | FR-008, FR-009, AC-008.1, AC-009.1 | T-007 | unit |
 | T-009 | Scientific name field, Serenoa repens only with a source, unnamed community label | FR-010, FR-011, FR-012, AC-010.1, AC-011.1, AC-012.1 | — | unit |
 | T-010 | Remove the fixed notice and keep dose ranges from becoming a personal dose | FR-013, AC-013.1 | — | Playwright |
@@ -23,6 +23,9 @@
 | T-015 | Supplement-name seed leaves an operator-owned or operator-edited product unchanged | FR-011 | T-009 | seed-to-page acceptance |
 | T-016 | Rollback of operator attendance refuses before any drop, or completes when no operator row exists (XNU-282) | FR-015, 002/NFR-008 | T-013 | `approved-023-rollback.test.ts` |
 | T-017 | Remaining food strip shows each name in full and pages a cut with more than six foods | FR-002, AC-002.2 | T-002 | Playwright |
+| T-018 | Harm-control list holds published supplies only; a marked steroid is absent; peptide, steroid, and SARM stay on their own lists; a steroid collateral stays on the steroid sheet | FR-007, FR-008, AC-007.1, AC-007.2, AC-007.3, AC-008.2 | owner approval | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+| T-019 | Seed publishes pharmacopoeia items as supplements only; public food list and search omit them; they remain on the supplement list | FR-001, FR-012, AC-001.3, AC-012.2 | owner approval | seed test on PGlite; Playwright on `/alimentos` and `/suplementos` |
+| T-020 | Serenoa repens stays a supplement and is absent from the public food list | FR-010, AC-010.1, AC-010.2 | owner approval | seed test and Playwright |
 
 ## Progress
 
@@ -43,9 +46,13 @@
 - [x] T-015
 - [x] T-016
 - [x] T-017
+- [ ] T-018
+- [ ] T-019
+- [ ] T-020
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [x] Every acceptance criterion has a passing automated test
-- [x] Spec status set to `Done` and `specs/README.md` index updated
+- [ ] Every acceptance criterion has a passing automated test
+- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [ ] Owner approved the 2026-12-24 amendment before T-018 to T-020 start

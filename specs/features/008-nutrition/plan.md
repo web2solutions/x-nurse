@@ -1,9 +1,9 @@
 # Plan 008: Nutrition
 
-- **Spec:** [spec.md](spec.md) (Approved by the owner on 2026-12-06)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-24 waits for the owner)
+- **Status:** Draft
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-24
 
 This plan describes how spec 008 will be built after the owner approves it. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth.
 
@@ -11,7 +11,7 @@ This plan describes how spec 008 will be built after the owner approves it. It a
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The spec is written. Implementation stays blocked until the owner sets it to Approved. |
+| I. Spec first | Fail until approval | Amendment of 2026-12-24 is In Review. Implementation of the public-list change waits for the owner. |
 | II. Spec is source of truth | Pass | Every design element cites a requirement. |
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
@@ -27,7 +27,9 @@ This plan describes how spec 008 will be built after the owner approves it. It a
 
 Nutrition rules are classes in `packages/domain`: `MifflinStJeor`, `DailyTarget`, `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, `FoodImporter`, and `DiaryEntry`. Each formula class returns a result or the list of missing inputs. It does not call another formula. Use cases in `packages/application` depend on ports. React screens display what the use case returns.
 
-`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
+`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. After the owner approves the 2026-12-24 amendment, the public food list reads shared foods only and omits pharmacopoeia supplements. The diary still logs Suplementos nutrient rows. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
+
+Later verification follows spec 024 and decision 0039: local suites on PGlite, Playwright on the real screen and API, and CI on real Postgres.
 
 The share flag is the column plan 007 adds. This plan does not add a second flag. The diary read checks it. The measurement read does not.
 
@@ -44,11 +46,11 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-007 | `DailyTarget` | AC-007.1, AC-007.2, AC-007.3 |
 | FR-008 | `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, manual value | AC-008.1 through AC-008.4 |
 | FR-009 | `Measurement` one row per member per local day | AC-009.1, AC-009.2 |
-| FR-010 | Diary save does not call inventory or protocol use cases | AC-010.1 |
+| FR-010 | Diary save does not call inventory or protocol use cases; Suplementos stays a nutrient row, not a catalog card | AC-010.1 |
 | FR-011 | `FoodImporter` plans against current source owners and confirmations in the same transaction as the writes. Concurrent imports lock the affected source keys in a stable order before lookup, then lock matching foods before reading their values. Unrelated imports remain independent. | AC-011.1 through AC-011.7, overlapping first imports on real Postgres (XNU-304) |
 | FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
 | FR-013 | No member route creates a food | AC-013.1 |
-| FR-014 | Public food page, launch switch from spec 007, 100 g against the 19-to-30 daily reference | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5, AC-014.6, AC-014.7, AC-014.8 |
+| FR-014 | Public food page, launch switch from spec 007, 100 g against the 19-to-30 daily reference; public list omits pharmacopoeia supplements | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5, AC-014.6, AC-014.7, AC-014.8, AC-014.9 |
 | FR-015 | Diary authorization, group clock, export, logs | AC-015.1 through AC-015.7 |
 | FR-016 | Backoffice food editor and 003/FR-031 | AC-016.1, AC-016.2 |
 | FR-017 | Notice copy | AC-017.1 |
@@ -81,7 +83,7 @@ Member routes under `/v1/app`: search foods; create, edit, and delete diary entr
 
 Operator routes under `/v1/admin`: create, edit, and retire a food; submit and accept an estimate; read provenance. No diary route.
 
-Public route under `/v1/public`: one food. Same robots and sitemap rules as plan 007.
+Public route under `/v1/public`: one food. Same robots and sitemap rules as plan 007. The public food list returns shared foods and omits pharmacopoeia supplements.
 
 Import command: `pnpm import:foods <file>`. The command's module graph must not import an HTTP client aimed at x-synth or a model SDK. A test fails the build if it does.
 
@@ -115,6 +117,7 @@ The nutrition feature runs on the real stack, not on a demo (AGENTS.md section 9
 | One body-fat formula hides the others | Each class returns its own result. The screen lists all of them. AC-008.4. |
 | A scoop treats the 100 g default as a scoop | FR-002 refuses scoop and unit while the default flag is set. |
 | The food import becomes a live client | No such port. Approval amends spec 006 to read a file only. |
+| A pharmacopoeia supplement still appears on the public food list | Public list query returns shared foods only. AC-014.9. Diary logging of a Suplementos nutrient row stays. |
 
 ## 8. Decisions
 

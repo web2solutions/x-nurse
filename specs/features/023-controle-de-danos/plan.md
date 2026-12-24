@@ -1,15 +1,15 @@
 # Plan 023: Food explorer, harm control, and professional attendance
 
-- **Spec:** [spec.md](spec.md) (Done; the owner approved the spec on 2026-12-21)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-24 waits for the owner)
+- **Status:** Draft
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-24
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | Spec approved by the owner on 2026-12-21 |
+| I. Spec first | Fail until approval | Amendment of 2026-12-24 is In Review. Implementation waits for the owner. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
@@ -23,28 +23,37 @@
 
 The food list keeps its current query and adds group-scoped rankings, searchable
 controls, and cards that show a glycemic value or a diet mark only when the public
-record has one. The supplies routes redirect to the harm-control address. The list
-reads published products and keeps those with a post-cycle mark, an ancillary mark,
-or a marked control stack. Scientific names and community citations are stored fields.
-The attendance screen signals through the API and carries media between the two
-browsers. Recording waits for both consents.
+record has one. After the owner approves the 2026-12-24 amendment, the seed stops
+importing pharmacopoeia items as foods and keeps publishing them as supplements.
+The public food list and search omit those items. The home count follows the food
+list. The supplies routes redirect to the harm-control address. The harm-control
+list reads published supplies only. Peptide, steroid, and SARM stay on their own
+lists; a collateral of those types stays on that type's sheet. Scientific names
+and community citations are stored fields. Serenoa is stored as a supplement, not
+as a food. The attendance screen signals through the API and carries media between
+the two browsers. Recording waits for both consents.
+
+Later verification follows spec 024 and decision 0039: local Bun tests on PGlite,
+Playwright on the real screen and API, CI on real Postgres with the four browser
+slices, and the 99% coverage gate on CI. A new Playwright case belongs in
+`e2e/*.spec.ts` unless it is an isolated catalog suite.
 
 ## 3. Requirement coverage
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| FR-001 | Food query, rankings, list title | Unit and Playwright |
+| FR-001 | Food query, rankings, list title; pharmacopoeia items absent | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
 | FR-003 | Glycemic filter hidden without published values | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
-| FR-007 | Harm-control list from stored marks | Unit and Playwright |
-| FR-008 | Collateral reading without invented mitigation | Unit |
+| FR-007 | Harm-control list of published supplies only | Unit and Playwright |
+| FR-008 | Collateral reading without invented mitigation; peptide, steroid, and SARM collaterals stay on their own sheets | Unit and Playwright |
 | FR-009 | No invented post-cycle link | Unit |
-| FR-010 | Serenoa repens record only with a source | Seed test |
+| FR-010 | Serenoa repens as a supplement only, with a source | Seed test and Playwright |
 | FR-011 | Scientific name field, ingredient names from a source, unnamed community label | Unit and Playwright |
-| FR-012 | Source identifier stored, monograph not copied | Seed test |
+| FR-012 | Pharmacopoeia item as supplement only; identifier stored; monograph not copied | Seed test and Playwright |
 | FR-013 | Notice removed; dose range stays a range | Playwright |
 | FR-014 | Spec 021 attendance, operator identity-check and test sessions, ungated harm-control page | Playwright |
 | FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright |
@@ -61,7 +70,8 @@ browsers. Recording waits for both consents.
 ## 5. Interfaces and contracts
 
 - Public food summary may include glycemic index and diet slugs when present.
-- Public harm-control list returns mixed product types.
+- Public harm-control list returns published supplies only.
+- Public food list and search omit pharmacopoeia supplements.
 - Former `/insumos` and `/guia/insumos` redirect.
 - Attendance signaling stays on the API. Media stays between the two browsers.
 
@@ -78,6 +88,8 @@ key and no community source name.
 | Invented glycemic values | Store a glucose-scale value only when a published table states it for that food. The owner accepts a copyrighted source and will credit it later. The public page shows the value and not the source. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only |
+| Pharmacopoeia item still listed as food | Seed writes the item as a supplement only; Playwright checks `/alimentos` and `/suplementos` |
+| Marked steroid still listed on Controle de danos | Harm-control query keeps `supply` only; Playwright checks the list and the steroid list |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
 | Recording without consent | Both consents required before capture starts |
 
@@ -87,4 +99,4 @@ None beyond this plan. The owner approved the spec on 2026-12-21.
 
 ## 9. Rollout
 
-Draft pull request to `dev`. No hosted seed of invented rows. Rollback is the revert of that pull request.
+After the owner approves the amendment, a pull request to `dev`. No hosted seed of invented rows. Rollback is the revert of that pull request. Implementation does not start while the spec is In Review.
