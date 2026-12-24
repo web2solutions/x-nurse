@@ -82,24 +82,10 @@
 /* Reflow remains available when users enlarge text independently of the viewport.
  * Wrapping replaces clipped controls; no horizontal overflow is hidden. */
 @layer utilities {
-  .public-site [data-design="public-shell"] > div {
-    height: auto;
-    min-height: 4rem;
-    flex-wrap: wrap;
-    padding-block: .75rem;
-  }
-  @media (min-width: 1024px) {
-    .public-site [data-design="public-shell"] > div {
-      height: auto;
-      min-height: 4rem;
-      flex-wrap: wrap;
-      padding-block: 0;
-    }
-    .public-site [data-design="public-shell"] nav { flex-wrap: wrap; overflow: visible; }
-  }
+  /* 005/FR-035: the header fits one row at every width. It wraps only when the visitor
+   * enlarges the text, so nothing in it is cut. */
+  .public-site [data-design="public-shell"] > div { flex-wrap: wrap; }
   .public-site [data-design="public-shell"] :is(nav, div) { min-width: 0; }
-  .public-site [data-design="public-shell"] nav,
-  .public-site [data-design="public-shell"] > div > div { flex-wrap: wrap; }
   .public-site :is(a, button).inline-flex {
     max-width: 100%;
     height: auto;

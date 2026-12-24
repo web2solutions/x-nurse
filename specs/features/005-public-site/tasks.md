@@ -220,3 +220,6 @@ Corrections inside the approved scope; no new functional requirements.
   `e2e/empty-catalog/empty-catalog.spec.ts`.
 - [x] T-055 — Deliberate sign-out stays on `/entrar` under React StrictMode (FR-006,
   XNU-256). Verified by `e2e/development/development.spec.ts`.
+- [x] T-056 — One-row header with the Catálogos disclosure and overlay panels on narrow
+  windows (FR-035, FR-002, FR-033, AC-035.1 to AC-035.6, XNU-322). Verified by
+  `e2e/site-header.spec.ts`.

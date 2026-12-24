@@ -804,6 +804,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
 
   test('024/T-007 024/AC-006.2 ends the live session and refreshes both account offers', async () => {
     const { AccountNav, AccountOffer } = await import('./components/account-nav');
+    const { useSiteSession } = await import('./components/use-session');
+    const LiveAccount = () => createElement(AccountNav, { account: useSiteSession() });
     const { ApiClient } = await import('@x-nurse/contracts');
     const request = globalThis.fetch;
     const otherTab = new ApiClient(api.origin, request);
@@ -822,7 +824,7 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     const view = await mount(createElement(
       'header',
       null,
-      createElement(AccountNav),
+      createElement(LiveAccount),
       createElement(AccountOffer, {
         anonymousHref: '/criar-conta',
         anonymousLabel: 'Registrar',
@@ -842,8 +844,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
       if (!signOut) throw new Error('Signed-in menu has no sign-out button.');
       globalThis.fetch = Object.assign(duringRenewal, { preconnect: request.preconnect });
       await act(async () => { signOut.click(); });
-      await FrontEndCoverage.waitUntilText(host, act, /Could not sign out/u);
-      expect(host.querySelector('[role="alert"]')?.textContent).toContain('Try again.');
+      await FrontEndCoverage.waitUntilText(host, act, /Não foi possível sair/u);
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain('Tente de novo.');
       await act(async () => { signOut.click(); });
       await FrontEndCoverage.waitUntilText(host, act, /Registrar/u);
       expect(attempts).toBe(3);

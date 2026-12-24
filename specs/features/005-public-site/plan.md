@@ -146,6 +146,7 @@ Each class lives in `packages/domain` and has unit tests.
 | NFR-006 | Separate origin; the site sends no `Set-Cookie` of its own and never reads the API cookie value | Cookie test |
 | FR-033 | Header probes `GET /v1/app/auth/session` with credentials; anonymous offers stay for 401; a 200 shows the avatar menu. The header re-reads that probe on focus, refreshes the CSRF marker before sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out | e2e of AC-033.1 to AC-033.4 |
 | FR-034 | After the first paint the home page re-reads public catalog counts from the API, including foods, on focus and every 60 seconds. A zero count hides HTML and SVG catalog hosts and updates the accessible name | e2e of AC-034.1 and AC-034.2 |
+| FR-035 | Section 12: one-row header, Catálogos disclosure, overlay panels on narrow windows | e2e of AC-035.1 to AC-035.6 |
 | NFR-007 | `SafeRichText` re-sanitizes with the import allowlist before rendering | Component test with hostile markup |
 | NFR-008 | Playwright on Chromium, Firefox, WebKit, and the Edge channel; desktop and mobile viewports | Browser matrix in CI |
 | NFR-009 | Approved POC layout and `packages/ui` | Owner review |
@@ -285,3 +286,28 @@ The item hero is one grid aligned to the start. The left column holds the name a
 Exercise the required title in the live map and catalog card. Limit the
 AC-027.3 title exception to those two labels. Keep checking the entire
 remaining copy, every claim, the age rule and the illustrated dose guard.
+
+## 12. Site header (XNU-322, FR-035)
+
+The header wrapped because `globals.css` set `flex-wrap: wrap` on it after the component's
+own `flex-nowrap`. Earlier one-row fixes changed only the component. The e2e database
+publishes few catalogs, so the case passed while the published site was broken.
+
+- `site-header.tsx` groups the compound and stack catalogs under one disclosure button.
+  The panel holds plain links: it is navigation, not an application menu, so it takes no
+  `menu` role.
+- `use-dismiss.ts` closes a panel on Escape and on an outside press, for the header panels
+  and the account menu.
+- `use-session.ts` holds the session probe that the account control and the narrow menu read.
+- Below 1024 px the search and the menu are panels positioned over the page.
+- The wrap rules of the header stay only as the fallback for enlarged text.
+
+| Requirement | Design | Proof |
+| --- | --- | --- |
+| AC-035.1, AC-035.6 | Grouped links, flexible search field, wrap fallback | `e2e/site-header.spec.ts` with every catalog published |
+| AC-035.2 to AC-035.5 | Disclosure, `useDismiss`, `aria-current` | `e2e/site-header.spec.ts` |
+
+| Risk | Mitigation |
+| --- | --- |
+| A new catalog makes the row overflow again. | Catalogs grow the panel, not the row; the proof publishes every kind. |
+| Sign-in is harder to find on a phone. | It is the first item of the menu, and account creation stays on the row. |

@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-24
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import), XNU-218, XNU-230
 
 ## 1. Problem
@@ -100,6 +100,7 @@ A public website that search engines can index, with the catalog, product pages,
 | FR-032 | On a window of at least 1280×800, the opening of every public page, including a list, an item page, a domain guide, and the home page, is read in one glance below the site header, without scrolling the page. An item page shows the name, the scene when the item has one, the published opening facts, and the stock action when the page offers it. A domain guide shows the title, the scene, and the way to the list. The home page shows the title, the catalog search, and the catalog map. A list shows its title and its controls. The scene stays operable by pointer and keyboard. Text stays readable. Contrast and visible focus stay. A 390 px wide screen stacks the opening and keeps AC-030.2. The desktop header stays on one row. | Must |
 | FR-033 | When the visitor has no customer session, the public site offers sign-in and account creation in the customer app. When the visitor has a session, those offers are absent and a control with the visitor's avatar opens a menu of the private area: today, inventory, schedule, training, nutrition, profile, settings, and sign-out. Sign-out ends the session and returns the header to the anonymous offers. The site shows no health record. | Must |
 | FR-034 | The home page reads the published catalog counts from the public API in the browser after the first paint, including the food count, and updates those counts when the published catalog changes, at least as often as FR-019 refreshes a missed publication. A failed read keeps the count already shown. An empty catalog stays off the page (FR-002). | Must |
+| FR-035 | The site header stays on one row on every window from 320 px wide, whatever the number of published catalogs, with a session and without one. On a wide window the compound and stack catalogs open from one control named Catálogos; foods, calculators, and the guide are direct links, followed by the search and the account. On a narrow window the row holds the brand, the search, the account, and the menu; the search and the menu open over the page and do not push it. Every panel opens and closes by pointer, touch, and keyboard, closes on Escape, on an outside press, and on navigation, and returns the focus to its control on Escape. The current page is marked. Catálogos follows FR-002: it names only catalogs with a published item, and is absent when there is none. When the visitor enlarges the text, content wraps instead of being cut. | Must |
 
 ### Acceptance criteria
 
@@ -180,6 +181,12 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-032.3** — Given a window of 1280×800, when the peptide domain guide opens, then the title, the scene, and the button to the list are fully visible below the site header, and the page has not been scrolled.
 - **AC-032.4** — Given a 390 px wide screen, when an item page, a domain guide, or the home page is shown, then the page does not scroll horizontally.
 - **AC-032.5** — Given a window of 1280×800, when the home page opens, then the title, the catalog search, and the catalog map are fully visible below the site header, and the page has not been scrolled.
+- **AC-035.1** — Given every catalog published, when a public page is shown at 320, 390, 768, 1024, 1280, 1440, or 1920 px, with a session or without one, then the header is one row, nothing in it is cut or overlaps, and the page does not scroll horizontally.
+- **AC-035.2** — Given a wide window, when a visitor opens Catálogos by pointer or keyboard, then it lists each published compound or stack catalog and no other, each link opens its page, and the panel closes after the navigation.
+- **AC-035.3** — Given an open header panel, when the visitor presses Escape, then it closes and its control has the focus; and when the visitor presses outside it, then it closes.
+- **AC-035.4** — Given a 390 px wide screen, when the visitor opens the menu, then it covers the page without moving it, names every published catalog, and offers sign-in when there is no session; and when the visitor opens the search, then the field has the focus.
+- **AC-035.5** — Given a catalog page, when the header is shown, then the link of that catalog is marked as the current page.
+- **AC-035.6** — Given text enlarged to 200%, when the header is shown, then no text of it is cut and the page does not scroll horizontally.
 
 ## 7. Non-functional requirements
 
@@ -271,3 +278,4 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-19 | Amendment for spec 023: FR-021 drops the fixed notice and keeps the personal-dose rule; FR-027 and FR-028 name Controle de danos; FR-032 includes every public list and a one-row desktop header. | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a visitor still receives no personal suggestion. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | The historical note on 009/FR-010 now matches the signed-in suggestion of spec 025. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Amendment (XNU-322): FR-035 with AC-035.1 to AC-035.6. The owner reported on 2026-12-24 that the menu breaks on desktop and mobile, chose the grouped Catálogos control, and approved the implementation plan. Status stays Implementing. | Claude Code for Eduardo Almeida |
