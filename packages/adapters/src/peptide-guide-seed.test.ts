@@ -184,14 +184,17 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(name).toMatchObject({
         class: 'x-synth', sourceKey: 'imported-guide', value: 'DSIP', chosen: true,
       });
-      await expect(provenance.confirm(productId, 'name', name.id)).resolves.toBe(true);
+      await expect(provenance.confirm(productId, 'name', name.id, name.revision))
+        .resolves.toBe('ok');
       const halfLife = (await provenance.values(productId)).find((row) => row.field === 'halfLife');
       const summary = (await provenance.values(productId)).find((row) => row.field === 'summary.pt');
       if (halfLife === undefined || summary === undefined) {
         throw new Error('guide half-life or summary provenance missing');
       }
-      await expect(provenance.confirm(productId, 'halfLife', halfLife.id)).resolves.toBe(true);
-      await expect(provenance.confirm(productId, 'summary.pt', summary.id)).resolves.toBe(true);
+      await expect(provenance.confirm(productId, 'halfLife', halfLife.id, halfLife.revision))
+        .resolves.toBe('ok');
+      await expect(provenance.confirm(productId, 'summary.pt', summary.id, summary.revision))
+        .resolves.toBe('ok');
       await database.query(
         `INSERT INTO product_field_values
            (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
@@ -204,7 +207,8 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         productId,
         'primaryRoute',
         '00000000-0000-4000-8000-0000000000f9',
-      )).resolves.toBe(true);
+        1,
+      )).resolves.toBe('ok');
       expect((await cli.run(env, second.file)).code).toBe(0);
       const catalog = new PostgresCatalogStore(database);
       const keptProduct = await catalog.product(productId);
@@ -232,12 +236,25 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       categorySlug: 'delta-sleep-inducing-compound',
       categoryNameEn: 'Delta sleep-inducing compound',
       categoryNamePt: 'Indutor do sono delta',
-      halfLife: '15 minutes',
-      primaryRoute: 'SC',
-      texts: { summary: { pt: 'Resumo snapshot', en: 'Snapshot summary' } },
+      halfLife: '20 minutes',
+      primaryRoute: 'IM',
+      texts: {
+        summary: { pt: 'Resumo snapshot', en: 'Snapshot summary' },
+        description: { pt: 'Descrição snapshot', en: 'Snapshot description' },
+      },
       profile: CatalogProfile.blank(),
     };
-    const file = fileOf([guide('dsip', 'DSIP', true)]);
+    const file = fileOf([{
+      ...guide('dsip', 'DSIP', true, 'Resumo guia'),
+      scalars: {
+        ...guide('dsip', 'DSIP', true).scalars,
+        primaryRoute: 'SC',
+      },
+      texts: {
+        summary: { en: 'Guide summary', pt: 'Resumo guia' },
+        description: { en: 'Guide description', pt: 'Descrição guia' },
+      },
+    }]);
     try {
       await new PostgresCatalogSnapshotStore(database).apply(
         [snapshot],
@@ -254,9 +271,27 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       const names = (await new PostgresProductProvenanceStore(database).values(productId))
         .filter((row) => row.field === 'name');
       expect(names.find((row) => row.sourceKey === 'imported-snapshot'))
-        .toMatchObject({ class: 'import', value: 'DSIP snapshot' });
+        .toMatchObject({ class: 'import', value: 'DSIP snapshot', chosen: true });
       expect(names.find((row) => row.sourceKey === 'imported-guide'))
-        .toMatchObject({ class: 'x-synth', value: 'DSIP', chosen: true });
+        .toMatchObject({ class: 'x-synth', value: 'DSIP', chosen: false });
+      const [working] = await database.query(
+        "SELECT name, half_life, primary_route FROM products WHERE slug = 'dsip'",
+      );
+      expect(working).toEqual([{
+        name: 'DSIP snapshot', half_life: '20 minutes', primary_route: 'IM',
+      }]);
+      const [heldTexts] = await database.query(
+        `SELECT kind, language, body FROM product_texts
+          WHERE product_id = :id AND kind IN ('summary', 'description')
+          ORDER BY kind, language`,
+        { replacements: { id: productId } },
+      );
+      expect(heldTexts).toEqual([
+        { kind: 'description', language: 'en', body: 'Snapshot description' },
+        { kind: 'description', language: 'pt', body: 'Descrição snapshot' },
+        { kind: 'summary', language: 'en', body: 'Snapshot summary' },
+        { kind: 'summary', language: 'pt', body: 'Resumo snapshot' },
+      ]);
     } finally {
       rmSync(file.dir, { recursive: true, force: true });
       await database.close();

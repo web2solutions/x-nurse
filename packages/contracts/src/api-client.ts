@@ -634,7 +634,7 @@ export default class ApiClient {
   async adminConfirmProductField(
     token: string,
     id: string,
-    input: { field: string; valueId: string },
+    input: { field: string; valueId: string; revision: number },
   ) {
     const path = catalogPath(catalogPaths.adminProductProvenanceConfirm, { id });
     return productProvenanceSchema.parse(

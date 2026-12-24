@@ -1,4 +1,5 @@
 import type { Sequelize, Transaction } from 'sequelize';
+import { FieldConsistency } from '@x-nurse/domain';
 import type {
   IdentityPair, ImportedProduct, ImportRun, ProductFieldValue, ProductProvenanceStore,
 } from '@x-nurse/application';
@@ -19,6 +20,7 @@ type ValueRow = {
   citation_journal: string | null;
   citation_year: number | null;
   citation_public_id: string | null;
+  revision: number;
 };
 
 /** Product contributing values and catalog import runs (003/FR-030, FR-031). */
@@ -34,7 +36,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       transaction,
       `SELECT id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
               fact_kind, citation_cid, citation_title, citation_journal, citation_year,
-              citation_public_id
+              citation_public_id, revision
          FROM product_field_values WHERE product_id = :productId
          ORDER BY field, imported_at`,
       { productId },
@@ -50,7 +52,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       transaction,
       `SELECT id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
               fact_kind, citation_cid, citation_title, citation_journal, citation_year,
-              citation_public_id
+              citation_public_id, revision
          FROM product_field_values WHERE product_id IN (:productIds)
          ORDER BY product_id, field, imported_at`,
       { productIds },
@@ -58,7 +60,12 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
     return rows.map((row) => PostgresProductProvenanceStore.#value(row));
   }
 
-  async confirm(productId: string, field: string, valueId: string): Promise<boolean> {
+  async confirm(
+    productId: string,
+    field: string,
+    valueId: string,
+    revision: number,
+  ): Promise<'ok' | 'missing' | 'stale'> {
     return this.#as(async (transaction) => {
       await this.#query(
         transaction,
@@ -67,14 +74,17 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       );
       const found = await this.#query(
         transaction,
-        `SELECT id, value FROM product_field_values
+        `SELECT id, value, revision FROM product_field_values
           WHERE id = :valueId AND product_id = :productId AND field = :field
           FOR UPDATE`,
         { valueId, productId, field },
-      ) as { id: string; value: string }[];
+      ) as { id: string; value: string; revision: number }[];
       const chosen = found[0];
-      if (!chosen || !PostgresProductProvenanceStore.#workingField(field)) {
-        return false;
+      if (!chosen || !FieldConsistency.importedField(field)) {
+        return 'missing';
+      }
+      if (chosen.revision !== revision) {
+        return 'stale';
       }
       await this.#query(
         transaction,
@@ -94,7 +104,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
         'UPDATE products SET updated_at = now() WHERE id = :productId',
         { productId },
       );
-      return true;
+      return 'ok';
     });
   }
 
@@ -141,15 +151,6 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
         },
       );
     }
-  }
-
-  static #workingField(field: string): boolean {
-    if (field === 'name' || field === 'halfLife' || field === 'primaryRoute') {
-      return true;
-    }
-    const [kind, language] = field.split('.');
-    return (kind === 'summary' || kind === 'description')
-      && (language === 'pt' || language === 'en');
   }
 
   async importRuns(): Promise<ImportRun[]> {
@@ -252,6 +253,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       citationJournal: row.citation_journal,
       citationYear: row.citation_year,
       citationPublicId: row.citation_public_id,
+      revision: row.revision,
     };
   }
 

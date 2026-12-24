@@ -192,6 +192,12 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
   await expect(page.getByTestId('product-provenance')).toContainText('src-b');
   await expect(page.getByTestId('product-provenance')).not.toContainText('http');
   const srcBName = values.filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
+  await page.getByLabel('Nome', { exact: true }).fill('Nome rascunho');
+  await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeDisabled();
+  await page.getByLabel('Nome', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Tudo salvo.')).toBeVisible();
+  await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeEnabled();
   await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
   await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(srcBName).toContainText('confirmado');
@@ -303,4 +309,35 @@ test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async
   await signIn(page, email);
   await expect(page.getByTestId('import-runs')).toContainText('succeeded');
   await expect(page.getByTestId('import-runs')).toContainText('1 criados');
+});
+
+test('AC-031.1 a description conflict is listed in the catalog queue and on the product', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `desc-${suffix}`;
+  const name = `Description ${suffix}`;
+  const draft = (descriptionPt: string) => ({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `desc-cat-${suffix}`,
+    categoryNameEn: `Description ${suffix}`,
+    categoryNamePt: `Descrição ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: {
+      summary: { pt: 'Resumo.', en: 'Summary.' },
+      description: { pt: descriptionPt, en: 'Description.' },
+    },
+  });
+  applySnapshot(draft('Descrição A.'));
+  applySnapshot(draft('Descrição B.'), 'src-b');
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await expect(page.getByTestId('catalog-open-issues'))
+    .toContainText(`Conflito em description.pt · ${name}`);
+  await openProduct(page, slug, name);
+  await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em description.pt');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: 'description.pt:' }))
+    .toHaveCount(2);
 });

@@ -912,6 +912,13 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     expect(await store.confirmEmailChange(hash, now)).toBeNull();
     const email = 'claimed@example.test';
     expect(await store.savePendingEmail(ana.id, email)).toBe('saved');
+    const bound = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: bound,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: email,
+    });
     const other = {
       id: ids.next(),
       groupId: ids.next(),
@@ -922,9 +929,31 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       googleSubject: 'verified-owner',
     };
     expect(await store.createGoogleAccount(other)).toBe('created');
-    expect(await store.confirmEmailChange(hash, now)).toBeNull();
+    expect(await store.confirmEmailChange(bound, now)).toBeNull();
     expect(await store.findAccountByEmail(email)).toMatchObject({ id: other.id });
     expect(await store.findAccountById(ana.id)).toMatchObject({ email: 'ana@example.com' });
+    const first = 'primeiro@example.test';
+    const second = 'segundo@example.test';
+    expect(await store.savePendingEmail(ana.id, first)).toBe('saved');
+    const stale = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: stale,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: first,
+    });
+    expect(await store.savePendingEmail(ana.id, second)).toBe('saved');
+    const current = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: current,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: second,
+    });
+    expect(await store.confirmEmailChange(stale, now)).toBeNull();
+    expect(await store.confirmEmailChange(current, now)).toMatchObject({
+      email: second, previousEmail: 'ana@example.com',
+    });
   });
 
   it('018/FR-003 never rotates an unknown session or revokes a family twice', async () => {

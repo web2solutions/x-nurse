@@ -4,6 +4,7 @@ import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogSnapshotStore from './postgres-catalog-snapshot-store';
 import PostgresCatalogStore from './postgres-catalog-store';
+import PostgresProductProvenanceStore from './postgres-product-provenance-store';
 
 const draft = (name = 'Testosterone'): CatalogSnapshotDraft => ({
   slug: 'testosterone',
@@ -331,6 +332,28 @@ describe('compound snapshot store (006/FR-022)', () => {
         "SELECT half_life, primary_route FROM products WHERE slug = 'gap-peptide'",
       );
       expect(saved).toEqual([{ half_life: null, primary_route: null }]);
+      await store.apply([{
+        ...draft('Gap Peptide'),
+        slug: 'gap-peptide',
+        type: 'peptide',
+        halfLife: '15 minutes',
+        primaryRoute: 'SC',
+      }], new Date('2026-12-10T03:00:00Z'));
+      const omittedAgain: Record<string, unknown> = {
+        ...draft('Gap Peptide'),
+        slug: 'gap-peptide',
+        type: 'peptide',
+      };
+      delete omittedAgain.halfLife;
+      delete omittedAgain.primaryRoute;
+      await store.apply(
+        [omittedAgain as CatalogSnapshotDraft],
+        new Date('2026-12-11T03:00:00Z'),
+      );
+      const [kept] = await database.query(
+        "SELECT half_life, primary_route FROM products WHERE slug = 'gap-peptide'",
+      );
+      expect(kept).toEqual([{ half_life: '15 minutes', primary_route: 'SC' }]);
     } finally {
       await database.close();
     }
@@ -415,6 +438,168 @@ describe('compound snapshot store (006/FR-022)', () => {
       expect(incomplete.rejected).toEqual([{
         name: 'No Cid', reason: 'a contribution is incomplete',
       }]);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('holds a disputed half-life and leaves a new disputed optional field unset (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([draft()], new Date('2026-12-09T03:00:00Z'));
+      await store.apply([{
+        ...draft(),
+        sourceKey: 'src-b',
+        halfLife: '9D',
+      }], new Date('2026-12-10T03:00:00Z'));
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'testosterone'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      expect((await catalog.product(productId))?.facts.halfLife).toBe('4.5D');
+
+      const omitted: Record<string, unknown> = {
+        ...draft('Fresh Dispute'),
+        slug: 'fresh-dispute',
+        texts: {},
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-fresh-dispute',
+        },
+      };
+      delete omitted.halfLife;
+      delete omitted.primaryRoute;
+      await store.apply([{
+        ...(omitted as CatalogSnapshotDraft),
+        contributions: [{
+          field: 'halfLife',
+          value: '4.5D',
+          class: 'pubchem',
+          sourceKey: 'pubchem-cid',
+          citationCid: '1',
+        }, {
+          field: 'halfLife',
+          value: '9D',
+          class: 'publication',
+          sourceKey: 'pmid-1',
+          citationTitle: 'Half-life study',
+          citationJournal: 'Journal',
+          citationYear: 2020,
+          citationPublicId: 'pmid-1',
+        }, {
+          field: 'primaryRoute',
+          value: 'IM',
+          class: 'catalog',
+          sourceKey: 'src-route-a',
+        }, {
+          field: 'primaryRoute',
+          value: 'SC',
+          class: 'catalog',
+          sourceKey: 'src-route-b',
+        }, {
+          field: 'summary.pt',
+          value: 'Resumo A.',
+          class: 'catalog',
+          sourceKey: 'src-summary-a',
+        }, {
+          field: 'summary.pt',
+          value: 'Resumo B.',
+          class: 'catalog',
+          sourceKey: 'src-summary-b',
+        }],
+      }], new Date('2026-12-11T03:00:00Z'));
+      const [fresh] = await database.query(
+        "SELECT half_life, primary_route FROM products WHERE slug = 'fresh-dispute'",
+      );
+      expect(fresh).toEqual([{ half_life: null, primary_route: null }]);
+      const [freshSummary] = await database.query(
+        `SELECT body FROM product_texts
+          WHERE product_id = (SELECT id FROM products WHERE slug = 'fresh-dispute')
+            AND kind = 'summary' AND language = 'pt'`,
+      );
+      expect(freshSummary).toEqual([]);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('keeps a description conflict on the working text and on both contributions (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([draft()], new Date('2026-12-09T03:00:00Z'));
+      await store.apply([{
+        ...draft(),
+        sourceKey: 'src-b',
+        texts: {
+          summary: { pt: 'Resumo. Não é prescrição.', en: 'Summary. Not a prescription.' },
+          description: { pt: 'Outra descrição.', en: 'Another description.' },
+        },
+      }], new Date('2026-12-10T03:00:00Z'));
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'testosterone'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      const [texts] = await database.query(
+        `SELECT body FROM product_texts
+          WHERE product_id = :id AND kind = 'description' AND language = 'pt'`,
+        { replacements: { id: productId } },
+      );
+      expect(texts).toEqual([{ body: 'Descrição.' }]);
+      const descriptions = (await new PostgresProductProvenanceStore(database).values(productId))
+        .filter((row) => row.field === 'description.pt');
+      expect(descriptions.map((row) => row.value).sort()).toEqual([
+        'Descrição.', 'Outra descrição.',
+      ]);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('keeps an operator save when a later snapshot runs again (003/FR-031, 006/FR-010)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [draft()],
+        new Date('2026-12-09T03:00:00Z'),
+      );
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'testosterone'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      const product = await catalog.product(productId);
+      if (product === null) {
+        throw new Error('imported product missing from catalog');
+      }
+      await expect(catalog.saveProduct(productId, {
+        slug: product.slug,
+        name: 'Nome operador',
+        type: product.type,
+        categoryId: product.categoryId,
+        facts: product.facts,
+        texts: product.texts,
+      }, new Date('2026-12-10T03:00:00Z'), false)).resolves.toBe('saved');
+      const skipped = await new PostgresCatalogSnapshotStore(database).apply([{
+        ...draft('Nome depois'),
+        sourceKey: 'src-b',
+      }], new Date('2026-12-11T03:00:00Z'));
+      expect(skipped.skipped).toEqual(['Nome depois']);
+      expect((await catalog.product(productId))?.name).toBe('Nome operador');
     } finally {
       await database.close();
     }

@@ -346,6 +346,41 @@ export default class LiveCoverageApi {
                'Cobertura editorial')`,
       { replacements: { sibling } },
     );
+    await this.database.query(
+      `INSERT INTO product_field_values
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+          fact_kind, citation_cid, citation_title, citation_journal, citation_year,
+          citation_public_id)
+       VALUES
+         ('00000000-0000-4000-8000-0000000000f4', :sibling, 'halfLife',
+          '48–60HR (plasma); ~184D (adipose)', 'pubchem', 'pubchem-cid', now(), true, false,
+          'combined-half-life', '9999', NULL, NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-0000000000f5', :sibling, 'halfLife',
+          '48–60HR (plasma); ~184D (adipose)', 'catalog', 'src-catalog', now(), true, false,
+          'combined-half-life', NULL, NULL, NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-0000000000f6', :sibling, 'primaryRoute', 'IM',
+          'vendor', 'src-vendor', now(), false, false, 'primaryRoute',
+          NULL, NULL, NULL, NULL, NULL)`,
+      { replacements: { sibling } },
+    );
+    await this.database.query(
+      `INSERT INTO catalog_identity_pairs
+         (id, left_slug, right_slug, reason, status, recorded_at)
+       VALUES
+         ('00000000-0000-4000-8000-0000000000f7', 'tb-500', 'tb-500-alt',
+          'no shared chemical key', 'open', now())`,
+    );
+  }
+
+  /** Makes an open confirmation stale by moving the displayed revision (003/FR-031). */
+  async bumpProvenanceRevision(productId: string, sourceKey: string): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    await this.database.query(
+      `UPDATE product_field_values
+          SET revision = revision + 1
+        WHERE product_id = :productId AND source_key = :sourceKey AND field = 'name'`,
+      { replacements: { productId, sourceKey } },
+    );
   }
 
   private async seedOtherCatalogs(): Promise<void> {

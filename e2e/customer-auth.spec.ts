@@ -147,7 +147,9 @@ test('FR-001 an unconfirmed password account is claimed by Google and the passwo
   await expect(page).toHaveURL(/\/entrar$/u);
 });
 
-test('FR-029 a Google-only session ends the other sessions after a fresh Google confirmation', async ({ page, request }) => {
+test('FR-029 a Google-only session ends the other sessions after a fresh Google confirmation', async ({
+  browser, page, request,
+}) => {
   const email = `e2e-google-end-${randomUUID()}@example.test`;
   const stub = `http://127.0.0.1:${ports.googleStub}`;
   expect((await request.post(`${stub}/identity`, {
@@ -156,12 +158,20 @@ test('FR-029 a Google-only session ends the other sessions after a fresh Google 
   await page.goto('/entrar');
   await page.getByRole('button', { name: 'Continuar com Google' }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto('/entrar');
+  await otherPage.getByRole('button', { name: 'Continuar com Google' }).click();
+  await expect(otherPage).toHaveURL(/\/hoje$/u);
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'End all sessions' }).click();
   const dialog = page.getByRole('dialog', { name: 'Confirm password' });
   await expect(dialog.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Continuar com Google' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
+  await otherPage.reload();
+  await expect(otherPage).toHaveURL(/\/entrar$/u);
+  await other.close();
 });
 
 test('XNU-42 the real API sends HSTS and a correlation id and guards the cookie routes', async ({ request }) => {

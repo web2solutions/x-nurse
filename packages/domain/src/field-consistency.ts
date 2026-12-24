@@ -22,7 +22,24 @@ type Fact = {
 export default class FieldConsistency {
   static readonly expectedFields = [
     'name', 'halfLife', 'primaryRoute', 'summary.pt', 'summary.en',
+    'description.pt', 'description.en',
   ] as const;
+
+  static readonly sourceClasses = [
+    'import', 'x-synth', 'pubchem', 'publication', 'catalog', 'community',
+  ] as const;
+
+  static importedField(field: string): boolean {
+    return FieldConsistency.expectedFields.some((item) => item === field);
+  }
+
+  static sourceClass(value: string): boolean {
+    return FieldConsistency.sourceClasses.some((item) => item === value);
+  }
+
+  static optionalField(field: string): boolean {
+    return field !== 'name' && FieldConsistency.importedField(field);
+  }
 
   static factKind(field: string, value: string): string {
     if (field !== 'halfLife') {

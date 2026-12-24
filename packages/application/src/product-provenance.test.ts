@@ -38,15 +38,24 @@ const value: ProductFieldValue = {
   citationJournal: null,
   citationYear: null,
   citationPublicId: null,
+  revision: 1,
 };
 
-function memoryStore(confirmOk: boolean, pairs: IdentityPair[] = []): ProductProvenanceStore {
+function memoryStore(
+  confirmOk: boolean | 'stale',
+  pairs: IdentityPair[] = [],
+): ProductProvenanceStore {
   const runs: ImportRun[] = [];
   const products: ImportedProduct[] = [{ id: 'product-1', slug: 'vial', name: 'Vial' }];
   return {
     values: async () => [value],
     valuesFor: async () => [value],
-    confirm: async () => confirmOk,
+    confirm: async () => {
+      if (confirmOk === 'stale') {
+        return 'stale';
+      }
+      return confirmOk ? 'ok' : 'missing';
+    },
     importRuns: async () => runs,
     recordImportRun: async (run) => { runs.push(run); },
     importedProducts: async () => products,
@@ -111,13 +120,13 @@ describe('product provenance (003/FR-030, FR-031)', () => {
     const clock = { now: () => new Date('2026-12-09T03:00:00Z') };
     const allowed = new ProductProvenance(memoryStore(true), catalog(true), clock);
     await expect(allowed.values(editor, 'product-1')).resolves.toMatchObject({ status: 'ok' });
-    await expect(allowed.confirm(editor, 'product-1', 'name', value.id))
+    await expect(allowed.confirm(editor, 'product-1', 'name', value.id, 1))
       .resolves.toMatchObject({ status: 'ok' });
     await expect(allowed.importRuns(editor)).resolves.toEqual({ status: 'ok', value: [] });
     await expect(allowed.openIssues(editor)).resolves.toMatchObject({ status: 'ok' });
 
     await expect(allowed.values(finance, 'product-1')).resolves.toEqual({ status: 'denied' });
-    await expect(allowed.confirm(finance, 'product-1', 'name', value.id))
+    await expect(allowed.confirm(finance, 'product-1', 'name', value.id, 1))
       .resolves.toEqual({ status: 'denied' });
     await expect(allowed.importRuns(finance)).resolves.toEqual({ status: 'denied' });
     await expect(allowed.values(support, 'product-1')).resolves.toEqual({ status: 'denied' });
@@ -125,12 +134,15 @@ describe('product provenance (003/FR-030, FR-031)', () => {
 
     const missing = new ProductProvenance(memoryStore(true), catalog(false), clock);
     await expect(missing.values(editor, 'gone')).resolves.toEqual({ status: 'not_found' });
-    await expect(missing.confirm(editor, 'gone', 'name', value.id))
+    await expect(missing.confirm(editor, 'gone', 'name', value.id, 1))
       .resolves.toEqual({ status: 'not_found' });
 
     const refused = new ProductProvenance(memoryStore(false), catalog(true), clock);
-    await expect(refused.confirm(editor, 'product-1', 'name', value.id))
+    await expect(refused.confirm(editor, 'product-1', 'name', value.id, 1))
       .resolves.toEqual({ status: 'not_found' });
+    const stale = new ProductProvenance(memoryStore('stale'), catalog(true), clock);
+    await expect(stale.confirm(editor, 'product-1', 'name', value.id, 1))
+      .resolves.toEqual({ status: 'stale' });
 
     const paired = new ProductProvenance(memoryStore(true, [{
       id: '00000000-0000-4000-8000-0000000000f2',
@@ -148,6 +160,43 @@ describe('product provenance (003/FR-030, FR-031)', () => {
         rightSlug: 'vial',
         reason: 'no shared chemical key',
       })]),
+    });
+
+    const descriptions: ProductFieldValue[] = [{
+      ...value,
+      id: '00000000-0000-4000-8000-0000000000f3',
+      field: 'description.pt',
+      value: 'Descrição A',
+      factKind: 'description.pt',
+    }, {
+      ...value,
+      id: '00000000-0000-4000-8000-0000000000f4',
+      field: 'description.pt',
+      value: 'Descrição B',
+      sourceKey: 'src-b',
+      chosen: false,
+      factKind: 'description.pt',
+    }];
+    const conflicted = new ProductProvenance({
+      ...memoryStore(true),
+      values: async () => descriptions,
+      valuesFor: async () => descriptions,
+    }, catalog(true), clock);
+    await expect(conflicted.openIssues(editor)).resolves.toEqual({
+      status: 'ok',
+      value: expect.arrayContaining([expect.objectContaining({
+        kind: 'conflict',
+        field: 'description.pt',
+        slug: 'vial',
+      })]),
+    });
+    await expect(conflicted.values(editor, 'product-1')).resolves.toMatchObject({
+      status: 'ok',
+      value: {
+        fields: expect.arrayContaining([
+          expect.objectContaining({ field: 'description.pt', outcome: 'conflict' }),
+        ]),
+      },
     });
   });
 });

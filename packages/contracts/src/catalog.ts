@@ -267,6 +267,7 @@ export const productFieldValueSchema = z.object({
   citationJournal: z.string().nullable(),
   citationYear: z.number().int().nullable(),
   citationPublicId: z.string().nullable(),
+  revision: z.number().int().positive(),
 });
 
 export const provenanceFieldSchema = z.object({
@@ -307,6 +308,7 @@ export const provenanceIssueListSchema = z.object({
 export const confirmProductFieldSchema = z.object({
   field: z.string().min(1).max(80),
   valueId: z.string().uuid(),
+  revision: z.number().int().positive(),
 });
 
 export const importRunSchema = z.object({

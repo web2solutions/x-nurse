@@ -254,9 +254,9 @@ export default class CompoundSnapshot {
         field, value: text, class: kind, sourceKey,
       } = entry;
       if (
-        typeof field !== 'string' || field.trim() === ''
+        typeof field !== 'string' || !FieldConsistency.importedField(field.trim())
         || typeof text !== 'string' || text.trim() === ''
-        || typeof kind !== 'string' || kind.trim() === ''
+        || typeof kind !== 'string' || !FieldConsistency.sourceClass(kind.trim())
         || typeof sourceKey !== 'string' || !FieldConsistency.opaqueSourceKey(sourceKey)
       ) {
         return true;

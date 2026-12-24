@@ -1573,7 +1573,9 @@ describe('api composition root', () => {
       );
       expect(provenance.status).toBe(200);
       const values = await provenance.json() as {
-        values: { id: string; sourceKey: string; chosen: boolean; confirmed: boolean }[];
+        values: {
+          id: string; sourceKey: string; chosen: boolean; confirmed: boolean; revision: number;
+        }[];
       };
       expect(values.values.map((row) => row.sourceKey).sort()).toEqual(['src-a', 'src-b']);
       expect(JSON.stringify(values)).not.toMatch(/https?:\/\//u);
@@ -1588,13 +1590,13 @@ describe('api composition root', () => {
       )).status).toBe(400);
       const confirmed = await post(
         `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
-        { field: 'name', valueId: chosen.id },
+        { field: 'name', valueId: chosen.id, revision: chosen.revision },
         editorAuth,
       );
       expect(confirmed.status).toBe(200);
       expect((await post(
         `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
-        { field: 'name', valueId: '00000000-0000-4000-8000-000000000099' },
+        { field: 'name', valueId: '00000000-0000-4000-8000-000000000099', revision: 1 },
         editorAuth,
       )).status).toBe(404);
       const afterMiss = await fetch(

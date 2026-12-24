@@ -25,6 +25,25 @@ import { RecommendationForm } from './recommendation-form';
 
 type Translate = (pt: string, en: string) => string;
 
+function sourceClassLabel(sourceClass: string, t: Translate): string {
+  if (sourceClass === 'import' || sourceClass === 'x-synth') {
+    return t('snapshot importado', 'imported snapshot');
+  }
+  if (sourceClass === 'pubchem') {
+    return 'PubChem';
+  }
+  if (sourceClass === 'publication') {
+    return t('publicação científica', 'scientific publication');
+  }
+  if (sourceClass === 'catalog') {
+    return t('página de catálogo', 'catalog page');
+  }
+  if (sourceClass === 'community') {
+    return t('relato da comunidade', 'community report');
+  }
+  return t('fonte', 'source');
+}
+
 type TextKind = keyof ProductInput['texts'];
 type GuideKind = Exclude<TextKind, 'summary' | 'description'>;
 
@@ -219,7 +238,9 @@ export function ProductEditorPage() {
   const [history, setHistory] = useState<ProductPublication[]>([]);
   const [recommendationRevision, setRecommendationRevision] = useState(0);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
-  const [confirmValue, setConfirmValue] = useState<{ field: string; valueId: string } | null>(null);
+  const [confirmValue, setConfirmValue] = useState<{
+    field: string; valueId: string; revision: number;
+  } | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   // Guide sections beyond summary/description (003/FR-007): controlled, so the per-language
@@ -768,9 +789,7 @@ export function ProductEditorPage() {
                       <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
                         <p className="font-medium">{value.field}: {value.value}</p>
                         <p className="text-muted">
-                          {value.class === 'import' || value.class === 'x-synth'
-                            ? t('snapshot importado', 'imported snapshot')
-                            : value.class}
+                          {sourceClassLabel(value.class, t)}
                           {' · '}
                           {value.sourceKey}
                           {' · '}
@@ -784,19 +803,32 @@ export function ProductEditorPage() {
                         {citationParts.length > 0 ? (
                           <p className="text-muted">{citationParts.join(' · ')}</p>
                         ) : null}
-                        {canWriteCatalog(session?.roles ?? []) && !value.confirmed ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            className="mt-2"
-                            onClick={() => {
-                              setConfirmValue({ field: value.field, valueId: value.id });
-                            }}
-                          >
-                            {t('Confirmar este valor', 'Confirm this value')}
-                          </Button>
-                        ) : null}
+                        {(canWriteCatalog(session?.roles ?? [])
+                          && !value.confirmed
+                          && [
+                            'name', 'halfLife', 'primaryRoute',
+                            'summary.pt', 'summary.en', 'description.pt', 'description.en',
+                          ].includes(value.field)) ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              className="mt-2"
+                              disabled={dirty}
+                              onClick={() => {
+                                if (dirty) {
+                                  return;
+                                }
+                                setConfirmValue({
+                                  field: value.field,
+                                  valueId: value.id,
+                                  revision: value.revision,
+                                });
+                              }}
+                            >
+                              {t('Confirmar este valor', 'Confirm this value')}
+                            </Button>
+                          ) : null}
                       </div>
                     );
                   })}
@@ -917,6 +949,17 @@ export function ProductEditorPage() {
           if (confirmValue === null || !session || busy) {
             return;
           }
+          if (dirty) {
+            setConfirmValue(null);
+            setMessage({
+              tone: 'danger',
+              text: t(
+                'Salve as alterações do formulário antes de confirmar um valor.',
+                'Save the form changes before confirming a value.',
+              ),
+            });
+            return;
+          }
           const next = confirmValue;
           setConfirmValue(null);
           setBusy(true);
@@ -929,7 +972,23 @@ export function ProductEditorPage() {
             } catch (failure) {
               setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
             }
-          }, (failure: unknown) => {
+          }, async (failure: unknown) => {
+            if (failure instanceof ApiFailure && failure.code === 'stale_confirmation') {
+              try {
+                const view = await api.adminProductProvenance(session.token, id);
+                setProvenance(view);
+              } catch {
+                // The stale message still asks the editor to refresh.
+              }
+              setMessage({
+                tone: 'danger',
+                text: t(
+                  'O valor mudou. A tela foi atualizada; confirme de novo.',
+                  'The value changed. The screen was refreshed; confirm again.',
+                ),
+              });
+              return;
+            }
             setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
           }).finally(() => {
             setBusy(false);

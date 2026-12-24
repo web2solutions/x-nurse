@@ -904,6 +904,7 @@ describe('training api client (007)', () => {
       citationJournal: null,
       citationYear: null,
       citationPublicId: null,
+      revision: 1,
     };
     const provenance = {
       values: [field],
@@ -1010,7 +1011,7 @@ describe('training api client (007)', () => {
     await expect(client.confirmEmailChange('change-token')).resolves.toBeUndefined();
     await expect(client.adminProductProvenance('op', 'p1')).resolves.toEqual(provenance);
     await expect(client.adminConfirmProductField('op', 'p1', {
-      field: 'name', valueId: field.id,
+      field: 'name', valueId: field.id, revision: 1,
     })).resolves.toEqual({ ...provenance, values: [{ ...field, confirmed: true }] });
     await expect(client.adminImportRuns('op')).resolves.toEqual([run]);
     await expect(client.adminProvenanceIssues('op')).resolves.toEqual([]);

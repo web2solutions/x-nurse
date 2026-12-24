@@ -324,6 +324,7 @@ export default class CustomerSessions {
       hash: this.#ports.tokens.hash(token),
       kind: 'email_change',
       expiresAt: new Date(this.#ports.clock.now().getTime() + 24 * 60 * 60 * 1000),
+      intendedEmail: next,
     });
     try {
       await this.#ports.mailer.sendEmailChangeConfirmation(

@@ -133,12 +133,26 @@ export default class PostgresAuthStore implements AuthStore {
   }
 
   async saveEmailToken(accountId: string, token: EmailToken): Promise<void> {
-    await this.#asAuth((transaction) => this.#run(
-      transaction,
-      `INSERT INTO account_tokens (hash, account_id, kind, expires_at)
-       VALUES (:tokenHash, :accountId, :tokenKind, :tokenExpiresAt)`,
-      { accountId, ...PostgresAuthStore.#token(token) },
-    ));
+    await this.#asAuth(async (transaction) => {
+      if (token.kind === 'email_change') {
+        await this.#run(
+          transaction,
+          `DELETE FROM account_tokens
+            WHERE account_id = :accountId AND kind = 'email_change'`,
+          { accountId },
+        );
+      }
+      await this.#run(
+        transaction,
+        `INSERT INTO account_tokens (hash, account_id, kind, expires_at, intended_email)
+         VALUES (:tokenHash, :accountId, :tokenKind, :tokenExpiresAt, :intendedEmail)`,
+        {
+          accountId,
+          ...PostgresAuthStore.#token(token),
+          intendedEmail: token.intendedEmail ?? null,
+        },
+      );
+    });
   }
 
   async findAccountByEmail(email: string): Promise<AccountRecord | null> {
@@ -522,22 +536,24 @@ export default class PostgresAuthStore implements AuthStore {
     return this.#asAuth(async (transaction) => {
       const found = await this.#run(
         transaction,
-        `SELECT account_id FROM account_tokens
+        `SELECT account_id, intended_email FROM account_tokens
          WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now
          FOR UPDATE`,
         { tokenHash, now },
-      ) as { account_id: string }[];
-      const accountId = found[0]?.account_id;
-      if (!accountId) {
+      ) as { account_id: string; intended_email: string | null }[];
+      const token = found[0];
+      const accountId = token?.account_id;
+      const intended = token?.intended_email;
+      if (!accountId || !intended) {
         return null;
       }
       const rows = await this.#run(
         transaction,
-        'SELECT email, pending_email FROM accounts WHERE id = :accountId',
+        'SELECT email, pending_email FROM accounts WHERE id = :accountId FOR UPDATE',
         { accountId },
       ) as { email: string; pending_email: string | null }[];
       const row = rows[0];
-      if (!row?.pending_email) {
+      if (!row?.pending_email || row.pending_email !== intended) {
         return null;
       }
       try {
@@ -545,7 +561,7 @@ export default class PostgresAuthStore implements AuthStore {
           transaction,
           `UPDATE accounts SET email = :email, pending_email = NULL, email_confirmed_at = :now
            WHERE id = :accountId`,
-          { accountId, email: row.pending_email, now },
+          { accountId, email: intended, now },
         );
       } catch (error) {
         if (error instanceof UniqueConstraintError) {
@@ -556,10 +572,10 @@ export default class PostgresAuthStore implements AuthStore {
       await this.#run(
         transaction,
         `DELETE FROM account_tokens
-         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now`,
-        { tokenHash, now },
+          WHERE account_id = :accountId AND kind = 'email_change'`,
+        { accountId },
       );
-      return { accountId, previousEmail: row.email, email: row.pending_email };
+      return { accountId, previousEmail: row.email, email: intended };
     });
   }
 

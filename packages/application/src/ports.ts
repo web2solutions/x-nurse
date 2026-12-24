@@ -52,6 +52,7 @@ export type EmailToken = {
   hash: string;
   kind: 'confirmation' | 'recovery' | 'email_change';
   expiresAt: Date;
+  intendedEmail?: string;
 };
 
 export type SessionRecord = {

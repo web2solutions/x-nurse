@@ -136,6 +136,15 @@
         "persistence": "stored",
         "rule": "A scientific publication shows its public identifier (003/FR-031)"
       }
+    },
+    "revision": {
+      "type": "integer",
+      "description": "Immutable revision of this value and its citation",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "A confirmation names the revision the editor saw (003/FR-031)"
+      }
     }
   },
   "required": [
@@ -146,6 +155,7 @@
     "importedAt",
     "chosen",
     "confirmed",
-    "factKind"
+    "factKind",
+    "revision"
   ]
 }

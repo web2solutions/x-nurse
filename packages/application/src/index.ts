@@ -9,7 +9,8 @@ export type {
 export { default as ProductProvenance } from './product-provenance';
 export type {
   IdentityPair, ImportedProduct, ImportRun, OpenIssue, ProductFieldValue,
-  ProductProvenanceStore, ProductProvenanceResult, ProductProvenanceView,
+  ProductProvenanceStore, ProductProvenanceResult, ProductProvenanceConfirmResult,
+  ProductProvenanceView,
 } from './product-provenance';
 export type {
   EndSessionResult, IssuedSession, ListedSession, RenewResult, SessionListResult, SignInResult,

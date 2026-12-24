@@ -21,6 +21,7 @@ export type ProductFieldValue = {
   citationJournal: string | null;
   citationYear: number | null;
   citationPublicId: string | null;
+  revision: number;
 };
 
 export type ImportRun = {
@@ -74,7 +75,12 @@ export type ImportedProduct = {
 export interface ProductProvenanceStore {
   values(productId: string): Promise<ProductFieldValue[]>;
   valuesFor(productIds: readonly string[]): Promise<ProductFieldValue[]>;
-  confirm(productId: string, field: string, valueId: string): Promise<boolean>;
+  confirm(
+    productId: string,
+    field: string,
+    valueId: string,
+    revision: number,
+  ): Promise<'ok' | 'missing' | 'stale'>;
   importRuns(): Promise<ImportRun[]>;
   recordImportRun(run: ImportRun): Promise<void>;
   importedProducts(): Promise<ImportedProduct[]>;
@@ -85,6 +91,10 @@ export type ProductProvenanceResult<T> =
   | { status: 'ok'; value: T }
   | { status: 'denied' }
   | { status: 'not_found' };
+
+export type ProductProvenanceConfirmResult =
+  | ProductProvenanceResult<ProductProvenanceView>
+  | { status: 'stale' };
 
 /**
  * Product provenance and import runs (003/FR-030, FR-031). Catalog editors and super admins
@@ -126,7 +136,8 @@ export default class ProductProvenance {
     productId: string,
     field: string,
     valueId: string,
-  ): Promise<ProductProvenanceResult<ProductProvenanceView>> {
+    revision: number,
+  ): Promise<ProductProvenanceConfirmResult> {
     if (!await this.#allowed(operator, `product:${productId}:provenance-confirm`, 'catalog:write')) {
       return { status: 'denied' };
     }
@@ -134,8 +145,12 @@ export default class ProductProvenance {
     if (!product) {
       return { status: 'not_found' };
     }
-    if (!await this.#store.confirm(productId, field, valueId)) {
+    const confirmed = await this.#store.confirm(productId, field, valueId, revision);
+    if (confirmed === 'missing') {
       return { status: 'not_found' };
+    }
+    if (confirmed === 'stale') {
+      return { status: 'stale' };
     }
     return { status: 'ok', value: await this.#view(productId, product.slug) };
   }

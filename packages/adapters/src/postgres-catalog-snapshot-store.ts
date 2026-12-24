@@ -137,6 +137,19 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     if (!existing) {
       const id = await this.#insert(transaction, row, categoryId, at, lifecycle);
       await this.#writeProvenance(transaction, id, row, at);
+      const insertedTexts: ProductTexts = {};
+      if (row.texts.summary) {
+        insertedTexts.summary = row.texts.summary;
+      }
+      if (row.texts.description) {
+        insertedTexts.description = row.texts.description;
+      }
+      await this.#holdOpenConflicts(transaction, {
+        id,
+        name: row.name,
+        half_life: row.halfLife ?? null,
+        primary_route: row.primaryRoute ?? null,
+      }, insertedTexts);
       await this.#markChosen(transaction, id);
       report.created.push(row.name);
       return blend ? { row, id, untouched: false } : null;
@@ -342,7 +355,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     await this.#query(
       transaction,
       `UPDATE products SET name = :name, type = :type, category_id = :categoryId,
-         half_life = :halfLife, primary_route = :primaryRoute, lifecycle = :lifecycle,
+         half_life = COALESCE(:halfLife, half_life),
+         primary_route = COALESCE(:primaryRoute, primary_route), lifecycle = :lifecycle,
          content_origin = 'import', imported_at = :at, updated_at = :at,
          published_at = CASE WHEN :lifecycle = 'published'
            THEN COALESCE(published_at, :at) ELSE published_at END
@@ -603,11 +617,28 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         class: 'import',
         sourceKey: row.sourceKey ?? 'imported-snapshot',
       },
+      {
+        field: 'description.pt',
+        value: row.texts.description?.pt ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      {
+        field: 'description.en',
+        value: row.texts.description?.en ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
       ...(row.contributions ?? []),
     ];
     await values.reduce(async (previous, entry) => {
       await previous;
-      if (entry.value.trim() === '') {
+      if (
+        entry.value.trim() === ''
+        || !FieldConsistency.importedField(entry.field)
+        || !FieldConsistency.sourceClass(entry.class)
+        || !FieldConsistency.citationsComplete(entry)
+      ) {
         return;
       }
       await this.#query(
@@ -615,10 +646,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         `INSERT INTO product_field_values
            (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
             fact_kind, citation_cid, citation_title, citation_journal, citation_year,
-            citation_public_id)
+            citation_public_id, revision)
          VALUES (:id, :productId, :field, :value, :class, :sourceKey, :at, false, false,
            :factKind, :citationCid, :citationTitle, :citationJournal, :citationYear,
-           :citationPublicId)
+           :citationPublicId, 1)
          ON CONFLICT (product_id, field, source_key) DO UPDATE SET
            value = CASE WHEN product_field_values.confirmed
              THEN product_field_values.value ELSE EXCLUDED.value END,
@@ -627,15 +658,29 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
            imported_at = EXCLUDED.imported_at,
            fact_kind = CASE WHEN product_field_values.confirmed
              THEN product_field_values.fact_kind ELSE EXCLUDED.fact_kind END,
-           citation_cid = COALESCE(product_field_values.citation_cid, EXCLUDED.citation_cid),
-           citation_title = COALESCE(product_field_values.citation_title, EXCLUDED.citation_title),
-           citation_journal = COALESCE(
-             product_field_values.citation_journal, EXCLUDED.citation_journal
-           ),
-           citation_year = COALESCE(product_field_values.citation_year, EXCLUDED.citation_year),
-           citation_public_id = COALESCE(
-             product_field_values.citation_public_id, EXCLUDED.citation_public_id
-           )`,
+           citation_cid = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_cid ELSE EXCLUDED.citation_cid END,
+           citation_title = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_title ELSE EXCLUDED.citation_title END,
+           citation_journal = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_journal ELSE EXCLUDED.citation_journal END,
+           citation_year = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_year ELSE EXCLUDED.citation_year END,
+           citation_public_id = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_public_id ELSE EXCLUDED.citation_public_id END,
+           revision = CASE
+             WHEN product_field_values.confirmed THEN product_field_values.revision
+             WHEN product_field_values.value IS DISTINCT FROM EXCLUDED.value
+               OR product_field_values.class IS DISTINCT FROM EXCLUDED.class
+               OR product_field_values.citation_cid IS DISTINCT FROM EXCLUDED.citation_cid
+               OR product_field_values.citation_title IS DISTINCT FROM EXCLUDED.citation_title
+               OR product_field_values.citation_journal IS DISTINCT FROM EXCLUDED.citation_journal
+               OR product_field_values.citation_year IS DISTINCT FROM EXCLUDED.citation_year
+               OR product_field_values.citation_public_id
+                 IS DISTINCT FROM EXCLUDED.citation_public_id
+             THEN product_field_values.revision + 1
+             ELSE product_field_values.revision
+           END`,
         {
           id: randomUUID(),
           productId,
@@ -658,7 +703,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
   /** A later import does not replace a working value while the field is still in conflict. */
   async #holdOpenConflicts(
     transaction: Transaction,
-    existing: Existing,
+    existing: { id: string; name: string; half_life: string | null; primary_route: string | null },
     texts: ProductTexts,
   ): Promise<void> {
     const rows = await this.#query(
@@ -673,6 +718,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       primaryRoute: existing.primary_route,
       'summary.pt': texts.summary?.pt ?? null,
       'summary.en': texts.summary?.en ?? null,
+      'description.pt': texts.description?.pt ?? null,
+      'description.en': texts.description?.en ?? null,
     };
     await FieldConsistency.expectedFields.reduce(async (wait, field) => {
       await wait;
@@ -687,10 +734,13 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         return;
       }
       const held = previous[field];
-      if (held === null || held === undefined || held.trim() === '') {
+      if (held !== null && held !== undefined && held.trim() !== '') {
+        await this.#writeWorking(transaction, existing.id, field, held);
         return;
       }
-      await this.#writeWorking(transaction, existing.id, field, held);
+      if (FieldConsistency.optionalField(field)) {
+        await this.#clearWorking(transaction, existing.id, field);
+      }
     }, Promise.resolve());
   }
 
@@ -708,9 +758,14 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       'summary.pt': texts.summary?.pt ?? null,
       'summary.en': texts.summary?.en ?? null,
     };
+    const nextWorking: Record<string, string | null> = {
+      ...working,
+      'description.pt': texts.description?.pt ?? null,
+      'description.en': texts.description?.en ?? null,
+    };
     await FieldConsistency.expectedFields.reduce(async (wait, field) => {
       await wait;
-      const value = working[field] ?? '';
+      const value = nextWorking[field] ?? '';
       await this.#query(
         transaction,
         `UPDATE product_field_values
@@ -729,6 +784,38 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         { productId, field, value },
       );
     }, Promise.resolve());
+  }
+
+  async #clearWorking(
+    transaction: Transaction,
+    productId: string,
+    field: string,
+  ): Promise<void> {
+    if (field === 'halfLife') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET half_life = NULL WHERE id = :productId',
+        { productId },
+      );
+      return;
+    }
+    if (field === 'primaryRoute') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET primary_route = NULL WHERE id = :productId',
+        { productId },
+      );
+      return;
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      await this.#query(
+        transaction,
+        `DELETE FROM product_texts
+          WHERE product_id = :productId AND kind = :kind AND language = :language`,
+        { productId, kind, language },
+      );
+    }
   }
 
   async #writeWorking(
@@ -875,7 +962,11 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
   }
 
   static #citationsOk(row: CatalogSnapshotDraft): boolean {
-    return (row.contributions ?? []).every((entry) => FieldConsistency.citationsComplete(entry));
+    return (row.contributions ?? []).every((entry) => (
+      FieldConsistency.importedField(entry.field)
+      && FieldConsistency.sourceClass(entry.class)
+      && FieldConsistency.citationsComplete(entry)
+    ));
   }
 
   static #same(

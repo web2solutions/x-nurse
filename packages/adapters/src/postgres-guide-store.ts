@@ -14,8 +14,8 @@ function idOf(row: unknown): string | null {
 }
 
 /**
- * Writes quoted guide peptides as app_operator. An operator edit (content_origin operator and
- * last_operator_edit_at set) is left as the operator saved it (006/FR-010).
+ * Writes quoted guide peptides as app_operator. An operator edit (last_operator_edit_at set)
+ * is left as the operator saved it (006/FR-010).
  */
 export default class PostgresGuideStore implements GuideSeedStore {
   readonly #sequelize: Sequelize;
@@ -31,6 +31,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
         return this.#attach(transaction, record, at);
       }
       const categoryId = await this.#category(transaction, record, id);
+      const previous = await this.#working(transaction, record.slug);
       const rows = await this.#query(transaction, `INSERT INTO products (
            id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
            regulatory_status, half_life, vial_size, common_dose, primary_route,
@@ -56,7 +57,6 @@ export default class PostgresGuideStore implements GuideSeedStore {
            content_origin = EXCLUDED.content_origin,
            published_at = COALESCE(products.published_at, EXCLUDED.published_at), updated_at = EXCLUDED.updated_at
          WHERE products.last_operator_edit_at IS NULL
-            OR products.content_origin IS DISTINCT FROM 'operator'
          RETURNING id`, {
         id,
         slug: record.slug,
@@ -77,6 +77,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
       await this.#texts(transaction, saved, record);
       await this.#writeProvenance(transaction, saved, record, at);
       await this.#restoreConfirmed(transaction, saved);
+      await this.#holdOpenConflicts(transaction, saved, previous);
       await this.#markChosen(transaction, saved);
       return 'applied';
     });
@@ -101,10 +102,11 @@ export default class PostgresGuideStore implements GuideSeedStore {
     if (!PostgresGuideStore.#row(existing) || existing.type !== record.attach) {
       return 'refused';
     }
-    const locked = existing.content_origin === 'operator' && existing.last_operator_edit_at !== null;
+    const locked = existing.last_operator_edit_at !== null;
     if (locked) {
       return 'kept';
     }
+    const previous = await this.#working(transaction, record.slug);
     await this.#query(
       transaction,
       `UPDATE products SET guide = CAST($guide AS jsonb), updated_at = $at,
@@ -125,6 +127,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
     await this.#texts(transaction, existing.id, record);
     await this.#writeProvenance(transaction, existing.id, record, at);
     await this.#restoreConfirmed(transaction, existing.id);
+    await this.#holdOpenConflicts(transaction, existing.id, previous);
     await this.#markChosen(transaction, existing.id);
     return 'applied';
   }
@@ -191,13 +194,15 @@ export default class PostgresGuideStore implements GuideSeedStore {
     record: GuideWrite,
     at: Date,
   ): Promise<void> {
-    const { summary } = record.document.texts;
+    const { summary, description } = record.document.texts;
     const values = [
       { field: 'name', value: record.name },
       { field: 'halfLife', value: record.facts.halfLife ?? '' },
       { field: 'primaryRoute', value: record.facts.primaryRoute ?? '' },
       { field: 'summary.pt', value: summary?.pt ?? '' },
       { field: 'summary.en', value: summary?.en ?? '' },
+      { field: 'description.pt', value: description?.pt ?? '' },
+      { field: 'description.en', value: description?.en ?? '' },
     ];
     await values.reduce(async (previous, entry) => {
       await previous;
@@ -209,9 +214,9 @@ export default class PostgresGuideStore implements GuideSeedStore {
         `INSERT INTO product_field_values
            (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
             fact_kind, citation_cid, citation_title, citation_journal, citation_year,
-            citation_public_id)
+            citation_public_id, revision)
          VALUES ($id, $productId, $field, $value, 'x-synth', $sourceKey, $at, false, false,
-           $factKind, NULL, NULL, NULL, NULL, NULL)
+           $factKind, NULL, NULL, NULL, NULL, NULL, 1)
          ON CONFLICT (product_id, field, source_key) DO UPDATE SET
            value = CASE WHEN product_field_values.confirmed
              THEN product_field_values.value ELSE EXCLUDED.value END,
@@ -219,7 +224,14 @@ export default class PostgresGuideStore implements GuideSeedStore {
              THEN product_field_values.class ELSE EXCLUDED.class END,
            imported_at = EXCLUDED.imported_at,
            fact_kind = CASE WHEN product_field_values.confirmed
-             THEN product_field_values.fact_kind ELSE EXCLUDED.fact_kind END`,
+             THEN product_field_values.fact_kind ELSE EXCLUDED.fact_kind END,
+           revision = CASE
+             WHEN product_field_values.confirmed THEN product_field_values.revision
+             WHEN product_field_values.value IS DISTINCT FROM EXCLUDED.value
+               OR product_field_values.class IS DISTINCT FROM EXCLUDED.class
+             THEN product_field_values.revision + 1
+             ELSE product_field_values.revision
+           END`,
         {
           id: randomUUID(),
           productId,
@@ -241,17 +253,21 @@ export default class PostgresGuideStore implements GuideSeedStore {
     ) as { name: string; half_life: string | null; primary_route: string | null }[];
     const texts = await this.#query(
       transaction,
-      `SELECT language, body FROM product_texts
-        WHERE product_id = $productId AND kind = 'summary'`,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = $productId AND kind IN ('summary', 'description')`,
       { productId },
-    ) as { language: string; body: string }[];
-    const summary = Object.fromEntries(texts.map((row) => [row.language, row.body]));
+    ) as { kind: string; language: string; body: string }[];
+    const textOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
     const working: Record<string, string | null> = {
       name: product[0]?.name ?? null,
       halfLife: product[0]?.half_life ?? null,
       primaryRoute: product[0]?.primary_route ?? null,
-      'summary.pt': summary.pt ?? null,
-      'summary.en': summary.en ?? null,
+      'summary.pt': textOf('summary', 'pt'),
+      'summary.en': textOf('summary', 'en'),
+      'description.pt': textOf('description', 'pt'),
+      'description.en': textOf('description', 'en'),
     };
     await FieldConsistency.expectedFields.reduce(async (wait, field) => {
       await wait;
@@ -274,6 +290,151 @@ export default class PostgresGuideStore implements GuideSeedStore {
         { productId, field, value },
       );
     }, Promise.resolve());
+  }
+
+  async #working(
+    transaction: Transaction,
+    slug: string,
+  ): Promise<Record<string, string | null>> {
+    const products = await this.#query(
+      transaction,
+      'SELECT id, name, half_life, primary_route FROM products WHERE slug = $slug',
+      { slug },
+    ) as {
+      id: string; name: string; half_life: string | null; primary_route: string | null;
+    }[];
+    const product = products[0];
+    if (product === undefined) {
+      return {};
+    }
+    const texts = await this.#query(
+      transaction,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = $productId AND kind IN ('summary', 'description')`,
+      { productId: product.id },
+    ) as { kind: string; language: string; body: string }[];
+    const textOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
+    return {
+      name: product.name,
+      halfLife: product.half_life,
+      primaryRoute: product.primary_route,
+      'summary.pt': textOf('summary', 'pt'),
+      'summary.en': textOf('summary', 'en'),
+      'description.pt': textOf('description', 'pt'),
+      'description.en': textOf('description', 'en'),
+    };
+  }
+
+  async #holdOpenConflicts(
+    transaction: Transaction,
+    productId: string,
+    previous: Record<string, string | null>,
+  ): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT field, value, confirmed, fact_kind FROM product_field_values
+        WHERE product_id = $productId`,
+      { productId },
+    ) as { field: string; value: string; confirmed: boolean; fact_kind: string }[];
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const fieldRows = rows.filter((row) => row.field === field);
+      if (fieldRows.some((row) => row.confirmed)) {
+        return;
+      }
+      if (FieldConsistency.outcome(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      ) !== 'conflict') {
+        return;
+      }
+      const held = previous[field];
+      if (held !== null && held !== undefined && held.trim() !== '') {
+        await this.#writeWorking(transaction, productId, field, held);
+        return;
+      }
+      if (FieldConsistency.optionalField(field)) {
+        await this.#clearWorking(transaction, productId, field);
+      }
+    }, Promise.resolve());
+  }
+
+  async #writeWorking(
+    transaction: Transaction,
+    productId: string,
+    field: string,
+    value: string,
+  ): Promise<void> {
+    if (field === 'name') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET name = $value WHERE id = $productId',
+        { productId, value },
+      );
+      return;
+    }
+    if (field === 'halfLife') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET half_life = $value WHERE id = $productId',
+        { productId, value },
+      );
+      return;
+    }
+    if (field === 'primaryRoute') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET primary_route = $value WHERE id = $productId',
+        { productId, value },
+      );
+      return;
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      await this.#query(
+        transaction,
+        `INSERT INTO product_texts (product_id, kind, language, body)
+         VALUES ($productId, $kind, $language, $value)
+         ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
+        {
+          productId, kind, language, value,
+        },
+      );
+    }
+  }
+
+  async #clearWorking(
+    transaction: Transaction,
+    productId: string,
+    field: string,
+  ): Promise<void> {
+    if (field === 'halfLife') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET half_life = NULL WHERE id = $productId',
+        { productId },
+      );
+      return;
+    }
+    if (field === 'primaryRoute') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET primary_route = NULL WHERE id = $productId',
+        { productId },
+      );
+      return;
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      await this.#query(
+        transaction,
+        `DELETE FROM product_texts
+          WHERE product_id = $productId AND kind = $kind AND language = $language`,
+        { productId, kind, language },
+      );
+    }
   }
 
   async #restoreConfirmed(transaction: Transaction, productId: string): Promise<void> {

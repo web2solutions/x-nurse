@@ -67,9 +67,11 @@ export default class CatalogController {
         request.params?.id ?? '',
         input.data.field,
         input.data.valueId,
+        input.data.revision,
       );
       if (result.status === 'denied') return fail(403, 'role_denied');
       if (result.status === 'not_found') return fail(404, 'not_found');
+      if (result.status === 'stale') return fail(409, 'stale_confirmation');
       return { status: 200, body: CatalogController.#provenanceBody(result.value) };
     });
   }
@@ -383,6 +385,7 @@ export default class CatalogController {
       citationJournal: value.citationJournal,
       citationYear: value.citationYear,
       citationPublicId: value.citationPublicId,
+      revision: value.revision,
     };
   }
 

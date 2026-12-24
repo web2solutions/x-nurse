@@ -44,8 +44,8 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       if (name === undefined) {
         throw new Error('imported name missing');
       }
-      await expect(store.confirm(productId, 'name', '00000000-0000-4000-8000-000000000099'))
-        .resolves.toBe(false);
+      await expect(store.confirm(productId, 'name', '00000000-0000-4000-8000-000000000099', 1))
+        .resolves.toBe('missing');
       const still = (await store.values(productId)).find((row) => row.id === name.id);
       expect(still).toMatchObject({ chosen: true, confirmed: false });
       const [before] = await database.query(
@@ -53,7 +53,7 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         { replacements: { id: productId } },
       );
       const previousUpdated = (before as { updated_at: Date }[])[0]?.updated_at;
-      await expect(store.confirm(productId, 'name', name.id)).resolves.toBe(true);
+      await expect(store.confirm(productId, 'name', name.id, name.revision)).resolves.toBe('ok');
       const confirmed = (await store.values(productId)).find((row) => row.id === name.id);
       expect(confirmed).toMatchObject({ chosen: true, confirmed: true });
       const [named] = await database.query(
@@ -75,16 +75,20 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         productId,
         'unknownFact',
         '00000000-0000-4000-8000-0000000000f8',
-      )).resolves.toBe(false);
+        1,
+      )).resolves.toBe('missing');
       const halfLife = values.find((row) => row.field === 'halfLife');
       const route = values.find((row) => row.field === 'primaryRoute');
       const summary = values.find((row) => row.field === 'summary.pt');
       if (halfLife === undefined || route === undefined || summary === undefined) {
         throw new Error('imported working fields missing');
       }
-      await expect(store.confirm(productId, 'halfLife', halfLife.id)).resolves.toBe(true);
-      await expect(store.confirm(productId, 'primaryRoute', route.id)).resolves.toBe(true);
-      await expect(store.confirm(productId, 'summary.pt', summary.id)).resolves.toBe(true);
+      await expect(store.confirm(productId, 'halfLife', halfLife.id, halfLife.revision))
+        .resolves.toBe('ok');
+      await expect(store.confirm(productId, 'primaryRoute', route.id, route.revision))
+        .resolves.toBe('ok');
+      await expect(store.confirm(productId, 'summary.pt', summary.id, summary.revision))
+        .resolves.toBe('ok');
 
       const startedAt = new Date('2026-12-10T03:00:00Z');
       await store.recordImportRun({
@@ -173,6 +177,13 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       if (product === null) {
         throw new Error('imported product missing from catalog');
       }
+      const store = new PostgresProductProvenanceStore(database);
+      const imported = (await store.values(productId)).find((row) => row.field === 'name');
+      if (imported === undefined) {
+        throw new Error('imported name missing');
+      }
+      await expect(store.confirm(productId, 'name', imported.id, imported.revision))
+        .resolves.toBe('ok');
       await expect(catalog.saveProduct(productId, {
         slug: product.slug,
         name: 'Nome operador',
@@ -181,10 +192,112 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         facts: product.facts,
         texts: product.texts,
       }, new Date('2026-12-13T03:00:00Z'), false)).resolves.toBe('saved');
-      const names = (await new PostgresProductProvenanceStore(database).values(productId))
-        .filter((row) => row.field === 'name');
+      const names = (await store.values(productId)).filter((row) => row.field === 'name');
       expect(names.find((row) => row.sourceKey === 'imported-snapshot'))
         .toMatchObject({ value: 'Provenance Vial', chosen: false, confirmed: false });
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('refuses a stale confirmation after the displayed revision changes (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const snapshots = new PostgresCatalogSnapshotStore(database);
+      await snapshots.apply([draft()], new Date('2026-12-09T03:00:00Z'));
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'provenance-vial'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      const store = new PostgresProductProvenanceStore(database);
+      const halfLife = (await store.values(productId)).find((row) => row.field === 'halfLife');
+      if (halfLife === undefined) {
+        throw new Error('imported half-life missing');
+      }
+      await snapshots.apply([{
+        ...draft(),
+        halfLife: '9D',
+        contributions: [{
+          field: 'halfLife',
+          value: '9D',
+          class: 'pubchem',
+          sourceKey: 'pubchem-cid',
+          citationCid: '1',
+        }],
+      }], new Date('2026-12-10T03:00:00Z'));
+      const later = (await store.values(productId)).find((row) => row.id === halfLife.id);
+      expect(later?.revision).toBeGreaterThan(halfLife.revision);
+      await expect(store.confirm(productId, 'halfLife', halfLife.id, halfLife.revision))
+        .resolves.toBe('stale');
+      const kept = (await store.values(productId)).find((row) => row.id === halfLife.id);
+      expect(kept).toMatchObject({ confirmed: false, value: '9D' });
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('refuses a stale confirmation after a citation changes (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const snapshots = new PostgresCatalogSnapshotStore(database);
+      await snapshots.apply([{
+        ...draft(),
+        contributions: [{
+          field: 'halfLife',
+          value: '4.5D',
+          class: 'pubchem',
+          sourceKey: 'pubchem-cid',
+          citationCid: '1',
+        }],
+      }], new Date('2026-12-09T03:00:00Z'));
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'provenance-vial'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      const store = new PostgresProductProvenanceStore(database);
+      const cited = (await store.values(productId)).find((row) => row.sourceKey === 'pubchem-cid');
+      if (cited === undefined) {
+        throw new Error('cited half-life missing');
+      }
+      await snapshots.apply([{
+        ...draft(),
+        contributions: [{
+          field: 'halfLife',
+          value: '4.5D',
+          class: 'pubchem',
+          sourceKey: 'pubchem-cid',
+          citationCid: '2',
+        }],
+      }], new Date('2026-12-10T03:00:00Z'));
+      const later = (await store.values(productId)).find((row) => row.id === cited.id);
+      expect(later).toMatchObject({ citationCid: '2', confirmed: false });
+      expect(later?.revision).toBeGreaterThan(cited.revision);
+      await expect(store.confirm(productId, 'halfLife', cited.id, cited.revision))
+        .resolves.toBe('stale');
+      await expect(store.confirm(productId, 'halfLife', cited.id, later?.revision ?? 0))
+        .resolves.toBe('ok');
+      await snapshots.apply([{
+        ...draft(),
+        contributions: [{
+          field: 'halfLife',
+          value: '4.5D',
+          class: 'pubchem',
+          sourceKey: 'pubchem-cid',
+          citationCid: '3',
+        }],
+      }], new Date('2026-12-11T03:00:00Z'));
+      const confirmed = (await store.values(productId)).find((row) => row.id === cited.id);
+      expect(confirmed).toMatchObject({
+        citationCid: '2', confirmed: true, revision: later?.revision,
+      });
     } finally {
       await database.close();
     }

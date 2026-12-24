@@ -392,6 +392,12 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await waitText(host, /Referência editorial de teste/u);
       expect(host.textContent).toContain('Boletim de teste · 2026 · ref-024');
       expect(host.textContent).toContain('Relato da comunidade, não é artigo.');
+      expect(host.textContent).toContain('PubChem');
+      expect(host.textContent).toContain('CID 9999');
+      expect(host.textContent).toContain('página de catálogo');
+      expect(host.textContent).toContain('fonte');
+      expect(host.textContent).toContain('Fatos distintos');
+      expect(host.textContent).toContain('Par incerto: tb-500 e tb-500-alt');
       const choice = () => {
         const item = [...host.querySelectorAll('[data-testid="provenance-value"]')]
           .find((node) => node.textContent?.includes('src-b'));
@@ -399,6 +405,22 @@ describe('024/AC-006.2 office edits on the local API', () => {
         return item;
       };
       expect(choice().textContent).toContain('não escolhido');
+      await enter(host, 'input[name="name"]', 'Nome rascunho');
+      expect(choice().querySelector('button')?.hasAttribute('disabled')).toBe(true);
+      await enter(host, 'input[name="name"]', 'TB-500');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Tudo salvo/u);
+      await press(choice(), 'Confirmar este valor');
+      await enter(host, 'input[name="name"]', 'Nome rascunho');
+      await press(control(host, dialog), 'Confirmar o valor');
+      await waitText(host, /Salve as alterações do formulário antes de confirmar um valor/u);
+      await enter(host, 'input[name="name"]', 'TB-500');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Tudo salvo/u);
+      await press(choice(), 'Confirmar este valor');
+      await api.bumpProvenanceRevision(secondProduct, 'src-b');
+      await press(control(host, dialog), 'Confirmar o valor');
+      await waitText(host, /O valor mudou/u);
       await press(choice(), 'Confirmar este valor');
       await press(control(host, dialog), 'Confirmar o valor');
       await waitFor(host, '[aria-label="Publicar TB-500 revisto"]');

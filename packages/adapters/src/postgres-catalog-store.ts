@@ -336,6 +336,7 @@ export default class PostgresCatalogStore implements CatalogStore {
           { id, ...text },
         );
       }, Promise.resolve());
+      await this.#reconcileConfirmations(transaction, id);
       await this.#markChosen(transaction, id);
       return 'saved';
     });
@@ -534,6 +535,50 @@ export default class PostgresCatalogStore implements CatalogStore {
     ));
   }
 
+  async #reconcileConfirmations(transaction: Transaction, productId: string): Promise<void> {
+    const product = await this.#query(
+      transaction,
+      'SELECT name, half_life, primary_route FROM products WHERE id = :productId',
+      { productId },
+    ) as { name: string; half_life: string | null; primary_route: string | null }[];
+    const texts = await this.#query(
+      transaction,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = :productId AND kind IN ('summary', 'description')`,
+      { productId },
+    ) as { kind: string; language: string; body: string }[];
+    const textOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
+    const working: Record<string, string | null> = {
+      name: product[0]?.name ?? null,
+      halfLife: product[0]?.half_life ?? null,
+      primaryRoute: product[0]?.primary_route ?? null,
+      'summary.pt': textOf('summary', 'pt'),
+      'summary.en': textOf('summary', 'en'),
+      'description.pt': textOf('description', 'pt'),
+      'description.en': textOf('description', 'en'),
+    };
+    const confirmed = await this.#query(
+      transaction,
+      `SELECT field, value FROM product_field_values
+        WHERE product_id = :productId AND confirmed = true`,
+      { productId },
+    ) as { field: string; value: string }[];
+    await confirmed.reduce(async (wait, row) => {
+      await wait;
+      if ((working[row.field] ?? '') === row.value) {
+        return;
+      }
+      await this.#query(
+        transaction,
+        `UPDATE product_field_values SET confirmed = false
+          WHERE product_id = :productId AND field = :field`,
+        { productId, field: row.field },
+      );
+    }, Promise.resolve());
+  }
+
   async #markChosen(transaction: Transaction, productId: string): Promise<void> {
     const product = await this.#query(
       transaction,
@@ -542,17 +587,21 @@ export default class PostgresCatalogStore implements CatalogStore {
     ) as { name: string; half_life: string | null; primary_route: string | null }[];
     const texts = await this.#query(
       transaction,
-      `SELECT language, body FROM product_texts
-        WHERE product_id = :productId AND kind = 'summary'`,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = :productId AND kind IN ('summary', 'description')`,
       { productId },
-    ) as { language: string; body: string }[];
-    const summary = Object.fromEntries(texts.map((row) => [row.language, row.body]));
+    ) as { kind: string; language: string; body: string }[];
+    const textOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
     const working: Record<string, string | null> = {
       name: product[0]?.name ?? null,
       halfLife: product[0]?.half_life ?? null,
       primaryRoute: product[0]?.primary_route ?? null,
-      'summary.pt': summary.pt ?? null,
-      'summary.en': summary.en ?? null,
+      'summary.pt': textOf('summary', 'pt'),
+      'summary.en': textOf('summary', 'en'),
+      'description.pt': textOf('description', 'pt'),
+      'description.en': textOf('description', 'en'),
     };
     await FieldConsistency.expectedFields.reduce(async (wait, field) => {
       await wait;

@@ -72,5 +72,11 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
     expect(FieldConsistency.citationsComplete({
       class: 'publication', citationTitle: 'Half-life study',
     })).toBe(false);
+    expect(FieldConsistency.importedField('description.pt')).toBe(true);
+    expect(FieldConsistency.importedField('unknownFact')).toBe(false);
+    expect(FieldConsistency.sourceClass('pubchem')).toBe(true);
+    expect(FieldConsistency.sourceClass('vendor')).toBe(false);
+    expect(FieldConsistency.optionalField('halfLife')).toBe(true);
+    expect(FieldConsistency.optionalField('name')).toBe(false);
   });
 });

@@ -109,6 +109,10 @@ test('AC-031.1 the owner exports the group once after the current password', asy
   await page.getByTestId('mark-text').fill('123');
   await page.getByTestId('mark-save').click();
   await expect(page.getByTestId('mark-note').filter({ hasText: '123' })).toBeVisible();
+  const jsonNote = '{"kind":"note","text":"keep"}';
+  await page.getByTestId('mark-text').fill(jsonNote);
+  await page.getByTestId('mark-save').click();
+  await expect(page.getByTestId('mark-note').filter({ hasText: jsonNote })).toBeVisible();
 
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'Exportar dados' }).click();
@@ -135,7 +139,7 @@ test('AC-031.1 the owner exports the group once after the current password', asy
       routineDays: unknown[];
       nutritionGrants: unknown[];
       routineWindows: unknown[];
-      timelineMarks: { text?: unknown }[];
+      timelineMarks: { text?: unknown; text_sealed?: string }[];
     };
   };
   expect(exported.members.length).toBeGreaterThan(0);
@@ -145,7 +149,8 @@ test('AC-031.1 the owner exports the group once after the current password', asy
   expect(exported.records.routineDays).toEqual([]);
   expect(exported.records.nutritionGrants).toEqual([]);
   expect(exported.records.routineWindows.length).toBeGreaterThan(0);
-  expect(exported.records.timelineMarks.map((row) => row.text)).toEqual(['null', '123']);
+  expect(exported.records.timelineMarks.map((row) => row.text)).toEqual(['null', '123', jsonNote]);
+  expect(exported.records.timelineMarks.every((row) => row.text_sealed === undefined)).toBe(true);
   expect(exported.records.timelineMarks.every((row) => typeof row.text === 'string')).toBe(true);
   await expect(page.getByRole('status')).toContainText('Exportação baixada');
 
