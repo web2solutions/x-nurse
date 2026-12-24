@@ -898,6 +898,17 @@ describe('training api client (007)', () => {
       importedAt: '2026-12-09T03:00:00.000Z',
       chosen: true,
       confirmed: false,
+      factKind: 'name',
+      citationCid: null,
+      citationTitle: null,
+      citationJournal: null,
+      citationYear: null,
+      citationPublicId: null,
+    };
+    const provenance = {
+      values: [field],
+      fields: [{ field: 'name', outcome: 'agreement' as const }],
+      identityPairs: [],
     };
     const run = {
       id: '00000000-0000-4000-8000-0000000000aa',
@@ -980,9 +991,10 @@ describe('training api client (007)', () => {
       googleSession,
       { status: 'confirmation_sent' },
       { status: 'changed' },
-      { values: [field] },
-      { values: [{ ...field, confirmed: true }] },
+      provenance,
+      { ...provenance, values: [{ ...field, confirmed: true }] },
       { runs: [run] },
+      { issues: [] },
       { token: 'export-1', expiresAt: '2026-12-22T12:10:00.000Z' },
       payload,
     ];
@@ -996,11 +1008,12 @@ describe('training api client (007)', () => {
     await expect(client.changeEmail('access-1', { email: 'nova@example.com', password: 'secret' }))
       .resolves.toBeUndefined();
     await expect(client.confirmEmailChange('change-token')).resolves.toBeUndefined();
-    await expect(client.adminProductProvenance('op', 'p1')).resolves.toEqual([field]);
+    await expect(client.adminProductProvenance('op', 'p1')).resolves.toEqual(provenance);
     await expect(client.adminConfirmProductField('op', 'p1', {
       field: 'name', valueId: field.id,
-    })).resolves.toEqual([{ ...field, confirmed: true }]);
+    })).resolves.toEqual({ ...provenance, values: [{ ...field, confirmed: true }] });
     await expect(client.adminImportRuns('op')).resolves.toEqual([run]);
+    await expect(client.adminProvenanceIssues('op')).resolves.toEqual([]);
     await expect(client.requestGroupExport('access-1', { password: 'secret' }))
       .resolves.toMatchObject({ token: 'export-1' });
     await expect(client.downloadGroupExport('access-1', 'export-1')).resolves.toEqual(payload);

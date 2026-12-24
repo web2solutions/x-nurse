@@ -82,6 +82,60 @@
         "persistence": "stored",
         "rule": "True when an editor confirmed this value; a later import keeps it (003/AC-031.2)"
       }
+    },
+    "factKind": {
+      "type": "string",
+      "description": "The kind of fact this value states, such as plasma half-life",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The kind of fact; plasma half-life and tissue duration stay distinct (decision 0007)"
+      }
+    },
+    "citationCid": {
+      "type": ["string", "null"],
+      "description": "PubChem CID when the class is PubChem",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "A PubChem value shows the CID (003/FR-031)"
+      }
+    },
+    "citationTitle": {
+      "type": ["string", "null"],
+      "description": "Publication title when the class is a scientific publication",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "A scientific publication shows its title (003/FR-031)"
+      }
+    },
+    "citationJournal": {
+      "type": ["string", "null"],
+      "description": "Publication journal",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "A scientific publication shows its journal (003/FR-031)"
+      }
+    },
+    "citationYear": {
+      "type": ["integer", "null"],
+      "description": "Publication year",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "A scientific publication shows its year (003/FR-031)"
+      }
+    },
+    "citationPublicId": {
+      "type": ["string", "null"],
+      "description": "Publication public identifier",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "A scientific publication shows its public identifier (003/FR-031)"
+      }
     }
   },
   "required": [
@@ -91,6 +145,7 @@
     "sourceKey",
     "importedAt",
     "chosen",
-    "confirmed"
+    "confirmed",
+    "factKind"
   ]
 }

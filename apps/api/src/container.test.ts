@@ -1614,6 +1614,39 @@ describe('api composition root', () => {
         { headers: editorAuth },
       )).status).toBe(404);
       await database.query(
+        `INSERT INTO catalog_identity_pairs
+           (id, left_slug, right_slug, reason, status, recorded_at)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000c9', 'other-shelf', 'shelf-life',
+            'no shared chemical key', 'open', now())`,
+      );
+      const paired = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      expect(paired.status).toBe(200);
+      expect(await paired.json()).toEqual(expect.objectContaining({
+        identityPairs: [expect.objectContaining({
+          leftSlug: 'other-shelf',
+          rightSlug: 'shelf-life',
+          reason: 'no shared chemical key',
+        })],
+      }));
+      const issues = await fetch(
+        `${base}/v1/admin/catalog/provenance-issues`,
+        { headers: editorAuth },
+      );
+      expect(issues.status).toBe(200);
+      expect(await issues.json()).toEqual(expect.objectContaining({
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'identity',
+            leftSlug: 'other-shelf',
+            rightSlug: 'shelf-life',
+          }),
+        ]),
+      }));
+      await database.query(
         `INSERT INTO catalog_import_runs
            (id, started_at, finished_at, status, created_count, updated_count,
             skipped_count, failed_count)

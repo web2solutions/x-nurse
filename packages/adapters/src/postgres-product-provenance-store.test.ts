@@ -103,6 +103,23 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       expect(runs[1]?.id).toBe('00000000-0000-4000-8000-0000000000aa');
       expect(runs[1]?.finishedAt).toEqual(startedAt);
       expect(runs[2]?.createdCount).toBe(1);
+
+      await new PostgresCatalogSnapshotStore(database).recordIdentityPairs([{
+        leftSlug: 'provenance-vial',
+        rightSlug: 'other-vial',
+        reason: 'no shared chemical key',
+      }], new Date('2026-12-12T03:00:00Z'));
+      const pairs = await store.identityPairs('provenance-vial');
+      expect(pairs).toHaveLength(1);
+      await expect(store.identityPairs()).resolves.toEqual(pairs);
+      expect(pairs[0]).toMatchObject({
+        leftSlug: 'other-vial',
+        rightSlug: 'provenance-vial',
+        reason: 'no shared chemical key',
+        status: 'open',
+      });
+      const imported = await store.importedProducts();
+      expect(imported.some((row) => row.slug === 'provenance-vial')).toBe(true);
     } finally {
       await database.close();
     }

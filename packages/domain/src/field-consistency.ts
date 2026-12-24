@@ -1,0 +1,85 @@
+/**
+ * The four consistency outcomes of an imported field (003/FR-031, decision 0007).
+ * Agreement is one value. Conflict is the same kind with different values.
+ * Gap is a missing contributing value. Distinct facts keep plasma half-life
+ * and tissue duration apart.
+ */
+
+export const consistencyOutcomes = ['agreement', 'conflict', 'gap', 'distinct'] as const;
+
+export type ConsistencyOutcome = (typeof consistencyOutcomes)[number];
+
+export type ContributingValue = {
+  value: string;
+  factKind?: string;
+};
+
+type Fact = {
+  kind: string;
+  text: string;
+};
+
+export default class FieldConsistency {
+  static readonly expectedFields = [
+    'name', 'halfLife', 'primaryRoute', 'summary.pt', 'summary.en',
+  ] as const;
+
+  static factKind(field: string, value: string): string {
+    if (field !== 'halfLife') {
+      return field;
+    }
+    const kinds = new Set(FieldConsistency.#facts(field, value).map((fact) => fact.kind));
+    if (kinds.size > 1) {
+      return 'combined-half-life';
+    }
+    const [only] = [...kinds];
+    return only ?? 'half-life';
+  }
+
+  static outcome(field: string, values: readonly ContributingValue[]): ConsistencyOutcome {
+    if (values.length === 0) {
+      return 'gap';
+    }
+    const facts = values.flatMap((row) => FieldConsistency.#facts(field, row.value, row.factKind));
+    const byKind = new Map<string, Set<string>>();
+    facts.forEach((fact) => {
+      const texts = byKind.get(fact.kind) ?? new Set<string>();
+      texts.add(fact.text);
+      byKind.set(fact.kind, texts);
+    });
+    const conflict = [...byKind.values()].some((texts) => texts.size > 1);
+    if (conflict) {
+      return 'conflict';
+    }
+    if (byKind.size > 1) {
+      return 'distinct';
+    }
+    return 'agreement';
+  }
+
+  static #facts(field: string, value: string, factKind?: string): Fact[] {
+    if (field !== 'halfLife') {
+      return [{ kind: factKind ?? field, text: value }];
+    }
+    const parts = value.split(';').map((part) => part.trim()).filter((part) => part.length > 0);
+    const source = parts.length > 1 ? parts : [value];
+    return source.map((part) => ({
+      kind: FieldConsistency.#halfLifeKind(part, factKind),
+      text: part,
+    }));
+  }
+
+  static #halfLifeKind(value: string, factKind?: string): string {
+    if (factKind && factKind !== 'combined-half-life' && factKind !== 'halfLife') {
+      return factKind;
+    }
+    const lower = value.toLowerCase();
+    if (lower.includes('plasma')) {
+      return 'plasma-half-life';
+    }
+    if (lower.includes('adipose') || lower.includes('tissue') || lower.includes('tecido')) {
+      return 'tissue-duration';
+    }
+    return 'half-life';
+  }
+}

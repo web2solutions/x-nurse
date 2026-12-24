@@ -58,6 +58,11 @@ describe('api server failures', () => {
 
       expect(lines[0]).toBe(`${generated} GET /ok 200`);
       expect(lines[1]).toBe('caller-chain-01 GET /ok 200');
+
+      const exported = await fetch(`${base}/v1/app/group/export/secret-download-token`);
+      expect(exported.status).toBe(404);
+      expect(lines.some((line) => line.includes('secret-download-token'))).toBe(false);
+      expect(lines.some((line) => line.includes('/v1/app/group/export/:token'))).toBe(true);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
     }

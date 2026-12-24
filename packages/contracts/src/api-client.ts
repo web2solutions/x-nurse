@@ -122,6 +122,7 @@ import {
   productSchema,
   productProvenanceSchema,
   importRunListSchema,
+  provenanceIssueListSchema,
   publishedProductSchema,
   type Category,
   type CategoryInput,
@@ -627,7 +628,7 @@ export default class ApiClient {
 
   async adminProductProvenance(token: string, id: string) {
     const path = catalogPath(catalogPaths.adminProductProvenance, { id });
-    return productProvenanceSchema.parse(await this.#get(path, token)).values;
+    return productProvenanceSchema.parse(await this.#get(path, token));
   }
 
   async adminConfirmProductField(
@@ -638,11 +639,17 @@ export default class ApiClient {
     const path = catalogPath(catalogPaths.adminProductProvenanceConfirm, { id });
     return productProvenanceSchema.parse(
       await this.#post(path, input, ApiClient.#bearer(token)),
-    ).values;
+    );
   }
 
   async adminImportRuns(token: string) {
     return importRunListSchema.parse(await this.#get(catalogPaths.adminImportRuns, token)).runs;
+  }
+
+  async adminProvenanceIssues(token: string) {
+    return provenanceIssueListSchema.parse(
+      await this.#get(catalogPaths.adminProvenanceIssues, token),
+    ).issues;
   }
 
   async adminCreateProduct(token: string, input: ProductInput): Promise<Product> {

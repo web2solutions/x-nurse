@@ -1,7 +1,25 @@
 import type { Sequelize, Transaction } from 'sequelize';
 import type {
-  ImportRun, ProductFieldValue, ProductProvenanceStore,
+  IdentityPair, ImportedProduct, ImportRun, ProductFieldValue, ProductProvenanceStore,
 } from '@x-nurse/application';
+
+type ValueRow = {
+  id: string;
+  product_id: string;
+  field: string;
+  value: string;
+  class: string;
+  source_key: string;
+  imported_at: Date;
+  chosen: boolean;
+  confirmed: boolean;
+  fact_kind: string;
+  citation_cid: string | null;
+  citation_title: string | null;
+  citation_journal: string | null;
+  citation_year: number | null;
+  citation_public_id: string | null;
+};
 
 /** Product contributing values and catalog import runs (003/FR-030, FR-031). */
 export default class PostgresProductProvenanceStore implements ProductProvenanceStore {
@@ -14,32 +32,14 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
   async values(productId: string): Promise<ProductFieldValue[]> {
     const rows = await this.#as((transaction) => this.#query(
       transaction,
-      `SELECT id, product_id, field, value, class, source_key, imported_at, chosen, confirmed
+      `SELECT id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+              fact_kind, citation_cid, citation_title, citation_journal, citation_year,
+              citation_public_id
          FROM product_field_values WHERE product_id = :productId
          ORDER BY field, imported_at`,
       { productId },
-    )) as {
-      id: string;
-      product_id: string;
-      field: string;
-      value: string;
-      class: string;
-      source_key: string;
-      imported_at: Date;
-      chosen: boolean;
-      confirmed: boolean;
-    }[];
-    return rows.map((row) => ({
-      id: row.id,
-      productId: row.product_id,
-      field: row.field,
-      value: row.value,
-      class: row.class,
-      sourceKey: row.source_key,
-      importedAt: new Date(row.imported_at),
-      chosen: row.chosen,
-      confirmed: row.confirmed,
-    }));
+    )) as ValueRow[];
+    return rows.map((row) => PostgresProductProvenanceStore.#value(row));
   }
 
   async confirm(productId: string, field: string, valueId: string): Promise<boolean> {
@@ -164,6 +164,68 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
          :skippedCount, :failedCount)`,
       { ...run },
     ));
+  }
+
+  async importedProducts(): Promise<ImportedProduct[]> {
+    const rows = await this.#as((transaction) => this.#query(
+      transaction,
+      `SELECT id, slug, name FROM products
+        WHERE content_origin = 'import' AND lifecycle <> 'archived'
+        ORDER BY name`,
+      {},
+    )) as ImportedProduct[];
+    return rows;
+  }
+
+  async identityPairs(slug?: string): Promise<IdentityPair[]> {
+    const rows = await this.#as((transaction) => this.#query(
+      transaction,
+      slug
+        ? `SELECT id, left_slug, right_slug, reason, status, recorded_at
+             FROM catalog_identity_pairs
+            WHERE status = 'open' AND (left_slug = :slug OR right_slug = :slug)
+            ORDER BY recorded_at`
+        : `SELECT id, left_slug, right_slug, reason, status, recorded_at
+             FROM catalog_identity_pairs
+            WHERE status = 'open'
+            ORDER BY recorded_at`,
+      slug ? { slug } : {},
+    )) as {
+      id: string;
+      left_slug: string;
+      right_slug: string;
+      reason: string;
+      status: IdentityPair['status'];
+      recorded_at: Date;
+    }[];
+    return rows.map((row) => ({
+      id: row.id,
+      leftSlug: row.left_slug,
+      rightSlug: row.right_slug,
+      reason: row.reason,
+      status: row.status,
+      recordedAt: new Date(row.recorded_at),
+    }));
+  }
+
+  static #value(row: ValueRow): ProductFieldValue {
+    return {
+      id: row.id,
+      productId: row.product_id,
+      field: row.field,
+      value: row.value,
+      class: row.class,
+      sourceKey: row.source_key,
+      importedAt: new Date(row.imported_at),
+      chosen: row.chosen,
+      confirmed: row.confirmed,
+      factKind: row.fact_kind,
+      citationCid: row.citation_cid,
+      citationTitle: row.citation_title,
+      citationJournal: row.citation_journal,
+      citationYear: row.citation_year,
+      citationPublicId: row.citation_public_id,
+    };
   }
 
   async #as<T>(work: (transaction: Transaction) => Promise<T>): Promise<T> {

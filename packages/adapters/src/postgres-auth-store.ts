@@ -523,7 +523,8 @@ export default class PostgresAuthStore implements AuthStore {
       const found = await this.#run(
         transaction,
         `SELECT account_id FROM account_tokens
-         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now`,
+         WHERE hash = :tokenHash AND kind = 'email_change' AND expires_at > :now
+         FOR UPDATE`,
         { tokenHash, now },
       ) as { account_id: string }[];
       const accountId = found[0]?.account_id;

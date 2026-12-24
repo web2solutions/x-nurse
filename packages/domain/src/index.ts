@@ -387,3 +387,5 @@ export type {
 } from './cycle-estimate';
 export { default as ProductCitation, citationClasses } from './product-citation';
 export type { CitationClass, CitationDraft, StoredCitation } from './product-citation';
+export { default as FieldConsistency, consistencyOutcomes } from './field-consistency';
+export type { ConsistencyOutcome, ContributingValue } from './field-consistency';

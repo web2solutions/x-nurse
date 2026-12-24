@@ -126,7 +126,7 @@ export default class ApiServer {
         { status: 403, body: { code: 'csrf_mismatch', fields: [] } },
         { ...cors, ...correlation.headers() },
       );
-      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${url.pathname} 403`);
+      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${ApiServer.#loggedPath(url.pathname)} 403`);
       return;
     }
     const answer = await this.#router.handle({
@@ -141,7 +141,17 @@ export default class ApiServer {
     // Correlation id, method, path, and status only: the body (loads, reps, rest, plates) is
     // never logged and the query string, which can carry an exercise name, stays out too
     // (007/FR-011).
-    this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${url.pathname} ${answer.status}`);
+    this.#log?.(
+      `${correlation.value} ${request.method ?? 'GET'} ${ApiServer.#loggedPath(url.pathname)} ${answer.status}`,
+    );
+  }
+
+  /** The download token of a group export never enters the request log (002/FR-031). */
+  static #loggedPath(pathname: string): string {
+    return pathname.replace(
+      /^\/v1\/app\/group\/export\/[^/]+$/u,
+      '/v1/app/group/export/:token',
+    );
   }
 
   #cors(request: IncomingMessage): Record<string, string> {

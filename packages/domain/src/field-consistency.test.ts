@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'bun:test';
+import FieldConsistency from './field-consistency';
+
+describe('field consistency (003/FR-031, decision 0007)', () => {
+  it('names agreement, conflict, gap, and distinct half-life facts', () => {
+    expect(FieldConsistency.outcome('name', [])).toBe('gap');
+    expect(FieldConsistency.outcome('name', [{ value: 'Vial' }, { value: 'Vial' }]))
+      .toBe('agreement');
+    expect(FieldConsistency.outcome('name', [{ value: 'Vial' }, { value: 'Other' }]))
+      .toBe('conflict');
+    expect(FieldConsistency.outcome('halfLife', [{ value: '4.5D' }, { value: '9D' }]))
+      .toBe('conflict');
+    expect(FieldConsistency.outcome('halfLife', [{
+      value: '48–60HR (plasma); ~184D (adipose)',
+    }])).toBe('distinct');
+    expect(FieldConsistency.outcome('halfLife', [
+      { value: '48HR (plasma)' },
+      { value: '184D (adipose)' },
+    ])).toBe('distinct');
+    expect(FieldConsistency.outcome('halfLife', [
+      { value: '48HR (plasma)' },
+      { value: '50HR (plasma)' },
+    ])).toBe('conflict');
+    expect(FieldConsistency.factKind('halfLife', '48–60HR (plasma); ~184D (adipose)'))
+      .toBe('combined-half-life');
+    expect(FieldConsistency.factKind('halfLife', '48HR (plasma)')).toBe('plasma-half-life');
+    expect(FieldConsistency.factKind('name', 'Vial')).toBe('name');
+    expect(FieldConsistency.outcome('halfLife', [
+      { value: '4.5D', factKind: 'plasma-half-life' },
+      { value: '5D', factKind: 'plasma-half-life' },
+    ])).toBe('conflict');
+  });
+});

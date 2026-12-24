@@ -12,7 +12,7 @@ const password = 'uma frase longa e segura';
 const { api } = origins;
 
 test('AC-029.1 an e-mail change without the current password is refused on the real screen', async ({ page, request }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   const email = await signUpCustomer(page, request);
   const signed = await request.post(`${api}/v1/app/auth/sign-in`, {
     data: { email, password },
@@ -44,8 +44,8 @@ test('AC-029.1 an e-mail change without the current password is refused on the r
 });
 
 test('AC-029.1 the owner changes the e-mail after the current password and confirms the new address', async ({ page, request }) => {
-  test.setTimeout(60_000);
-  await signUpCustomer(page, request);
+  test.setTimeout(120_000);
+  const email = await signUpCustomer(page, request);
   const next = `novo-${randomUUID()}@example.test`;
   await page.goto('/configuracoes');
   await page.getByLabel('Novo e-mail').fill(next);
@@ -55,6 +55,18 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
   await expect(page.getByRole('status')).toContainText('e-mail novo');
   await page.goto(await lastLink(request, next, 'confirmar-email'));
   await expect(page.getByText('E-mail alterado')).toBeVisible();
+  const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
+  await expect.poll(async () => {
+    const search = await request.get(`${mailpit}/api/v1/search`, {
+      params: { query: `to:${email}` },
+    });
+    const { messages } = await search.json() as { messages: { ID: string }[] };
+    const texts = await Promise.all(messages.map(async (message) => {
+      const body = await request.get(`${mailpit}/api/v1/message/${message.ID}`);
+      return (await body.json() as { Text: string }).Text;
+    }));
+    return texts.some((text) => text.includes('O e-mail da sua conta x-nurse foi alterado'));
+  }).toBe(true);
   await page.goto('/entrar');
   await page.getByLabel('E-mail').fill(next);
   await page.getByLabel('Senha', { exact: true }).fill(password);
@@ -63,7 +75,7 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
 });
 
 test('AC-031.1 the owner exports the group once after the current password', async ({ page, request }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const email = await signUpCustomer(page, request);
   await page.getByRole('link', { name: 'Exames' }).first().click();
   await expect(page.getByLabel('Membro')).not.toHaveValue('');

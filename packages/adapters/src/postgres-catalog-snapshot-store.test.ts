@@ -335,4 +335,58 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('writes provenance on an unchanged run and holds a conflicting working value (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([draft()], new Date('2026-12-09T03:00:00Z'));
+      const [products] = await database.query("SELECT id, name FROM products WHERE slug = 'testosterone'");
+      const product = (products as { id: string; name: string }[])[0];
+      if (product === undefined) {
+        throw new Error('imported product missing');
+      }
+      await database.query(
+        'DELETE FROM product_field_values WHERE product_id = :id',
+        { replacements: { id: product.id } },
+      );
+      const unchanged = await store.apply([draft()], new Date('2026-12-10T03:00:00Z'));
+      expect(unchanged.unchanged).toEqual(['Testosterone']);
+      const [restored] = await database.query(
+        'SELECT field FROM product_field_values WHERE product_id = :id AND field = \'name\'',
+        { replacements: { id: product.id } },
+      );
+      expect(restored).toEqual([{ field: 'name' }]);
+
+      await store.apply([{ ...draft('Nome B'), sourceKey: 'src-b' }], new Date('2026-12-11T03:00:00Z'));
+      const catalog = new PostgresCatalogStore(database);
+      const held = await catalog.product(product.id);
+      expect(held?.name).toBe('Testosterone');
+      const [names] = await database.query(
+        `SELECT value, source_key, chosen FROM product_field_values
+          WHERE product_id = :id AND field = 'name' ORDER BY source_key`,
+        { replacements: { id: product.id } },
+      );
+      expect(names).toEqual([
+        { value: 'Testosterone', source_key: 'imported-snapshot', chosen: true },
+        { value: 'Nome B', source_key: 'src-b', chosen: false },
+      ]);
+
+      await store.apply([{
+        ...draft('Nome C'),
+        sourceKey: 'src-c',
+        halfLife: '9D',
+        primaryRoute: 'SC',
+        texts: { summary: { pt: 'Outro resumo.', en: 'Other summary.' } },
+      }], new Date('2026-12-12T03:00:00Z'));
+      const heldFields = await catalog.product(product.id);
+      expect(heldFields?.name).toBe('Testosterone');
+      expect(heldFields?.facts.halfLife).toBe('4.5D');
+      expect(heldFields?.facts.primaryRoute).toBe('IM');
+      expect(heldFields?.texts.summary?.pt).toBe('Resumo. Não é prescrição.');
+    } finally {
+      await database.close();
+    }
+  });
 });

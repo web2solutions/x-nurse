@@ -57,6 +57,10 @@ export default class PostgresGroupExportStore implements GroupExportStore {
   ): Promise<GroupExportRecord | null> {
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+      await this.#sequelize.query(
+        'SELECT set_config(\'app.export_token\', :tokenHash, true)',
+        { replacements: { tokenHash }, transaction },
+      );
       const rows = await this.#query(
         transaction,
         `SELECT id, group_id, account_id, token_hash, payload, expires_at, used_at

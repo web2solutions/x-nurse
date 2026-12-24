@@ -14,15 +14,21 @@ if (!raw) {
 }
 const draft = JSON.parse(raw);
 const sourceKey = process.env.SNAPSHOT_SOURCE;
+const pairs = process.env.SNAPSHOT_PAIRS;
 const sequelize = createSequelize(databaseUrl);
 try {
-  await new PostgresCatalogSnapshotStore(sequelize).apply([{
+  const store = new PostgresCatalogSnapshotStore(sequelize);
+  const at = new Date(process.env.SNAPSHOT_AT ?? Date.now());
+  await store.apply([{
     ...draft,
     halfLife: draft.halfLife ?? null,
     primaryRoute: draft.primaryRoute ?? null,
     profile: draft.profile ?? CatalogProfile.blank(),
     ...(sourceKey ? { sourceKey } : {}),
-  }], new Date(process.env.SNAPSHOT_AT ?? Date.now()));
+  }], at);
+  if (pairs) {
+    await store.recordIdentityPairs(JSON.parse(pairs), at);
+  }
 } finally {
   await sequelize.close();
 }

@@ -114,6 +114,56 @@ test('AC-001.2 a person signs in with Google on the real screen', async ({ page,
   await expect(page.getByTestId('signed-in-email')).toHaveText(email);
 });
 
+test('FR-001 an unconfirmed password account is claimed by Google and the password stops working', async ({ page, request }) => {
+  const email = `e2e-claim-${randomUUID()}@example.test`;
+  const password = 'uma frase longa e segura';
+  await page.goto('/criar-conta');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByText('Verifique seu e-mail')).toBeVisible();
+
+  const refused = await request.post(`${api}/v1/app/auth/sign-in`, {
+    data: { email, password },
+  });
+  expect(refused.status()).toBe(403);
+
+  const stub = `http://127.0.0.1:${ports.googleStub}`;
+  expect((await request.post(`${stub}/identity`, {
+    data: { email, subject: `google-${randomUUID()}` },
+  })).status()).toBe(204);
+  await page.goto('/entrar');
+  await page.getByRole('button', { name: 'Continuar com Google' }).click();
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page).toHaveURL(/\/entrar$/u);
+});
+
+test('FR-029 a Google-only session ends the other sessions after a fresh Google confirmation', async ({ page, request }) => {
+  const email = `e2e-google-end-${randomUUID()}@example.test`;
+  const stub = `http://127.0.0.1:${ports.googleStub}`;
+  expect((await request.post(`${stub}/identity`, {
+    data: { email, subject: `google-${randomUUID()}` },
+  })).status()).toBe(204);
+  await page.goto('/entrar');
+  await page.getByRole('button', { name: 'Continuar com Google' }).click();
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await page.goto('/configuracoes');
+  await page.getByRole('button', { name: 'End all sessions' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Confirm password' });
+  await expect(dialog.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continuar com Google' }).click();
+  await expect(page).toHaveURL(/\/entrar$/u);
+});
+
 test('XNU-42 the real API sends HSTS and a correlation id and guards the cookie routes', async ({ request }) => {
   const health = await request.get(`${api}/v1/health`);
   expect(health.headers()['strict-transport-security']).toBe('max-age=63072000; includeSubDomains');

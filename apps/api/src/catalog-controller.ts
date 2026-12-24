@@ -1,7 +1,7 @@
 import type {
-  CatalogArchiveResult, CatalogEditor, CatalogResult, CatalogPublishResult, OperatorContext,
-  OperatorSignIn, ProductDraft, ProductFieldValue, ProductProvenance, ProductPublication,
-  ProductRecord, PublicCatalogStore, ImportRun,
+  CatalogArchiveResult, CatalogEditor, CatalogResult, CatalogPublishResult, IdentityPair,
+  ImportRun, OpenIssue, OperatorContext, OperatorSignIn, ProductDraft, ProductFieldValue,
+  ProductProvenance, ProductProvenanceView, ProductPublication, ProductRecord, PublicCatalogStore,
 } from '@x-nurse/application';
 import {
   categoryInputSchema, confirmProductFieldSchema, lifecycles, peptideGuideSchema,
@@ -52,7 +52,7 @@ export default class CatalogController {
       const result = await this.#provenance.values(operator, request.params?.id ?? '');
       if (result.status === 'denied') return fail(403, 'role_denied');
       if (result.status === 'not_found') return fail(404, 'not_found');
-      return { status: 200, body: { values: result.value.map(CatalogController.#fieldValue) } };
+      return { status: 200, body: CatalogController.#provenanceBody(result.value) };
     });
   }
 
@@ -70,7 +70,7 @@ export default class CatalogController {
       );
       if (result.status === 'denied') return fail(403, 'role_denied');
       if (result.status === 'not_found') return fail(404, 'not_found');
-      return { status: 200, body: { values: result.value.map(CatalogController.#fieldValue) } };
+      return { status: 200, body: CatalogController.#provenanceBody(result.value) };
     });
   }
 
@@ -80,6 +80,15 @@ export default class CatalogController {
       if (result.status === 'denied') return fail(403, 'role_denied');
       if (result.status === 'not_found') return fail(404, 'not_found');
       return { status: 200, body: { runs: result.value.map(CatalogController.#importRun) } };
+    });
+  }
+
+  async provenanceIssues(request: ApiRequest): Promise<ApiResponse> {
+    return this.#operator(request, async (operator) => {
+      const result = await this.#provenance.openIssues(operator);
+      if (result.status === 'denied') return fail(403, 'role_denied');
+      if (result.status === 'not_found') return fail(404, 'not_found');
+      return { status: 200, body: { issues: result.value.map(CatalogController.#issue) } };
     });
   }
 
@@ -350,6 +359,14 @@ export default class CatalogController {
     };
   }
 
+  static #provenanceBody(view: ProductProvenanceView) {
+    return {
+      values: view.values.map(CatalogController.#fieldValue),
+      fields: view.fields,
+      identityPairs: view.identityPairs.map(CatalogController.#pair),
+    };
+  }
+
   static #fieldValue(value: ProductFieldValue) {
     return {
       id: value.id,
@@ -360,7 +377,28 @@ export default class CatalogController {
       importedAt: value.importedAt.toISOString(),
       chosen: value.chosen,
       confirmed: value.confirmed,
+      factKind: value.factKind,
+      citationCid: value.citationCid,
+      citationTitle: value.citationTitle,
+      citationJournal: value.citationJournal,
+      citationYear: value.citationYear,
+      citationPublicId: value.citationPublicId,
     };
+  }
+
+  static #pair(pair: IdentityPair) {
+    return {
+      id: pair.id,
+      leftSlug: pair.leftSlug,
+      rightSlug: pair.rightSlug,
+      reason: pair.reason,
+      status: pair.status,
+      recordedAt: pair.recordedAt.toISOString(),
+    };
+  }
+
+  static #issue(issue: OpenIssue) {
+    return { ...issue };
   }
 
   static #importRun(run: ImportRun) {

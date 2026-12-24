@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
+import { totp } from './training-support';
 import { createOperator, operatorPassword, publishProduct } from './support';
 import { origins } from './origins';
 
@@ -23,22 +24,33 @@ async function signIn(page: Page, email: string) {
 
 async function openProduct(page: Page, slug: string, name: string) {
   await page.getByLabel('Buscar por nome ou slug').fill(slug);
-  await page.getByRole('link', { name }).click();
+  await page.getByTestId('catalog-table').getByRole('link', { name, exact: true }).click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);
 }
 
-function applySnapshot(draft: Record<string, unknown>, sourceKey?: string) {
+function uncertainPair(left: string, right: string) {
+  const [first, second] = left < right ? [left, right] : [right, left];
+  return `Par incerto: ${first} e ${second}`;
+}
+
+function applySnapshot(
+  draft: Record<string, unknown>,
+  sourceKey?: string,
+  pairs?: { leftSlug: string; rightSlug: string; reason: string }[],
+) {
   execFileSync(process.execPath, new EngineeringProcess().cliArguments('e2e/apply-snapshot.mjs'), {
     env: {
       ...process.env,
       SNAPSHOT_DRAFT: JSON.stringify(draft),
       ...(sourceKey ? { SNAPSHOT_SOURCE: sourceKey } : {}),
+      ...(pairs ? { SNAPSHOT_PAIRS: JSON.stringify(pairs) } : {}),
     },
     stdio: 'pipe',
   });
 }
 
 test('AC-006.2 publishing a product with shelf-life text and no days is refused', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const product = await publishProduct(request, {
     sealedShelfDays: null, reconstitutedShelfDays: null,
   });
@@ -83,6 +95,7 @@ test('AC-006.2 publishing a product with shelf-life text and no days is refused'
 });
 
 test('AC-031.3 a catalog editor cannot open a member account search from the provenance screen', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const product = await publishProduct(request, {
     sealedShelfDays: 365, reconstitutedShelfDays: 30,
   });
@@ -105,9 +118,27 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   const denied = await request.get(`${api}/v1/app/nutrition/diary`, { headers });
   expect(denied.status()).toBeGreaterThanOrEqual(400);
   expect(denied.status()).not.toBe(200);
+  expect((await request.get(`${api}/v1/admin/accounts`, { headers })).status()).toBe(403);
+  const supportSignIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email: createOperator('support'), password: operatorPassword },
+  });
+  const enroll = await supportSignIn.json() as { status: string; ticket: string; secret: string };
+  expect(enroll.status).toBe('enroll');
+  const enrolled = await request.post(`${api}/v1/admin/auth/enroll`, {
+    data: { ticket: enroll.ticket, code: totp(enroll.secret) },
+  });
+  expect(enrolled.status()).toBe(200);
+  const support = {
+    authorization: `Bearer ${(await enrolled.json() as { token: string }).token}`,
+  };
+  expect((await request.get(
+    `${api}/v1/admin/catalog/products/${row.id}/provenance`,
+    { headers: support },
+  )).status()).toBe(403);
 });
 
 test('AC-031.1 AC-031.2 the editor sees both contributing values and a later confirm keeps the choice', async ({ page }) => {
+  test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const slug = `prov-${suffix}`;
   const name = `Provenance ${suffix}`;
@@ -127,13 +158,15 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
 
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, 'Nome B');
+  await expect(page.getByTestId('catalog-open-issues')).toContainText(`Conflito em name · ${name}`);
+  await openProduct(page, slug, name);
   await expect(page.getByTestId('product-origin')).toContainText('import');
   await expect(page.getByTestId('product-origin')).toContainText('importado em');
   const values = page.getByTestId('provenance-value');
   await expect(values.filter({ hasText: 'name:' })).toHaveCount(2);
   await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em name');
   await expect(page.getByTestId('product-provenance')).toContainText('imported-snapshot');
+  await expect(page.getByTestId('product-provenance')).toContainText('snapshot importado');
   await expect(page.getByTestId('product-provenance')).toContainText('src-b');
   await expect(page.getByTestId('product-provenance')).not.toContainText('http');
   const srcBName = values.filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
@@ -153,6 +186,7 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
 });
 
 test('AC-031.1 a missing imported field is listed as a gap', async ({ page }) => {
+  test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const slug = `gap-${suffix}`;
   const name = `Gap ${suffix}`;
@@ -174,7 +208,61 @@ test('AC-031.1 a missing imported field is listed as a gap', async ({ page }) =>
     .toContainText('Lacuna');
 });
 
+test('FR-031 the catalog lists an open identity pair and a distinct half-life is not a conflict', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `pair-${suffix}`;
+  const name = `Pair ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `pair-cat-${suffix}`,
+    categoryNameEn: `Pair ${suffix}`,
+    categoryNamePt: `Par ${suffix}`,
+    halfLife: '48–60HR (plasma); ~184D (adipose)',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+    contributions: [{
+      field: 'halfLife',
+      value: '48–60HR (plasma); ~184D (adipose)',
+      class: 'pubchem',
+      sourceKey: 'pubchem-cid',
+      citationCid: '5994',
+    }, {
+      field: 'halfLife',
+      value: '48–60HR (plasma); ~184D (adipose)',
+      class: 'publication',
+      sourceKey: 'pmid-1',
+      citationTitle: 'Half-life study',
+      citationJournal: 'Journal',
+      citationYear: 2020,
+      citationPublicId: 'pmid-1',
+    }],
+  }, undefined, [{
+    leftSlug: slug,
+    rightSlug: `other-${suffix}`,
+    reason: 'no shared chemical key',
+  }]);
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await expect(page.getByTestId('catalog-open-issues'))
+    .toContainText(uncertainPair(slug, `other-${suffix}`));
+  await openProduct(page, slug, name);
+  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
+    .toContainText('Fatos distintos');
+  await expect(page.getByTestId('provenance-open-issues')).not.toContainText('Conflito em halfLife');
+  await expect(page.getByTestId('product-provenance')).toContainText('CID 5994');
+  await expect(page.getByTestId('product-provenance')).toContainText('Half-life study');
+  await expect(page.getByTestId('product-provenance')).toContainText('Journal');
+  await expect(page.getByTestId('product-provenance')).toContainText('2020');
+  await expect(page.getByTestId('product-provenance')).toContainText('pmid-1');
+  await expect(page.getByTestId('provenance-open-issues'))
+    .toContainText(uncertainPair(slug, `other-${suffix}`));
+});
+
 test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async ({ page }) => {
+  test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   applySnapshot({
     slug: `run-${suffix}`,

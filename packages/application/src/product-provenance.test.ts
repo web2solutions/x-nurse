@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { CatalogProfile, type CatalogStore, type ProductRecord } from './catalog-ports';
 import type { OperatorContext } from './catalog-editor';
 import ProductProvenance, {
-  type ImportRun, type ProductFieldValue, type ProductProvenanceStore,
+  type IdentityPair, type ImportedProduct, type ImportRun, type ProductFieldValue,
+  type ProductProvenanceStore,
 } from './product-provenance';
 
 const editor: OperatorContext = {
@@ -13,6 +14,11 @@ const editor: OperatorContext = {
 const finance: OperatorContext = {
   operatorId: '00000000-0000-4000-8000-0000000000e2',
   roles: ['affiliate finance'],
+  origin: 'test',
+};
+const support: OperatorContext = {
+  operatorId: '00000000-0000-4000-8000-0000000000e3',
+  roles: ['support'],
   origin: 'test',
 };
 
@@ -26,15 +32,24 @@ const value: ProductFieldValue = {
   importedAt: new Date('2026-12-09T03:00:00Z'),
   chosen: true,
   confirmed: false,
+  factKind: 'name',
+  citationCid: null,
+  citationTitle: null,
+  citationJournal: null,
+  citationYear: null,
+  citationPublicId: null,
 };
 
-function memoryStore(confirmOk: boolean): ProductProvenanceStore {
+function memoryStore(confirmOk: boolean, pairs: IdentityPair[] = []): ProductProvenanceStore {
   const runs: ImportRun[] = [];
+  const products: ImportedProduct[] = [{ id: 'product-1', slug: 'vial', name: 'Vial' }];
   return {
     values: async () => [value],
     confirm: async () => confirmOk,
     importRuns: async () => runs,
     recordImportRun: async (run) => { runs.push(run); },
+    importedProducts: async () => products,
+    identityPairs: async () => pairs,
   };
 }
 
@@ -91,24 +106,47 @@ function catalog(found: boolean): CatalogStore {
 }
 
 describe('product provenance (003/FR-030, FR-031)', () => {
-  it('refuses a role without catalog write, a missing product, and a missing value', async () => {
+  it('refuses a role without catalog provenance, a missing product, and a missing value', async () => {
     const clock = { now: () => new Date('2026-12-09T03:00:00Z') };
     const allowed = new ProductProvenance(memoryStore(true), catalog(true), clock);
     await expect(allowed.values(editor, 'product-1')).resolves.toMatchObject({ status: 'ok' });
     await expect(allowed.confirm(editor, 'product-1', 'name', value.id))
       .resolves.toMatchObject({ status: 'ok' });
     await expect(allowed.importRuns(editor)).resolves.toEqual({ status: 'ok', value: [] });
+    await expect(allowed.openIssues(editor)).resolves.toMatchObject({ status: 'ok' });
 
     await expect(allowed.values(finance, 'product-1')).resolves.toEqual({ status: 'denied' });
     await expect(allowed.confirm(finance, 'product-1', 'name', value.id))
       .resolves.toEqual({ status: 'denied' });
     await expect(allowed.importRuns(finance)).resolves.toEqual({ status: 'denied' });
+    await expect(allowed.values(support, 'product-1')).resolves.toEqual({ status: 'denied' });
+    await expect(allowed.openIssues(support)).resolves.toEqual({ status: 'denied' });
 
     const missing = new ProductProvenance(memoryStore(true), catalog(false), clock);
     await expect(missing.values(editor, 'gone')).resolves.toEqual({ status: 'not_found' });
+    await expect(missing.confirm(editor, 'gone', 'name', value.id))
+      .resolves.toEqual({ status: 'not_found' });
 
     const refused = new ProductProvenance(memoryStore(false), catalog(true), clock);
     await expect(refused.confirm(editor, 'product-1', 'name', value.id))
       .resolves.toEqual({ status: 'not_found' });
+
+    const paired = new ProductProvenance(memoryStore(true, [{
+      id: '00000000-0000-4000-8000-0000000000f2',
+      leftSlug: 'other-vial',
+      rightSlug: 'vial',
+      reason: 'no shared chemical key',
+      status: 'open',
+      recordedAt: new Date('2026-12-09T03:00:00Z'),
+    }]), catalog(true), clock);
+    await expect(paired.openIssues(editor)).resolves.toEqual({
+      status: 'ok',
+      value: expect.arrayContaining([expect.objectContaining({
+        kind: 'identity',
+        leftSlug: 'other-vial',
+        rightSlug: 'vial',
+        reason: 'no shared chemical key',
+      })]),
+    });
   });
 });
