@@ -27,7 +27,7 @@ This plan describes how spec 008 will be built after the owner approves it. It a
 
 Nutrition rules are classes in `packages/domain`: `MifflinStJeor`, `DailyTarget`, `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, `FoodImporter`, and `DiaryEntry`. Each formula class returns a result or the list of missing inputs. It does not call another formula. Use cases in `packages/application` depend on ports. React screens display what the use case returns.
 
-`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. After the owner approves the 2026-12-24 amendment, the public food list, rankings, search, title count, and home food count read shared foods only and omit pharmacopoeia supplements by stored source identifier, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Logging keeps the product-id rule of decision 0014. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
+`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. After the owner approves the 2026-12-24 amendment, the public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap read shared foods only and omit pharmacopoeia supplements by the food row's stored source id, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Logging keeps the product-id rule of decision 0014 and does not link the row to a compound. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
 
 Later verification follows spec 024 and decision 0039: local suites on PGlite, Playwright on the real screen and API, and CI on real Postgres.
 
@@ -46,11 +46,11 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-007 | `DailyTarget` | AC-007.1, AC-007.2, AC-007.3 |
 | FR-008 | `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, manual value | AC-008.1 through AC-008.4 |
 | FR-009 | `Measurement` one row per member per local day | AC-009.1, AC-009.2 |
-| FR-010 | Diary save creates no stock or dose. A catalog link is created only when the food row already names a product. Public page does not link. Ordinary Suplementos rows stay | AC-010.1 |
+| FR-010 | Diary save creates no stock or dose and does not link the row to a compound. A catalog link is created only when the food row already names a product. Public page does not link. Ordinary Suplementos rows stay | AC-010.1 |
 | FR-011 | `FoodImporter` plans against current source owners and confirmations in the same transaction as the writes. Concurrent imports lock the affected source keys in a stable order before lookup, then lock matching foods before reading their values. Unrelated imports remain independent. | AC-011.1 through AC-011.7, overlapping first imports on real Postgres (XNU-304) |
 | FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
 | FR-013 | No member route creates a food | AC-013.1 |
-| FR-014 | Public food page, launch switch from spec 007, 100 g against the 19-to-30 daily reference; public list, rankings, search, title count, and home count omit pharmacopoeia supplements by stored source identifier, including an upgraded database | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5, AC-014.6, AC-014.7, AC-014.8, AC-014.9 |
+| FR-014 | Public food page, launch switch from spec 007, 100 g against the 19-to-30 daily reference; public list, rankings, search, title count, home count, public food page, and sitemap omit pharmacopoeia supplements by the food row's stored source id, including an upgraded database | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5, AC-014.6, AC-014.7, AC-014.8, AC-014.9 |
 | FR-015 | Diary authorization, group clock, export, logs | AC-015.1 through AC-015.7 |
 | FR-016 | Backoffice food editor and 003/FR-031 | AC-016.1, AC-016.2 |
 | FR-017 | Notice copy | AC-017.1 |
@@ -83,7 +83,7 @@ Member routes under `/v1/app`: search foods; create, edit, and delete diary entr
 
 Operator routes under `/v1/admin`: create, edit, and retire a food; submit and accept an estimate; read provenance. No diary route.
 
-Public route under `/v1/public`: one food. Same robots and sitemap rules as plan 007. The public food list, rankings, search, title count, and home food count return shared foods and omit pharmacopoeia supplements by stored source identifier.
+Public route under `/v1/public`: one food. Same robots and sitemap rules as plan 007. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap return shared foods and omit pharmacopoeia supplements by the food row's stored source id.
 
 Import command: `pnpm import:foods <file>`. The command's module graph must not import an HTTP client aimed at x-synth or a model SDK. A test fails the build if it does.
 
@@ -117,8 +117,8 @@ The nutrition feature runs on the real stack, not on a demo (AGENTS.md section 9
 | One body-fat formula hides the others | Each class returns its own result. The screen lists all of them. AC-008.4. |
 | A scoop treats the 100 g default as a scoop | FR-002 refuses scoop and unit while the default flag is set. |
 | The food import becomes a live client | No such port. Approval amends spec 006 to read a file only. |
-| A pharmacopoeia supplement still appears on the public food list | Public list, rankings, search, title count, and home count exclude by stored source identifier, including an upgraded database. AC-014.9. Diary logging of an ordinary Suplementos nutrient row stays. |
-| Logging loses the decision 0014 product-id exception | FR-010 and AC-010.1 keep the link only when the food row already names a product. Stock and doses stay unchanged. |
+| A pharmacopoeia supplement still appears on a public food surface | Public list, rankings, search, title count, home count, public food page, and sitemap exclude by the food row's stored source id, including an upgraded database. AC-014.9. Diary logging of an ordinary Suplementos nutrient row stays. |
+| Logging loses the decision 0014 product-id exception | FR-010 and AC-010.1 keep the catalog link only when the food row already names a product. The diary still does not link the row to a compound. Stock and doses stay unchanged. |
 
 ## 8. Decisions
 

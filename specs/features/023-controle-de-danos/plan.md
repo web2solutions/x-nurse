@@ -26,9 +26,11 @@ controls, and cards that show a glycemic value or a diet mark only when the publ
 record has one. After the owner approves the 2026-12-24 amendment, the seed stops
 importing pharmacopoeia items as foods and keeps publishing them as supplements.
 A database that already holds the earlier dual import excludes those earlier food
-rows by stored source identifier. The public food list, rankings, search, title
-count, and home food count omit them. The exclusion does not drop the whole
-Suplementos category and does not match by name. Diary meals already saved stay.
+rows by the food row's stored source id. That id is not the pharmacopoeia
+identifier stored on the supplement. The public food list, rankings, search,
+title count, home food count, public food page, and nutrition sitemap omit them.
+The exclusion does not drop the whole Suplementos category and does not match by
+name. Diary meals already saved stay.
 Ordinary nutrient rows stay. A second seed leaves each supplement listed. The
 supplies routes redirect to the harm-control address. The harm-control
 list reads published supplies only. Peptide, steroid, and SARM stay on their own
@@ -46,7 +48,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| FR-001 | Food query, rankings, search, list title, and home count; pharmacopoeia items excluded by stored source identifier | Unit and Playwright |
+| FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the food row's stored source id | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
 | FR-003 | Glycemic filter hidden without published values | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
@@ -75,7 +77,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 - Public food summary may include glycemic index and diet slugs when present.
 - Public harm-control list returns published supplies only.
-- Public food list, rankings, search, title count, and home food count omit pharmacopoeia supplements by stored source identifier.
+- Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the food row's stored source id.
 - Former `/insumos` and `/guia/insumos` redirect.
 - Attendance signaling stays on the API. Media stays between the two browsers.
 
@@ -92,8 +94,8 @@ key and no community source name.
 | Invented glycemic values | Store a glucose-scale value only when a published table states it for that food. The owner accepts a copyrighted source and will credit it later. The public page shows the value and not the source. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only |
-| Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by stored source identifier. Playwright checks list, rankings, search, title count, home count, and `/suplementos`, including after a second seed. |
-| Exclusion drops ordinary nutrient rows | Match stored source identifier only. Do not filter the whole Suplementos category and do not match by name. |
+| Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the food row's stored source id. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
+| Exclusion drops ordinary nutrient rows | Match the food row's stored source id only. Do not match the pharmacopoeia identifier stored on the supplement, the whole Suplementos category, or the name. |
 | Marked steroid still listed on Controle de danos | Harm-control query keeps `supply` only; Playwright checks the list and the steroid list |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
 | Recording without consent | Both consents required before capture starts |
