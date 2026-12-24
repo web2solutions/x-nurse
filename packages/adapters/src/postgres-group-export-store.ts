@@ -576,6 +576,17 @@ export default class PostgresGroupExportStore implements GroupExportStore {
     }
   }
 
+  /** Timeline notes are sealed plain strings, including text that looks like JSON. */
+  #openText(row: Row, sealedField: string, openField: string): Row {
+    const value = row[sealedField];
+    if (typeof value !== 'string' || value === '') {
+      return row;
+    }
+    const rest = { ...row };
+    delete rest[sealedField];
+    return { ...rest, [openField]: this.#vault.open(value) };
+  }
+
   async #rows(
     transaction: Transaction,
     sql: string,
