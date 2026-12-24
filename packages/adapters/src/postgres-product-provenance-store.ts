@@ -197,7 +197,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
     const rows = await this.#as((transaction) => this.#query(
       transaction,
       `SELECT id, slug, name FROM products
-        WHERE content_origin = 'import' AND lifecycle <> 'archived'
+        WHERE content_origin IN ('import', 'x-synth') AND lifecycle <> 'archived'
         ORDER BY name`,
       {},
     )) as ImportedProduct[];

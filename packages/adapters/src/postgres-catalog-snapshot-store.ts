@@ -124,6 +124,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       // an open link alone never turns a second run into an update.
       if (PostgresCatalogSnapshotStore.#same(existing, row, profile, texts, !blend)) {
         await this.#writeProvenance(transaction, existing.id, row, at);
+        await this.#restoreConfirmed(transaction, existing.id);
         await this.#markChosen(transaction, existing.id);
         report.unchanged.push(row.name);
         return blend ? { row, id: existing.id, untouched: true } : null;

@@ -23,6 +23,7 @@ import ImportGuidesCli, { peptideGuideSeedFile, peptideVialSeedFile } from './im
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresGuideStore from './postgres-guide-store';
+import PostgresProductProvenanceStore from './postgres-product-provenance-store';
 import UuidSource from './uuid-source';
 
 const guideCount = 157;
@@ -148,6 +149,72 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(detailGuide?.texts.summary?.pt).toBe(long);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  }, 60_000);
+
+  it('keeps a confirmed peptide value when the guide seed runs again (003/AC-031.2)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const first = fileOf([guide('dsip', 'DSIP', true)]);
+    const second = fileOf([{
+      ...guide('dsip', 'DSIP renamed', true, 'Outro resumo'),
+      scalars: {
+        ...guide('dsip', 'DSIP renamed', true).scalars,
+        halfLife: '2 hours',
+      },
+    }]);
+    try {
+      const env = { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' };
+      const cli = new ImportGuidesCli(() => database, async () => {});
+      expect((await cli.run(env, first.file)).code).toBe(0);
+      const [products] = await database.query("SELECT id FROM products WHERE slug = 'dsip'");
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide peptide missing');
+      }
+      const provenance = new PostgresProductProvenanceStore(database);
+      const name = (await provenance.values(productId)).find((row) => row.field === 'name');
+      if (name === undefined) {
+        throw new Error('guide provenance missing');
+      }
+      expect(name).toMatchObject({
+        class: 'x-synth', sourceKey: 'imported-snapshot', value: 'DSIP',
+      });
+      await expect(provenance.confirm(productId, 'name', name.id)).resolves.toBe(true);
+      const halfLife = (await provenance.values(productId)).find((row) => row.field === 'halfLife');
+      const summary = (await provenance.values(productId)).find((row) => row.field === 'summary.pt');
+      if (halfLife === undefined || summary === undefined) {
+        throw new Error('guide half-life or summary provenance missing');
+      }
+      await expect(provenance.confirm(productId, 'halfLife', halfLife.id)).resolves.toBe(true);
+      await expect(provenance.confirm(productId, 'summary.pt', summary.id)).resolves.toBe(true);
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind)
+         VALUES ('00000000-0000-4000-8000-0000000000f9', :productId, 'primaryRoute', 'SC',
+           'x-synth', 'src-route', now(), false, false, 'primaryRoute')`,
+        { replacements: { productId } },
+      );
+      await expect(provenance.confirm(
+        productId,
+        'primaryRoute',
+        '00000000-0000-4000-8000-0000000000f9',
+      )).resolves.toBe(true);
+      expect((await cli.run(env, second.file)).code).toBe(0);
+      const catalog = new PostgresCatalogStore(database);
+      const keptProduct = await catalog.product(productId);
+      expect(keptProduct?.name).toBe('DSIP');
+      expect(keptProduct?.facts.halfLife).toBe('15 minutes');
+      expect(keptProduct?.facts.primaryRoute).toBe('SC');
+      expect(keptProduct?.texts.summary?.pt).toBe('Resumo curto');
+      const kept = (await provenance.values(productId)).find((row) => row.id === name.id);
+      expect(kept).toMatchObject({ value: 'DSIP', confirmed: true, chosen: true });
+      expect((await provenance.importedProducts()).some((row) => row.slug === 'dsip')).toBe(true);
+    } finally {
+      rmSync(first.dir, { recursive: true, force: true });
+      rmSync(second.dir, { recursive: true, force: true });
       await database.close();
     }
   }, 60_000);

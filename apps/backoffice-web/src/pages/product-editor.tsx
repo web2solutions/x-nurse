@@ -453,8 +453,8 @@ export function ProductEditorPage() {
       {product ? (
         <p className="text-sm text-muted" data-testid="product-origin">
           {t(
-            `Origem: ${product.contentOrigin}${product.importedAt ? ` · importado em ${new Date(product.importedAt).toLocaleString('pt-BR')}` : ''}`,
-            `Origin: ${product.contentOrigin}${product.importedAt ? ` · imported on ${new Date(product.importedAt).toLocaleString('en-US')}` : ''}`,
+            `Origem: ${product.contentOrigin === 'x-synth' ? 'snapshot importado' : product.contentOrigin}${product.importedAt ? ` · importado em ${new Date(product.importedAt).toLocaleString('pt-BR')}` : ''}`,
+            `Origin: ${product.contentOrigin === 'x-synth' ? 'imported snapshot' : product.contentOrigin}${product.importedAt ? ` · imported on ${new Date(product.importedAt).toLocaleString('en-US')}` : ''}`,
           )}
         </p>
       ) : null}
@@ -758,7 +758,7 @@ export function ProductEditorPage() {
                       <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
                         <p className="font-medium">{value.field}: {value.value}</p>
                         <p className="text-muted">
-                          {value.class === 'import'
+                          {value.class === 'import' || value.class === 'x-synth'
                             ? t('snapshot importado', 'imported snapshot')
                             : value.class}
                           {' · '}
@@ -910,17 +910,15 @@ export function ProductEditorPage() {
           const next = confirmValue;
           setConfirmValue(null);
           setBusy(true);
-          void api.adminConfirmProductField(session.token, id, next).then((view) => {
+          void api.adminConfirmProductField(session.token, id, next).then(async (view) => {
             setProvenance(view);
-            void api.adminProduct(session.token, id).then(
-              (saved) => {
-                setProduct(saved);
-                setDirty(false);
-              },
-              (failure: unknown) => {
-                setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-              },
-            );
+            try {
+              const saved = await api.adminProduct(session.token, id);
+              setProduct(saved);
+              setDirty(false);
+            } catch (failure) {
+              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            }
           }, (failure: unknown) => {
             setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
           }).finally(() => {

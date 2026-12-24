@@ -141,6 +141,12 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       });
       const imported = await store.importedProducts();
       expect(imported.some((row) => row.slug === 'provenance-vial')).toBe(true);
+      await database.query(
+        "UPDATE products SET content_origin = 'x-synth' WHERE id = :id",
+        { replacements: { id: productId } },
+      );
+      expect((await store.importedProducts()).some((row) => row.slug === 'provenance-vial'))
+        .toBe(true);
     } finally {
       await database.close();
     }

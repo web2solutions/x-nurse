@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import type { GuideApplyStatus, GuideSeedStore, GuideWrite } from '@x-nurse/application';
-import { catalogLanguages } from '@x-nurse/domain';
+import { catalogLanguages, FieldConsistency } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
 const maxTextLength = 20_000;
@@ -73,6 +74,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
         return 'kept';
       }
       await this.#texts(transaction, saved, record);
+      await this.#writeProvenance(transaction, saved, record, at);
+      await this.#restoreConfirmed(transaction, saved);
       return 'applied';
     });
   }
@@ -118,6 +121,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
       },
     );
     await this.#texts(transaction, existing.id, record);
+    await this.#writeProvenance(transaction, existing.id, record, at);
+    await this.#restoreConfirmed(transaction, existing.id);
     return 'applied';
   }
 
@@ -175,6 +180,102 @@ export default class PostgresGuideStore implements GuideSeedStore {
       }
       return [{ kind, language, body }];
     });
+  }
+
+  async #writeProvenance(
+    transaction: Transaction,
+    productId: string,
+    record: GuideWrite,
+    at: Date,
+  ): Promise<void> {
+    const { summary } = record.document.texts;
+    const values = [
+      { field: 'name', value: record.name },
+      { field: 'halfLife', value: record.facts.halfLife ?? '' },
+      { field: 'primaryRoute', value: record.facts.primaryRoute ?? '' },
+      { field: 'summary.pt', value: summary?.pt ?? '' },
+      { field: 'summary.en', value: summary?.en ?? '' },
+    ];
+    await values.reduce(async (previous, entry) => {
+      await previous;
+      if (entry.value.trim() === '') {
+        return;
+      }
+      await this.#query(
+        transaction,
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind, citation_cid, citation_title, citation_journal, citation_year,
+            citation_public_id)
+         VALUES ($id, $productId, $field, $value, 'x-synth', 'imported-snapshot', $at, false, false,
+           $factKind, NULL, NULL, NULL, NULL, NULL)
+         ON CONFLICT (product_id, field, source_key) DO UPDATE SET
+           value = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.value ELSE EXCLUDED.value END,
+           class = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.class ELSE EXCLUDED.class END,
+           imported_at = EXCLUDED.imported_at,
+           fact_kind = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.fact_kind ELSE EXCLUDED.fact_kind END`,
+        {
+          id: randomUUID(),
+          productId,
+          field: entry.field,
+          value: entry.value,
+          at: at.toISOString(),
+          factKind: FieldConsistency.factKind(entry.field, entry.value),
+        },
+      );
+    }, Promise.resolve());
+  }
+
+  async #restoreConfirmed(transaction: Transaction, productId: string): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT field, value FROM product_field_values
+        WHERE product_id = $productId AND confirmed = true
+        FOR UPDATE`,
+      { productId },
+    ) as { field: string; value: string }[];
+    await rows.reduce(async (previous, row) => {
+      await previous;
+      if (row.field === 'name') {
+        await this.#query(
+          transaction,
+          'UPDATE products SET name = $value WHERE id = $productId',
+          { productId, value: row.value },
+        );
+        return;
+      }
+      if (row.field === 'halfLife') {
+        await this.#query(
+          transaction,
+          'UPDATE products SET half_life = $value WHERE id = $productId',
+          { productId, value: row.value },
+        );
+        return;
+      }
+      if (row.field === 'primaryRoute') {
+        await this.#query(
+          transaction,
+          'UPDATE products SET primary_route = $value WHERE id = $productId',
+          { productId, value: row.value },
+        );
+        return;
+      }
+      const [kind, language] = row.field.split('.');
+      if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+        await this.#query(
+          transaction,
+          `INSERT INTO product_texts (product_id, kind, language, body)
+           VALUES ($productId, $kind, $language, $value)
+           ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
+          {
+            productId, kind, language, value: row.value,
+          },
+        );
+      }
+    }, Promise.resolve());
   }
 
   async #query(
