@@ -24,7 +24,7 @@ A member building a low-carbohydrate day finds many everyday foods missing from 
 - Ketone measurement. Spec 025 may suggest a diet. The suggestion is not accepted until the member accepts, and the diary still accepts a food outside that diet.
 - Ready-made dishes as food rows. Spec 020 adds catalog recipes built from foods.
 - Replacing or re-checking the 233 foods already corrected under 015.
-- TACO or any source other than the one named in section 8.
+- TACO, whose reuse license is not stated. A later composition table may fill an empty nutrient only when the validator accepts that table and the record is the same food and the same preparation.
 - Translating the product interface. Food rows keep a Portuguese name and an English name because the catalog already has both. The interface stays English (decision 0027).
 
 ## 4. Users and roles
@@ -56,7 +56,7 @@ A member building a low-carbohydrate day finds many everyday foods missing from 
 | FR-002 | A new food is not already in the catalog of 233. Sameness is the Portuguese name, the English name, or the published description. | Must |
 | FR-003 | A new food enters only when, per 100 g of the edible portion in the state being stored, net carbohydrate is at most 10 g. Net carbohydrate is total carbohydrate minus fiber. A cooking oil or cooking fat enters when carbohydrate is at most 1 g per 100 g. | Must |
 | FR-004 | This batch does not include sugar, grains, legumes, starchy roots, sweetened products, or fruit, except avocado, olive, lemon, and lime. Garlic, onion, and tomato are out of this batch even as a condiment, because the catalog stores values per 100 g and those foods are above the gate at that amount. | Must |
-| FR-005 | Each new food points at one row of the published table named in section 8. Nutrients, including fiber and amino acids, are that row's published numbers. A value the row does not publish is empty, not zero. Collagen is empty: the table does not publish it per food. | Must |
+| FR-005 | Each new food points at one row of the published table named in section 8. Nutrients, including fiber and amino acids, are that row's published numbers. A value the row does not publish is empty, not zero. An empty nutrient may later take a value that an accepted composition table declares for the same food and the same preparation. Collagen is empty unless a source declares a proven unit. | Must |
 | FR-006 | A food the table does not list uses the nearest published row, chosen by hand. The record says it is the nearest row, names the table, the edition, and the row, and gives the reason. The household measure of that neighboring row is not copied. | Must |
 | FR-007 | A household measure in grams is stored only when the row is the same food and the measure is not an ounce, a pound, a package, or a yield. | Must |
 | FR-008 | The stable source id of a new food is new, prefixed with the published-table origin, and does not collide with the ids of the 233. The category is one of the categories the catalog already has. Calories that disagree with 4 kcal/g of protein, 4 kcal/g of carbohydrate, and 9 kcal/g of fat are flagged with the existing calorie mismatch. The number is not edited by hand. | Must |
@@ -123,3 +123,4 @@ None. The gate, the source, and the nearest-row rule were approved when the plan
 | 2026-12-18 | Done. Pull request 235 merged to `dev` after the Playwright proof, green CI, and a re-review with no open must-fix finding. | Eduardo Almeida |
 | 2026-12-19 | Amendment In Review with spec 020: a diet page and catalog recipes may name a ketogenic pattern. Food rows still carry no diet label. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a diet suggestion is not accepted until the member accepts, and the diary still accepts any food. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | The owner required empty nutrients to be filled when an accepted table declares the same food and the same preparation. FR-005. Collagen stays empty without a proven unit. | Grok Build for Eduardo Almeida |

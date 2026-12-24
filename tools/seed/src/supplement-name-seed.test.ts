@@ -19,6 +19,8 @@ describe('supplement names (023/FR-011)', () => {
       expect(supplements.has(row.slug)).toBe(true);
       expect(row.scientificName.length).toBeGreaterThan(0);
     });
+    expect(rows.find((row) => row.slug === 'vitamin-e')?.scientificName)
+      .toBe('Vitamin-E');
     expect(rows.find((row) => row.slug === 'vitamin-c')?.scientificName)
       .toBe('L-Ascorbic Acid');
     expect(rows.find((row) => row.slug === 'vitamin-d3')?.scientificName)

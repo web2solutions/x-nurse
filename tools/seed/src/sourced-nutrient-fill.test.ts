@@ -1,0 +1,60 @@
+import { readFileSync } from 'node:fs';
+import { nutrientKeys, type SnapshotFoodRow } from '@x-nurse/domain';
+import { describe, expect, it } from 'bun:test';
+import SourcedNutrientFill from './sourced-nutrient-fill.ts';
+
+const fillsFile = new URL('../../../packages/adapters/data/sourced-nutrient-fills.json', import.meta.url);
+const foodsFile = new URL('../data/foods.json', import.meta.url);
+const ketoFile = new URL('../data/keto-foods.json', import.meta.url);
+
+describe('sourced nutrient fills (008, 017)', () => {
+  it('accepts a same-food fill and writes that value on the snapshot', () => {
+    const rows = SourcedNutrientFill.load(JSON.parse(readFileSync(fillsFile, 'utf8')));
+    const catalog = [
+      ...JSON.parse(readFileSync(foodsFile, 'utf8')) as SnapshotFoodRow[],
+      ...JSON.parse(readFileSync(ketoFile, 'utf8')) as SnapshotFoodRow[],
+    ];
+    const byId = new Map(catalog.map((food) => [food.sourceId, food]));
+    expect(rows.length).toBeGreaterThan(100);
+    rows.forEach((row) => {
+      const food = byId.get(row.sourceId);
+      expect(food).toBeDefined();
+      expect((nutrientKeys as readonly string[]).includes(row.nutrient)).toBe(true);
+      expect(row.nutrient).not.toBe('collagen');
+      expect(food?.nutrients[row.nutrient as keyof typeof food.nutrients]).toBe(row.value);
+      expect(food?.nutrients.collagen).toBeNull();
+    });
+    const salami = catalog.find((food) => food.namePt === 'Salame');
+    const sausage = catalog.find((food) => food.namePt === 'Salsicha matinal');
+    const grouper = catalog.find((food) => food.namePt === 'Garoupa');
+    expect(salami?.nutrients.vitaminE).toBe(0.22);
+    expect(sausage?.nutrients.leucine).toBe(0.93);
+    expect(grouper?.nutrients.vitaminE).toBe(0.5);
+    expect(rows.find((row) => (
+      row.sourceId === salami?.sourceId && row.nutrient === 'vitaminE'
+    ))?.source).toBe('Canadian Nutrient File, 2026');
+  });
+
+  it('refuses collagen, a closest row, and a source the validator does not accept', () => {
+    const valid = {
+      sourceId: 'usda-sr-legacy-174603',
+      nutrient: 'vitaminE',
+      value: 0.22,
+      source: 'Canadian Nutrient File, 2026',
+      reference: 'CNF 5684: Deli-meat, salami, Italian, pork',
+      closest: false,
+    };
+    expect(SourcedNutrientFill.load({ fills: [valid] })).toHaveLength(1);
+    expect(() => SourcedNutrientFill.load({ fills: [{ ...valid, nutrient: 'collagen' }] }))
+      .toThrow('fills collagen');
+    expect(() => SourcedNutrientFill.load({ fills: [{ ...valid, closest: true }] }))
+      .toThrow('not the same food');
+    expect(() => SourcedNutrientFill.load({
+      fills: [{ ...valid, source: 'TACO, 2011' }],
+    })).toThrow('no usable source');
+    expect(() => SourcedNutrientFill.load({ fills: [{ ...valid, value: -1 }] }))
+      .toThrow('no published value');
+    expect(() => SourcedNutrientFill.load({})).toThrow('no fills');
+    expect(() => SourcedNutrientFill.load([])).toThrow('not an object');
+  });
+});

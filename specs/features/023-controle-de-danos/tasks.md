@@ -46,13 +46,13 @@
 - [x] T-015
 - [x] T-016
 - [x] T-017
-- [ ] T-018
-- [ ] T-019
-- [ ] T-020
+- [x] T-018
+- [x] T-019
+- [x] T-020
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
-- [x] Owner approved the 2026-12-24 amendment. Product implementation has not started.
+- [x] Owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`.

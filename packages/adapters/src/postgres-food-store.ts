@@ -4,6 +4,7 @@ import type {
 } from '@x-nurse/application';
 import {
   Food,
+  LeftoverPharmacopoeiaFood,
   nutrientKeys,
   type FoodConfirmation,
   type NutrientEstimateRecord,
@@ -82,6 +83,15 @@ const fromTextArray = (value: string[] | string): string[] => {
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+/** Public food surfaces omit leftover pharmacopoeia food rows by stored source id. */
+const leftoverFoodSql = (foodAlias: string): string => (
+  `NOT EXISTS (
+     SELECT 1 FROM food_source_ids leftover
+     WHERE leftover.food_id = ${foodAlias}.id
+       AND starts_with(leftover.source_id, '${LeftoverPharmacopoeiaFood.sourceIdPrefix}')
+   )`
+);
 
 const nullableNumber = (value: string | null): number | null => (
   value === null ? null : Number(value)
@@ -255,6 +265,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            ) membership
          ) d ON TRUE
          WHERE TRUE ${named}
+           AND ${leftoverFoodSql('f')}
            AND (
              :launched = false
              OR EXISTS (
@@ -297,6 +308,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         transaction,
         `SELECT id FROM foods f
          WHERE EXISTS (SELECT 1 FROM food_confirmations c WHERE c.food_id = f.id)
+           AND ${leftoverFoodSql('f')}
          ORDER BY id`,
         {},
       ) as unknown as { id: string }[];
@@ -407,10 +419,11 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     if (known.length === 0) {
       return [];
     }
+    const publicOnly = role === 'app_public' ? `AND ${leftoverFoodSql('foods')}` : '';
     return this.#as(role, async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT ${foodColumns} FROM foods WHERE id IN (:ids)`,
+        `SELECT ${foodColumns} FROM foods WHERE id IN (:ids) ${publicOnly}`,
         { ids: known },
       ) as unknown as FoodRow[];
       return this.#hydrate(transaction, rows, role === 'app_operator');

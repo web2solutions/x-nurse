@@ -175,9 +175,6 @@ export default class SeedCli {
       const keto = committedFoods
         ? await foods.run(fileURLToPath(ketoFoodsDefault))
         : null;
-      const remedyFoods = committedFoods
-        ? await foods.run(fileURLToPath(pharmacopoeiaDefault))
-        : null;
       if (committedFoods) {
         await catalogStore.apply(PharmacopoeiaSeed.drafts(pharmacopoeia), new Date());
         await new PostgresPharmacopoeiaStore(sequelize).apply(pharmacopoeia);
@@ -241,7 +238,7 @@ export default class SeedCli {
           rejected: stackRows.rejected.length,
         },
         foods: {
-          upserts: food.upserts + (keto?.upserts ?? 0) + (remedyFoods?.upserts ?? 0),
+          upserts: food.upserts + (keto?.upserts ?? 0),
           negativeGaps: food.report.negativeGaps.length + (keto?.report.negativeGaps.length ?? 0),
           calorieMismatches: food.report.calorieMismatches.length
             + (keto?.report.calorieMismatches.length ?? 0),

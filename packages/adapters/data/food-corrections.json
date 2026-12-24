@@ -77,6 +77,72 @@
      "fdcId": 169414,
      "description": "Seeds, flaxseed",
      "closest": false
+    },
+    "vitaminA": {
+     "value": 0.0,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "vitaminC": {
+     "value": 0.6,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "vitaminE": {
+     "value": 0.31,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "vitaminK": {
+     "value": 4.3,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "vitaminD": {
+     "value": 0.0,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "vitaminB3": {
+     "value": 3.08,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "vitaminB12": {
+     "value": 0.0,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "iron": {
+     "value": 5.73,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "zinc": {
+     "value": 4.34,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "manganese": {
+     "value": 2.482,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
+    },
+    "magnesium": {
+     "value": 392.0,
+     "fdcId": 169414,
+     "description": "Seeds, flaxseed",
+     "closest": false
     }
    },
    "measures": [
@@ -204,6 +270,120 @@
     },
     "fiber": {
      "value": 0.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminB1": {
+     "value": 0.012,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminB2": {
+     "value": 0.024,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminB5": {
+     "value": 0.366,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminB6": {
+     "value": 0.112,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminB9": {
+     "value": 20.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "selenium": {
+     "value": 21.7,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "copper": {
+     "value": 0.033,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "leucine": {
+     "value": 1.226,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "isoleucine": {
+     "value": 0.692,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "valine": {
+     "value": 0.645,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "threonine": {
+     "value": 0.629,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "lysine": {
+     "value": 1.258,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "methionine": {
+     "value": 0.487,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "phenylalanine": {
+     "value": 0.597,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "tryptophan": {
+     "value": 0.173,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "histidine": {
+     "value": 0.314,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "tyrosine": {
+     "value": 0.503,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "glycine": {
+     "value": 1.761,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "arginine": {
+     "value": 1.101,
      "fdcId": 167742,
      "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
      "closest": false
@@ -595,6 +775,72 @@
    "values": {
     "fiber": {
      "value": 0.0,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "vitaminA": {
+     "value": 10.0,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "vitaminC": {
+     "value": 4.7,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "vitaminE": {
+     "value": 1.2,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "vitaminK": {
+     "value": 0.0,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "vitaminD": {
+     "value": 0.0,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "vitaminB3": {
+     "value": 2.175,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "vitaminB12": {
+     "value": 1.3,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "iron": {
+     "value": 0.68,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "zinc": {
+     "value": 1.53,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "manganese": {
+     "value": 0.035,
+     "fdcId": 174223,
+     "description": "Mollusks, squid, mixed species, raw",
+     "closest": false
+    },
+    "magnesium": {
+     "value": 33.0,
      "fdcId": 174223,
      "description": "Mollusks, squid, mixed species, raw",
      "closest": false
@@ -1498,6 +1744,72 @@
      "closest": false
     },
     "fiber": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminA": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminC": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminE": {
+     "value": 0.47,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminK": {
+     "value": 9.3,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminD": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminB3": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminB12": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "iron": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "zinc": {
+     "value": 0.07,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "manganese": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "magnesium": {
      "value": 0.0,
      "fdcId": 167702,
      "description": "Oil, flaxseed, cold pressed",
@@ -2684,6 +2996,42 @@
      "fdcId": 167702,
      "description": "Oil, flaxseed, cold pressed",
      "closest": false
+    },
+    "vitaminB1": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminB2": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminB6": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "vitaminB9": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "selenium": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
+    },
+    "copper": {
+     "value": 0.0,
+     "fdcId": 167702,
+     "description": "Oil, flaxseed, cold pressed",
+     "closest": false
     }
    },
    "measures": [
@@ -2905,6 +3253,72 @@
    "values": {
     "fiber": {
      "value": 0.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminA": {
+     "value": 2.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminC": {
+     "value": 0.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminE": {
+     "value": 0.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminK": {
+     "value": 0.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminD": {
+     "value": 0.0,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminB3": {
+     "value": 1.076,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "vitaminB12": {
+     "value": 2.15,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "iron": {
+     "value": 0.58,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "zinc": {
+     "value": 1.55,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "manganese": {
+     "value": 0.029,
+     "fdcId": 167742,
+     "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
+     "closest": false
+    },
+    "magnesium": {
+     "value": 37.0,
      "fdcId": 167742,
      "description": "Mollusks, scallop, (bay and sea), cooked, steamed",
      "closest": false

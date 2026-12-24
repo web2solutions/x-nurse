@@ -4,7 +4,7 @@
 - **Plan:** [plan.md](plan.md)
 - **Last updated:** 2026-12-24
 
-The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment has not started. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
+The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 
@@ -78,6 +78,7 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-117 | Food confirmation author: `food_confirmations.confirmed_by`, the store keeps the first confirmer and moment, the provenance screen shows them, and the audit keeps the event (decision 0019 item 14; XNU-172) | FR-016, entity table "Food confirmation" | T-102, T-103, T-105 | PGlite test keeps author and moment across saves; Playwright proof in `e2e/nutrition-operator.spec.ts` reads the row and the audit event on Postgres |
 | T-120 | e2e: public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import; diary history stays; an ordinary Suplementos nutrient row still logs; logging with and without a stored product id keeps stock and doses unchanged and does not link a compound | FR-010, FR-014, AC-010.1, AC-014.9 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
 | T-121 | Diary save of a Suplementos food with a stored product id and of one without; neither path changes stock or a dose, and neither path links the row to a compound | FR-010, AC-010.1 | — | unit and Playwright |
+| T-122 | Empty nutrients filled only from an accepted table of the same food and preparation; collagen stays empty without a proven unit; public responses omit source keys | FR-019, AC-019.1 | — | validator test and Playwright on the real food page, API, and Postgres |
 ## Progress
 
 - [x] T-001
@@ -135,8 +136,9 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [ ] T-117
 - [x] T-118
 - [x] T-119
-- [ ] T-120
-- [ ] T-121
+- [x] T-120
+- [x] T-121
+- [x] T-122
 
 ## Done when
 
@@ -145,4 +147,4 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Spec 006 contains the food-snapshot amendment described in spec 008
-- [x] Owner approved the 2026-12-24 amendment. Product implementation has not started.
+- [x] Owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`.
