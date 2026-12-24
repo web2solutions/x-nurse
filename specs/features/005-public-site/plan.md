@@ -285,3 +285,13 @@ The item hero is one grid aligned to the start. The left column holds the name a
 Exercise the required title in the live map and catalog card. Limit the
 AC-027.3 title exception to those two labels. Keep checking the entire
 remaining copy, every claim, the age rule and the illustrated dose guard.
+
+### XNU-318 — official catalog name on the home category chip (005/FR-027)
+
+The committed seed names a supply category `Controle de danos`. GoalFinder
+shows that chip on the home page. FR-027 allows the official catalog name
+and forbids any other harm term. AC-027.3 still requires the map and card
+titles, then exempts every occurrence of that official name before the
+harm-term check. The test also publishes a supply whose category uses the
+official name, so the chip is present even when no earlier spec seeded the
+catalog.

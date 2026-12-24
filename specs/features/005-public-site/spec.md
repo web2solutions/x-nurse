@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-24
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import), XNU-218, XNU-230
 
 ## 1. Problem
@@ -271,3 +271,4 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-19 | Amendment for spec 023: FR-021 drops the fixed notice and keeps the personal-dose rule; FR-027 and FR-028 name Controle de danos; FR-032 includes every public list and a one-row desktop header. | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a visitor still receives no personal suggestion. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | The historical note on 009/FR-010 now matches the signed-in suggestion of spec 025. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-318: AC-027.3 still requires the official catalog name on the map and the card, and exempts every occurrence of that name, including the category chip. Status stays Implementing. | Grok Build for Eduardo Almeida |
