@@ -178,7 +178,8 @@ Corrections inside the approved scope; no new functional requirements.
   XNU-318 keeps AC-027.3 green when the supply category chip uses the official catalog name.
   The test expands GoalFinder when needed, requires the official chip when
   a published product already used that category before the page load, and
-  exempts every occurrence of that name.
+  exempts every occurrence of that name. If the chip is missing, the test
+  re-reads the listed category and fails only when a published product remains.
 
 ## Domain guides (2026-12-16, XNU-179)
 

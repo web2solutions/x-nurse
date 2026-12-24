@@ -275,3 +275,4 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-24 | XNU-318 review: AC-027.3 names the official catalog exception; the test expands the category list and does not rename a fixture category. Status stays Implementing. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | XNU-318 follow-up: when the official supply category exists, AC-027.3 requires that GoalFinder chip after the list is expanded. Status stays Implementing. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | XNU-318 review: the chip is required only when a published product already used that category before the page load. Status stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-318 review: if the official chip is missing after expand, AC-027.3 re-reads the listed category and fails only when a published product remains. Status stays Implementing. | Grok Build for Eduardo Almeida |
