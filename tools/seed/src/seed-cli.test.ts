@@ -166,7 +166,11 @@ describe('seed command (006/FR-021, FR-022)', () => {
       const second = await cli.run({ DATABASE_URL: 'postgres://unused' }, compounds, foods);
       expect(JSON.parse(second.out).compounds.unchanged).toBe(2);
       expect(JSON.parse(second.out).compounds.created).toBe(0);
+      expect(JSON.parse(second.out).compounds.updated).toBe(0);
       expect(JSON.parse(second.out).compounds.missingComponents).toBe(1);
+      expect(JSON.parse(second.out).foods.upserts).toBe(1);
+      const [foodsAfterSecond] = await database.query('SELECT count(*)::int AS n FROM foods');
+      expect(foodsAfterSecond).toEqual([{ n: 1 }]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await database.close();
@@ -237,6 +241,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
         routines: 12,
         meals: 4891,
       });
+      const [foodsAfterFirst] = await database.query('SELECT count(*)::int AS n FROM foods');
       const second = await cli.run(
         env,
         new URL('../data/compounds.json', import.meta.url),
@@ -246,9 +251,14 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(JSON.parse(second.out).demo).toMatchObject({
         accounts: 0, items: 0, routines: 0, meals: 0,
       });
-      expect(JSON.parse(second.out).compounds.created).toBe(0);
+      expect(JSON.parse(second.out).compounds).toMatchObject({ created: 0, updated: 0 });
+      expect(JSON.parse(second.out).compounds.unchanged).toBeGreaterThan(0);
       expect(JSON.parse(second.out).sarms).toMatchObject({ created: 0, updated: 0 });
+      expect(JSON.parse(second.out).sarms.unchanged).toBeGreaterThan(0);
       expect(JSON.parse(second.out).stacks).toMatchObject({ created: 0, updated: 0 });
+      expect(JSON.parse(second.out).stacks.unchanged).toBeGreaterThan(0);
+      const [foodsAfterSecond] = await database.query('SELECT count(*)::int AS n FROM foods');
+      expect(foodsAfterSecond).toEqual(foodsAfterFirst);
     } finally {
       await database.close();
     }
