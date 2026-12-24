@@ -6,6 +6,7 @@ import { lastLink, signUpCustomer } from './support';
 import { origins } from './origins';
 
 // 002/FR-028, FR-029, FR-031: e-mail change and group export on the real settings screen.
+// Timeline notes stay the stored string, including JSON-shaped text (XNU-296).
 
 const password = 'uma frase longa e segura';
 const { api } = origins;
@@ -62,7 +63,7 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
 });
 
 test('AC-031.1 the owner exports the group once after the current password', async ({ page, request }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const email = await signUpCustomer(page, request);
   await page.getByRole('link', { name: 'Exames' }).first().click();
   await expect(page.getByLabel('Membro')).not.toHaveValue('');
@@ -85,6 +86,17 @@ test('AC-031.1 the owner exports the group once after the current password', asy
   await examDialog.getByRole('button', { name: 'Salvar exame' }).click();
   await expect(page.getByRole('status')).toHaveText('Exame salvo.');
   await expect(page.getByTestId('exam-row')).toHaveCount(1);
+
+  await page.getByRole('link', { name: 'Nutrição' }).first().click();
+  await expect(page).toHaveURL(/\/nutricao$/u);
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await expect(page.getByTestId('chosen-day')).toBeVisible();
+  await page.getByTestId('mark-text').fill('null');
+  await page.getByTestId('mark-save').click();
+  await expect(page.getByTestId('mark-note')).toContainText('null');
+  await page.getByTestId('mark-text').fill('123');
+  await page.getByTestId('mark-save').click();
+  await expect(page.getByTestId('mark-note').filter({ hasText: '123' })).toBeVisible();
 
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'Exportar dados' }).click();
@@ -111,6 +123,7 @@ test('AC-031.1 the owner exports the group once after the current password', asy
       routineDays: unknown[];
       nutritionGrants: unknown[];
       routineWindows: unknown[];
+      timelineMarks: { text?: unknown }[];
     };
   };
   expect(exported.members.length).toBeGreaterThan(0);
@@ -120,6 +133,8 @@ test('AC-031.1 the owner exports the group once after the current password', asy
   expect(exported.records.routineDays).toEqual([]);
   expect(exported.records.nutritionGrants).toEqual([]);
   expect(exported.records.routineWindows.length).toBeGreaterThan(0);
+  expect(exported.records.timelineMarks.map((row) => row.text)).toEqual(['null', '123']);
+  expect(exported.records.timelineMarks.every((row) => typeof row.text === 'string')).toBe(true);
   await expect(page.getByRole('status')).toContainText('Exportação baixada');
 
   const link = await (await issued).json() as { token: string };
