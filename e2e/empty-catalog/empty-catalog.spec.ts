@@ -95,6 +95,7 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
   const supplement = await publishProduct(request, noShelf, 'supplement');
   try {
     await page.goto(`${site}/`);
+    await page.locator('header').getByRole('button', { name: 'Catálogos' }).click();
     await expect(page.locator('header nav').getByRole('link', { name: 'Suplementos' })).toBeVisible();
     expect(await catalogLinks(page)).toContain('/suplementos');
     expect(await sitemapPaths(page)).toContain('/suplementos');
