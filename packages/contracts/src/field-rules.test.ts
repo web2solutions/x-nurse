@@ -35,3 +35,23 @@ describe('field rules from the contract schema', () => {
     expect(propertyProblem(optional, 'email', null)).toBeNull();
   });
 });
+
+test('024/FR-006 nullable numbers accept decimal steps and still reject invalid input', () => {
+  const schema = { required: ['value'], properties: { value: { type: ['null', 'number'], multipleOf: 0.1 } } };
+  expect(propertyProblem(schema, 'value', null)).toBeNull();
+  expect(propertyProblem(schema, 'value', '0.3')).toBeNull();
+  expect(propertyProblem(schema, 'value', 0.35)).toBe('O número não segue o intervalo pedido.');
+  expect(propertyProblem(schema, 'value', 'NaN')).toBe('Use um número.');
+  expect(propertyProblem(schema, 'other', true)).toBeNull();
+});
+
+test('024/FR-006 text and list errors distinguish type, format and bounds', () => {
+  expect(fieldProblem({ type: 'string' }, true)).toBe('Use um texto.');
+  expect(fieldProblem({ type: 'string', maxLength: 2 }, 'abc')).toBe('Use no máximo 2 caracteres.');
+  expect(fieldProblem({ type: 'string', format: 'time' }, '24:00')).toBe('O formato deste campo não confere.');
+  const list = { type: 'array', minItems: 1, maxItems: 2 };
+  expect(fieldProblem(list, false)).toBe('Use uma lista.');
+  expect(fieldProblem(list, [])).toBe('A lista está curta demais.');
+  expect(fieldProblem(list, [1, 2, 3])).toBe('A lista está longa demais.');
+  expect(fieldProblem(list, [1, 2])).toBeNull();
+});

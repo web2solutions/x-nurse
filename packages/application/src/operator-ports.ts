@@ -52,6 +52,8 @@ export interface OperatorStore {
   findSession(tokenHash: string): Promise<OperatorSessionRecord | null>;
   touchSession(tokenHash: string, now: Date): Promise<void>;
   endSession(tokenHash: string, now: Date): Promise<void>;
+  /** Ends every live session of the operator (002/FR-030). */
+  endAllSessions(operatorId: string, now: Date): Promise<void>;
   audit(entry: OperatorAudit): Promise<void>;
 }
 

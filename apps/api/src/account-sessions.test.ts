@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -47,6 +47,67 @@ type SessionRow = {
 };
 
 describe('account sessions (018)', () => {
+  it('002/FR-021 enforces exhausted address budgets before mail or account changes', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    try {
+      // Persist the last 15 minutes of attempts in the same format as PostgresAttemptStore.
+      const limits = [
+        ['confirm', 100], ['sign_in', 100], ['sign_up', 20], ['recovery', 20],
+        ['professional_sign_in', 50], ['operator_sign_in', 50],
+      ] as const;
+      await limits.reduce(async (previous, [action, count]) => {
+        await previous;
+        const hash = createHash('sha256').update(`${action}:address:127.0.0.1`).digest('hex');
+        await database.query(
+          `INSERT INTO auth_attempts (key_hash, attempted_at)
+           SELECT :hash, now() FROM generate_series(1, :count)`,
+          { replacements: { hash, count } },
+        );
+      }, Promise.resolve());
+      const email = 'budget@example.test';
+      const password = 'correct horse battery';
+      const token = 'unused-token';
+      const enrollment = { ticket: token, code: '123456' };
+      const attempts: [string, object][] = [
+        ['/v1/app/auth/sign-up', { email, password, timeZone: 'UTC' }],
+        ['/v1/app/auth/confirm', { token }],
+        ['/v1/app/auth/confirm-email-change', { token }],
+        ['/v1/app/auth/google', { idToken: token, timeZone: 'UTC' }],
+        ['/v1/app/auth/forgot-password', { email }],
+        ['/v1/app/auth/reset-password', { token, password }],
+        ['/v1/professional/password-link', { email }],
+        ['/v1/professional/password', { token, password }],
+        ['/v1/professional/auth/enroll', enrollment],
+        ['/v1/admin/auth/enroll', enrollment],
+        ['/v1/admin/auth/invite/accept', { token, password }],
+      ];
+      await attempts.reduce(async (previous, [path, body]) => {
+        await previous;
+        const response = await fetch(base + path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        expect({ path, status: response.status }).toEqual({ path, status: 429 });
+        expect(response.headers.get('retry-after')).toBe('900');
+        expect(await response.json()).toEqual({ code: 'rate_limited', fields: [] });
+      }, Promise.resolve());
+      expect(sent).toEqual([]);
+      expect(await new PostgresAuthStore(database).findAccountByEmail(email)).toBeNull();
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  }, 60_000);
+
   it('lists own sessions, ends one or all after the password, and hides another account', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
@@ -105,6 +166,10 @@ describe('account sessions (018)', () => {
         authorization: `Bearer ${desktopBody.accessToken}`,
       };
       const phoneHeaders = sessionHeaders(phone);
+      // 002/FR-029. A password change needs a session and both password fields.
+      const change = '/v1/app/auth/change-password';
+      expect((await post(change, { currentPassword: password, password })).status).toBe(401);
+      expect((await post(change, { password }, phoneHeaders)).status).toBe(400);
 
       const listed = await get('/v1/app/auth/sessions', desktopHeaders);
       expect(listed.status).toBe(200);

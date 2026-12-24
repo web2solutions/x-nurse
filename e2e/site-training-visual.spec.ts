@@ -21,22 +21,46 @@ test.beforeEach(async () => {
 
 test('007/AC-015.1 the footer opens the real training catalogs without Em breve badges', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto(`${site}/`);
-  const footer = page.locator('footer');
-  await expect(footer.getByRole('link', { name: 'Exercícios' })).toBeVisible();
-  await expect(footer.getByRole('link', { name: 'Programas' })).toBeVisible();
-  // Only Afiliados remains on the honest coming-soon list (Sobre is a real page since XNU-53,
-  // 005/FR-015); Notícias is a real page once a news item is published and stays out of the
-  // footer while none is (005/FR-002).
-  await expect(footer.getByText('Em breve')).toHaveCount(1);
+  // Keep the plural headings independent of the other files assigned to this slice.
+  await withLaunchState(false, async () => {
+    const client = await db();
+    try {
+      const addEntry = async () => {
+        const name = `Footer ${randomUUID()}`;
+        await seedExercise(client, { name });
+        await seedProgram(client, {
+          title: name,
+          days: [{
+            label: 'Dia A',
+            lines: [{
+              exerciseName: name, setCount: 3, repLow: 6, repHigh: 8,
+            }],
+          }],
+        });
+      };
+      await addEntry();
+      await addEntry();
+    } finally {
+      await client.end();
+    }
 
-  await footer.getByRole('link', { name: 'Exercícios' }).click();
-  await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
-  await expect(page.getByRole('heading', { level: 1, name: 'Exercícios' })).toBeVisible();
-  await page.goto(`${site}/`);
-  await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
-  await expect(page).toHaveURL(/\/programas$/u);
-  await expect(page.getByRole('heading', { level: 1, name: 'Programas' })).toBeVisible();
+    await page.goto(`${site}/`);
+    const footer = page.locator('footer');
+    await expect(footer.getByRole('link', { name: 'Exercícios' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Programas' })).toBeVisible();
+    // Only Afiliados remains on the honest coming-soon list (Sobre is a real page since XNU-53,
+    // 005/FR-015); Notícias is a real page once a news item is published and stays out of the
+    // footer while none is (005/FR-002).
+    await expect(footer.getByText('Em breve')).toHaveCount(1);
+
+    await footer.getByRole('link', { name: 'Exercícios' }).click();
+    await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Exercícios' })).toBeVisible();
+    await page.goto(`${site}/`);
+    await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
+    await expect(page).toHaveURL(/\/programas$/u);
+    await expect(page.getByRole('heading', { level: 1, name: 'Programas' })).toBeVisible();
+  });
 });
 
 test('the exercise page renders its glyph, labeled values, and a single health notice', async ({ page }) => {

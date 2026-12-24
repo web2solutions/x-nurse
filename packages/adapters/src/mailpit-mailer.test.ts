@@ -36,6 +36,13 @@ describe('mailpit mailer', () => {
     const notice = JSON.parse(bodies[1]!) as { Subject: string; Text: string };
     expect(notice.Text).not.toContain('http');
     expect(notice.Text).not.toContain('#');
+
+    await mailer.sendEmailChangedNotice('ana@example.com');
+    const changed = JSON.parse(bodies[2]!) as { Text: string };
+    expect(changed.Text).not.toContain('http');
+    await mailer.sendSecondFactorNotice('ana@example.com', 'removed');
+    const factor = JSON.parse(bodies[3]!) as { Text: string };
+    expect(factor.Text).not.toContain('http');
   });
 
   it('posts the operator invite link with its expiry (003/FR-004)', async () => {

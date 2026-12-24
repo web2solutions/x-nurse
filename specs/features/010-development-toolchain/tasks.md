@@ -59,5 +59,9 @@ one PR; no intermediate cutover reaches main.
 - [ ] Latest-head independent review and all CI gates are green.
 - [ ] Owner-approved scope is integrated; spec/index/Linear/memory accurately reflect delivery.
 
+T-016 regression (XNU-286, AC-008.1): exercise the sync script against local
+Git repositories with equal-tree promotion, stale main, dev ahead, independently
+reconciled trees, and conflicting changes. Verify the actual remote ref after each run.
+
 Planning completeness is not implementation completion. Nothing above is checked merely
 because a research probe or document exists.

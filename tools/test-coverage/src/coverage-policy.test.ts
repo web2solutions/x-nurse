@@ -97,6 +97,9 @@ describe('010/FR-004 native global line coverage policy', () => {
     source(root, 'seen.ts', 'export const seen = 1;');
     const report = lcov(root, 'seen.ts', [1], 1);
     [
+      ['DA:0,1', 'LF:1', 'LH:1'],
+      ['DA:1,9007199254740992', 'LF:1', 'LH:1'],
+      ['DA:1,1', 'LF:1', 'LH:1', 'unexpected'],
       ['DA:1,1', 'LH:1'],
       ['DA:1,1', 'LF:1'],
       ['DA:1,1', 'LF:1', 'LF:2', 'LH:1'],
@@ -113,13 +116,18 @@ describe('010/FR-004 native global line coverage policy', () => {
     const root = fixture();
     source(root, 'seen.ts', 'export const seen = 1;');
     source(root, 'types.ts', "import type { Thing } from './external.ts';\nexport type { Thing };\n");
+    source(root, 'ambient.ts', 'export declare const version: string;');
     source(root, 'barrel.ts', "export { seen } from './seen.ts';\n");
     const report = lcov(root, 'seen.ts', [1], 1);
     expect(() => new CoveragePolicy(root).check(report)).toThrow(/barrel\.ts/u);
     source(root, 'barrel.ts', "export type { Thing } from './types.ts';\n");
     lcov(root, 'seen.ts', [1], 1);
     const result = new CoveragePolicy(root).check(report);
-    expect(result.typeOnly).toEqual(['packages/domain/src/barrel.ts', 'packages/domain/src/types.ts']);
+    expect(result.typeOnly).toEqual([
+      'packages/domain/src/ambient.ts',
+      'packages/domain/src/barrel.ts',
+      'packages/domain/src/types.ts',
+    ]);
     expect(result.total).toBe(1);
   });
 

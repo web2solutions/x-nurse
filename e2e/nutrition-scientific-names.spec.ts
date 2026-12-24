@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
   db, foodSnapshotFile, importFoods, site,
+  withFoodCatalogWrite,
 } from './nutrition-support';
 import { publishProduct } from './support';
 import { withLaunchState } from './training-support';
@@ -63,7 +64,7 @@ test('023/FR-011 the public banana sheet shows the sourced scientific name', asy
   if (banana === undefined || bananaName === undefined) {
     throw new Error('Banana has no sourced scientific name');
   }
-  expect(importFoods(foodSnapshotFile([banana]))).toContain('"upserts":1');
+  expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile([banana])))).toContain('"upserts":1');
   const foodId = await writeFoodName(
     banana.sourceId,
     bananaName.scientificName,
@@ -92,7 +93,7 @@ test('023/FR-011 the public rice sheet shows the sourced scientific name', async
   if (rice === undefined || riceName === undefined) {
     throw new Error('Arroz Branco has no sourced scientific name');
   }
-  expect(importFoods(foodSnapshotFile([rice]))).toContain('"upserts":1');
+  expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile([rice])))).toContain('"upserts":1');
   const foodId = await writeFoodName(rice.sourceId, riceName.scientificName, riceName.source);
   expect(foodId).not.toBe('');
 

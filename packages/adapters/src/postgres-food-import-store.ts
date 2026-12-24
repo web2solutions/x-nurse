@@ -4,12 +4,14 @@ import type {
   ExistingFoodState,
   FoodCategory,
   FoodFlag,
+  FoodImporter,
   ImportedFoodDraft,
   ImportPlan,
   NutrientKey,
   NutrientValues,
   PublishedValues,
   ServingUnit,
+  SnapshotFoodRow,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
@@ -64,62 +66,92 @@ export default class PostgresFoodImportStore implements FoodImportStore {
     this.#sequelize = sequelize;
   }
 
-  async existingFoods(): Promise<ExistingFoodState[]> {
+  async apply(
+    rows: readonly SnapshotFoodRow[],
+    build: typeof FoodImporter.plan,
+  ): Promise<ImportPlan> {
+    if (rows.length === 0) {
+      return build(rows, []);
+    }
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
-      const foods = await this.#query(
+      const keys = rows.map((row) => row.sourceId);
+      // 008/T-102 XNU-304. New IDs have no row to lock yet. Acquire their transaction
+      // locks in the same order for reversed or overlapping batches. A separate read
+      // then sees the previous writer's commit under PostgreSQL READ COMMITTED.
+      await this.#query(
         transaction,
-        `SELECT id, name_pt, name_en, category, flags, serving_unit, serving_size_grams,
-           serving_marked_default, snapshot_serving_unit, snapshot_serving_size_grams
-         FROM foods`,
-        {},
-      ) as unknown as FoodRow[];
-      if (foods.length === 0) {
-        return [];
-      }
-      const ids = foods.map((row) => row.id);
-      const [nutrients, sourceIds, aliases, confirmations] = await Promise.all([
-        this.#query(
-          transaction,
-          'SELECT food_id, nutrient, snapshot, working FROM food_nutrients WHERE food_id IN (:ids)',
-          { ids },
-        ),
-        this.#query(
-          transaction,
-          'SELECT source_id, food_id FROM food_source_ids WHERE food_id IN (:ids)',
-          { ids },
-        ),
-        this.#query(
-          transaction,
-          'SELECT food_id, name FROM food_aliases WHERE food_id IN (:ids)',
-          { ids },
-        ),
-        this.#query(
-          transaction,
-          'SELECT food_id, field FROM food_confirmations WHERE food_id IN (:ids)',
-          { ids },
-        ),
-      ]);
-      return foods.map((row) => PostgresFoodImportStore.#state(
-        row,
-        nutrients as unknown as NutrientRow[],
-        sourceIds as unknown as { source_id: string; food_id: string }[],
-        aliases as unknown as { food_id: string; name: string }[],
-        confirmations as unknown as { food_id: string; field: string }[],
-      ));
+        `SELECT pg_advisory_xact_lock(lock_id)
+           FROM (
+             SELECT DISTINCT hashtextextended('food-import:' || source_id, 0) AS lock_id
+               FROM unnest(ARRAY[:keys]::text[]) AS input(source_id)
+              ORDER BY lock_id
+           ) ordered`,
+        { keys },
+      );
+      const existing = await this.#existingFoods(transaction, keys);
+      const plan = build(rows, existing, await this.#publishedValues(transaction));
+      await plan.upserts.reduce(async (previous, draft) => {
+        await previous;
+        await this.#upsert(transaction, draft);
+      }, Promise.resolve());
+      return plan;
     });
   }
 
-  /** Applies the whole plan or nothing (006/FR-021, 008/FR-011). */
-  async publishedValues(): Promise<PublishedValues> {
-    const rows = await this.#sequelize.transaction(async (transaction) => {
-      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
-      const [found] = await this.#sequelize.query(
-        'SELECT source_id, nutrient, value FROM published_nutrients',
-        { transaction },
-      );
-      return found as { source_id: string; nutrient: NutrientKey; value: string }[];
-    });
+  // Different source IDs can share a food. Lock the matching rows by UUID before
+  // reading nutrients and confirmations, in the same order as an operator save.
+  async #existingFoods(transaction: Transaction, keys: string[]): Promise<ExistingFoodState[]> {
+    const foods = await this.#query(
+      transaction,
+      `SELECT id, name_pt, name_en, category, flags, serving_unit, serving_size_grams,
+         serving_marked_default, snapshot_serving_unit, snapshot_serving_size_grams
+       FROM foods
+        WHERE id IN (SELECT food_id FROM food_source_ids WHERE source_id IN (:keys))
+        ORDER BY id FOR UPDATE`,
+      { keys },
+    ) as unknown as FoodRow[];
+    if (foods.length === 0) {
+      return [];
+    }
+    const ids = foods.map((row) => row.id);
+    const [nutrients, sourceIds, aliases, confirmations] = await Promise.all([
+      this.#query(
+        transaction,
+        'SELECT food_id, nutrient, snapshot, working FROM food_nutrients WHERE food_id IN (:ids)',
+        { ids },
+      ),
+      this.#query(
+        transaction,
+        'SELECT source_id, food_id FROM food_source_ids WHERE food_id IN (:ids)',
+        { ids },
+      ),
+      this.#query(
+        transaction,
+        'SELECT food_id, name FROM food_aliases WHERE food_id IN (:ids)',
+        { ids },
+      ),
+      this.#query(
+        transaction,
+        'SELECT food_id, field FROM food_confirmations WHERE food_id IN (:ids)',
+        { ids },
+      ),
+    ]);
+    return foods.map((row) => PostgresFoodImportStore.#state(
+      row,
+      nutrients as unknown as NutrientRow[],
+      sourceIds as unknown as { source_id: string; food_id: string }[],
+      aliases as unknown as { food_id: string; name: string }[],
+      confirmations as unknown as { food_id: string; field: string }[],
+    ));
+  }
+
+  async #publishedValues(transaction: Transaction): Promise<PublishedValues> {
+    const [found] = await this.#sequelize.query(
+      'SELECT source_id, nutrient, value FROM published_nutrients',
+      { transaction },
+    );
+    const rows = found as { source_id: string; nutrient: NutrientKey; value: string }[];
     const published = new Map<string, Partial<Record<NutrientKey, number>>>();
     rows.forEach((row) => {
       published.set(row.source_id, {
@@ -128,16 +160,6 @@ export default class PostgresFoodImportStore implements FoodImportStore {
       });
     });
     return published;
-  }
-
-  async apply(plan: ImportPlan): Promise<void> {
-    await this.#sequelize.transaction(async (transaction) => {
-      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
-      await plan.upserts.reduce(async (previous, draft) => {
-        await previous;
-        await this.#upsert(transaction, draft);
-      }, Promise.resolve());
-    });
   }
 
   async #upsert(transaction: Transaction, draft: ImportedFoodDraft): Promise<void> {

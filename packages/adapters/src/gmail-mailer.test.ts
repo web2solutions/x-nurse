@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
   confirmationMessage, deletionConfirmationMessage, operatorInviteMessage,
-  passwordChangedNoticeMessage, recoveryMessage,
+  emailChangeConfirmationMessage, emailChangedNoticeMessage, passwordChangedNoticeMessage,
+  ProfessionalMailMessages, recoveryMessage, secondFactorNoticeMessage,
 } from './auth-mail-messages';
 import GmailMailer, { createGmailTransport } from './gmail-mailer';
 
@@ -17,8 +18,16 @@ describe('gmail mailer', () => {
     await mailer.sendConfirmation('person@example.com', 'https://app.example/confirm?token=abc');
     await mailer.sendRecovery('person@example.com', 'https://app.example/recover?token=abc');
     await mailer.sendPasswordChangedNotice('person@example.com');
+    await mailer.sendEmailChangeConfirmation('person@example.com', 'https://app.example/confirmar-email#t');
+    await mailer.sendEmailChangedNotice('person@example.com');
+    await mailer.sendSecondFactorNotice('person@example.com', 'enrolled');
     await mailer.sendOperatorInvite('op@example.com', 'https://office.example/convite#t');
     await mailer.sendDeletionConfirmation('op@example.com', 'https://office.example/convite#t');
+    await mailer.sendProfessionalPasswordLink(
+      'pro@example.com',
+      'https://pro.example/definir-senha#t',
+    );
+    await mailer.sendProfessionalEmailInUse('pro@example.com');
 
     expect(sent).toEqual([{
       from: 'no-reply@x-nurse.app',
@@ -34,12 +43,32 @@ describe('gmail mailer', () => {
       ...passwordChangedNoticeMessage(),
     }, {
       from: 'no-reply@x-nurse.app',
+      to: 'person@example.com',
+      ...emailChangeConfirmationMessage('https://app.example/confirmar-email#t'),
+    }, {
+      from: 'no-reply@x-nurse.app',
+      to: 'person@example.com',
+      ...emailChangedNoticeMessage(),
+    }, {
+      from: 'no-reply@x-nurse.app',
+      to: 'person@example.com',
+      ...secondFactorNoticeMessage('enrolled'),
+    }, {
+      from: 'no-reply@x-nurse.app',
       to: 'op@example.com',
       ...operatorInviteMessage('https://office.example/convite#t', 7),
     }, {
       from: 'no-reply@x-nurse.app',
       to: 'op@example.com',
       ...deletionConfirmationMessage('https://office.example/convite#t', 7),
+    }, {
+      from: 'no-reply@x-nurse.app',
+      to: 'pro@example.com',
+      ...ProfessionalMailMessages.password('https://pro.example/definir-senha#t'),
+    }, {
+      from: 'no-reply@x-nurse.app',
+      to: 'pro@example.com',
+      ...ProfessionalMailMessages.emailInUse(),
     }]);
   });
 

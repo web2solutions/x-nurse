@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 import { origins } from './origins';
+import { publishProduct } from './support';
 
 // XNU-55 (005/FR-017, FR-018; amendment 2026-12-17 — single-language product, so no language
 // alternates are asserted): every indexable page declares a canonical address, a title, a
@@ -14,22 +15,34 @@ type PublicProduct = { slug: string; type: string; updatedAt: string };
 const sectionOf = (type: string): string | null => ({
   peptide: 'peptideos',
   steroid: 'esteroides',
+  SARM: 'sarms',
   sarm: 'sarms',
   supplement: 'suplementos',
   supply: 'controle-de-danos',
 }[type] ?? null);
 
-async function firstProduct(request: import('@playwright/test').APIRequestContext) {
-  const listing = await request.get(`${api}/v1/public/catalog/products`);
-  expect(listing.ok()).toBeTruthy();
-  const { products } = await listing.json() as { products: PublicProduct[] };
-  const product = products.find((p) => sectionOf(p.type));
-  expect(product, 'the shared catalog publishes at least one product').toBeTruthy();
-  return product as PublicProduct;
-}
+// 024/T-008. Each independent machine starts with an empty database. Another test
+// may archive its own product while this one reads the canonical URL.
+const test = base.extend<{ product: PublicProduct }>({
+  product: async ({ request }, use) => {
+    const published = await publishProduct(request, {
+      sealedShelfDays: null, reconstitutedShelfDays: null,
+    });
+    try {
+      const listing = await request.get(`${api}/v1/public/catalog/products`);
+      expect(listing.ok()).toBeTruthy();
+      const { products } = await listing.json() as { products: PublicProduct[] };
+      const product = products.find((p) => p.slug === published.slug && sectionOf(p.type));
+      expect(product, 'the shared catalog publishes at least one product').toBeTruthy();
+      if (!product) throw new Error('The published SEO product is missing.');
+      await use(product);
+    } finally {
+      await published.archive();
+    }
+  },
+});
 
-test('AC-017.1 a product page declares canonical, title, description, sharing preview, and structured data', async ({ page, request }) => {
-  const product = await firstProduct(request);
+test('AC-017.1 a product page declares canonical, title, description, sharing preview, and structured data', async ({ page, product }) => {
   const section = sectionOf(product.type) as string;
   await page.goto(`${site}/${section}/${product.slug}`);
 
@@ -57,6 +70,8 @@ test('AC-017.1 a product page declares canonical, title, description, sharing pr
 });
 
 test('AC-017.1 the fixed pages declare a canonical and a sharing preview', async ({ page }) => {
+  // Dev webpack compiles each of the six routes on its first visit (024/T-008).
+  test.slow(!process.env.CI && process.env.E2E_SITE_PRODUCTION !== '1', 'Cold local builds');
   const paths = ['/', '/busca', '/calculadoras', '/glossario', '/termos', '/privacidade'];
   await paths.reduce(async (previous, path) => {
     await previous;
@@ -68,8 +83,7 @@ test('AC-017.1 the fixed pages declare a canonical and a sharing preview', async
   }, Promise.resolve());
 });
 
-test('AC-018.1 the page list covers the indexable pages once and the robots policy keeps internal routes out', async ({ request }) => {
-  const product = await firstProduct(request);
+test('AC-018.1 the page list covers the indexable pages once and the robots policy keeps internal routes out', async ({ request, product }) => {
   const section = sectionOf(product.type) as string;
 
   const sitemap = await request.get(`${site}/sitemap.xml`);

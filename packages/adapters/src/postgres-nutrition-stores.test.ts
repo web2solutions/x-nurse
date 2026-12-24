@@ -222,8 +222,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
 
   it('searches by name and by alias with the member role', async () => {
     const imports = new PostgresFoodImportStore(database);
-    const plan = FoodImporter.plan(snapshotRows(), []);
-    await imports.apply(plan);
+    await imports.apply(snapshotRows(), FoodImporter.plan);
     const store = new PostgresFoodStore(database);
     // The twins collapsed into one food keeping the alias (008/AC-011.1).
     const found = await store.search('carioca');
@@ -237,7 +236,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
 
   it('refreshes the snapshot without replacing a confirmed working value (008/AC-011.6)', async () => {
     const imports = new PostgresFoodImportStore(database);
-    await imports.apply(FoodImporter.plan(snapshotRows(), []));
+    await imports.apply(snapshotRows(), FoodImporter.plan);
     const store = new PostgresFoodStore(database);
     const [existing] = await store.search('carioca');
     const confirmed = existing!.withConfirmedField('protein');
@@ -247,8 +246,8 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
       ...row,
       nutrients: { ...row.nutrients, protein: 9.9 },
     }));
-    const plan = FoodImporter.plan(refresh, await imports.existingFoods());
-    await imports.apply(plan);
+    const plan = await imports.apply(refresh, FoodImporter.plan);
+    expect(plan.upserts.map((draft) => draft.key)).toEqual([existing!.id, existing!.id]);
     const [after] = await store.search('carioca');
     expect(after!.workingValue('protein')).toBe(8.6);
     expect(after!.snapshotValue('protein')).toBe(9.9);
@@ -256,17 +255,19 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
 
   it('reports negative snapshot values as gaps and reads multi-flag rows back (008/AC-011.4)', async () => {
     const imports = new PostgresFoodImportStore(database);
-    await imports.apply(FoodImporter.plan(snapshotRows(), []));
+    await imports.apply(snapshotRows(), FoodImporter.plan);
     await database.query(
       "UPDATE food_nutrients SET snapshot = -5 WHERE nutrient = 'calories'",
     );
     await database.query(
       "UPDATE foods SET flags = '{\"twin\",\"flagged\"}'",
     );
-    const existing = await imports.existingFoods();
-    expect(existing.flatMap((state) => state.gaps)).toContain('calories');
-    const rawFlags: string[] = existing.flatMap((state) => state.flags);
-    expect(rawFlags).toEqual(['twin', 'flagged']);
+    await imports.apply(snapshotRows(), (rows, existing) => {
+      expect(existing.flatMap((state) => state.gaps)).toContain('calories');
+      const rawFlags: string[] = existing.flatMap((state) => state.flags);
+      expect(rawFlags).toEqual(['twin', 'flagged']);
+      return FoodImporter.plan(rows, existing);
+    });
   });
 
   it('rolls the whole import back when one row fails (006/FR-021)', async () => {
@@ -279,8 +280,22 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
         ...draft, key: 'another-key',
       }))].map((draft) => ({ ...draft, sourceIds: ['dup-source'] })),
     };
-    await expect(imports.apply(broken)).rejects.toThrow();
-    await expect(imports.existingFoods()).resolves.toEqual([]);
+    await expect(imports.apply(snapshotRows(), () => broken)).rejects.toThrow();
+    const [foods] = await database.query('SELECT id FROM foods');
+    expect(foods).toEqual([]);
+    await imports.apply(snapshotRows(), FoodImporter.plan);
+    expect(await new PostgresFoodStore(database).search('carioca')).toHaveLength(1);
+  });
+
+  it('008/T-102 XNU-304 keeps one owner on an overlapping subset and accepts empty files', async () => {
+    const imports = new PostgresFoodImportStore(database);
+    expect((await imports.apply([], FoodImporter.plan)).upserts).toHaveLength(0);
+    await imports.apply(snapshotRows(), FoodImporter.plan);
+    const [first] = await new PostgresFoodStore(database).search('carioca');
+    const again = await imports.apply(snapshotRows().slice(1), FoodImporter.plan);
+    expect(again.upserts[0]?.key).toBe(first!.id);
+    expect([...(again.upserts[0]?.sourceIds ?? [])].sort()).toEqual(['src-1', 'src-2']);
+    expect(await new PostgresFoodStore(database).search('carioca')).toHaveLength(1);
   });
 
   it('appends, edits, lists, and deletes diary rows scoped to the account', async () => {

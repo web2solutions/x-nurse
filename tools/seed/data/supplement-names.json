@@ -188,5 +188,35 @@
     "slug": "tongkat-ali",
     "scientificName": "Eurycoma longifolia",
     "source": "NCBI Taxonomy 458531"
+  },
+  {
+    "slug": "methylcobalamin",
+    "scientificName": "Methylcobalamin",
+    "source": "PubChem, CID 71306319"
+  },
+  {
+    "slug": "synephrine",
+    "scientificName": "Synephrine",
+    "source": "PubChem, CID 7172"
+  },
+  {
+    "slug": "ketone-ester",
+    "scientificName": "(3R)-3-Hydroxybutyl (3R)-3-hydroxybutanoate",
+    "source": "PubChem, CID 44631890"
+  },
+  {
+    "slug": "serenoa",
+    "scientificName": "Serenoa repens",
+    "source": "FoodOn, CC BY 4.0, FOODON_03414202; NCBI Taxonomy 4722"
+  },
+  {
+    "slug": "l-citrulline",
+    "scientificName": "Citrulline",
+    "source": "PubChem, CID 9750"
+  },
+  {
+    "slug": "5-htp",
+    "scientificName": "Oxitriptan",
+    "source": "PubChem, CID 439280"
   }
 ]

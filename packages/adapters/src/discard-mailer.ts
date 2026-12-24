@@ -28,6 +28,18 @@ export default class DiscardMailer implements AuthMailer, OperatorInviteMailer, 
     this.#discard([to]);
   }
 
+  async sendEmailChangeConfirmation(to: string, link: string): Promise<void> {
+    this.#discard([to, link]);
+  }
+
+  async sendEmailChangedNotice(to: string): Promise<void> {
+    this.#discard([to]);
+  }
+
+  async sendSecondFactorNotice(to: string, action: 'enrolled' | 'removed'): Promise<void> {
+    this.#discard([to, action]);
+  }
+
   /** The operator invite of 003/FR-004: nothing is delivered on the preview. */
   async sendOperatorInvite(to: string, link: string): Promise<void> {
     this.#discard([to, link]);

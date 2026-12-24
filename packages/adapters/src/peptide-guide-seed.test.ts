@@ -515,3 +515,24 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
     }
   }, 120_000);
 });
+
+it('024/FR-006 rejects malformed vials and invalid units before importing any guides', async () => {
+  const { file, dir } = fileOf([guide('dsip', 'DSIP', true)]);
+  const env = { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' };
+  const cli = new ImportGuidesCli(() => { throw new Error('database opened for invalid vials'); });
+  try {
+    const check = async (raw: string) => {
+      const vials = path.join(dir, 'vials.json');
+      writeFileSync(vials, raw);
+      expect(await cli.run(env, file, undefined, vials)).toEqual({
+        code: 2, out: 'import:guides: the vial file is not masses by slug.\n',
+      });
+    };
+    await check('[');
+    await check('[]');
+    await check('{"dsip": "5, 10", "other": "2 ml"}');
+    await check('{"dsip": 5}');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

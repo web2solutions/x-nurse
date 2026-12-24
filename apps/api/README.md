@@ -35,7 +35,9 @@ Production retains the explicit Node entry point: `bun run --filter @x-nurse/api
 
 Default listen address: `http://127.0.0.1:8788` (`API_HOST`/`API_PORT`). Liveness:
 `GET /v1/health`. In end-to-end runs every port moves by `E2E_PORT_OFFSET`
-(see `e2e/origins.ts`).
+(see `e2e/origins.ts`). Outside CI the offset is required: a local run that
+omits `E2E_PORT_OFFSET` stops before it starts a server (XNU-277). CI may omit
+it and use 0.
 
 ## Layout
 

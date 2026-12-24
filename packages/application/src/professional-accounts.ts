@@ -75,6 +75,7 @@ export interface ProfessionalMailer {
   sendProfessionalPasswordLink(to: string, link: string): Promise<void>;
   /** The address already belongs to a customer account (021, section 10). */
   sendProfessionalEmailInUse(to: string): Promise<void>;
+  sendSecondFactorNotice(to: string, action: 'enrolled' | 'removed'): Promise<void>;
 }
 
 export type ProfessionalAccountsPorts = {
@@ -259,7 +260,19 @@ export default class ProfessionalAccounts {
       return { status: 'denied' };
     }
     const now = this.#ports.clock.now();
-    return this.#after(id, await this.#ports.directory.resetSecondFactor(id, now));
+    const result = await this.#after(id, await this.#ports.directory.resetSecondFactor(id, now));
+    if (result.status === 'ok') {
+      try {
+        await this.#ports.mailer.sendSecondFactorNotice(result.professional.email, 'removed');
+      } catch {
+        this.#ports.logs.write(writeOperationalLog({
+          correlationId: this.#ports.ids.next(),
+          message: 'second-factor notice delivery failed',
+          fields: { useCase: 'professional-accounts' },
+        }));
+      }
+    }
+    return result;
   }
 
   async #after(id: string, changed: boolean): Promise<ProfessionalResult> {

@@ -129,6 +129,14 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     );
   }
 
+  async endAllSessions(operatorId: string, now: Date): Promise<void> {
+    await this.#run(
+      `UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
+       WHERE professional_id = :operatorId AND ended_at IS NULL`,
+      { operatorId, now },
+    );
+  }
+
   /** The operator audit holds operators only; what a professional reads is in the grant history. */
   // eslint-disable-next-line class-methods-use-this
   async audit(): Promise<void> {

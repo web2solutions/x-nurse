@@ -104,16 +104,28 @@ test('005/AC-027.2 the shelf counts what is published right now', async ({ page,
   await expect(page.locator('a[data-domain]').filter({ hasText: /\b0 \p{L}+/u })).toHaveCount(0);
 });
 
-test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no result', async ({ page }) => {
-  await page.goto(`${site}/`);
-  const main = page.locator('main');
-  await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
-  const text = await main.innerText();
-  expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
-  expect(text).not.toMatch(/idade verificada|x-pecial/iu);
-  expect(text).not.toMatch(/\b(risco|dano|perigo|contenção|efeito colateral|overdose)s?\b/iu);
-  // The illustrated part names no person and shows no dose that could pass for a record.
-  await expect(main.locator('#catalogos, [data-home-sheet], #apps').getByText(/\d+\s?(mcg|mg|kg|kcal)\b/u)).toHaveCount(0);
+test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no result', async ({ page, request }) => {
+  const product = await publishProduct(request, noShelf, 'supply');
+  try {
+    await page.goto(`${site}/`);
+    const main = page.locator('main');
+    await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
+    // XNU-310, 005/FR-027: the official title must appear on the map and the card.
+    // Exempt just those two occurrences. A third mention in the copy still fails.
+    const title = 'Controle de danos';
+    const map = main.locator('a[data-live-section="supply"]');
+    const card = main.locator('li[data-live-section="supply"] h3');
+    await expect(map.getByText(title, { exact: true })).toHaveCount(1);
+    await expect(card).toHaveText(title);
+    const text = (await main.innerText()).replace(title, '').replace(title, '');
+    expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
+    expect(text).not.toMatch(/idade verificada|x-pecial/iu);
+    expect(text).not.toMatch(/\b(risco|dano|perigo|contenção|efeito colateral|overdose)s?\b/iu);
+    // The illustrated part names no person and shows no dose that could pass for a record.
+    await expect(main.locator('#catalogos, [data-home-sheet], #apps').getByText(/\d+\s?(mcg|mg|kg|kcal)\b/u)).toHaveCount(0);
+  } finally {
+    await product.archive();
+  }
 });
 
 test('005/AC-027.4 the home fits a phone and shows finished art under reduced motion', async ({ page }) => {

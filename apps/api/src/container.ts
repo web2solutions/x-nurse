@@ -19,7 +19,8 @@ import {
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, PostgresHarmControlStore,
-  RandomTokens, SystemClock, UuidSource,
+  PostgresGroupExportStore, PostgresProductProvenanceStore,
+  RandomTokens, SystemClock, UuidSource, HttpGoogleIdTokenVerifier,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
   ClaudeMealReader, FirstMealReader, WorkersAiMealReader,
   FileGrantIssuer, PostgresFileStore, PostgresLabStore, PostgresLabProposalStore,
@@ -34,9 +35,9 @@ import {
   ComparisonPairs, LegalDocuments, AffiliateDesk, OperationsDesk, TrainingSessions,
   GuideRecommendations,
   AffiliateProgram, SiteRefresh, HourlyRateRefresh,
-  CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupMembers,
+  CustomerSessions, CustomerSignUp, DashboardSummary, DoseSchedule, GroupExport, GroupMembers,
   GroupSettingsEditor, AlertPreferences, DeviceAlerts, DeviceAlertTick, DevicePush, GroupFeed,
-  GroupProducts, NutritionReminderRun,
+  GroupProducts, NutritionReminderRun, ProductProvenance,
   HealthReveals, InjectionSites, InventoryKeeper, MemberDirectory, OperatorAdmin, OperatorSignIn,
   ProfileBook,
   LabBook, LabProposals, LabReader, OrderDesk, ProgressBook, ProtocolDesk, ProtocolProposal,
@@ -65,6 +66,7 @@ import CatalogController from './catalog-controller';
 import StackController from './stack-controller';
 import HarmControlController from './harm-control-controller';
 import GroupController from './group-controller';
+import GroupExportController from './group-export-controller';
 import InjectionSitesController from './injection-sites-controller';
 import MemberController from './member-controller';
 import OperatorAdminController from './operator-admin-controller';
@@ -140,10 +142,20 @@ export default class Container {
       links: {
         confirmation: (token) => `${config.appOrigin}/confirmar#${token}`,
         recovery: (token) => `${config.appOrigin}/recuperar-senha#${token}`,
+        emailChange: (token) => `${config.appOrigin}/confirmar-email#${token}`,
       },
       // Operational records (002/FR-032) go to the process log as JSON; no secrets inside.
       logs: { write: (record) => process.stderr.write(`${JSON.stringify(record)}\n`) },
       breached: bundledBreachedPasswords(),
+      ...(config.google
+        ? {
+          google: new HttpGoogleIdTokenVerifier(
+            config.google.clientId,
+            config.google.tokenInfoUrl,
+            fetchImpl as typeof fetch,
+          ),
+        }
+        : {}),
     };
     const limits = new AttemptLimits(
       new PostgresAttemptStore(this.sequelize),
@@ -167,6 +179,7 @@ export default class Container {
       tokens: ports.tokens,
       hmacSha1: nodeHmacSha1,
       secondFactor: config.mail.mode !== 'preview',
+      mailer,
     });
     const admin = new AdminAuthController(operators, limits);
     const auditStore = new PostgresAuditStore(this.sequelize);
@@ -213,6 +226,11 @@ export default class Container {
       operators,
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
+      new ProductProvenance(
+        new PostgresProductProvenanceStore(this.sequelize),
+        catalogStore,
+        clock,
+      ),
     );
     const stacks = new StackController(
       new PostgresStackStore(this.sequelize),
@@ -237,6 +255,7 @@ export default class Container {
       hmacSha1: nodeHmacSha1,
       secondFactor: 'always',
       label: 'x-nurse profissional',
+      mailer,
     });
     const attendance = new AttendanceController(
       new PostgresAttendanceStore(this.sequelize, vault),
@@ -492,7 +511,9 @@ export default class Container {
         ttlMs: 24 * 60 * 60 * 1000,
       },
     );
-    const coach = new CoachController({ sequelize: this.sequelize, gate, operators });
+    const coach = new CoachController({
+      sequelize: this.sequelize, gate, sessions, operators,
+    });
     const alerts = new AlertsController(
       new GroupFeed(alertsStore),
       new AlertPreferences(alertsStore, ports.ids),
@@ -514,6 +535,16 @@ export default class Container {
     );
     const group = new GroupController(
       new GroupSettingsEditor(new PostgresGroupStore(this.sequelize)),
+      gate,
+    );
+    const groupExport = new GroupExportController(
+      new GroupExport(
+        new PostgresGroupExportStore(this.sequelize, fileStore, vault),
+        clock,
+        ports.ids,
+        ports.tokens,
+      ),
+      sessions,
       gate,
     );
     const profile = new ProfileController(
@@ -641,12 +672,15 @@ export default class Container {
       .add('POST', appAuthPaths.signUp, (request) => auth.signUp(request))
       .add('POST', appAuthPaths.confirm, (request) => auth.confirm(request))
       .add('POST', appAuthPaths.signIn, (request) => auth.signIn(request))
+      .add('POST', appAuthPaths.google, (request) => auth.signInWithGoogle(request))
       .add('POST', appAuthPaths.renew, (request) => auth.renew(request))
       .add('GET', appAuthPaths.session, (request) => auth.session(request))
       .add('POST', appAuthPaths.signOut, (request) => auth.signOut(request))
       .add('POST', appAuthPaths.forgotPassword, (request) => auth.forgotPassword(request))
       .add('POST', appAuthPaths.resetPassword, (request) => auth.resetPassword(request))
       .add('POST', appAuthPaths.changePassword, (request) => auth.changePassword(request))
+      .add('POST', appAuthPaths.changeEmail, (request) => auth.changeEmail(request))
+      .add('POST', appAuthPaths.confirmEmailChange, (request) => auth.confirmEmailChange(request))
       .add('GET', appAuthPaths.sessions, (request) => auth.listSessions(request))
       .add('POST', appAuthPaths.endAllSessions, (request) => auth.endAllSessions(request))
       .add('POST', appAuthPaths.endSession, (request) => auth.endSession(request))
@@ -673,6 +707,9 @@ export default class Container {
       .add('POST', catalogPaths.adminRestore, (request) => catalog.restore(request))
       .add('GET', catalogPaths.adminGroupProducts, (request) => catalog.groupProductsForReview(request))
       .add('POST', catalogPaths.adminReviewGroupProduct, (request) => catalog.reviewGroupProduct(request))
+      .add('GET', catalogPaths.adminImportRuns, (request) => catalog.importRuns(request))
+      .add('GET', catalogPaths.adminProductProvenance, (request) => catalog.provenance(request))
+      .add('POST', catalogPaths.adminProductProvenanceConfirm, (request) => catalog.confirmProvenance(request))
       .add('GET', catalogPaths.appProducts, (request) => groupProducts.list(request))
       .add('POST', catalogPaths.appProducts, (request) => groupProducts.create(request))
       .add('GET', catalogPaths.publicProducts, (request) => catalog.publicProducts(request))
@@ -780,6 +817,8 @@ export default class Container {
       .add('POST', schedulePaths.windowReject, (request) => schedule.decideWindow(request, 'reject'))
       .add('GET', groupPaths.settings, (request) => group.read(request))
       .add('PUT', groupPaths.settings, (request) => group.change(request))
+      .add('POST', groupPaths.export, (request) => groupExport.request(request))
+      .add('GET', groupPaths.exportDownload, (request) => groupExport.download(request))
       .add('GET', profilePaths.profile, (request) => profile.read(request))
       .add('PUT', profilePaths.profile, (request) => profile.save(request))
       .add('GET', memberPaths.members, (request) => members.list(request))

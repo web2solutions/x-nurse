@@ -1,7 +1,9 @@
 import { createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
-import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import {
+  hashPassword, HealthFieldVault, migrateUp, migrationsDirectory, PostgresFileStore,
+} from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { Container } from './index';
 
@@ -200,7 +202,9 @@ describe('api composition root', () => {
       expect(JSON.stringify(session)).not.toContain(cookie.split(';')[0]!.split('=')[1]);
 
       const me = await fetch(`${base}/v1/app/me`, { headers: { authorization: `Bearer ${session.accessToken}` } });
-      expect(await me.json()).toEqual({ email: 'ana@example.com' });
+      expect(await me.json()).toEqual({
+        email: 'ana@example.com', hasPassword: true, googleLinked: false,
+      });
       expect((await fetch(`${base}/v1/app/me`)).status).toBe(401);
       expect((await fetch(`${base}/v1/app/me`, { headers: { authorization: 'Bearer x.y.z' } })).status).toBe(401);
 
@@ -1169,6 +1173,460 @@ describe('api composition root', () => {
         .toBe(true);
       expect(rows.some((row) => row.action === 'accounts:read' && row.result === 'allowed'))
         .toBe(true);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('creates a Google session from a verified ID token (001/AC-001.2)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const container = new Container({
+      ...env,
+      GOOGLE_CLIENT_ID: 'test-google-client',
+      GOOGLE_TOKENINFO_URL: 'http://google.test/tokeninfo',
+    }, () => database, async (url) => {
+      if (String(url).includes('id_token=bad-token')) {
+        return new Response(JSON.stringify({ error: 'invalid_token' }), { status: 400 });
+      }
+      if (String(url).includes('/tokeninfo')) {
+        return new Response(JSON.stringify({
+          aud: 'test-google-client',
+          sub: 'google-api-1',
+          email: 'google.api@example.com',
+          email_verified: 'true',
+        }), { status: 200 });
+      }
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    try {
+      const refused = await fetch(`${base}/v1/app/auth/google`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: '', timeZone: 'UTC' }),
+      });
+      expect(refused.status).toBe(400);
+      const rejected = await fetch(`${base}/v1/app/auth/google`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: 'bad-token', timeZone: 'UTC' }),
+      });
+      expect(rejected.status).toBe(401);
+      const signed = await fetch(`${base}/v1/app/auth/google`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': 'e2e' },
+        body: JSON.stringify({ idToken: 'good-token', timeZone: 'America/Sao_Paulo' }),
+      });
+      expect(signed.status).toBe(200);
+      const session = await signed.json() as { email: string; accessToken: string };
+      expect(session.email).toBe('google.api@example.com');
+      expect(session.accessToken.length).toBeGreaterThan(0);
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+      await container.close();
+    }
+  });
+
+  it('changes e-mail, exports the group, and refuses a shelf-life publish without days (002/AC-029.1, AC-031.1, 003/AC-006.2)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const sent: string[] = [];
+    const container = new Container(env, () => database, async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    });
+    const server = container.server().create();
+    const base = await listen(server);
+    const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+    try {
+      const credentials = { email: 'ana@example.com', password: 'correct horse battery' };
+      expect((await post('/v1/app/auth/sign-up', { ...credentials, timeZone: 'UTC' })).status).toBe(202);
+      const confirm = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[0]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: confirm![1] })).status).toBe(200);
+      const signed = await post('/v1/app/auth/sign-in', credentials);
+      const session = await signed.json() as { accessToken: string };
+      const bearer = { authorization: `Bearer ${session.accessToken}` };
+
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'nova@example.com', password: credentials.password,
+      })).status).toBe(401);
+      expect((await post('/v1/app/auth/change-email', { email: 'nova@example.com' }, bearer)).status).toBe(400);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'not-an-email', password: credentials.password,
+      }, bearer)).status).toBe(400);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'nova@example.com', password: 'wrong password!!',
+      }, bearer)).status).toBe(403);
+      expect((await post('/v1/app/auth/sign-up', {
+        email: 'taken@example.com', password: credentials.password, timeZone: 'UTC',
+      })).status).toBe(202);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'taken@example.com', password: credentials.password,
+      }, bearer)).status).toBe(409);
+      expect((await post('/v1/app/auth/change-email', {
+        email: 'nova@example.com', password: credentials.password,
+      }, bearer)).status).toBe(202);
+      const change = /confirmar-email#([\w-]+)/u.exec(
+        JSON.parse(sent[sent.length - 1]!).Text as string,
+      );
+      expect((await post('/v1/app/auth/confirm-email-change', {})).status).toBe(400);
+      expect((await post('/v1/app/auth/confirm-email-change', { token: 'missing-token' })).status)
+        .toBe(400);
+      expect((await post('/v1/app/auth/confirm-email-change', { token: change![1] })).status).toBe(200);
+      const me = await fetch(`${base}/v1/app/me`, { headers: bearer });
+      expect(await me.json()).toMatchObject({ email: 'nova@example.com' });
+
+      expect((await post('/v1/app/group/export', {}, bearer)).status).toBe(400);
+      expect((await post('/v1/app/group/export', { password: 'wrong password!!' }, bearer)).status)
+        .toBe(403);
+      const [groups] = await database.query(
+        "SELECT id, group_id FROM accounts WHERE email = 'nova@example.com'",
+      );
+      const account = (groups as { id: string; group_id: string }[])[0];
+      const groupId = account?.group_id;
+      if (account === undefined || groupId === undefined) {
+        throw new Error('account group missing');
+      }
+      const vault = new HealthFieldVault({ k1: Buffer.alloc(32, 4) });
+      await new PostgresFileStore(database, vault).saveFile(groupId, {
+        id: '00000000-0000-4000-8000-0000000000f9',
+        kind: 'lab_result',
+        contentType: 'application/pdf',
+        bytes: Buffer.from('%PDF'),
+      });
+      const [memberRows] = await database.query(
+        'SELECT id FROM members WHERE group_id = :groupId',
+        { replacements: { groupId } },
+      );
+      const memberId = (memberRows as { id: string }[])[0]?.id;
+      if (memberId === undefined) {
+        throw new Error('account member missing');
+      }
+      await database.query(
+        `INSERT INTO profiles (member_id, group_id, sealed, updated_at)
+         VALUES (:memberId, :groupId, '', :at)`,
+        { replacements: { memberId, groupId, at: new Date() } },
+      );
+      await database.query(
+        `INSERT INTO member_cycle_estimates (
+           id, account_id, product_id, amount_mg, vials, cost_usd, price_used,
+           high_amount_mg, high_vials, high_cost_usd, high_price_used, notice
+         ) VALUES (
+           '00000000-0000-4000-8000-0000000000c1', :accountId, NULL, '10', 1, '20',
+           'primary', '12', 2, '40', 'primary', 'estimate'
+         )`,
+        { replacements: { accountId: account.id } },
+      );
+      await database.query(
+        `INSERT INTO protocols (id, group_id, kind, member_id, notes)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000a1', :groupId, 'peptide', :memberId, NULL),
+           ('00000000-0000-4000-8000-0000000000a2', :groupId, 'peptide', :memberId, :notes)`,
+        { replacements: { groupId, memberId, notes: vault.seal('enjoo depois da dose') } },
+      );
+      await database.query(
+        `INSERT INTO routines (id, account_id, title)
+         VALUES ('00000000-0000-4000-8000-0000000000d1', :accountId, 'Plano A')`,
+        { replacements: { accountId: account.id } },
+      );
+      await database.query(
+        `INSERT INTO routine_days (id, routine_id, position, label)
+         VALUES ('00000000-0000-4000-8000-0000000000d2',
+           '00000000-0000-4000-8000-0000000000d1', 0, 'A')`,
+      );
+      await database.query(
+        `INSERT INTO nutrition_assessments (account_id, answers_sealed, updated_on)
+         VALUES (:accountId, :sealed, '2026-12-23')`,
+        {
+          replacements: {
+            accountId: account.id,
+            sealed: vault.seal(JSON.stringify({ goal: 'força' })),
+          },
+        },
+      );
+      await database.query(
+        `INSERT INTO day_check_ins (account_id, local_day, answers_sealed)
+         VALUES (:accountId, '2026-12-23', '')`,
+        { replacements: { accountId: account.id } },
+      );
+      await database.query(
+        `INSERT INTO timeline_marks (id, account_id, local_day, text_sealed)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000d3', :accountId, '2026-12-23', :plain),
+           ('00000000-0000-4000-8000-0000000000d5', :accountId, '2026-12-23', :nullText),
+           ('00000000-0000-4000-8000-0000000000d6', :accountId, '2026-12-23', :numberText),
+           ('00000000-0000-4000-8000-0000000000d7', :accountId, '2026-12-23', :quotedText)`,
+        {
+          replacements: {
+            accountId: account.id,
+            plain: vault.seal('marca livre'),
+            nullText: vault.seal('null'),
+            numberText: vault.seal('123'),
+            quotedText: vault.seal('"quoted"'),
+          },
+        },
+      );
+      await database.query(
+        `INSERT INTO nutrition_grants
+           (id, account_id, member_name, sections, period_days, token_hash, invite_expires_at)
+         VALUES ('00000000-0000-4000-8000-0000000000d4', :accountId, 'Ana',
+           ARRAY['diary']::text[], 30, :tokenHash, now() + interval '1 day')`,
+        { replacements: { accountId: account.id, tokenHash: 'a'.repeat(64) } },
+      );
+      const issued = await post('/v1/app/group/export', { password: credentials.password }, bearer);
+      expect(issued.status).toBe(201);
+      const link = await issued.json() as { token: string };
+      const downloaded = await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer });
+      expect(downloaded.status).toBe(200);
+      const payload = await downloaded.json() as {
+        groupId: string;
+        members: unknown[];
+        files: { bytesBase64: string }[];
+        records: {
+          group: unknown[];
+          inventoryItems: unknown[];
+          protocols: { notes: string | null }[];
+          profiles: { sealed?: string }[];
+          cycleEstimates: { id: string }[];
+          routineDays: { label: string }[];
+          nutritionAssessments: { answers?: { goal: string }; answers_sealed?: string }[];
+          dayCheckIns: { answers_sealed: string }[];
+          timelineMarks: { id?: string; text?: unknown; text_sealed?: string }[];
+          nutritionGrants: Record<string, unknown>[];
+          routineWindows: unknown[];
+        };
+      };
+      expect(payload.members.length).toBeGreaterThan(0);
+      expect(payload.files).toHaveLength(1);
+      expect(payload.files[0]?.bytesBase64).toBe(Buffer.from('%PDF').toString('base64'));
+      expect(payload.records.group.length).toBeGreaterThan(0);
+      expect(payload.records.routineDays.map((row) => row.label)).toEqual(['A']);
+      expect(payload.records.nutritionAssessments[0]?.answers).toEqual({ goal: 'força' });
+      expect(payload.records.nutritionAssessments[0]?.answers_sealed).toBeUndefined();
+      expect(payload.records.dayCheckIns[0]?.answers_sealed).toBe('');
+      expect(payload.records.timelineMarks.map((row) => row.text).sort()).toEqual(
+        ['"quoted"', '123', 'marca livre', 'null'],
+      );
+      expect(payload.records.timelineMarks.every((row) => typeof row.text === 'string')).toBe(true);
+      expect(payload.records.timelineMarks.every((row) => (
+        row.text_sealed === undefined
+      ))).toBe(true);
+      expect(payload.records.nutritionGrants).toHaveLength(1);
+      expect(payload.records.nutritionGrants[0]?.token_hash).toBeUndefined();
+      expect(JSON.stringify(payload.records.nutritionGrants)).not.toContain('a'.repeat(64));
+      expect(payload.records.routineWindows.length).toBeGreaterThan(0);
+      expect(payload.records.cycleEstimates.map((row) => row.id))
+        .toEqual(['00000000-0000-4000-8000-0000000000c1']);
+      expect(payload.records.protocols.map((row) => row.notes)).toEqual(
+        expect.arrayContaining([null, 'enjoo depois da dose']),
+      );
+      expect(payload.records.profiles).toEqual(
+        expect.arrayContaining([expect.objectContaining({ sealed: '' })]),
+      );
+      const [stored] = await database.query('SELECT payload FROM group_exports');
+      expect(JSON.stringify(stored)).not.toContain('%PDF');
+      expect(JSON.stringify(stored)).not.toContain('nova@example.com');
+      expect(JSON.stringify(stored)).not.toContain('enjoo depois da dose');
+      await database.query(
+        'UPDATE profiles SET sealed = :sealed WHERE member_id = :memberId',
+        {
+          replacements: {
+            memberId,
+            sealed: vault.seal(JSON.stringify({ weightKg: 61, healthNotes: 'asma leve' })),
+          },
+        },
+      );
+      const issuedAgain = await post('/v1/app/group/export', { password: credentials.password }, bearer);
+      expect(issuedAgain.status).toBe(201);
+      const second = await issuedAgain.json() as { token: string };
+      const opened = await fetch(`${base}/v1/app/group/export/${second.token}`, { headers: bearer });
+      expect(opened.status).toBe(200);
+      const openedPayload = await opened.json() as {
+        records: { profiles: { profile?: { healthNotes?: string } }[] };
+      };
+      expect(openedPayload.records.profiles).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ profile: expect.objectContaining({ healthNotes: 'asma leve' }) }),
+        ]),
+      );
+      const [storedAgain] = await database.query(
+        'SELECT payload FROM group_exports WHERE used_at IS NOT NULL',
+      );
+      expect(JSON.stringify(storedAgain)).not.toContain('asma leve');
+      expect((await fetch(`${base}/v1/app/group/export/${link.token}`, { headers: bearer })).status).toBe(404);
+      expect((await fetch(`${base}/v1/app/group/export/missing`, { headers: bearer })).status).toBe(404);
+      expect((await fetch(`${base}/v1/app/group/export/${'x'.repeat(257)}`, { headers: bearer })).status)
+        .toBe(404);
+      expect((await post('/v1/app/auth/sign-up', {
+        email: 'outra@example.com', password: credentials.password, timeZone: 'UTC',
+      })).status).toBe(202);
+      const otherConfirm = /confirmar#([\w-]+)/u.exec(JSON.parse(sent[sent.length - 1]!).Text as string);
+      expect((await post('/v1/app/auth/confirm', { token: otherConfirm![1] })).status).toBe(200);
+      const otherSigned = await post('/v1/app/auth/sign-in', {
+        email: 'outra@example.com', password: credentials.password,
+      });
+      const otherBearer = {
+        authorization: `Bearer ${(await otherSigned.json() as { accessToken: string }).accessToken}`,
+      };
+      const otherIssued = await post(
+        '/v1/app/group/export',
+        { password: credentials.password },
+        bearer,
+      );
+      expect(otherIssued.status).toBe(201);
+      const otherLink = await otherIssued.json() as { token: string };
+      expect((await fetch(`${base}/v1/app/group/export/${otherLink.token}`, { headers: otherBearer }))
+        .status).toBe(404);
+      await database.query(
+        "UPDATE group_exports SET expires_at = now() - interval '1 minute' WHERE used_at IS NULL",
+      );
+      expect((await fetch(`${base}/v1/app/group/export/${otherLink.token}`, { headers: bearer }))
+        .status).toBe(404);
+      const [audit] = await database.query(
+        "SELECT action FROM audit_events WHERE action = 'group-export'",
+      );
+      expect(audit).toEqual([
+        { action: 'group-export' },
+        { action: 'group-export' },
+        { action: 'group-export' },
+      ]);
+
+      const hash = await hashPassword('operator long password');
+      await database.query(
+        `INSERT INTO operators (id, email, password_hash, roles)
+         VALUES ('00000000-0000-4000-8000-0000000000e1', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
+        { replacements: { hash } },
+      );
+      const editor = await post('/v1/admin/auth/sign-in', {
+        email: 'editor@example.com', password: 'operator long password',
+      });
+      const editorToken = (await editor.json() as { token: string }).token;
+      const editorAuth = { authorization: `Bearer ${editorToken}` };
+      const category = await post('/v1/admin/catalog/categories', {
+        slug: 'shelf', nameEn: 'Shelf', namePt: 'Prazo', color: null,
+      }, editorAuth);
+      const { id: categoryId } = await category.json() as { id: string };
+      const created = await post('/v1/admin/catalog/products', {
+        slug: 'shelf-life',
+        name: 'Shelf Life',
+        type: 'peptide',
+        categoryId,
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: null,
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: null,
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+      }, editorAuth);
+      expect(created.status).toBe(201);
+      const product = await created.json() as { id: string };
+      await database.query(
+        'UPDATE products SET guide = :guide::jsonb WHERE id = :id',
+        {
+          replacements: {
+            id: product.id,
+            guide: JSON.stringify({
+              scalars: { shelfLife: '2 anos' },
+              texts: {},
+              reconstitution: [],
+              syringe: null,
+              protocolTiers: [],
+              blendComponents: null,
+              gaps: [],
+            }),
+          },
+        },
+      );
+      const refused = await post(`/v1/admin/catalog/products/${product.id}/publish`, {}, editorAuth);
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({
+        code: 'translation_missing', fields: ['sealedShelfDays'],
+      });
+
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000f1', :id, 'name', 'Shelf Life', 'import', 'src-a', now(), true, false),
+           ('00000000-0000-4000-8000-0000000000f2', :id, 'name', 'Outro nome', 'import', 'src-b', now(), false, false)`,
+        { replacements: { id: product.id } },
+      );
+      const provenance = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      expect(provenance.status).toBe(200);
+      const values = await provenance.json() as {
+        values: { id: string; sourceKey: string; chosen: boolean; confirmed: boolean }[];
+      };
+      expect(values.values.map((row) => row.sourceKey).sort()).toEqual(['src-a', 'src-b']);
+      expect(JSON.stringify(values)).not.toMatch(/https?:\/\//u);
+      const chosen = values.values.find((row) => row.sourceKey === 'src-b');
+      if (chosen === undefined) {
+        throw new Error('second provenance value missing');
+      }
+      expect((await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        {},
+        editorAuth,
+      )).status).toBe(400);
+      const confirmed = await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        { field: 'name', valueId: chosen.id },
+        editorAuth,
+      );
+      expect(confirmed.status).toBe(200);
+      expect((await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        { field: 'name', valueId: '00000000-0000-4000-8000-000000000099' },
+        editorAuth,
+      )).status).toBe(404);
+      const afterMiss = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      const kept = await afterMiss.json() as {
+        values: { sourceKey: string; chosen: boolean; confirmed: boolean }[];
+      };
+      expect(kept.values.find((row) => row.sourceKey === 'src-b')).toMatchObject({
+        chosen: true, confirmed: true,
+      });
+      expect(kept.values.find((row) => row.sourceKey === 'src-a')).toMatchObject({
+        chosen: false, confirmed: false,
+      });
+      expect((await fetch(
+        `${base}/v1/admin/catalog/products/00000000-0000-4000-8000-000000000000/provenance`,
+        { headers: editorAuth },
+      )).status).toBe(404);
+      await database.query(
+        `INSERT INTO catalog_import_runs
+           (id, started_at, finished_at, status, created_count, updated_count,
+            skipped_count, failed_count)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000aa', now(), now(), 'succeeded', 1, 0, 0, 0),
+           ('00000000-0000-4000-8000-0000000000ab', now(), NULL, 'running', 0, 0, 0, 0)`,
+      );
+      const runs = await fetch(`${base}/v1/admin/catalog/import-runs`, { headers: editorAuth });
+      expect(runs.status).toBe(200);
+      const listed = await runs.json() as { runs: { finishedAt: string | null }[] };
+      expect(listed.runs.some((run) => run.finishedAt === null)).toBe(true);
+      expect((await fetch(`${base}/v1/admin/accounts`, { headers: editorAuth })).status).toBe(403);
+      expect((await fetch(`${base}/v1/app/nutrition/diary`, { headers: editorAuth })).status).toBe(401);
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
       await container.close();

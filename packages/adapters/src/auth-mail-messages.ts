@@ -19,6 +19,35 @@ export function recoveryMessage(link: string): AuthMailMessage {
   };
 }
 
+/** Confirmation of a new account address (002/FR-029). */
+export function emailChangeConfirmationMessage(link: string): AuthMailMessage {
+  return {
+    subject: 'Confirme o novo e-mail',
+    text: `Abra este link para confirmar o novo e-mail da sua conta x-nurse:\n\n${link}\n\nO link vale por 24 horas e só pode ser usado uma vez. Se você não pediu a troca, ignore este e-mail.`,
+  };
+}
+
+/** Notice to the previous address after the e-mail change (002/FR-028). */
+export function emailChangedNoticeMessage(): AuthMailMessage {
+  return {
+    subject: 'Seu e-mail mudou',
+    text: 'O e-mail da sua conta x-nurse foi alterado.\n\nSe não foi você, avise o suporte imediatamente.',
+  };
+}
+
+/** Notice after a second-factor enrollment or removal (002/FR-028). */
+export function secondFactorNoticeMessage(action: 'enrolled' | 'removed'): AuthMailMessage {
+  return action === 'enrolled'
+    ? {
+      subject: 'Segundo fator ativado',
+      text: 'O segundo fator da sua conta x-nurse foi ativado.\n\nSe não foi você, avise o suporte imediatamente.',
+    }
+    : {
+      subject: 'Segundo fator removido',
+      text: 'O segundo fator da sua conta x-nurse foi removido.\n\nSe não foi você, avise o suporte imediatamente.',
+    };
+}
+
 /** The notice of 002/FR-028: it carries no secret and no link that signs anyone in. */
 export function passwordChangedNoticeMessage(): AuthMailMessage {
   return {

@@ -201,6 +201,7 @@ export function CatalogPage() {
   const [products, setProducts] = useState<Product[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [importRuns, setImportRuns] = useState<Awaited<ReturnType<typeof api.adminImportRuns>>>([]);
 
   const load = useCallback(async () => {
     if (!session) {
@@ -214,6 +215,9 @@ export function CatalogPage() {
       ]);
       setProducts(list);
       setCategories(known);
+      if (canWriteCatalog(session.roles)) {
+        setImportRuns(await api.adminImportRuns(session.token));
+      }
       setError(null);
     } catch (failure) {
       setError(catalogFailure(failure, t));
@@ -297,6 +301,26 @@ export function CatalogPage() {
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {writer ? <GroupProductReview onChanged={() => { void load(); }} /> : null}
+      {writer ? (
+        <Panel title={t('Importações', 'Import runs')} description={t('Cada execução do snapshot, com as contagens.', 'Each snapshot run, with its counts.')}>
+          <ul className="space-y-2 text-sm" data-testid="import-runs">
+            {importRuns.length === 0 ? (
+              <li>{t('Nenhuma importação registrada.', 'No import run recorded.')}</li>
+            ) : importRuns.map((run) => (
+              <li key={run.id}>
+                {new Date(run.startedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
+                {' · '}
+                {run.status}
+                {' · '}
+                {t(
+                  `${run.createdCount} criados, ${run.updatedCount} atualizados, ${run.skippedCount} pulados, ${run.failedCount} falhos`,
+                  `${run.createdCount} created, ${run.updatedCount} updated, ${run.skippedCount} skipped, ${run.failedCount} failed`,
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
       <FilterBar label={t('Filtros do catálogo', 'Catalog filters')}>
         <FilterField label={t('Buscar por nome ou slug', 'Search by name or slug')} grow>
           {(id) => (

@@ -1,0 +1,110 @@
+import { CatalogProfile, type CatalogSnapshotDraft } from '@x-nurse/application';
+import { describe, expect, it } from 'bun:test';
+import { dryRunDatabase } from './dry-run-database';
+import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresCatalogSnapshotStore from './postgres-catalog-snapshot-store';
+import PostgresProductProvenanceStore from './postgres-product-provenance-store';
+
+const draft = (): CatalogSnapshotDraft => ({
+  slug: 'provenance-vial',
+  name: 'Provenance Vial',
+  type: 'steroid',
+  categorySlug: 'st-injectable',
+  categoryNameEn: 'Injectable',
+  categoryNamePt: 'Injetável',
+  halfLife: '4.5D',
+  primaryRoute: 'IM',
+  texts: {
+    summary: { pt: 'Resumo.', en: 'Summary.' },
+  },
+  profile: {
+    ...CatalogProfile.blank(),
+    externalId: 'ext-provenance',
+  },
+});
+
+describe('product provenance store (003/FR-030, FR-031)', () => {
+  it('lists values, confirms one, and records an import run', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply([draft()], new Date('2026-12-09T03:00:00Z'));
+      const [products] = await database.query("SELECT id FROM products WHERE slug = 'provenance-vial'");
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      const store = new PostgresProductProvenanceStore(database);
+      const values = await store.values(productId);
+      expect(values.length).toBeGreaterThan(0);
+      const name = values.find((row) => row.field === 'name');
+      if (name === undefined) {
+        throw new Error('imported name missing');
+      }
+      await expect(store.confirm(productId, 'name', '00000000-0000-4000-8000-000000000099'))
+        .resolves.toBe(false);
+      const still = (await store.values(productId)).find((row) => row.id === name.id);
+      expect(still).toMatchObject({ chosen: true, confirmed: false });
+      await expect(store.confirm(productId, 'name', name.id)).resolves.toBe(true);
+      const confirmed = (await store.values(productId)).find((row) => row.id === name.id);
+      expect(confirmed).toMatchObject({ chosen: true, confirmed: true });
+      const [named] = await database.query(
+        'SELECT name FROM products WHERE id = :id',
+        { replacements: { id: productId } },
+      );
+      expect(named).toEqual([{ name: 'Provenance Vial' }]);
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+         VALUES ('00000000-0000-4000-8000-0000000000f8', :productId, 'unknownFact', 'x',
+           'import', 'src-x', now(), false, false)`,
+        { replacements: { productId } },
+      );
+      await expect(store.confirm(
+        productId,
+        'unknownFact',
+        '00000000-0000-4000-8000-0000000000f8',
+      )).resolves.toBe(false);
+      const halfLife = values.find((row) => row.field === 'halfLife');
+      const route = values.find((row) => row.field === 'primaryRoute');
+      const summary = values.find((row) => row.field === 'summary.pt');
+      if (halfLife === undefined || route === undefined || summary === undefined) {
+        throw new Error('imported working fields missing');
+      }
+      await expect(store.confirm(productId, 'halfLife', halfLife.id)).resolves.toBe(true);
+      await expect(store.confirm(productId, 'primaryRoute', route.id)).resolves.toBe(true);
+      await expect(store.confirm(productId, 'summary.pt', summary.id)).resolves.toBe(true);
+
+      const startedAt = new Date('2026-12-10T03:00:00Z');
+      await store.recordImportRun({
+        id: '00000000-0000-4000-8000-0000000000aa',
+        startedAt,
+        finishedAt: startedAt,
+        status: 'succeeded',
+        createdCount: 1,
+        updatedCount: 0,
+        skippedCount: 0,
+        failedCount: 0,
+      });
+      await store.recordImportRun({
+        id: '00000000-0000-4000-8000-0000000000ab',
+        startedAt: new Date('2026-12-11T03:00:00Z'),
+        finishedAt: null,
+        status: 'running',
+        createdCount: 0,
+        updatedCount: 0,
+        skippedCount: 0,
+        failedCount: 0,
+      });
+      const runs = await store.importRuns();
+      expect(runs.map((run) => run.status)).toEqual(['running', 'succeeded', 'succeeded']);
+      expect(runs[0]?.id).toBe('00000000-0000-4000-8000-0000000000ab');
+      expect(runs[0]?.finishedAt).toBeNull();
+      expect(runs[1]?.id).toBe('00000000-0000-4000-8000-0000000000aa');
+      expect(runs[1]?.finishedAt).toEqual(startedAt);
+      expect(runs[2]?.createdCount).toBe(1);
+    } finally {
+      await database.close();
+    }
+  });
+});

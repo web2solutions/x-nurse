@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/product-field-value.schema.json",
+  "title": "Product field value",
+  "description": "One contributing value of an imported product field. Confirming sets the working value; a later import does not replace it (003/FR-031, decision 0007).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "product-field-value",
+    "source": "003-backoffice FR-031; decision 0007",
+    "area": "catalog"
+  },
+  "x-relations": [
+    {
+      "name": "product",
+      "target": "product",
+      "cardinality": "exactly-one",
+      "rule": "Product"
+    }
+  ],
+  "properties": {
+    "field": {
+      "type": "string",
+      "description": "The product field this value contributes to",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The product field this value contributes to (003/FR-031)"
+      }
+    },
+    "value": {
+      "type": "string",
+      "description": "The contributing value as stored text",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The contributing value as stored text (003/FR-031)"
+      }
+    },
+    "class": {
+      "type": "string",
+      "description": "The class of the contribution, such as import or publication",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The class of the contribution (003/FR-031)"
+      }
+    },
+    "sourceKey": {
+      "type": "string",
+      "description": "Opaque source key; never a host name",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Opaque source key that is not a host name (003/FR-031)"
+      }
+    },
+    "importedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this value was imported",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When this value was imported (003/FR-031)"
+      }
+    },
+    "chosen": {
+      "type": "boolean",
+      "description": "True when this value is the working choice",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "True when this value is the working choice (003/FR-031)"
+      }
+    },
+    "confirmed": {
+      "type": "boolean",
+      "description": "True when an editor confirmed this value",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "True when an editor confirmed this value; a later import keeps it (003/AC-031.2)"
+      }
+    }
+  },
+  "required": [
+    "field",
+    "value",
+    "class",
+    "sourceKey",
+    "importedAt",
+    "chosen",
+    "confirmed"
+  ]
+}

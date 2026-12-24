@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { CustomerShell } from './shell';
 import {
-  ConfirmPage, DeletionConfirmPage, ForgotPasswordPage, ResetPasswordPage, SignInPage, SignUpPage,
+  ConfirmEmailChangePage, ConfirmPage, DeletionConfirmPage, ForgotPasswordPage, ResetPasswordPage,
+  SignInPage, SignUpPage,
 } from './pages/auth';
 import { RequireSession, SessionProvider } from './session';
 import { TodayPage } from './pages/today';
@@ -68,6 +69,7 @@ export function App() {
       <Route path="/entrar" element={<SignInPage />} />
       <Route path="/criar-conta" element={<SignUpPage />} />
       <Route path="/confirmar" element={<ConfirmPage />} />
+      <Route path="/confirmar-email" element={<ConfirmEmailChangePage />} />
       <Route path="/confirmar-exclusao" element={<DeletionConfirmPage />} />
       <Route path="/esqueci-a-senha" element={<ForgotPasswordPage />} />
       <Route path="/recuperar-senha" element={<ResetPasswordPage />} />

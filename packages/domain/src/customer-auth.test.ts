@@ -338,5 +338,6 @@ describe('customer sign-in', () => {
     expect(signedIn.status).toBe('signed_in');
     expect(harness.store.accounts).toHaveLength(1);
     expect(harness.store.accounts[0]?.googleSubject).toBe('google-1');
+    expect(harness.store.accounts[0]?.passwordHash).toBeNull();
   });
 });

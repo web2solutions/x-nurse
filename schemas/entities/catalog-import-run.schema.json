@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/catalog-import-run.schema.json",
+  "title": "Catalog import run",
+  "description": "One snapshot import of the product catalog, with its counts (003/FR-030).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "catalog-import-run",
+    "source": "003-backoffice FR-030",
+    "area": "catalog"
+  },
+  "x-relations": [],
+  "properties": {
+    "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the import started",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the import started (003/FR-030)"
+      }
+    },
+    "finishedAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "When the import finished, or null while it is still running",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "When the import finished, or null while it is still running (003/FR-030)"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["running", "succeeded", "failed"],
+      "description": "Outcome of the import run",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Outcome of the import run (003/FR-030)"
+      }
+    },
+    "createdCount": {
+      "type": "integer",
+      "description": "Products created by this run",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Products created by this run (003/FR-030)"
+      }
+    },
+    "updatedCount": {
+      "type": "integer",
+      "description": "Products updated by this run",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Products updated by this run (003/FR-030)"
+      }
+    },
+    "skippedCount": {
+      "type": "integer",
+      "description": "Products skipped by this run",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Products skipped by this run (003/FR-030)"
+      }
+    },
+    "failedCount": {
+      "type": "integer",
+      "description": "Products that failed in this run",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Products that failed in this run (003/FR-030)"
+      }
+    }
+  },
+  "required": [
+    "startedAt",
+    "status",
+    "createdCount",
+    "updatedCount",
+    "skippedCount",
+    "failedCount"
+  ]
+}

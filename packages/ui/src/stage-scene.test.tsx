@@ -1,0 +1,129 @@
+import { describe, expect, test } from 'bun:test';
+import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
+import StageScene from './components/UI/scenes/stage-scene';
+import type { SceneSpec } from './scene-layout';
+
+const specs: SceneSpec[] = [
+  { kind: 'chain', colors: ['#22d3ee', '#f59e0b', '#a78bfa'] },
+  { kind: 'curtain', strands: [['#22d3ee', '#38bdf8'], ['#f59e0b']] },
+  {
+    kind: 'domains',
+    figures: [
+      { kind: 'peptide', color: '#22d3ee' },
+      { kind: 'food', color: '#f59e0b' },
+    ],
+  },
+  {
+    kind: 'wall',
+    figures: [
+      {
+        kind: 'ampoule', color: '#22d3ee', low: 0.2, high: 0.8,
+      },
+      { kind: 'jar', color: '#f59e0b', pills: 4 },
+      { kind: 'drawer', color: '#a78bfa', label: 'BPC' },
+      {
+        kind: 'dial', color: '#38bdf8', low: [0.2, 0.4], high: [0.5, 0.7], hour: 8,
+      },
+      {
+        kind: 'tower',
+        color: '#22d3ee',
+        floors: [{ color: '#22d3ee', on: true }, { color: '#f59e0b', on: false }],
+        height: 0.6,
+      },
+      {
+        kind: 'plate', color: '#f59e0b', protein: 0.3, carbohydrate: 0.4, fat: 0.3,
+      },
+      { kind: 'bar', color: '#a78bfa', plates: ['#22d3ee', '#f59e0b'] },
+      {
+        kind: 'body', color: '#38bdf8', lit: 'chest', also: ['arms'],
+      },
+    ],
+  },
+  {
+    kind: 'body', color: '#38bdf8', muscles: ['chest', 'arms'], also: ['core'],
+  },
+  { kind: 'pour', pills: [{ color: '#22d3ee', size: 1 }, { color: '#f59e0b', size: 1.2 }] },
+];
+
+function hostBox(): HTMLDivElement {
+  const host = document.createElement('div');
+  document.body.append(host);
+  return host;
+}
+
+function pointer(
+  canvas: HTMLCanvasElement,
+  type: string,
+  x: number,
+  y: number,
+  extra: PointerEventInit = {},
+): void {
+  canvas.dispatchEvent(new PointerEvent(type, {
+    bubbles: true,
+    clientX: x,
+    clientY: y,
+    pointerId: 1,
+    pointerType: 'mouse',
+    ...extra,
+  }));
+}
+
+describe('024/FR-006 stage scene', () => {
+  test('024/AC-006.2 draws every published scene kind and answers the pointer', async () => {
+    FrontEndCoverage.ensureDom();
+    const picks: (number | null)[] = [];
+    const opens: number[] = [];
+    const lost: string[] = [];
+    await specs.reduce(async (previous, spec) => {
+      await previous;
+      const before = picks.length;
+      const host = hostBox();
+      const scene = new StageScene(host, spec, 0, {
+        onPick: (index) => {
+          picks.push(index);
+        },
+        onOpen: (index) => {
+          opens.push(index);
+        },
+        onHover: () => undefined,
+        onLost: () => { lost.push(spec.kind); },
+      });
+      scene.show(spec);
+      scene.select(0);
+      scene.turn(0.4);
+      scene.zoom(1.2);
+      scene.reset();
+      const canvas = host.querySelector('canvas');
+      if (!canvas) throw new Error(`Missing scene canvas for ${spec.kind}`);
+      expect(canvas.getAttribute('aria-hidden')).toBe('true');
+      pointer(canvas, 'pointermove', 40, 40);
+      pointer(canvas, 'pointerdown', 40, 40);
+      pointer(canvas, 'pointermove', 80, 50);
+      pointer(canvas, 'pointerup', 80, 50);
+      pointer(canvas, 'pointerdown', 50, 50);
+      pointer(canvas, 'pointerup', 50, 50);
+      pointer(canvas, 'pointerdown', 50, 50, { pointerId: 2 });
+      pointer(canvas, 'pointermove', 90, 70, { pointerId: 2 });
+      pointer(canvas, 'pointerup', 90, 70, { pointerId: 2 });
+      pointer(canvas, 'pointercancel', 50, 50);
+      canvas.dispatchEvent(new WheelEvent('wheel', {
+        bubbles: true, deltaY: -40, deltaX: 0,
+      }));
+      canvas.dispatchEvent(new WheelEvent('wheel', {
+        bubbles: true, deltaY: 0, deltaX: 40,
+      }));
+      canvas.dispatchEvent(new MouseEvent('dblclick', {
+        bubbles: true, clientX: 40, clientY: 40,
+      }));
+      canvas.dispatchEvent(new Event('pointerleave'));
+      canvas.dispatchEvent(new Event('webglcontextlost'));
+      await FrontEndCoverage.pause(40);
+      scene.dispose();
+      expect(host.querySelector('canvas')).toBeNull();
+      expect(picks.length).toBeGreaterThan(before);
+      host.remove();
+    }, Promise.resolve());
+    expect(lost).toEqual(specs.map((spec) => spec.kind));
+    expect(opens).toEqual([]);
+  });
+});

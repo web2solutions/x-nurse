@@ -7,6 +7,7 @@ import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, db, foodSnapshotFile, importFoods, member, openNutrition, readDay,
   resetAttempts, signInMemberUi,
+  withFoodCatalogWrite,
 } from './nutrition-support';
 
 // Spec 020: diet pages, filters, copy-and-log, and the production seed rule.
@@ -46,9 +47,11 @@ test.beforeAll(async () => {
   const names = new Set(recipes.flatMap((recipe) => recipe.items.map((item) => item.namePt)));
   const rows = foods.filter((food) => names.has(food.namePt));
   expect(rows.length).toBe(names.size);
-  expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
-  expect(importDietCatalog()).toContain('"recipes":300');
-  expect(importDietCatalog()).toContain('"recipes":300');
+  await withFoodCatalogWrite(() => {
+    expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
+    expect(importDietCatalog()).toContain('"recipes":300');
+    expect(importDietCatalog()).toContain('"recipes":300');
+  });
 });
 
 test.beforeEach(async () => {
@@ -208,34 +211,31 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   }
   await page.goto(`/nutricao/receitas/${recipe!.id}`);
   await expect(page.getByTestId('catalog-recipe-macros')).toBeVisible();
-  const client = await db();
-  try {
+  await withFoodCatalogWrite(async (client) => {
     const item = await client.query<{ food_id: string }>(
       'SELECT food_id FROM catalog_recipe_items WHERE recipe_id = $1 ORDER BY position LIMIT 1',
       [recipe!.id],
     );
     const foodId = item.rows[0]!.food_id;
     const fat = await client.query<{ snapshot: string | null; working: string | null }>(
-      'SELECT snapshot, working FROM food_nutrients WHERE food_id = $1 AND nutrient = \'fat\'',
+      `DELETE FROM food_nutrients WHERE food_id = $1 AND nutrient = 'fat'
+       RETURNING snapshot, working`,
       [foodId],
     );
-    await client.query(
-      'DELETE FROM food_nutrients WHERE food_id = $1 AND nutrient = \'fat\'',
-      [foodId],
-    );
-    await page.reload();
-    await expect(page.getByTestId('catalog-recipe-title')).toBeVisible();
-    await expect(page.getByTestId('catalog-recipe-macros')).not.toContainText('G ');
-    if (fat.rows[0] !== undefined) {
+    const saved = fat.rows[0];
+    if (!saved) throw new Error('Expected a published fat value before testing the gap.');
+    try {
+      await page.reload();
+      await expect(page.getByTestId('catalog-recipe-title')).toBeVisible();
+      await expect(page.getByTestId('catalog-recipe-macros')).not.toContainText('G ');
+    } finally {
       await client.query(
         `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
          VALUES ($1, 'fat', $2, $3)`,
-        [foodId, fat.rows[0].snapshot, fat.rows[0].working],
+        [foodId, saved.snapshot, saved.working],
       );
     }
-  } finally {
-    await client.end();
-  }
+  });
   await page.getByTestId('nutrition-nav-dietas').click();
   await page.getByTestId('diet-jejum-intermitente').click();
   await page.getByTestId('diet-window').selectOption('16/8');
@@ -329,22 +329,17 @@ test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules'
   });
   const body = await detail.json() as { items: { foodId: string; foodName: string }[] };
   const food = body.items[0]!;
-  const writer = await db();
-  try {
+  await withFoodCatalogWrite(async (writer) => {
     await writer.query('UPDATE foods SET retired = true WHERE id = $1', [food.foodId]);
-  } finally {
-    await writer.end();
-  }
-  await page.goto(`/nutricao/receitas/${meal.id}`);
-  await expect(page.getByTestId('catalog-recipe-items')).toContainText(food.foodName);
-  await page.getByTestId('catalog-recipe-copy').click();
-  await expect(page.getByRole('alert')).toContainText(food.foodName);
-  const restore = await db();
-  try {
-    await restore.query('UPDATE foods SET retired = false WHERE id = $1', [food.foodId]);
-  } finally {
-    await restore.end();
-  }
+    try {
+      await page.goto(`/nutricao/receitas/${meal.id}`);
+      await expect(page.getByTestId('catalog-recipe-items')).toContainText(food.foodName);
+      await page.getByTestId('catalog-recipe-copy').click();
+      await expect(page.getByRole('alert')).toContainText(food.foodName);
+    } finally {
+      await writer.query('UPDATE foods SET retired = false WHERE id = $1', [food.foodId]);
+    }
+  });
 
   const copied = await request.post(`${api}/v1/app/nutrition/diet-recipes/${meal.id}/copy`, {
     headers: bearer(a.token), data: {},

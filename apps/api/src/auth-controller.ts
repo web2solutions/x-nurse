@@ -4,11 +4,13 @@ import type {
 } from '@x-nurse/application';
 import {
   changePasswordRequestSchema,
+  changeEmailRequestSchema,
   confirmRequestSchema,
   csrfCookieName,
   endSessionRequestSchema,
   forgotPasswordRequestSchema,
   resetPasswordRequestSchema,
+  googleSignInRequestSchema,
   signInRequestSchema,
   signUpRequestSchema,
   type SessionProbe,
@@ -76,6 +78,43 @@ export default class AuthController {
     return { status: 202, body: { status: 'confirmation_required' } };
   }
 
+  async changeEmail(request: ApiRequest): Promise<ApiResponse> {
+    const header = request.headers.authorization ?? '';
+    const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
+    if (!accountId) {
+      return fail(401, 'unauthorized');
+    }
+    const input = AuthController.#parse(changeEmailRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    const result = await this.#sessions.requestEmailChange(accountId, input.email, input);
+    if (result === 'sent') {
+      return { status: 202, body: { status: 'confirmation_sent' } };
+    }
+    if (result === 'reauth_failed') {
+      return fail(403, 'reauth_failed');
+    }
+    if (result === 'taken') {
+      return fail(409, 'email_taken');
+    }
+    return fail(400, 'validation_failed', ['email']);
+  }
+
+  async confirmEmailChange(request: ApiRequest): Promise<ApiResponse> {
+    const input = AuthController.#parse(confirmRequestSchema, request.body);
+    if (input && !await this.#limits.allow('confirm', addressOf(request))) {
+      return rateLimited;
+    }
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    const result = await this.#sessions.confirmEmailChange(input.token);
+    return result === 'changed'
+      ? { status: 200, body: { status: 'changed' } }
+      : fail(400, 'invalid_token');
+  }
+
   async confirm(request: ApiRequest): Promise<ApiResponse> {
     const input = AuthController.#parse(confirmRequestSchema, request.body);
     if (input && !await this.#limits.allow('confirm', addressOf(request))) {
@@ -103,6 +142,25 @@ export default class AuthController {
       return AuthController.#session(result);
     }
     await this.#limits.failed('sign_in', input.email);
+    return fail(401, 'invalid_credentials');
+  }
+
+  /** Google ID-token sign-in (001/FR-001, AC-001.2, decision 0038). */
+  async signInWithGoogle(request: ApiRequest): Promise<ApiResponse> {
+    const input = AuthController.#parse(googleSignInRequestSchema, request.body);
+    if (!input) {
+      return fail(400, 'validation_failed');
+    }
+    if (!await this.#limits.allow('sign_in', addressOf(request))) {
+      return rateLimited;
+    }
+    const result = await this.#sessions.signInWithGoogle({
+      ...input,
+      userAgent: request.headers['user-agent'] ?? '',
+    });
+    if (result.status === 'signed_in') {
+      return AuthController.#session(result);
+    }
     return fail(401, 'invalid_credentials');
   }
 
@@ -242,12 +300,12 @@ export default class AuthController {
       return fail(400, 'validation_failed');
     }
     const result = sessionId === null
-      ? await this.#sessions.endAll(caller.refreshToken, caller.accountId, input.password)
+      ? await this.#sessions.endAll(caller.refreshToken, caller.accountId, input)
       : await this.#sessions.endOne(
         caller.refreshToken,
         caller.accountId,
         sessionId,
-        input.password,
+        input,
       );
     if (result.status === 'reauth_failed') {
       return fail(403, 'reauth_failed');

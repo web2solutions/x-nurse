@@ -11,8 +11,10 @@ import '../tooling/optional-env.mjs';
 // 3. runs playwright.guide-seed.config.ts with the servers pointed at that database and
 //    GUIDE_SEED left on.
 //
-// CI is unchanged: its Postgres service is already dedicated to the job, so the wrapper only
-// forwards to playwright there.
+// CircleCI migrates its dedicated service separately. Both paths seed the attached
+// compounds before Playwright starts the API.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -25,12 +27,50 @@ function fail(message) {
   process.exit(1);
 }
 
+// Only seed products explicitly owned by attachments. Peptide-owned slugs must
+// still be created by the API import, even when a snapshot also includes them.
+function runSuite(environment) {
+  const target = new URL(environment.DATABASE_URL);
+  const isolated = /^\/xnurse_guide_seed_\d+$/u.test(target.pathname);
+  const service = environment.CIRCLECI === 'true'
+    && target.host === '127.0.0.1:5434' && target.pathname === '/xnurse';
+  if (!isolated && !service) fail('The guide seed requires its dedicated database.');
+  const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
+  const attached = new Map(read('seed/peptide-guide.json').guides
+    .filter((guide) => guide.attach)
+    .map((guide) => [guide.slug, guide.attach]));
+  const rows = (file) => read(file).filter((row) => attached.get(row.slug) === row.type);
+  const compounds = rows('tools/seed/data/compounds.json');
+  const extras = rows('seed/sarms-supplies.json');
+  if (new Set([...compounds, ...extras].map((row) => row.slug)).size !== attached.size) {
+    fail('The snapshots do not cover the guide attachments.');
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'guide-seed-'));
+  const input = (name, items) => {
+    const file = join(dir, name);
+    writeFileSync(file, JSON.stringify(items));
+    return file;
+  };
+  let seeded;
+  try {
+    seeded = tooling.run([
+      'tools/seed/src/seed-cli.ts', input('compounds.json', compounds),
+      input('foods.json', []), input('extras.json', extras),
+    ], environment);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  if (seeded.error) throw seeded.error;
+  if (seeded.status !== 0) fail('Could not seed the compound catalog.');
+  tooling.playwright(['test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)],
+    environment);
+}
 
 const env = { ...process.env, E2E_SUITE: 'guide-seed' };
 delete env.GUIDE_SEED;
 
 if (process.env.CI) {
-  tooling.playwright(['test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)], env);
+  runSuite(env);
   process.exit(0);
 }
 
@@ -40,7 +80,10 @@ if (!owner || !login) {
   fail('MIGRATION_DATABASE_URL and DATABASE_URL are required (see .env.example).');
 }
 
-const offset = Number(process.env.E2E_PORT_OFFSET ?? '0');
+if (process.env.E2E_PORT_OFFSET === undefined || process.env.E2E_PORT_OFFSET === '') {
+  fail('E2E_PORT_OFFSET is required so this run owns its database and ports (XNU-277).');
+}
+const offset = Number(process.env.E2E_PORT_OFFSET);
 if (!Number.isInteger(offset) || offset < 0) {
   fail('E2E_PORT_OFFSET must be a non-negative integer.');
 }
@@ -81,4 +124,4 @@ const isolatedEnv = {
 };
 
 tooling.step(['run', 'db:migrate'], isolatedEnv);
-tooling.playwright(['test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)], isolatedEnv);
+runSuite(isolatedEnv);

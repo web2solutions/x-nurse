@@ -1,10 +1,12 @@
 import './tools/tooling/optional-env.mjs';
 import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
+import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
 import ensurePushTls from './e2e/push-tls.mjs';
 import PatternSource from './tools/name-guard/src/pattern-source';
+import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
 
 // Test-only identity proof: retain private CI/local patterns without logging them, and make
 // the fictitious marker available to both browser-test fixtures and the actual API process.
@@ -34,7 +36,7 @@ const tooling = new EngineeringProcess();
 // self-signed certificate, so the API must trust it (NODE_EXTRA_CA_CERTS) and a deterministic
 // local-only VAPID pair keeps the signed push round-trip real. The certificate and key are
 // generated on demand under e2e/fixtures/push-tls/ and never committed (*.pem is gitignored).
-const pushTls = ensurePushTls(new URL('.', import.meta.url).pathname);
+const pushTls = process.argv.includes('--list') ? undefined : ensurePushTls(new URL('.', import.meta.url).pathname);
 const env = {
   ...process.env,
   API_PORT: String(ports.api),
@@ -67,7 +69,7 @@ const env = {
   // XNU-158: the hourly PTAX job reads this endpoint; the suite serves bulletins from an
   // in-process stub on this port (e2e/exchange-rate.spec.ts), so the job never leaves localhost.
   PTAX_URL: process.env.PTAX_URL ?? `http://127.0.0.1:${ports.ptaxStub}/ptax`,
-  NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS ?? pushTls.cert,
+  NODE_EXTRA_CA_CERTS: process.env.NODE_EXTRA_CA_CERTS ?? pushTls?.cert,
   PUSH_VAPID_PUBLIC_KEY: process.env.PUSH_VAPID_PUBLIC_KEY
     ?? 'BA8HKEBvf_AcK9i_hm3mYc4JJEYinK9aNAfFeDFERd_eZ2LwVkXEMu4xn8XqfFxZ9OveAw3rEX__bD_VMFudgRw',
   PUSH_VAPID_PRIVATE_KEY: process.env.PUSH_VAPID_PRIVATE_KEY
@@ -78,6 +80,14 @@ const env = {
   // suite ever sends label bytes to a real model.
   LABEL_READER_URL: process.env.LABEL_READER_URL ?? `http://127.0.0.1:${ports.labelReaderStub}/label`,
   LABEL_READER_KEY: process.env.LABEL_READER_KEY ?? 'e2e-local-only-label-reader-key',
+  // 001/AC-001.2: Google verification and GIS stay inside the test process.
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? 'e2e-google-client',
+  VITE_GOOGLE_CLIENT_ID: process.env.VITE_GOOGLE_CLIENT_ID ?? 'e2e-google-client',
+  GOOGLE_TOKENINFO_URL: process.env.GOOGLE_TOKENINFO_URL
+    ?? `http://127.0.0.1:${ports.googleStub}/tokeninfo`,
+  VITE_GOOGLE_GIS_URL: process.env.VITE_GOOGLE_GIS_URL
+    ?? `http://127.0.0.1:${ports.googleStub}/gsi/client`,
+  GOOGLE_STUB_PORT: String(ports.googleStub),
   // 021/FR-010: the meal photo goes to a stub of its own (e2e/nutrition-meal-photo.spec.ts).
   MEAL_READER_URL: process.env.MEAL_READER_URL ?? `http://127.0.0.1:${ports.mealReaderStub}/meal`,
   MEAL_READER_KEY: process.env.MEAL_READER_KEY ?? 'e2e-local-only-meal-reader-key',
@@ -89,6 +99,7 @@ const env = {
 // A cached Turbopack development manifest can return 404 before reaching a published route.
 // Webpack keeps development browser proof deterministic; production proof still uses start.
 const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack';
+assertProductionSiteStamp(origins);
 
 // End-to-end proof of AGENTS.md section 9: real screen, real API, real Postgres.
 // Locally `bun run dev` (or these web servers) must run against the Docker database, migrated with
@@ -100,6 +111,7 @@ const siteMode = process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webp
 // MIGRATION_DATABASE_URL, so one PGlite instance cannot serve both sides. Local runs isolate
 // themselves on the shared container with E2E_PORT_OFFSET (e2e/origins.ts) and with a database
 // of their own, xnurse_e2e_<offset> (XNU-135, tools/e2e/local-database.mjs).
+const isolatedSuites = ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**'];
 export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite uses its own database: `bun run e2e:empty-catalog`.
@@ -109,11 +121,11 @@ export default defineConfig({
   // playwright.site-cache.config.ts (bun run e2e:site-cache) may run it.
   // The catalog-ac suite (XNU-72) owns an isolated database with an exact published count;
   // `bun run e2e:catalog-ac` runs it, and this config must not pick its spec up.
-  testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**'],
+  testIgnore: isolatedSuites,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  reporter: BrowserReporter.reporters('playwright-report'),
   // Password hashing and a cold Vite make the first answers slow on a busy machine; a
   // 15-second assertion wait keeps the suite stable without hiding a missing element.
   expect: { timeout: 15_000 },
@@ -128,7 +140,7 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
       // A project testIgnore replaces the top-level one, so it repeats those folders.
-      testIgnore: ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', /legal-acceptance\.spec\.ts$/u],
+      testIgnore: [...isolatedSuites, /legal-acceptance\.spec\.ts$/u],
     },
     {
       name: 'legal',
@@ -141,6 +153,16 @@ export default defineConfig({
   // checkout or an interrupted run can serve another database or another tree, and the suite
   // would prove nothing. An occupied port fails fast instead of being silently reused.
   webServer: [
+    {
+      command: 'bun e2e/google-stub.mjs',
+      url: `http://127.0.0.1:${ports.googleStub}/gsi/client`,
+      reuseExistingServer: false,
+      timeout: 15_000,
+      env: {
+        GOOGLE_STUB_PORT: String(ports.googleStub),
+        GOOGLE_CLIENT_ID: env.GOOGLE_CLIENT_ID,
+      },
+    },
     {
       ...tooling.api(env),
       url: `${origins.api}/v1/health`,

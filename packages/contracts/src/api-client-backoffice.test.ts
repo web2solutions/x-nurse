@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { ZodError } from 'zod';
 import ApiClient from './api-client';
 import ApiFailure from './api-failure';
 
@@ -66,4 +67,12 @@ describe('api client backoffice reads (003/FR-011, FR-021)', () => {
     await expect(api.adminDashboard('t')).rejects.toBeInstanceOf(ApiFailure);
     expect(calls[0]!.url).toBe('http://api.test/v1/admin/dashboard');
   });
+});
+
+it('003/FR-029 reads the pending site refresh queue with the operator token', async () => {
+  const status = { pending: 1, scopes: ['catalog'], lastSucceededAt: null };
+  const { api, calls } = client([[200, status], [200, { ...status, pending: '1' }]]);
+  expect(await api.adminSiteRefresh('op')).toEqual(status);
+  expect(calls).toEqual([{ url: 'http://api.test/v1/admin/site-refresh', auth: 'Bearer op' }]);
+  await expect(api.adminSiteRefresh('op')).rejects.toThrow(ZodError);
 });

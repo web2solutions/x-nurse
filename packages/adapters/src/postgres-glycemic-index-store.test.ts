@@ -24,16 +24,15 @@ describe('glycemic index store (023/FR-003)', () => {
     await migrateUp(database, migrationsDirectory);
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [food],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
-      await new PostgresGlycemicIndexStore(database).apply([{
+      await imports.apply([food], FoodImporter.plan);
+      const enrichment = new PostgresGlycemicIndexStore(database);
+      await enrichment.apply([{
         sourceId: 'food-banana',
         glycemicIndex: 51,
         source: 'Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Banana, raw',
       }]);
+      // 023. An empty update must preserve the sourced value and its attribution.
+      await enrichment.apply([]);
       const [rows] = await database.query(
         `SELECT f.glycemic_index, f.glycemic_source
          FROM foods f JOIN food_source_ids s ON s.food_id = f.id
@@ -45,6 +44,47 @@ describe('glycemic index store (023/FR-003)', () => {
       expect(published[0]?.glycemicIndex).toBe(51);
       expect(JSON.stringify(published)).not.toContain('PMC2584181');
       expect(JSON.stringify(published)).not.toContain('Atkinson');
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('clears the untouched cola value and keeps an operator edit', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const cola: SnapshotFoodRow = {
+      ...food,
+      sourceId: '538e1c57-321d-4361-8582-dd5783d197fb',
+      namePt: 'Refrigerante Cola',
+      nameEn: 'Cola Soda',
+      category: 'Bebidas',
+    };
+    const colaSource = 'Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, '
+      + 'Table 1, Soft drink/soda';
+    try {
+      const imports = new PostgresFoodImportStore(database);
+      await imports.apply([cola], FoodImporter.plan);
+      const store = new PostgresGlycemicIndexStore(database);
+      await database.query(
+        `UPDATE foods AS f
+         SET glycemic_index = 59,
+             glycemic_source = :source
+         FROM food_source_ids AS s
+         WHERE f.id = s.food_id
+           AND s.source_id = :sourceId`,
+        { replacements: { source: colaSource, sourceId: cola.sourceId } },
+      );
+      await store.apply([]);
+      const published = await new PostgresFoodStore(database).listPublic('Refrigerante Cola');
+      expect(published[0]?.glycemicIndex).toBeNull();
+      await store.apply([{
+        sourceId: cola.sourceId,
+        glycemicIndex: 53,
+        source: 'operator edit',
+      }]);
+      await store.apply([]);
+      const edited = await new PostgresFoodStore(database).listPublic('Refrigerante Cola');
+      expect(edited[0]?.glycemicIndex).toBe(53);
     } finally {
       await database.close();
     }

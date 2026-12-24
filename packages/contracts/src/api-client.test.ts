@@ -53,7 +53,7 @@ describe('api client', () => {
       [200, {
         accessToken: 'u', accessExpiresAt: '2026-12-07T10:30:00.000Z', email: 'a@b.c', csrfToken: 'csrf-2',
       }],
-      [200, { email: 'a@b.c' }],
+      [200, { email: 'a@b.c', hasPassword: true, googleLinked: false }],
       [204, null],
       [401, { code: 'invalid_credentials', fields: [] }],
       [500, 'not json shape'],
@@ -68,7 +68,9 @@ describe('api client', () => {
     await expect(client.signIn({ email: 'a@b.c', password: 'p' })).resolves.toMatchObject({ accessToken: 't' });
     await expect(client.session()).resolves.toEqual({ email: 'a@b.c', csrfToken: 'csrf-1' });
     await expect(client.renew()).resolves.toMatchObject({ accessToken: 'u' });
-    await expect(client.me('t')).resolves.toEqual({ email: 'a@b.c' });
+    await expect(client.me('t')).resolves.toEqual({
+      email: 'a@b.c', hasPassword: true, googleLinked: false,
+    });
     await client.signOut();
     await expect(client.signIn({ email: 'a@b.c', password: 'p' })).rejects.toMatchObject({
       name: 'ApiFailure', status: 401, code: 'invalid_credentials', fields: [],
@@ -181,11 +183,11 @@ describe('api client', () => {
     globalScope.document = { cookie: '__Host-xn_csrf=marker-3' };
     try {
       await expect(client.listSessions('access-1')).resolves.toEqual([session]);
-      await expect(client.endSession('access-1', session.id, 'correct horse battery'))
+      await expect(client.endSession('access-1', session.id, { password: 'correct horse battery' }))
         .resolves.toBeUndefined();
-      await expect(client.endAllSessions('access-1', 'correct horse battery'))
+      await expect(client.endAllSessions('access-1', { password: 'correct horse battery' }))
         .resolves.toBeUndefined();
-      await expect(client.endAllSessions('access-1', 'wrong password'))
+      await expect(client.endAllSessions('access-1', { password: 'wrong password' }))
         .rejects.toMatchObject({ name: 'ApiFailure', status: 403, code: 'reauth_failed' });
     } finally {
       delete globalScope.document;
@@ -821,7 +823,7 @@ describe('training api client (007)', () => {
       title: 'Nota nova', body: 'Texto',
     })).resolves.toMatchObject({ title: 'Nota nova' });
     await expect(client.deleteMemberPost('token', 'post-1')).resolves.toBeUndefined();
-    await expect(client.closeAccount('token')).resolves.toEqual({
+    await expect(client.closeAccount('token', { password: 'correct horse battery' })).resolves.toEqual({
       deletedGroup: true, ownerAccountId: null,
     });
     expect(answers).toHaveLength(0);
@@ -878,5 +880,129 @@ describe('training api client (007)', () => {
       .resolves.toBeUndefined();
     await expect(client.adminDeleteArticleRecommendation('token', 'a1', recommendation.id))
       .resolves.toBeUndefined();
+  });
+
+  it('calls Google, e-mail change, provenance, and group export routes', async () => {
+    const googleSession = {
+      accessToken: 'access-1',
+      accessExpiresAt: '2026-12-22T12:00:00.000Z',
+      email: 'ana@example.com',
+      csrfToken: 'csrf-1',
+    };
+    const field = {
+      id: '00000000-0000-4000-8000-0000000000f1',
+      field: 'name',
+      value: 'Vial',
+      class: 'import',
+      sourceKey: 'src-a',
+      importedAt: '2026-12-09T03:00:00.000Z',
+      chosen: true,
+      confirmed: false,
+    };
+    const run = {
+      id: '00000000-0000-4000-8000-0000000000aa',
+      startedAt: '2026-12-09T03:00:00.000Z',
+      finishedAt: null,
+      status: 'succeeded' as const,
+      createdCount: 1,
+      updatedCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+    };
+    const emptyRows: Record<string, unknown>[] = [];
+    const payload = {
+      groupId: '00000000-0000-4000-8000-0000000000a1',
+      exportedAt: '2026-12-22T12:00:00.000Z',
+      members: [{ id: 'm1', name: 'Ana', role: 'owner' }],
+      files: [],
+      records: {
+        group: emptyRows,
+        inventoryItems: emptyRows,
+        usageLogs: emptyRows,
+        protocols: emptyRows,
+        scheduledDoses: emptyRows,
+        doseAdjustments: emptyRows,
+        purchaseOrders: emptyRows,
+        purchaseOrderItems: emptyRows,
+        labResults: emptyRows,
+        labResultValues: emptyRows,
+        memberWeights: emptyRows,
+        progressPhotos: emptyRows,
+        profiles: emptyRows,
+        routines: emptyRows,
+        routineDays: emptyRows,
+        routineExercises: emptyRows,
+        trainingSessions: emptyRows,
+        trainingSets: emptyRows,
+        trainingPreferences: emptyRows,
+        weightRecords: emptyRows,
+        follows: emptyRows,
+        sessionPosts: emptyRows,
+        sessionComments: emptyRows,
+        sessionReactions: emptyRows,
+        diaryEntries: emptyRows,
+        nutritionSettings: emptyRows,
+        measurements: emptyRows,
+        ownFoods: emptyRows,
+        favoriteFoods: emptyRows,
+        avoidedFoods: emptyRows,
+        memberMeasures: emptyRows,
+        savedMeals: emptyRows,
+        savedMealItems: emptyRows,
+        savedMealDiets: emptyRows,
+        waterEntries: emptyRows,
+        nutritionGoals: emptyRows,
+        recordedTargets: emptyRows,
+        nutritionAssessments: emptyRows,
+        planItems: emptyRows,
+        planOutcomes: emptyRows,
+        shoppingTicks: emptyRows,
+        dayCheckIns: emptyRows,
+        nutritionReminders: emptyRows,
+        timelineMarks: emptyRows,
+        memberDietChoices: emptyRows,
+        prescriptionSuggestions: emptyRows,
+        prescriptionAcceptances: emptyRows,
+        nutritionGrants: emptyRows,
+        nutritionGrantReads: emptyRows,
+        routineActivations: emptyRows,
+        routineWindows: emptyRows,
+        injectionSites: emptyRows,
+        injectionGroups: emptyRows,
+        coachAccounts: emptyRows,
+        coachLinks: emptyRows,
+        mealPhotoAccess: emptyRows,
+        memberPosts: emptyRows,
+        cycleEstimates: emptyRows,
+      },
+    };
+    const answers: unknown[] = [
+      googleSession,
+      { status: 'confirmation_sent' },
+      { status: 'changed' },
+      { values: [field] },
+      { values: [{ ...field, confirmed: true }] },
+      { runs: [run] },
+      { token: 'export-1', expiresAt: '2026-12-22T12:10:00.000Z' },
+      payload,
+    ];
+    const client = new ApiClient('http://api.test', async () => {
+      const body = answers.shift();
+      if (!body) throw new Error('unexpected call');
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    await expect(client.signInWithGoogle({ idToken: 'id-token', timeZone: 'UTC' }))
+      .resolves.toMatchObject({ email: 'ana@example.com' });
+    await expect(client.changeEmail('access-1', { email: 'nova@example.com', password: 'secret' }))
+      .resolves.toBeUndefined();
+    await expect(client.confirmEmailChange('change-token')).resolves.toBeUndefined();
+    await expect(client.adminProductProvenance('op', 'p1')).resolves.toEqual([field]);
+    await expect(client.adminConfirmProductField('op', 'p1', {
+      field: 'name', valueId: field.id,
+    })).resolves.toEqual([{ ...field, confirmed: true }]);
+    await expect(client.adminImportRuns('op')).resolves.toEqual([run]);
+    await expect(client.requestGroupExport('access-1', { password: 'secret' }))
+      .resolves.toMatchObject({ token: 'export-1' });
+    await expect(client.downloadGroupExport('access-1', 'export-1')).resolves.toEqual(payload);
   });
 });

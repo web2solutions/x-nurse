@@ -192,11 +192,7 @@ describe('keto import (017, 015/FR-007)', () => {
 
   const importBatch = async (): Promise<void> => {
     const imports = new PostgresFoodImportStore(database);
-    await imports.apply(FoodImporter.plan(
-      batch,
-      await imports.existingFoods(),
-      await imports.publishedValues(),
-    ));
+    await imports.apply(batch, FoodImporter.plan);
   };
 
   beforeEach(async () => {

@@ -106,7 +106,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [ ] T-104 (partial, XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; other guarded screens open)
 - [x] T-105 (XNU-67: invite by e-mail, accept, regrant, deactivate and reactivate on Postgres; last super admin refused by a database trigger; `e2e/operators.spec.ts`, `operator-admin-flow.test.ts` AC-004.1)
 - [ ] T-106
-- [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; XNU-155: every product guide section of 006 §8 edits in PT and EN with per-language preview, the publish refusal names each missing text, and the operator text prevails over the imported guide publicly, `e2e/guide-editor.spec.ts` AC-007.1; version restore, every product type form, and import edit marks open)
+- [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; XNU-155: every product guide section of 006 §8 edits in PT and EN with per-language preview, the publish refusal names each missing text, and the operator text prevails over the imported guide publicly, `e2e/guide-editor.spec.ts` AC-007.1; XNU-229: shelf-life text without days is refused at publish, `e2e/catalog-provenance.spec.ts` AC-006.2; version restore, every product type form, and import edit marks open)
 - [x] T-108 (XNU-51: news draft, schedule, publish, withdraw in both languages; scheduled publications stay hidden by policy until visible_from; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-010.1; XNU-173: the stored news state follows decision 0019 item 16 — `draft`, `scheduled`, `published`, `withdrawn` — with the withdrawal moment stored, `scheduled` flipping to `published` on the operator read after `visible_from`, without a job)
 - [ ] T-109 (partial, XNU-94: search by e-mail or identifier on the real API and the real screen, health data absent from the answer, denied roles audited before any read; `e2e/backoffice-real-reads.spec.ts`; reveal, deletion, resend, filters, export, and pagination stay open)
 - [x] T-110 (XNU-67: masked list, justified reveal for 5 to 60 minutes, app_reveal role with reveal-bound policies, audited reads; `e2e/health-reveal.spec.ts`, `health-reveal-flow.test.ts` AC-012.1)
@@ -126,10 +126,10 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-124 (XNU-51: product categories with color and guide categories in both languages; create, rename, delete by typing the name; a category in use is disabled on screen and refused by the API with 409; `e2e/categories.spec.ts`, `content-categories-flow.test.ts` AC-027.1)
 - [x] T-125 (XNU-51: comparison pairs per product category, six at most, both products published and of the category, checked under the category row lock; public route for the site; `e2e/comparison-pairs.spec.ts`, `comparison-pairs-flow.test.ts` AC-028.1)
 - [x] T-126 (XNU-156: publish waits for the signed site refresh; after the 10-second timeout the write stays published and the screen reads pending until the retry sweep confirms, `e2e/site-refresh.spec.ts` AC-024.1 + AC-029.1 with the site stopped and recovered)
-- [ ] T-127
+- [x] T-127 (XNU-229: product origin and import date on the editor; import-runs list on the catalog; `e2e/catalog-provenance.spec.ts` AC-030.1)
 - [ ] T-128
-- [ ] T-129
-- [ ] T-130
+- [x] T-129 (XNU-229: product provenance, confirm, later import keeps the confirmed value, catalog editor denied member account search; `e2e/catalog-provenance.spec.ts` AC-031.1, AC-031.2, AC-031.3)
+- [x] T-130 (XNU-229: `schemas/entities/product-field-value.schema.json` listed by `apps/model/src/read-schemas.test.ts`)
 - [ ] T-131
 
 ## Done when
@@ -142,5 +142,5 @@ renewal from an actual catalog action, and server-expired 401/sign-in behavior i
 This restores approved security behavior and does not add a new UI workflow.
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-006.2 (shelf life days), AC-030.1, AC-031.1, and AC-031.2 have none (XNU-15)
+- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-006.2 (shelf life days), AC-030.1, AC-031.1, and AC-031.2 are covered; remaining Phase B remainders stay open
 - [ ] Spec status set to `Done` and `specs/README.md` index updated

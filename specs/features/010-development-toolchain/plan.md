@@ -204,6 +204,11 @@ and XNU-161 own the toolchain and provider work respectively. Reviewer confirms 
 green and no conflict before merge. Then non-forced fast-forward dev to main; stop/report
 divergence and verify primary `core.bare=false` under AGENTS.md.
 
+XNU-286 (010/FR-008, T-016): compare commit ancestry before considering
+tree equivalence. A promotion merge can have exactly its second parent's tree.
+Fast-forward when possible even in that case. Preserve the prior no-op for a
+separately reconciled, equivalent tree. Reject divergent content and stale writes.
+
 ## 3. Requirement coverage
 
 | Requirement | Design elements | Verification |

@@ -39,6 +39,7 @@ module.exports = {
         'apps/web/vite.config.ts',
         'apps/backoffice-web/vite.config.ts',
         '**/*.test.ts',
+        '**/*.test.tsx',
         'tools/**',
       ],
     }],
@@ -49,6 +50,43 @@ module.exports = {
       files: ['tools/*/src/**/*.ts'],
       rules: {
         'import/extensions': ['error', 'ignorePackages', { ts: 'always', mjs: 'always' }],
+      },
+    },
+    {
+      files: [
+        'tools/test-coverage/front-end-coverage.ts',
+        'tools/test-coverage/live-coverage-api.ts',
+        'tools/test-coverage/src/front-end-coverage.test.ts',
+        'tools/test-coverage/src/live-coverage-api.test.ts',
+      ],
+      parserOptions: {
+        project: './tsconfig.coverage-harness.json',
+      },
+      rules: {
+        'import/extensions': ['error', 'ignorePackages', { ts: 'always', mjs: 'always' }],
+        // tools/test-coverage is not a workspace package; relative imports reach adapters and the API.
+        'import/no-relative-packages': 'off',
+      },
+    },
+    {
+      files: [
+        'apps/{web,site,backoffice-web}/src/*.test.ts',
+        'packages/ui/src/*.test.tsx',
+      ],
+      rules: {
+        // Test modules share the real in-process API and DOM harness across workspaces.
+        'import/no-relative-packages': 'off',
+      },
+    },
+    {
+      files: ['packages/ui/src/*.test.tsx'],
+      parserOptions: { project: './tsconfig.browser-tests.json' },
+      settings: { 'import/resolver': { node: { extensions: ['.ts', '.tsx', '.js'] } } },
+      rules: {
+        'import/no-extraneous-dependencies': ['error', {
+          packageDir: [__dirname, `${__dirname}/packages/ui`],
+          devDependencies: true,
+        }],
       },
     },
   ],

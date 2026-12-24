@@ -24,11 +24,7 @@ describe('ingredient name store (023/FR-011, AC-011.2)', () => {
     await migrateUp(database, migrationsDirectory);
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [food],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([food], FoodImporter.plan);
       await new PostgresIngredientNameStore(database).apply([{
         sourceId: 'food-bread',
         ingredient: 'Wheat, hard red winter',
@@ -43,6 +39,70 @@ describe('ingredient name store (023/FR-011, AC-011.2)', () => {
         .findById(ids[0]?.food_id ?? '');
       expect(page?.scientificName).toBeNull();
       expect(page?.ingredientScientificNames).toEqual(['Triticum aestivum L.']);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('removes the untouched mozzarella milk alias and keeps an edited alias', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const mozzarella: SnapshotFoodRow = {
+      ...food,
+      sourceId: '1abf0279-44ec-48d3-ba10-2344f965e850',
+      namePt: 'Mussarela',
+      nameEn: 'Mozzarella',
+      category: 'Laticínios',
+    };
+    try {
+      const imports = new PostgresFoodImportStore(database);
+      await imports.apply([mozzarella], FoodImporter.plan);
+      const store = new PostgresIngredientNameStore(database);
+      const [ids] = await database.query(
+        `SELECT food_id FROM food_source_ids
+         WHERE source_id = '1abf0279-44ec-48d3-ba10-2344f965e850'`,
+      ) as [{ food_id: string }[], unknown];
+      await database.query(
+        `INSERT INTO food_ingredient_scientific_names
+           (food_id, ingredient, scientific_name, source)
+         VALUES
+           (:foodId, 'whole milk', 'Bos taurus', 'NCBI Taxonomy 9913'),
+           (:foodId, 'cow milk', 'Bos taurus', 'NCBI Taxonomy 9913')`,
+        { replacements: { foodId: ids[0]?.food_id ?? '' } },
+      );
+      await store.apply([{
+        sourceId: mozzarella.sourceId,
+        ingredient: 'whole milk',
+        scientificName: 'Bos taurus',
+        source: 'NCBI Taxonomy 9913',
+      }]);
+      const page = await new PostgresFoodStore(database)
+        .publicReader()
+        .findById(ids[0]?.food_id ?? '');
+      expect(page?.ingredientScientificNames).toEqual(['Bos taurus']);
+      await store.apply([{
+        sourceId: mozzarella.sourceId,
+        ingredient: 'cow milk',
+        scientificName: 'Bos taurus',
+        source: 'operator edit',
+      }]);
+      await store.apply([{
+        sourceId: mozzarella.sourceId,
+        ingredient: 'whole milk',
+        scientificName: 'Bos taurus',
+        source: 'NCBI Taxonomy 9913',
+      }]);
+      const [kept] = await database.query(
+        `SELECT ingredient, source
+         FROM food_ingredient_scientific_names
+         WHERE food_id = :foodId
+         ORDER BY ingredient`,
+        { replacements: { foodId: ids[0]?.food_id ?? '' } },
+      ) as [{ ingredient: string; source: string }[], unknown];
+      expect(kept).toEqual([
+        { ingredient: 'cow milk', source: 'operator edit' },
+        { ingredient: 'whole milk', source: 'NCBI Taxonomy 9913' },
+      ]);
     } finally {
       await database.close();
     }

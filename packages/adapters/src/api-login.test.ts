@@ -85,6 +85,46 @@ describe('api login', () => {
     }
   });
 
+  it('019/T-008 AC-008.1 preserves only a provisioned pooler login on repeat migrate', async () => {
+    const owner = await dryRunDatabase();
+    try {
+      await migrateUp(owner, migrationsDirectory);
+      const login = new ApiLogin(apiUrl.replace('xnurse_api:', 'xnurse_api.project:'));
+      await login.ensure(owner);
+      await owner.query(`
+        CREATE TEMP TABLE first_login AS
+          SELECT rolpassword FROM pg_authid WHERE rolname = 'xnurse_api'
+      `);
+      await login.ensure(owner);
+      const [rows] = await owner.query(`
+        SELECT r.rolpassword = f.rolpassword AS unchanged,
+               pg_has_role(r.rolname, 'app_api', 'MEMBER') AS granted,
+               r.rolsuper OR r.rolbypassrls AS unsafe
+        FROM pg_authid r CROSS JOIN first_login f WHERE r.rolname = 'xnurse_api'
+      `);
+      expect(rows).toEqual([{ unchanged: true, granted: true, unsafe: false }]);
+      await owner.query('ALTER ROLE xnurse_api BYPASSRLS');
+      await expect(login.ensure(owner)).rejects.toThrow('provisioned');
+      await owner.query('ALTER ROLE xnurse_api NOBYPASSRLS NOLOGIN');
+      await expect(login.ensure(owner)).rejects.toThrow('provisioned');
+      await owner.query('ALTER ROLE xnurse_api LOGIN');
+      await owner.query('REVOKE app_api FROM xnurse_api');
+      await expect(login.ensure(owner)).rejects.toThrow('provisioned');
+      const [denied] = await owner.query(
+        "SELECT pg_has_role('xnurse_api', 'app_api', 'MEMBER') AS granted",
+      );
+      expect(denied).toEqual([{ granted: false }]);
+      await new ApiLogin(apiUrl).ensure(owner);
+      const [local] = await owner.query(`
+        SELECT r.rolpassword <> f.rolpassword AS refreshed
+        FROM pg_authid r CROSS JOIN first_login f WHERE r.rolname = 'xnurse_api'
+      `);
+      expect(local).toEqual([{ refreshed: true }]);
+    } finally {
+      await owner.close();
+    }
+  });
+
   it('refuses the owner role, a weak password, and an unsafe role name', async () => {
     const owner = await dryRunDatabase();
     try {

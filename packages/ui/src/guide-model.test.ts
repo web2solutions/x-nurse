@@ -495,3 +495,22 @@ describe('suggested cycle doses', () => {
     expect(GuideModel.doseStep(2000)).toBe(200);
   });
 });
+
+it('005/FR-003 parses routes and matches the nearest cited phase in consistent units', () => {
+  const model = new GuideModel(guide({
+    text: {
+      dosingByObjective: JSON.stringify([
+        { objective: 'Phase A', dose: '100 mcg', frequency: 'IM' },
+        { objective: 'Phase B', dose: '250 mcg', frequency: 'IV' },
+        { objective: 'Phase C', dose: '500 mcg', frequency: 'oral' },
+        { objective: 'Phase D', dose: '1 mg', frequency: '' },
+      ]),
+    },
+  }));
+  const tiers = GuideModel.suggestedTiers([], model.objectives());
+  expect(tiers.map(({ route }) => route)).toEqual(['Intramuscular', 'Intravenosa', 'Oral', '']);
+  expect(GuideModel.citedPhase(tiers, '300 mcg')).toBe(1);
+  expect(GuideModel.citedPhase(tiers, '375 mcg')).toBe(1);
+  expect(GuideModel.citedPhase(tiers, '2 mg')).toBe(3);
+  expect(GuideModel.citedPhase([{ ...tiers[0]!, dose: null }, ...tiers], '80 mcg')).toBe(1);
+});

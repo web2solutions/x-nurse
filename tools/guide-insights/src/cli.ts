@@ -266,8 +266,13 @@ export default class InsightsCli {
     return { code: 0, out: `${out}guide-insights: wrote ${count} slugs.\n` };
   }
 
-  static async start(argv: readonly string[], env: GuardEnv): Promise<number> {
-    const result = await InsightsCli.run(argv, env);
+  static async start(
+    argv: readonly string[],
+    env: GuardEnv,
+    home: string = os.homedir(),
+    paths: InsightsCliPaths = defaultPaths,
+  ): Promise<number> {
+    const result = await InsightsCli.run(argv, env, home, paths);
     process.stderr.write(result.out);
     return result.code;
   }

@@ -10,7 +10,7 @@
   "scripts": {
     "lint": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/eslint/bin/eslint.js . tools/toolchain/install.mjs --ext .js,.jsx,.ts,.tsx",
     "test": "bun test --isolate --parallel=4 --timeout=120000",
-    "typecheck": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit",
+    "typecheck": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit && bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.coverage-harness.json && bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.browser-tests.json",
     "typecheck:site": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p apps/site/tsconfig.json",
     "db:migrate": "bun run --filter @x-nurse/adapters migrate",
     "db:migrate:undo": "bun run --filter @x-nurse/adapters migrate:undo",
@@ -31,7 +31,8 @@
     "import:glossary": "bun run --filter @x-nurse/adapters import:glossary",
     "seed": "bun run --filter @x-nurse/seed seed && bun run --filter @x-nurse/adapters seed:guide && bun run --filter @x-nurse/adapters import:glossary",
     "test:watch": "bun test --watch --isolate --timeout=120000",
-    "test:coverage": "bun test --isolate --parallel=4 --timeout=120000 --coverage --coverage-reporter=lcov && bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/test-coverage/src/cli.ts",
+    "test:affected": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts local",
+    "test:coverage": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts coverage",
     "toolchain:check": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/toolchain/src/check.ts",
     "audit": "bun audit",
     "typecheck:production": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.production.json",
@@ -45,16 +46,29 @@
     "@playwright/test": "1.65.2",
     "@types/bun": "1.4.5",
     "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@typescript-eslint/eslint-plugin": "7.18.0",
     "@typescript-eslint/parser": "7.18.0",
+    "bun-affected": "github:alexgorbatchev/bun-affected#d94eb41b6a01c77b4d24027ca303bf562d43e3f9",
     "dependency-cruiser": "18.9.0",
     "eslint": "8.57.1",
     "eslint-config-airbnb-base": "15.0.0",
     "eslint-config-airbnb-typescript": "18.0.0",
     "eslint-plugin-import": "2.32.0",
+    "happy-dom": "21.0.4",
     "husky": "9.1.7",
     "pg": "8.16.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "5.9.3"
+  },
+  "bun-affected": {
+    "tests": [
+      "apps/**/*.test.{ts,tsx}",
+      "packages/**/*.test.{ts,tsx}",
+      "tools/**/*.test.{ts,tsx}"
+    ]
   },
   "workspaces": [
     "apps/*",

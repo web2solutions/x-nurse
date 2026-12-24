@@ -153,7 +153,8 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     });
     expect((await signUp('not-an-address')).status).toBe(400);
     expect((await signUp(email)).status).toBe(403);
-    const inviteAddress = (address: string) => call('POST', '/v1/admin/professional-invitations', support, {
+    const invitations = '/v1/admin/professional-invitations';
+    const inviteAddress = (address: string, actor = support) => call('POST', invitations, actor, {
       email: address,
       name: registration.name,
       kind: 'nutritionist',
@@ -161,6 +162,12 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       authority: 'CRN',
       registration: registration.registration,
     });
+    // 025/FR-015. Finance cannot create, resend or revoke a professional invitation.
+    const sentBefore = sent.length;
+    expect((await inviteAddress(email, finance)).status).toBe(403);
+    expect((await call('POST', `${invitations}/resend`, finance, { email })).status).toBe(403);
+    expect((await call('POST', `${invitations}/revoke`, finance, { email })).status).toBe(403);
+    expect(sent).toHaveLength(sentBefore);
     const customerAnswer = await inviteAddress('Ana@example.com');
     expect(customerAnswer.status).toBe(202);
     expect(sent.at(-1)!.Text).toContain('another email');
@@ -189,6 +196,12 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await save(first, password)).status).toBe(400);
     expect((await save(second, password)).status).toBe(204);
     expect((await save(second, password)).status).toBe(400);
+
+    // A new invitation for an active account sends a link without creating a second profile.
+    const prior = sent.length;
+    expect((await inviteAddress(email)).status).toBe(202);
+    expect(sent).toHaveLength(prior + 1);
+    expect(linkToken('senha')).not.toBe(second);
 
     // A customer account cannot take the address of a professional one.
     const taken = sent.length;
@@ -250,6 +263,26 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       "SELECT count(*)::int AS steps FROM audit_events WHERE action = 'professionals:write' AND target LIKE 'professional:%'",
     );
     expect((rows as { steps: number }[])[0]!.steps).toBeGreaterThanOrEqual(3);
+  });
+
+  it('003/FR-018 filters professional decisions by target and dates for audit and CSV', async () => {
+    const audit = '/v1/admin/audit';
+    const filter = new URLSearchParams({
+      target: professionalId, from: '2000-01-01', to: '2099-12-31', pageSize: '1',
+    });
+    const page = await call('GET', `${audit}?${filter}`, support);
+    expect(page.status).toBe(200);
+    const result = await page.json() as { entries: { target: string }[]; total: number };
+    expect(result.entries).toHaveLength(1);
+    expect(result.entries[0]!.target).toContain(professionalId);
+    expect(result.total).toBeGreaterThan(1);
+    const exported = await call('GET', `${audit}/export?${filter}`, support);
+    expect(exported.status).toBe(200);
+    const { csv } = await exported.json() as { csv: string };
+    expect(csv.split(professionalId).length - 1).toBeGreaterThan(1);
+    const invalid = await call('GET', `${audit}/export?to=2026-13-31&pageSize=-1`, support);
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ code: 'validation_failed', fields: ['to', 'pageSize'] });
   });
 
   it('reads only what was confirmed, and records it', async () => {
@@ -447,7 +480,24 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
 
   it('ends the session at the sign-out', async () => {
     await database.query('UPDATE professional_accounts SET totp_secret_sealed = NULL');
-    const session = await enrolled('/v1/professional', email, password);
+    const started = await call('POST', '/v1/professional/auth/sign-in', undefined, {
+      email, password,
+    });
+    const enrollment = await started.json() as { status: string; ticket: string; secret: string };
+    expect(enrollment.status).toBe('enroll');
+    const enrolledAnswer = await call('POST', '/v1/professional/auth/enroll', undefined, {
+      ticket: enrollment.ticket, code: totp(enrollment.secret, new Date()),
+    });
+    const session = (await enrolledAnswer.json() as { token: string }).token;
+    // 002/FR-030: a second-factor enrollment ends every other session of the account.
+    expect((await call('GET', '/v1/professional/me', token)).status).toBe(401);
+    const otherAnswer = await call('POST', '/v1/professional/auth/sign-in', undefined, {
+      email,
+      password,
+      code: totp(enrollment.secret, new Date(Date.now() + 30_000)),
+    });
+    expect(otherAnswer.status).toBe(200);
+    token = (await otherAnswer.json() as { token: string }).token;
     expect((await call('GET', '/v1/professional/me', session)).status).toBe(200);
     expect((await call('POST', '/v1/professional/auth/sign-out', session, {})).status).toBe(204);
     expect((await call('GET', '/v1/professional/me', session)).status).toBe(401);
@@ -456,10 +506,17 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
   });
 
   it('resets the second factor and deletes the account', async () => {
-    const reset = await call('DELETE', `/v1/admin/professionals/${professionalId}/second-factor`, support, {
-      reason: 'Perdeu o celular e confirmou os dados.',
-    });
-    expect(reset.status).toBe(200);
+    const path = `/v1/admin/professionals/${professionalId}/second-factor`;
+    const body = { reason: 'Perdeu o celular e confirmou os dados.' };
+    expect((await call('DELETE', path, finance, body)).status).toBe(403);
+    expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
+    // Reset must end sessions even when delivery of the notification fails.
+    mailDown = true;
+    try {
+      expect((await call('DELETE', path, support, body)).status).toBe(200);
+    } finally {
+      mailDown = false;
+    }
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(401);
     token = await enrolled('/v1/professional', email, password);
     const remove = (secret: string) => (

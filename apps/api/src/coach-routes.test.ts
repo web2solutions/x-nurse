@@ -182,6 +182,10 @@ describe('coach routes', () => {
       expect(await outsiderPosts.json()).toEqual({ posts: [] });
 
       const created = await written.json() as { id: string; createdAt: string };
+      const postPath = `/v1/app/posts/${created.id}`;
+      expect((await call('PATCH', postPath, token, { title: 'Sem texto' })).status).toBe(400);
+      expect((await call('PATCH', postPath, token, { title: ' ', body: 'x' })).status).toBe(400);
+      expect((await call('DELETE', postPath, outsider)).status).toBe(404);
       const revised = await call('PATCH', `/v1/app/posts/${created.id}`, token, {
         title: 'Nota nova', body: 'Sem vendedor.',
       });
@@ -367,7 +371,15 @@ describe('coach routes', () => {
       expect((await call('DELETE', `/v1/admin/accounts/${missingAccount}`, support.token)).status)
         .toBe(404);
 
-      const closed = await call('DELETE', '/v1/app/account', token);
+      expect((await call('DELETE', '/v1/app/account', token)).status).toBe(400);
+      const refused = await call('DELETE', '/v1/app/account', token, {
+        password: 'incorrect password',
+      });
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toMatchObject({ code: 'reauth_failed' });
+      const closed = await call('DELETE', '/v1/app/account', token, {
+        password: 'correct horse battery',
+      });
       expect(closed.status).toBe(200);
       expect(await closed.json()).toMatchObject({ deletedGroup: true, ownerAccountId: null });
     } finally {

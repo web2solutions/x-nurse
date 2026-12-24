@@ -5,9 +5,9 @@ import {
 import type { Transporter } from 'nodemailer';
 import nodemailer from 'nodemailer';
 import {
-  confirmationMessage, deletionConfirmationMessage, operatorInviteMessage,
-  passwordChangedNoticeMessage, ProfessionalMailMessages,
-  recoveryMessage,
+  confirmationMessage, deletionConfirmationMessage, emailChangeConfirmationMessage,
+  emailChangedNoticeMessage, operatorInviteMessage, passwordChangedNoticeMessage,
+  ProfessionalMailMessages, recoveryMessage, secondFactorNoticeMessage,
 } from './auth-mail-messages';
 
 /** The one nodemailer surface this mailer needs; tests inject a fake. */
@@ -42,6 +42,18 @@ export default class GmailMailer implements AuthMailer, OperatorInviteMailer, Pr
 
   async sendPasswordChangedNotice(to: string): Promise<void> {
     await this.#send(to, passwordChangedNoticeMessage());
+  }
+
+  async sendEmailChangeConfirmation(to: string, link: string): Promise<void> {
+    await this.#send(to, emailChangeConfirmationMessage(link));
+  }
+
+  async sendEmailChangedNotice(to: string): Promise<void> {
+    await this.#send(to, emailChangedNoticeMessage());
+  }
+
+  async sendSecondFactorNotice(to: string, action: 'enrolled' | 'removed'): Promise<void> {
+    await this.#send(to, secondFactorNoticeMessage(action));
   }
 
   /** The operator invite of 003/FR-004. */

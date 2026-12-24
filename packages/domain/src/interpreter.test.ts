@@ -80,3 +80,10 @@ describe('interpreter', () => {
     expect(proposal.ambiguities).toEqual(['unit']);
   });
 });
+
+it('001/AC-026.1 distinguishes midnight, noon, afternoon and out-of-range times', () => {
+  expect(interpretInProcess('daily at 12am', inProcess).time).toBe('00:00');
+  expect(interpretInProcess('daily at 12pm', inProcess).time).toBe('12:00');
+  expect(interpretInProcess('daily at 5:45pm', inProcess).time).toBe('17:45');
+  expect(interpretInProcess('daily at 25:61', inProcess).time).toBeNull();
+});

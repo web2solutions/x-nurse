@@ -209,3 +209,25 @@ describe('api client calls of the alerts (001/FR-025, FR-047; 002/FR-011)', () =
     expect(calls[3]!.auth).toBeNull();
   });
 });
+
+it('025/FR-015 authenticates operator invitation actions and sends only required fields', async () => {
+  const { api, calls } = client([[202, null], [202, null], [204, null]]);
+  const email = 'invite@example.test';
+  const input = {
+    email, name: 'Clara', registration: '12345', kind: 'nutritionist', country: 'BR', authority: 'CRN',
+  };
+  await api.adminInviteProfessional('op', input);
+  await api.adminResendProfessionalInvitation('op', email);
+  await api.adminRevokeProfessionalInvitation('op', email);
+  expect(calls).toEqual([
+    {
+      url: '/v1/admin/professional-invitations', method: 'POST', auth: 'Bearer op', body: input,
+    },
+    {
+      url: '/v1/admin/professional-invitations/resend', method: 'POST', auth: 'Bearer op', body: { email },
+    },
+    {
+      url: '/v1/admin/professional-invitations/revoke', method: 'POST', auth: 'Bearer op', body: { email },
+    },
+  ]);
+});

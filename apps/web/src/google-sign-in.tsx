@@ -1,0 +1,100 @@
+import { useEffect, useRef } from 'react';
+
+type GisCredential = { credential?: string };
+
+type GoogleAccounts = {
+  id: {
+    initialize(options: {
+      client_id: string;
+      callback: (response: GisCredential) => void;
+    }): void;
+    renderButton(
+      parent: HTMLElement,
+      options: { theme: string; size: string; text: string; width: number; locale: string },
+    ): void;
+  };
+};
+
+declare global {
+  interface Window {
+    google?: { accounts: GoogleAccounts };
+  }
+}
+
+const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '';
+const gisUrl = (import.meta.env.VITE_GOOGLE_GIS_URL as string | undefined)
+  ?? 'https://accounts.google.com/gsi/client';
+
+function loadGis(): Promise<void> {
+  if (window.google?.accounts.id) {
+    return Promise.resolve();
+  }
+  const existing = document.querySelector(`script[src="${gisUrl}"]`);
+  if (existing) {
+    return new Promise((resolve, reject) => {
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('gis')));
+    });
+  }
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = gisUrl;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('gis'));
+    document.head.append(script);
+  });
+}
+
+/** Google Identity Services button (001/FR-001, decision 0038). Hidden without a client id. */
+export function GoogleSignIn({
+  onToken, onError, disabled,
+}: {
+  onToken(idToken: string): void;
+  onError?(): void;
+  disabled?: boolean;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const tokenHandler = useRef(onToken);
+  tokenHandler.current = onToken;
+  const errorHandler = useRef(onError);
+  errorHandler.current = onError;
+
+  useEffect(() => {
+    if (clientId === '' || disabled) {
+      return undefined;
+    }
+    let cancelled = false;
+    void loadGis().then(() => {
+      if (cancelled || !host.current || !window.google?.accounts.id) {
+        return;
+      }
+      host.current.replaceChildren();
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: (response) => {
+          if (response.credential) {
+            tokenHandler.current(response.credential);
+          }
+        },
+      });
+      window.google.accounts.id.renderButton(host.current, {
+        theme: 'outline',
+        size: 'large',
+        text: 'continue_with',
+        width: 320,
+        locale: 'pt-BR',
+      });
+    }).catch(() => {
+      errorHandler.current?.();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [disabled]);
+
+  if (clientId === '') {
+    return null;
+  }
+  return <div ref={host} className="flex justify-center" />;
+}

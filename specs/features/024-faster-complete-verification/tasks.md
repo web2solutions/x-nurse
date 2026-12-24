@@ -1,0 +1,106 @@
+# Tasks 024: Faster complete verification
+
+- **Spec:** [spec.md](spec.md)
+- **Plan:** [plan.md](plan.md)
+- **Last updated:** 2026-12-24
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| T-001 | Record owner wizard answers and approve spec 024 | FR-010 | Owner wizard | Spec status Approved |
+| T-002 | Write failing inventory, stamp, hook, and CircleCI parity tests | FR-002–008; AC-004.2, AC-005.1, AC-006.1, AC-007.1, AC-008.1 | T-001 | New tests fail on the previous tree |
+| T-003 | Widen coverage inventory to product front ends, keep prototypes, keep 99% | FR-006, FR-007; AC-006.1, AC-006.2, AC-007.1 | T-002 | Inventory tests pass; coverage gate |
+| T-004 | Stamp production site builds and refuse origin mismatch | FR-005; AC-005.1 | T-002 | Stamp unit tests pass |
+| T-005 | Split CircleCI into four main slices, one isolated job, fan-in `e2e` | FR-002–004; AC-002.1, AC-003.1, AC-004.1, AC-004.2 | T-002, T-004 | CircleCI parity tests pass |
+| T-006 | Drop coverage from pre-push; keep CI coverage | FR-008; AC-008.1 | T-002 | Hook and parity tests pass |
+| T-007 | Add unit tests until widened coverage is at least 99% | FR-006; AC-006.2 | T-003 | `bun run test:coverage` |
+| T-008 | Keep every previous browser and visual case | FR-001, FR-009; AC-001.1, AC-009.1 | T-005 | Spec files unchanged except harness |
+| T-009 | Open one pull request to `dev` and record wall clocks | FR-010; AC-010.1; NFR-003 | T-007, T-008 | PR body names baseline and new wall clock |
+| T-010 | Validate and schedule affected tests | FR-011, AC-011.1, AC-011.2 | T-001 | Focused and full parity, cold/error fallback |
+| T-011 | Reconcile browser receipts and isolate legal | FR-012, AC-012.1 | T-005 | Exact inventory and fail-closed aggregation |
+| T-012 | Parallel checks, overlap the ZAP image pull with build and verify every report | FR-013, AC-013.1 | T-002 | Failure and report tests |
+| T-013 | Measure 900-second target | FR-010, NFR-003 | T-009–012 | Exact SHA workflow and resource evidence |
+| T-014 | Freeze one order per workflow, distribute one complete coverage run across two workers, verify evidence and gate the union | FR-001, FR-006, FR-010, FR-011, FR-013 | T-012 | Disjointness, identity, full inventory, LCOV and workflow tests |
+| T-015 | Keep #294 reproducible across shards (XNU-302). Isolate CLI writes, preserve all eight published entries, reject tracked input changes and wait for refreshed backoffice actions | FR-001, FR-006, FR-013, 023/FR-008, AC-008.1 | T-014 | Full catalog comparison, real guide-seed browser proof, both worker receipts and delayed backoffice refresh |
+| T-016 | Cover the model's test-file scan and both Vite entry points, retain original Bun titles and verify the guide database refusal | FR-001, FR-003, FR-011, AC-001.1, AC-003.1, AC-011.1 | T-010, T-015 | Pinned selector fixture, database rejection probe, title comparison |
+| T-017 | Validate Playwright serial replays while preserving every final result, retry and local-only skip | FR-001, FR-012, FR-013, AC-012.1 | T-011 | Real Playwright replay, malformed groups, parallel food imports, final inventory and full CI |
+| T-018 | Serialize shared Playwright attempt resets with rate-limit assertions | FR-001, FR-002, FR-012, 002/FR-021, 007/FR-008 | T-017 | Real sign-in and social limits under parallel resets, unchanged budgets |
+
+## Progress
+
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
+- [x] T-005
+- [x] T-006
+- [x] T-007
+- [x] T-008
+- [x] T-009
+- [x] T-010
+- [x] T-011
+- [x] T-012
+- [x] T-013
+- [x] T-014
+- [x] T-015
+- [x] T-016
+- [x] T-017
+- [x] T-018
+
+### First complete green measurement (024/AC-010.1)
+
+[CircleCI 607](https://app.circleci.com/pipelines/github/web2solutions/x-nurse/607/workflows/151b4eb7-0d05-4375-ad58-03be49c1db50) on
+`563f86549f05fa6ccdbcbaabd5e3275d77531a19` took **855.828 seconds** from workflow
+creation through the final required status, including queues, on the same large
+resource class. One successful sample. Compare pipeline 500 at 33m54s and pipeline 595
+at 40m23s. The latter predates the additional cases. The sum of measured executor step
+spans rose from approximately 72.7 to 80.142 minutes. These spans estimate total machine
+time. Preparation took 13.059 s. Verification started at +44.417 s
+and ran for 518.146 s. The final checks job finished at +620.825 s. The main browser
+job took 637.569 s, the isolated suites 333.568 s and the final browser job 82.450 s.
+ZAP took 847.269 s and finished last.
+
+Both Bun shards together passed 2,424 tests in 500 files. The global gate covered
+89,397 of 90,219 executable lines (99.09%). The final browser receipt accounted for
+539 unique cases with zero retries. The one local-only shared-database isolation
+check also passed outside CI against Postgres (8.9 s). CI uses dedicated databases.
+The PR records the verification of the final revision separately.
+
+### Serial retry regression (024/AC-012.1)
+
+Pipeline 609 exposed a valid serial replay rejected by the initial verifier. A local
+Playwright group reproduced it. All 34 reporter, browser, stamp and CircleCI parity
+tests passed after the fix. A two-worker Postgres run also reproduced concurrent
+restoration of a deliberately missing recipe nutrient. After protecting temporary
+writes and restoring the original values in `finally`, all 23 cases across six
+affected files passed on a fresh database with retries disabled (3.7 minutes).
+XNU-304 tracks a separate check of concurrent first imports in production code.
+
+### Concurrent reset regression (024/T-018, 002/FR-021)
+
+Pipeline 611 failed the sign-in limit case on both attempts. On fresh Postgres,
+a concurrent fixture reset after the fifth response reproduced HTTP 401 instead of
+429 on the eleventh attempt. After serializing only E2E cleanup and limit checks,
+the real screen verified ten 401s and one 429. The competing cleanup also completed.
+All 14 sign-in and social cases passed with two workers and zero retries in 40.4 s.
+
+### XNU-309 integration (024/T-008, AC-012.1)
+
+The following regressions exercise the existing screens with Chromium and
+PostgreSQL. Keep the full suite, coverage threshold and production runtime.
+
+- XNU-305 and XNU-306 (001/FR-004, AC-004.1, T-134 and 003 §6.1):
+  observe the latest audit response and keep invitation setup isolated from
+  concurrent cleanup. Test real lock contention. The two specs passed 15 cases
+  with four workers, five repeats and retries disabled.
+- XNU-307 and XNU-308 (023/FR-014, AC-014.3, AC-015.1 and 005/FR-002,
+  AC-002.4): wait for attendance consent to settle and own the published
+  destinations throughout navigation. Four cases passed with three workers and
+  retries disabled.
+- XNU-310 (005/FR-027, AC-027.3, T-039): explicitly publish the supply catalog
+  to exercise its mandatory name. Check the remaining copy on every run.
+
+## Done when
+
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated

@@ -53,3 +53,8 @@ next-env.d.ts
 # Database backup dumps (tools/dev/db-backup.sh; 002/NFR-005)
 /backups/
 *.dump
+
+# Browser evidence for one CircleCI workflow (024/FR-012)
+tools/e2e/.e2e-receipts/
+tools/e2e/.legal-site/
+browser-junit/

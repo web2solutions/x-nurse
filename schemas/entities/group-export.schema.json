@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/group-export.schema.json",
+  "title": "Group export",
+  "description": "A short-lived single-use download of the group's data and stored files (002/FR-031).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "group-export",
+    "source": "002-platform-backend FR-031",
+    "area": "identity"
+  },
+  "x-relations": [
+    {
+      "name": "group",
+      "target": "group",
+      "cardinality": "exactly-one",
+      "rule": "Group whose data is exported"
+    },
+    {
+      "name": "account",
+      "target": "account",
+      "cardinality": "exactly-one",
+      "rule": "Owner who requested the export after re-authentication"
+    }
+  ],
+  "properties": {
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the download link stops working",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the download link stops working (002/FR-031)"
+      }
+    },
+    "usedAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "When the link was consumed, or null while it is unused",
+      "x-field": {
+        "obligation": "optional",
+        "persistence": "stored",
+        "rule": "When the link was consumed; a second download is refused (002/AC-031.1)"
+      }
+    }
+  },
+  "required": [
+    "expiresAt"
+  ]
+}
