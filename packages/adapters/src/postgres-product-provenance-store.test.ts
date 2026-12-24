@@ -376,6 +376,64 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
     }
   });
 
+  it('stores the trimmed confirmed value and keeps it after the next save (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [draft()],
+        new Date('2026-12-09T03:00:00Z'),
+      );
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'provenance-vial'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind, revision)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000c2', :productId, 'summary.pt', :value,
+            'catalog', 'src-padded', now(), false, false, 'summary.pt', 1)`,
+        { replacements: { productId, value: '  Resumo confirmado.  ' } },
+      );
+      const store = new PostgresProductProvenanceStore(database);
+      await expect(store.confirm(
+        productId,
+        'summary.pt',
+        '00000000-0000-4000-8000-0000000000c2',
+        1,
+      )).resolves.toBe('ok');
+      const confirmed = (await store.values(productId))
+        .find((row) => row.id === '00000000-0000-4000-8000-0000000000c2');
+      expect(confirmed).toMatchObject({
+        value: 'Resumo confirmado.', chosen: true, confirmed: true,
+      });
+      const product = await catalog.product(productId);
+      if (product === null) {
+        throw new Error('imported product missing from catalog');
+      }
+      expect(product.texts.summary?.pt).toBe('Resumo confirmado.');
+      await expect(catalog.saveProduct(productId, {
+        slug: product.slug,
+        name: product.name,
+        type: product.type,
+        categoryId: product.categoryId,
+        facts: product.facts,
+        texts: product.texts,
+      }, new Date('2026-12-13T04:00:00Z'), false)).resolves.toBe('saved');
+      const kept = (await store.values(productId))
+        .find((row) => row.id === '00000000-0000-4000-8000-0000000000c2');
+      expect(kept).toMatchObject({ confirmed: true, value: 'Resumo confirmado.' });
+    } finally {
+      await database.close();
+    }
+  });
+
   it('keeps an identity pair after the product slug changes (003/FR-031)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

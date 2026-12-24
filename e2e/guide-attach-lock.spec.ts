@@ -97,7 +97,10 @@ test('006/FR-010 overlapping attach waits and returns kept after the operator ed
       await expect.poll(async () => {
         const blocked = await watcher.query(
           `SELECT 1 FROM pg_stat_activity
-            WHERE wait_event_type = 'Lock' AND query ILIKE '%products%'`,
+            WHERE datname = current_database()
+              AND wait_event_type = 'Lock'
+              AND query ILIKE '%FROM products WHERE slug%'
+              AND query ILIKE '%FOR UPDATE%'`,
         );
         return (blocked.rowCount ?? 0) > 0;
       }).toBe(true);

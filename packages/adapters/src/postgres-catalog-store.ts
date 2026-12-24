@@ -289,7 +289,7 @@ export default class PostgresCatalogStore implements CatalogStore {
       }
       const current = create ? [] : await this.#query(
         transaction,
-        'SELECT slug FROM products WHERE id = :id',
+        'SELECT slug FROM products WHERE id = :id FOR UPDATE',
         { id },
       ) as { slug: string }[];
       const previousSlug = current[0]?.slug;
@@ -576,7 +576,7 @@ export default class PostgresCatalogStore implements CatalogStore {
     ) as { field: string; value: string }[];
     await confirmed.reduce(async (wait, row) => {
       await wait;
-      if ((working[row.field] ?? '') === row.value) {
+      if ((working[row.field] ?? '') === FieldConsistency.workingText(row.value)) {
         return;
       }
       await this.#query(

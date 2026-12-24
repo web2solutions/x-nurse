@@ -253,6 +253,7 @@ export function ProductEditorPage() {
   // The ref decides at navigation time (state lags one render and would block the
   // post-save redirect).
   const dirtyRef = useRef(false);
+  const hydratedProductId = useRef<string | null>(null);
   const [dirty, setDirtyState] = useState(false);
   const setDirty = (value: boolean) => {
     dirtyRef.current = value;
@@ -326,13 +327,22 @@ export function ProductEditorPage() {
 
   // The saved draft replaces the working copy after load and after each save.
   useEffect(() => {
-    if (!product || dirtyRef.current) {
+    if (!product) {
       return;
     }
-    setGuideValues(Object.fromEntries(guideSections.map(([kind]) => [kind, {
-      pt: product.texts[kind]?.pt ?? '',
-      en: product.texts[kind]?.en ?? '',
+    if (dirtyRef.current && hydratedProductId.current === product.id) {
+      return;
+    }
+    const keepDraft = dirtyRef.current && hydratedProductId.current !== product.id;
+    setGuideValues((current) => Object.fromEntries(guideSections.map(([kind]) => [kind, {
+      pt: keepDraft && current[kind].pt !== ''
+        ? current[kind].pt
+        : (product.texts[kind]?.pt ?? ''),
+      en: keepDraft && current[kind].en !== ''
+        ? current[kind].en
+        : (product.texts[kind]?.en ?? ''),
     }])) as GuideValues);
+    hydratedProductId.current = product.id;
   }, [product]);
 
   // Unsaved edits block in-app navigation and warn on tab close or reload.
@@ -578,7 +588,21 @@ export function ProductEditorPage() {
           disabled={busy}
           onClick={() => {
             setBusy(true);
-            void reloadSaved(session.token, product.id).then(() => {
+            void reloadSaved(session.token, product.id).then(async () => {
+              const generation = reloadGeneration.current;
+              try {
+                const rows = await api.adminProductHistory(session.token, product.id);
+                if (generation === reloadGeneration.current) {
+                  setHistory(rows);
+                }
+              } catch {
+                if (generation === reloadGeneration.current) {
+                  setHistory([]);
+                }
+              }
+              if (sitePending) {
+                return;
+              }
               setMessage({
                 tone: 'success',
                 text: t('A tela foi atualizada.', 'The screen was refreshed.'),

@@ -389,8 +389,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     const entries: { kind: string; language: string; body: string }[] = [];
     (['summary', 'description'] as const).forEach((kind) => {
       (['pt', 'en'] as const).forEach((language) => {
-        const body = (row.texts[kind]?.[language] ?? '').trim();
-        if (body !== '') {
+        const body = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
+        if (body !== '' && FieldConsistency.importedTextFits(`${kind}.${language}`, body)) {
           entries.push({ kind, language, body });
         }
       });
@@ -878,11 +878,15 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     ) as { field: string; value: string }[];
     await rows.reduce(async (previous, row) => {
       await previous;
+      const value = FieldConsistency.workingText(row.value);
+      if (!FieldConsistency.importedTextFits(row.field, value)) {
+        return;
+      }
       if (row.field === 'name') {
         await this.#query(
           transaction,
           'UPDATE products SET name = :value WHERE id = :productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -890,7 +894,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         await this.#query(
           transaction,
           'UPDATE products SET half_life = :value WHERE id = :productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -898,7 +902,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         await this.#query(
           transaction,
           'UPDATE products SET primary_route = :value WHERE id = :productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -910,7 +914,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
            VALUES (:productId, :kind, :language, :value)
            ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
           {
-            productId, kind, language, value: row.value,
+            productId, kind, language, value,
           },
         );
       }
@@ -1024,13 +1028,13 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       return false;
     }
     const incoming = new Map<string, string>([
-      ['name', FieldConsistency.workingText(row.name)],
-      ['halfLife', FieldConsistency.workingText(row.halfLife ?? '')],
-      ['primaryRoute', FieldConsistency.workingText(row.primaryRoute ?? '')],
-      ['summary.pt', FieldConsistency.workingText(row.texts.summary?.pt ?? '')],
-      ['summary.en', FieldConsistency.workingText(row.texts.summary?.en ?? '')],
-      ['description.pt', FieldConsistency.workingText(row.texts.description?.pt ?? '')],
-      ['description.en', FieldConsistency.workingText(row.texts.description?.en ?? '')],
+      ['name', PostgresCatalogSnapshotStore.#storedText('name', row.name)],
+      ['halfLife', PostgresCatalogSnapshotStore.#storedText('halfLife', row.halfLife ?? '')],
+      ['primaryRoute', PostgresCatalogSnapshotStore.#storedText('primaryRoute', row.primaryRoute ?? '')],
+      ['summary.pt', PostgresCatalogSnapshotStore.#storedText('summary.pt', row.texts.summary?.pt ?? '')],
+      ['summary.en', PostgresCatalogSnapshotStore.#storedText('summary.en', row.texts.summary?.en ?? '')],
+      ['description.pt', PostgresCatalogSnapshotStore.#storedText('description.pt', row.texts.description?.pt ?? '')],
+      ['description.en', PostgresCatalogSnapshotStore.#storedText('description.en', row.texts.description?.en ?? '')],
     ]);
     const kept = stored.filter((entry) => incoming.has(entry.field));
     if (kept.length !== stored.length) {
@@ -1048,11 +1052,28 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         WHERE product_id = :productId`,
       { productId: existing.id },
     ) as { field: string; value: string; source_key: string }[];
-    return (row.contributions ?? []).every((entry) => extras.some((storedRow) => (
-      storedRow.field === entry.field
-      && storedRow.source_key === entry.sourceKey
-      && storedRow.value === FieldConsistency.workingText(entry.value)
-    )));
+    return (row.contributions ?? []).every((entry) => {
+      const value = FieldConsistency.workingText(entry.value);
+      if (
+        !FieldConsistency.importedTextFits(entry.field, value)
+        || !FieldConsistency.importedField(entry.field)
+        || !FieldConsistency.sourceClass(entry.class)
+        || !FieldConsistency.citationsComplete(entry)
+        || !FieldConsistency.citationsAllowed(entry)
+      ) {
+        return true;
+      }
+      return extras.some((storedRow) => (
+        storedRow.field === entry.field
+        && storedRow.source_key === entry.sourceKey
+        && storedRow.value === value
+      ));
+    });
+  }
+
+  static #storedText(field: string, value: string): string {
+    const text = FieldConsistency.workingText(value);
+    return FieldConsistency.importedTextFits(field, text) ? text : '';
   }
 
   static #same(
@@ -1066,7 +1087,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       texts[kind]?.[language] ?? ''
     );
     const next = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => (
-      FieldConsistency.workingText(row.texts[kind]?.[language] ?? '')
+      PostgresCatalogSnapshotStore.#storedText(`${kind}.${language}`, row.texts[kind]?.[language] ?? '')
     );
     return existing.name === FieldConsistency.workingText(row.name)
       && existing.type === row.type

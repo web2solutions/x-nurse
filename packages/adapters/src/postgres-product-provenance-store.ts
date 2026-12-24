@@ -99,17 +99,20 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
           WHERE product_id = :productId AND field = :field`,
         { productId, field },
       );
+      const working = FieldConsistency.workingText(chosen.value);
       await this.#query(
         transaction,
-        `UPDATE product_field_values SET chosen = true, confirmed = true
+        `UPDATE product_field_values SET chosen = true, confirmed = true, value = :working
           WHERE id = :valueId AND product_id = :productId AND field = :field`,
-        { valueId, productId, field },
+        {
+          valueId, productId, field, working,
+        },
       );
       await this.#applyWorkingValue(
         transaction,
         productId,
         field,
-        FieldConsistency.workingText(chosen.value),
+        working,
       );
       await this.#query(
         transaction,

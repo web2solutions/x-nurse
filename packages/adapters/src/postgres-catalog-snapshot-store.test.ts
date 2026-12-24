@@ -946,4 +946,53 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('skips an overlong snapshot text and keeps the next apply unchanged (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const overlong = ` ${'a'.repeat(20_001)} `;
+      const row = {
+        ...draft('Overlong Summary'),
+        slug: 'overlong-summary',
+        texts: {
+          summary: { pt: overlong, en: 'Summary.' },
+          description: { pt: 'Descrição.', en: 'Description.' },
+        },
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-overlong-summary',
+        },
+        contributions: [{
+          field: 'summary.pt',
+          value: overlong,
+          class: 'catalog',
+          sourceKey: 'src-overlong',
+        }],
+      };
+      const store = new PostgresCatalogSnapshotStore(database);
+      const first = await store.apply([row], new Date('2026-12-12T11:00:00Z'));
+      expect(first.created).toEqual(['Overlong Summary']);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'overlong-summary'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('overlong product missing');
+      }
+      const [texts] = await database.query(
+        `SELECT body FROM product_texts
+          WHERE product_id = :productId AND kind = 'summary' AND language = 'pt'`,
+        { replacements: { productId } },
+      );
+      expect(texts).toEqual([]);
+      const values = await new PostgresProductProvenanceStore(database).values(productId);
+      expect(values.filter((entry) => entry.field === 'summary.pt')).toEqual([]);
+      const repeat = await store.apply([row], new Date('2026-12-12T12:00:00Z'));
+      expect(repeat.unchanged).toEqual(['Overlong Summary']);
+      expect(repeat.updated).toEqual([]);
+    } finally {
+      await database.close();
+    }
+  });
 });

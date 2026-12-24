@@ -473,7 +473,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
     await visit(supply, createElement(ProductEditorPage), async (host) => {
       await waitFor(host, '[aria-label^="Publicar"]');
       const original = globalThis.fetch.bind(globalThis);
-      let remaining = 2;
+      let remaining = 1;
       globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
         let url = '';
         if (typeof input === 'string') {
@@ -505,6 +505,24 @@ describe('024/AC-006.2 office edits on the local API', () => {
         await waitText(host, /Tentar de novo/u);
         expect(control(host, '[aria-label^="Publicar"]').hasAttribute('disabled')).toBe(true);
         expect(control(host, '[aria-label^="Arquivar"]').hasAttribute('disabled')).toBe(true);
+        await press(host, 'Tentar de novo');
+        await waitFor(host, '[data-testid="site-refresh-pending"]');
+        await waitText(host, /Publicado, mas o site ainda não confirmou/u);
+        const retryGone = async (start = Date.now()): Promise<void> => {
+          const still = [...host.querySelectorAll('button')]
+            .some((node) => node.textContent === 'Tentar de novo');
+          if (!still) {
+            return;
+          }
+          if (Date.now() - start >= 20000) {
+            throw new Error('Retry stayed on the screen.');
+          }
+          await act(async () => FrontEndCoverage.pause(50));
+          await retryGone(start);
+        };
+        await retryGone();
+        expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
+        expect(host.textContent).not.toContain('A tela foi atualizada.');
       } finally {
         globalThis.fetch = original;
       }

@@ -27,6 +27,11 @@ export default class PostgresGuideStore implements GuideSeedStore {
   apply(record: GuideWrite, at: Date, id: string): Promise<GuideApplyStatus> {
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      await this.#query(
+        transaction,
+        'SELECT pg_advisory_xact_lock(hashtext($slug))',
+        { slug: record.slug },
+      );
       if (record.attach) {
         return this.#attach(transaction, record, at);
       }
@@ -461,11 +466,15 @@ export default class PostgresGuideStore implements GuideSeedStore {
     ) as { field: string; value: string }[];
     await rows.reduce(async (previous, row) => {
       await previous;
+      const value = FieldConsistency.workingText(row.value);
+      if (!FieldConsistency.importedTextFits(row.field, value)) {
+        return;
+      }
       if (row.field === 'name') {
         await this.#query(
           transaction,
           'UPDATE products SET name = $value WHERE id = $productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -473,7 +482,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
         await this.#query(
           transaction,
           'UPDATE products SET half_life = $value WHERE id = $productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -481,7 +490,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
         await this.#query(
           transaction,
           'UPDATE products SET primary_route = $value WHERE id = $productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -493,7 +502,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
            VALUES ($productId, $kind, $language, $value)
            ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
           {
-            productId, kind, language, value: row.value,
+            productId, kind, language, value,
           },
         );
       }
