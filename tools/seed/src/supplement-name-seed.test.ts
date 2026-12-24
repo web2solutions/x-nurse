@@ -27,6 +27,19 @@ describe('supplement names (023/FR-011)', () => {
       .toBe('Withania somnifera');
     expect(rows.find((row) => row.slug === 'omega-3')).toBeUndefined();
     expect(rows.find((row) => row.slug === 'cordyceps')).toBeUndefined();
+    expect(rows.find((row) => row.slug === 'methylcobalamin')?.scientificName)
+      .toBe('Methylcobalamin');
+    expect(rows.find((row) => row.slug === 'serenoa')?.scientificName)
+      .toBe('Serenoa repens');
+    expect(rows.find((row) => row.slug === 'l-citrulline')?.scientificName)
+      .toBe('Citrulline');
+    expect(rows.find((row) => row.slug === '5-htp')?.scientificName)
+      .toBe('Oxitriptan');
+    expect(SupplementNameSeed.load([{
+      slug: 'serenoa',
+      scientificName: 'Serenoa repens',
+      source: 'FoodOn, CC BY 4.0, FOODON_03414202; NCBI Taxonomy 4722',
+    }])).toHaveLength(1);
   });
 
   it('refuses a row that has no source, name, or slug', () => {

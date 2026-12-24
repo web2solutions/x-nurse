@@ -8,7 +8,10 @@ const sourcePattern = new RegExp(
   '^(PubChem, CID \\d+'
   + '|FoodOn, CC BY 4\\.0, FOODON_\\d+; NCBI Taxonomy \\d+'
   + '|NCBI Taxonomy \\d+'
-  + '|NCBI Taxonomy \\d+, common name [a-z]+(?: [a-z]+)*)$',
+  + '|NCBI Taxonomy \\d+, common name [a-z]+(?: [a-z]+)*'
+  + '|ITIS, TSN \\d+'
+  + '|Ayurvedic Pharmacopoeia of India, Part I, .+'
+  + '|Pharmacopoeia of the People\'s Republic of China, .+)$',
   'u',
 );
 

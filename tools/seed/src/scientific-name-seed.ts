@@ -6,8 +6,12 @@ export type ScientificNameRow = {
 
 const sourcePattern = new RegExp(
   '^(USDA FoodData Central, SR Legacy, April 2018, FDC \\d+'
+  + '|USDA FoodData Central, Foundation, FDC \\d+'
+  + '|USDA FoodData Central, FDC \\d+'
   + '|FoodOn, CC BY 4\\.0, FOODON_\\d+; NCBI Taxonomy \\d+'
-  + '|NCBI Taxonomy \\d+, common name [a-z]+(?: [a-z]+)*)$',
+  + '|NCBI Taxonomy \\d+'
+  + '|NCBI Taxonomy \\d+, common name [a-z]+(?: [a-z]+)*'
+  + '|ITIS, TSN \\d+)$',
   'u',
 );
 

@@ -2660,5 +2660,39 @@
     "fatLossPerWeekMaleLb": 0.2,
     "fatLossPerWeekFemaleLb": 0.1,
     "sourceNotes": "AI (anastrozole 0.25–0.5 mg E3D) only if E2 symptoms appear — do not dose blind. HCG 250–500 IU twice weekly on-cycle preserves testicular volume and simplifies PCT. PCT: nolvadex 40/40/20/20 mg/day ± clomid 50/50/25/25, starting 2 wks (short esters) or 3 wks (long esters) after last pin. Home BP cuff and Q8–12 wk bloodwork (CBC for HCT, lipids, E2-sensitive, CMP) are non-negotiable."
+  },
+  {
+    "externalId": null,
+    "slug": "serenoa",
+    "name": "Serenoa",
+    "type": "supplement",
+    "synonyms": [
+      "Saw palmetto",
+      "Serenoa repens"
+    ],
+    "productClass": "Botanical",
+    "categorySlug": "su-botanical",
+    "categoryNameEn": "Botanical",
+    "categoryNamePt": "Botânico",
+    "halfLife": null,
+    "primaryRoute": null,
+    "doseFrequency": null,
+    "cycleMinWeeks": null,
+    "cycleMaxWeeks": null,
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "weeklyDecayFactor": null,
+    "maxEfficacyWeeks": null,
+    "muscleGrowthScore": null,
+    "fatLossScore": null,
+    "strengthScore": null,
+    "enduranceScore": null,
+    "recoveryScore": null,
+    "cognitionScore": null,
+    "leanMassGainPerWeekMaleLb": null,
+    "leanMassGainPerWeekFemaleLb": null,
+    "fatLossPerWeekMaleLb": null,
+    "fatLossPerWeekFemaleLb": null,
+    "sourceNotes": null
   }
 ]

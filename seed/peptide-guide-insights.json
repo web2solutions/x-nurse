@@ -5053,6 +5053,40 @@
         "arms": [],
         "ref": "NCT03192527"
       }
+    ],
+    "sideEffects": [
+      {
+        "name": "Hot flushes",
+        "tier": "common"
+      },
+      {
+        "name": "Skeletal pain",
+        "tier": "common"
+      },
+      {
+        "name": "Headache",
+        "tier": "common"
+      },
+      {
+        "name": "Impotence",
+        "tier": "common"
+      },
+      {
+        "name": "Edema in legs",
+        "tier": "common"
+      },
+      {
+        "name": "Leg pain",
+        "tier": "common"
+      },
+      {
+        "name": "Erectile dysfunction",
+        "tier": "common"
+      },
+      {
+        "name": "Testicular atrophy",
+        "tier": "common"
+      }
     ]
   }
 }

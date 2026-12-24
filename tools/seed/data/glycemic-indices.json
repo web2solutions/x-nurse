@@ -88,5 +88,10 @@
     "sourceId": "cc82c56a-a3d6-40e0-8857-32c30de323ee",
     "glycemicIndex": 32,
     "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Lentils"
+  },
+  {
+    "sourceId": "bf360d3e-a8f7-443b-a0a0-7a86a2afb2ce",
+    "glycemicIndex": 34,
+    "source": "Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Soy milk"
   }
 ]

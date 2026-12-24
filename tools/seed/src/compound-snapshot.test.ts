@@ -95,7 +95,7 @@ describe('compound snapshot (006/FR-022)', () => {
     const loaded = CompoundSnapshot.load(compounds);
     expect(loaded.rejected).toEqual([]);
     expect(loaded.ready.filter((item) => item.type === 'steroid')).toHaveLength(20);
-    expect(loaded.ready.filter((item) => item.type === 'supplement')).toHaveLength(51);
+    expect(loaded.ready.filter((item) => item.type === 'supplement')).toHaveLength(52);
     expect(loaded.ready.some((item) => item.slug === 'testosterone')).toBe(true);
     const marker = /^\d+[a-zαβ′']*$/iu;
     loaded.ready.forEach((item) => {
