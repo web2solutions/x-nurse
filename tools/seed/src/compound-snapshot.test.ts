@@ -80,6 +80,33 @@ describe('compound snapshot (006/FR-022)', () => {
       sourceKey: 'pubchem-cid',
       citationCid: '5994',
     })]);
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'pubchem',
+        sourceKey: 'pubchem-cid',
+        citationCid: 5994,
+      }],
+    }]).ready[0]?.contributions).toEqual([expect.objectContaining({
+      citationCid: '5994',
+    })]);
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'publication',
+        sourceKey: 'pmid-1',
+        citationTitle: 'Half-life study',
+        citationJournal: 'Journal',
+        citationYear: 2020,
+        citationPublicId: 12345,
+      }],
+    }]).ready[0]?.contributions).toEqual([expect.objectContaining({
+      citationPublicId: '12345',
+    })]);
     expect(loaded.pairs).toEqual([{
       leftSlug: 'testosterone',
       rightSlug: 'testosterone-enanthate',

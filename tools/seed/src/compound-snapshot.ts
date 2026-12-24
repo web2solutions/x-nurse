@@ -266,11 +266,11 @@ export default class CompoundSnapshot {
         value: text.trim(),
         class: kind.trim(),
         sourceKey,
-        citationCid: typeof entry.citationCid === 'string' ? entry.citationCid : null,
+        citationCid: CompoundSnapshot.#citationText(entry.citationCid),
         citationTitle: typeof entry.citationTitle === 'string' ? entry.citationTitle : null,
         citationJournal: typeof entry.citationJournal === 'string' ? entry.citationJournal : null,
         citationYear: typeof entry.citationYear === 'number' ? entry.citationYear : null,
-        citationPublicId: typeof entry.citationPublicId === 'string' ? entry.citationPublicId : null,
+        citationPublicId: CompoundSnapshot.#citationText(entry.citationPublicId),
       };
       if (!FieldConsistency.citationsComplete(contribution)) {
         return true;
@@ -368,6 +368,20 @@ export default class CompoundSnapshot {
       fatLossPerWeekFemaleLb: number(row.fatLossPerWeekFemaleLb),
       sourceNotes: row.sourceNotes ?? null,
     };
+  }
+
+  static #citationText(value: unknown): string | null {
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return trimmed === '' ? null : trimmed;
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(value);
+    }
+    if (typeof value === 'bigint') {
+      return String(value);
+    }
+    return null;
   }
 
   static #synonyms(values: unknown): string[] {

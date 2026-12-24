@@ -7,7 +7,8 @@ import {
   type PublicCatalogStore, type SaveOutcome,
 } from '@x-nurse/application';
 import {
-  catalogLanguages, productTextKinds, sanitizeAuditEvent, type AuditRow, type ProductTexts,
+  catalogLanguages, FieldConsistency, productTextKinds, sanitizeAuditEvent, type AuditRow,
+  type ProductTexts,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
@@ -335,6 +336,7 @@ export default class PostgresCatalogStore implements CatalogStore {
           { id, ...text },
         );
       }, Promise.resolve());
+      await this.#markChosen(transaction, id);
       return 'saved';
     });
   }
@@ -530,6 +532,49 @@ export default class PostgresCatalogStore implements CatalogStore {
       components.filter((component) => component.product_id === row.id),
       exposeNotes,
     ));
+  }
+
+  async #markChosen(transaction: Transaction, productId: string): Promise<void> {
+    const product = await this.#query(
+      transaction,
+      'SELECT name, half_life, primary_route FROM products WHERE id = :productId',
+      { productId },
+    ) as { name: string; half_life: string | null; primary_route: string | null }[];
+    const texts = await this.#query(
+      transaction,
+      `SELECT language, body FROM product_texts
+        WHERE product_id = :productId AND kind = 'summary'`,
+      { productId },
+    ) as { language: string; body: string }[];
+    const summary = Object.fromEntries(texts.map((row) => [row.language, row.body]));
+    const working: Record<string, string | null> = {
+      name: product[0]?.name ?? null,
+      halfLife: product[0]?.half_life ?? null,
+      primaryRoute: product[0]?.primary_route ?? null,
+      'summary.pt': summary.pt ?? null,
+      'summary.en': summary.en ?? null,
+    };
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const value = working[field] ?? '';
+      await this.#query(
+        transaction,
+        `UPDATE product_field_values
+            SET chosen = CASE
+              WHEN confirmed THEN true
+              WHEN EXISTS (
+                SELECT 1 FROM product_field_values confirmed_row
+                 WHERE confirmed_row.product_id = product_field_values.product_id
+                   AND confirmed_row.field = product_field_values.field
+                   AND confirmed_row.confirmed
+              ) THEN false
+              WHEN :value <> '' AND value = :value THEN true
+              ELSE false
+            END
+          WHERE product_id = :productId AND field = :field`,
+        { productId, field, value },
+      );
+    }, Promise.resolve());
   }
 
   async #query(

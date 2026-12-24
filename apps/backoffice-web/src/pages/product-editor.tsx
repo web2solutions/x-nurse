@@ -300,6 +300,13 @@ export function ProductEditorPage() {
       if (!creating) {
         void api.adminProductHistory(session!.token, saved.id)
           .then(setHistory, () => setHistory([]));
+        if (canWriteCatalog(session?.roles ?? [])) {
+          void api.adminProductProvenance(session!.token, saved.id)
+            .then(setProvenance, (failure: unknown) => {
+              setProvenance({ values: [], fields: [], identityPairs: [] });
+              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            });
+        }
         setRecommendationRevision((current) => current + 1);
       }
       const pendingText = pending?.(saved) ?? null;

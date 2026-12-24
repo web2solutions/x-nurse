@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogSnapshotStore from './postgres-catalog-snapshot-store';
+import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresProductProvenanceStore from './postgres-product-provenance-store';
 
 const draft = (): CatalogSnapshotDraft => ({
@@ -147,6 +148,43 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
       );
       expect((await store.importedProducts()).some((row) => row.slug === 'provenance-vial'))
         .toBe(true);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('recomputes chosen flags after an operator save (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [draft()],
+        new Date('2026-12-09T03:00:00Z'),
+      );
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'provenance-vial'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('imported product missing');
+      }
+      const product = await catalog.product(productId);
+      if (product === null) {
+        throw new Error('imported product missing from catalog');
+      }
+      await expect(catalog.saveProduct(productId, {
+        slug: product.slug,
+        name: 'Nome operador',
+        type: product.type,
+        categoryId: product.categoryId,
+        facts: product.facts,
+        texts: product.texts,
+      }, new Date('2026-12-13T03:00:00Z'), false)).resolves.toBe('saved');
+      const names = (await new PostgresProductProvenanceStore(database).values(productId))
+        .filter((row) => row.field === 'name');
+      expect(names.find((row) => row.sourceKey === 'imported-snapshot'))
+        .toMatchObject({ value: 'Provenance Vial', chosen: false, confirmed: false });
     } finally {
       await database.close();
     }

@@ -329,12 +329,13 @@ export default class LiveCoverageApi {
     const sibling = '00000000-0000-4000-8000-000000000806';
     await this.database.query(
       `INSERT INTO product_field_values
-         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+          fact_kind)
        VALUES
          ('00000000-0000-4000-8000-0000000000f1', :sibling, 'name', 'TB-500',
-          'import', 'src-a', now(), true, false),
+          'import', 'src-a', now(), true, false, 'name'),
          ('00000000-0000-4000-8000-0000000000f2', :sibling, 'name', 'TB-500 revisto',
-          'import', 'src-b', now(), false, false)`,
+          'import', 'src-b', now(), false, false, 'name')`,
       { replacements: { sibling } },
     );
     await this.database.query(

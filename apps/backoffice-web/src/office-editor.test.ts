@@ -400,6 +400,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       };
       expect(choice().textContent).toContain('não escolhido');
       await press(choice(), 'Confirmar este valor');
+      await press(control(host, dialog), 'Confirmar o valor');
       await waitFor(host, '[aria-label="Publicar TB-500 revisto"]');
       expect(choice().textContent).toContain('escolhido · confirmado');
       expect(choice().querySelector('button')).toBeNull();
