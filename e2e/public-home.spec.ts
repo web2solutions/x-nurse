@@ -108,6 +108,23 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
   const product = await publishProduct(request, noShelf, 'supply');
   const title = 'Controle de danos';
   try {
+    // Read the listed official category before the page load. A later seed
+    // must not make this case require a chip the already rendered page lacks.
+    const client = await db();
+    let officialCategory = false;
+    try {
+      const found = await client.query(
+        `SELECT 1
+           FROM product_categories c
+           JOIN products p ON p.category_id = c.id
+          WHERE c.name_pt = $1 AND p.lifecycle = 'published'
+          LIMIT 1`,
+        [title],
+      );
+      officialCategory = found.rows.length > 0;
+    } finally {
+      await client.end();
+    }
     await page.goto(`${site}/`);
     const main = page.locator('main');
     await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
@@ -126,19 +143,8 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
       await expect(expand).toHaveCount(0);
     }
     const chips = main.getByRole('radio', { name: title });
-    const client = await db();
-    let officialCategory = false;
-    try {
-      const found = await client.query(
-        'SELECT 1 FROM product_categories WHERE name_pt = $1 LIMIT 1',
-        [title],
-      );
-      officialCategory = found.rows.length > 0;
-    } finally {
-      await client.end();
-    }
-    // When the seeded official category exists, GoalFinder must show that chip
-    // after the list is expanded. A missing chip would leave `danos` in the copy.
+    // When a published product already used the official category before the
+    // load, GoalFinder must show that chip so the exemption is exercised.
     if (officialCategory) await expect(chips.first()).toBeVisible();
     const text = (await main.innerText()).replaceAll(title, '');
     expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
