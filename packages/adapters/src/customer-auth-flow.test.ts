@@ -943,6 +943,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       intendedEmail: first,
     });
     expect(await store.savePendingEmail(ana.id, second)).toBe('saved');
+    expect(await store.confirmEmailChange(stale, now)).toBeNull();
     const current = ports.tokens.hash(ports.tokens.newToken());
     await store.saveEmailToken(ana.id, {
       hash: current,

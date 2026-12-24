@@ -137,9 +137,9 @@ export interface AuthStore {
   /** Revokes every live session of the account, including the presented one (018/AC-003.1). */
   revokeAccountSessions(accountId: string, now: Date): Promise<void>;
   /**
-   * Stores the address waiting for confirmation and rewrites intended_email on every
-   * open email-change token, so a leftover token cannot name a different address
-   * (002/FR-029). Production starts a change through beginEmailChange.
+   * Stores the address waiting for confirmation and drops every open email-change
+   * token, so a leftover link cannot confirm a later pending address (002/FR-029).
+   * Production starts a change through beginEmailChange.
    */
   savePendingEmail(accountId: string, email: string): Promise<'saved' | 'taken'>;
   /**

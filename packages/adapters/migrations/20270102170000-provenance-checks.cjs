@@ -4,6 +4,25 @@
 module.exports = {
   async up({ context }) {
     await context.sequelize.query(
+      `DO $$
+       BEGIN
+         IF EXISTS (
+           SELECT 1 FROM product_field_values
+            WHERE class NOT IN ('import', 'x-synth', 'pubchem', 'publication', 'catalog', 'community')
+               OR source_key !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+               OR char_length(source_key) > 120
+               OR source_key = 'localhost'
+         ) THEN
+           RAISE EXCEPTION 'product_field_values has a class or source_key the check refuses';
+         END IF;
+         IF EXISTS (
+           SELECT 1 FROM catalog_identity_pairs WHERE left_slug >= right_slug
+         ) THEN
+           RAISE EXCEPTION 'catalog_identity_pairs has a reverse or equal pair';
+         END IF;
+       END $$`,
+    );
+    await context.sequelize.query(
       `ALTER TABLE catalog_identity_pairs
          ADD CONSTRAINT catalog_identity_pairs_canonical_order
          CHECK (left_slug < right_slug)`,

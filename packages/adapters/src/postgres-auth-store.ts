@@ -534,9 +534,9 @@ export default class PostgresAuthStore implements AuthStore {
       );
       await this.#run(
         transaction,
-        `UPDATE account_tokens SET intended_email = :email
+        `DELETE FROM account_tokens
           WHERE account_id = :accountId AND kind = 'email_change'`,
-        { accountId, email },
+        { accountId },
       );
     });
     return 'saved';

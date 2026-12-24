@@ -556,6 +556,27 @@ describe('compound snapshot store (006/FR-022)', () => {
         "SELECT half_life FROM products WHERE slug = 'named-dispute'",
       );
       expect(named).toEqual([{ half_life: null }]);
+      const repeatedNamed = await store.apply([{
+        ...draft('Named Dispute'),
+        slug: 'named-dispute',
+        halfLife: '4.5D',
+        texts: {},
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-named-dispute',
+        },
+        contributions: [{
+          field: 'halfLife',
+          value: '9D',
+          class: 'publication',
+          sourceKey: 'pmid-named',
+          citationTitle: 'Half-life study',
+          citationJournal: 'Journal',
+          citationYear: 2020,
+          citationPublicId: 'pmid-named',
+        }],
+      }], new Date('2026-12-11T05:00:00Z'));
+      expect(repeatedNamed.unchanged).toEqual(['Named Dispute']);
       const provenance = new PostgresProductProvenanceStore(database);
       const [namedId] = await database.query(
         "SELECT id FROM products WHERE slug = 'named-dispute'",

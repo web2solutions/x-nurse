@@ -1031,18 +1031,28 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       ['summary.en', FieldConsistency.workingText(row.texts.summary?.en ?? '')],
       ['description.pt', FieldConsistency.workingText(row.texts.description?.pt ?? '')],
       ['description.en', FieldConsistency.workingText(row.texts.description?.en ?? '')],
-      ...(row.contributions ?? []).map((entry) => (
-        [entry.field, FieldConsistency.workingText(entry.value)] as const
-      )),
     ]);
     const kept = stored.filter((entry) => incoming.has(entry.field));
     if (kept.length !== stored.length) {
       return false;
     }
-    return kept.every((entry) => incoming.get(entry.field) === entry.value)
-      && [...incoming.entries()].every(([field, value]) => (
+    if (!kept.every((entry) => incoming.get(entry.field) === entry.value)
+      || ![...incoming.entries()].every(([field, value]) => (
         value === '' || stored.some((entry) => entry.field === field && entry.value === value)
-      ));
+      ))) {
+      return false;
+    }
+    const extras = await this.#query(
+      transaction,
+      `SELECT field, value, source_key FROM product_field_values
+        WHERE product_id = :productId`,
+      { productId: existing.id },
+    ) as { field: string; value: string; source_key: string }[];
+    return (row.contributions ?? []).every((entry) => extras.some((storedRow) => (
+      storedRow.field === entry.field
+      && storedRow.source_key === entry.sourceKey
+      && storedRow.value === FieldConsistency.workingText(entry.value)
+    )));
   }
 
   static #same(
