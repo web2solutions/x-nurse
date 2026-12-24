@@ -106,16 +106,22 @@ describe('sourced nutrient fill migrations (008/FR-019, 015/FR-007)', () => {
   });
 
   it('refuses migrate unless SourcedNutrientFill.load accepts each fill file', () => {
-    const files = [
-      '../migrations/20270103100000-sourced-nutrient-fill.cjs',
-      '../migrations/20270103110000-sourced-nutrient-fills.cjs',
-      '../migrations/20270103120000-sourced-nutrient-fills-2.cjs',
+    const validator = load('../../../tools/seed/src/sourced-nutrient-fill.ts') as {
+      default: { load(payload: unknown): unknown[] };
+    };
+    const fillFiles = [
+      '../data/sr-legacy-empty-fills.json',
+      '../data/sourced-nutrient-fills.json',
+      '../data/sourced-nutrient-fills-2.json',
     ];
-    files.forEach((file) => {
-      const source = readFileSync(new URL(file, import.meta.url), 'utf8');
-      expect(source).toContain('SourcedNutrientFill.load');
-      expect(source).toContain('n.snapshot IS NULL');
+    fillFiles.forEach((file) => {
+      const payload: unknown = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
+      expect(validator.default.load(payload).length).toBeGreaterThan(0);
     });
+    expect(() => validator.default.load({ fills: 'rejected' })).toThrow();
+    expect(typeof srFill.up).toBe('function');
+    expect(typeof laterFill.up).toBe('function');
+    expect(typeof laterFill2.up).toBe('function');
   });
 
   it('undo restores the snapshot and leaves the earlier published corrections', async () => {

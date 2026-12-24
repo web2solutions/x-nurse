@@ -46,7 +46,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-007 | `DailyTarget` | AC-007.1, AC-007.2, AC-007.3 |
 | FR-008 | `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, manual value | AC-008.1 through AC-008.4 |
 | FR-009 | `Measurement` one row per member per local day | AC-009.1, AC-009.2 |
-| FR-010 | Diary save creates no stock or dose and does not link the row to a compound. A catalog link is created only when the food row already names a product. Public page does not link. Ordinary Suplementos rows stay | AC-010.1 |
+| FR-010 | Diary save creates no stock or dose and does not link the row to a compound. A catalog link is created only when the food row already names a product. Public page does not link. Ordinary Suplementos rows stay. Diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. A new log of that leftover row is refused | AC-010.1, AC-014.9 |
 | FR-011 | `FoodImporter` plans against current source owners and confirmations in the same transaction as the writes. Concurrent imports lock the affected source keys in a stable order before lookup, then lock matching foods before reading their values. Unrelated imports remain independent. | AC-011.1 through AC-011.7, overlapping first imports on real Postgres (XNU-304) |
 | FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
 | FR-013 | No member route creates a food | AC-013.1 |
