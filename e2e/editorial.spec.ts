@@ -185,7 +185,7 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1);
   }
 });
 
-test('XNU-300 a scheduled revision stays pending while its previous version is public (AC-010.1)', async ({ page, request }) => {
+test('XNU-300 a scheduled revision stays pending while its previous version is public (AC-010.1); XNU-323 a withdrawn version does not return (AC-010.2)', async ({ page, request }) => {
   test.setTimeout(180_000);
   const suffix = randomUUID().slice(0, 6);
   const slug = `revisao-${suffix}`;
@@ -243,6 +243,25 @@ test('XNU-300 a scheduled revision stays pending while its previous version is p
     await refetchList();
     await expect(row).toContainText('Publicado');
 
+    await row.click();
+    await editor.getByRole('button', { name: 'Retirar do ar' }).click();
+    await confirm(page, 'Retirar do ar?', 'Retirar do ar');
+    expect(await feedTitle()).toBeUndefined();
+
+    // 003/AC-010.2 (XNU-323): scheduling version 3 does not bring a withdrawn version back.
+    await editor.getByLabel('Título (PT)').fill(`Revisão final ${suffix}`);
+    await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await editor.getByRole('button', { name: 'Publicar' }).click();
+    await confirm(page, 'Publicar no site?', 'Publicar');
+    await expectPublished(page, request, 3);
+    expect(await feedTitle()).toBeUndefined();
+    await client.query(
+      `UPDATE publications SET visible_from = now()
+        WHERE version = 3 AND entry_id = (SELECT id FROM news_items WHERE slug = $1)`,
+      [slug],
+    );
+    expect(await feedTitle()).toBe(`Revisão final ${suffix}`);
+    await refetchList();
     await row.click();
     await editor.getByRole('button', { name: 'Retirar do ar' }).click();
     await confirm(page, 'Retirar do ar?', 'Retirar do ar');

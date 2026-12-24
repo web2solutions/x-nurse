@@ -42,7 +42,7 @@ The home dashboard shows only the aggregates in FR-021. Support search shows cou
 | FR-007 | Guide editor with English and Portuguese preview | End-to-end; one language cannot publish |
 | FR-008 | Archive action | End-to-end; existing stock items remain |
 | FR-009 | Version history and restore as a new draft | End-to-end of AC-009.1 |
-| FR-010 | News draft, schedule, publish, withdraw, both languages | End-to-end |
+| FR-010 | News draft, schedule, publish, withdraw, both languages; the entry keeps its last withdrawn version, and the public read ignores versions up to it (AC-010.2) | End-to-end |
 | FR-011 | Account search; health fields masked | End-to-end |
 | FR-012 | Reveal dialog with justification and a timer | End-to-end; audit row exists |
 | FR-013 | Deletion request confirmed by typing the e-mail | End-to-end |

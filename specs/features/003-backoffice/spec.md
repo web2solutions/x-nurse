@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-24
 - **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [002 — backend](../002-platform-backend/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md), XNU-229
 
 The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
@@ -141,6 +141,7 @@ Confirmed by the owner on 2026-11-29.
 - **AC-008.1** — Given an archived product with customer stock items, when a customer opens one of those items, then it is still readable; when they add a new item, then the product is not offered.
 - **AC-009.1** — Given three publications of a product, when the editor restores the first, then a draft with those values is created and the publications do not change.
 - **AC-010.1** — Given news scheduled for tomorrow, when the time arrives, then it appears in the public feed and in the app.
+- **AC-010.2** — Given withdrawn news, when an editor schedules a new version, then the public feed shows no version of it until the scheduled time, and then shows the new version.
 - **AC-011.1** — Given an account with health notes, when support opens it, then the notes are masked.
 - **AC-012.1** — Given support reveals the notes with a justification, when the reveal expires, then they are masked again and the audit keeps the read.
 - **AC-013.1** — Given a confirmed deletion request, when it completes, then the account no longer appears in search and the audit keeps who asked and why.
@@ -229,3 +230,4 @@ Nothing in this spec is still open.
 | 2026-12-06 | Accepted decision 0007 adds the imported-field provenance and conflict view (FR-031). Operators still cannot open a member log | Eduardo Almeida |
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): catalog draft contents, review of group products, reveal duration and item, deletion request states and requester. | Claude Code for Eduardo Almeida |
 | 2026-12-22 | Spec 025: support and a super admin invite, credential, and manage professional accounts (FR-032). The operator still does not read a member's health suggestion. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | AC-010.2 (XNU-323): a version withdrawn from the public does not return when a later version is scheduled. The owner approved the correction on 2026-12-24. | Claude Code for Eduardo Almeida |
