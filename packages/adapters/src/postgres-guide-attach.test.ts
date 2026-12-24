@@ -99,7 +99,8 @@ describe('steroid and SARM guide attach', () => {
     }
   }, 120_000);
 
-  it('keeps an operator save when attach overlaps on two connections (006/FR-010)', async () => {
+  // PGlite is one connection. The two-connection wait is e2e/guide-attach-lock.spec.ts.
+  it('keeps an operator save when attach overlaps a catalog write on PGlite (006/FR-010)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     try {
