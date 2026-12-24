@@ -96,6 +96,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
       await this.#writeProvenance(transaction, saved, record, at);
       await this.#restoreConfirmed(transaction, saved);
       await this.#holdOpenConflicts(transaction, saved, previous);
+      await this.#adoptAgreement(transaction, saved);
+      await this.#syncGuideWorkingTexts(transaction, saved);
       await this.#markChosen(transaction, saved);
       return 'applied';
     });
@@ -155,6 +157,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
     await this.#writeProvenance(transaction, existing.id, record, at);
     await this.#restoreConfirmed(transaction, existing.id);
     await this.#holdOpenConflicts(transaction, existing.id, previous);
+    await this.#adoptAgreement(transaction, existing.id);
+    await this.#syncGuideWorkingTexts(transaction, existing.id);
     await this.#markChosen(transaction, existing.id);
     return 'applied';
   }
@@ -264,6 +268,15 @@ export default class PostgresGuideStore implements GuideSeedStore {
       await previous;
       const value = FieldConsistency.workingText(entry.value);
       if (!FieldConsistency.importedTextFits(entry.field, value)) {
+        if (value === '') {
+          await this.#query(
+            transaction,
+            `DELETE FROM product_field_values
+              WHERE product_id = $productId AND field = $field
+                AND source_key = $sourceKey AND confirmed = false`,
+            { productId, field: entry.field, sourceKey: guideSourceKey },
+          );
+        }
         return;
       }
       await this.#query(
@@ -300,6 +313,67 @@ export default class PostgresGuideStore implements GuideSeedStore {
         },
       );
     }, Promise.resolve());
+  }
+
+  async #adoptAgreement(transaction: Transaction, productId: string): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT field, value, confirmed, fact_kind FROM product_field_values
+        WHERE product_id = $productId`,
+      { productId },
+    ) as { field: string; value: string; confirmed: boolean; fact_kind: string }[];
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const fieldRows = rows.filter((row) => row.field === field);
+      if (fieldRows.some((row) => row.confirmed)) {
+        return;
+      }
+      if (FieldConsistency.outcome(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      ) !== 'agreement') {
+        return;
+      }
+      const value = fieldRows[0]?.value;
+      if (value === undefined || value.trim() === '') {
+        return;
+      }
+      await this.#writeWorking(transaction, productId, field, value);
+    }, Promise.resolve());
+  }
+
+  async #syncGuideWorkingTexts(transaction: Transaction, productId: string): Promise<void> {
+    const stored = await this.#query(
+      transaction,
+      'SELECT guide::text AS guide FROM products WHERE id = $productId',
+      { productId },
+    ) as { guide: PeptideGuideDocument | string | null }[];
+    const document = PostgresGuideStore.#guideDocument(stored[0]?.guide ?? null);
+    if (document === null) {
+      return;
+    }
+    const texts = await this.#query(
+      transaction,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = $productId AND kind IN ('summary', 'description')`,
+      { productId },
+    ) as { kind: string; language: string; body: string }[];
+    const bodyOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
+    const next = {
+      ...document,
+      texts: {
+        ...document.texts,
+        summary: { pt: bodyOf('summary', 'pt'), en: bodyOf('summary', 'en') },
+        description: { pt: bodyOf('description', 'pt'), en: bodyOf('description', 'en') },
+      },
+    };
+    await this.#query(
+      transaction,
+      'UPDATE products SET guide = CAST($guide AS jsonb) WHERE id = $productId',
+      { productId, guide: JSON.stringify(next) },
+    );
   }
 
   async #markChosen(transaction: Transaction, productId: string): Promise<void> {
@@ -356,7 +430,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
   ): Promise<Record<string, string | null>> {
     const stored = await this.#query(
       transaction,
-      'SELECT guide FROM products WHERE slug = $slug',
+      'SELECT guide::text AS guide FROM products WHERE slug = $slug',
       { slug },
     ) as { guide: PeptideGuideDocument | string | null }[];
     const document = PostgresGuideStore.#guideDocument(stored[0]?.guide ?? null);

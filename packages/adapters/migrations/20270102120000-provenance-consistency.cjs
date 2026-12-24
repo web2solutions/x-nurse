@@ -63,12 +63,14 @@ module.exports = {
     await context.sequelize.query('ALTER TABLE product_field_values FORCE ROW LEVEL SECURITY');
     await context.sequelize.query('ALTER TABLE catalog_import_runs FORCE ROW LEVEL SECURITY');
     await context.sequelize.query('ALTER TABLE group_exports FORCE ROW LEVEL SECURITY');
+    // Keep USING (true) in this release. The API already published on hosted
+    // reads group_exports as app_auth without setting app.export_token.
+    // consume on this branch sets that value so a later migration can tighten
+    // the policy after the new API is serving (002/FR-031).
     await context.sequelize.query('DROP POLICY IF EXISTS group_exports_auth ON group_exports');
     await context.sequelize.query(
       `CREATE POLICY group_exports_auth ON group_exports
-         TO app_auth
-         USING (token_hash = current_setting('app.export_token', true))
-         WITH CHECK (token_hash = current_setting('app.export_token', true))`,
+         TO app_auth USING (true) WITH CHECK (true)`,
     );
   },
 

@@ -614,3 +614,89 @@ test('AC-031.1 a later overlong guide summary stays off the public page', async 
   await expect(page.getByTestId('product-summary')).not.toContainText('a'.repeat(40));
   await expect(page.locator('body')).not.toContainText('a'.repeat(80));
 });
+
+test('AC-031.1 a disputed summary stays off the public page until it is confirmed', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `hold-${suffix}`;
+  const name = `Hold ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `hold-cat-${suffix}`,
+    categoryNameEn: `Hold ${suffix}`,
+    categoryNamePt: `Hold ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: {},
+    contributions: [{
+      field: 'summary.pt',
+      value: 'Resumo A.',
+      class: 'catalog',
+      sourceKey: 'src-summary-a',
+    }, {
+      field: 'summary.pt',
+      value: 'Resumo B.',
+      class: 'catalog',
+      sourceKey: 'src-summary-b',
+    }, {
+      field: 'summary.en',
+      value: 'Summary A.',
+      class: 'catalog',
+      sourceKey: 'src-summary-en-a',
+    }, {
+      field: 'summary.en',
+      value: 'Summary B.',
+      class: 'catalog',
+      sourceKey: 'src-summary-en-b',
+    }],
+  });
+  applyGuide({
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `hold-cat-${suffix}`,
+      nameEn: `Hold ${suffix}`,
+      namePt: `Hold ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '4.5D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: 'Resumo guia.', en: 'Guide summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4.5D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  });
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.getByTestId('product-summary')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('Resumo A.');
+  await expect(page.locator('body')).not.toContainText('Resumo B.');
+  await expect(page.locator('body')).not.toContainText('Resumo guia.');
+  await expect(page.locator('body')).not.toContainText('Summary A.');
+  await expect(page.locator('body')).not.toContainText('Summary B.');
+  await expect(page.locator('body')).not.toContainText('Guide summary.');
+});

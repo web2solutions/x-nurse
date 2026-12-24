@@ -84,6 +84,7 @@ Customer cookies are not sent to this origin. Catalog editors and affiliate fina
 | A hidden button is not a security boundary | Backend role check is the test that must fail closed |
 | Two editors save one draft | The second save is told the draft changed |
 | Health data appears on the dashboard | AC-021.1 fails the build if a name, e-mail, or health field is present |
+| Hosted migrate runs before the new API is serving | `group_exports_auth` stays `USING (true)` in this release so the published `consume` still finds a valid download. This branch's `consume` sets `app.export_token`. A later migration tightens the policy after that API is serving (002/FR-031). |
 
 ## 8. Decisions
 

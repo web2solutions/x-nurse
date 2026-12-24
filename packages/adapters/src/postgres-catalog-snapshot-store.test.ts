@@ -1174,4 +1174,253 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('keeps a fitting guide summary when product texts are missing and the next guide is overlong (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const guide = {
+        slug: 'guide-text-gap',
+        name: 'Guide Text Gap',
+        published: true,
+        category: {
+          slug: 'guide-text-gap-cat', nameEn: 'Peptide', namePt: 'Peptídeo', color: null,
+        },
+        document: {
+          scalars: { halfLife: '9D', primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: 'Resumo guia.', en: 'Guide summary.' },
+            description: { pt: 'Descrição guia.', en: 'Guide description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '9D',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      };
+      await new PostgresGuideStore(database).apply(
+        guide,
+        new Date('2026-12-12T17:10:00Z'),
+        '00000000-0000-4000-8000-000000000902',
+      );
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'guide-text-gap'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide text gap product missing');
+      }
+      await database.query(
+        `DELETE FROM product_texts
+          WHERE product_id = :productId AND kind = 'summary' AND language = 'pt'`,
+        { replacements: { productId } },
+      );
+      await new PostgresGuideStore(database).apply({
+        ...guide,
+        document: {
+          ...guide.document,
+          texts: {
+            ...guide.document.texts,
+            summary: { pt: ` ${'a'.repeat(20_001)} `, en: 'Guide summary.' },
+          },
+        },
+      }, new Date('2026-12-12T17:20:00Z'), '00000000-0000-4000-8000-000000000902');
+      const [texts] = await database.query(
+        `SELECT body FROM product_texts
+          WHERE product_id = :productId AND kind = 'summary' AND language = 'pt'`,
+        { replacements: { productId } },
+      );
+      expect(texts).toEqual([{ body: 'Resumo guia.' }]);
+      const [guides] = await database.query(
+        'SELECT guide FROM products WHERE id = :productId',
+        { replacements: { productId } },
+      );
+      const storedGuide = (guides as {
+        guide: { texts?: { summary?: { pt?: string | null } } };
+      }[])[0]?.guide;
+      expect(storedGuide?.texts?.summary?.pt).toBe('Resumo guia.');
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('keeps a disputed summary off the public guide fallback (003/FR-031, decision 0007)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const omitted: Record<string, unknown> = {
+        ...draft('Guide Conflict'),
+        slug: 'guide-conflict',
+        texts: {},
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-conflict',
+        },
+      };
+      await store.apply([{
+        ...(omitted as CatalogSnapshotDraft),
+        contributions: [{
+          field: 'summary.pt',
+          value: 'Resumo A.',
+          class: 'catalog',
+          sourceKey: 'src-summary-a',
+        }, {
+          field: 'summary.pt',
+          value: 'Resumo B.',
+          class: 'catalog',
+          sourceKey: 'src-summary-b',
+        }],
+      }], new Date('2026-12-12T18:00:00Z'));
+      await new PostgresGuideStore(database).apply({
+        slug: 'guide-conflict',
+        name: 'Guide Conflict',
+        published: true,
+        attach: 'steroid',
+        category: {
+          slug: 'st-injectable', nameEn: 'Injectable', namePt: 'Injetável', color: null,
+        },
+        document: {
+          scalars: { halfLife: '4.5D', primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: 'Resumo guia.', en: 'Guide summary.' },
+            description: { pt: 'Descrição guia.', en: 'Guide description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '4.5D',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      }, new Date('2026-12-12T18:10:00Z'), '00000000-0000-4000-8000-000000000903');
+      const catalog = new PostgresCatalogStore(database);
+      const detail = await catalog.publicView().publishedProduct('guide-conflict');
+      const detailGuide = detail?.guide as
+        { texts?: { summary?: { pt?: string | null } } } | undefined;
+      expect(detail?.texts.summary?.pt ?? '').toBe('');
+      expect(detailGuide?.texts?.summary?.pt ?? null).toBeNull();
+      const [guides] = await database.query(
+        "SELECT guide FROM products WHERE slug = 'guide-conflict'",
+      );
+      const storedGuide = (guides as {
+        guide: { texts?: { summary?: { pt?: string | null } } };
+      }[])[0]?.guide;
+      expect(storedGuide?.texts?.summary?.pt ?? null).toBeNull();
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('drops an omitted guide half-life and keeps the remaining agreed value (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([{
+        ...draft('Guide Omit Half Life'),
+        slug: 'guide-omit-half-life',
+        halfLife: '4.5D',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-omit-half-life',
+        },
+      }], new Date('2026-12-12T19:00:00Z'));
+      const guide = {
+        slug: 'guide-omit-half-life',
+        name: 'Guide Omit Half Life',
+        published: true,
+        attach: 'steroid' as const,
+        category: {
+          slug: 'st-injectable', nameEn: 'Injectable', namePt: 'Injetável', color: null,
+        },
+        document: {
+          scalars: { halfLife: '9D', primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: 'Resumo snapshot.', en: 'Snapshot summary.' },
+            description: { pt: 'Descrição.', en: 'Description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '9D',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      };
+      await new PostgresGuideStore(database).apply(
+        guide,
+        new Date('2026-12-12T19:10:00Z'),
+        '00000000-0000-4000-8000-000000000904',
+      );
+      await new PostgresGuideStore(database).apply({
+        ...guide,
+        document: {
+          ...guide.document,
+          scalars: { halfLife: null, primaryRoute: 'IM' },
+        },
+        facts: { ...guide.facts, halfLife: null },
+      }, new Date('2026-12-12T19:20:00Z'), '00000000-0000-4000-8000-000000000904');
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id, half_life FROM products WHERE slug = 'guide-omit-half-life'",
+      );
+      const row = (products as { id: string; half_life: string | null }[])[0];
+      if (row === undefined) {
+        throw new Error('guide omit half-life product missing');
+      }
+      expect(row.half_life).toBe('4.5D');
+      const values = await new PostgresProductProvenanceStore(database).values(row.id);
+      expect(values.some((entry) => (
+        entry.field === 'halfLife' && entry.sourceKey === 'imported-guide'
+      ))).toBe(false);
+      expect((await catalog.product(row.id))?.facts.halfLife).toBe('4.5D');
+    } finally {
+      await database.close();
+    }
+  });
 });
