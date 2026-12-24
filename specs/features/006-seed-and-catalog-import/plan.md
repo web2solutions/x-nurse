@@ -217,3 +217,16 @@ Every risk has a mitigation inside this plan. None is left for later.
 1. Build after M1 delivers the persistence base (XNU-21), the operator and account use cases (specs 001 and 003), and file storage.
 2. Run in `local`, then `test` with `--with-accounts`. Production runs without accounts.
 3. Rollback: a failed run changes nothing. A bad successful import is corrected by fixing x-synth and re-running, with `--force` where operators had edited.
+
+## Shared slugs (XNU-303, FR-004, FR-005, FR-022, FR-024)
+
+The compound snapshot owns the supplement type for Lipo-C. The supply snapshot
+owns the supply type for hCG and hMG. A guide contributes its document to that
+same product. With only the guide present the initial type is peptide. After
+both imports, the snapshot type wins in either order, keeping the original ID
+and references. Ordinary re-imports must respect operator edits.
+
+Keep the dedicated guide-only count test isolated. Its 98 published peptides
+include these three. The full seed has 95 of those guides in the peptide
+listing plus the standalone tb-500 product. Verify membership by slug, type
+and document rather than imposing one count on both input sets.

@@ -28,9 +28,12 @@ export default class ApiLogin {
 
   readonly #password: string;
 
+  readonly #pooled: boolean;
+
   constructor(databaseUrl: string) {
     const url = new URL(databaseUrl);
-    const user = apiRoleFromDatabaseUser(decodeURIComponent(url.username));
+    const login = decodeURIComponent(url.username);
+    const user = apiRoleFromDatabaseUser(login);
     const password = decodeURIComponent(url.password);
     if (!rolePattern.test(user)) {
       throw new Error('DATABASE_URL must name a lower-case role for the API.');
@@ -39,6 +42,7 @@ export default class ApiLogin {
       throw new Error('DATABASE_URL must carry a password of at least 12 characters.');
     }
     this.user = user;
+    this.#pooled = login !== user;
     this.#password = password;
   }
 
@@ -54,6 +58,20 @@ export default class ApiLogin {
     const state = (rows as { owner: string; found: boolean }[])[0];
     if (state?.owner === this.user) {
       throw new Error('DATABASE_URL must use another role than MIGRATION_DATABASE_URL.');
+    }
+    // 019/T-008. Avoid changing a verifier just before the pooler reconnects.
+    // A mistaken URL must never reactivate or authorize an unrelated role.
+    if (state?.found && this.#pooled) {
+      const [roles] = await owner.query(
+        `SELECT rolcanlogin AND rolinherit AND NOT rolsuper AND NOT rolbypassrls
+                AND pg_has_role(oid, 'app_api', 'USAGE') AS ready
+           FROM pg_roles WHERE rolname = :user`,
+        { replacements: { user: this.user } },
+      );
+      if ((roles as { ready: boolean }[])[0]?.ready !== true) {
+        throw new Error('DATABASE_URL must name a provisioned, least-privileged API login.');
+      }
+      return;
     }
     const verb = state?.found ? 'ALTER' : 'CREATE';
     const [ownerRows] = await owner.query(

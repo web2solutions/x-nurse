@@ -83,6 +83,22 @@ a concurrent fixture reset after the fifth response reproduced HTTP 401 instead 
 the real screen verified ten 401s and one 429. The competing cleanup also completed.
 All 14 sign-in and social cases passed with two workers and zero retries in 40.4 s.
 
+### XNU-309 integration (024/T-008, AC-012.1)
+
+The following regressions exercise the existing screens with Chromium and
+PostgreSQL. Keep the full suite, coverage threshold and production runtime.
+
+- XNU-305 and XNU-306 (001/FR-004, AC-004.1, T-134 and 003 §6.1):
+  observe the latest audit response and keep invitation setup isolated from
+  concurrent cleanup. Test real lock contention. The two specs passed 15 cases
+  with four workers, five repeats and retries disabled.
+- XNU-307 and XNU-308 (023/FR-014, AC-014.3, AC-015.1 and 005/FR-002,
+  AC-002.4): wait for attendance consent to settle and own the published
+  destinations throughout navigation. Four cases passed with three workers and
+  retries disabled.
+- XNU-310 (005/FR-027, AC-027.3, T-039): explicitly publish the supply catalog
+  to exercise its mandatory name. Check the remaining copy on every run.
+
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task

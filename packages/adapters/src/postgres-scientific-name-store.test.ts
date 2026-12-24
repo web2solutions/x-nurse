@@ -23,11 +23,7 @@ describe('scientific name store (023/FR-011)', () => {
     await migrateUp(database, migrationsDirectory);
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [food],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([food], FoodImporter.plan);
       const enrichment = new PostgresScientificNameStore(database);
       await enrichment.apply([{
         sourceId: 'food-banana',
@@ -67,11 +63,7 @@ describe('scientific name store (023/FR-011)', () => {
     };
     try {
       const imports = new PostgresFoodImportStore(database);
-      await imports.apply(FoodImporter.plan(
-        [horseradish],
-        await imports.existingFoods(),
-        await imports.publishedValues(),
-      ));
+      await imports.apply([horseradish], FoodImporter.plan);
       const store = new PostgresScientificNameStore(database);
       await database.query(
         `UPDATE foods AS f

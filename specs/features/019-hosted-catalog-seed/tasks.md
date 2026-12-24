@@ -18,6 +18,7 @@
 | T-005 | First `main` run after approval refreshes the hosted `x-coach.app` catalog even when that commit changes no seed file | 019/FR-001, FR-003, AC-003.3 | T-002 | The first green `main` pipeline records a successful remote refresh |
 | T-006 | Refuse a loopback database URL; pin the hosted CA checksum; refuse a non-PEM CA; delete the temporary CA; stub `curl` in the script tests | 019/FR-007, NFR-004, AC-005.2, AC-007.1 | T-001 | Script tests fail before the script change |
 | T-007 | Accept a pooler API login name with a tenant suffix and ensure the role without that suffix | 019/FR-008, AC-008.1 | T-002 | ApiLogin test fails before the parser change |
+| T-008 | Preserve the existing session-pooler credential across repeated migrations and recheck grants (XNU-214, XNU-309) | 019/FR-005, FR-008, AC-005.1, AC-008.1 | T-007 | Repeat role setup in Postgres, verify unchanged credential and refusal to authorize an unrelated or unsafe role, check local provisioning and require a green hosted refresh on main |
 
 ## Progress
 
@@ -28,6 +29,7 @@
 - [ ] T-005
 - [x] T-006
 - [x] T-007
+- [ ] T-008
 
 ## Done when
 

@@ -1,9 +1,7 @@
 import {
   FoodImporter,
-  type ExistingFoodState,
   type ImportPlan,
   type ImportReport,
-  type PublishedValues,
   type SnapshotFoodRow,
 } from '@x-nurse/domain';
 import InvalidSnapshotFile from './invalid-snapshot-file';
@@ -17,12 +15,12 @@ export interface SnapshotFilePort {
   read(path: string): Promise<string>;
 }
 
-/** Applies one import plan in a single all-or-nothing write (006/FR-021). */
+/**
+ * Resolve source IDs, build the plan and apply it atomically (006/FR-021, 008/FR-011).
+ * A plan built before joining the write transaction could contain stale owners.
+ */
 export interface FoodImportStore {
-  existingFoods(): Promise<ExistingFoodState[]>;
-  /** The published table values that win over the snapshot (015/FR-007). */
-  publishedValues(): Promise<PublishedValues>;
-  apply(plan: ImportPlan): Promise<void>;
+  apply(rows: readonly SnapshotFoodRow[], build: typeof FoodImporter.plan): Promise<ImportPlan>;
 }
 
 export type ImportOutcome = {
@@ -63,12 +61,7 @@ export default class ImportFoodsFromFile {
       throw new InvalidSnapshotFile('the root must be a list of rows');
     }
     rows.forEach((row) => ImportFoodsFromFile.assertRow(row));
-    const plan = FoodImporter.plan(
-      rows as readonly SnapshotFoodRow[],
-      await this.store.existingFoods(),
-      await this.store.publishedValues(),
-    );
-    await this.store.apply(plan);
+    const plan = await this.store.apply(rows as readonly SnapshotFoodRow[], FoodImporter.plan);
     return { status: 'ok', report: plan.report, upserts: plan.upserts.length };
   }
 

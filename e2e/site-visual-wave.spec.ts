@@ -7,21 +7,57 @@ import { publishProduct } from './support';
 
 const { site } = origins;
 
-test('every header and footer destination answers without the old 404 copy', async ({ page }) => {
+test('every header and footer destination answers without the old 404 copy', async ({ page, request }) => {
   // The dev server compiles each route on first visit; the footer link tour needs room.
   test.setTimeout(120_000);
-  await page.goto(`${site}/`);
-  const hrefs = await page.locator('header nav a, footer a[href^="/"]').evaluateAll(
-    (anchors) => [...new Set(anchors.map((a) => (a as HTMLAnchorElement).getAttribute('href') ?? ''))].filter(Boolean),
-  );
-  expect(hrefs.length).toBeGreaterThan(3);
-  await hrefs.reduce(async (previous, href) => {
-    await previous;
-    const path = href.split('?')[0]!;
-    const response = await page.goto(`${site}${path}`);
-    expect(response?.status(), `${path} should not 404`).toBeLessThan(400);
-    await expect(page.getByText('fora da POC')).toHaveCount(0);
-  }, Promise.resolve());
+  // 005/FR-002, AC-002.4, 024/T-008 (XNU-308). A different worker may archive
+  // the last product between reading a link and opening its catalog. Keep an
+  // independently published entry in every conditional product list for the tour.
+  const catalogs = [
+    ['peptide', '/peptideos'], ['steroid', '/esteroides'],
+    ['SARM', '/sarms'], ['supplement', '/suplementos'],
+  ] as const;
+  const owned: Awaited<ReturnType<typeof publishProduct>>[] = [];
+  try {
+    await test.step('Publish the four conditional product lists', async () => {
+      await catalogs.reduce(async (previous, [type]) => {
+        await previous;
+        owned.push(await publishProduct(request, {
+          sealedShelfDays: null, reconstitutedShelfDays: null,
+        }, type));
+      }, Promise.resolve());
+    });
+    await test.step('Load the home page and both navigation regions', async () => {
+      const home = await page.goto(`${site}/`);
+      expect(home?.status()).toBe(200);
+      await expect(page.locator('header nav[aria-label="Principal"] a[href="/calculadoras"]'))
+        .toBeVisible();
+      await expect(page.locator('footer a[href="/privacidade"]')).toBeVisible();
+    });
+    const links = await test.step('Collect all header and footer destinations', async () => {
+      const hrefs = await page.locator('header nav a, footer a[href^="/"]').evaluateAll(
+        (anchors) => [...new Set(anchors.map((a) => a.getAttribute('href') ?? ''))].filter(Boolean),
+      );
+      expect(hrefs.length).toBeGreaterThan(3);
+      expect(hrefs).toEqual(expect.arrayContaining(catalogs.map(([, path]) => path)));
+      return hrefs;
+    });
+    await links.reduce(async (previous, href) => {
+      await previous;
+      const target = new URL(href, site);
+      expect(target.origin).toBe(site);
+      // Retain the real query for navigation. Only name a public route in the trace.
+      const route = /^\/[a-z-]+(?:\/[a-z-]+)?$/u.test(target.pathname)
+        ? target.pathname : 'public link';
+      await test.step(`Open ${route}`, async () => {
+        const response = await page.goto(target.href);
+        expect(response?.status(), `${route} HTTP status`).toBeLessThan(400);
+        await expect(page.getByText('fora da POC')).toHaveCount(0);
+      });
+    }, Promise.resolve());
+  } finally {
+    await Promise.all(owned.map((product) => product.archive()));
+  }
 });
 
 test('terms and privacy exist as marked preliminary drafts', async ({ page }) => {

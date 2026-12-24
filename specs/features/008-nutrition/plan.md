@@ -45,7 +45,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-008 | `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, manual value | AC-008.1 through AC-008.4 |
 | FR-009 | `Measurement` one row per member per local day | AC-009.1, AC-009.2 |
 | FR-010 | Diary save does not call inventory or protocol use cases | AC-010.1 |
-| FR-011 | `FoodImporter` | AC-011.1 through AC-011.7 |
+| FR-011 | `FoodImporter` plans against current source owners and confirmations in the same transaction as the writes. Concurrent imports lock the affected source keys in a stable order before lookup, then lock matching foods before reading their values. Unrelated imports remain independent. | AC-011.1 through AC-011.7, overlapping first imports on real Postgres (XNU-304) |
 | FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
 | FR-013 | No member route creates a food | AC-013.1 |
 | FR-014 | Public food page, launch switch from spec 007, 100 g against the 19-to-30 daily reference | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5, AC-014.6, AC-014.7, AC-014.8 |
