@@ -29,6 +29,8 @@ export const suggestionBodySchema = z.object({
   menu: z.array(z.string()),
   trainingTitle: z.string().nullable(),
   trainingLoadKg: z.number().nullable(),
+  substance: z.string().nullable().default(null),
+  protocolId: z.string().nullable().default(null),
   doseText: z.string().nullable(),
   doseRange: z.string().nullable(),
   frequencyText: z.string().nullable(),
@@ -86,7 +88,15 @@ export const coachRoleSchema = z.object({
   coach: z.literal(true),
 });
 
-export const suggestionWriteSchema = suggestionBodySchema.partial();
+/** What a Coach or a professional writes. Only the platform names a protocol (025/FR-023). */
+export const suggestionWriteSchema = suggestionBodySchema
+  .omit({ protocolId: true })
+  .extend({
+    substance: z.string().trim().min(1)
+      .max(160)
+      .nullable(),
+  })
+  .partial();
 
 export const professionalInviteSchema = z.object({
   email: z.string().trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/u),

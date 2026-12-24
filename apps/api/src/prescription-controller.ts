@@ -1,7 +1,9 @@
 import {
   acceptInputSchema, coachInviteSchema, coachRoleSchema, suggestionWriteSchema,
 } from '@x-nurse/contracts';
-import { PostgresPrescriptionStore, type StoredSuggestion } from '@x-nurse/adapters';
+import type { PostgresPrescriptionStore } from '@x-nurse/adapters';
+import type { AcceptPrescription, StoredSuggestion, SuggestionBody } from '@x-nurse/application';
+import type { z } from 'zod';
 import NutritionGate, { fail, ok } from './nutrition-gate';
 import type { ApiRequest, ApiResponse } from './router';
 
@@ -9,9 +11,27 @@ const notice = 'Sugestão de prescrição. Ainda não foi aceita.';
 
 type Store = PostgresPrescriptionStore;
 
+function bodyOf(input: z.output<typeof suggestionWriteSchema>): SuggestionBody {
+  return {
+    dietSlug: input.dietSlug ?? null,
+    targetCalories: input.targetCalories ?? null,
+    menu: input.menu ?? [],
+    trainingTitle: input.trainingTitle ?? null,
+    trainingLoadKg: input.trainingLoadKg ?? null,
+    substance: input.substance ?? null,
+    protocolId: null,
+    doseText: input.doseText ?? null,
+    doseRange: input.doseRange ?? null,
+    frequencyText: input.frequencyText ?? null,
+    weekday: input.weekday ?? null,
+  };
+}
+
 /** Member, Coach, and professional prescription routes (025). */
 export default class PrescriptionController {
   readonly #store: Store;
+
+  readonly #acceptance: AcceptPrescription;
 
   readonly #gate: NutritionGate;
 
@@ -19,10 +39,12 @@ export default class PrescriptionController {
 
   constructor(deps: {
     store: Store;
+    acceptance: AcceptPrescription;
     accountOf: (token: string) => string | null;
     professionalOf: (token: string) => Promise<string | null>;
   }) {
     this.#store = deps.store;
+    this.#acceptance = deps.acceptance;
     this.#gate = new NutritionGate(deps.accountOf);
     this.#professionalOf = deps.professionalOf;
   }
@@ -47,49 +69,17 @@ export default class PrescriptionController {
   async accept(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.write(request, acceptInputSchema, async (memberId, input) => {
       const id = request.params?.id ?? '';
-      const board = await this.#store.board(memberId);
-      const suggestion = board.suggestions.find((row: StoredSuggestion) => row.id === id);
-      if (!suggestion) return fail(404, 'not_found');
-      const pending = input.parts.filter((part) => !suggestion.acceptedParts.includes(part));
-      const named = pending
-        .map((part) => PostgresPrescriptionStore.missing(part, suggestion.body))
-        .find((field) => field !== null);
-      if (named !== undefined) return fail(409, 'missing_value', [named]);
-      const missing = await pending.reduce(async (previous, part) => {
-        const found = await previous;
-        if (found !== null) return found;
-        const result = await this.#apply(memberId, part, suggestion.body);
-        return result === 'missing'
-          ? PostgresPrescriptionStore.missing(part, suggestion.body) ?? part
-          : null;
-      }, Promise.resolve<string | null>(null));
-      if (missing !== null) return fail(409, 'missing_value', [missing]);
-      const recorded = pending.length === 0
-        ? suggestion
-        : await this.#store.recordParts(memberId, id, pending);
-      if (!recorded) return fail(404, 'not_found');
-      const openParts = PostgresPrescriptionStore.present(recorded.body)
-        .filter((part) => !recorded.acceptedParts.includes(part));
-      if (openParts.length > 0) return ok({ id, state: 'open' });
-      const decided = await this.#store.decide(memberId, id, 'accepted');
-      return decided ? ok({ id, state: 'accepted' }) : fail(404, 'not_found');
+      const result = await this.#acceptance.accept(memberId, id, input.parts);
+      if (result.status === 'not_found') return fail(404, 'not_found');
+      if (result.status === 'refused') return fail(409, result.code, [result.field]);
+      return ok({ id, state: result.status });
     });
-  }
-
-  async #apply(
-    memberId: string,
-    part: 'nutrition' | 'training' | 'dose',
-    body: StoredSuggestion['body'],
-  ): Promise<'ok' | 'missing'> {
-    if (part === 'nutrition') return this.#store.applyNutrition(memberId, body);
-    if (part === 'training') return this.#store.applyTraining(memberId, body);
-    return this.#store.applyDose(memberId, body);
   }
 
   async dismiss(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.member(request, async (memberId) => {
       const id = request.params?.id ?? '';
-      const decided = await this.#store.decide(memberId, id, 'dismissed');
+      const decided = await this.#store.dismiss(memberId, id);
       return decided ? ok({ id, state: 'dismissed' }) : fail(404, 'not_found');
     });
   }
@@ -147,18 +137,7 @@ export default class PrescriptionController {
   async coachSuggest(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.write(request, suggestionWriteSchema, async (memberId, input) => {
       const id = request.params?.id ?? '';
-      const body = {
-        dietSlug: input.dietSlug ?? null,
-        targetCalories: input.targetCalories ?? null,
-        menu: input.menu ?? [],
-        trainingTitle: input.trainingTitle ?? null,
-        trainingLoadKg: input.trainingLoadKg ?? null,
-        doseText: input.doseText ?? null,
-        doseRange: input.doseRange ?? null,
-        frequencyText: input.frequencyText ?? null,
-        weekday: input.weekday ?? null,
-      };
-      return await this.#store.coachSuggest(memberId, id, body)
+      return await this.#store.coachSuggest(memberId, id, bodyOf(input))
         ? ok({ state: 'open' }, 201)
         : fail(404, 'not_found');
     });
@@ -174,18 +153,7 @@ export default class PrescriptionController {
     if (memberId === null) return fail(404, 'not_found');
     const input = suggestionWriteSchema.safeParse(request.body ?? {});
     if (!input.success) return fail(400, 'validation_failed');
-    const body = {
-      dietSlug: input.data.dietSlug ?? null,
-      targetCalories: input.data.targetCalories ?? null,
-      menu: input.data.menu ?? [],
-      trainingTitle: input.data.trainingTitle ?? null,
-      trainingLoadKg: input.data.trainingLoadKg ?? null,
-      doseText: input.data.doseText ?? null,
-      doseRange: input.data.doseRange ?? null,
-      frequencyText: input.data.frequencyText ?? null,
-      weekday: input.data.weekday ?? null,
-    };
-    return await this.#store.professionalSuggest(professionalId, memberId, body)
+    return await this.#store.professionalSuggest(professionalId, memberId, bodyOf(input.data))
       ? ok({ state: 'open' }, 201)
       : fail(404, 'not_found');
   }

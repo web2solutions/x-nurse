@@ -9,7 +9,9 @@
 
 x-nurse is a coaching companion built around peptides and supplements. It records and
 calculates — inventory, protocols, dose schedules, weight training, nutrition — and it
-informs; it never prescribes and it is not a store. One API owns every rule and every byte
+informs. Signed-in members can receive prescription suggestions from the platform, a consented
+Coach, or a credentialed professional; a suggestion changes nothing until the member accepts
+it. It is not a store. One API owns every rule and every byte
 of data; the apps are thin surfaces over it.
 
 | App | Surface | Stack |

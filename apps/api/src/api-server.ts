@@ -1,8 +1,10 @@
 import {
   createServer, type IncomingMessage, type Server, type ServerResponse,
 } from 'node:http';
+import ClientAddress from './client-address';
 import CorrelationId from './correlation-id';
 import CsrfGuard from './csrf-guard';
+import FailureLine from './failure-line';
 import type Router from './router';
 import type { ApiResponse } from './router';
 
@@ -31,6 +33,13 @@ const tooLarge = 'payload_too_large';
 /** The CSRF check of the request pipeline; injectable for tests. */
 export type CsrfCheck = (method: string, path: string, headers: Record<string, string>) => boolean;
 
+export type ApiServerOptions = {
+  readonly csrf?: CsrfCheck;
+  readonly address?: ClientAddress;
+  /** Where unexpected errors go; standard error unless given (002/AC-032.2). */
+  readonly report?: (line: string) => void;
+};
+
 /** Node HTTP adapter: JSON in and out, CORS by allowlist, security headers on every answer. */
 export default class ApiServer {
   readonly #router: Router;
@@ -41,16 +50,22 @@ export default class ApiServer {
 
   readonly #csrf: CsrfCheck;
 
+  readonly #address: ClientAddress;
+
+  readonly #report: (line: string) => void;
+
   constructor(
     router: Router,
     allowedOrigins: readonly string[],
     log?: (line: string) => void,
-    csrf: CsrfCheck = CsrfGuard.allows,
+    options: ApiServerOptions = {},
   ) {
     this.#router = router;
     this.#allowedOrigins = new Set(allowedOrigins);
     this.#log = log;
-    this.#csrf = csrf;
+    this.#csrf = options.csrf ?? CsrfGuard.allows;
+    this.#address = options.address ?? new ClientAddress(null);
+    this.#report = options.report ?? ((line) => { process.stderr.write(`${line}\n`); });
   }
 
   create(): Server {
@@ -71,7 +86,10 @@ export default class ApiServer {
     const inbound = request.headers[CorrelationId.header];
     const correlation = new CorrelationId(typeof inbound === 'string' ? inbound : undefined);
     return this.#serve(request, response, correlation).catch((error: unknown) => {
-      this.#log?.(`request failed ${correlation.value}: ${String(error)}`);
+      const { pathname } = new URL(request.url ?? '/', 'http://api.local');
+      this.#report(
+        `request failed ${correlation.value} ${request.method ?? 'GET'} ${pathname} ${FailureLine.of(error)}`,
+      );
       if (response.headersSent) {
         response.destroy();
         return;
@@ -129,13 +147,14 @@ export default class ApiServer {
       this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${url.pathname} 403`);
       return;
     }
+    const remoteAddress = this.#address.of(request);
     const answer = await this.#router.handle({
       method: request.method ?? 'GET',
       path: url.pathname,
       query: url.searchParams,
       headers,
       body,
-      ...(request.socket.remoteAddress ? { remoteAddress: request.socket.remoteAddress } : {}),
+      ...(remoteAddress ? { remoteAddress } : {}),
     });
     ApiServer.#send(response, answer, { ...cors, ...correlation.headers() });
     // Correlation id, method, path, and status only: the body (loads, reps, rest, plates) is

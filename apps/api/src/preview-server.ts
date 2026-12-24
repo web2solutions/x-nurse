@@ -7,6 +7,9 @@ import Container from './container';
 /** Headers a rewrite may use to keep the caller's path when the function URL differs. */
 const pathHeaders = ['x-forwarded-uri', 'x-invoke-path', 'x-vercel-original-url'];
 
+/** Vercel sets this header itself and overwrites a value the client sends (002/FR-021). */
+const vercelAddressHeader = 'x-vercel-forwarded-for';
+
 export type OpenDatabase = (url: string) => Sequelize;
 
 function absolutePath(value: string, fallback: string | undefined): string {
@@ -77,7 +80,7 @@ export default class PreviewServer {
   }
 
   static async #open(env: Env, open: OpenDatabase): Promise<Container> {
-    const container = new Container(env, open);
+    const container = new Container({ CLIENT_ADDRESS_HEADER: vercelAddressHeader, ...env }, open);
     await container.verify();
     return container;
   }

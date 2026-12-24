@@ -1,10 +1,10 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-24
-- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031 and 0035, XNU-214, XNU-289
+- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031, 0035 and 0041, XNU-214, XNU-289, XNU-315
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
 > update the remote database. Spec 006 already says the owner runs the seed against
@@ -83,6 +83,8 @@ change would repeat that gap.
 | FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. | Must |
 | FR-007 | A `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is `localhost`, `127.0.0.1`, or `::1` is not the remote database. The job must fail and must not print the URL. | Must |
 | FR-008 | The remote refresh must reach the hosted database from the CI runner. When the direct database host is not reachable from that runner, the credentials may name the hosted connection pooler in session mode. When the API login name carries a tenant suffix, the role created or updated is the part before that suffix. | Must |
+| FR-009 | The hosted applications are published only after the remote refresh job succeeded for the same `main` commit. A failed or missing refresh publishes nothing. | Must |
+| FR-010 | A migration added by a change must sort after every migration already on `origin/dev`, so a new database and the hosted one apply them in the same order. A check fails otherwise, and also fails when `origin/dev` cannot be read. | Must |
 
 **Committed seed inputs** are the files `bun run seed` reads, plus the migration inputs
 that publish catalog values those files need.
@@ -172,6 +174,10 @@ when the job exits.
   and the log contains no connection URL.
 - **AC-008.1** — Given a `DATABASE_URL` whose user is the API role plus a tenant suffix,
   when migrate runs, then the ensured login role is the API role without that suffix.
+- **AC-009.1** — Given a `main` commit whose required checks passed, when the remote refresh
+  has not succeeded, then the deploy gate answers no; when it succeeds, the gate answers yes.
+- **AC-010.1** — Given a new migration named before the newest one on `origin/dev`, when the
+  architecture check runs, then it fails and names the file.
 
 ## 7. Non-functional requirements
 
@@ -240,3 +246,4 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-22 | Reconciled the committed seed-input list with the files `bun run seed` reads. Added loopback refusal (FR-007) and the pinned hosted CA check (NFR-004). Status stays Implementing. T-005 stays open. | Grok Build for Eduardo Almeida |
 | 2026-12-23 | The first hosted refresh reached the direct database host over IPv6 and the CI runner refused that connection. Added FR-008: the job may use the hosted pooler in session mode, and a tenant suffix on the API login name is not part of the role. Status stays Implementing. T-005 stays open. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | First green `main` pipeline on `a6ae3934` recorded hosted-catalog-seed job 1862: migrate and seed exited 0, and the public food list returned 728 catalog rows. T-005 and T-008 close. Status Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Onboarding audit (XNU-315), resolved at the owner's request: publish after the refresh (FR-009) and an order check for new migrations (FR-010), decision 0041. Status Implementing. | Claude Code for Eduardo Almeida |

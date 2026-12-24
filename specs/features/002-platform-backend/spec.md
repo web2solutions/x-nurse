@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-12-11
+- **Last updated:** 2026-12-24
 - **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [003 — backoffice](../003-backoffice/spec.md), [0001 — platform](../../decisions/0001-platform.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md), XNU-228
 
 The backend is the single owner of x-nurse rules and data. It serves two clients: the customer app (spec 001) and the management app (spec 003). This spec states what the backend guarantees to those clients and what it does on its own (scheduled work, integrations, files). Business behavior is already in spec 001; this spec covers contracts, isolation, security, scheduled work, and operations. Technology choices are in decision 0002.
@@ -89,7 +89,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | FR-018 | The backend serves the backoffice: account and group search and reading, catalog and guides with draft and publish, glossary terms, guide articles, categories, comparison pairs, import runs, news, feedback, affiliates (commissions and payouts), operators and roles, audit, scheduled work status, and exchange rate (spec 003). | Must |
 | FR-019 | The published catalog is what the customer app reads. A compounded product created by a group belongs only to that group until a catalog editor reviews it in the backoffice and makes it public (decision 0019 item 17); a public product still appears in the global catalog only after it is published. | Must |
 | FR-020 | A commission is created when someone signs up through the affiliate link, then moves through pending, approved, rejected, and paid. A payout is requested by the affiliate and moves through requested, approved, rejected, and paid. The backoffice decides (001/FR-037). | Should |
-| FR-021 | Rate limits per account, per address, and per public token protect sign-in, public endpoints, and AI. Exceeding them returns a dedicated error and saves nothing. | Must |
+| FR-021 | Rate limits per account, per address, and per public token protect sign-in, public endpoints, and AI. Exceeding them returns a dedicated error and saves nothing. The client address is the socket address, or the value of the one header the host is configured to set. A header the host did not declare is ignored, and a declared header that does not hold exactly one IP address falls back to the socket address. | Must |
 | FR-022 | Every scheduled run records start, end, items processed, and failures, and can be re-run without duplicating effects. The backoffice reads this status. | Must |
 | FR-023 | Errors follow one format: stable code, translatable message (English and Portuguese), and, for validation, the list of offending fields. | Must |
 | FR-024 | Publishing, unpublishing, or archiving public content refreshes the public site before the backoffice gets its confirmation, through a signed call to the site (005/FR-019). If the site does not confirm within 10 seconds, the content stays published, the refresh goes to a retry queue, and the backoffice reads it as pending until it succeeds. | Must |
@@ -125,6 +125,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-017.1** — Given a deletion requested by support, when it completes, then account, data, and files can no longer be read, and the audit keeps who asked.
 - **AC-019.1** — Given a compounded product of group A, when group B reads the catalog, then it does not appear.
 - **AC-021.1** — Given the sign-in limit exceeded from an address, when another attempt arrives, then a limit error is returned and the password is not checked.
+- **AC-021.2** — Given a host that declares its client-address header, when two clients behind the same proxy sign in, then each has its own limit; and given no declared header, when a client sends one, then it does not change the address the limit uses.
 - **AC-022.1** — Given a run that failed midway, when it is re-run, then items already processed are not processed again.
 - **AC-015.2** — Given a draft product, when the public product endpoint is called with its slug, then it answers "not found".
 - **AC-024.1** — Given the site does not answer, when an editor publishes a product, then the product is published, the refresh is queued, and the backoffice reads it as pending until a retry succeeds.
@@ -138,6 +139,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-030.2** — Given a renewal credential unused for 7 days, or issued 30 days ago, when it is used, then renewal is rejected and the person signs in again.
 - **AC-031.1** — Given an account owner who entered the password again, when they request the export, then they receive the group's data and files once, and an audit record names the request.
 - **AC-032.1** — Given a failed sign-in, when the logs are read, then an entry has the account identifier, address, and correlation code, and no password or token.
+- **AC-032.2** — Given no log file configured, when a request fails with an unexpected error, then standard error has one line with the correlation code, method, path, error class, database code, and code location, and without the error message, which can carry a stored value.
 - **AC-023.1** — Given a validation error and Portuguese as language, when the backend answers, then the body carries the stable code, the Portuguese message, and the offending fields.
 
 ## 7. Non-functional requirements
@@ -149,7 +151,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 | NFR-003 | Database and files are hosted in the eastern United States. Health data is handled under United States law for patient health data. | Configuration checked in the plan |
 | NFR-004 | Common reads answer within 300 ms at p95 on the load-test dataset. Confirming a dose answers within 500 ms. | Load test |
 | NFR-005 | A daily database backup is kept 30 days, with a tested restore. | Recorded restore drill |
-| NFR-006 | Operational logs contain no health data, passwords, or tokens, and identify each request by a correlation code. | Test that searches logs for sensitive fields |
+| NFR-006 | Operational logs contain no health data, passwords, or tokens, and identify each request by a correlation code. An unexpected error is always logged, to standard error when no log file is configured. | Test that searches logs for sensitive fields |
 | NFR-007 | 99% line coverage of production code by unit and end-to-end tests (001/NFR-006), including contract and cross-group isolation tests. | Suite report |
 | NFR-008 | Database schema changes are versioned, reversible when possible, and applied by the pipeline, never by hand in production. | Pipeline and review |
 | NFR-009 | Writes tolerate resending: a write sent again with the same client-provided idempotency key is not applied twice. | Test resending the same confirmation |
@@ -213,3 +215,4 @@ Nothing in this spec is still open.
 | 2026-12-06 | Amendment from decision 0005 and specs 005 and 006 (XNU-33), approved by the owner: mandatory second factor for super admin and support (FR-005); public content endpoints (FR-015); site refresh (FR-024); catalog import (FR-025); web session cookies with anti-forgery tokens and renewal rotation (FR-026); store apps later (FR-011) | Claude for Eduardo Almeida |
 | 2026-12-06 | Amendment from the ASVS Level 2 checklist (XNU-36), approved by the owner: password policy and breached-password check (FR-027), security notices (FR-028), re-authentication (FR-029), session control with the lifetime of decision 0006 (FR-030), data export (FR-031), security event logging and alerts (FR-032), single-use second-factor codes (FR-005, AC-005.4) | Claude for Eduardo Almeida |
 | 2026-12-11 | Owner answered the data-model gaps (decision 0019): stored renewal row and account token, operator session, audit justification and result, scheduled-run status, hourly exchange rate with a manual reason, device validity, idempotency request hash, and sealed lab proposals for 5 days. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Onboarding audit (XNU-315), resolved at the owner's request: client address from the declared host header only (FR-021, AC-021.2) and an unexpected error is never silent (NFR-006, AC-032.2). | Claude Code for Eduardo Almeida |

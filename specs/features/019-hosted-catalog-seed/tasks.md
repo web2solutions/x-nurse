@@ -19,6 +19,8 @@
 | T-006 | Refuse a loopback database URL; pin the hosted CA checksum; refuse a non-PEM CA; delete the temporary CA; stub `curl` in the script tests | 019/FR-007, NFR-004, AC-005.2, AC-007.1 | T-001 | Script tests fail before the script change |
 | T-007 | Accept a pooler API login name with a tenant suffix and ensure the role without that suffix | 019/FR-008, AC-008.1 | T-002 | ApiLogin test fails before the parser change |
 | T-008 | Preserve the existing session-pooler credential across repeated migrations and recheck grants (XNU-214, XNU-309) | 019/FR-005, FR-008, AC-005.1, AC-008.1 | T-007 | Repeat role setup in Postgres, verify unchanged credential and refusal to authorize an unrelated or unsafe role, check local provisioning and require a green hosted refresh on main |
+| T-009 | Gate the hosted deploy on the refresh job | 019/FR-009, AC-009.1 | T-002 | Test that runs the gate of the workflow file against recorded statuses |
+| T-010 | Refuse a new migration that sorts before one on `origin/dev` | 019/FR-010, AC-010.1 | — | `bun run arch` |
 
 ## Progress
 
@@ -30,9 +32,11 @@
 - [x] T-006
 - [x] T-007
 - [x] T-008 (`packages/adapters/src/api-login.test.ts` 019/T-008; hosted refresh job 1862 succeeded after the pooled-role preserve landed)
+- [x] T-009
+- [x] T-010
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [x] Every acceptance criterion has a passing automated test
-- [x] Spec status set to `Done` and `specs/README.md` index updated
+- [ ] Every acceptance criterion has a passing automated test
+- [ ] Spec status set to `Done` and `specs/README.md` index updated

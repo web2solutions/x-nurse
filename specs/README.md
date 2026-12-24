@@ -90,13 +90,13 @@ Only `Approved` (or later) specs may be implemented.
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
 | 017 | Ketogenic foods in the catalog | Done (XNU-207; amendment In Review with 020, XNU-219) | Eduardo Almeida |
 | 018 | Account active sessions | Done (XNU-225) | Eduardo Almeida |
-| 019 | Hosted catalog seed | Done (XNU-214) | Eduardo Almeida |
+| 019 | Hosted catalog seed | Implementing (XNU-214; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 | 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
-| 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
+| 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -149,6 +149,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0037 | A consenting client keeps their own records | Accepted (XNU-290) |
 | 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
+| 0040 | Acceptance is one transaction, and the suggestion body is sealed | Accepted (XNU-315) |
+| 0041 | The hosted schema moves before the hosted code | Accepted (XNU-315) |
 
 ## Security
 

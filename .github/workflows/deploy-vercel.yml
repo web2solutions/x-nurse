@@ -1,8 +1,10 @@
 name: Deploy Vercel
 
-# Publishes the hosted preview after CircleCI is green on main. The GitHub
-# Actions CI workflow is disabled, so this waits for the three required
-# CircleCI statuses. Vercel Git stays disconnected: this workflow is the only
+# Publishes the hosted preview after CircleCI is green on main and the hosted
+# database is migrated (019/FR-009, decision 0041). The GitHub Actions CI
+# workflow is disabled, so this waits for the CircleCI statuses. The
+# hosted-catalog-seed job runs after the three required checks, so its success
+# is the one status that starts a deploy. Vercel Git stays disconnected: this workflow is the only
 # deployer. The file that runs is the copy on the default branch.
 
 on:
@@ -21,11 +23,7 @@ jobs:
     if: >-
       ${{
         github.event.state == 'success' &&
-        (
-          github.event.context == 'ci/circleci: checks' ||
-          github.event.context == 'ci/circleci: e2e' ||
-          github.event.context == 'ci/circleci: zap-baseline'
-        )
+        github.event.context == 'ci/circleci: hosted-catalog-seed'
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -47,9 +45,10 @@ jobs:
             [.statuses[]
               | select(.context == "ci/circleci: checks"
                 or .context == "ci/circleci: e2e"
-                or .context == "ci/circleci: zap-baseline")
+                or .context == "ci/circleci: zap-baseline"
+                or .context == "ci/circleci: hosted-catalog-seed")
               | .state]
-            | if length == 3 and all(. == "success") then "true" else "false" end
+            | if length == 4 and all(. == "success") then "true" else "false" end
           ')"
           echo "deploy=${ready}" >> "$GITHUB_OUTPUT"
           if [ "$ready" != "true" ]; then

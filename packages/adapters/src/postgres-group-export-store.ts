@@ -6,6 +6,7 @@ import type {
 import { withAccount, withGroup } from './group-access';
 import HealthFieldVault from './health-field-vault';
 import PostgresFileStore from './postgres-file-store';
+import SuggestionBodyCodec from './suggestion-body-codec';
 
 type Row = Record<string, unknown>;
 
@@ -372,12 +373,16 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         'SELECT * FROM member_diet_choices WHERE account_id = :accountId',
         { accountId },
       );
-      const prescriptionSuggestions = await this.#rows(
+      const prescriptionSuggestions = (await this.#rows(
         transaction,
         `SELECT * FROM prescription_suggestions
           WHERE member_account_id = :accountId ORDER BY created_at`,
         { accountId },
-      );
+      )).map((row) => {
+        const opened: Row = { ...row, body: new SuggestionBodyCodec(this.#vault).open(row) };
+        delete opened.body_sealed;
+        return opened;
+      });
       const prescriptionAcceptances = await this.#rows(
         transaction,
         'SELECT * FROM prescription_acceptances WHERE account_id = :accountId',

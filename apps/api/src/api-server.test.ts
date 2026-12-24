@@ -1,6 +1,7 @@
 import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import ApiServer from './api-server';
+import ClientAddress from './client-address';
 import Router from './router';
 
 function listen(server: Server): Promise<string> {
@@ -24,6 +25,30 @@ describe('api server failures', () => {
       expect(boom.status).toBe(500);
       expect(await boom.json()).toEqual({ code: 'internal', fields: [] });
       await expect(fetch(`${base}/late`).then((answer) => answer.text())).rejects.toThrow();
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('reports an unexpected error with its request, and passes on the declared address', async () => {
+    const lines: string[] = [];
+    const router = new Router()
+      .add('GET', '/boom', () => Promise.reject(new Error('0.5 mg Creatina')))
+      .add('GET', '/who', (request) => Promise.resolve({
+        status: 200, body: { address: request.remoteAddress },
+      }));
+    const server = new ApiServer(router, [], undefined, {
+      address: new ClientAddress('x-client'), report: (line) => lines.push(line),
+    }).create();
+    const base = await listen(server);
+    try {
+      await fetch(`${base}/boom?dose=5`, { headers: { 'x-correlation-id': 'caller-chain-02' } });
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toStartWith('request failed caller-chain-02 GET /boom Error code=none at ');
+      expect(lines[0]).not.toContain('Creatina');
+      expect(lines[0]).not.toContain('dose=5');
+      const who = await fetch(`${base}/who`, { headers: { 'x-client': '203.0.113.9' } });
+      expect(await who.json()).toEqual({ address: '203.0.113.9' });
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
     }

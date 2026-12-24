@@ -34,4 +34,9 @@ describe('prescription dose suggestion (025/FR-008, FR-021)', () => {
     expect(PrescriptionDose.diet('gain-muscle')).toBe('iifym');
     expect(PrescriptionDose.diet(null)).toBeNull();
   });
+
+  it('compares substance names without case, accents, or extra spaces (025/FR-006)', () => {
+    expect(PrescriptionDose.sameSubstance(' Cafeína  Anidra', 'CAFEINA anidra')).toBe(true);
+    expect(PrescriptionDose.sameSubstance('BPC-157', 'BPC-15')).toBe(false);
+  });
 });

@@ -316,7 +316,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 14.5.1 | Only needed HTTP methods | Planned | Router | 002/T-102 |
 | 14.5.2 | `Origin` not used for authentication | Planned | Origin only for CORS | 002/T-135 |
 | 14.5.3 | CORS by allowlist | Planned | Allowlist per environment, never `*` | XNU-19 |
-| 14.5.4 | Proxy headers authenticated | Planned | Client address taken only from the host's trusted header | 002/T-127 |
+| 14.5.4 | Proxy headers authenticated | In place | Client address taken only from the host's declared header (`CLIENT_ADDRESS_HEADER`); any other value falls back to the socket | 002/T-145, AC-021.2 |
 
 ## 15. Gaps and mitigations
 

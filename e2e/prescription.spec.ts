@@ -1,11 +1,13 @@
 import {
-  expect, test, type APIRequestContext,
+  expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import { lastLink } from './support';
 import {
   api, bearer, inviteProfessional, logMeal, member, seedFoods, signInMemberUi, supportToken,
 } from './nutrition-support';
-import { resetAttempts, db, totp } from './training-support';
+import {
+  accountId, resetAttempts, db, shareGroup, totp,
+} from './training-support';
 
 // Spec 025: suggestion is not acceptance. Real screens, real API, real Postgres.
 
@@ -27,7 +29,8 @@ async function board(request: APIRequestContext, token: string) {
     notice: string;
     suggestions: {
       id: string; authorKind: string; authorName: string; authorDetail: string; accepted: boolean;
-      body: { dietSlug: string | null };
+      acceptedParts: string[];
+      body: { dietSlug: string | null; doseText: string | null; substance: string | null };
     }[];
     pendingConsents: { id: string; coachName: string }[];
     clients: { id: string; email: string; state: string }[];
@@ -256,4 +259,198 @@ test('025 each professional kind suggests and does not accept', async ({ request
       })).status()).toBe(200);
     }
   }, Promise.resolve());
+});
+
+/** The professional's first sign-in on the screen; answers the session token. */
+async function enroll(page: Page, email: string): Promise<string> {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('6-digit code').fill(totp(secret));
+  const answer = page.waitForResponse((one) => one.url().endsWith('/v1/professional/auth/enroll'));
+  await page.getByRole('button', { name: 'Verify' }).click();
+  return (await (await answer).json() as { token: string }).token;
+}
+
+type Protocol = { id: string; name: string; dose_mg: number; state: string };
+
+/** The member's own protocols, oldest first, read as the database owner. */
+async function protocolsOf(email: string): Promise<Protocol[]> {
+  const client = await db();
+  try {
+    const { rows } = await client.query<Protocol>(
+      `SELECT p.id, p.name, p.dose_mg::float AS dose_mg, p.state
+         FROM protocols p JOIN members m ON m.id = p.member_id
+        WHERE m.account_id = $1 ORDER BY p.created_at, p.id`,
+      [await accountId(client, email)],
+    );
+    return rows;
+  } finally {
+    await client.end();
+  }
+}
+
+async function seedProtocol(email: string, name: string, doseMg: number, at: string) {
+  const client = await db();
+  try {
+    await client.query(
+      `INSERT INTO protocols (id, group_id, kind, member_id, name, dose_mg, frequency, state, created_at)
+       SELECT gen_random_uuid(), m.group_id, 'ad-hoc', m.id, $2, $3, 'daily', 'active', $4
+         FROM members m WHERE m.account_id = $1`,
+      [await accountId(client, email), name, doseMg, at],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+async function coachOf(request: APIRequestContext, clientEmail: string, clientToken: string) {
+  const coach = await member(request, 'rx-dose-coach');
+  expect((await request.put(`${api}/v1/app/coach`, {
+    headers: bearer(coach.token), data: { coach: true },
+  })).status()).toBe(200);
+  expect((await request.post(`${api}/v1/app/coach/clients`, {
+    headers: bearer(coach.token), data: { email: clientEmail },
+  })).status()).toBe(201);
+  const link = (await board(request, clientToken)).pendingConsents[0]!;
+  expect((await request.post(`${api}/v1/app/coach/clients/${link.id}/consent`, {
+    headers: bearer(clientToken),
+  })).status()).toBe(200);
+  return async (data: Record<string, unknown>) => {
+    expect((await request.post(`${api}/v1/app/coach/clients/${link.id}/suggestions`, {
+      headers: bearer(coach.token), data,
+    })).status()).toBe(201);
+  };
+}
+
+test('025/AC-006.2 AC-006.3 AC-023.1 AC-025.1 a dose reaches only the accepting member and that substance', async ({
+  page, request,
+}) => {
+  test.setTimeout(180_000);
+  const ana = await member(request, 'rx-house-ana');
+  const bia = await member(request, 'rx-house-bia');
+  const client = await db();
+  try {
+    await shareGroup(client, ana.email, bia.email);
+  } finally {
+    await client.end();
+  }
+  await seedProtocol(ana.email, 'Creatina', 1, '2026-01-01');
+  await seedProtocol(ana.email, 'Cafeína', 2, '2026-02-01');
+  await seedProtocol(bia.email, 'Creatina', 3, '2026-03-01');
+  const suggest = await coachOf(request, ana.email, ana.token);
+  await suggest({ substance: 'creatina', doseText: '5 mg' });
+  await suggest({ doseText: '9 mg' });
+
+  await signInMemberUi(page, ana.email);
+  await page.goto('/hoje');
+  const card = (text: string) => page.getByTestId('prescription-suggestion').filter({ hasText: text });
+  await expect(card('Dose de Cafeína: 2 mg')).toBeVisible();
+
+  await card('Dose: 9 mg').getByRole('button', { name: 'Aceitar dose' }).click();
+  await expect(card('Dose: 9 mg').getByRole('alert')).toHaveText('Não foi aceita: falta substância.');
+
+  await card('Dose de creatina: 5 mg').getByRole('button', { name: 'Aceitar dose' }).click();
+  await expect(card('Dose de creatina: 5 mg')).toHaveCount(0);
+  expect((await protocolsOf(ana.email)).map((row) => [row.name, row.dose_mg]))
+    .toEqual([['Creatina', 5], ['Cafeína', 2]]);
+  expect((await protocolsOf(bia.email)).map((row) => [row.name, row.dose_mg]))
+    .toEqual([['Creatina', 3]]);
+});
+
+test('025/AC-024.1 AC-024.2 NFR-004 acceptance is one unit and the stored body is sealed', async ({ request }) => {
+  test.setTimeout(120_000);
+  const owner = await member(request, 'rx-unit');
+  const suggest = await coachOf(request, owner.email, owner.token);
+  await suggest({ dietSlug: 'mediterranea', trainingLoadKg: 42 });
+  await suggest({ substance: 'Creatina', doseText: '5 mg' });
+  const open = (await board(request, owner.token)).suggestions;
+  const accept = (id: string, parts: string[]) => request.post(
+    `${api}/v1/app/prescriptions/${id}/accept`,
+    { headers: bearer(owner.token), data: { parts } },
+  );
+
+  const mixed = open.find((row) => row.body.dietSlug === 'mediterranea')!;
+  const refused = await accept(mixed.id, ['nutrition', 'training']);
+  expect(refused.status()).toBe(409);
+  expect(await refused.json()).toMatchObject({ code: 'missing_value', fields: ['training'] });
+  const diets = await (await request.get(`${api}/v1/app/nutrition/diets`, {
+    headers: bearer(owner.token),
+  })).json() as { choice: { dietSlug: string | null } };
+  expect(diets.choice.dietSlug).toBeNull();
+
+  const dose = open.find((row) => row.body.substance === 'Creatina')!;
+  const answers = await Promise.all(Array.from({ length: 5 }, () => accept(dose.id, ['dose'])));
+  expect(answers.map((answer) => answer.status()).sort()).toEqual([200, 404, 404, 404, 404]);
+  expect(await protocolsOf(owner.email)).toMatchObject([
+    { name: 'Creatina', dose_mg: 5, state: 'draft' },
+  ]);
+
+  const client = await db();
+  try {
+    const { rows } = await client.query<{ body: unknown; body_sealed: string }>(
+      'SELECT body, body_sealed FROM prescription_suggestions WHERE member_account_id = $1',
+      [await accountId(client, owner.email)],
+    );
+    expect(rows.length).toBeGreaterThan(1);
+    rows.forEach((row) => {
+      expect(row.body).toBeNull();
+      expect(row.body_sealed).toMatch(/^v1\./u);
+    });
+  } finally {
+    await client.end();
+  }
+});
+
+test('025/AC-023.2 a professional names the substance on the screen and the member accepts it', async ({
+  browser, page, request,
+}) => {
+  test.setTimeout(180_000);
+  const owner = await member(request, 'rx-named');
+  const email = `rx-screen-${Date.now()}@example.test`;
+  await inviteProfessional(request, email, 'Clara Lima', {
+    kind: 'physician', country: 'PT', authority: 'Ordem', registration: '99',
+  });
+  const link = await lastLink(request, email, 'profissional/senha');
+  expect((await request.post(`${api}/v1/professional/password`, {
+    data: { token: link.split('#')[1], password: professionalPassword },
+  })).status()).toBe(204);
+  const client = await db();
+  try {
+    await client.query(
+      'UPDATE professional_accounts SET status = \'approved\' WHERE email = $1',
+      [email],
+    );
+  } finally {
+    await client.end();
+  }
+
+  const desk = await (await browser.newContext()).newPage();
+  try {
+    await desk.goto('/profissional/entrar');
+    const token = await enroll(desk, email);
+    const grantId = await grantAccess(request, owner.token, token);
+    await desk.getByRole('button', { name: 'Refresh list' }).click();
+    await desk.getByTestId(`person-${grantId}`).click();
+    const form = desk.getByTestId('professional-suggest');
+    await form.getByLabel('Suggested dose').fill('5 mg');
+    await form.getByRole('button', { name: 'Send suggestion' }).click();
+    await expect(form).toContainText('Name the substance and the dose.');
+    await form.getByLabel('Substance').fill('Creatina');
+    await form.getByRole('button', { name: 'Send suggestion' }).click();
+    await expect(form).toContainText('Suggestion sent. It has not been accepted.');
+  } finally {
+    await desk.context().close();
+  }
+
+  await signInMemberUi(page, owner.email);
+  await page.goto('/hoje');
+  const card = page.getByTestId('prescription-suggestion').filter({ hasText: 'Clara Lima' });
+  await expect(card).toContainText('Dose de Creatina: 5 mg');
+  await card.getByRole('button', { name: 'Aceitar dose' }).click();
+  await expect(card).toHaveCount(0);
+  expect(await protocolsOf(owner.email)).toMatchObject([
+    { name: 'Creatina', dose_mg: 5, state: 'draft' },
+  ]);
 });
