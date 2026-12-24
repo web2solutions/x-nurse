@@ -2,9 +2,9 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-24
 
-The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
+The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment has not started. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 
@@ -31,7 +31,7 @@ Write each test before the code that makes it pass. Check a box only when its ve
 | T-014 | `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, and the manual value | FR-008 | T-013 | T-013 passes |
 | T-015 | Tests for one measurement row per day and a refused skinfold | FR-009, AC-009.1, AC-009.2 | — | Tests fail without `Measurement` |
 | T-016 | `Measurement` | FR-009 | T-015, T-037 | T-015 passes and the nutrition schemas exist |
-| T-017 | Test that a Suplementos diary line creates no stock, dose, or compound link | FR-010, AC-010.1 | T-006 | Test fails if a catalog use case is called |
+| T-017 | Test that a Suplementos diary line creates no stock or dose and does not link the row to a compound. A catalog link is created only when the food row already names a product. A row with no product id creates no link | FR-010, AC-010.1 | T-006 | Test fails if stock or a dose changes, if the diary links a compound, if a missing product id creates a link, or if a stored product id is ignored |
 | T-018 | Diary save of a Suplementos food | FR-010 | T-017 | T-017 passes |
 | T-019 | Tests for twin collapse, differing nutrients, default portion, calorie flag, negative gap, confirmed value, and unknown category | FR-011, AC-011.1, AC-011.2, AC-011.3, AC-011.4, AC-011.5, AC-011.6, AC-011.7 | T-002 | Tests fail without `FoodImporter` |
 | T-020 | `FoodImporter` | FR-011 | T-019, T-037 | T-019 passes and the nutrition schemas exist |
@@ -76,6 +76,8 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-119 | Drift test: the public 19-to-30 table matches `NutrientReference` | AC-014.8 | — | `packages/adapters/src/daily-reference-drift.test.ts` |
 | T-116 | e2e: privacy, sharing, local day, export, deletion, and logs | AC-015.1 to AC-015.7 | T-104, T-103 | Playwright passes on Postgres; client storage and the API log are inspected. Proof: `e2e/nutrition-privacy.spec.ts`, one test per criterion whose title starts with the AC id; the box stays unchecked until that file is on `main` and green. |
 | T-117 | Food confirmation author: `food_confirmations.confirmed_by`, the store keeps the first confirmer and moment, the provenance screen shows them, and the audit keeps the event (decision 0019 item 14; XNU-172) | FR-016, entity table "Food confirmation" | T-102, T-103, T-105 | PGlite test keeps author and moment across saves; Playwright proof in `e2e/nutrition-operator.spec.ts` reads the row and the audit event on Postgres |
+| T-120 | e2e: public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import; diary history stays; an ordinary Suplementos nutrient row still logs; logging with and without a stored product id keeps stock and doses unchanged and does not link a compound | FR-010, FR-014, AC-010.1, AC-014.9 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+| T-121 | Diary save of a Suplementos food with a stored product id and of one without; neither path changes stock or a dose, and neither path links the row to a compound | FR-010, AC-010.1 | — | unit and Playwright |
 ## Progress
 
 - [x] T-001
@@ -133,11 +135,14 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [ ] T-117
 - [x] T-118
 - [x] T-119
+- [ ] T-120
+- [ ] T-121
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [x] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
+- [ ] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
 - [x] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
-- [x] Spec status set to `Done` and `specs/README.md` index updated
+- [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Spec 006 contains the food-snapshot amendment described in spec 008
+- [x] Owner approved the 2026-12-24 amendment. Product implementation has not started.

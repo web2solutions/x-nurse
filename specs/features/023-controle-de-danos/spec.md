@@ -1,10 +1,10 @@
 # Spec 023: Food explorer, harm control, and professional attendance
 
-- **Status:** Done
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-22
-- **Related:** constitution VI and XIII, 001, 005, 008, 020, 021, decisions 0023 and 0024
+- **Last updated:** 2026-12-24
+- **Related:** constitution VI and XIII, 001, 005, 008, 020, 021, decisions 0023 and 0024, Linear XNU-312
 
 > On 2026-12-19 the owner asked for one delivery covering the public food list, the
 > rename of the supplies domain to Controle de danos, published collateral control,
@@ -13,6 +13,12 @@
 > closed section 11 and approved this spec on 2026-12-21. Nothing in this spec invents
 > a glycemic value, a monograph, a post-cycle therapy, a scientific name, or a
 > professional credential.
+>
+> On 2026-12-24 the owner asked that each catalog type stay on its own public list.
+> Pharmacopoeia items are supplements only. The public food list does not show them.
+> Controle de danos lists only supplies. Peptide, steroid, and SARM stay on their own
+> lists. The owner approved this amendment on 2026-12-24. Product implementation
+> of the new rules has not started.
 
 ## 1. Problem
 
@@ -24,6 +30,10 @@ now wants the product to help control published collaterals and to offer optiona
 professional attendance. Published information must stay reachable without that
 attendance, because the need is urgent.
 
+The public food list currently also shows pharmacopoeia items that the catalog
+publishes as supplements, and Controle de danos currently also lists marked
+steroids and SARMs. The owner now requires each type on its own list.
+
 ## 2. Goals
 
 - The food list uses controls only. A selected group limits the list and the rankings.
@@ -31,13 +41,15 @@ attendance, because the need is urgent.
   index and the diets whose published recipes include that food, when those facts exist.
 - Every page hero fits below the site header in one glance on a wide screen.
 - The public name of the former supplies domain is Controle de danos, everywhere.
-- The harm-control list includes every published item with a post-cycle mark, an
-  ancillary mark, a marked control stack, or a stored context of cycle, complaint, or sex.
+- The harm-control list includes every published supply. Peptide, steroid, and SARM
+  stay on their own lists. A post-cycle mark, an ancillary mark, a marked control
+  stack, or a stored context does not move those types onto Controle de danos.
 - The page opens on the published collateral. A missing mitigation is shown as missing.
 - Saw palmetto is named Serenoa repens. Foods and supplements carry a scientific name
-  when a source states it.
-- At least 200 items known in the two accepted pharmacopoeias may enter as both food
-  and supplement, only with a stored name, identifier, and source.
+  when a source states it. Serenoa is not published as a food.
+- At least 200 items known in the two accepted pharmacopoeias may enter as
+  supplements, only with a stored name, identifier, and source. They do not enter
+  as foods.
 - A community source may support a fact. The public screen labels it community and
   does not name the source.
 - The fixed informational notice leaves the public pages. A cited dose range still
@@ -75,7 +87,8 @@ attendance, because the need is urgent.
 ### Scenario 2: harm control without a call
 
 1. The visitor opens Controle de danos.
-2. The page lists published items that carry a post-cycle mark or an ancillary mark.
+2. The page lists published supplies. A published steroid, peptide, or SARM is absent
+   from that list and remains on its own list.
 3. The page opens without a professional call.
 
 ### Scenario 3: attendance
@@ -88,18 +101,18 @@ attendance, because the need is urgent.
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-001 | The food list shows no scrollbar. Group, diet, sort, and view are controls. When a group is selected, the list and the rankings Mais proteína, Mais carboidrato, Mais gordura, and Menos kcal contain only foods of that group. The title counts the current result. | Must |
+| FR-001 | The food list shows no scrollbar. Group, diet, sort, and view are controls. When a group is selected, the list and the rankings Mais proteína, Mais carboidrato, Mais gordura, and Menos kcal contain only foods of that group. The title counts the current result. The list, the rankings, the search, the title count, the home food count, the public food page, and the nutrition sitemap contain shared foods only. A pharmacopoeia item is excluded by the leftover food row's stored `sourceId` from the earlier food import, kept in `food_source_ids.source_id`. That key is not the pharmacopoeia `identifier` stored on the supplement. The exclusion does not drop the whole Suplementos category and does not match by name. An ordinary nutrient row in Suplementos stays. | Must |
 | FR-002 | Group and diet are two searchable controls. A remaining strip pages with previous and next controls. | Must |
 | FR-003 | The food list offers Baixo índice glicêmico and Alto índice glicêmico only when at least one listed food has a published glycemic index and a cutoff taken from a regulatory body or from WHO. A food without a published value is left out of those filters. The card shows the published value. The product does not invent a value or a cutoff. | Must |
 | FR-004 | A food card shows one illustrated mark for each diet whose published recipe includes that food. Intermittent fasting and flexible dieting do not remove foods. If the marks do not fit, a control opens the list. The card shows no scrollbar. | Must |
 | FR-005 | On a window of at least 1280×800, the hero of every public page, including a list, fits below the site header without scrolling the page. The desktop header stays on one row. | Must |
 | FR-006 | The public name of the former supplies domain is Controle de danos in the menu, search, guide, home, list, and item page. The former address redirects permanently to the new address. | Must |
-| FR-007 | The harm-control list includes every published product that has the post-cycle mark, the ancillary mark, membership in a stack the operator marked as a control stack, or a stored context of cycle compounds, complaint, or sex. Each item keeps its own type and its own sheet. A stack that is not marked as a control stack adds no item. | Must |
-| FR-008 | The harm-control page opens on published collaterals. An item appears for a collateral only when a stored record ties that item to that collateral and to the stored context. A collateral without a stored mitigation is shown without an invented mitigation. | Must |
+| FR-007 | The harm-control list includes every published supply and no other product type. Peptide, steroid, and SARM stay on their own lists and on their own sheets. A post-cycle mark, an ancillary mark, membership in a control stack, or a stored context of cycle compounds, complaint, or sex does not add a peptide, steroid, or SARM to Controle de danos. A stack that is not marked as a control stack adds no item. | Must |
+| FR-008 | The harm-control page opens on published collaterals of supplies. A supply appears for a collateral only when a stored record ties that supply to that collateral and to the stored context. A collateral of a peptide, steroid, or SARM stays on that type's sheet. A collateral without a stored mitigation is shown without an invented mitigation. | Must |
 | FR-009 | Post-cycle therapy is stored as a record that names the cycle compounds it follows. The product does not invent that link. Until the record exists, the page shows the stored post-cycle mark and any later phase a published stack already stores. | Must |
-| FR-010 | Serenoa repens is the scientific name of saw palmetto. It may be published as a food and as a supplement only when an accepted pharmacopoeia or a community fact supports the record. Its harm-control contexts are a cycle of DHT-based steroids, a prostate complaint, and women's control of virilization. Without the matching context, it does not appear in that context. | Must |
+| FR-010 | Serenoa repens is the scientific name of saw palmetto. It may be published as a supplement only when an accepted pharmacopoeia or a community fact supports the record. It is not published as a food. Its stored contexts are a cycle of DHT-based steroids, a prostate complaint, and women's control of virilization. Those contexts stay on the supplement record. They do not place Serenoa on Controle de danos, because that list holds only supplies. Without the matching context, it does not appear in that context. | Must |
 | FR-011 | Every food and every supplement stores a scientific name when a source states one. A plant or fungus uses the binomial. A mineral, vitamin, or chemical uses the published chemical name. A prepared food that is not one organism stores no scientific name for the dish. It stores the scientific name of each ingredient the source names. The product does not invent a name. A community source may support the fact. The public screen labels that source community and does not name it. | Must |
-| FR-012 | The catalog may add items named by the Ayurvedic Pharmacopoeia of India, Part I, or by the Pharmacopoeia of the People's Republic of China, as both food and supplement, when the stored record has the name, the source identifier, and the source. The product stores those identifiers and does not copy the monograph. A food in Suplementos does not link to a catalog product. | Must |
+| FR-012 | The catalog may add items named by the Ayurvedic Pharmacopoeia of India, Part I, or by the Pharmacopoeia of the People's Republic of China, as supplements only, when the stored record has the name, the pharmacopoeia identifier, and the source. The product stores those identifiers and does not copy the monograph. A new seed does not write those items as foods. A database that already holds the earlier dual import still excludes each of those items from the public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap, by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. That `sourceId` is not the pharmacopoeia `identifier` stored on the supplement. A second seed leaves the supplement listed and does not restore the food row to those public surfaces. A visitor who opens the leftover food address does not receive a public food page. Diary meals already saved from an earlier food row stay. An ordinary nutrient row stays. A public food page does not link a Suplementos food to a catalog product. Logging that food keeps the product-id rule of 008/FR-010 and decision 0014, and the diary does not link the row to a compound. | Must |
 | FR-013 | Public catalog, product, comparison, guide, calculator, and harm-control pages do not show the former fixed informational notice. No page turns a described dose range into a dose for the visitor. | Must |
 | FR-014 | Attendance opens from a spec 021 professional account whose registration the operator checked, with access in force. No extra attendance credential is required. A member grant in force is still required. An operator may also start an attendance session for a customer identity check and for a test session. The screen carries real-time voice and video between those two parties. If the direct connection does not open, the call ends and the screen says so. The call does not use a relay. The published harm-control page opens without that screen. | Must |
 | FR-015 | Attendance recording starts only after the professional and the patient have both consented. One consent is not enough. The recording is health data, sealed at rest. It stays while the patient account exists. The patient may delete it. The professional may not. Deleting the patient account removes it. The professional reads a patient record only after that patient releases it for the attendance. | Must |
@@ -108,6 +121,7 @@ attendance, because the need is urgent.
 
 - **AC-001.1** — Given the food list filtered to Grãos, when the visitor chooses Mais proteína, then every listed food is in Grãos and the title count equals that result.
 - **AC-001.2** — Given the food list, when the page is shown, then the group strip has no horizontal scrollbar.
+- **AC-001.3** — Given a published pharmacopoeia supplement, when the food list, a ranking, the search, the home count, the public food page, and the nutrition sitemap are read, then that item is absent from each, and the title count does not include it. An ordinary nutrient row remains listed. The exclusion uses the leftover food row's stored `sourceId` in `food_source_ids.source_id`, not the pharmacopoeia `identifier` stored on the supplement, not the Suplementos category, and not the name.
 - **AC-002.1** — Given many groups, when the visitor types in the group control, then only matching groups remain.
 - **AC-002.2** — Given a food cut with more than six foods, when the remaining strip is shown, then each shown name is fully readable, the strip has no scrollbar, and previous and next page the remaining foods.
 - **AC-003.1** — Given no food with a published glycemic index, when the food list opens, then the low and high glycemic filters are absent.
@@ -116,14 +130,19 @@ attendance, because the need is urgent.
 - **AC-005.1** — Given a 1280×800 window, when a public list opens, then the hero fits below the header without scrolling the page.
 - **AC-006.1** — Given the public site, when the menu is read, then it says Controle de danos and does not say Insumos.
 - **AC-006.2** — Given the former supplies address, when it is opened, then the visitor lands on the harm-control address.
-- **AC-007.1** — Given a published steroid with the post-cycle mark, when Controle de danos opens, then that steroid is listed.
+- **AC-007.1** — Given a published supply and a published steroid with the post-cycle mark, when Controle de danos opens, then the supply is listed and that steroid is absent.
 - **AC-007.2** — Given a stack that is not marked as a control stack, when Controle de danos opens, then that stack adds no item by itself.
+- **AC-007.3** — Given a published peptide, a published steroid, and a published SARM, when their own lists open, then each item is on its own list, and none of them is on Controle de danos.
 - **AC-008.1** — Given a published collateral without a stored mitigation, when the harm-control page shows it, then no mitigation sentence is invented.
+- **AC-008.2** — Given a published collateral of a steroid, when Controle de danos opens, then that collateral is absent from that list and remains on the steroid sheet.
 - **AC-009.1** — Given no stored post-cycle therapy record, when the page opens, then it does not invent which therapy follows which cycle.
 - **AC-010.1** — Given the saw palmetto record, when it is published, then its scientific name is Serenoa repens.
+- **AC-010.2** — Given the saw palmetto record, when the public food list opens, then Serenoa is absent from that list. When the supplement list opens, then Serenoa may appear there.
 - **AC-011.1** — Given a community fact, when the public page shows it, then the label is community and the source name is absent.
 - **AC-011.2** — Given a prepared food that is not one organism, when its page is read, then the dish has no invented scientific name, and each ingredient name appears only when a source stated it.
-- **AC-012.1** — Given a food in Suplementos, when its page is read, then it does not link to a catalog product.
+- **AC-012.1** — Given a food in Suplementos, when its public page is read, then it does not link to a catalog product.
+- **AC-012.2** — Given a published pharmacopoeia item, when the public food list opens, then that item is absent, and when the supplement list opens, then that item is present.
+- **AC-012.3** — Given a database that already holds the earlier dual import of a pharmacopoeia item as food and as supplement, when the amended seed runs, then that item is absent from the public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap, the supplement remains listed, a visitor who opens the leftover food address does not receive a public food page, a meal already saved from the earlier food row still opens, and an ordinary nutrient row remains. The match uses the leftover food row's stored `sourceId` in `food_source_ids.source_id`, not the supplement pharmacopoeia `identifier`. When the seed runs a second time, then the supplement is still listed and the food row stays off those public surfaces.
 - **AC-013.1** — Given a public catalog page, when it is shown, then the former fixed informational notice is absent.
 - **AC-014.1** — Given the harm-control page, when a visitor opens it, then the page is readable without starting attendance.
 - ~~**AC-014.2**~~ — Retired on 2026-12-21. The extra operator attendance grant is not required.
@@ -146,7 +165,7 @@ attendance, because the need is urgent.
 
 | Term | Meaning |
 | --- | --- |
-| Controle de danos | Public name of the harm-control domain |
+| Controle de danos | Public name of the harm-control domain. The list holds published supplies only. |
 | Post-cycle mark | Stored flag that the catalog already calls the post-cycle flag |
 | Ancillary mark | Stored flag that the catalog already calls the ancillary flag |
 | Control stack | A published stack the operator marked as a harm-control stack |
@@ -167,6 +186,10 @@ attendance, because the need is urgent.
 - A food with no published glycemic index stays out of the glycemic filters and shows no invented value.
 - A diet with no published recipe membership shows no diet mark.
 - An unmarked stack does not enlarge the harm-control list.
+- A marked steroid, peptide, or SARM stays off Controle de danos and stays on its own list.
+- A pharmacopoeia item stays off the public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap, and stays on the supplement list. An upgraded database that already stored the earlier food row follows the same exclusion by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, not by the pharmacopoeia `identifier` stored on the supplement.
+- Filtering the whole Suplementos category, or matching a pharmacopoeia item by name, is not the exclusion rule.
+- A meal already saved from an earlier pharmacopoeia food row still opens. An ordinary nutrient row stays.
 - Recording stays off when either party refuses or has not answered.
 - If the two parties cannot connect, the call ends. The screen says the direct connection did not open. The call does not use a relay.
 - A prepared food that is not one organism shows no scientific name for the dish. An ingredient name appears only when a source stated it.
@@ -174,13 +197,16 @@ attendance, because the need is urgent.
 
 ## 11. Open questions
 
-None. On 2026-12-21 the owner answered the five questions and approved this spec:
+None. On 2026-12-21 the owner answered the five questions and approved this spec. On 2026-12-24 the owner required exclusive public lists and approved that amendment:
 
 - Attendance keeps spec 021: council, region, registration checked by the operator, and access in force. No extra credential. Operators may also start an attendance session for a customer identity check and for a test session.
 - A failed direct connection ends the call. No relay.
 - The recording stays while the patient account exists. The patient may delete it. The professional may not. Deleting the account removes it.
 - A prepared food stores the scientific names of the ingredients a source names, and no name for the dish.
 - No stack is a control stack until the operator marks it. The spec names no stack.
+- Pharmacopoeia items are supplements only. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit them by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including on a database that already holds the earlier dual import.
+- Controle de danos lists only supplies. Peptide, steroid, and SARM stay on their own lists.
+- Serenoa is not published as a food.
 
 ## 12. Changelog
 
@@ -195,3 +221,7 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-21 | Implementation matches the approved spec. Status Done. | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025 owns the personal prescription suggestion. A cited range stays visible beside a suggested dose. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | AC-002.2: each shown remaining-strip name is fully readable, and a cut with more than six foods pages with previous and next. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Amendment for exclusive public lists (XNU-312): pharmacopoeia items are supplements only; the public food list omits them; Controle de danos lists only supplies; peptide, steroid, and SARM stay on their own lists; AC-007.1 no longer requires a marked steroid on that list; FR-010 no longer publishes Serenoa as food. Status In Review until the owner approves. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 302: exclusion uses the stored source identifier on list, rankings, search, title count, and home count, including an upgraded database and a second seed. Diary history and ordinary nutrient rows stay. Public food pages keep the no-link rule. Logging keeps decision 0014. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Bugbot on pull request 302: exclusion uses the food row's stored source id, not the supplement pharmacopoeia identifier. The public food page and the nutrition sitemap omit the leftover row. Diary logging still does not link a Suplementos row to a compound. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | The owner approved the exclusive-list amendment. Exclusion names the leftover food row's stored `sourceId` in `food_source_ids.source_id`, not the supplement pharmacopoeia `identifier`. Status Approved. Product implementation has not started. | Grok Build for Eduardo Almeida |
