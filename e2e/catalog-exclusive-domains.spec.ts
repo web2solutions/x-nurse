@@ -258,19 +258,20 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   await expect(page.getByRole('list', { name: proteinRanking })).toContainText(ordinaryName);
   await expect(page.getByRole('list', { name: proteinRanking })).not.toContainText(leftoverName);
   // A macronutrient that no remaining food has leads nothing, so that ranking is absent.
-  for (const ranking of otherRankings) {
+  await otherRankings.reduce(async (previous, ranking) => {
+    await previous;
     const button = page.getByRole('button', { name: ranking });
-    if (await button.count() === 0) {
-      continue;
+    if (await button.count() > 0) {
+      await button.click();
+      await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
     }
-    await button.click();
-    await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
-  }
+  }, Promise.resolve());
   await page.goto(`${site}/alimentos`);
-  for (const ranking of allRankings) {
+  await allRankings.reduce(async (previous, ranking) => {
+    await previous;
     await page.getByRole('button', { name: ranking }).click();
     await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
-  }
+  }, Promise.resolve());
 
   await page.goto(`${site}/`);
   await expect(page.locator('[data-live-count="food"]')).toHaveText(

@@ -212,7 +212,10 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
                   name_pt, name_en
          LIMIT :limit`,
         {
-          category, needle: `%${text}%`, prefix: `${text}%`, limit: category === null ? 20 : 120,
+          category,
+          needle: `%${text}%`,
+          prefix: `${text}%`,
+          limit: category === null ? 20 : 120,
           leftoverPrefix,
         },
       ) as unknown as FoodRow[];
