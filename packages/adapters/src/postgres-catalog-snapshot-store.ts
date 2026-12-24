@@ -159,7 +159,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       return blend ? { row, id, untouched: false } : null;
     }
     const previousTexts = await this.#texts(transaction, existing.id);
-    await this.#update(transaction, existing.id, row, categoryId, at, lifecycle);
+    await this.#update(transaction, existing.id, row, categoryId, at, lifecycle, previousTexts);
     await this.#writeProvenance(transaction, existing.id, row, at);
     await this.#restoreConfirmed(transaction, existing.id);
     await this.#holdOpenConflicts(transaction, existing, previousTexts);
@@ -355,6 +355,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     categoryId: string,
     at: Date,
     lifecycle: 'draft' | 'published',
+    previousTexts: ProductTexts,
   ): Promise<void> {
     await this.#query(
       transaction,
@@ -376,9 +377,46 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         at,
       },
     );
-    await this.#query(transaction, 'DELETE FROM product_texts WHERE product_id = :id', { id });
+    await this.#query(
+      transaction,
+      `DELETE FROM product_texts
+        WHERE product_id = :id AND kind IN ('summary', 'description')`,
+      { id },
+    );
     await this.#writeTexts(transaction, id, row);
+    await this.#restoreUnfitTexts(transaction, id, row, previousTexts);
     await this.#writeProfile(transaction, id, row.profile);
+  }
+
+  async #restoreUnfitTexts(
+    transaction: Transaction,
+    id: string,
+    row: CatalogSnapshotDraft,
+    previousTexts: ProductTexts,
+  ): Promise<void> {
+    const entries: { kind: string; language: string; body: string }[] = [];
+    (['summary', 'description'] as const).forEach((kind) => {
+      (['pt', 'en'] as const).forEach((language) => {
+        const incoming = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
+        const previous = previousTexts[kind]?.[language] ?? '';
+        if (
+          incoming !== ''
+          && !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
+          && previous !== ''
+        ) {
+          entries.push({ kind, language, body: previous });
+        }
+      });
+    });
+    await entries.reduce(async (wait, entry) => {
+      await wait;
+      await this.#query(
+        transaction,
+        `INSERT INTO product_texts (product_id, kind, language, body)
+         VALUES (:id, :kind, :language, :body)`,
+        { id, ...entry },
+      );
+    }, Promise.resolve());
   }
 
   async #writeTexts(
@@ -1036,13 +1074,25 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       ['description.pt', PostgresCatalogSnapshotStore.#storedText('description.pt', row.texts.description?.pt ?? '')],
       ['description.en', PostgresCatalogSnapshotStore.#storedText('description.en', row.texts.description?.en ?? '')],
     ]);
-    const kept = stored.filter((entry) => incoming.has(entry.field));
-    if (kept.length !== stored.length) {
+    const omitted = new Set(
+      [...incoming.entries()]
+        .filter(([field, value]) => (
+          value === ''
+          && FieldConsistency.workingText(
+            PostgresCatalogSnapshotStore.#incomingField(row, field),
+          ) !== ''
+        ))
+        .map(([field]) => field),
+    );
+    const kept = stored.filter((entry) => incoming.has(entry.field) && !omitted.has(entry.field));
+    if (kept.length !== stored.filter((entry) => !omitted.has(entry.field)).length) {
       return false;
     }
     if (!kept.every((entry) => incoming.get(entry.field) === entry.value)
       || ![...incoming.entries()].every(([field, value]) => (
-        value === '' || stored.some((entry) => entry.field === field && entry.value === value)
+        omitted.has(field)
+        || value === ''
+        || stored.some((entry) => entry.field === field && entry.value === value)
       ))) {
       return false;
     }
@@ -1076,6 +1126,23 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     return FieldConsistency.importedTextFits(field, text) ? text : '';
   }
 
+  static #incomingField(row: CatalogSnapshotDraft, field: string): string {
+    if (field === 'name') {
+      return row.name;
+    }
+    if (field === 'halfLife') {
+      return row.halfLife ?? '';
+    }
+    if (field === 'primaryRoute') {
+      return row.primaryRoute ?? '';
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      return row.texts[kind]?.[language] ?? '';
+    }
+    return '';
+  }
+
   static #same(
     existing: Existing,
     row: CatalogSnapshotDraft,
@@ -1086,9 +1153,16 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     const text = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => (
       texts[kind]?.[language] ?? ''
     );
-    const next = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => (
-      PostgresCatalogSnapshotStore.#storedText(`${kind}.${language}`, row.texts[kind]?.[language] ?? '')
-    );
+    const next = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => {
+      const incoming = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
+      if (incoming !== '' && !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)) {
+        return texts[kind]?.[language] ?? '';
+      }
+      return PostgresCatalogSnapshotStore.#storedText(
+        `${kind}.${language}`,
+        row.texts[kind]?.[language] ?? '',
+      );
+    };
     return existing.name === FieldConsistency.workingText(row.name)
       && existing.type === row.type
       && existing.half_life === PostgresCatalogSnapshotStore.#scalar(row.halfLife)

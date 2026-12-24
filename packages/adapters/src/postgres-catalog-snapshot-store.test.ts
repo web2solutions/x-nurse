@@ -995,4 +995,48 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('keeps a stored summary when a later snapshot text is overlong (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const first = {
+        ...draft('Kept Summary'),
+        slug: 'kept-summary',
+        texts: {
+          summary: { pt: 'Resumo guardado.', en: 'Kept summary.' },
+          description: { pt: 'Descrição.', en: 'Description.' },
+        },
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-kept-summary',
+        },
+      };
+      await store.apply([first], new Date('2026-12-12T13:00:00Z'));
+      const later = await store.apply([{
+        ...first,
+        texts: {
+          summary: { pt: ` ${'a'.repeat(20_001)} `, en: 'Kept summary.' },
+          description: { pt: 'Descrição.', en: 'Description.' },
+        },
+      }], new Date('2026-12-12T14:00:00Z'));
+      expect(later.unchanged).toEqual(['Kept Summary']);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'kept-summary'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('kept summary product missing');
+      }
+      const [texts] = await database.query(
+        `SELECT body FROM product_texts
+          WHERE product_id = :productId AND kind = 'summary' AND language = 'pt'`,
+        { replacements: { productId } },
+      );
+      expect(texts).toEqual([{ body: 'Resumo guardado.' }]);
+    } finally {
+      await database.close();
+    }
+  });
 });

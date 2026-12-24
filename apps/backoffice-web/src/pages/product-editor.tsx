@@ -233,6 +233,7 @@ export function ProductEditorPage() {
   const [reloadFailed, setReloadFailed] = useState(false);
   const reloadGeneration = useRef(0);
   const [sitePending, setSitePending] = useState(false);
+  const sitePendingRef = useRef(false);
   const [siteRecovered, setSiteRecovered] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -395,6 +396,7 @@ export function ProductEditorPage() {
       const pendingText = pending?.(saved) ?? null;
       if (pendingText) {
         setSitePending(true);
+        sitePendingRef.current = true;
         setSiteRecovered(false);
         setMessage({ tone: 'danger', text: pendingText });
       }
@@ -426,6 +428,7 @@ export function ProductEditorPage() {
       }
       if (!pendingText) {
         setSitePending(false);
+        sitePendingRef.current = false;
         setMessage({ tone: 'success', text: typeof done === 'function' ? done(saved) : done });
       }
       if (creating) {
@@ -523,6 +526,7 @@ export function ProductEditorPage() {
       void api.adminSiteRefresh(session.token).then((status) => {
         if (!status.scopes.includes('catalog')) {
           setSitePending(false);
+          sitePendingRef.current = false;
           setSiteRecovered(true);
         }
       }, () => undefined);
@@ -600,7 +604,7 @@ export function ProductEditorPage() {
                   setHistory([]);
                 }
               }
-              if (sitePending) {
+              if (sitePendingRef.current) {
                 return;
               }
               setMessage({
