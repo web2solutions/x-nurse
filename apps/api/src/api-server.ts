@@ -87,7 +87,7 @@ export default class ApiServer {
     const correlation = new CorrelationId(typeof inbound === 'string' ? inbound : undefined);
     return this.#serve(request, response, correlation).catch((error: unknown) => {
       this.#report(
-        `request failed ${correlation.value} ${request.method ?? 'GET'} ${ApiServer.#pathOf(request)} ${FailureLine.of(error)}`,
+        `request failed ${correlation.value} ${request.method ?? 'GET'} ${this.#pathOf(request)} ${FailureLine.of(error)}`,
       );
       if (response.headersSent) {
         response.destroy();
@@ -143,7 +143,7 @@ export default class ApiServer {
         { status: 403, body: { code: 'csrf_mismatch', fields: [] } },
         { ...cors, ...correlation.headers() },
       );
-      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${url.pathname} 403`);
+      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${this.#router.loggable(url.pathname)} 403`);
       return;
     }
     const remoteAddress = this.#address.of(request);
@@ -159,7 +159,9 @@ export default class ApiServer {
     // Correlation id, method, path, and status only: the body (loads, reps, rest, plates) is
     // never logged and the query string, which can carry an exercise name, stays out too
     // (007/FR-011).
-    this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${url.pathname} ${answer.status}`);
+    this.#log?.(
+      `${correlation.value} ${request.method ?? 'GET'} ${this.#router.loggable(url.pathname)} ${answer.status}`,
+    );
   }
 
   #cors(request: IncomingMessage): Record<string, string> {
@@ -176,11 +178,14 @@ export default class ApiServer {
     };
   }
 
-  /** The path for a failure line. A target that is not a URL must not break the answer. */
-  static #pathOf(request: IncomingMessage): string {
+  /**
+   * The path for a failure line, without a token. A target that is not a URL must not break the
+   * answer.
+   */
+  #pathOf(request: IncomingMessage): string {
     const target = request.url ?? '/';
     return URL.canParse(target, 'http://api.local')
-      ? new URL(target, 'http://api.local').pathname
+      ? this.#router.loggable(new URL(target, 'http://api.local').pathname)
       : '(invalid target)';
   }
 

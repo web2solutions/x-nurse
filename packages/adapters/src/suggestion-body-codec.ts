@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { StoredSuggestion, SuggestionBody } from '@x-nurse/application';
 import type HealthFieldVault from './health-field-vault';
 
@@ -31,7 +32,14 @@ export default class SuggestionBodyCodec {
     };
   }
 
+  /** The same values give the same version, whatever the order of the stored keys. */
+  static #version(body: SuggestionBody): string {
+    const fields = Object.entries(body).sort(([a], [b]) => (a < b ? -1 : 1));
+    return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
+  }
+
   view(row: Row): StoredSuggestion {
+    const body = this.open(row);
     const parts = String(row.accepted_parts ?? '').replace(/[{}]/gu, '').split(',');
     return {
       id: String(row.id),
@@ -42,7 +50,8 @@ export default class SuggestionBodyCodec {
       acceptedParts: parts.filter((part): part is StoredSuggestion['acceptedParts'][number] => (
         part === 'nutrition' || part === 'training' || part === 'dose'
       )),
-      body: this.open(row),
+      version: SuggestionBodyCodec.#version(body),
+      body,
     };
   }
 }

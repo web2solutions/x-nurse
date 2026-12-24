@@ -39,7 +39,7 @@ class MemoryStore implements PrescriptionAcceptanceStore {
     const dose = (value: AcceptedDose) => `${value.doseMg}/${value.frequencyText}/${value.weekday}`;
     const result = await work({
       suggestion: {
-        id: 's1', authorKind: 'coach', authorName: 'C', authorDetail: '', state: 'open', acceptedParts: this.held, body: this.body,
+        id: 's1', authorKind: 'coach', authorName: 'C', authorDetail: '', state: 'open', acceptedParts: this.held, version: 'v1', body: this.body,
       },
       applyNutrition: async (diet) => { draft.push(`diet ${diet.dietSlug}`); },
       applyTraining: async (load) => { draft.push(`load ${load}`); return this.planned; },
@@ -54,12 +54,19 @@ class MemoryStore implements PrescriptionAcceptanceStore {
 }
 
 const accept = (store: MemoryStore, ...parts: PrescriptionPart[]) => (
-  new AcceptPrescription(store).accept('m1', 's1', parts)
+  new AcceptPrescription(store).accept('m1', 's1', parts, 'v1')
 );
 
 describe('AcceptPrescription (025/FR-003 to FR-007, FR-024)', () => {
+  it('refuses a version other than the one the member saw and writes nothing (AC-024.5)', async () => {
+    const store = new MemoryStore({ ...empty, targetCalories: 2600 });
+    expect(await new AcceptPrescription(store).accept('m1', 's1', ['nutrition'], 'v0'))
+      .toEqual({ status: 'refused', code: 'suggestion_changed', field: 'version' });
+    expect(store.writes).toEqual([]);
+  });
+
   it('answers not found when the member has no such open suggestion', async () => {
-    expect(await new AcceptPrescription(new MemoryStore(empty)).accept('m1', 'other', ['dose']))
+    expect(await new AcceptPrescription(new MemoryStore(empty)).accept('m1', 'other', ['dose'], 'v1'))
       .toEqual({ status: 'not_found' });
   });
 
@@ -123,6 +130,6 @@ describe('AcceptPrescription (025/FR-003 to FR-007, FR-024)', () => {
 
   it('passes an unexpected error on', async () => {
     const store: PrescriptionAcceptanceStore = { withOpen: () => Promise.reject(new Error('down')) };
-    await expect(new AcceptPrescription(store).accept('m1', 's1', ['dose'])).rejects.toThrow('down');
+    await expect(new AcceptPrescription(store).accept('m1', 's1', ['dose'], 'v1')).rejects.toThrow('down');
   });
 });

@@ -4,7 +4,7 @@ import {
 import {
   Button, Card, Field, Input,
 } from '@x-nurse/ui';
-import type { PrescriptionBoard } from '@x-nurse/contracts';
+import type { PrescriptionBoard, SuggestionView } from '@x-nurse/contracts';
 import { useSession } from '../session';
 import { useProfessional } from './professional/session';
 
@@ -114,6 +114,9 @@ async function refusalOf(response: Response): Promise<string> {
   if (answer?.code === 'ambiguous_protocol') {
     return 'Não foi aceita: você tem mais de um protocolo aberto desta substância.';
   }
+  if (answer?.code === 'suggestion_changed') {
+    return 'Não foi aceita: a sugestão mudou. Confira os valores e aceite de novo.';
+  }
   const field = fieldNames[answer?.fields?.[0] ?? ''];
   return answer?.code === 'missing_value' && field
     ? `Não foi aceita: falta ${field}.`
@@ -133,8 +136,8 @@ export function PrescriptionToday() {
   }, [token]);
   useEffect(() => { void load(); }, [load]);
   if (board === null) return null;
-  const accept = async (id: string, part: 'nutrition' | 'training' | 'dose') => {
-    const response = await call(token, `/v1/app/prescriptions/${id}/accept`, 'POST', { parts: [part] });
+  const accept = async ({ id, version }: SuggestionView, part: 'nutrition' | 'training' | 'dose') => {
+    const response = await call(token, `/v1/app/prescriptions/${id}/accept`, 'POST', { parts: [part], version });
     setRefusal(response.ok ? null : { id, text: await refusalOf(response) });
     await load();
   };
@@ -198,7 +201,7 @@ export function PrescriptionToday() {
               || (suggestion.body.dietSlug === null && suggestion.body.targetCalories === null)
               ? null : (
                 <Button size="sm" onClick={() => {
-                  void accept(suggestion.id, 'nutrition');
+                  void accept(suggestion, 'nutrition');
                 }}
                 >
                   Aceitar nutrição
@@ -207,7 +210,7 @@ export function PrescriptionToday() {
             {suggestion.body.trainingLoadKg === null
               || suggestion.acceptedParts.includes('training') ? null : (
                 <Button size="sm" variant="secondary" onClick={() => {
-                  void accept(suggestion.id, 'training');
+                  void accept(suggestion, 'training');
                 }}
                 >
                   Aceitar treino
@@ -215,7 +218,7 @@ export function PrescriptionToday() {
               )}
             {suggestion.body.doseText === null || suggestion.acceptedParts.includes('dose') ? null : (
               <Button size="sm" variant="secondary" onClick={() => {
-                void accept(suggestion.id, 'dose');
+                void accept(suggestion, 'dose');
               }}
               >
                 Aceitar dose

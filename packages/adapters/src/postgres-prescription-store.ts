@@ -34,6 +34,9 @@ export default class PostgresPrescriptionStore {
   }> {
     const platform = await this.#platformBody(memberId);
     await this.#ensurePlatform(memberId, platform);
+    // A transaction of its own: the batch holds rows of other members, and holding them while
+    // waiting for this member's row could deadlock two board reads.
+    await this.#auth((transaction) => this.#sealReadable(transaction));
     return this.#auth(async (transaction) => {
       const suggestions = await this.#rows(
         transaction,
@@ -450,7 +453,6 @@ export default class PostgresPrescriptionStore {
 
   async #ensurePlatform(memberId: string, body: SuggestionBody): Promise<void> {
     await this.#auth(async (transaction) => {
-      await this.#sealReadable(transaction);
       const open = await this.#rows(
         transaction,
         `SELECT id FROM prescription_suggestions

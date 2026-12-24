@@ -24,10 +24,13 @@ of a suggestion, which holds doses, was readable `jsonb`, while other health tex
   one after the other: no duplicate draft and no deadlock between part orders.
   There is no unique index on member and substance name: a member may keep two open protocols
   of one substance, and acceptance refuses that case instead of guessing (025/AC-006.4).
+- A suggestion has a version, a SHA-256 digest of its body. The board returns it and the
+  acceptance sends it back. A board read recomputes the open platform suggestion in place, so
+  without the version one screen could accept values that only another screen showed.
 - The body is sealed with `HealthFieldVault` in the new column `body_sealed`.
 - The migration only adds. SQL has no key, so it cannot seal older rows, and clearing them
   would drop suggestions a Coach or a professional already sent. The API seals older rows in
-  small batches when a board is read. A readable body on a row wins over a sealed one, because
+  small batches when a board is read, in a transaction that holds no other row. A readable body on a row wins over a sealed one, because
   only an API older than this decision writes it.
 
 ## Consequences

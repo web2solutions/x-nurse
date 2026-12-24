@@ -43,7 +43,7 @@ The platform suggestion is computed on read from the member's target, diet, trai
 ## 5. Interfaces
 
 - `GET /v1/app/prescriptions` member reads open suggestions and the platform suggestion.
-- `POST /v1/app/prescriptions/:id/accept` and `/dismiss`.
+- `POST /v1/app/prescriptions/:id/accept` and `/dismiss`. Accept sends `parts` and the `version` that the board returned; a different stored version answers 409 `suggestion_changed`.
 - `POST /v1/app/coach/clients` invite; `POST /v1/app/coach/clients/:id/consent` client consents; `POST /v1/app/coach/clients/:id/suggestions`.
 - `POST /v1/professional/people/:id/suggestions`.
 - `POST /v1/admin/professional-invitations`, with resend and revoke.
@@ -57,4 +57,6 @@ The platform suggestion is computed on read from the member's target, diet, trai
 | Coach reads without consent | Consent check returns not found. |
 | A dose reaches another member or substance | Match by member and substance; refuse when more than one matches. |
 | The migration runs before the API that uses it | The migration only adds; older rows are sealed by the API, in batches, as boards are read. |
+| The open platform suggestion is recomputed between the read and the acceptance | The version of the shown content must match the stored one. |
+| Two board reads lock rows of each other while older rows are sealed | The batch runs in its own transaction, after the member's row is written. |
 | Operator sees health data | Listing returns credential fields only. |

@@ -26,6 +26,8 @@ export type StoredSuggestion = {
   authorDetail: string;
   state: 'open' | 'accepted' | 'dismissed';
   acceptedParts: PrescriptionPart[];
+  /** Changes when the body changes; the member accepts the version they saw (025/FR-024). */
+  version: string;
   body: SuggestionBody;
 };
 
@@ -79,12 +81,18 @@ export default class AcceptPrescription {
     memberId: string,
     suggestionId: string,
     parts: readonly PrescriptionPart[],
+    version: string,
   ): Promise<AcceptPrescriptionResult> {
     try {
       const status = await this.#store.withOpen(
         memberId,
         suggestionId,
-        (unit) => AcceptPrescription.#run(unit, parts),
+        (unit) => {
+          if (unit.suggestion.version !== version) {
+            throw new PrescriptionRefusal('suggestion_changed', 'version');
+          }
+          return AcceptPrescription.#run(unit, parts);
+        },
       );
       return status === null ? { status: 'not_found' } : { status };
     } catch (error) {

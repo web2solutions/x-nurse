@@ -29,7 +29,7 @@ async function board(request: APIRequestContext, token: string) {
     notice: string;
     suggestions: {
       id: string; authorKind: string; authorName: string; authorDetail: string; accepted: boolean;
-      acceptedParts: string[];
+      acceptedParts: string[]; version: string;
       body: { dietSlug: string | null; doseText: string | null; substance: string | null };
     }[];
     pendingConsents: { id: string; coachName: string }[];
@@ -387,13 +387,13 @@ test('025/AC-024.1 AC-024.2 NFR-004 acceptance is one unit and the stored body i
   await suggest({ dietSlug: 'mediterranea', trainingLoadKg: 42 });
   await suggest({ substance: 'Creatina', doseText: '5 mg' });
   const open = (await board(request, owner.token)).suggestions;
-  const accept = (id: string, parts: string[]) => request.post(
+  const accept = ({ id, version }: typeof open[number], parts: string[]) => request.post(
     `${api}/v1/app/prescriptions/${id}/accept`,
-    { headers: bearer(owner.token), data: { parts } },
+    { headers: bearer(owner.token), data: { parts, version } },
   );
 
   const mixed = open.find((row) => row.body.dietSlug === 'mediterranea')!;
-  const refused = await accept(mixed.id, ['nutrition', 'training']);
+  const refused = await accept(mixed, ['nutrition', 'training']);
   expect(refused.status()).toBe(409);
   expect(await refused.json()).toMatchObject({ code: 'missing_value', fields: ['training'] });
   const diets = await (await request.get(`${api}/v1/app/nutrition/diets`, {
@@ -402,7 +402,7 @@ test('025/AC-024.1 AC-024.2 NFR-004 acceptance is one unit and the stored body i
   expect(diets.choice.dietSlug).toBeNull();
 
   const dose = open.find((row) => row.body.substance === 'Creatina')!;
-  const answers = await Promise.all(Array.from({ length: 5 }, () => accept(dose.id, ['dose'])));
+  const answers = await Promise.all(Array.from({ length: 5 }, () => accept(dose, ['dose'])));
   expect(answers.map((answer) => answer.status()).sort()).toEqual([200, 404, 404, 404, 404]);
   expect(await protocolsOf(owner.email)).toMatchObject([
     { name: 'Creatina', dose_mg: 5, state: 'draft' },
@@ -442,7 +442,7 @@ test('025/AC-024.3 different suggestions of one substance accepted together leav
     expect(pair).toHaveLength(2);
     const answers = await Promise.all(pair.map((row) => request.post(
       `${api}/v1/app/prescriptions/${row.id}/accept`,
-      { headers: bearer(owner.token), data: { parts: ['dose'] } },
+      { headers: bearer(owner.token), data: { parts: ['dose'], version: row.version } },
     )));
     expect(answers.map((answer) => answer.status())).toEqual([200, 200]);
   }, Promise.resolve());
@@ -468,11 +468,44 @@ test('025/AC-024.4 parts accepted in opposite orders at the same time do not blo
     const orders = [['nutrition', 'dose'], ['dose', 'nutrition']];
     const answers = await Promise.all(pair.map((row, index) => request.post(
       `${api}/v1/app/prescriptions/${row.id}/accept`,
-      { headers: bearer(owner.token), data: { parts: orders[index] } },
+      { headers: bearer(owner.token), data: { parts: orders[index], version: row.version } },
     )));
     expect(answers.map((answer) => answer.status())).toEqual([200, 200]);
   }, Promise.resolve());
   expect((await protocolsOf(owner.email)).map((row) => row.name).sort()).toEqual(rounds);
+});
+
+test('025/AC-024.5 a suggestion that changed after the screen loaded is shown again, not applied', async ({
+  page, request,
+}) => {
+  test.setTimeout(120_000);
+  const owner = await member(request, 'rx-changed');
+  const goal = async (value: string) => {
+    expect((await request.put(`${api}/v1/app/nutrition/settings`, {
+      headers: bearer(owner.token), data: { goal: value },
+    })).status()).toBe(200);
+  };
+  const choice = async () => (await (await request.get(`${api}/v1/app/nutrition/diets`, {
+    headers: bearer(owner.token),
+  })).json() as { choice: { dietSlug: string | null } }).choice.dietSlug;
+  await goal('lose-fat');
+  await signInMemberUi(page, owner.email);
+  await page.goto('/hoje');
+  const card = page.getByTestId('prescription-suggestion').filter({ hasText: 'X-Coach' });
+  await expect(card).toContainText('Dieta: low-carb');
+
+  // Another device changes the goal and reads the board, which rewrites the open suggestion.
+  await goal('gain-muscle');
+  await board(request, owner.token);
+  await card.getByRole('button', { name: 'Aceitar nutrição' }).click();
+  await expect(card.getByRole('alert')).toHaveText(
+    'Não foi aceita: a sugestão mudou. Confira os valores e aceite de novo.',
+  );
+  await expect(card).toContainText('Dieta: iifym');
+  expect(await choice()).toBeNull();
+
+  await card.getByRole('button', { name: 'Aceitar nutrição' }).click();
+  await expect.poll(choice).toBe('iifym');
 });
 
 test('025/AC-023.2 a professional names the substance on the screen and the member accepts it', async ({

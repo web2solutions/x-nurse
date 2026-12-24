@@ -1,5 +1,6 @@
 import { request as rawRequest, type Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
+import { groupPaths, sharingPaths } from '@x-nurse/contracts';
 import ApiServer from './api-server';
 import ClientAddress from './client-address';
 import Router from './router';
@@ -49,6 +50,38 @@ describe('api server failures', () => {
       expect(lines[0]).not.toContain('dose=5');
       const who = await fetch(`${base}/who`, { headers: { 'x-client': '203.0.113.9' } });
       expect(await who.json()).toEqual({ address: '203.0.113.9' });
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('002/AC-032.2 keeps a path token out of the failure line and the access line', async () => {
+    const paths = [
+      groupPaths.exportDownload, sharingPaths.publicProtocol, sharingPaths.publicCalendar,
+    ];
+    const reported: string[] = [];
+    const logged: string[] = [];
+    const router = paths.reduce((built, path) => built
+      .add('GET', path, () => Promise.reject(new Error('database unavailable')))
+      .add('DELETE', path, async () => ({ status: 200, body: {} })), new Router());
+    const server = new ApiServer(router, [], (line) => logged.push(line), {
+      report: (line) => reported.push(line),
+    }).create();
+    const base = await listen(server);
+    try {
+      await Promise.all(paths.flatMap((path) => {
+        const url = `${base}${path.replace(':token', 'live-token')}`;
+        // The last one matches no route and still carries the token.
+        return [fetch(url), fetch(url, { method: 'DELETE' }), fetch(`${url}/more`)];
+      }));
+      expect(reported).toHaveLength(3);
+      expect(logged).toHaveLength(6);
+      expect([...reported, ...logged].join('\n')).not.toContain('live-token');
+      paths.forEach((path) => {
+        const shown = path.replace(':token', '[redacted]');
+        expect(reported.filter((line) => line.includes(shown))).toHaveLength(1);
+        expect(logged.filter((line) => line.includes(shown))).toHaveLength(2);
+      });
     } finally {
       await new Promise((resolve) => { server.close(resolve); });
     }

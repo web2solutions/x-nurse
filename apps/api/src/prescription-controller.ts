@@ -69,7 +69,7 @@ export default class PrescriptionController {
   async accept(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.write(request, acceptInputSchema, async (memberId, input) => {
       const id = request.params?.id ?? '';
-      const result = await this.#acceptance.accept(memberId, id, input.parts);
+      const result = await this.#acceptance.accept(memberId, id, input.parts, input.version);
       if (result.status === 'not_found') return fail(404, 'not_found');
       if (result.status === 'refused') return fail(409, result.code, [result.field]);
       return ok({ id, state: result.status });

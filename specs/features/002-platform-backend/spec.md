@@ -139,7 +139,7 @@ Only the customer interface exists today. Without a backend, the rules of spec 0
 - **AC-030.2** — Given a renewal credential unused for 7 days, or issued 30 days ago, when it is used, then renewal is rejected and the person signs in again.
 - **AC-031.1** — Given an account owner who entered the password again, when they request the export, then they receive the group's data and files once, and an audit record names the request.
 - **AC-032.1** — Given a failed sign-in, when the logs are read, then an entry has the account identifier, address, and correlation code, and no password or token.
-- **AC-032.2** — Given no log file configured, when a request fails with an unexpected error, then standard error has one line with the correlation code, method, path, error class, database code, and code location, and without the error message, which can carry a stored value. A request target that is not a valid URL is still answered and logged, without the target.
+- **AC-032.2** — Given no log file configured, when a request fails with an unexpected error, then standard error has one line with the correlation code, method, path, error class, database code, and code location, and without the error message, which can carry a stored value. A request target that is not a valid URL is still answered and logged, without the target. A path token (group export, protocol link, calendar) is redacted in this line and in the access line.
 - **AC-023.1** — Given a validation error and Portuguese as language, when the backend answers, then the body carries the stable code, the Portuguese message, and the offending fields.
 
 ## 7. Non-functional requirements

@@ -45,6 +45,18 @@ export default class Router {
     return this;
   }
 
+  /**
+   * The path as a log may show it (002/NFR-006). What follows the prefix of a route with a
+   * `:token` segment is a credential, also when the rest of the path matches no route.
+   */
+  loggable(path: string): string {
+    const prefix = this.#routes
+      .filter(({ segments }) => segments.includes(':token'))
+      .map(({ segments }) => `${segments.slice(0, segments.indexOf(':token')).join('/')}/`)
+      .find((start) => path.startsWith(start));
+    return prefix === undefined ? path : `${prefix}[redacted]`;
+  }
+
   async handle(request: ApiRequest): Promise<ApiResponse> {
     const found = this.#match(request.path);
     if (!found) {

@@ -137,3 +137,4 @@ export { default as WebPushSender } from './web-push-sender';
 export type { VapidConfig } from './web-push-sender';
 export { default as PostgresPrescriptionStore } from './postgres-prescription-store';
 export { default as PostgresPrescriptionAcceptance } from './postgres-prescription-acceptance';
+export { default as SuggestionBodyCodec } from './suggestion-body-codec';

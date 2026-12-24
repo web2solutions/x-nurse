@@ -16,7 +16,7 @@
 | T-008 | Isolate suggestions and keep Detox and diagnosis out | FR-020 to FR-022 | T-004 | AC-020.1 to AC-022.1 |
 | T-009 | Show the suggestion, acceptance, Coach, and professional screens | FR-001, FR-018 | T-005 | e2e screen reads |
 | T-010 | Carry the substance and match the member's own protocol | FR-006, FR-023, AC-006.2 to AC-006.4, AC-023.1, AC-023.2 | T-005 | Route tests and e2e |
-| T-011 | Accept in one transaction behind a use case | FR-024, AC-024.1 to AC-024.4 | T-005 | Use-case and route tests; concurrent e2e on Postgres |
+| T-011 | Accept in one transaction behind a use case | FR-024, AC-024.1 to AC-024.5 | T-005 | Use-case and route tests; concurrent e2e on Postgres |
 | T-012 | Seal the suggestion body and seal older rows | NFR-004 | T-003 | Raw-row test and export test |
 | T-013 | Name the refusal on the screen | FR-025, AC-025.1 | T-010 | e2e |
 

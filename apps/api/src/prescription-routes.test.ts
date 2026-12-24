@@ -3,7 +3,9 @@ import { createHmac, randomUUID } from 'node:crypto';
 import {
   afterAll, beforeAll, describe, expect, it,
 } from 'bun:test';
-import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import {
+  HealthFieldVault, SuggestionBodyCodec, hashPassword, migrateUp, migrationsDirectory,
+} from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { prescriptionBoardSchema } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
@@ -89,6 +91,18 @@ describe('prescription suggestions (025)', () => {
     );
   };
 
+  /** Accepts what the row holds now, as a screen that has just loaded the board does. */
+  const accept = async (token: string, id: string, ...parts: string[]) => {
+    const [rows] = await database.query(
+      `SELECT ${SuggestionBodyCodec.columns} FROM prescription_suggestions WHERE CAST(id AS text) = :id`,
+      { replacements: { id } },
+    );
+    const [row] = rows as Record<string, unknown>[];
+    const codec = new SuggestionBodyCodec(new HealthFieldVault({ k1: Buffer.alloc(32, 4) }));
+    const version = row ? codec.view(row).version : '0'.repeat(64);
+    return call('POST', `/v1/app/prescriptions/${id}/accept`, token, { parts, version });
+  };
+
   beforeAll(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
@@ -141,17 +155,11 @@ describe('prescription suggestions (025)', () => {
     const afterOpen = await (await call('GET', '/v1/app/nutrition/diets', token)).json();
     expect(afterOpen).toEqual(beforeDiet);
 
-    expect((await call('POST', `/v1/app/prescriptions/${platform!.id}/accept`, token, {
-      parts: ['dose'],
-    })).status).toBe(409);
-    const missing = await call('POST', `/v1/app/prescriptions/${platform!.id}/accept`, token, {
-      parts: ['dose'],
-    });
+    expect((await accept(token, platform!.id, 'dose')).status).toBe(409);
+    const missing = await accept(token, platform!.id, 'dose');
     expect(await missing.json()).toMatchObject({ code: 'missing_value', fields: ['doseText'] });
 
-    expect((await call('POST', `/v1/app/prescriptions/${platform!.id}/accept`, token, {
-      parts: ['nutrition'],
-    })).status).toBe(200);
+    expect((await accept(token, platform!.id, 'nutrition')).status).toBe(200);
     const diets = await (await call('GET', '/v1/app/nutrition/diets', token)).json() as {
       choice?: { dietSlug: string | null }; dietSlug?: string | null;
     };
@@ -374,9 +382,7 @@ describe('prescription suggestions (025)', () => {
       status: 'suspended', reason: 'credential under review now',
     })).status).toBe(200);
 
-    expect((await call('POST', `/v1/app/prescriptions/${suggestion!.id}/accept`, memberToken, {
-      parts: ['dose'],
-    })).status).toBe(200);
+    expect((await accept(memberToken, suggestion!.id, 'dose')).status).toBe(200);
     const [drafts] = await database.query(
       `SELECT p.state, p.dose_mg FROM protocols p
          JOIN accounts a ON a.group_id = p.group_id
@@ -406,9 +412,7 @@ describe('prescription suggestions (025)', () => {
     const current = await board(token);
     const platform = current.suggestions.find((row) => row.authorKind === 'platform')!;
     expect(platform.body.doseText).toContain('0.5');
-    expect((await call('POST', `/v1/app/prescriptions/${platform.id}/accept`, token, {
-      parts: ['dose'],
-    })).status).toBe(200);
+    expect((await accept(token, platform.id, 'dose')).status).toBe(200);
     const [rows] = await database.query(
       `SELECT p.dose_mg FROM protocols p
          JOIN accounts a ON a.group_id = p.group_id
@@ -443,9 +447,7 @@ describe('prescription suggestions (025)', () => {
     if (platform.body.trainingLoadKg === null) {
       await rewriteBody(platform, { trainingLoadKg: 42 });
     }
-    expect((await call('POST', `/v1/app/prescriptions/${platform.id}/accept`, token, {
-      parts: ['training'],
-    })).status).toBe(200);
+    expect((await accept(token, platform.id, 'training')).status).toBe(200);
     const [loads] = await database.query(
       'SELECT target_load_kg FROM routine_exercises WHERE id = :exerciseId',
       { replacements: { exerciseId } },
@@ -551,8 +553,7 @@ describe('prescription suggestions (025)', () => {
     const current = await board(token);
     const platform = current.suggestions.find((row) => row.authorKind === 'platform')!;
     const refusal = async (part: string) => {
-      const path = `/v1/app/prescriptions/${platform.id}/accept`;
-      const answer = await call('POST', path, token, { parts: [part] });
+      const answer = await accept(token, platform.id, part);
       const { fields } = await answer.json() as { fields: string[] };
       return { status: answer.status, fields };
     };
@@ -566,9 +567,7 @@ describe('prescription suggestions (025)', () => {
     const blank = await member('rx-blank@example.com');
     const blankBoard = await board(blank);
     const blankPlatform = blankBoard.suggestions.find((row) => row.authorKind === 'platform')!;
-    expect((await call('POST', `/v1/app/prescriptions/${blankPlatform.id}/accept`, blank, {
-      parts: ['nutrition'],
-    })).status).toBe(409);
+    expect((await accept(blank, blankPlatform.id, 'nutrition')).status).toBe(409);
     expect((await call('PUT', '/v1/app/coach', token, { coach: true })).status).toBe(200);
     const client = await member('rx-freq@example.com');
     expect((await call('POST', '/v1/app/coach/clients', token, { email: 'rx-freq@example.com' })).status)
@@ -587,9 +586,7 @@ describe('prescription suggestions (025)', () => {
         WHERE a.id = :id`,
       { replacements: { id: clientId } },
     );
-    const refused = await call('POST', `/v1/app/prescriptions/${coachSuggestion.id}/accept`, client, {
-      parts: ['dose'],
-    });
+    const refused = await accept(client, coachSuggestion.id, 'dose');
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({ code: 'missing_value', fields: ['weekday'] });
     const [rows] = await database.query(
@@ -605,9 +602,7 @@ describe('prescription suggestions (025)', () => {
     const weekly = (await board(client)).suggestions.find((row) => (
       row.authorKind === 'coach' && row.body.weekday === 1
     ))!;
-    expect((await call('POST', `/v1/app/prescriptions/${weekly.id}/accept`, client, {
-      parts: ['dose'],
-    })).status).toBe(200);
+    expect((await accept(client, weekly.id, 'dose')).status).toBe(200);
     const [written] = await database.query(
       `SELECT p.frequency, p.weekday FROM protocols p
          JOIN accounts a ON a.group_id = p.group_id
@@ -633,23 +628,15 @@ describe('prescription suggestions (025)', () => {
     })).status).toBe(201);
     const suggestion = (await board(client)).suggestions.find((row) => row.authorKind === 'coach')!;
     expect(suggestion.body.doseText).toBe('0.5 mg');
-    expect((await call('POST', `/v1/app/prescriptions/${suggestion.id}/accept`, client, {
-      parts: ['nutrition'],
-    })).status).toBe(200);
-    expect((await call('POST', `/v1/app/prescriptions/${suggestion.id}/accept`, client, {
-      parts: ['nutrition'],
-    })).status).toBe(200);
+    expect((await accept(client, suggestion.id, 'nutrition')).status).toBe(200);
+    expect((await accept(client, suggestion.id, 'nutrition')).status).toBe(200);
     const open = (await board(client)).suggestions.find((row) => row.id === suggestion.id);
     expect(open?.acceptedParts).toEqual(['nutrition']);
-    expect((await call('POST', `/v1/app/prescriptions/${suggestion.id}/accept`, client, {
-      parts: ['dose'],
-    })).status).toBe(200);
+    expect((await accept(client, suggestion.id, 'dose')).status).toBe(200);
     expect((await board(client)).suggestions.some((row) => row.id === suggestion.id)).toBe(false);
     expect((await board(client)).history.some((row) => row.id === suggestion.id && row.accepted))
       .toBe(true);
-    expect((await call('POST', `/v1/app/prescriptions/${suggestion.id}/accept`, client, {
-      parts: ['nutrition'],
-    })).status).toBe(404);
+    expect((await accept(client, suggestion.id, 'nutrition')).status).toBe(404);
   }, 60_000);
 
   it('refuses a training accept when the plan line is gone and writes a weekly draft', async () => {
@@ -666,18 +653,14 @@ describe('prescription suggestions (025)', () => {
     const training = (await board(client)).suggestions.find((row) => (
       row.authorKind === 'coach' && row.body.trainingLoadKg === 42
     ))!;
-    expect((await call('POST', `/v1/app/prescriptions/${training.id}/accept`, client, {
-      parts: ['training'],
-    })).status).toBe(409);
+    expect((await accept(client, training.id, 'training')).status).toBe(409);
     expect((await call('POST', `/v1/app/coach/clients/${link.id}/suggestions`, coach, {
       substance: 'Creatina', doseText: '0.5 mg', frequencyText: 'weekly', weekday: 2,
     })).status).toBe(201);
     const weekly = (await board(client)).suggestions.find((row) => (
       row.authorKind === 'coach' && row.body.weekday === 2
     ))!;
-    expect((await call('POST', `/v1/app/prescriptions/${weekly.id}/accept`, client, {
-      parts: ['dose'],
-    })).status).toBe(200);
+    expect((await accept(client, weekly.id, 'dose')).status).toBe(200);
     const seen = await board(client);
     const platformAgain = seen.suggestions.find((row) => row.authorKind === 'platform');
     expect(platformAgain?.body.weekday).toBe(2);
@@ -727,10 +710,6 @@ describe('prescription suggestions (025)', () => {
       return (await board(client)).suggestions.filter((row) => row.authorKind === 'coach').at(-1)!;
     };
   };
-
-  const accept = (token: string, id: string, ...parts: string[]) => (
-    call('POST', `/v1/app/prescriptions/${id}/accept`, token, { parts })
-  );
 
   it('writes a dose only to the accepting member and that substance (AC-006.2, AC-006.3)', async () => {
     const ana = await member('rx-house-ana@example.com');
