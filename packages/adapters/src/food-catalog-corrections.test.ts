@@ -59,11 +59,7 @@ describe('food catalog corrections (015, XNU-187)', () => {
 
   const importSnapshot = async (): Promise<void> => {
     const imports = new PostgresFoodImportStore(database);
-    await imports.apply(FoodImporter.plan(
-      snapshot,
-      await imports.existingFoods(),
-      await imports.publishedValues(),
-    ));
+    await imports.apply(snapshot, FoodImporter.plan);
   };
 
   beforeEach(async () => {

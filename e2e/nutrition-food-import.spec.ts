@@ -1,7 +1,13 @@
+import { execFile } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  api, bearer, db, foodSnapshotFile, importFoods, member, resetAttempts,
+  api, bearer, db, foodSnapshotFile, importFoods, member, resetAttempts, site,
 } from './nutrition-support';
+import { withLaunchState } from './training-support';
 
 // 008/T-113: the food import against the real database — twins, flags, gaps, defaults,
 // confirmed values, unknown categories, and the missing-file stop. Real CLI, real Postgres.
@@ -245,7 +251,50 @@ test('AC-011.5 a negative iron clears the working value as a gap and keeps the s
   }
 });
 
-test('AC-011.6 an operator-confirmed protein survives a later snapshot change', async () => {
+// XNU-304. Hold one existing food so both real processes reach a lock together.
+// No table lock, sleep or dependency on other suites' source IDs.
+async function overlappingImports(foodId: string, snapshots: unknown[][]) {
+  const label = `food-import-${tag()}`;
+  const files = snapshots.map(foodSnapshotFile);
+  const blocker = await db();
+  let finished: Promise<PromiseSettledResult<string>[]> | undefined;
+  try {
+    await blocker.query('BEGIN');
+    await blocker.query('SELECT id FROM foods WHERE id = $1 FOR UPDATE', [foodId]);
+    const runs = files.map(async (file) => {
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        new EngineeringProcess().cliArguments('e2e/import-food-process.mjs', [file]),
+        { env: { ...process.env, PGAPPNAME: label }, timeout: 60_000 },
+      );
+      return stdout;
+    });
+    finished = Promise.allSettled(runs);
+    await expect.poll(async () => {
+      await blocker.query('SELECT pg_stat_clear_snapshot()');
+      const result = await blocker.query(
+        `SELECT pid FROM pg_stat_activity
+          WHERE application_name = $1 AND wait_event_type = 'Lock'`,
+        [label],
+      );
+      return result.rowCount;
+    }, { timeout: 20_000 }).toBe(2);
+    // The confirmed protein changes while the imports are waiting. They must read
+    // this committed override rather than the old value from a stale plan.
+    await blocker.query(
+      "UPDATE food_nutrients SET working = 12 WHERE food_id = $1 AND nutrient = 'protein'",
+      [foodId],
+    );
+    await blocker.query('COMMIT');
+    return await Promise.all(runs);
+  } finally {
+    await blocker.end();
+    await finished;
+    files.forEach((file) => rmSync(dirname(file), { recursive: true, force: true }));
+  }
+}
+
+test('AC-011.6 an operator-confirmed protein survives a later snapshot change', async ({ page, request }) => {
   test.setTimeout(120_000);
   const sourceId = `confirm-${tag()}`;
   const name = `Confirmado ${tag()}`;
@@ -273,19 +322,39 @@ test('AC-011.6 an operator-confirmed protein survives a later snapshot change', 
     await client.end();
   }
 
-  expect(importFoods(foodSnapshotFile([{
+  const changed = {
     ...row,
     nutrients: { calories: 100, protein: 30 },
-  }]))).toContain('"upserts":1');
+  };
+  const fresh = { ...row, namePt: `Novo ${tag()}`, sourceId: `new-${tag()}` };
+  expect(await overlappingImports(foodId, [[changed, fresh], [fresh, changed]]))
+    .toEqual(['upserts=2', 'upserts=2']);
 
   const check = await db();
   try {
+    const [owner] = await foodBySource(check, fresh.sourceId);
+    if (!owner) {
+      throw new Error('Missing imported food');
+    }
+    expect((await check.query('SELECT id FROM foods WHERE name_pt = $1', [fresh.namePt])).rows)
+      .toEqual([{ id: owner.id }]);
+    expect(importFoods(foodSnapshotFile([fresh]))).toContain('"upserts":1');
+    expect((await foodBySource(check, fresh.sourceId)).map(({ id }) => id)).toEqual([owner.id]);
+    expect((await foodBySource(check, sourceId)).map(({ id }) => id)).toEqual([foodId]);
     const nutrient = await check.query<{ snapshot: string; working: string }>(
       "SELECT snapshot::text, working::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'protein'",
       [foodId],
     );
-    expect(Number(nutrient.rows[0]!.working)).toBe(10);
+    expect(Number(nutrient.rows[0]!.working)).toBe(12);
     expect(Number(nutrient.rows[0]!.snapshot)).toBe(30);
+    await withLaunchState(false, async () => {
+      const response = await request.get(`${api}/v1/public/alimentos/${owner.id}`);
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toMatchObject({ namePt: fresh.namePt });
+      await page.goto(`${site}/alimentos/${owner.id}`);
+      await expect(page.getByRole('heading', { name: fresh.namePt })).toBeVisible();
+      await expect(page.getByTestId('food-field-protein')).toContainText(/10 g\s*valor de trabalho/u);
+    });
   } finally {
     await check.end();
   }
