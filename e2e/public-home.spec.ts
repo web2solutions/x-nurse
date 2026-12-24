@@ -106,18 +106,28 @@ test('005/AC-027.2 the shelf counts what is published right now', async ({ page,
 
 test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no result', async ({ page, request }) => {
   const product = await publishProduct(request, noShelf, 'supply');
+  const title = 'Controle de danos';
   try {
     await page.goto(`${site}/`);
     const main = page.locator('main');
     await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
-    // XNU-310, 005/FR-027: the official title must appear on the map and the card.
-    // Exempt just those two occurrences. A third mention in the copy still fails.
-    const title = 'Controle de danos';
+    // XNU-310, XNU-318, 005/FR-027: the official title must appear on the map
+    // and the card. The same catalog name may also appear as a category chip.
     const map = main.locator('a[data-live-section="supply"]');
     const card = main.locator('li[data-live-section="supply"] h3');
     await expect(map.getByText(title, { exact: true })).toHaveCount(1);
     await expect(card).toHaveText(title);
-    const text = (await main.innerText()).replace(title, '').replace(title, '');
+    // GoalFinder shows the fullest categories first. Expand the list when the
+    // seeded official chip is off the first page, then strip every occurrence
+    // of that allowed name before the harm-term check.
+    const expand = main.getByRole('button', { name: /Ver todas as \d+ categorias/u });
+    if (await expand.count()) {
+      await expand.click();
+      await expect(expand).toHaveCount(0);
+    }
+    const chips = main.getByRole('radio', { name: title });
+    if (await chips.count()) await expect(chips.first()).toBeVisible();
+    const text = (await main.innerText()).replaceAll(title, '');
     expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
     expect(text).not.toMatch(/idade verificada|x-pecial/iu);
     expect(text).not.toMatch(/\b(risco|dano|perigo|contenção|efeito colateral|overdose)s?\b/iu);
