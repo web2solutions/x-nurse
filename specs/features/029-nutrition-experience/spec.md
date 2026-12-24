@@ -1,0 +1,301 @@
+# Spec 029: Nutrition experience
+
+- **Status:** Approved
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-24
+- **Last updated:** 2026-12-24
+- **Related:** 008 (nutrition), 014 (nutrition follow-up), 020 (diet recipes), 021 (professional access, barcode, photo), 025 (prescription suggestions), decision 0005 (web platform), decision 0027 (language), constitution VI, XNU-332 and its children XNU-333 to XNU-340
+- **Prototype:** [docs/layouts/nutrition-v2/index.html](../../../docs/layouts/nutrition-v2/index.html). It uses example data and is not product code.
+
+> The owner asked on 2026-12-24 for a review of every tab of Nutrição: interactive,
+> illustrated, the answer at first glance, and no form, screen, or field that the member
+> has to decipher. This spec changes how the area answers the member. It keeps the
+> calculations and the records of 008, 014, 020, and 021 unless section 9 says otherwise.
+> The owner approved it on 2026-12-24 with the defaults of section 11.
+
+## 1. Problem
+
+The area stores the right data and makes the member do the reasoning. Each screen shows
+records or fields, and the member has to turn them into a decision.
+
+| Today | What the member wanted to know | Issue |
+| --- | --- | --- |
+| A diet menu for one day adds up to between 379 and 851 kcal, and no screen says so. | Can I eat this today? | XNU-333 |
+| The 300 catalog recipes use 27 foods in 79 distinct sets, or 123 when the grams count, with a median portion of 67 g and 83 kcal. 44 of the 50 desserts are savory or not a plausible dish. | Is this food? | XNU-334 |
+| A recipe page has no action to log it or plan it. | I want to eat this. | XNU-335 |
+| Receitas draws 300 cards in one page, about 19,000 px tall, with rows of checkboxes. | What can I cook now? | XNU-336 |
+| Two languages share the area, and an inner page leaves no tab marked. | Where am I? | XNU-337 |
+| Notices on one screen contradict the content next to them. | Can I trust this? | XNU-338 |
+| Avaliação asks for a deficit, a protein coefficient, and a fat share. Evolução draws charts without a conclusion. | Am I getting there? | XNU-339 |
+
+The catalog figures were measured on the committed seed files at `c84e3a08`. On 2026-12-24
+the public hosted food list was compared with them: the 27 foods exist there with the same
+diet marks, and the hosted calories give the same 379 to 851 kcal. The hosted recipes and
+menus need a member session and were not read.
+
+## 2. Goals
+
+- Each tab opens with one sentence or one picture that answers one question.
+- The plate is the interface: food appears as a plate drawn from its grams, and changing the amount changes the plate.
+- Every recipe, menu, and diet ends in an action: eat, plan, or cook.
+- A choice shows its effect before the member confirms it, and can be undone.
+- The member never has to know a coefficient to set a goal. The exact fields stay available.
+- Every capability of section 8 keeps working.
+
+## 3. Non-goals
+
+- Diagnosis, medical advice, or the interpretation of a lab result.
+- A change to the formulas of 008, or to the nutrients of a food.
+- A model that writes recipes, picks meals, or fills nutrients.
+- A streak, a score, a badge, or a message that shames the member for a day.
+- The professional's own screens (021), except the preview in FR-070.
+- The product color palette, which belongs to XNU-330. This area uses its tokens.
+
+## 4. Users and roles
+
+| Role | Description | What they need here |
+| --- | --- | --- |
+| Member | Signed-in customer | Decide the next meal, the week, and the goal without doing the sums |
+| Professional | Approved account with a grant (021) | No new right. The member sees what the grant opens |
+| Catalog editor | Maintains the shared catalog | Publish only recipes and menus that pass section 6.4 |
+
+## 5. User scenarios
+
+### Scenario 1: Dinner time
+
+1. The member opens Nutrição and sees the dinner plate, what it uses of the day, and what is left.
+2. They drag the plate size. The drawing, the energy, and the macronutrients follow.
+3. They choose Comi isto. The diary has the meal, and Desfazer is offered.
+
+### Scenario 2: Trying a diet
+
+1. The member opens Dietas and touches Vegana.
+2. The screen marks which foods of today leave the plate and shows a full day scaled to their target, with the protein that is missing.
+3. They choose to use it. Only the free meals of the week are filled. The diary does not change.
+
+### Scenario 3: Cooking with what is in the house
+
+1. The member marks the foods they have.
+2. Dishes are ordered by how many foods are missing, and each names them.
+3. They open one, follow it a step at a time, and log it at the end.
+
+## 6. Functional requirements
+
+### 6.1 The area as a whole
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | The area has seven tabs: Agora, Semana, Cozinha, Dietas, Resultado, Minha meta, and Quem vê. The tab of an inner page stays marked. At 375 px every tab is visible without scrolling sideways. | Must |
+| FR-002 | The current addresses keep working and open the tab that now holds their content, with their query kept. | Must |
+| FR-003 | The whole area uses one language. The default is Portuguese, the language most of its screens already use. | Must |
+| FR-004 | A dish, a planned meal, and a logged meal appear as a plate drawn from the foods and grams they hold. A food without its own drawing uses the drawing of its category. The drawing always has the name in text beside it. | Must |
+| FR-005 | An action that writes data confirms what was written and offers Desfazer for six seconds (014/FR-014). An action that fails says what failed and changes nothing on the screen. | Must |
+| FR-006 | A calculation notice appears once per screen and says only what is true of that screen. | Must |
+| FR-007 | A control that is dragged also works by keyboard and by touching, and does not lose the drag while the screen updates. | Must |
+
+### 6.2 Agora
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-010 | Agora shows the next meal without a record as a plate. A dish planned for that meal comes first. Without one, the dish is the closest fit to the energy left, from the member's recipes and the catalog, limited to the active diet if there is one. It is labeled as a calculation, not advice. | Must |
+| FR-011 | A ring around the plate shows the energy of the meals already logged, the energy this plate would add, and what is left. The three macronutrients show the same. A macronutrient that would pass the target says by how many grams. | Must |
+| FR-012 | One control changes the plate between half and twice its size (014/FR-042). Comi isto logs the foods with the grams shown. | Must |
+| FR-013 | Up to four other dishes that fit are offered, and choosing one replaces the plate. Comi outra coisa opens every way to log of 014/FR-011, plus barcode and photo (021). | Must |
+| FR-014 | The day strip shows the six meals and water. Touching a logged meal opens it for editing. Another day up to today can be opened, and the day record of 014/FR-060 is reached from here. | Must |
+
+### 6.3 Semana
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-020 | The title says how many meals are free until the end of the week. On a small screen the week opens on today. | Must |
+| FR-021 | The member places a dish by dragging it, or by touching the dish and then the space. Each day shows its total against the target. | Must |
+| FR-022 | Today shows what was logged, not what was planned, for each meal that already has a record. Its total equals the total of Agora. | Must |
+| FR-023 | Preencher o que falta fills only free spaces from today on, avoids repeating a dish on neighboring days when there is another, respects the active diet and the foods to avoid (014/FR-046), and is undone in one action. | Must |
+| FR-024 | The shopping list covers today to the end of the week, leaves out meals already logged, groups by aisle, and keeps what was ticked. | Must |
+
+### 6.4 Cozinha and the recipe catalog
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-030 | The member marks the foods they have at home. Dishes are ordered by the number of missing foods, then by time, and each names what is missing. | Must |
+| FR-031 | Cozinha keeps the food search, the food sheet, the comparison, own foods, favorites, and own recipes. Recipes load in pages of up to 24. | Must |
+| FR-032 | A recipe opens with its plate, a size control, the grams, and one step at a time with its duration. From any step the member can log it or place it in the week. Copying it to their recipes (020/FR-010) and its diet tags stay available. | Must |
+| FR-033 | A catalog recipe is published only when a person has reviewed it as a real dish, its steps match its foods, its portion suits its occasion, and no other recipe of the catalog has the same foods in the same proportion. | Must |
+| FR-034 | The minimum energy of a portion is 250 kcal for a meal, 150 kcal for breakfast, and 80 kcal for the other occasions. A recipe below it is not published. | Must |
+| FR-035 | A diet tag that fails to save says so and returns to its previous state. | Must |
+
+### 6.5 Dietas
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-040 | Each of the ten diets shows, on one screen, its rule in one or two sentences, which foods of today's diary it leaves out, a full day of dishes, and what the evidence says. The texts required by section 8 of 020 stay. | Must |
+| FR-041 | The full day is scaled to the member's target, with each dish between half and twice its size. It shows the energy and the macronutrients against the target. A shortage of protein above 15% is said in grams. | Must |
+| FR-042 | A published menu adds up to at least 1,200 kcal before scaling, uses each dish only at an occasion it belongs to, and does not repeat a dish in the day. A menu that fails is not shown. | Must |
+| FR-043 | A diet with a numeric limit in 020 shows whether the scaled day respects it. When the catalog lacks the nutrient to decide, such as fiber for the net carbohydrate of Atkins, the screen says that it cannot decide. | Must |
+| FR-044 | Activating a diet offers to fill only the free spaces of the week. It names how many planned meals do not belong to the diet and leaves them as they are. It never changes the diary or the target. | Must |
+| FR-045 | Intermittent fasting shows the eating window on a clock that the member moves, with the times of the meals. 5:2 stays available. The diary still accepts any time. | Must |
+
+### 6.6 Resultado
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-050 | The first sentence says how the weight changed in the period and how far the target weight is, when both exist. With fewer than two weights it says what is missing and offers to record it. | Must |
+| FR-051 | Moving along the weight line, or choosing a day of the calendar, shows the weight and the energy of that day in every part of the screen. | Must |
+| FR-052 | A day without a record is a gap, and today counts only after it ends. Neither enters a mean (014/FR-028). The state of a day is never told by color alone. | Must |
+| FR-053 | Measurements are chosen on a body figure or by an equivalent list, with the value and the change since the earlier record. | Must |
+| FR-054 | Nutrients, exams, photos, marks, report, and CSV of 014 stay one step away. Exams stay without interpretation. | Must |
+
+### 6.7 Minha meta
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-060 | One control goes from losing to gaining. The plate, the energy, the grams, and the calculated weekly pace change with it before the member saves. | Must |
+| FR-061 | The control does not go below the basal metabolic rate of 008/FR-005. The exact fields of 008 stay under Ajuste fino, which also shows the calculation line by line. | Must |
+| FR-062 | When an input is missing, the screen asks only for that input, in place, and says what it is used for. | Must |
+| FR-063 | A saved goal applies from today and does not change the target recorded for earlier days (014/FR-006). | Must |
+
+### 6.8 Quem vê
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-070 | Beside the switches of the five sections, the member sees what the professional can read now. The invitation, the confirmation, the period, the end of access, and the read history of 021 stay. | Must |
+
+### Acceptance criteria
+
+- **AC-001.1** — Given a 375 px screen, when any page of the area opens, then the seven tabs are visible, exactly one is marked, and the page does not scroll sideways.
+- **AC-002.1** — Given each address of section 8, when it is opened, then the page answers with the content that address had, inside the new tab.
+- **AC-003.1** — Given the seven tabs and a recipe, when they are read, then no interface text is in a second language.
+- **AC-004.1** — Given a dish, when its size doubles, then the drawn foods grow and the name and grams are present as text.
+- **AC-005.1** — Given a logged plate, when Desfazer is chosen within six seconds, then the diary no longer has those entries.
+- **AC-005.2** — Given that the server refuses a write, when the member acts, then the screen says so and shows the state stored in the server.
+- **AC-006.1** — Given any tab, when it opens, then it has one notice and no statement on the screen contradicts it.
+- **AC-007.1** — Given each slider, when it is dragged from one end to the other in one movement, then the final value is the end value. The same end is reached with the keyboard.
+- **AC-010.1** — Given a dish planned for dinner and no dinner logged, when Agora opens after lunch was logged, then that dish is on the plate.
+- **AC-010.2** — Given an active diet, when Agora offers dishes, then each one belongs to that diet.
+- **AC-010.3** — Given every meal logged, when Agora opens, then it says the day is closed and offers tomorrow.
+- **AC-011.1** — Given a plate that passes the carbohydrate target by 6 g, when it is shown, then the screen says that it passes by 6 g.
+- **AC-012.1** — Given a plate at 150%, when Comi isto is chosen, then the diary has each food with 1.5 times its grams and the current nutrients.
+- **AC-013.1** — Given Comi outra coisa, when it opens, then recent foods, favorites, saved meals, own foods, catalog, barcode, and photo can each be reached.
+- **AC-014.1** — Given a past day, when it is opened from Agora, then its meals can be logged, edited, and deleted.
+- **AC-020.1** — Given a 375 px screen on a Thursday, when Semana opens, then Thursday is the first visible day.
+- **AC-021.1** — Given a dish and a free space, when the member uses only the keyboard, then the dish is placed there and the total of the day changes.
+- **AC-022.1** — Given three meals logged today, when Agora and Semana open, then both show the same energy for today.
+- **AC-023.1** — Given a week with planned, free, and past spaces, when Preencher o que falta is chosen, then only the free spaces from today on change, and Desfazer restores the week.
+- **AC-023.2** — Given a food marked to avoid, when the week is filled, then no dish placed contains it.
+- **AC-024.1** — Given a planned lunch that was logged, when the shopping list opens, then the foods of that lunch are not in it.
+- **AC-030.1** — Given the member marks the last missing food of a dish, when the list updates, then that dish says that nothing is missing and comes first.
+- **AC-031.1** — Given the seeded catalog, when recipes open, then at most 24 are drawn until the member asks for more.
+- **AC-032.1** — Given the last step of a recipe, when Comi isto is chosen, then the diary has the recipe with the size shown.
+- **AC-033.1** — Given the committed catalog, when it is checked, then no two recipes have the same foods in the same proportion and each one records who reviewed it.
+- **AC-034.1** — Given a recipe below the minimum of its occasion, when the seed runs, then it is not published and the run names it.
+- **AC-035.1** — Given that saving a tag fails, when the member taps it, then the tag returns to its previous state and the screen says so.
+- **AC-040.1** — Given chicken in today's diary, when Vegana opens, then chicken is marked as leaving the plate in text and not only by color.
+- **AC-040.2** — Given an empty diary, when a diet opens, then that part says there is nothing logged today, and the full day is still shown.
+- **AC-041.1** — Given a target of 1,605 kcal, when a diet opens, then the day adds up to between 95% and 105% of it, or says that it does not reach it.
+- **AC-042.1** — Given the committed catalog, when it is checked, then every published menu passes FR-042.
+- **AC-043.1** — Given Cetogênica, when the scaled day is shown, then its carbohydrate is at most 50 g. Given Atkins without fiber data, then the screen says that net carbohydrate cannot be calculated.
+- **AC-044.1** — Given planned meals and a logged day, when a diet is activated and the week is filled, then neither the planned meals nor the diary changed.
+- **AC-045.1** — Given 16/8, when the window is moved to start at 10, then every meal time shown is between 10 and 18.
+- **AC-050.1** — Given weights of 65.6 and 63.9 kg and a target weight of 62 kg, when Resultado opens, then it says that the weight fell 1.7 kg and that 1.9 kg remain.
+- **AC-050.2** — Given one weight, when Resultado opens, then it states no change and offers to record another.
+- **AC-051.1** — Given a day chosen in the calendar, when it is chosen, then the weight line shows the same day.
+- **AC-052.1** — Given today with one meal logged, when the mean of the period is shown, then today is not part of it.
+- **AC-053.1** — Given two waist records, when the waist is chosen by keyboard, then the value and the change are shown.
+- **AC-054.1** — Given Resultado, when it opens, then nutrients, exams, photos, marks, report, and CSV are each reached in one step.
+- **AC-060.1** — Given the goal control, when it moves, then the energy, the grams, and the pace change, and the stored goal does not change until the member saves.
+- **AC-061.1** — Given a basal rate of 1,358 kcal, when the control is at its lowest end, then the energy is not below 1,358 kcal.
+- **AC-062.1** — Given a member without height, when Minha meta opens, then height is the only field asked, with its reason.
+- **AC-063.1** — Given a goal saved today, when yesterday is opened, then yesterday shows its earlier target.
+- **AC-070.1** — Given an access in force, when the member closes Corpo, then the preview shows it closed and the next read of that section by the professional is refused.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | WCAG 2.1 AA, keyboard alone, 375 px, 200% zoom, and reduced motion (014/NFR-002). Each drawing and chart has a text equivalent. | Automated check and browser review of the seven tabs |
+| NFR-002 | A drag answers without waiting for the server. | The value on the screen follows the control with the network delayed by 2 seconds |
+| NFR-003 | Every acceptance criterion is proven through the real screen, API, and Postgres. The checks of the committed catalog (AC-033.1, AC-034.1, AC-042.1) run on the files and on the seeded database. | End-to-end suite |
+| NFR-004 | Runtime code holds no example dish, person, or value from the prototype. | Review and search |
+| NFR-005 | The colors come from the shared tokens, so the area follows the theme of XNU-330. | No color literal in the screens of the area, except in food drawings |
+
+## 8. Domain terms and data
+
+| Term | Meaning |
+| --- | --- |
+| Plate | The picture of a dish or a meal, drawn from its foods and grams. It is not stored. |
+| Dish | A catalog recipe or a recipe of the member, at a chosen size. |
+| What I have | The set of foods the member marked as being at home. New record, one set per account. |
+| Free space | A meal of the week, from today on, with no plan and no record. |
+
+**Addresses kept, and where they open**
+
+| Address | Tab |
+| --- | --- |
+| `/nutricao`, `/nutricao?dia=` | Agora |
+| `/nutricao/plano`, `/nutricao/plano?dia=` | Semana |
+| `/nutricao/alimentos`, `/nutricao/receitas/:id` | Cozinha |
+| `/nutricao/dietas`, `/nutricao/dietas/:slug` | Dietas |
+| `/nutricao/evolucao`, with `dias` and `parte`; `/nutricao/medidas`; `/nutricao/avaliacao?parte=medidas` | Resultado |
+| `/nutricao/avaliacao`, `/nutricao/avaliacao?parte=ficha`, `/nutricao/meta`, `/nutricao/ajustes` | Minha meta |
+| `/nutricao/acessos` | Quem vê |
+
+**Capabilities kept.** Own foods, favorites, saved meals, copy of a meal or a day, household
+measures, water goal, day record, reminders, foods to avoid, food comparison, plan
+adherence, assessment and history, circumferences and skinfolds, every body-fat formula,
+photos, exams, marks, report, CSV, barcode, meal photo, training-day shortcuts (020/FR-012),
+the diet suggestion (020/FR-008), and professional access. The plan maps each one to its
+new place and to the existing test that proves it. A capability with no place blocks the release.
+
+## 9. Health data and privacy
+
+- **Data involved:** the records of 008, 014, 020, and 021, plus the new set of foods at home.
+- **Who can see it:** only the member. The foods at home are not part of any section a professional can read.
+- **Retention and deletion:** the foods at home enter the export and the deletion of 008/FR-015. No value of this area enters a log, browser storage, or the service-worker cache.
+- **Use of the diary by Dietas:** FR-040 compares today's diary with the diet the member opened, on the member's own screen. The suggestion of 020/FR-008 still does not read the diary.
+
+**What this spec changes in other specs**
+
+| Spec | Today | With this spec |
+| --- | --- | --- |
+| 020/FR-003, AC-003.1 | 30 recipes for each diet | Still 30 for each diet. Each one also passes FR-033 and FR-034. Until a diet has its 30, it lists the reviewed recipes it has. |
+| 020/FR-006 | A menu names six recipes, with no total | A menu also passes FR-042 and is scaled by FR-041. |
+| 020/FR-002 | Each diet has its own page of text | The same content is in the Dietas tab, and each diet keeps its address. |
+| 014, presentation | Hoje, Evolução, Avaliação, Plano, Alimentos | The tabs of FR-001. The calculations and records stay. |
+| Decision 0027 | The product is in English only | Nutrição is an exception, in Portuguese. Decision 0043 records it. |
+
+## 10. Edge cases and errors
+
+- No profile, weight, or target: Agora shows the plate and its energy without a ring, and asks for the one missing input.
+- The energy left is zero or negative: the screen says by how much the day passed and does not suggest skipping a meal.
+- No dish fits the diet and the foods to avoid: the space stays free and the screen says why.
+- A planned dish has a food that left the catalog: the plate stays readable, and logging names the food that was skipped.
+- A diet cannot reach the target within half and twice the size: the day says how much is missing.
+- The local day changes while the page is open: the next action uses the new day and says so.
+- Two devices change the same space: the last write wins, and the other screen shows it on its next read.
+
+## 11. Open questions
+
+None. The owner approved each default below on 2026-12-24. A different choice is a reversal
+of the default and changes this spec first.
+
+| Point | Default | Reason |
+| --- | --- | --- |
+| Language | Portuguese in the whole area | Most of it is already in Portuguese, and mixing is the finding of XNU-337 |
+| Recipes for each diet | 30, reviewed, with no repeated combination | The owner reversed the earlier default of 12 on 2026-12-24 |
+| Menus until the new catalog is ready | Hidden, with the diet text kept | A 379 kcal day must not look like a recommendation (XNU-333) |
+| Lowest menu before scaling | 1,200 kcal | Keeps the scale inside half and twice the size |
+| Lowest point of the goal control | Basal metabolic rate | The exact fields stay for a goal set with a professional |
+
+**Delivery order.** (1) Hide the menus that fail and measure the hosted catalog. (2) Actions
+on the recipe, navigation, language, and notices. (3) New recipes and menus. (4) Agora and
+Semana. (5) Cozinha and Dietas. (6) Resultado, Minha meta, and Quem vê. Each step is
+released with its own end-to-end tests. Step 4 starts after XNU-330 lands, because both
+change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-24 | Created, In Review, with the interactive prototype | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Approved by the owner with the defaults of section 11. Decision 0043 records the language. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | The owner reversed one default: each diet keeps 30 recipes, and not a minimum of 12. The review and the ban on repeated combinations stay. | Claude Code for Eduardo Almeida |
