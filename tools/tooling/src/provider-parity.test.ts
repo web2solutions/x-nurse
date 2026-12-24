@@ -20,6 +20,7 @@ type Actions = {
   jobs: Record<string, {
     steps: ActionsStep[]; env?: Environment; needs?: string[]; if?: string;
     strategy?: { matrix: { slice: number[] } }; permissions?: Environment;
+    environment?: string;
   }>;
 };
 type Job = {
@@ -170,6 +171,24 @@ describe('workflow supply chain (026/NFR-002)', () => {
         .filter(([, access]) => access === 'write').map(([scope]) => `${file} ${job} ${scope}`)));
     expect(writes.sort()).toEqual([
       'ci-provider.yml leave-circleci actions', 'readme-status.yml board contents',
+    ]);
+  });
+
+  it('026/NFR-004 reads a credential only inside an environment limited to main', () => {
+    // VERCEL_TOKEN and NAME_GUARD_PATTERNS were repository secrets before spec 026.
+    const older = ['VERCEL_TOKEN', 'NAME_GUARD_PATTERNS'];
+    const placed = workflows.flatMap((file) => Object
+      .entries(load<Actions>(path.join(directory, file)).jobs)
+      .flatMap(([job, content]) => {
+        const names = [...JSON.stringify(content).matchAll(/secrets\.(\w+)/gu)]
+          .map(([, name]) => name!).filter((name) => !older.includes(name));
+        return names.length ? [`${file} ${job}: ${content.environment}`] : [];
+      }));
+    expect(placed.sort()).toEqual([
+      'ci-provider.yml leave-circleci: x-nurse-ci-provider',
+      'ci.yml hosted-catalog-seed: x-nurse-hosted-catalog',
+      'ci.yml sync-dev: x-nurse-dev-sync',
+      'readme-status.yml board: x-nurse-readme-status',
     ]);
   });
 

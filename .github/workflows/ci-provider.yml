@@ -24,6 +24,8 @@ jobs:
       }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # The two tokens belong in this environment, which only main can use (026/NFR-004).
+    environment: x-nurse-ci-provider
     permissions:
       contents: read
       actions: write # starts the CI workflow

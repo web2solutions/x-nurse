@@ -17,6 +17,8 @@ jobs:
   board:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # LINEAR_API_KEY belongs in this environment, which only main can use (026/NFR-004).
+    environment: x-nurse-readme-status
     permissions:
       contents: write # pushes the image to readme-status
     steps:

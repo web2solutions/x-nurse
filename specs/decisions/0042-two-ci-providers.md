@@ -46,8 +46,10 @@ The gate is `checks`, `e2e` and `zap-baseline` green on one provider for one com
   verifies other branches as well when it has credit.
 - GitHub Actions has no per-file timing split and a standard runner is smaller than the
   CircleCI `large` machine. Its slices are balanced by count and may take longer.
-- On a free GitHub plan a private repository has no environment secrets and no branch limit
-  for them. The `main`-only jobs name their environments and fail closed without the secrets.
+- On GitHub, a repository secret is readable by a workflow of any pushed branch. The credentials
+  therefore live in environments that allow only `main`: `x-nurse-ci-provider`,
+  `x-nurse-readme-status`, `x-nurse-hosted-catalog` and `x-nurse-dev-sync`. The jobs fail closed
+  without them. A plan without environments for private repositories would lose this limit.
 - A fine-grained GitHub token cannot read check annotations. The refusal is recognized by the
   recorded shape of the jobs. A wrong match costs one CircleCI run and never a green gate.
 

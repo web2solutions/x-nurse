@@ -111,7 +111,7 @@ its description of verification no longer matches the repository.
 | NFR-001 | Credentials never appear in a log, a command line or the repository. | Tests with a sentinel credential; secret scan |
 | NFR-002 | Third-party steps are pinned to a commit and each job has only the permissions it uses. | Workflow check |
 | NFR-003 | While GitHub Actions is active, the CircleCI decision on `main` spends at most 6 minutes of its smallest executor per push. | Bounded wait, tested |
-| NFR-004 | The CircleCI provider credential reaches only jobs of `main`. A pushed branch cannot read it, even when it changes the pipeline file. | Configuration test; the owner's restriction on the context |
+| NFR-004 | The credentials of the switch and of the board reach only jobs of `main`, on both providers. A pushed branch cannot read them, even when it changes a pipeline file. | Configuration test; the branch limit on the CircleCI context and on the GitHub environments |
 
 ## 8. Domain terms and data
 

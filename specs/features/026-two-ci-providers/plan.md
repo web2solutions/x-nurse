@@ -53,7 +53,7 @@ image and pushes it to `readme-status`, without a checkout.
 | NFR-001 | Keys go through the environment and standard input | Sentinel credentials in the tests above; `bun run secrets` |
 | NFR-002 | Pinned actions, `permissions` per job | `provider-parity.test.ts` |
 | NFR-003 | 16 looks, 15 seconds apart | `cli.test.ts` |
-| NFR-004 | `config.yml` names the context only for `main`; the context restriction enforces it | `provider-scripts.test.ts`; owner's configuration |
+| NFR-004 | `config.yml` names the context only for `main`; each job with a credential names its environment; the branch limits enforce it | `provider-scripts.test.ts`, `provider-parity.test.ts`; owner's configuration |
 
 ## 4. Data model
 
@@ -69,9 +69,9 @@ Not applicable.
 
 | Credential | Where | Used for |
 | --- | --- | --- |
-| `CIRCLECI_READ_TOKEN` | GitHub secret | Read why a CircleCI job failed |
-| `XNU_CI_PROVIDER_TOKEN` | GitHub secret and CircleCI context `x-nurse-ci-provider` | Read runs, write the variable |
-| `LINEAR_API_KEY` | GitHub secret | Count issues |
+| `CIRCLECI_READ_TOKEN` | GitHub environment `x-nurse-ci-provider` | Read why a CircleCI job failed |
+| `XNU_CI_PROVIDER_TOKEN` | GitHub environment and CircleCI context `x-nurse-ci-provider` | Read runs, write the variable |
+| `LINEAR_API_KEY` | GitHub environment `x-nurse-readme-status` | Count issues |
 | Hosted catalog and dev sync credentials | GitHub environments restricted to `main` | The two `main`-only jobs |
 
 The switch and the board run the copy of their workflow on the default branch. The CircleCI
@@ -81,6 +81,9 @@ context, so the file alone is not a control. The context must carry this express
 ```text
 pipeline.git.branch == "main" and not job.ssh.enabled
 ```
+
+Every GitHub environment above allows deployments from `main` only. None of these values is a
+repository secret, because any pushed branch can read those.
 
 The token is limited to this repository, with Actions read and Variables write only.
 
@@ -92,8 +95,7 @@ The token is limited to this repository, with Actions read and Variables write o
 | GitHub does not let the limited token read the billing annotation | Recognize the recorded shape; match the text when it is readable |
 | The two files drift apart | The parity test removes and changes every command on each side and must fail |
 | A repeated refusal loops | One verification per commit; a refused run counts as one |
-| Environments cannot be restricted to `main` on the current GitHub plan | The two jobs also check the branch; the owner is told before adding the credentials |
-| A branch reads a GitHub repository secret through a changed workflow; the current plan has no protected secrets for a private repository | Give each token the least access it can have; only people who may read these secrets may push; move them to an environment limited to `main` when the plan allows it |
+| A branch reads a credential through a changed workflow | Credentials live in GitHub environments and a CircleCI context that only `main` can use; each token has the least access it can have |
 | The cost on GitHub Actions is unknown | The README says so; the first run replaces the sentence |
 
 ## 8. Decisions
