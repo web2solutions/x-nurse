@@ -72,6 +72,7 @@ export default class CatalogController {
       if (result.status === 'denied') return fail(403, 'role_denied');
       if (result.status === 'not_found') return fail(404, 'not_found');
       if (result.status === 'stale') return fail(409, 'stale_confirmation');
+      if (result.status === 'invalid') return fail(400, 'validation_failed');
       return { status: 200, body: CatalogController.#provenanceBody(result.value) };
     });
   }

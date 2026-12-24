@@ -222,6 +222,9 @@ export default class CompoundSnapshot {
       if (typeof item.sourceKey !== 'string' || !FieldConsistency.opaqueSourceKey(item.sourceKey)) {
         return 'the source key is not opaque';
       }
+      if (item.sourceKey === 'imported-guide') {
+        return 'the source key is reserved';
+      }
       extras.sourceKey = item.sourceKey;
     }
     if (item.contributions !== undefined) {

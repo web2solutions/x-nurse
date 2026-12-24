@@ -3,7 +3,7 @@ import type { GuideApplyStatus, GuideSeedStore, GuideWrite } from '@x-nurse/appl
 import { catalogLanguages, FieldConsistency } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
-const maxTextLength = 20_000;
+const maxTextLength = FieldConsistency.maxImportedTextLength;
 const guideSourceKey = 'imported-guide';
 
 function idOf(row: unknown): string | null {
@@ -31,6 +31,11 @@ export default class PostgresGuideStore implements GuideSeedStore {
         return this.#attach(transaction, record, at);
       }
       const categoryId = await this.#category(transaction, record, id);
+      await this.#query(
+        transaction,
+        'SELECT id FROM products WHERE slug = $slug FOR UPDATE',
+        { slug: record.slug },
+      );
       const previous = await this.#working(transaction, record.slug);
       const rows = await this.#query(transaction, `INSERT INTO products (
            id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
@@ -185,8 +190,9 @@ export default class PostgresGuideStore implements GuideSeedStore {
 
   static #bodies(kind: 'summary' | 'description', en: string | null, pt: string | null) {
     return catalogLanguages.flatMap((language) => {
-      const body = language === 'en' ? en : pt;
-      if (body === null || body.trim() === '' || body.length > maxTextLength) {
+      const raw = language === 'en' ? en : pt;
+      const body = raw === null ? '' : FieldConsistency.workingText(raw);
+      if (body === '' || body.length > maxTextLength) {
         return [];
       }
       return [{ kind, language, body }];
@@ -211,7 +217,8 @@ export default class PostgresGuideStore implements GuideSeedStore {
     ];
     await values.reduce(async (previous, entry) => {
       await previous;
-      if (entry.value.trim() === '') {
+      const value = FieldConsistency.workingText(entry.value);
+      if (!FieldConsistency.importedTextFits(entry.field, value)) {
         return;
       }
       await this.#query(
@@ -241,9 +248,9 @@ export default class PostgresGuideStore implements GuideSeedStore {
           id: randomUUID(),
           productId,
           field: entry.field,
-          value: entry.value,
+          value,
           at: at.toISOString(),
-          factKind: FieldConsistency.factKind(entry.field, entry.value),
+          factKind: FieldConsistency.factKind(entry.field, value),
           sourceKey: guideSourceKey,
         },
       );

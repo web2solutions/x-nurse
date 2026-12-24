@@ -322,7 +322,7 @@ export default class CustomerSessions {
       kind: 'email_change',
       expiresAt: new Date(this.#ports.clock.now().getTime() + 24 * 60 * 60 * 1000),
       intendedEmail: next,
-    }) === 'taken') {
+    }, this.#ports.clock.now()) === 'taken') {
       return 'taken';
     }
     try {

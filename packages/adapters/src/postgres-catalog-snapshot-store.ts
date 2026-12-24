@@ -104,6 +104,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       report.rejected.push({ name: row.name, reason: 'the source key is not opaque' });
       return null;
     }
+    if ((row.sourceKey ?? 'imported-snapshot') === 'imported-guide') {
+      report.rejected.push({ name: row.name, reason: 'the source key is reserved' });
+      return null;
+    }
     if (!PostgresCatalogSnapshotStore.#citationsOk(row)) {
       report.rejected.push({ name: row.name, reason: 'a contribution is incomplete' });
       return null;
@@ -630,8 +634,9 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     ];
     await values.reduce(async (previous, entry) => {
       await previous;
+      const value = FieldConsistency.workingText(entry.value);
       if (
-        entry.value.trim() === ''
+        !FieldConsistency.importedTextFits(entry.field, value)
         || !FieldConsistency.importedField(entry.field)
         || !FieldConsistency.sourceClass(entry.class)
         || !FieldConsistency.citationsComplete(entry)
@@ -683,11 +688,11 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
           id: randomUUID(),
           productId,
           field: entry.field,
-          value: entry.value,
+          value,
           class: entry.class,
           sourceKey: entry.sourceKey,
           at,
-          factKind: FieldConsistency.factKind(entry.field, entry.value),
+          factKind: FieldConsistency.factKind(entry.field, value),
           citationCid: entry.citationCid ?? null,
           citationTitle: entry.citationTitle ?? null,
           citationJournal: entry.citationJournal ?? null,

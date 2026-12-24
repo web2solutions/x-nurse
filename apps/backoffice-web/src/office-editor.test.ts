@@ -110,27 +110,44 @@ async function untilRemoved(
   await untilRemoved(host, selector, start);
 }
 
-async function click(host: HTMLElement, selector: string) {
-  const target = control(host, selector);
-  expect(target.hasAttribute('disabled')).toBe(false);
-  await act(async () => target.click());
-}
-
-async function press(host: HTMLElement, label: string) {
-  const target = [...host.querySelectorAll('button')]
-    .find((node) => node.textContent?.trim() === label);
-  if (!target) throw new Error(`No button named ${label}`);
-  expect(target.disabled).toBe(false);
-  await act(async () => target.click());
-}
-
-const dialog = 'div[role="dialog"]';
 const waitFor = (host: HTMLElement, selector: string) => (
   FrontEndCoverage.waitUntilSelector(host, act, selector)
 );
 const waitText = (host: HTMLElement, pattern: RegExp) => (
   FrontEndCoverage.waitUntilText(host, act, pattern)
 );
+
+async function waitEnabled(
+  read: () => HTMLElement,
+  start = Date.now(),
+): Promise<HTMLElement> {
+  const target = read();
+  const disabled = target.hasAttribute('disabled')
+    || (target instanceof HTMLButtonElement && target.disabled);
+  if (!disabled) return target;
+  if (Date.now() - start >= 20000) throw new Error('Still disabled');
+  await act(async () => FrontEndCoverage.pause(50));
+  return waitEnabled(read, start);
+}
+
+async function click(host: HTMLElement, selector: string) {
+  await waitFor(host, selector);
+  const target = await waitEnabled(() => control(host, selector));
+  await act(async () => target.click());
+}
+
+async function press(host: HTMLElement, label: string) {
+  const named = () => {
+    const target = [...host.querySelectorAll('button')]
+      .find((node) => node.textContent?.trim() === label);
+    if (!target) throw new Error(`No button named ${label}`);
+    return target;
+  };
+  const target = await waitEnabled(named);
+  await act(async () => target.click());
+}
+
+const dialog = 'div[role="dialog"]';
 
 describe('024/AC-006.2 office edits on the local API', () => {
   beforeAll(async () => {
@@ -428,6 +445,49 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(choice().textContent).toContain('escolhido · confirmado');
       expect(choice().querySelector('button')).toBeNull();
       expect(host.textContent).not.toContain('O valor mudou');
+    });
+  });
+
+  test('003/AC-029.1 keeps a pending publication when the following reads fail', async () => {
+    const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
+    await visit(supply, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[aria-label^="Publicar"]');
+      const original = globalThis.fetch.bind(globalThis);
+      let remaining = 2;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        let url = '';
+        if (typeof input === 'string') {
+          url = input;
+        } else if (input instanceof URL) {
+          url = input.href;
+        } else {
+          url = input.url;
+        }
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+        if (
+          remaining > 0
+          && method === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+(?:\/provenance)?(?:\?|$)/u.test(url)
+        ) {
+          remaining -= 1;
+          return new Response(JSON.stringify({ code: 'unavailable' }), {
+            status: 503,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return original(input, init);
+      }) as typeof fetch;
+      try {
+        await press(host, 'Publicar');
+        await press(control(host, dialog), 'Publicar no site');
+        await waitFor(host, '[data-testid="site-refresh-pending"]');
+        expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
+        await waitText(host, /Tentar de novo/u);
+        expect(control(host, '[aria-label^="Publicar"]').hasAttribute('disabled')).toBe(true);
+        expect(control(host, '[aria-label^="Arquivar"]').hasAttribute('disabled')).toBe(true);
+      } finally {
+        globalThis.fetch = original;
+      }
     });
   });
 

@@ -29,8 +29,26 @@ export default class FieldConsistency {
     'import', 'x-synth', 'pubchem', 'publication', 'catalog', 'community',
   ] as const;
 
+  static readonly maxImportedTextLength = 20_000;
+
   static importedField(field: string): boolean {
     return FieldConsistency.expectedFields.some((item) => item === field);
+  }
+
+  /** One trim for working text and provenance evidence (003/AC-031.1). */
+  static workingText(value: string): string {
+    return value.trim();
+  }
+
+  static importedTextFits(field: string, value: string): boolean {
+    const text = FieldConsistency.workingText(value);
+    if (text === '') {
+      return false;
+    }
+    if (field.startsWith('summary.') || field.startsWith('description.')) {
+      return text.length <= FieldConsistency.maxImportedTextLength;
+    }
+    return true;
   }
 
   static sourceClass(value: string): boolean {

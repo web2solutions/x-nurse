@@ -147,6 +147,7 @@ export interface AuthStore {
     accountId: string,
     email: string,
     token: EmailToken,
+    now: Date,
   ): Promise<'saved' | 'taken'>;
   /**
    * Consumes an unexpired email-change token, writes the pending address, and returns the

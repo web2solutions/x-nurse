@@ -4,6 +4,7 @@ import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresCatalogSnapshotStore from './postgres-catalog-snapshot-store';
 import PostgresCatalogStore from './postgres-catalog-store';
+import PostgresGuideStore from './postgres-guide-store';
 import PostgresProductProvenanceStore from './postgres-product-provenance-store';
 
 const draft = (name = 'Testosterone'): CatalogSnapshotDraft => ({
@@ -678,6 +679,132 @@ describe('compound snapshot store (006/FR-022)', () => {
       }], new Date('2026-12-11T03:00:00Z'));
       expect(skipped.skipped).toEqual(['Nome depois']);
       expect((await catalog.product(productId))?.name).toBe('Nome operador');
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('refuses the reserved guide source key and keeps both half-lives (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const reserved = await store.apply([{
+        ...draft('Reserved Guide'),
+        slug: 'reserved-guide',
+        sourceKey: 'imported-guide',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-reserved-guide',
+        },
+      }], new Date('2026-12-12T03:00:00Z'));
+      expect(reserved.rejected).toEqual([{
+        name: 'Reserved Guide', reason: 'the source key is reserved',
+      }]);
+      await store.apply([{
+        ...draft('Guide Order'),
+        slug: 'guide-order',
+        halfLife: '4.5D',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-order',
+        },
+      }], new Date('2026-12-12T04:00:00Z'));
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'guide-order'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide order product missing');
+      }
+      await new PostgresGuideStore(database).apply({
+        slug: 'guide-order',
+        name: 'Guide Order',
+        published: true,
+        attach: 'steroid',
+        category: {
+          slug: 'st-injectable', nameEn: 'Injectable', namePt: 'Injetável', color: null,
+        },
+        document: {
+          scalars: { halfLife: '9D', primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: 'Resumo guia.', en: 'Guide summary.' },
+            description: { pt: 'Descrição guia.', en: 'Guide description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '9D',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      }, new Date('2026-12-12T05:00:00Z'), productId);
+      const halfLives = (await new PostgresProductProvenanceStore(database).values(productId))
+        .filter((row) => row.field === 'halfLife');
+      expect(halfLives.map((row) => row.sourceKey).sort()).toEqual(['imported-guide', 'imported-snapshot']);
+      expect((await new PostgresCatalogStore(database).product(productId))?.facts.halfLife).toBe('4.5D');
+      expect(halfLives.find((row) => row.sourceKey === 'imported-snapshot')?.chosen).toBe(true);
+      expect(halfLives.find((row) => row.sourceKey === 'imported-guide')?.chosen).toBe(false);
+      const laterReserved = await store.apply([{
+        ...draft('Guide Order'),
+        slug: 'guide-order',
+        sourceKey: 'imported-guide',
+        halfLife: '4.5D',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-order',
+        },
+      }], new Date('2026-12-12T06:00:00Z'));
+      expect(laterReserved.rejected).toEqual([{
+        name: 'Guide Order', reason: 'the source key is reserved',
+      }]);
+      expect((await new PostgresProductProvenanceStore(database).values(productId))
+        .filter((row) => row.field === 'halfLife')).toHaveLength(2);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('marks a padded summary as the working text (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply([{
+        ...draft('Padded Summary'),
+        slug: 'padded-summary',
+        texts: {
+          summary: { pt: '  Resumo com espaço.  ', en: '  Padded summary.  ' },
+          description: { pt: 'Descrição.', en: 'Description.' },
+        },
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-padded-summary',
+        },
+      }], new Date('2026-12-12T07:00:00Z'));
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'padded-summary'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('padded product missing');
+      }
+      const summary = (await new PostgresProductProvenanceStore(database).values(productId))
+        .find((row) => row.field === 'summary.pt');
+      expect(summary).toMatchObject({ value: 'Resumo com espaço.', chosen: true });
     } finally {
       await database.close();
     }

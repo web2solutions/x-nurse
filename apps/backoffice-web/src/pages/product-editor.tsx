@@ -267,20 +267,58 @@ export function ProductEditorPage() {
       setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
     });
     if (!creating) {
-      void api.adminProduct(session.token, id).then(setProduct, (failure: unknown) => {
+      const generation = reloadGeneration.current + 1;
+      reloadGeneration.current = generation;
+      void api.adminProduct(session.token, id).then((saved) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setProduct(saved);
+      }, (failure: unknown) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
         setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
       });
-      void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
+      void api.adminProductCitations(session.token, id).then((rows) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setCitations(rows);
+      }, () => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setCitations([]);
+      });
       if (canWriteCatalog(session.roles)) {
         void api.adminProductProvenance(session.token, id)
-          .then(setProvenance, (failure: unknown) => {
+          .then((view) => {
+            if (generation !== reloadGeneration.current) {
+              return;
+            }
+            setProvenance(view);
+          }, (failure: unknown) => {
+            if (generation !== reloadGeneration.current) {
+              return;
+            }
             setProvenance({ values: [], fields: [], identityPairs: [] });
             setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
           });
       }
-      void api.adminProductHistory(session.token, id).then(setHistory, () => setHistory([]));
+      void api.adminProductHistory(session.token, id).then((rows) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setHistory(rows);
+      }, () => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setHistory([]);
+      });
     }
-  }, [session, id, creating, t]);
+  }, [session, id, creating, t, language]);
 
   // The saved draft replaces the working copy after load and after each save.
   useEffect(() => {
@@ -340,6 +378,12 @@ export function ProductEditorPage() {
       setFailureCode(null);
       setDirty(false);
       // Publish and restore change the version history; reload it with the product.
+      const pendingText = pending?.(saved) ?? null;
+      if (pendingText) {
+        setSitePending(true);
+        setSiteRecovered(false);
+        setMessage({ tone: 'danger', text: pendingText });
+      }
       if (!creating) {
         void api.adminProductHistory(session!.token, saved.id)
           .then(setHistory, () => setHistory([]));
@@ -348,18 +392,15 @@ export function ProductEditorPage() {
             await reloadSaved(session!.token, saved.id);
           } catch (failure) {
             setReloadFailed(true);
-            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            if (!pendingText) {
+              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            }
             return;
           }
         }
         setRecommendationRevision((current) => current + 1);
       }
-      const pendingText = pending?.(saved) ?? null;
-      if (pendingText) {
-        setSitePending(true);
-        setSiteRecovered(false);
-        setMessage({ tone: 'danger', text: pendingText });
-      } else {
+      if (!pendingText) {
         setSitePending(false);
         setMessage({ tone: 'success', text: typeof done === 'function' ? done(saved) : done });
       }
@@ -489,14 +530,14 @@ export function ProductEditorPage() {
             {status ? <Badge variant={status[0]} className="self-center" data-testid="product-status">{status[1]}</Badge> : null}
             <Button
               variant="outline"
-              disabled={busy || product.lifecycle === 'archived'}
+              disabled={locked || product.lifecycle === 'archived'}
               aria-label={t(`Arquivar ${product.name}`, `Archive ${product.name}`)}
               onClick={() => setConfirmArchive(true)}
             >
               <Archive /> {t('Arquivar', 'Archive')}
             </Button>
             <Button
-              disabled={busy}
+              disabled={locked}
               aria-label={t(`Publicar ${product.name}`, `Publish ${product.name}`)}
               onClick={() => setConfirmPublish(true)}
             >
@@ -928,7 +969,7 @@ export function ProductEditorPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={busy}
+                        disabled={locked}
                         aria-label={t(`Restaurar versão ${publication.version} de ${product?.name ?? ''}`, `Restore version ${publication.version} of ${product?.name ?? ''}`)}
                         onClick={() => setConfirmRestore(publication.version)}
                       >
@@ -951,7 +992,7 @@ export function ProductEditorPage() {
         footer={(
           <>
             <Button variant="ghost" onClick={() => setConfirmPublish(false)}>{t('Cancelar', 'Cancel')}</Button>
-            <Button disabled={busy} onClick={publish}><Send /> {t('Publicar no site', 'Publish to the site')}</Button>
+            <Button disabled={locked} onClick={publish}><Send /> {t('Publicar no site', 'Publish to the site')}</Button>
           </>
         )}
       >

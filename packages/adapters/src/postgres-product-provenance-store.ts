@@ -65,7 +65,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
     field: string,
     valueId: string,
     revision: number,
-  ): Promise<'ok' | 'missing' | 'stale'> {
+  ): Promise<'ok' | 'missing' | 'stale' | 'invalid'> {
     return this.#as(async (transaction) => {
       await this.#query(
         transaction,
@@ -86,6 +86,9 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       if (chosen.revision !== revision) {
         return 'stale';
       }
+      if (!FieldConsistency.importedTextFits(field, chosen.value)) {
+        return 'invalid';
+      }
       await this.#query(
         transaction,
         `UPDATE product_field_values SET chosen = false, confirmed = false
@@ -98,7 +101,12 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
           WHERE id = :valueId AND product_id = :productId AND field = :field`,
         { valueId, productId, field },
       );
-      await this.#applyWorkingValue(transaction, productId, field, chosen.value);
+      await this.#applyWorkingValue(
+        transaction,
+        productId,
+        field,
+        FieldConsistency.workingText(chosen.value),
+      );
       await this.#query(
         transaction,
         'UPDATE products SET updated_at = now() WHERE id = :productId',

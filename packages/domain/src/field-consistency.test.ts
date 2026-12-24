@@ -97,5 +97,9 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
       citationYear: 2020,
       citationPublicId: 'pmid-1',
     })).toBe(true);
+    expect(FieldConsistency.workingText('  Resumo.  ')).toBe('Resumo.');
+    expect(FieldConsistency.importedTextFits('summary.pt', '  Resumo.  ')).toBe(true);
+    expect(FieldConsistency.importedTextFits('summary.pt', ` ${'a'.repeat(20_001)} `)).toBe(false);
+    expect(FieldConsistency.importedTextFits('name', 'Nome')).toBe(true);
   });
 });

@@ -146,6 +146,13 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         "SELECT count(*)::int AS n FROM product_texts t JOIN products p ON p.id = t.product_id WHERE p.slug = 'long-summary' AND t.language = 'pt'",
       );
       expect(texts).toEqual([{ n: 0 }]);
+      const [longId] = await database.query("SELECT id FROM products WHERE slug = 'long-summary'");
+      const longProduct = (longId as { id: string }[])[0]?.id;
+      if (longProduct === undefined) {
+        throw new Error('long summary product missing');
+      }
+      expect((await new PostgresProductProvenanceStore(database).values(longProduct))
+        .some((row) => row.field === 'summary.pt')).toBe(false);
       const detail = await store.publicView().publishedProduct('long-summary');
       const detailGuide = detail?.guide as
         { texts: Record<string, { en: string | null; pt: string | null }> } | undefined;

@@ -970,13 +970,13 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
         kind: 'email_change',
         expiresAt: new Date(now.getTime() + day),
         intendedEmail: 'primeiro@example.test',
-      }),
+      }, now),
       store.beginEmailChange(ana.id, 'segundo@example.test', {
         hash: second,
         kind: 'email_change',
         expiresAt: new Date(now.getTime() + day),
         intendedEmail: 'segundo@example.test',
-      }),
+      }, now),
     ]);
     const [tokens] = await database.query(
       `SELECT hash, intended_email FROM account_tokens
@@ -991,6 +991,36 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     expect(await store.confirmEmailChange(winner.hash, now)).toMatchObject({
       email: winner.intended_email,
       previousEmail: 'ana@example.com',
+    });
+  });
+
+  it('002/FR-029 lets another account claim an address after the pending request expires', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    await register('bia@example.com');
+    await signUp.confirm(tokenFrom(mail[mail.length - 1]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    const bia = await store.findAccountByEmail('bia@example.com');
+    if (!ana || !bia) throw new Error('accounts missing');
+    const expired = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(ana.id, 'livre@example.test', {
+      hash: expired,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() - 1),
+      intendedEmail: 'livre@example.test',
+    }, now)).toBe('saved');
+    expect(await store.confirmEmailChange(expired, now)).toBeNull();
+    const next = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(bia.id, 'livre@example.test', {
+      hash: next,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'livre@example.test',
+    }, now)).toBe('saved');
+    expect(await store.confirmEmailChange(next, now)).toMatchObject({
+      email: 'livre@example.test',
+      previousEmail: 'bia@example.com',
     });
   });
 

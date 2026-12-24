@@ -42,7 +42,7 @@ const value: ProductFieldValue = {
 };
 
 function memoryStore(
-  confirmOk: boolean | 'stale',
+  confirmOk: boolean | 'stale' | 'invalid',
   pairs: IdentityPair[] = [],
 ): ProductProvenanceStore {
   const runs: ImportRun[] = [];
@@ -51,8 +51,8 @@ function memoryStore(
     values: async () => [value],
     valuesFor: async () => [value],
     confirm: async () => {
-      if (confirmOk === 'stale') {
-        return 'stale';
+      if (confirmOk === 'stale' || confirmOk === 'invalid') {
+        return confirmOk;
       }
       return confirmOk ? 'ok' : 'missing';
     },
@@ -143,6 +143,9 @@ describe('product provenance (003/FR-030, FR-031)', () => {
     const stale = new ProductProvenance(memoryStore('stale'), catalog(true), clock);
     await expect(stale.confirm(editor, 'product-1', 'name', value.id, 1))
       .resolves.toEqual({ status: 'stale' });
+    const invalid = new ProductProvenance(memoryStore('invalid'), catalog(true), clock);
+    await expect(invalid.confirm(editor, 'product-1', 'name', value.id, 1))
+      .resolves.toEqual({ status: 'invalid' });
 
     const paired = new ProductProvenance(memoryStore(true, [{
       id: '00000000-0000-4000-8000-0000000000f2',

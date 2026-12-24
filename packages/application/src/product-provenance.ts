@@ -80,7 +80,7 @@ export interface ProductProvenanceStore {
     field: string,
     valueId: string,
     revision: number,
-  ): Promise<'ok' | 'missing' | 'stale'>;
+  ): Promise<'ok' | 'missing' | 'stale' | 'invalid'>;
   importRuns(): Promise<ImportRun[]>;
   recordImportRun(run: ImportRun): Promise<void>;
   importedProducts(): Promise<ImportedProduct[]>;
@@ -94,7 +94,8 @@ export type ProductProvenanceResult<T> =
 
 export type ProductProvenanceConfirmResult =
   | ProductProvenanceResult<ProductProvenanceView>
-  | { status: 'stale' };
+  | { status: 'stale' }
+  | { status: 'invalid' };
 
 /**
  * Product provenance and import runs (003/FR-030, FR-031). Catalog editors and super admins
@@ -151,6 +152,9 @@ export default class ProductProvenance {
     }
     if (confirmed === 'stale') {
       return { status: 'stale' };
+    }
+    if (confirmed === 'invalid') {
+      return { status: 'invalid' };
     }
     return { status: 'ok', value: await this.#view(productId, product.slug) };
   }

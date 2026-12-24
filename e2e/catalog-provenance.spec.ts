@@ -371,3 +371,142 @@ test('AC-031.1 a description conflict is listed in the catalog queue and on the 
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'description.pt:' }))
     .toHaveCount(2);
 });
+
+test('AC-031.1 a padded summary is the chosen working text', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `pad-${suffix}`;
+  const name = `Padded ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `pad-cat-${suffix}`,
+    categoryNameEn: `Padded ${suffix}`,
+    categoryNamePt: `Espaço ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: '  Resumo com espaço.  ', en: '  Padded summary.  ' } },
+  });
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  const summary = page.getByTestId('provenance-value')
+    .filter({ hasText: 'summary.pt: Resumo com espaço.' });
+  await expect(summary).toHaveCount(1);
+  await expect(summary.locator('p').first()).toHaveText('summary.pt: Resumo com espaço.');
+  await expect(summary).toContainText('escolhido');
+});
+
+test('FR-031 a reserved guide source key does not create a product', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `reserved-${suffix}`;
+  applySnapshot({
+    slug,
+    name: `Reserved ${suffix}`,
+    type: 'peptide',
+    categorySlug: `reserved-cat-${suffix}`,
+    categoryNameEn: `Reserved ${suffix}`,
+    categoryNamePt: `Reservado ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  }, 'imported-guide');
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const found = await owner.query('SELECT id FROM products WHERE slug = $1', [slug]);
+    expect(found.rowCount).toBe(0);
+  } finally {
+    await owner.end();
+  }
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await page.getByLabel('Buscar por nome ou slug').fill(slug);
+  await expect(page.getByTestId('catalog-table').getByRole('link', { name: `Reserved ${suffix}` }))
+    .toHaveCount(0);
+});
+
+test('FR-031 an identity pair stays listed after the product slug changes', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `rename-${suffix}`;
+  const nextSlug = `renamed-${suffix}`;
+  const name = `Rename ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `rename-cat-${suffix}`,
+    categoryNameEn: `Rename ${suffix}`,
+    categoryNamePt: `Renome ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  }, undefined, [{
+    leftSlug: slug,
+    rightSlug: `other-${suffix}`,
+    reason: 'no shared chemical key',
+  }]);
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  await expect(page.locator('input[name="slug"]')).toHaveValue(slug);
+  await page.locator('input[name="slug"]').fill(nextSlug);
+  await expect(page.locator('input[name="slug"]')).toHaveValue(nextSlug);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Tudo salvo.')).toBeVisible();
+  await expect(page.locator('input[name="slug"]')).toHaveValue(nextSlug);
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await expect(page.getByTestId('catalog-open-issues'))
+    .toContainText(uncertainPair(nextSlug, `other-${suffix}`));
+  await expect(page.getByTestId('catalog-open-issues'))
+    .not.toContainText(uncertainPair(slug, `other-${suffix}`));
+});
+
+test('AC-031.1 confirming an overlong stored summary is refused on the product screen', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `long-${suffix}`;
+  const name = `Long ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `long-cat-${suffix}`,
+    categoryNameEn: `Long ${suffix}`,
+    categoryNamePt: `Longo ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const found = await owner.query('SELECT id FROM products WHERE slug = $1', [slug]);
+    const productId = found.rows[0]?.id as string | undefined;
+    if (productId === undefined) {
+      throw new Error('imported product missing');
+    }
+    await owner.query(
+      `INSERT INTO product_field_values
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+          fact_kind, revision)
+       VALUES
+         ($1, $2, 'summary.pt', $3, 'x-synth', 'imported-guide', now(), false, false,
+          'summary.pt', 1)`,
+      [randomUUID(), productId, 'a'.repeat(20_001)],
+    );
+  } finally {
+    await owner.end();
+  }
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  const overlong = page.getByTestId('provenance-value').filter({ hasText: 'imported-guide' });
+  await overlong.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await page.getByRole('button', { name: 'Confirmar o valor' }).click();
+  await expect(page.getByRole('alert')).toContainText('Revise os campos destacados.');
+  await expect(page.getByLabel('Resumo (PT)')).toHaveValue('Resumo.');
+});

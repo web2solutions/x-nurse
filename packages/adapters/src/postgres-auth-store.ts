@@ -533,6 +533,7 @@ export default class PostgresAuthStore implements AuthStore {
     accountId: string,
     email: string,
     token: EmailToken,
+    now: Date,
   ): Promise<'saved' | 'taken'> {
     return this.#asAuth(async (transaction) => {
       const locked = await this.#run(
@@ -546,8 +547,15 @@ export default class PostgresAuthStore implements AuthStore {
       const taken = await this.#run(
         transaction,
         `SELECT id FROM accounts
-          WHERE (email = :email OR pending_email = :email) AND id <> :accountId`,
-        { email, accountId },
+          WHERE email = :email AND id <> :accountId
+         UNION
+         SELECT a.id FROM accounts a
+           JOIN account_tokens t ON t.account_id = a.id
+          WHERE a.pending_email = :email AND a.id <> :accountId
+            AND t.kind = 'email_change'
+            AND t.expires_at > :now
+            AND (t.intended_email IS NULL OR t.intended_email = a.pending_email)`,
+        { email, accountId, now },
       );
       if (taken.length > 0) {
         return 'taken';

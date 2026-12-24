@@ -74,6 +74,56 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
   await expect(page).toHaveURL(/\/hoje$/u);
 });
 
+test('FR-029 another account can claim an address after the pending request expires', async ({ page, browser, request }) => {
+  test.setTimeout(180_000);
+  const first = await signUpCustomer(page, request);
+  const claimed = `livre-${randomUUID()}@example.test`;
+  await page.goto('/configuracoes');
+  await page.getByLabel('Novo e-mail').fill(claimed);
+  await page.locator('form').filter({ has: page.getByLabel('Novo e-mail') })
+    .getByLabel('Senha atual').fill(password);
+  await page.getByRole('button', { name: 'Alterar e-mail' }).click();
+  await expect(page.getByRole('status')).toContainText('e-mail novo');
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    await owner.query(
+      `UPDATE account_tokens
+          SET expires_at = now() - interval '1 minute'
+        WHERE kind = 'email_change'
+          AND intended_email = $1`,
+      [claimed],
+    );
+  } finally {
+    await owner.end();
+  }
+  const context = await browser.newContext();
+  try {
+    const secondPage = await context.newPage();
+    await signUpCustomer(secondPage, request);
+    await secondPage.goto('/configuracoes');
+    await secondPage.getByLabel('Novo e-mail').fill(claimed);
+    await secondPage.locator('form').filter({ has: secondPage.getByLabel('Novo e-mail') })
+      .getByLabel('Senha atual').fill(password);
+    await secondPage.getByRole('button', { name: 'Alterar e-mail' }).click();
+    await expect(secondPage.getByRole('status')).toContainText('e-mail novo');
+    await secondPage.goto(await lastLink(request, claimed, 'confirmar-email'));
+    await expect(secondPage.getByText('E-mail alterado')).toBeVisible();
+    await secondPage.goto('/entrar');
+    await secondPage.getByLabel('E-mail').fill(claimed);
+    await secondPage.getByLabel('Senha', { exact: true }).fill(password);
+    await secondPage.getByRole('button', { name: 'Entrar' }).click();
+    await expect(secondPage).toHaveURL(/\/hoje$/u);
+  } finally {
+    await context.close();
+  }
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(first);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/hoje$/u);
+});
+
 test('AC-031.1 the owner exports the group once after the current password', async ({ page, request }) => {
   test.setTimeout(180_000);
   const email = await signUpCustomer(page, request);
