@@ -995,6 +995,69 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     });
   });
 
+  it('002/FR-029 refuses a replaced email-change token after a newer pending address', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    const first = ports.tokens.hash(ports.tokens.newToken());
+    const second = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(ana.id, 'primeiro@example.test', {
+      hash: first,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'primeiro@example.test',
+    }, now)).toBe('saved');
+    expect(await store.beginEmailChange(ana.id, 'segundo@example.test', {
+      hash: second,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'segundo@example.test',
+    }, now)).toBe('saved');
+    expect(await store.confirmEmailChange(first, now)).toBeNull();
+    expect(await store.findAccountByEmail('ana@example.com')).toMatchObject({
+      email: 'ana@example.com',
+    });
+    expect(await store.confirmEmailChange(second, now)).toMatchObject({
+      email: 'segundo@example.test',
+      previousEmail: 'ana@example.com',
+    });
+  });
+
+  it('002/FR-029 never lets a replaced token confirm the newer pending address', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    const first = ports.tokens.hash(ports.tokens.newToken());
+    const second = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(ana.id, 'primeiro@example.test', {
+      hash: first,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'primeiro@example.test',
+    }, now)).toBe('saved');
+    await Promise.all([
+      store.confirmEmailChange(first, now),
+      store.beginEmailChange(ana.id, 'segundo@example.test', {
+        hash: second,
+        kind: 'email_change',
+        expiresAt: new Date(now.getTime() + day),
+        intendedEmail: 'segundo@example.test',
+      }, now),
+    ]);
+    const current = await store.findAccountById(ana.id);
+    expect(current?.email === 'segundo@example.test').toBe(false);
+    if (current?.email === 'ana@example.com') {
+      expect(await store.confirmEmailChange(second, now)).toMatchObject({
+        email: 'segundo@example.test',
+        previousEmail: 'ana@example.com',
+      });
+    }
+  });
+
   it('002/FR-029 lets another account claim an address after the pending request expires', async () => {
     const { store } = ports;
     await register();

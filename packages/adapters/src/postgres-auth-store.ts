@@ -634,9 +634,14 @@ export default class PostgresAuthStore implements AuthStore {
          FOR UPDATE`,
         { tokenHash, accountId, now },
       ) as { intended_email: string | null }[];
+      const token = found[0];
       const row = rows[0];
-      const intended = found[0]?.intended_email ?? row?.pending_email ?? null;
-      if (!row || !intended || !row.pending_email || row.pending_email !== intended) {
+      // A replaced token must not fall back to the newer pending address (002/FR-029).
+      if (!token || !row || !row.pending_email) {
+        return null;
+      }
+      const intended = token.intended_email ?? row.pending_email;
+      if (row.pending_email !== intended) {
         return null;
       }
       try {

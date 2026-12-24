@@ -74,6 +74,39 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
   await expect(page).toHaveURL(/\/hoje$/u);
 });
 
+test('FR-029 a replaced e-mail confirmation link cannot confirm the newer address', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const email = await signUpCustomer(page, request);
+  const first = `primeiro-${randomUUID()}@example.test`;
+  const second = `segundo-${randomUUID()}@example.test`;
+  await page.goto('/configuracoes');
+  await page.getByLabel('Novo e-mail').fill(first);
+  await page.locator('form').filter({ has: page.getByLabel('Novo e-mail') })
+    .getByLabel('Senha atual').fill(password);
+  await page.getByRole('button', { name: 'Alterar e-mail' }).click();
+  await expect(page.getByRole('status')).toContainText('e-mail novo');
+  const stale = await lastLink(request, first, 'confirmar-email');
+  await page.getByLabel('Novo e-mail').fill(second);
+  await page.locator('form').filter({ has: page.getByLabel('Novo e-mail') })
+    .getByLabel('Senha atual').fill(password);
+  await page.getByRole('button', { name: 'Alterar e-mail' }).click();
+  await expect(page.getByRole('status')).toContainText('e-mail novo');
+  await page.goto(stale);
+  await expect(page.getByText('Link inválido ou expirado')).toBeVisible();
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/hoje$/u);
+  await page.goto(await lastLink(request, second, 'confirmar-email'));
+  await expect(page.getByText('E-mail alterado')).toBeVisible();
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail').fill(second);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/hoje$/u);
+});
+
 test('FR-029 another account can claim an address after the pending request expires', async ({ page, browser, request }) => {
   test.setTimeout(180_000);
   const first = await signUpCustomer(page, request);
