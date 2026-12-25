@@ -14,11 +14,14 @@
 > Amendment 2026-12-25 (XNU-348). After the exact-twin collapse of 008/FR-011, the public
 > food list shows one row per surviving food. The public count is that surviving row
 > count. The surviving food keeps a confirmed glycemic index and that index's source
-> rank. If both twins have a confirmed glycemic index and those values disagree, the
-> field stays empty until an operator confirms one value. That hold is not filled by a
-> later source or by a later exact twin with an unconfirmed index. If neither is
-> confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's
-> source rank. This amendment is In Review until the owner approves it. Product
+> rank. If both twins have a confirmed glycemic index and those values agree, the
+> surviving food keeps that shared number and its source rank. If those agreeing
+> confirmed indexes have different source ranks, the higher source rank stays. If both
+> twins have a confirmed glycemic index and those values disagree, the field stays
+> empty until an operator confirms one value. That hold is not filled by a later
+> source or by a later exact twin with an unconfirmed index. If neither is confirmed,
+> the surviving food takes the glycemic index of 023/FR-003 and that index's source
+> rank. This amendment is In Review until the owner approves it. Product
 > implementation has not started.
 
 ## 1. Problem
@@ -90,7 +93,7 @@ change would repeat that gap.
 | FR-003 | When `main` is green, a successful remote refresh is recorded, and no committed seed input changed since that refresh, the pipeline must not write the remote catalog. A failed previous refresh is not a skip: the next green `main` retries. When no successful remote refresh is recorded, the first green `main` run migrates and seeds the remote database even when that commit changes no seed file. | Must |
 | FR-004 | The remote refresh must run only on `main`, and only after the same required checks that already gate `main`. | Must |
 | FR-005 | A missing remote credential, a failed migration, or a failed seed must fail the job and must not print the credential. | Must |
-| FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. After the exact-twin collapse of 008/FR-011, the public list length is the surviving public food row count. The surviving food keeps a confirmed glycemic index and that index's source rank. If both twins have a confirmed glycemic index and those values disagree, the field stays empty until an operator confirms one value. That empty field is a hold: a later source or a later exact twin with an unconfirmed glycemic index does not fill it. If neither is confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's source rank. | Must |
+| FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. After the exact-twin collapse of 008/FR-011, the public list length is the surviving public food row count. The surviving food keeps a confirmed glycemic index and that index's source rank. If both twins have a confirmed glycemic index and those values agree, the surviving food keeps that shared number and its source rank. If those agreeing confirmed indexes have different source ranks, the higher source rank stays. If both twins have a confirmed glycemic index and those values disagree, the field stays empty until an operator confirms one value. That empty field is a hold: a later source or a later exact twin with an unconfirmed glycemic index does not fill it. If neither is confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's source rank. | Must |
 | FR-007 | A `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is `localhost`, `127.0.0.1`, or `::1` is not the remote database. The job must fail and must not print the URL. | Must |
 | FR-008 | The remote refresh must reach the hosted database from the CI runner. When the direct database host is not reachable from that runner, the credentials may name the hosted connection pooler in session mode. When the API login name carries a tenant suffix, the role created or updated is the part before that suffix. | Must |
 
@@ -143,10 +146,13 @@ id. That collapse also runs on foods already stored as separate rows, and on a l
 import. Glycemic index is not one of the nutrient numbers used to decide an exact twin.
 The surviving food keeps a glycemic index an operator confirmed, and it keeps that
 index's source rank. When both twins have a confirmed glycemic index and those values
-disagree, the field stays empty until an operator confirms one value. That empty field
-is a hold: a later source or a later exact twin with an unconfirmed glycemic index does
-not fill it. When neither twin has a confirmed glycemic index, the surviving food takes
-the glycemic index of 023/FR-003 and that index's source rank. A pair that shares a Portuguese
+agree, the surviving food keeps that shared number and its source rank. When those
+agreeing confirmed indexes have different source ranks, the higher source rank stays.
+When both twins have a confirmed glycemic index and those values disagree, the field
+stays empty until an operator confirms one value. That empty field is a hold: a later
+source or a later exact twin with an unconfirmed glycemic index does not fill it.
+When neither twin has a confirmed glycemic index, the surviving food takes the
+glycemic index of 023/FR-003 and that index's source rank. A pair that shares a Portuguese
 name and differs in any nutrient stays two foods and stays marked. The committed files
 hold 451 source rows and 448 distinct Portuguese names:
 Vieira, Lula, and Óleo de Linhaça each appear twice, and those three pairs are already in
@@ -197,7 +203,7 @@ when the job exits.
   food list of that real database is read, then each exact twin appears once, a same-name
   pair with different nutrients appears twice and is marked, and the list length equals
   the surviving public food row count.
-- **AC-006.3** — Given two exact twins under 008/FR-011 and one twin with an operator-confirmed glycemic index, when they collapse, then the surviving food keeps that confirmed index and that index's source rank. A confirmed community value keeps the community label. A confirmed published-table or peer-reviewed value keeps the community label absent. Given two exact twins whose confirmed glycemic indexes disagree, when they collapse, then the field stays empty until an operator confirms one value. Given that hold, when a later source declares a glycemic index, or a later exact twin with an unconfirmed glycemic index collapses into that food, then the field stays empty. Given two exact twins and neither glycemic index confirmed, when they collapse, then the surviving food takes the glycemic index of 023/FR-003 and that index's source rank.
+- **AC-006.3** — Given two exact twins under 008/FR-011 and one twin with an operator-confirmed glycemic index, when they collapse, then the surviving food keeps that confirmed index and that index's source rank. A confirmed community value keeps the community label. A confirmed published-table or peer-reviewed value keeps the community label absent. Given two exact twins whose confirmed glycemic indexes agree, when they collapse, then the surviving food keeps that shared number and its source rank. Given those agreeing confirmed indexes with different source ranks, when they collapse, then the higher source rank stays. Given two exact twins whose confirmed glycemic indexes disagree, when they collapse, then the field stays empty until an operator confirms one value. Given that hold, when a later source declares a glycemic index, or a later exact twin with an unconfirmed glycemic index collapses into that food, then the field stays empty. Given two exact twins and neither glycemic index confirmed, when they collapse, then the surviving food takes the glycemic index of 023/FR-003 and that index's source rank.
 - **AC-007.1** — Given a `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is
   `localhost`, `127.0.0.1`, or `::1`, when the remote refresh starts, then the job fails
   and the log contains no connection URL.
@@ -252,7 +258,7 @@ when the job exits.
 - The site cache still holds the previous list: the hosted page may lag by the existing
   refresh bound, then shows the new rows.
 - Two public foods share a Portuguese name and differ in any nutrient: the list still shows both catalog ids, and the pair stays marked.
-- Two public foods are exact twins: the list shows one surviving food, and both source ids resolve to it. Twins already stored, and twins from a later keto import, collapse the same way. The surviving food keeps a confirmed glycemic index and that index's source rank. If both are confirmed and disagree, the field stays empty until an operator confirms one value. That hold is not filled by a later source or by a later exact twin with an unconfirmed index. If neither is confirmed, 023/FR-003 applies and the surviving food keeps that index's source rank.
+- Two public foods are exact twins: the list shows one surviving food, and both source ids resolve to it. Twins already stored, and twins from a later keto import, collapse the same way. The surviving food keeps a confirmed glycemic index and that index's source rank. If both are confirmed and agree, the surviving food keeps that shared number and its source rank. If those agreeing confirmed indexes have different source ranks, the higher source rank stays. If both are confirmed and disagree, the field stays empty until an operator confirms one value. That hold is not filled by a later source or by a later exact twin with an unconfirmed index. If neither is confirmed, 023/FR-003 applies and the surviving food keeps that index's source rank.
 
 ## 11. Open questions
 
@@ -261,10 +267,11 @@ database, that the first run after approval refreshes even when that commit chan
 seed file, and the committed seed input list in section 6. The 2026-12-25 amendment
 sets the public count after the exact-twin collapse: one row per surviving food. The
 surviving food keeps a confirmed glycemic index and that index's source rank.
-Disagreeing confirmed indexes leave a hold that a later source or a later
-unconfirmed twin does not fill. Unconfirmed twins follow 023/FR-003 and keep
-that index's source rank. This amendment stays In Review until the owner
-approves it.
+Agreeing confirmed indexes keep that shared number and its source rank; a rank
+mismatch keeps the higher source rank. Disagreeing confirmed indexes leave a
+hold that a later source or a later unconfirmed twin does not fill. Unconfirmed
+twins follow 023/FR-003 and keep that index's source rank. This amendment stays
+In Review until the owner approves it.
 
 ## 12. Changelog
 
@@ -287,3 +294,4 @@ approves it.
 | 2026-12-25 | Review of pull request 315: FR-006 names the surviving public food row count. The collapse also runs on foods already stored and on a later keto import. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: exact-twin collapse keeps a confirmed glycemic index. Disagreeing confirmed indexes leave the field empty. Unconfirmed twins follow 023/FR-003. AC-006.3 covers that case. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: exact-twin collapse keeps a confirmed glycemic index's source rank. Disagreeing confirmed indexes leave a hold that a later source or a later unconfirmed twin does not fill. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Re-review of pull request 315: exact-twin collapse keeps agreeing confirmed glycemic indexes, with that shared number and its source rank. A rank mismatch keeps the higher source rank. Status stays In Review. | Grok Build for Eduardo Almeida |
