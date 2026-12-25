@@ -380,6 +380,8 @@ it('024/FR-013 bounds worker logs without hiding a failed test or its location',
     '(fail) 024/AC-006.2 private-response',
     ' 3 pass', ' 1 fail', 'Ran 4 tests across 2 files. [3.12s]',
     'error: Invalid coverage order identity.',
+    'error: Missing selector [data-testid="prov-confirmer-protein"]',
+    'error: Missing text matching /secret/',
   ];
   const filtered = spawnSync('bash', [
     '-eo', 'pipefail', '-c', '(cat; exit 17) | bash .circleci/coverage-log.sh',
@@ -392,6 +394,8 @@ it('024/FR-013 bounds worker logs without hiding a failed test or its location',
   expect(filtered.stdout).not.toContain('unrelated.test.ts: failed');
   expect(filtered.stdout).toContain('1 fail');
   expect(filtered.stdout).toContain('error: Invalid coverage order identity.');
+  expect(filtered.stdout).not.toContain('prov-confirmer-protein');
+  expect(filtered.stdout).not.toContain('Missing text matching');
   expect(filtered.stdout.length).toBeLessThan(500);
 });
 
