@@ -24,9 +24,10 @@ the static-checks node. Keep the 024 shard receipts for the 99% combine.
 
 ## Consequences
 
-Failed workflow reruns can repeat only failed cases. Results appear on the Tests tab.
-The 99% gate, case inventory, and isolated Postgres proof stay. Feature-branch CI still
-runs every case.
+A failed browser rerun repeats the full saved slice, as decision 0045 records, so the
+lane receipt stays complete. Unit coverage reruns stay full-shard. Results appear on
+the Tests tab. The 99% gate, case inventory, and isolated Postgres proof stay.
+Feature-branch CI still runs every case.
 
 ## Alternatives considered
 

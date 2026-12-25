@@ -179,3 +179,4 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | 2026-12-24 | Review of pull request 310: browser failed reruns repeat the full assigned slice so receipts stay complete; development keeps retries at 0; unit reruns stay full-shard. Safe default recorded in decision 0045. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Renumbered from 026 to 027, and decisions from 0040/0041 to 0044/0045, because open pull requests already claim those identifiers. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 310: a restored cache with a missing slice fails closed; the slice cache is saved only after every required slice file exists; the runner no longer passes `--retries`. Safe default: Playwright configs keep their existing retry counts. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Decision 0044 now matches 0045: a failed browser rerun repeats the full saved slice. | Grok Build for Eduardo Almeida |
