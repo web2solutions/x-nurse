@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import cwdGitEnv from '../../affected/src/git-env.ts';
 import SmarterDiscover from '../../affected/src/smarter-discover.ts';
 import SmarterBrowser from './smarter-browser.ts';
 
@@ -21,18 +22,7 @@ function browser(env: NodeJS.ProcessEnv = {}) {
 }
 
 function fixtureGitEnv(): NodeJS.ProcessEnv {
-  return Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => ![
-      'GIT_DIR',
-      'GIT_WORK_TREE',
-      'GIT_INDEX_FILE',
-      'GIT_OBJECT_DIRECTORY',
-      'GIT_COMMON_DIR',
-      'GIT_PREFIX',
-      'GIT_NAMESPACE',
-      'GIT_ALTERNATE_OBJECT_DIRECTORIES',
-    ].includes(key)),
-  );
+  return cwdGitEnv();
 }
 
 function legalRoot(env: NodeJS.ProcessEnv) {

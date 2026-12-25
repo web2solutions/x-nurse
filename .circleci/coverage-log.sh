@@ -14,7 +14,7 @@ LC_ALL=C awk '
   }
   # Bun repeats failures after discovery. That summary has no current file.
   /^[[:space:]]*[0-9]+ tests? failed:$/ { summary=1; next }
-  /^(Error:|Invalid |Expected |Unexpected |Missing |No test atoms)/ { print; fflush(); next }
+  /^(error: )?(Error:|Invalid |Expected |Unexpected |Missing |No test atoms)/ { print; fflush(); next }
   /^\(fail\)/ {
     if (!summary) { print file, "failed"; fflush() }
     next
