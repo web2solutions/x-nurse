@@ -90,7 +90,11 @@ describe('api server failures', () => {
   it('002/AC-032.2 keeps a path token out of scheme-relative and encoded targets', async () => {
     const token = 'live-token';
     const origin = sharingPaths.publicCalendar.replace(':token', token);
-    const targets = [`/${origin}`, origin.replace('/v1/', '/%76%31/')];
+    const targets = [
+      `/${origin}`,
+      origin.replace('/v1/', '/%76%31/'),
+      origin.replace('/v1/', '/%2576%2531/'),
+    ];
     const reported: string[] = [];
     const access: string[] = [];
     const csrf: string[] = [];
@@ -98,7 +102,10 @@ describe('api server failures', () => {
     // The real `:token` route must still be present so the log knows the prefix. Alias
     // routes make the handler throw or answer on the pathname the router actually sees.
     const routes = [
-      sharingPaths.publicCalendar, '/public/calendar/:token', '/%76%31/public/calendar/:token',
+      sharingPaths.publicCalendar,
+      '/public/calendar/:token',
+      '/%76%31/public/calendar/:token',
+      '/%2576%2531/public/calendar/:token',
     ];
     const failing = new ApiServer(
       routes.reduce(
@@ -143,9 +150,9 @@ describe('api server failures', () => {
       await Promise.all(targets.map((path) => call(failing, path)));
       await Promise.all(targets.map((path) => call(succeeding, path)));
       await Promise.all(targets.map((path) => call(refused, path)));
-      expect(reported).toHaveLength(2);
-      expect(access).toHaveLength(2);
-      expect(csrf).toHaveLength(2);
+      expect(reported).toHaveLength(3);
+      expect(access).toHaveLength(3);
+      expect(csrf).toHaveLength(3);
       expect([...reported, ...access, ...csrf].join('\n')).not.toContain(token);
       const shown = sharingPaths.publicCalendar.replace(':token', '[redacted]');
       [...reported, ...access, ...csrf].forEach((line) => {
@@ -158,6 +165,37 @@ describe('api server failures', () => {
       await Promise.all([failing, succeeding, refused].map((server) => (
         new Promise((resolve) => { server.close(resolve); })
       )));
+    }
+  });
+
+  it('002/AC-032.2 keeps a decoded newline out of the access line', async () => {
+    const logged: string[] = [];
+    const server = new ApiServer(
+      new Router().add('GET', '/ok', async () => ({ status: 200, body: {} })),
+      [],
+      (line) => logged.push(line),
+    ).create();
+    await listen(server);
+    try {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      await new Promise<void>((resolve, reject) => {
+        const request = rawRequest({
+          host: '127.0.0.1', port, path: '/ok%0Aforged-line', timeout: 5000,
+        }, (response) => {
+          response.resume();
+          resolve();
+        });
+        request.on('timeout', () => request.destroy(new Error('no answer')));
+        request.on('error', reject);
+        request.end();
+      });
+      expect(logged).toHaveLength(1);
+      expect(logged[0]).not.toContain('\n');
+      expect(logged[0]).not.toContain('forged-line\n');
+      expect(logged[0]).toContain('/ok');
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
     }
   });
 

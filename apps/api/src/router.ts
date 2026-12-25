@@ -67,15 +67,20 @@ export default class Router {
   /**
    * The path as a log may show it (002/NFR-006). What follows the prefix of a route with a
    * `:token` segment is a credential, also when the rest of the path matches no route.
-   * The path is normalized first: extra leading slashes collapse, and each segment is decoded.
+   * Matching uses a fully decoded path. The line itself keeps the original encoding and
+   * drops control characters, so a decoded newline cannot split the record.
    */
   loggable(path: string): string {
-    const shown = Router.#normalizeForLog(path);
+    const collapsed = Router.#collapse(path);
+    const matched = Router.#decodePath(collapsed);
+    if (matched === null) {
+      return '[redacted]';
+    }
     const prefix = this.#routes
       .filter(({ segments }) => segments.includes(':token'))
       .map(({ segments }) => `${segments.slice(0, segments.indexOf(':token')).join('/')}/`)
-      .find((start) => shown.startsWith(start));
-    return prefix === undefined ? shown : `${prefix}[redacted]`;
+      .find((start) => matched.startsWith(start));
+    return prefix === undefined ? Router.#safeForLog(collapsed) : `${prefix}[redacted]`;
   }
 
   async handle(request: ApiRequest): Promise<ApiResponse> {
@@ -121,10 +126,34 @@ export default class Router {
     }
   }
 
-  static #normalizeForLog(path: string): string {
-    const collapsed = path.startsWith('/')
-      ? `/${path.replace(/^\/+/u, '')}`
-      : path;
-    return collapsed.split('/').map((segment) => Router.#decode(segment) ?? segment).join('/');
+  static #collapse(path: string): string {
+    return path.startsWith('/') ? `/${path.replace(/^\/+/u, '')}` : path;
+  }
+
+  /** Decode until stable. Null when a segment is still changing after the bound. */
+  static #decodePath(path: string): string | null {
+    const decoded = path.split('/').map((segment) => Router.#decodeFully(segment));
+    return decoded.includes(null) ? null : decoded.join('/');
+  }
+
+  static #decodeFully(part: string, remaining = 8): string | null {
+    const next = Router.#decode(part);
+    if (next === null) {
+      return part;
+    }
+    if (next === part) {
+      return part;
+    }
+    if (remaining === 0) {
+      return null;
+    }
+    return Router.#decodeFully(next, remaining - 1);
+  }
+
+  static #safeForLog(path: string): string {
+    return [...path].filter((char) => {
+      const code = char.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    }).join('');
   }
 }
