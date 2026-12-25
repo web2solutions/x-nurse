@@ -3599,5 +3599,16 @@
     "identifier": "API-I-VI-doronicum-hookeri",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
     "slug": "doronicum-hookeri"
+  },
+  {
+    "sourceId": "gcmti-fs-2020-1-panax-ginseng",
+    "namePt": "Ginseng (raiz)",
+    "nameEn": "Ginseng (root)",
+    "scientificName": "Panax ginseng",
+    "identifier": "GCMTI FS:2020-1",
+    "source": "Government Chinese Medicines Testing Institute, Hong Kong, Radix Ginseng, 2020",
+    "slug": "panax-ginseng",
+    "category": "Suplementos",
+    "origin": "chinese"
   }
 ]

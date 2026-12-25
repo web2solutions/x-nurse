@@ -188,7 +188,7 @@ export type { LaunchSwitchPort, PublicFoodReader } from './show-public-food';
 export { default as BackofficeFoodEditor } from './backoffice-food-editor';
 export type {
   BackofficeFoodStore, EditorWriteResult, FoodEditorPorts, ProvenanceField, ProvenanceResult,
-  PublishedSource,
+  PublishedSource, GlycemicChoice, GlycemicOption,
 } from './backoffice-food-editor';
 export { default as ImportFoodsFromFile } from './import-foods-from-file';
 export { default as InvalidSnapshotFile } from './invalid-snapshot-file';

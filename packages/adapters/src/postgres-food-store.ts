@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   BackofficeFoodStore, DiaryFoodReader, FoodCatalogStore, PublicFoodReader, PublishedSource,
+  GlycemicChoice, GlycemicOption,
 } from '@x-nurse/application';
 import {
   Food,
@@ -29,6 +30,7 @@ type FoodRow = {
   catalog_product_id: string | null;
   scientific_name: string | null;
   glycemic_index: string | number | null;
+  glycemic_rank: string | null;
 };
 
 type NutrientRow = {
@@ -58,7 +60,7 @@ type ConfirmationRow = {
 
 const foodColumns = `id, name_pt, name_en, category, retired, flags, serving_unit,
   serving_size_grams, serving_marked_default, snapshot_serving_unit,
-  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index`;
+  snapshot_serving_size_grams, catalog_product_id, scientific_name, glycemic_index, glycemic_rank`;
 
 /** Lower case with the Portuguese accents removed, on either side of a comparison. */
 const plain = (expression: string): string => (
@@ -91,7 +93,8 @@ const leftoverFoodSql = (foodAlias: string): string => (
   `NOT EXISTS (
      SELECT 1 FROM food_source_ids leftover
      WHERE leftover.food_id = ${foodAlias}.id
-       AND starts_with(leftover.source_id, :leftoverPrefix)
+       AND (starts_with(leftover.source_id, :leftoverPrefix)
+            OR leftover.source_id IN (SELECT source_id FROM supplement_source_ids))
    )`
 );
 
@@ -152,13 +155,68 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     });
   }
 
+  /** 008/T-124. Offered choices are private provenance, never part of a public food. */
+  async glycemicOptions(foodId: string): Promise<readonly GlycemicOption[]> {
+    return this.#as('app_operator', (transaction) => this.#options(transaction, foodId));
+  }
+
+  async #options(transaction: Transaction, foodId: string) {
+    const rows = await this.#query(
+      transaction,
+      `SELECT r.value, r.rank, r.source, r.published,
+              EXISTS (SELECT 1 FROM food_confirmations c WHERE c.food_id = f.id
+                      AND c.field = 'glycemicIndex') AS confirmed
+       FROM foods f CROSS JOIN LATERAL jsonb_to_recordset(
+         CASE WHEN f.glycemic_hold THEN f.glycemic_choices ELSE
+           jsonb_build_array(jsonb_build_object(
+             'value', f.glycemic_index, 'rank', f.glycemic_rank,
+             'source', f.glycemic_source, 'published', f.glycemic_publication
+           )) END
+       ) AS r(value numeric, rank text, source text, published text)
+       WHERE f.id = :foodId AND NOT f.retired AND r.value IS NOT NULL AND r.rank IS NOT NULL
+       ORDER BY r.value, r.rank, r.source`,
+      { foodId },
+    ) as (Omit<GlycemicOption, 'value'> & { value: string; published: string | null })[];
+    return rows.map((row) => ({ ...row, value: Number(row.value) }));
+  }
+
+  async confirmGlycemic(
+    foodId: string,
+    choice: GlycemicChoice,
+    operatorId: string,
+  ): Promise<boolean> {
+    return this.#as('app_operator', async (transaction) => {
+      const lock = 'SELECT id FROM foods WHERE id = :foodId FOR UPDATE';
+      await this.#query(transaction, lock, { foodId });
+      const options = await this.#options(transaction, foodId);
+      const match = options.find((option) => !option.confirmed
+        && option.value === choice.value && option.rank === choice.rank);
+      if (!match) return false;
+      await this.#query(
+        transaction,
+        `UPDATE foods SET glycemic_index = :value, glycemic_rank = :rank,
+           glycemic_source = :source, glycemic_publication = :published,
+           glycemic_hold = false, glycemic_choices = '[]'
+           WHERE id = :foodId`,
+        { ...match, foodId },
+      );
+      await this.#query(
+        transaction,
+        `INSERT INTO food_confirmations (food_id, field, confirmed_by)
+           VALUES (:foodId, 'glycemicIndex', :operatorId)`,
+        { foodId, operatorId },
+      );
+      return true;
+    });
+  }
+
   async publishedSources(foodId: string): Promise<readonly PublishedSource[]> {
     return this.#as('app_operator', async (transaction) => {
       const rows = await this.#query(
         transaction,
         `SELECT DISTINCT ON (p.nutrient) p.nutrient, p.value, p.source, p.reference, p.closest, p.note
          FROM published_nutrients p JOIN food_source_ids s ON s.source_id = p.source_id
-         WHERE s.food_id = :foodId
+         WHERE s.food_id = :foodId AND NOT p.closest
          ORDER BY p.nutrient, p.source_id`,
         { foodId },
       ) as unknown as {
@@ -235,6 +293,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
     scientificName: string | null;
     glycemicIndex: number | null;
+    glycemicCommunity: boolean;
+    duplicateName: boolean;
     diets: string[];
   }[]> {
     const text = query.trim().replaceAll('%', '').replaceAll('_', '');
@@ -249,9 +309,12 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     return this.#as('app_public', async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT id, name_pt, name_en, category, scientific_name, glycemic_index, m.macros,
+        `SELECT id, name_pt, name_en, category, scientific_name, m.macros,
+           CASE WHEN :launched = false OR gi.food_id IS NOT NULL THEN glycemic_index END AS glycemic_index,
+           glycemic_rank, 'duplicate-name' = ANY(f.flags) AS duplicate_name,
                 COALESCE(d.diets, '{}') AS diets
          FROM foods f
+         LEFT JOIN food_confirmations gi ON gi.food_id = f.id AND gi.field = 'glycemicIndex'
          LEFT JOIN LATERAL (
            SELECT jsonb_object_agg(n.nutrient, n.working) AS macros
            FROM food_nutrients n
@@ -276,6 +339,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            AND ${leftoverFoodSql('f')}
            AND (
              :launched = false
+             OR (gi.food_id IS NOT NULL AND f.glycemic_index IS NOT NULL)
              OR EXISTS (
                SELECT 1
                FROM food_confirmations c
@@ -294,6 +358,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         macros: Record<'calories' | 'protein' | 'carbohydrate' | 'fat', number> | null;
         scientific_name: string | null;
         glycemic_index: string | number | null;
+        glycemic_rank: string | null;
+        duplicate_name: boolean;
         diets: string[] | string | null;
       }[];
       return rows.map((row) => ({
@@ -304,6 +370,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         macros: row.macros,
         scientificName: row.scientific_name,
         glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+        glycemicCommunity: row.glycemic_index !== null && row.glycemic_rank === 'community',
+        duplicateName: row.duplicate_name,
         diets: row.diets === null ? [] : fromTextArray(row.diets),
       }));
     });
@@ -377,12 +445,13 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     await this.#query(
       transaction,
       `DELETE FROM food_confirmations
-       WHERE food_id = :id AND NOT (field = ANY (:fields::text[]))`,
+       WHERE food_id = :id AND field <> 'glycemicIndex' AND NOT (field = ANY (:fields::text[]))`,
       { id: food.id, fields: toTextArray(props.confirmedFields) },
     );
     const confirmations = props.confirmations ?? [];
     await props.confirmedFields.reduce(async (previous, field) => {
       await previous;
+      if (field === 'glycemicIndex') return;
       const meta = confirmations.find((entry) => entry.field === field);
       await this.#query(
         transaction,
@@ -494,9 +563,10 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     ) as unknown as { food_id: string; scientific_name: string }[];
     const sourceIds = await this.#query(
       transaction,
-      'SELECT food_id, source_id FROM food_source_ids WHERE food_id IN (:ids)',
+      `SELECT food_id, source_id, source_id IN (SELECT source_id FROM supplement_source_ids) AS supplement
+         FROM food_source_ids WHERE food_id IN (:ids)`,
       { ids: rows.map((row) => row.id) },
-    ) as unknown as { food_id: string; source_id: string }[];
+    ) as unknown as { food_id: string; source_id: string; supplement: boolean }[];
     return rows.map((row) => PostgresFoodStore.#food(
       row,
       nutrients,
@@ -504,6 +574,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       ingredients.filter((entry) => entry.food_id === row.id)
         .map((entry) => entry.scientific_name),
       sourceIds.filter((entry) => entry.food_id === row.id).map((entry) => entry.source_id),
+      sourceIds.some((entry) => entry.food_id === row.id && entry.supplement),
     ));
   }
 
@@ -575,6 +646,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     confirmations: ConfirmationRow[],
     ingredientScientificNames: readonly string[] = [],
     sourceIds: readonly string[] = [],
+    supplement = false,
   ): Food {
     const snapshot: Record<string, number | null> = {};
     const working: Record<string, number | null> = {};
@@ -607,8 +679,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       catalogProductId: row.catalog_product_id,
       scientificName: row.scientific_name,
       glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+      glycemicCommunity: row.glycemic_rank === 'community',
       ingredientScientificNames,
-      leftoverPharmacopoeia: LeftoverPharmacopoeiaFood.matches(sourceIds),
+      leftoverPharmacopoeia: supplement || LeftoverPharmacopoeiaFood.matches(sourceIds),
     });
   }
 }

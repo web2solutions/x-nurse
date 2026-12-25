@@ -46,6 +46,8 @@ function memoryStore(initial: Food | null, sourceIds: string[] = []): MemoryStor
     async findById(id: string) {
       return state.food !== null && state.food.id === id ? state.food : null;
     },
+    async glycemicOptions() { return []; },
+    async confirmGlycemic() { return false; },
     async save(next: Food) {
       state.food = next;
     },

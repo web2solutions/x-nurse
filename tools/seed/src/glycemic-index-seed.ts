@@ -2,6 +2,8 @@ export type GlycemicIndexRow = {
   sourceId: string;
   glycemicIndex: number;
   source: string;
+  rank: 'table' | 'study' | 'community';
+  published?: string;
 };
 
 const sourcePattern = new RegExp(
@@ -17,15 +19,15 @@ export default class GlycemicIndexSeed {
     if (!Array.isArray(payload)) {
       throw new Error('the glycemic-index file is not a list');
     }
-    const rows = payload.map((row, index) => GlycemicIndexSeed.#row(row, index));
-    const ids = new Set(rows.map((row) => row.sourceId));
+    const rows = payload.flatMap((row, index) => GlycemicIndexSeed.#row(row, index));
+    const ids = new Set(rows.map((row) => JSON.stringify([row.sourceId, row.source])));
     if (ids.size !== rows.length) {
       throw new Error('the glycemic-index file repeats a source id');
     }
     return rows;
   }
 
-  static #row(row: unknown, index: number): GlycemicIndexRow {
+  static #row(row: unknown, index: number): GlycemicIndexRow[] {
     if (row === null || typeof row !== 'object' || Array.isArray(row)) {
       throw new Error(`glycemic-index row ${index} is not an object`);
     }
@@ -38,9 +40,41 @@ export default class GlycemicIndexSeed {
       || glycemicIndex <= 0) {
       throw new Error(`glycemic-index row ${index} has no published value`);
     }
-    if (typeof source !== 'string' || !sourcePattern.test(source)) {
+    if (typeof source !== 'string' || source.trim() === '') {
       throw new Error(`glycemic-index row ${index} has no usable source`);
     }
-    return { sourceId, glycemicIndex, source };
+    // These two reviewed tables already carry exact food/preparation matches
+    // and a publication year in the committed citation.
+    if (sourcePattern.test(source)) {
+      return [{
+        sourceId,
+        glycemicIndex,
+        source,
+        rank: 'table',
+        published: source.includes('PMC2584181') ? '2008' : '2021',
+      }];
+    }
+    const {
+      rank, published, food, sourceFood, preparation, sourcePreparation,
+    } = record;
+    if (rank !== 'table' && rank !== 'study' && rank !== 'community') {
+      throw new Error(`glycemic-index row ${index} has no usable source rank`);
+    }
+    if ([food, sourceFood, preparation, sourcePreparation].some(
+      (part) => typeof part !== 'string' || part.trim() === '',
+    )) {
+      throw new Error(`glycemic-index row ${index} has no food/preparation match`);
+    }
+    if (food !== sourceFood || preparation !== sourcePreparation) return [];
+    if (published !== undefined && (
+      typeof published !== 'string' || !/^\d{4}(?:-\d{2}-\d{2})?$/u.test(published)
+      || !Number.isFinite(Date.parse(published))
+      || !new Date(published).toISOString().startsWith(published)
+    )) {
+      throw new Error(`glycemic-index row ${index} has no usable publication date`);
+    }
+    return [{
+      sourceId, glycemicIndex, source, rank, ...(published ? { published } : {}),
+    }];
   }
 }

@@ -281,9 +281,15 @@ export const foodPatchSchema = z.object({
   nameEn: text(200).nullable().optional(),
 }).refine((patch) => patch.namePt !== undefined || patch.nameEn !== undefined);
 
+const glycemicChoiceSchema = z.object({
+  rank: z.enum(['table', 'study', 'community']),
+  value: z.number().positive(),
+});
+
 export const confirmFoodFieldSchema = z.object({
   field: text(40).min(1),
   chosen: z.enum(['working', 'snapshot']),
+  glycemic: glycemicChoiceSchema.optional(),
 });
 
 export const estimateInputSchema = z.object({
@@ -777,6 +783,10 @@ export const provenanceFieldSchema = z.object({
 });
 
 export const provenanceSchema = z.object({
+  glycemicOptions: z.array(glycemicChoiceSchema.extend({
+    source: z.string().nullable(),
+    confirmed: z.boolean(),
+  })).optional(),
   fields: z.array(provenanceFieldSchema),
   flags: z.array(z.string()),
   estimates: z.array(estimateViewSchema),

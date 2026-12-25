@@ -58,7 +58,7 @@ export type ImportReport = {
  * Values of a published table by catalog source id (015/FR-007). A field that no operator
  * confirmed takes the published value over the snapshot, so a later import keeps it.
  */
-export type PublishedValues = ReadonlyMap<string, Readonly<Partial<Record<NutrientKey, number>>>>;
+export type PublishedValues = ReadonlyMap<string, NutrientValues>;
 
 export type ImportPlan = {
   readonly upserts: readonly ImportedFoodDraft[];
@@ -129,10 +129,10 @@ export default class FoodImporter {
     published: PublishedValues,
     confirmed: ReadonlySet<string>,
   ): ImportedFoodDraft {
-    const values: Partial<Record<NutrientKey, number>> = {};
+    const values: Partial<Record<NutrientKey, number | null>> = {};
     draft.sourceIds.forEach((sourceId) => {
       Object.entries(published.get(sourceId) ?? {}).forEach(([key, value]) => {
-        if (!confirmed.has(key) && !(key in values)) {
+        if (!confirmed.has(key) && values[key as NutrientKey] == null) {
           values[key as NutrientKey] = value;
         }
       });

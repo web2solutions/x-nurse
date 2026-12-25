@@ -38,6 +38,9 @@ describe('exclusive catalog seed (023/FR-012, 008/FR-014)', () => {
       }
       const supplement = await catalog.publishedProduct(first.slug);
       expect(supplement?.type).toBe('supplement');
+      expect(await catalog.publishedProduct('panax-ginseng')).toMatchObject({
+        type: 'supplement', scientificName: 'Panax ginseng',
+      });
       expect(supplement?.scientificName).toBe(first.scientificName);
 
       const listed = await new PostgresFoodStore(database).listPublic();

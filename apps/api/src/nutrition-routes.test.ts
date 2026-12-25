@@ -1295,6 +1295,22 @@ describe('nutrition routes (008/T-103)', () => {
         {},
       )).status).toBe(404);
 
+      // 008/T-124 and 023/T-021: confirm only a value from the locked food.
+      await rig.database.query(
+        "UPDATE foods SET glycemic_index = 53, glycemic_rank = 'community' WHERE id = :id",
+        { replacements: { id: food.id } },
+      );
+      const confirmIndex = (value: number) => call(
+        'POST',
+        `/v1/admin/nutrition/foods/${food.id}/confirm`,
+        editor,
+        { field: 'glycemicIndex', chosen: 'working', glycemic: { value, rank: 'community' } },
+      );
+      expect((await confirmIndex(59)).status).toBe(400);
+      expect((await confirmIndex(53)).status).toBe(200);
+      const page = await call('GET', `/v1/public/alimentos/${food.id}`);
+      expect(await page.json()).toMatchObject({ glycemicIndex: 53, glycemicCommunity: true });
+
       // Provenance labels every field; confirmation survives; an out-of-range
       // estimate refuses; accepting copies the value to the working value (008/FR-012).
       const provenance = await call('GET', `/v1/admin/nutrition/foods/${food.id}/provenance`, editor);
@@ -1318,8 +1334,8 @@ describe('nutrition routes (008/T-103)', () => {
       const confirmed = await call('POST', `/v1/admin/nutrition/foods/${food.id}/confirm`, editor, {
         field: 'calories', chosen: 'working',
       });
-      expect((await confirmed.json() as { confirmedFields: string[] }).confirmedFields)
-        .toEqual(['calories']);
+      expect((await confirmed.json() as { confirmedFields: string[] }).confirmedFields.sort())
+        .toEqual(['calories', 'glycemicIndex']);
 
       expect((await call('POST', `/v1/admin/nutrition/foods/${food.id}/estimates`, editor, {
         nutrient: 'nope', value: 1, minimum: 1, maximum: 1,
@@ -1393,6 +1409,7 @@ describe('nutrition routes (008/T-103)', () => {
         foods: {
           id: string; namePt: string; nameEn: string; category: string; macros: object;
           scientificName: string | null; glycemicIndex: number | null; diets: string[];
+          glycemicCommunity: boolean; duplicateName: boolean;
         }[];
       };
       expect(bankBody.foods).toEqual([{
@@ -1404,6 +1421,8 @@ describe('nutrition routes (008/T-103)', () => {
           calories: 130, protein: 5, carbohydrate: 20, fat: 3,
         },
         scientificName: null,
+        duplicateName: false,
+        glycemicCommunity: false,
         glycemicIndex: null,
         diets: [],
       }]);

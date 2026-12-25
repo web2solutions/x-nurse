@@ -90,3 +90,91 @@ describe('glycemic index store (023/FR-003)', () => {
     }
   });
 });
+
+describe('008/T-123, T-124 and 023/T-021, XNU-358', () => {
+  it('protects confirmations and conflicts across later imports, exact twins and source ranks', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const imports = new PostgresFoodImportStore(database);
+      const store = new PostgresGlycemicIndexStore(database);
+      const reads = new PostgresFoodStore(database);
+      const add = (key: string, calories = 89) => imports.apply([{
+        ...food, sourceId: key, namePt: 'BANANA', nameEn: key, nutrients: { calories },
+      }], FoodImporter.plan);
+      const value = (rank: 'table' | 'study' | 'community', glycemicIndex: number, year?: string) => ({
+        sourceId: 'first', source: rank + glycemicIndex, rank, glycemicIndex, ...(year ? { published: year } : {}),
+      });
+      const read = async () => (await reads.listPublic('Banana'))[0];
+      await add('first');
+      expect(await reads.glycemicOptions((await read())!.id)).toEqual([]);
+      await store.apply([value('community', 50, '2013'), value('community', 51, '2018')]);
+      expect(await read()).toMatchObject({ glycemicIndex: 51, glycemicCommunity: true });
+      expect(await reads.listPublic('Banana', true)).toHaveLength(0);
+      await store.apply([value('study', 49, '2012')]);
+      expect(await read()).toMatchObject({ glycemicIndex: 49, glycemicCommunity: false });
+      await store.apply([value('table', 46, '2008'), value('table', 47, '2010')]);
+      expect((await read())?.glycemicIndex).toBe(47);
+      await store.apply([value('table', 45)]);
+      expect((await read())?.glycemicIndex).toBeNull();
+      await store.apply([value('table', 48, '2026')]);
+      expect((await read())?.glycemicIndex).toBeNull();
+
+      const confirm = async (sourceId: string, index: number, rank: string) => {
+        const replacements = { sourceId, index, rank };
+        await database.query(
+          `UPDATE foods SET glycemic_index = :index, glycemic_rank = :rank, glycemic_hold = false
+             WHERE id IN (SELECT food_id FROM food_source_ids WHERE source_id = :sourceId)`,
+          { replacements },
+        );
+        await database.query(
+          `INSERT INTO food_confirmations (food_id, field)
+           SELECT food_id, 'glycemicIndex' FROM food_source_ids WHERE source_id = :sourceId`,
+          { replacements },
+        );
+      };
+      const operator = '0fc6d895-691b-4448-b65c-3d8b6f746008';
+      await database.query(
+        `INSERT INTO operators (id, email, password_hash, roles)
+         VALUES (:operator, 'editor@example.com', 'test', '{"catalog editor"}')`,
+        { replacements: { operator } },
+      );
+      const held = (await read())!.id;
+      expect(await reads.glycemicOptions(held)).toHaveLength(2);
+      expect(await reads.confirmGlycemic(held, { value: 48, rank: 'table' }, operator)).toBe(false);
+      expect(await reads.confirmGlycemic(held, { value: 47, rank: 'table' }, operator)).toBe(true);
+      expect(await reads.confirmGlycemic(held, { value: 45, rank: 'table' }, operator)).toBe(false);
+      await database.query('DELETE FROM food_confirmations WHERE food_id = :held', {
+        replacements: { held },
+      });
+      await confirm('first', 51, 'community');
+      await store.apply([value('table', 99)]);
+      expect((await reads.listPublic('Banana', true))[0]).toMatchObject({
+        glycemicIndex: 51, glycemicCommunity: true,
+      });
+      await add('second', 73);
+      expect(await reads.listPublic('Banana')).toHaveLength(2);
+      expect((await read())?.duplicateName).toBe(true);
+      await confirm('second', 51, 'study');
+      await add('second');
+      expect(await reads.listPublic('Banana')).toHaveLength(1);
+      expect(await read()).toMatchObject({
+        glycemicIndex: 51, glycemicCommunity: false, duplicateName: false,
+      });
+      await add('third', 75);
+      await confirm('third', 42, 'table');
+      await add('third');
+      await add('fourth');
+      await store.apply([value('table', 51)]);
+      expect((await read())?.glycemicIndex).toBeNull();
+      const [ids] = await database.query(
+        'SELECT source_id FROM food_source_ids WHERE food_id = :id',
+        { replacements: { id: (await read())?.id } },
+      );
+      expect(ids).toHaveLength(4);
+      expect(await reads.listPublic('Banana', true)).toHaveLength(0);
+    } finally {
+      await database.close();
+    }
+  }, 120_000);
+});

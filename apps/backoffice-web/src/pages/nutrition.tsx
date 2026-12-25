@@ -198,6 +198,21 @@ function ProvenancePanel({ food, onChanged, onError }: {
     }
   };
 
+  const confirmGlycemic = async (choice: NonNullable<ProvenanceView['glycemicOptions']>[number]) => {
+    try {
+      await api.adminConfirmFoodField(session!.token, food.id, {
+        field: 'glycemicIndex',
+        chosen: 'working',
+        glycemic: { value: choice.value, rank: choice.rank },
+      });
+      onError(null);
+      await load();
+      onChanged();
+    } catch (failure) {
+      onError(nutritionFailure(failure, t));
+    }
+  };
+
   const acceptCalories = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
@@ -266,6 +281,32 @@ function ProvenancePanel({ food, onChanged, onError }: {
         {provenance.flags.map((flag) => <Badge key={flag} variant="warning">{flag}</Badge>)}
         {provenance.servingMarkedDefault ? <Badge variant="info">{t('porção padrão marcada', 'default serving marked')}</Badge> : null}
       </div>
+      {provenance.glycemicOptions?.length ? (
+        <section className="space-y-2" data-testid="glycemic-options">
+          <h3 className="font-semibold">{t('Índice glicêmico', 'Glycemic index')}</h3>
+          {provenance.glycemicOptions.length > 1 ? (
+            <p>{t('As fontes divergem. Confirme um valor para publicá-lo.', 'Sources disagree. Confirm one value to publish it.')}</p>
+          ) : null}
+          {provenance.glycemicOptions.map((option) => (
+            <div className="flex flex-wrap items-center gap-3" key={`${option.rank}-${option.value}-${option.source}`}>
+              <strong>{option.value}</strong>
+              <span>{{
+                table: t('Tabela publicada', 'Published table'),
+                study: t('Estudo', 'Study'),
+                community: t('Comunidade', 'Community'),
+              }[option.rank]}</span>
+              <span className="text-sm">{option.source}</span>
+              {option.confirmed ? (
+                <Badge variant="success">{t('confirmado', 'confirmed')}</Badge>
+              ) : (
+                <Button type="button" variant="outline" onClick={() => confirmGlycemic(option)}>
+                  <Check /> {t(`Confirmar ${option.value}`, `Confirm ${option.value}`)}
+                </Button>
+              )}
+            </div>
+          ))}
+        </section>
+      ) : null}
       {canCorrect ? (
         <form
           onSubmit={acceptCalories}

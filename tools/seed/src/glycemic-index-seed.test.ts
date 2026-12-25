@@ -57,3 +57,27 @@ describe('glycemic indices (023/FR-003)', () => {
     ])).toThrow('repeats a source id');
   });
 });
+
+it('023/T-021 matches the declared food and preparation and retains distinct sources', () => {
+  const row = {
+    sourceId: 'rice',
+    food: 'Rice',
+    preparation: 'boiled',
+    sourceFood: 'Rice',
+    sourcePreparation: 'boiled',
+    rank: 'study',
+    glycemicIndex: 73,
+    source: 'Study',
+  };
+  expect(GlycemicIndexSeed.load([
+    row, {
+      ...row, source: 'Group', rank: 'community', published: '2014-05-21',
+    },
+    {
+      ...row, source: 'Book', rank: 'table', published: '2009',
+    },
+    { ...row, sourcePreparation: 'fried' }, { ...row, sourceFood: 'Other' },
+  ])).toHaveLength(3);
+  expect(() => GlycemicIndexSeed.load([{ ...row, published: '2021-02-29' }])).toThrow('date');
+  expect(() => GlycemicIndexSeed.load([{ ...row, sourceFood: '' }])).toThrow('match');
+});

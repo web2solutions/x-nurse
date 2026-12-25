@@ -459,6 +459,7 @@ export default class NutritionController {
       }
       return ok({
         fields: result.fields,
+        glycemicOptions: result.glycemicOptions,
         flags: result.flags,
         estimates: result.estimates,
         servingMarkedDefault: result.servingMarkedDefault,
@@ -471,6 +472,12 @@ export default class NutritionController {
     const input = confirmFoodFieldSchema.safeParse(request.body);
     if (!input.success) {
       return fail(400, 'validation_failed', NutritionController.#fields(input.error.issues));
+    }
+    const { glycemic } = input.data;
+    if (input.data.field === 'glycemicIndex' && input.data.chosen === 'working' && glycemic) {
+      return this.#operator(request, async (operator) => NutritionController.#writeResult(
+        await this.#editor().confirmGlycemic(operator, request.params?.id ?? '', glycemic),
+      ));
     }
     const field = nutritionNutrientKey(input.data.field);
     if (field === null) {

@@ -131,6 +131,8 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
         calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
       },
       scientificName: null,
+      duplicateName: false,
+      glycemicCommunity: false,
       glycemicIndex: null,
       diets: [],
     }]);
