@@ -151,6 +151,9 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
   `e2e/catalog-ac/catalog-exclusive-domains.spec.ts`. The two AC-006.2 and AC-006.3
   scenarios passed locally with a production build, API and PostgreSQL on `bf6ee919`.
   The extra later-import case runs in `e2e/nutrition-keto-foods.spec.ts`.
+- The T-123 replay regression in `e2e/nutrition-keto-foods.spec.ts` imports two
+  exact twins in both orders, changes the protein of one and replays. It verifies
+  the source IDs, English alias, public duplicate marks and both stored values.
 - T-124 uses `e2e/nutrition-glycemic-index.spec.ts`. A signed-in catalog editor resolves
   a disputed value. The public card, detail and high and low filters distinguish all
   three ranks after launch. The catalog suite covers the switch-off state.

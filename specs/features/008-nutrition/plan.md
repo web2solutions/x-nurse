@@ -155,3 +155,11 @@ Review `food-catalog-corrections.test.ts` for the upgrade and replay, and
 The public browser proof runs in the catalog acceptance suite and in
 `e2e/nutrition-glycemic-index.spec.ts`. The latter also resolves a conflict through
 the authenticated editor and verifies the next table leaves the chosen value intact.
+
+### XNU-358 rechecking merged sources (FR-011, AC-014.10)
+
+On refresh the planner rechecks all members of each shared identity before writing
+it. Missing members in a partial file retain their prior snapshot. Stable source
+ordering and the stored primary name keep unchanged replays deterministic. If a
+member diverges, the unchanged group keeps the food ID and confirmations. A split
+group receives a separate identity before the final catalog reconciliation.

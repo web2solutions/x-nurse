@@ -234,3 +234,67 @@ test('008/T-123 a later keto import collapses an existing twin, keeping its sour
     });
   });
 });
+
+(['AB', 'BA'] as const).forEach((order) => {
+  test(`008/AC-014.10 two merged sources diverge and stay separate on replay (${order})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const tag = randomUUID().slice(0, 8);
+    const namePt = `Truta ${tag}`;
+    const a = {
+      ...rowOf('Truta'), namePt, nameEn: 'Trout', sourceId: `a-${tag}`,
+    };
+    const b = { ...a, nameEn: 'River trout', sourceId: `b-${tag}` };
+    const pair = order === 'AB' ? [a, b] : [b, a];
+    const changed = pair.map((food) => (food === b
+      ? { ...food, nutrients: { ...food.nutrients, protein: 31 } } : food));
+    await withLaunchState(false, async () => {
+      await withFoodCatalogWrite(async (client) => {
+        const read = async () => (await client.query<{
+          source_id: string; id: string; name_en: string; protein: number; aliases: string[];
+        }>(
+          `SELECT s.source_id, f.id, f.name_en, n.working::float AS protein,
+               ARRAY(SELECT name FROM food_aliases WHERE food_id = f.id) AS aliases
+             FROM food_source_ids s JOIN foods f ON s.food_id = f.id
+             JOIN food_nutrients n ON n.food_id = f.id AND n.nutrient = 'protein'
+            WHERE s.source_id = ANY($1) ORDER BY s.source_id`,
+          [[a.sourceId, b.sourceId]],
+        )).rows;
+        try {
+          importFoods(foodSnapshotFile(pair));
+          const merged = await read();
+          expect(merged).toHaveLength(2);
+          expect(merged[0]!.id).toBe(merged[1]!.id);
+          expect(merged[0]!.name_en).toBe(a.nameEn);
+          expect(merged[0]!.aliases).toEqual([b.nameEn]);
+          importFoods(foodSnapshotFile([...pair].reverse()));
+          expect(await read()).toEqual(merged);
+          const cards = page.locator('[data-design="food-card"]').filter({ hasText: namePt });
+          await page.goto(`${site}/alimentos?q=${tag}`);
+          await expect(cards).toHaveCount(1);
+          importFoods(foodSnapshotFile(changed));
+          const split = await read();
+          expect(split).toEqual([
+            { ...merged[0], aliases: [] },
+            {
+              source_id: b.sourceId,
+              id: expect.any(String),
+              aliases: [],
+              name_en: b.nameEn,
+              protein: 31,
+            },
+          ]);
+          expect(split[1]!.id).not.toBe(split[0]!.id);
+          importFoods(foodSnapshotFile([...changed].reverse()));
+          expect(await read()).toEqual(split);
+          await page.reload();
+          await expect(cards).toHaveCount(2);
+          await expect(cards.getByText('Mesmo nome, composição diferente')).toHaveCount(2);
+        } finally {
+          await client.query('DELETE FROM foods WHERE name_pt = $1', [namePt]);
+        }
+      });
+    });
+  });
+});
