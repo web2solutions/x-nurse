@@ -96,8 +96,10 @@ export function ProfilePage() {
       trainingType: choice<NonNullable<Profile['trainingType']>>(data, 'trainingType'),
       goals,
       healthNotes: notes,
+      ...(data.has('lakeConsent') !== Boolean(saved?.lakeConsent)
+        ? { lakeConsent: data.has('lakeConsent') } : {}),
     }).then((profile) => {
-      setSaved(profile);
+      setSaved({ ...profile, lakeConsent: profile.lakeConsent ?? saved?.lakeConsent });
       setNotice('Perfil salvo.');
     }, (problem: unknown) => setError(failure(problem)));
   };
@@ -166,6 +168,18 @@ export function ProfilePage() {
               <div className="sm:col-span-2">
                 <Field label="Observações de saúde" hint={`${notes.length}/1000`}>{(id) => <RichText id={id} rows={4} value={notes} onChange={setNotes} />}</Field>
               </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Privacidade e inteligência artificial</CardTitle></CardHeader>
+            <CardContent>
+              <label className="flex items-start gap-3">
+                <input type="checkbox" name="lakeConsent" defaultChecked={saved.lakeConsent ?? false} />
+                <span>Autorizo o uso dos meus dados de saúde para personalizar minhas respostas e de
+                  dados sem identificação para treinar modelos do X-Coach.</span>
+              </label>
+              <p className="mt-2 text-sm">Opcional e independente do acesso do Coach. Para retirar a
+                autorização e remover os dados do data lake, desmarque e salve o perfil.</p>
             </CardContent>
           </Card>
           <div className="flex justify-end"><Button type="submit">Salvar perfil</Button></div>

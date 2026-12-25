@@ -28,9 +28,9 @@ export default class PostgresMemberProfileStore implements ProfileStore {
     }
     return withAccount(this.#sequelize, accountId, async (transaction) => {
       const [members] = await this.#sequelize.query(
-        'SELECT name FROM members WHERE id = :memberId AND account_id = :accountId',
+        'SELECT name, EXISTS (SELECT 1 FROM profiles WHERE member_id = :memberId AND lake_consent) AS consent FROM members WHERE id = :memberId AND account_id = :accountId',
         { replacements: { memberId, accountId }, transaction },
-      ) as [{ name: string }[], unknown];
+      ) as [{ name: string; consent: boolean }[], unknown];
       const member = members[0];
       if (!member) {
         return null;
@@ -38,6 +38,7 @@ export default class PostgresMemberProfileStore implements ProfileStore {
       const stored = await this.#rows.read(transaction, memberId);
       return {
         name: member.name,
+        ...(member.consent ? { lakeConsent: true } : {}),
         contactEmail: stored.contactEmail,
         mobilePhone: stored.mobilePhone,
         weightKg: stored.health.weightKg,
@@ -78,6 +79,12 @@ export default class PostgresMemberProfileStore implements ProfileStore {
           healthNotes: profile.healthNotes,
         },
       }, at);
+      if (profile.lakeConsent !== undefined) {
+        await this.#sequelize.query(
+          'UPDATE profiles SET lake_consent = :consent WHERE member_id = :memberId',
+          { replacements: { memberId, consent: profile.lakeConsent }, transaction },
+        );
+      }
       return true;
     });
   }

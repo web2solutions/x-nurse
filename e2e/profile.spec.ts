@@ -81,3 +81,34 @@ test('AC-002.1 NFR-005 a member saves the profile, reads it back, and out-of-ran
   await expect(page.getByLabel('Nível de atividade')).toHaveValue('Atleta');
   await expect(page.getByLabel('Objetivos')).toHaveValue('Ganhar massa magra');
 });
+
+// 034/T-005 AC-012.1–3. Check the actual sealed projection after each change.
+test('lake consent is separate, opt-in only and revocable', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const email = await signUpCustomer(page, request);
+  await page.getByRole('link', { name: 'Meu perfil' }).first().click();
+  const consent = page.getByRole('checkbox', { name: /Autorizo o uso/ });
+  await expect(consent).not.toBeChecked();
+  await page.getByLabel('Peso (kg)').fill('72,5');
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const save = async (enabled: boolean) => {
+      await consent.setChecked(enabled);
+      await page.getByRole('button', { name: 'Salvar perfil' }).click();
+      await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
+      await page.reload();
+      await expect(consent).toBeChecked({ checked: enabled });
+      const result = await owner.query<{ sealed: string }>(`SELECT z.sealed FROM lake_member_projection z
+         JOIN members m ON m.id=z.member_id JOIN accounts a ON a.id=m.account_id
+         WHERE a.email=$1`, [email]);
+      expect(result.rows).toHaveLength(enabled ? 1 : 0);
+      if (enabled) expect(result.rows[0]?.sealed).not.toContain('72.5');
+    };
+    await save(false);
+    await save(true);
+    await save(false);
+  } finally {
+    await owner.end();
+  }
+});

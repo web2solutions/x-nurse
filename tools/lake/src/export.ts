@@ -1,0 +1,105 @@
+import { SQL } from 'bun';
+import { createCipheriv, createHash, randomBytes } from 'node:crypto';
+import {
+  mkdir, mkdtemp, readFile, writeFile,
+} from 'node:fs/promises';
+import { join } from 'node:path';
+
+const sources = [
+  'catalog_import_runs', 'catalog_recipe_diets', 'catalog_recipe_items', 'catalog_recipes',
+  'diet_menus', 'diet_pages', 'food_aliases', 'food_confirmations', 'food_ingredient_scientific_names',
+  'food_nutrients', 'food_source_ids', 'foods', 'glossary_terms', 'guide_articles', 'guide_categories',
+  'guide_recommendations', 'guide_recommendation_publications', 'guide_recommendation_sets',
+  'library_exercises', 'product_categories', 'product_citations', 'product_field_values',
+  'product_formula_components', 'product_import_profiles', 'product_launch', 'product_texts',
+  'products', 'program_days', 'program_exercises', 'programs', 'published_measures',
+  'published_nutrients', 'stack_members', 'stack_phases', 'stacks',
+];
+
+type Row = { body: string };
+
+export default class LocalCatalog {
+  static check(input: string): URL {
+    const url = new URL(input);
+    if (!['postgres:', 'postgresql:'].includes(url.protocol)
+      || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+      || !/^\/[a-zA-Z0-9_]+$/u.test(url.pathname) || url.search || url.hash) {
+      throw new Error('Local PostgreSQL required');
+    }
+    return url;
+  }
+
+  private static async seedFiles() {
+    const script = await readFile('.circleci/hosted-catalog-seed.sh', 'utf8');
+    const names = script.match(/seed_inputs=\(\n([^)]+)\)/u)?.[1]?.trim().split(/\s+/u);
+    if (!names?.length) throw new Error('Missing 019 inputs');
+    const files = names.filter((name) => name.endsWith('.json'));
+    files.push('tools/seed/data/change-set.json', 'tools/seed/data/demo-programs.json');
+    return Promise.all(files.map(async (name) => {
+      if (!/^(seed|tools\/seed\/data|packages\/adapters\/data)\/[\w-]+\.json$/u.test(name)) {
+        throw new Error('Unexpected input');
+      }
+      const raw = await readFile(name, 'utf8');
+      JSON.parse(raw);
+      return { name, raw };
+    }));
+  }
+
+  static async verifyPromotion(files?: Record<string, string>): Promise<void> {
+    const promotion = files ?? (JSON.parse(
+      await readFile('tools/lake/promotion.json', 'utf8'),
+    ) as { Files: Record<string, string> }).Files;
+    const inputs = await LocalCatalog.seedFiles();
+    if (Object.keys(promotion).length !== inputs.length || inputs.some(({ name, raw }) => (
+      promotion[name] !== createHash('sha256').update(raw).digest('hex')
+    ))) throw new Error('Seed differs from the promoted catalog. Restore the approved artifact.');
+  }
+
+  static async run(input: string, parent: string, key: Buffer): Promise<void> {
+    const url = LocalCatalog.check(input);
+    if (key.length !== 32 || !parent) throw new Error('Missing sealed demo key or target');
+    const files = await LocalCatalog.seedFiles();
+    await mkdir(parent, { mode: 0o700, recursive: true });
+    const dir = await mkdtemp(join(parent, 'export-'));
+    const db = new SQL(url.href, { max: 1 });
+    try {
+      await db.begin(async (tx) => {
+        await tx`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`;
+        const privateProducts = await tx`SELECT 1 FROM products WHERE creator_group_id IS NOT NULL
+          OR visibility IS DISTINCT FROM 'public' LIMIT 1`;
+        if (privateProducts.length) throw new Error('Isolate the public catalog before export');
+        const dump = async (index: number): Promise<void> => {
+          const table = sources[index];
+          if (!table) return;
+          const rows = await tx.unsafe<Row[]>(
+            `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
+             FROM public."${table}" AS t ORDER BY body`,
+          );
+          await writeFile(join(dir, `${table}.jsonl`), rows.map((r) => r.body).join('\n'));
+          await dump(index + 1);
+        };
+        await dump(0);
+        const demos = await tx`SELECT m.id, m.group_id, m.name, m.role, m.active
+          FROM members m JOIN accounts a ON a.id=m.account_id
+          WHERE a.email ~ '^cliente(-([2-9]|1[0-2]))?@x-nurse[.]test$' ORDER BY m.id`;
+        const nonce = randomBytes(12);
+        const cipher = createCipheriv('aes-256-gcm', key, nonce);
+        const sealed = Buffer.concat([nonce, cipher.update(JSON.stringify(demos)),
+          cipher.final(), cipher.getAuthTag()]);
+        await writeFile(join(dir, 'demo.sealed'), sealed, { mode: 0o600 });
+        await writeFile(join(dir, 'seeds.json'), JSON.stringify(files));
+        await writeFile(join(dir, 'complete.json'), JSON.stringify({ tables: sources, demos: demos.length }));
+        process.stdout.write(`${dir}\n`);
+      });
+    } finally {
+      await db.close();
+    }
+  }
+}
+
+if (import.meta.main && process.argv[2] === '--verify') {
+  await LocalCatalog.verifyPromotion();
+} else if (import.meta.main) {
+  const key = Buffer.from(process.env.LAKE_DEMO_KEY ?? '', 'hex');
+  await LocalCatalog.run(process.env.DATABASE_URL ?? '', process.argv[2] ?? '', key);
+}
