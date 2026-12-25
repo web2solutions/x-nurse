@@ -230,7 +230,7 @@ export default class Container {
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
       new ProductProvenance(
-        new PostgresProductProvenanceStore(this.sequelize),
+        new PostgresProductProvenanceStore(this.sequelize, clock),
         catalogStore,
         clock,
       ),
@@ -714,6 +714,7 @@ export default class Container {
       .add('GET', catalogPaths.adminGroupProducts, (request) => catalog.groupProductsForReview(request))
       .add('POST', catalogPaths.adminReviewGroupProduct, (request) => catalog.reviewGroupProduct(request))
       .add('GET', catalogPaths.adminImportRuns, (request) => catalog.importRuns(request))
+      .add('GET', catalogPaths.adminProvenanceIssues, (request) => catalog.provenanceIssues(request))
       .add('GET', catalogPaths.adminProductProvenance, (request) => catalog.provenance(request))
       .add('POST', catalogPaths.adminProductProvenanceConfirm, (request) => catalog.confirmProvenance(request))
       .add('GET', catalogPaths.appProducts, (request) => groupProducts.list(request))

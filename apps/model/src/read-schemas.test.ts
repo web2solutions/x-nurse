@@ -114,6 +114,7 @@ const expectedIds = [
   'product-launch',
   // 003/T-130: contributing product values, written before a provenance row is persisted.
   'product-field-value',
+  'catalog-identity-pair',
   'catalog-import-run',
   'group-export',
 ];

@@ -25,6 +25,25 @@ import { RecommendationForm } from './recommendation-form';
 
 type Translate = (pt: string, en: string) => string;
 
+function sourceClassLabel(sourceClass: string, t: Translate): string {
+  if (sourceClass === 'import' || sourceClass === 'x-synth') {
+    return t('snapshot importado', 'imported snapshot');
+  }
+  if (sourceClass === 'pubchem') {
+    return 'PubChem';
+  }
+  if (sourceClass === 'publication') {
+    return t('publicação científica', 'scientific publication');
+  }
+  if (sourceClass === 'catalog') {
+    return t('página de catálogo', 'catalog page');
+  }
+  if (sourceClass === 'community') {
+    return t('relato da comunidade', 'community report');
+  }
+  return t('fonte', 'source');
+}
+
 type TextKind = keyof ProductInput['texts'];
 type GuideKind = Exclude<TextKind, 'summary' | 'description'>;
 
@@ -207,11 +226,15 @@ export function ProductEditorPage() {
   >([]);
   const [provenance, setProvenance] = useState<
   Awaited<ReturnType<typeof api.adminProductProvenance>>
-  >([]);
+  >({ values: [], fields: [], identityPairs: [] });
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reloadFailed, setReloadFailed] = useState(false);
+  const reloadGeneration = useRef(0);
   const [sitePending, setSitePending] = useState(false);
+  const sitePendingRef = useRef(false);
+  const sitePendingTextRef = useRef<string | null>(null);
   const [siteRecovered, setSiteRecovered] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -219,6 +242,9 @@ export function ProductEditorPage() {
   const [history, setHistory] = useState<ProductPublication[]>([]);
   const [recommendationRevision, setRecommendationRevision] = useState(0);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
+  const [confirmValue, setConfirmValue] = useState<{
+    field: string; valueId: string; revision: number;
+  } | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
   const [failureCode, setFailureCode] = useState<string | null>(null);
   // Guide sections beyond summary/description (003/FR-007): controlled, so the per-language
@@ -229,10 +255,38 @@ export function ProductEditorPage() {
   // The ref decides at navigation time (state lags one render and would block the
   // post-save redirect).
   const dirtyRef = useRef(false);
+  const hydratedProductId = useRef<string | null>(null);
   const [dirty, setDirtyState] = useState(false);
   const setDirty = (value: boolean) => {
     dirtyRef.current = value;
     setDirtyState(value);
+  };
+  const writeGuide = (saved: Product, next: GuideValues) => {
+    setGuideValues(next);
+    hydratedProductId.current = saved.id;
+  };
+  const savedGuide = (saved: Product): GuideValues => (
+    Object.fromEntries(guideSections.map(([kind]) => [kind, {
+      pt: saved.texts[kind]?.pt ?? '',
+      en: saved.texts[kind]?.en ?? '',
+    }])) as GuideValues
+  );
+  const hydrateGuide = (saved: Product) => {
+    if (dirtyRef.current && hydratedProductId.current === saved.id) {
+      return;
+    }
+    if (dirtyRef.current && hydratedProductId.current !== saved.id) {
+      setGuideValues((current) => Object.fromEntries(guideSections.map(([kind]) => [kind, {
+        pt: current[kind].pt !== '' ? current[kind].pt : (saved.texts[kind]?.pt ?? ''),
+        en: current[kind].en !== '' ? current[kind].en : (saved.texts[kind]?.en ?? ''),
+      }])) as GuideValues);
+      hydratedProductId.current = saved.id;
+      return;
+    }
+    writeGuide(saved, savedGuide(saved));
+  };
+  const replaceGuide = (saved: Product) => {
+    writeGuide(saved, savedGuide(saved));
   };
 
   useEffect(() => {
@@ -243,25 +297,70 @@ export function ProductEditorPage() {
       setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
     });
     if (!creating) {
-      void api.adminProduct(session.token, id).then(setProduct, (failure: unknown) => {
+      if (dirtyRef.current) {
+        reloadGeneration.current += 1;
+        return;
+      }
+      const generation = reloadGeneration.current + 1;
+      reloadGeneration.current = generation;
+      void api.adminProduct(session.token, id).then((saved) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setProduct(saved);
+        hydrateGuide(saved);
+      }, (failure: unknown) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
         setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
       });
-      void api.adminProductCitations(session.token, id).then(setCitations, () => setCitations([]));
-      void api.adminProductProvenance(session.token, id)
-        .then(setProvenance, () => setProvenance([]));
-      void api.adminProductHistory(session.token, id).then(setHistory, () => setHistory([]));
+      void api.adminProductCitations(session.token, id).then((rows) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setCitations(rows);
+      }, () => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setCitations([]);
+      });
+      if (canWriteCatalog(session.roles)) {
+        void api.adminProductProvenance(session.token, id)
+          .then((view) => {
+            if (generation !== reloadGeneration.current) {
+              return;
+            }
+            setProvenance(view);
+          }, (failure: unknown) => {
+            if (generation !== reloadGeneration.current) {
+              return;
+            }
+            setProvenance({ values: [], fields: [], identityPairs: [] });
+            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+          });
+      }
+      void api.adminProductHistory(session.token, id).then((rows) => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setHistory(rows);
+      }, () => {
+        if (generation !== reloadGeneration.current) {
+          return;
+        }
+        setHistory([]);
+      });
     }
-  }, [session, id, creating, t]);
+  }, [session, id, creating, t, language]);
 
   // The saved draft replaces the working copy after load and after each save.
   useEffect(() => {
     if (!product) {
       return;
     }
-    setGuideValues(Object.fromEntries(guideSections.map(([kind]) => [kind, {
-      pt: product.texts[kind]?.pt ?? '',
-      en: product.texts[kind]?.en ?? '',
-    }])) as GuideValues);
+    hydrateGuide(product);
   }, [product]);
 
   // Unsaved edits block in-app navigation and warn on tab close or reload.
@@ -277,6 +376,27 @@ export function ProductEditorPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  const locked = busy || reloadFailed;
+
+  const reloadSaved = async (token: string, productId: string) => {
+    const generation = reloadGeneration.current + 1;
+    reloadGeneration.current = generation;
+    const saved = await api.adminProduct(token, productId);
+    const view = canWriteCatalog(session?.roles ?? [])
+      ? await api.adminProductProvenance(token, productId)
+      : null;
+    if (generation !== reloadGeneration.current) {
+      return saved;
+    }
+    setProduct(saved);
+    hydrateGuide(saved);
+    if (view) {
+      setProvenance(view);
+    }
+    setReloadFailed(false);
+    return saved;
+  };
+
   const run = async (
     work: () => Promise<Product>,
     done: string | ((saved: Product) => string),
@@ -290,19 +410,41 @@ export function ProductEditorPage() {
       setInvalid([]);
       setFailureCode(null);
       setDirty(false);
+      replaceGuide(saved);
       // Publish and restore change the version history; reload it with the product.
-      if (!creating) {
-        void api.adminProductHistory(session!.token, saved.id)
-          .then(setHistory, () => setHistory([]));
-        setRecommendationRevision((current) => current + 1);
-      }
       const pendingText = pending?.(saved) ?? null;
       if (pendingText) {
         setSitePending(true);
+        sitePendingRef.current = true;
+        sitePendingTextRef.current = pendingText;
         setSiteRecovered(false);
         setMessage({ tone: 'danger', text: pendingText });
-      } else {
+      }
+      if (!creating) {
+        if (canWriteCatalog(session?.roles ?? [])) {
+          try {
+            await reloadSaved(session!.token, saved.id);
+          } catch (failure) {
+            setReloadFailed(true);
+            if (!pendingText) {
+              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            }
+            return;
+          }
+        }
+        const generation = reloadGeneration.current;
+        void api.adminProductHistory(session!.token, saved.id).then((rows) => {
+          if (generation !== reloadGeneration.current) {
+            return;
+          }
+          setHistory(rows);
+        }, () => undefined);
+        setRecommendationRevision((current) => current + 1);
+      }
+      if (!pendingText) {
         setSitePending(false);
+        sitePendingRef.current = false;
+        sitePendingTextRef.current = null;
         setMessage({ tone: 'success', text: typeof done === 'function' ? done(saved) : done });
       }
       if (creating) {
@@ -400,6 +542,8 @@ export function ProductEditorPage() {
       void api.adminSiteRefresh(session.token).then((status) => {
         if (!status.scopes.includes('catalog')) {
           setSitePending(false);
+          sitePendingRef.current = false;
+          sitePendingTextRef.current = null;
           setSiteRecovered(true);
         }
       }, () => undefined);
@@ -431,14 +575,14 @@ export function ProductEditorPage() {
             {status ? <Badge variant={status[0]} className="self-center" data-testid="product-status">{status[1]}</Badge> : null}
             <Button
               variant="outline"
-              disabled={busy || product.lifecycle === 'archived'}
+              disabled={locked || product.lifecycle === 'archived'}
               aria-label={t(`Arquivar ${product.name}`, `Archive ${product.name}`)}
               onClick={() => setConfirmArchive(true)}
             >
               <Archive /> {t('Arquivar', 'Archive')}
             </Button>
             <Button
-              disabled={busy}
+              disabled={locked}
               aria-label={t(`Publicar ${product.name}`, `Publish ${product.name}`)}
               onClick={() => setConfirmPublish(true)}
             >
@@ -450,13 +594,50 @@ export function ProductEditorPage() {
       {product ? (
         <p className="text-sm text-muted" data-testid="product-origin">
           {t(
-            `Origem: ${product.contentOrigin}${product.importedAt ? ` · importado em ${new Date(product.importedAt).toLocaleString('pt-BR')}` : ''}`,
-            `Origin: ${product.contentOrigin}${product.importedAt ? ` · imported on ${new Date(product.importedAt).toLocaleString('en-US')}` : ''}`,
+            `Origem: ${product.contentOrigin === 'x-synth' ? 'snapshot importado' : product.contentOrigin}${product.importedAt ? ` · importado em ${new Date(product.importedAt).toLocaleString('pt-BR')}` : ''}`,
+            `Origin: ${product.contentOrigin === 'x-synth' ? 'imported snapshot' : product.contentOrigin}${product.importedAt ? ` · imported on ${new Date(product.importedAt).toLocaleString('en-US')}` : ''}`,
           )}
         </p>
       ) : null}
       {message ? (
         <p role={message.tone === 'danger' ? 'alert' : 'status'} className={message.tone === 'danger' ? 'rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger' : 'rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success'}>{message.text}</p>
+      ) : null}
+      {reloadFailed && product && session ? (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void reloadSaved(session.token, product.id).then(async () => {
+              const generation = reloadGeneration.current;
+              try {
+                const rows = await api.adminProductHistory(session.token, product.id);
+                if (generation === reloadGeneration.current) {
+                  setHistory(rows);
+                }
+              } catch {
+                // A failed history read keeps the versions already on screen.
+              }
+              setRecommendationRevision((current) => current + 1);
+              if (sitePendingRef.current && sitePendingTextRef.current) {
+                setMessage({ tone: 'danger', text: sitePendingTextRef.current });
+                return;
+              }
+              setMessage({
+                tone: 'success',
+                text: t('A tela foi atualizada.', 'The screen was refreshed.'),
+              });
+            }, (failure: unknown) => {
+              setReloadFailed(true);
+              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            }).finally(() => {
+              setBusy(false);
+            });
+          }}
+        >
+          {t('Tentar de novo', 'Try again')}
+        </Button>
       ) : null}
       {sitePending ? (
         <p
@@ -486,7 +667,7 @@ export function ProductEditorPage() {
         onChange={() => { setDirty(true); setInvalid([]); setFailureCode(null); }}
         className="space-y-6"
       >
-        <fieldset disabled={!writer} className="contents">
+        <fieldset disabled={!writer || locked} className="contents">
         <Card>
           <CardHeader><CardTitle>{t('Identidade', 'Identity')}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -681,7 +862,7 @@ export function ProductEditorPage() {
             <Button
               type="submit"
               variant="secondary"
-              disabled={busy}
+              disabled={locked}
               aria-label={product
                 ? t(`Salvar rascunho de ${product.name}`, `Save draft of ${product.name}`)
                 : undefined}
@@ -697,101 +878,110 @@ export function ProductEditorPage() {
           revision={recommendationRevision}
         />
       )}
-      {creating ? null : (
+      {creating || !canWriteCatalog(session?.roles ?? []) ? null : (
         <Card>
           <CardHeader><CardTitle>{t('Proveniência', 'Provenance')}</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm" data-testid="product-provenance">
-            {(() => {
-              const expectedFields = ['name', 'halfLife', 'primaryRoute', 'summary.pt', 'summary.en'];
-              const present = new Set(provenance.map((value) => value.field));
-              const gaps = expectedFields.filter((field) => !present.has(field));
-              const fields = [
-                ...new Set([...expectedFields, ...provenance.map((value) => value.field)]),
-              ];
+            <ul className="space-y-1" data-testid="provenance-open-issues">
+              {provenance.fields.filter((entry) => entry.outcome === 'gap' || entry.outcome === 'conflict')
+                .map((entry) => (
+                  <li key={`${entry.outcome}-${entry.field}`}>
+                    {entry.outcome === 'gap'
+                      ? t(`Lacuna em ${entry.field}`, `Gap on ${entry.field}`)
+                      : t(`Conflito em ${entry.field}`, `Conflict on ${entry.field}`)}
+                  </li>
+                ))}
+              {provenance.identityPairs.length === 0 ? (
+                <li>{t('Nenhum par de identidade incerto neste produto.', 'No uncertain identity pair on this product.')}</li>
+              ) : provenance.identityPairs.map((pair) => (
+                <li key={pair.id}>
+                  {t(
+                    `Par incerto: ${pair.leftSlug} e ${pair.rightSlug}`,
+                    `Uncertain pair: ${pair.leftSlug} and ${pair.rightSlug}`,
+                  )}
+                  {` · ${pair.reason}`}
+                </li>
+              ))}
+            </ul>
+            {provenance.values.length === 0 ? (
+              <p>{t('Nenhum valor contribuinte neste produto.', 'No contributing value on this product.')}</p>
+            ) : null}
+            {provenance.fields.map((entry) => {
+              const rows = provenance.values.filter((value) => value.field === entry.field);
+              const labels = {
+                agreement: t('Acordo', 'Agreement'),
+                conflict: t('Conflito', 'Conflict'),
+                gap: t('Lacuna', 'Gap'),
+                distinct: t('Fatos distintos', 'Distinct facts'),
+              } as const;
               return (
-              <>
-                <ul className="space-y-1" data-testid="provenance-open-issues">
-                  {fields.flatMap((field) => {
-                    const rows = provenance.filter((value) => value.field === field);
-                    const distinct = new Set(rows.map((value) => value.value));
-                    if (rows.length === 0) {
-                      return [(
-                        <li key={`gap-${field}`}>
-                          {t(`Lacuna em ${field}`, `Gap on ${field}`)}
-                        </li>
-                      )];
-                    }
-                    if (distinct.size > 1) {
-                      return [(
-                        <li key={`conflict-${field}`}>
-                          {t(`Conflito em ${field}`, `Conflict on ${field}`)}
-                        </li>
-                      )];
-                    }
-                    return [];
-                  })}
-                  <li>{t('Nenhum par de identidade incerto neste produto.', 'No uncertain identity pair on this product.')}</li>
-                </ul>
-                {provenance.length === 0 && gaps.length === expectedFields.length ? (
-                  <p>{t('Nenhum valor contribuinte neste produto.', 'No contributing value on this product.')}</p>
-                ) : null}
-                {fields.map((field) => {
-                  const rows = provenance.filter((value) => value.field === field);
-                  const distinct = new Set(rows.map((value) => value.value));
-                  let outcome = t('Acordo', 'Agreement');
-                  if (rows.length === 0) {
-                    outcome = t('Lacuna', 'Gap');
-                  } else if (distinct.size > 1) {
-                    outcome = t('Conflito', 'Conflict');
-                  }
-                  const distinctFact = field === 'halfLife'
-                    ? t('Fato distinto: meia-vida, não duração no tecido.', 'Distinct fact: half-life, not tissue duration.')
-                    : null;
-                  return (
-                    <section key={field} className="space-y-2" data-testid="provenance-field">
-                      <h3 className="font-medium">{field} · {outcome}</h3>
-                      {distinctFact ? <p className="text-muted">{distinctFact}</p> : null}
-                      {rows.map((value) => (
-                        <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
-                          <p className="font-medium">{value.field}: {value.value}</p>
-                          <p className="text-muted">
-                            {value.class} · {value.sourceKey} · {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
-                            {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
-                            {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
-                          </p>
-                          {canWriteCatalog(session?.roles ?? []) && !value.confirmed ? (
+                <section key={entry.field} className="space-y-2" data-testid="provenance-field">
+                  <h3 className="font-medium">{entry.field} · {labels[entry.outcome]}</h3>
+                  {entry.outcome === 'distinct' ? (
+                    <p className="text-muted">
+                      {t(
+                        'Meia-vida no plasma e duração no tecido são fatos distintos.',
+                        'Plasma half-life and tissue duration are distinct facts.',
+                      )}
+                    </p>
+                  ) : null}
+                  {rows.map((value) => {
+                    const citationParts = value.class === 'publication' ? [
+                      value.citationTitle,
+                      value.citationJournal,
+                      value.citationYear === null ? null : String(value.citationYear),
+                      value.citationPublicId,
+                    ].filter((part) => part !== null && part !== '') : [];
+                    return (
+                      <div key={value.id} className="rounded-lg border border-border p-3" data-testid="provenance-value">
+                        <p className="font-medium">{value.field}: {value.value}</p>
+                        <p className="text-muted">
+                          {sourceClassLabel(value.class, t)}
+                          {' · '}
+                          {value.sourceKey}
+                          {' · '}
+                          {new Date(value.importedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
+                          {value.chosen ? t(' · escolhido', ' · chosen') : t(' · não escolhido', ' · not chosen')}
+                          {value.confirmed ? t(' · confirmado', ' · confirmed') : ''}
+                        </p>
+                        {value.class === 'pubchem' && value.citationCid ? (
+                          <p className="text-muted">{`CID ${value.citationCid}`}</p>
+                        ) : null}
+                        {citationParts.length > 0 ? (
+                          <p className="text-muted">{citationParts.join(' · ')}</p>
+                        ) : null}
+                        {(canWriteCatalog(session?.roles ?? [])
+                          && !value.confirmed
+                          && [
+                            'name', 'halfLife', 'primaryRoute',
+                            'summary.pt', 'summary.en', 'description.pt', 'description.en',
+                          ].includes(value.field)) ? (
                             <Button
                               type="button"
                               size="sm"
                               variant="secondary"
                               className="mt-2"
+                              disabled={dirty || locked}
                               onClick={() => {
-                                void api.adminConfirmProductField(session!.token, id, {
-                                  field: value.field, valueId: value.id,
-                                }).then((values) => {
-                                  setProvenance(values);
-                                  void api.adminProduct(session!.token, id).then(
-                                    setProduct,
-                                    (failure: unknown) => {
-                                      setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
-                                    },
-                                  );
-                                }, (failure: unknown) => {
-                                  setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+                                if (dirty) {
+                                  return;
+                                }
+                                setConfirmValue({
+                                  field: value.field,
+                                  valueId: value.id,
+                                  revision: value.revision,
                                 });
                               }}
                             >
                               {t('Confirmar este valor', 'Confirm this value')}
                             </Button>
                           ) : null}
-                        </div>
-                      ))}
-                    </section>
-                  );
-                })}
-              </>
+                      </div>
+                    );
+                  })}
+                </section>
               );
-            })()}
+            })}
           </CardContent>
         </Card>
       )}
@@ -838,7 +1028,7 @@ export function ProductEditorPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={busy}
+                        disabled={locked}
                         aria-label={t(`Restaurar versão ${publication.version} de ${product?.name ?? ''}`, `Restore version ${publication.version} of ${product?.name ?? ''}`)}
                         onClick={() => setConfirmRestore(publication.version)}
                       >
@@ -861,7 +1051,7 @@ export function ProductEditorPage() {
         footer={(
           <>
             <Button variant="ghost" onClick={() => setConfirmPublish(false)}>{t('Cancelar', 'Cancel')}</Button>
-            <Button disabled={busy} onClick={publish}><Send /> {t('Publicar no site', 'Publish to the site')}</Button>
+            <Button disabled={locked} onClick={publish}><Send /> {t('Publicar no site', 'Publish to the site')}</Button>
           </>
         )}
       >
@@ -889,6 +1079,71 @@ export function ProductEditorPage() {
             t('Produto arquivado.', 'Product archived.'),
             pendingText,
           );
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmValue !== null}
+        title={t('Confirmar este valor?', 'Confirm this value?')}
+        description={t(
+          'O valor escolhido passa a ser o valor de trabalho. Os outros valores continuam visíveis.',
+          'The chosen value becomes the working value. The other values stay visible.',
+        )}
+        confirmLabel={t('Confirmar o valor', 'Confirm the value')}
+        busy={busy}
+        onCancel={() => setConfirmValue(null)}
+        onConfirm={() => {
+          if (confirmValue === null || !session || locked) {
+            return;
+          }
+          if (dirty) {
+            setConfirmValue(null);
+            setMessage({
+              tone: 'danger',
+              text: t(
+                'Salve as alterações do formulário antes de confirmar um valor.',
+                'Save the form changes before confirming a value.',
+              ),
+            });
+            return;
+          }
+          const next = confirmValue;
+          setConfirmValue(null);
+          setBusy(true);
+          void api.adminConfirmProductField(session.token, id, next).then(async (view) => {
+            setProvenance(view);
+            try {
+              await reloadSaved(session.token, id);
+              setDirty(false);
+              setMessage(null);
+            } catch (failure) {
+              setReloadFailed(true);
+              setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+            }
+          }, async (failure: unknown) => {
+            if (failure instanceof ApiFailure && failure.code === 'stale_confirmation') {
+              try {
+                await reloadSaved(session.token, id);
+                setMessage({
+                  tone: 'danger',
+                  text: t(
+                    'O valor mudou. A tela foi atualizada; confirme de novo.',
+                    'The value changed. The screen was refreshed; confirm again.',
+                  ),
+                });
+              } catch (reloadFailure) {
+                setReloadFailed(true);
+                setMessage({
+                  tone: 'danger',
+                  text: catalogFailure(reloadFailure, t),
+                });
+              }
+              return;
+            }
+            setMessage({ tone: 'danger', text: catalogFailure(failure, t) });
+          }).finally(() => {
+            setBusy(false);
+          });
         }}
       />
 

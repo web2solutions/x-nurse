@@ -52,6 +52,7 @@ export type EmailToken = {
   hash: string;
   kind: 'confirmation' | 'recovery' | 'email_change';
   expiresAt: Date;
+  intendedEmail?: string;
 };
 
 export type SessionRecord = {
@@ -135,8 +136,23 @@ export interface AuthStore {
   findSessionFamily(accountId: string, sessionId: string): Promise<string | null>;
   /** Revokes every live session of the account, including the presented one (018/AC-003.1). */
   revokeAccountSessions(accountId: string, now: Date): Promise<void>;
-  /** Stores the address waiting for confirmation (002/FR-029). */
+  /**
+   * Stores the address waiting for confirmation and drops every open email-change
+   * token, so a leftover link cannot confirm a later pending address (002/FR-029).
+   * Production starts a change through beginEmailChange.
+   */
   savePendingEmail(accountId: string, email: string): Promise<'saved' | 'taken'>;
+  /**
+   * In one account transaction (002/FR-029): stores the pending address and replaces
+   * every email-change token, so two overlapping requests cannot leave a token that
+   * names a different address than the pending one.
+   */
+  beginEmailChange(
+    accountId: string,
+    email: string,
+    token: EmailToken,
+    now: Date,
+  ): Promise<'saved' | 'taken'>;
   /**
    * Consumes an unexpired email-change token, writes the pending address, and returns the
    * previous address. Null when the token is missing or the new address is taken.

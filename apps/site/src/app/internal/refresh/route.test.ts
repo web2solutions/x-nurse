@@ -40,7 +40,8 @@ describe('POST /internal/refresh', () => {
 
   it('revalidates every tag and answers 204 on a valid call', async () => {
     const body = JSON.stringify({ tags: ['catalog', 'editorial:term'] });
-    const answer = await call(body, sign(secrets[0] ?? '', now(), body), now(), revalidated);
+    const at = now();
+    const answer = await call(body, sign(secrets[0] ?? '', at, body), at, revalidated);
     expect(answer.status).toBe(204);
     expect(revalidated).toEqual(['catalog', 'editorial:term']);
   });

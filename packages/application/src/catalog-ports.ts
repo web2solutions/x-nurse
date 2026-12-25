@@ -156,6 +156,28 @@ export type CatalogSnapshotDraft = {
   components?: readonly BlendComponentDraft[];
   /** Opaque contributing source; the snapshot default is `imported-snapshot`. */
   sourceKey?: string;
+  /** Extra contributing values with their citations (003/FR-031). */
+  contributions?: readonly CatalogContribution[];
+};
+
+/** One contributing value the snapshot records beside the working fields. */
+export type CatalogContribution = {
+  field: string;
+  value: string;
+  class: string;
+  sourceKey: string;
+  citationCid?: string | null;
+  citationTitle?: string | null;
+  citationJournal?: string | null;
+  citationYear?: number | null;
+  citationPublicId?: string | null;
+};
+
+/** Two catalog records left unmerged (003/FR-031, decision 0007). */
+export type CatalogIdentityPairDraft = {
+  leftSlug: string;
+  rightSlug: string;
+  reason: string;
 };
 
 export type CatalogSnapshotReport = {
@@ -171,6 +193,7 @@ export type CatalogSnapshotReport = {
 /** Writes the compound snapshot in one transaction. It does not open a network connection. */
 export interface CatalogSnapshotStore {
   apply(rows: readonly CatalogSnapshotDraft[], at: Date): Promise<CatalogSnapshotReport>;
+  recordIdentityPairs(pairs: readonly CatalogIdentityPairDraft[], at: Date): Promise<void>;
 }
 
 export type SaveOutcome = 'saved' | 'slug_taken' | 'category_missing' | 'not_found';

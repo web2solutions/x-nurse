@@ -249,6 +249,10 @@ Every risk has a mitigation in this plan.
 
 ## 10. Domain guides (XNU-179, FR-028 to FR-030)
 
+For XNU-353 (AC-030.2), keep food rankings within the guide's content width even when a long
+published name leads a ranking. Let the name wrap beside the amount. Verify every guide and
+list on a 390 px screen with a real high-protein food row, independent of previous seed order.
+
 - **Scenes.** `packages/ui/src/components/UI/scenes/` holds one `StageScene` (renderer, light, drag, pause, disposal) and the figures of the nine domains. The React `DomainStage` shows the server-drawn SVG first and loads Three.js after it (decision 0026). `@x-nurse/ui/scenes` is its own entry, so other pages do not compile it.
 - **Domains.** `apps/site/src/lib/domain-guides.ts` is the one registry of slug, color, sentence, and list address. The guide hub, the routes, the sitemap, the lists, and the item pages read it.
 - **Data.** Only public reads. `sequenceTokens` and `readableChain` in `packages/ui` read a published sequence; a blend or a sequence with a note that changes the chain is not drawn as a chain.

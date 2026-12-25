@@ -240,14 +240,16 @@ test('AC-028.1, AC-029.1, AC-030.1 the bar takes one plate for each published se
 
 test('AC-028.4, AC-030.2 the four guides show the notice and fit a narrow screen', async ({ page }) => {
   const tag = tagOf();
+  // XNU-353, 005/T-043a. The top five must include a long name even on an empty shard.
+  const foodName = `Proteína isolada de ervilha sabor baunilha ${tag}`;
   const made = await withDb(async (client) => ({
     stack: await seedStack(client, `Estreita ${tag}`, [
       { name: `Um ${tag}`, from: 1, to: 2 }, { name: `Dois ${tag}`, from: 2, to: 3 },
     ]),
     food: await seedFood(client, {
-      namePt: `Estreito ${tag}`,
+      namePt: foodName,
       nutrients: {
-        calories: 1, protein: 1, carbohydrate: 1, fat: 1,
+        calories: 401, protein: 97, carbohydrate: 1, fat: 1,
       },
     }),
     exercise: await seedExercise(client, { name: `Estreito ${tag}`, muscle: 'costas' }),
@@ -270,6 +272,15 @@ test('AC-028.4, AC-030.2 the four guides show the notice and fit a narrow screen
         await chain;
         await page.goto(`${site}${path}`);
         await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
+        if (path === '/guia/alimentos') {
+          const row = page.locator(`[aria-labelledby="podio"] a[href="/alimentos/${made.food}"]`)
+            .filter({ hasText: '97 g' });
+          const label = row.getByText(foodName, { exact: true });
+          await expect(label).toBeVisible();
+          const overflow = await label.evaluate((node) => node.scrollWidth - node.clientWidth);
+          expect(overflow).toBeLessThanOrEqual(0);
+          await expect(row.getByText('97 g', { exact: true })).toBeVisible();
+        }
         expect(await sideways(page), path).toBeLessThanOrEqual(0);
       }, Promise.resolve());
     });

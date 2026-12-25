@@ -13,7 +13,7 @@ import { totp } from './training-support';
 const glance = { width: 1280, height: 800 };
 
 test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const client = await db();
   let foodId = '';
   let meatId = '';
@@ -319,6 +319,16 @@ async function approvedProfessional(
   await page.getByRole('button', { name: 'Verify' }).click();
   const { token } = await (await answer).json() as { token: string };
   await expect(page.getByTestId('professional-status')).toHaveText('Approved');
+  const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
+  await expect.poll(async () => {
+    const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
+    const { messages } = await search.json() as { messages: { ID: string }[] };
+    const texts = await Promise.all(messages.map(async (message) => {
+      const body = await request.get(`${mailpit}/api/v1/message/${message.ID}`);
+      return (await body.json() as { Text: string }).Text;
+    }));
+    return texts.some((text) => text.includes('O segundo fator da sua conta x-nurse foi ativado'));
+  }).toBe(true);
   return { token, email };
 }
 
