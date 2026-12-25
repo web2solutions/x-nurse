@@ -55,40 +55,50 @@ export default class LocalCatalog {
     ))) throw new Error('Seed differs from the promoted catalog. Restore the approved artifact.');
   }
 
-  static async run(input: string, parent: string, key: Buffer): Promise<void> {
-    const url = LocalCatalog.check(input);
-    if (key.length !== 32 || !parent) throw new Error('Missing sealed demo key or target');
+  static async snapshot(
+    parent: string,
+    key: Buffer,
+    query: (statement: string) => Promise<object[]>,
+  ): Promise<string> {
     const files = await LocalCatalog.seedFiles();
     await mkdir(parent, { mode: 0o700, recursive: true });
     const dir = await mkdtemp(join(parent, 'export-'));
+    const privateProducts = await query(`SELECT 1 FROM products WHERE creator_group_id IS NOT NULL
+      OR visibility IS DISTINCT FROM 'public' LIMIT 1`);
+    if (privateProducts.length) throw new Error('Isolate the public catalog before export');
+    const dump = async (index: number): Promise<void> => {
+      const table = sources[index];
+      if (!table) return;
+      const rows = await query(
+        `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
+         FROM public."${table}" AS t ORDER BY body`,
+      ) as Row[];
+      await writeFile(join(dir, `${table}.jsonl`), rows.map((r) => r.body).join('\n'));
+      await dump(index + 1);
+    };
+    await dump(0);
+    const demos = await query(`SELECT m.id, m.group_id, m.name, m.role, m.active
+      FROM members m JOIN accounts a ON a.id=m.account_id
+      WHERE a.email ~ '^cliente(-([2-9]|1[0-2]))?@x-nurse[.]test$' ORDER BY m.id`);
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', key, nonce);
+    const sealed = Buffer.concat([nonce, cipher.update(JSON.stringify(demos)),
+      cipher.final(), cipher.getAuthTag()]);
+    await writeFile(join(dir, 'demo.sealed'), sealed, { mode: 0o600 });
+    await writeFile(join(dir, 'seeds.json'), JSON.stringify(files));
+    await writeFile(join(dir, 'complete.json'), JSON.stringify({ tables: sources, demos: demos.length }));
+    return dir;
+  }
+
+  static async run(input: string, parent: string, key: Buffer): Promise<void> {
+    const url = LocalCatalog.check(input);
+    if (key.length !== 32 || !parent) throw new Error('Missing sealed demo key or target');
     const db = new SQL(url.href, { max: 1 });
     try {
       await db.begin(async (tx) => {
         await tx`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`;
-        const privateProducts = await tx`SELECT 1 FROM products WHERE creator_group_id IS NOT NULL
-          OR visibility IS DISTINCT FROM 'public' LIMIT 1`;
-        if (privateProducts.length) throw new Error('Isolate the public catalog before export');
-        const dump = async (index: number): Promise<void> => {
-          const table = sources[index];
-          if (!table) return;
-          const rows = await tx.unsafe<Row[]>(
-            `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
-             FROM public."${table}" AS t ORDER BY body`,
-          );
-          await writeFile(join(dir, `${table}.jsonl`), rows.map((r) => r.body).join('\n'));
-          await dump(index + 1);
-        };
-        await dump(0);
-        const demos = await tx`SELECT m.id, m.group_id, m.name, m.role, m.active
-          FROM members m JOIN accounts a ON a.id=m.account_id
-          WHERE a.email ~ '^cliente(-([2-9]|1[0-2]))?@x-nurse[.]test$' ORDER BY m.id`;
-        const nonce = randomBytes(12);
-        const cipher = createCipheriv('aes-256-gcm', key, nonce);
-        const sealed = Buffer.concat([nonce, cipher.update(JSON.stringify(demos)),
-          cipher.final(), cipher.getAuthTag()]);
-        await writeFile(join(dir, 'demo.sealed'), sealed, { mode: 0o600 });
-        await writeFile(join(dir, 'seeds.json'), JSON.stringify(files));
-        await writeFile(join(dir, 'complete.json'), JSON.stringify({ tables: sources, demos: demos.length }));
+        const query = (statement: string) => tx.unsafe<object[]>(statement);
+        const dir = await LocalCatalog.snapshot(parent, key, query);
         process.stdout.write(`${dir}\n`);
       });
     } finally {
