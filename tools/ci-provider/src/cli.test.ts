@@ -328,6 +328,28 @@ describe('required gate (026/FR-006)', () => {
     expect(await verified({ runs: [run], jobs: twice })).toBe('none');
   });
 
+  it('019/AC-009.1 asks the same provider for the hosted refresh before a deploy', async () => {
+    const hosted = (changes: Partial<World>) => Services.with(changes).run('gate', sha, '--hosted');
+    const refresh = 'hosted-catalog-seed';
+    const all = { ...green, [refresh]: 'success' };
+    expect(await hosted({ statuses: all })).toBe('circleci');
+    expect(await hosted({ runs: [run], jobs: jobs(all) })).toBe('actions');
+    expect(await hosted({ runs: [{ ...run, head_branch: 'dev' }], jobs: jobs(all) })).toBe('none');
+    expect(await hosted({ runs: [run], jobs: jobs(green) })).toBe('none');
+    await Promise.all(['failure', 'pending', 'skipped'].map(async (state) => {
+      const waiting = { ...green, [refresh]: state };
+      expect(await hosted({ statuses: waiting })).toBe('none');
+      expect(await hosted({ runs: [run], jobs: jobs(waiting) })).toBe('none');
+      // The commit itself stays verified for the merge rule.
+      expect(await verified({ statuses: waiting })).toBe('circleci');
+    }));
+    expect(await hosted({ statuses: green, runs: [run], jobs: jobs({ [refresh]: 'success' }) }))
+      .toBe('none');
+    // A failed dev sync stops nothing.
+    expect(await hosted({ runs: [run], jobs: jobs({ ...all, 'sync-dev': 'failure' }) })).toBe('actions');
+    await expect(Services.with().run('gate', sha, '--host')).rejects.toThrow('--hosted');
+  });
+
   it('026/AC-006.2 ignores green gates that the pull request of a fork reports', async () => {
     const fork = { head_repository: { full_name: 'someone/x-nurse' } };
     await Promise.all([

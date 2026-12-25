@@ -21,6 +21,8 @@
 | T-008 | Preserve the existing session-pooler credential across repeated migrations and recheck grants (XNU-214, XNU-309) | 019/FR-005, FR-008, AC-005.1, AC-008.1 | T-007 | Repeat role setup in Postgres, verify unchanged credential and refusal to authorize an unrelated or unsafe role, check local provisioning and require a green hosted refresh on main |
 | T-009 | Second seed run with the same inputs writes no new catalog rows (XNU-313) | 019/NFR-002 | T-003 | `tools/seed/src/seed-cli.test.ts` second-run report: fixture catalog `compounds.created` 0, `compounds.updated` 0, `compounds.unchanged` 2, food count still 1; committed catalog second run `compounds` `{ created: 0, updated: 0 }` with `unchanged` above 0, `sarms` and `stacks` `{ created: 0, updated: 0 }` with `unchanged` above 0, the food row count equal to the first run, and the `diet_pages` and `catalog_recipes` counts equal to the first run; SARM/stack fixture second run `sarms` `{ created: 0, unchanged: 1 }`, `stacks` `{ created: 0, unchanged: 1 }`. `packages/adapters/src/peptide-guide-seed.test.ts` imports the committed guides twice and keeps a non-zero peptide guide count. `packages/adapters/src/import-glossary-cli.test.ts` keeps glossary drafts on a second run. A skipped hosted job alone does not prove this. |
 | T-010 | After the exact-twin collapse, the public food list shows one row per surviving food. An exact twin appears once, including twins already stored and twins from a later keto import. A same-name pair with different nutrients appears twice and is marked. The list length equals the surviving public food row count. The surviving food keeps a confirmed glycemic index and that index's source rank. If both twins have a confirmed index and those values agree, the surviving food keeps that shared number and its source rank, and if those agreeing confirmed indexes have different source ranks the higher source rank stays. If both twins have a confirmed index and those values disagree, the field stays empty until an operator confirms one value, and that hold is not filled by a later source or by a later exact twin with an unconfirmed index. If neither index is confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's source rank | 019/FR-006, AC-006.2, AC-006.3, 008/FR-011, 008/FR-014, 008/AC-011.8 | T-004 | Automated public-list check and Playwright on the real screen, API, and Postgres in CI |
+| T-011 | Refuse a new migration that sorts before one on `origin/dev` | 019/FR-010, AC-010.1 | — | `bun run arch` |
+| T-012 | Gate deployment on the refresh from the same provider and commit | 019/FR-009, AC-009.1 | T-002 | Test that runs the gate of the workflow file against recorded statuses |
 
 ## Progress
 
@@ -34,6 +36,8 @@
 - [x] T-008 (`packages/adapters/src/api-login.test.ts` 019/T-008; hosted refresh job 1862 succeeded after the pooled-role preserve landed)
 - [x] T-009 (`tools/seed/src/seed-cli.test.ts` second-run reports; XNU-313)
 - [ ] T-010
+- [x] T-011
+- [x] T-012
 
 ## Done when
 

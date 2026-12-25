@@ -14,6 +14,8 @@ it also runs in `bun run test` and in the pre-commit hook.
   the lists only shrink. When a refactor removes an entry, inspect the failing comparison, update only the reviewed
   shorter JSON list and rerun `bun run arch`. Native tests compare the files exactly and do
   not rewrite them with a snapshot-update flag. A pull request that adds an entry needs the owner's approval.
+- `src/migration-order.ts` refuses a new migration that sorts before one on `origin/dev`
+  (019/FR-010). It reads the fetched ref, so fetch `origin/dev` first.
 - `fixtures/planted/` holds deliberate violations; the test proves the rules catch them.
 - The `no-fixtures-in-production` entries are the layout prototype screens. They leave the list
   with the slice that wires each screen to the API: `apps/site` and the backoffice catalog with

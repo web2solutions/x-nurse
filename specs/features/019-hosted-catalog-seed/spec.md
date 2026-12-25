@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-25
-- **Related:** 006 (seed and catalog import), 008 (nutrition), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031 and 0035, XNU-214, XNU-289, XNU-348
+- **Related:** 006 (seed and catalog import), 008 (nutrition), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031, 0035 and 0041, XNU-214, XNU-289, XNU-315, XNU-348
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
 > update the remote database. Spec 006 already says the owner runs the seed against
@@ -96,6 +96,8 @@ change would repeat that gap.
 | FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. After the exact-twin collapse of 008/FR-011, the public list length is the surviving public food row count. The surviving food keeps a confirmed glycemic index and that index's source rank. If both twins have a confirmed glycemic index and those values agree, the surviving food keeps that shared number and its source rank. If those agreeing confirmed indexes have different source ranks, the higher source rank stays. If both twins have a confirmed glycemic index and those values disagree, the field stays empty until an operator confirms one value. That empty field is a hold: a later source or a later exact twin with an unconfirmed glycemic index does not fill it. If neither is confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's source rank. | Must |
 | FR-007 | A `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is `localhost`, `127.0.0.1`, or `::1` is not the remote database. The job must fail and must not print the URL. | Must |
 | FR-008 | The remote refresh must reach the hosted database from the CI runner. When the direct database host is not reachable from that runner, the credentials may name the hosted connection pooler in session mode. When the API login name carries a tenant suffix, the role created or updated is the part before that suffix. | Must |
+| FR-009 | The hosted applications are published only after the remote refresh job succeeded for the same `main` commit. A failed or missing refresh publishes nothing. | Must |
+| FR-010 | A migration added by a change must sort after every migration already on `origin/dev`, so a new database and the hosted one apply them in the same order. A check fails otherwise, and also fails when `origin/dev` cannot be read. | Must |
 
 **Committed seed inputs** are the files `bun run seed` reads, plus the migration inputs
 that publish catalog values those files need.
@@ -209,6 +211,10 @@ when the job exits.
   and the log contains no connection URL.
 - **AC-008.1** — Given a `DATABASE_URL` whose user is the API role plus a tenant suffix,
   when migrate runs, then the ensured login role is the API role without that suffix.
+- **AC-009.1** — Given a `main` commit whose required checks passed, when the remote refresh
+  has not succeeded, then the deploy gate answers no; when it succeeds, the gate answers yes.
+- **AC-010.1** — Given a new migration named before the newest one on `origin/dev`, when the
+  architecture check runs, then it fails and names the file.
 
 ## 7. Non-functional requirements
 
@@ -291,6 +297,7 @@ this amendment on 2026-12-25.
 | 2026-12-24 | XNU-313 follow-up: AC-002.1 also counts `scheduled_doses`; T-009 keeps diet and recipe counts on the seed CLI and cites the guide and glossary second-run import tests. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Public list length follows the 023 exclusion. A leftover dual-import pharmacopoeia food row stays for diary history and does not count. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Owner amended NFR-003 and the runner line of section 3: the active provider of spec 026 runs the refresh (XNU-325, decision 0042). | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Onboarding audit (XNU-315), resolved at the owner's request: publish after the refresh (FR-009) and an order check for new migrations (FR-010), decision 0041. Status stays Done. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Amendment (XNU-348): after the exact-twin collapse of 008/FR-011, the public list shows one row per surviving food, and the public count is that surviving row count. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Review of pull request 315: FR-006 names the surviving public food row count. The collapse also runs on foods already stored and on a later keto import. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: exact-twin collapse keeps a confirmed glycemic index. Disagreeing confirmed indexes leave the field empty. Unconfirmed twins follow 023/FR-003. AC-006.3 covers that case. Status stays In Review. | Grok Build for Eduardo Almeida |

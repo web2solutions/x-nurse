@@ -1,6 +1,8 @@
-import type { Server } from 'node:http';
+import { request as rawRequest, type Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
+import { groupPaths, sharingPaths } from '@x-nurse/contracts';
 import ApiServer from './api-server';
+import ClientAddress from './client-address';
 import Router from './router';
 
 function listen(server: Server): Promise<string> {
@@ -25,6 +27,212 @@ describe('api server failures', () => {
       expect(await boom.json()).toEqual({ code: 'internal', fields: [] });
       await expect(fetch(`${base}/late`).then((answer) => answer.text())).rejects.toThrow();
     } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('reports an unexpected error with its request, and passes on the declared address', async () => {
+    const lines: string[] = [];
+    const router = new Router()
+      .add('GET', '/boom', () => Promise.reject(new Error('0.5 mg Creatina')))
+      .add('GET', '/who', (request) => Promise.resolve({
+        status: 200, body: { address: request.remoteAddress },
+      }));
+    const server = new ApiServer(router, [], undefined, {
+      address: new ClientAddress('x-client'), report: (line) => lines.push(line),
+    }).create();
+    const base = await listen(server);
+    try {
+      await fetch(`${base}/boom?dose=5`, { headers: { 'x-correlation-id': 'caller-chain-02' } });
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toStartWith('request failed caller-chain-02 GET /boom Error code=none at ');
+      expect(lines[0]).not.toContain('Creatina');
+      expect(lines[0]).not.toContain('dose=5');
+      const who = await fetch(`${base}/who`, { headers: { 'x-client': '203.0.113.9' } });
+      expect(await who.json()).toEqual({ address: '203.0.113.9' });
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('002/AC-032.2 keeps a path token out of the failure line and the access line', async () => {
+    const paths = [
+      groupPaths.exportDownload, sharingPaths.publicProtocol, sharingPaths.publicCalendar,
+    ];
+    const reported: string[] = [];
+    const logged: string[] = [];
+    const router = paths.reduce((built, path) => built
+      .add('GET', path, () => Promise.reject(new Error('database unavailable')))
+      .add('DELETE', path, async () => ({ status: 200, body: {} })), new Router());
+    const server = new ApiServer(router, [], (line) => logged.push(line), {
+      report: (line) => reported.push(line),
+    }).create();
+    const base = await listen(server);
+    try {
+      await Promise.all(paths.flatMap((path) => {
+        const url = `${base}${path.replace(':token', 'live-token')}`;
+        // The last one matches no route and still carries the token.
+        return [fetch(url), fetch(url, { method: 'DELETE' }), fetch(`${url}/more`)];
+      }));
+      expect(reported).toHaveLength(3);
+      expect(logged).toHaveLength(6);
+      expect([...reported, ...logged].join('\n')).not.toContain('live-token');
+      paths.forEach((path) => {
+        const shown = path.replace(':token', '[redacted]');
+        expect(reported.filter((line) => line.includes(shown))).toHaveLength(1);
+        expect(logged.filter((line) => line.includes(shown))).toHaveLength(2);
+      });
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('002/AC-032.2 keeps a path token out of scheme-relative and encoded targets', async () => {
+    const token = 'live-token';
+    const origin = sharingPaths.publicCalendar.replace(':token', token);
+    const targets = [
+      `/${origin}`,
+      origin.replace('/v1/', '/%76%31/'),
+      origin.replace('/v1/', '/%2576%2531/'),
+    ];
+    const reported: string[] = [];
+    const access: string[] = [];
+    const csrf: string[] = [];
+    // Routing still uses the URL parser, so these targets miss the registered `/v1` route.
+    // The real `:token` route must still be present so the log knows the prefix. Alias
+    // routes make the handler throw or answer on the pathname the router actually sees.
+    const routes = [
+      sharingPaths.publicCalendar,
+      '/public/calendar/:token',
+      '/%76%31/public/calendar/:token',
+      '/%2576%2531/public/calendar/:token',
+    ];
+    const failing = new ApiServer(
+      routes.reduce(
+        (built, path) => built.add('GET', path, () => Promise.reject(new Error('down'))),
+        new Router(),
+      ),
+      [],
+      (line) => access.push(line),
+      { report: (line) => reported.push(line) },
+    ).create();
+    const succeeding = new ApiServer(
+      routes.reduce(
+        (built, path) => built.add('GET', path, async () => ({ status: 200, body: {} })),
+        new Router(),
+      ),
+      [],
+      (line) => access.push(line),
+    ).create();
+    const refused = new ApiServer(
+      new Router().add('GET', sharingPaths.publicCalendar, async () => ({ status: 200, body: {} })),
+      [],
+      (line) => csrf.push(line),
+      { csrf: () => false },
+    ).create();
+    const call = (server: Server, path: string) => new Promise<void>((resolve, reject) => {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      const request = rawRequest({
+        host: '127.0.0.1', port, path, timeout: 5000,
+      }, (response) => {
+        response.resume();
+        resolve();
+      });
+      request.on('timeout', () => request.destroy(new Error('no answer')));
+      request.on('error', reject);
+      request.end();
+    });
+    await listen(failing);
+    await listen(succeeding);
+    await listen(refused);
+    try {
+      await Promise.all(targets.map((path) => call(failing, path)));
+      await Promise.all(targets.map((path) => call(succeeding, path)));
+      await Promise.all(targets.map((path) => call(refused, path)));
+      expect(reported).toHaveLength(3);
+      expect(access).toHaveLength(3);
+      expect(csrf).toHaveLength(3);
+      expect([...reported, ...access, ...csrf].join('\n')).not.toContain(token);
+      const shown = sharingPaths.publicCalendar.replace(':token', '[redacted]');
+      [...reported, ...access, ...csrf].forEach((line) => {
+        expect(line).toContain(shown);
+      });
+    } finally {
+      failing.closeAllConnections();
+      succeeding.closeAllConnections();
+      refused.closeAllConnections();
+      await Promise.all([failing, succeeding, refused].map((server) => (
+        new Promise((resolve) => { server.close(resolve); })
+      )));
+    }
+  });
+
+  it('002/T-146 AC-032.2 redacts contract tokens even on an unregistered route', async () => {
+    const router = new Router();
+    const contracts = [
+      groupPaths.exportDownload, sharingPaths.publicProtocol, sharingPaths.publicCalendar,
+    ];
+    contracts.forEach((pattern) => {
+      expect(router.loggable(pattern.replace(':token', 'private-value'))).toBe(pattern);
+      expect(router.loggable(pattern.replace(':token', 'private-value/extra'))).toBe(pattern);
+    });
+  });
+
+  it('002/AC-032.2 keeps a decoded newline out of the access line', async () => {
+    const logged: string[] = [];
+    const server = new ApiServer(
+      new Router().add('GET', '/ok', async () => ({ status: 200, body: {} })),
+      [],
+      (line) => logged.push(line),
+    ).create();
+    await listen(server);
+    try {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      await new Promise<void>((resolve, reject) => {
+        const request = rawRequest({
+          host: '127.0.0.1', port, path: '/ok%0Aforged-line', timeout: 5000,
+        }, (response) => {
+          response.resume();
+          resolve();
+        });
+        request.on('timeout', () => request.destroy(new Error('no answer')));
+        request.on('error', reject);
+        request.end();
+      });
+      expect(logged).toHaveLength(1);
+      expect(logged[0]).not.toContain('\n');
+      expect(logged[0]).not.toContain('forged-line\n');
+      expect(logged[0]).toContain('/ok');
+    } finally {
+      await new Promise((resolve) => { server.close(resolve); });
+    }
+  });
+
+  it('002/AC-032.2 answers and logs a request target that is not a valid URL', async () => {
+    const lines: string[] = [];
+    const server = new ApiServer(new Router(), [], undefined, {
+      report: (line) => { lines.push(line); },
+    }).create();
+    const { port } = new URL(await listen(server));
+    try {
+      const status = await new Promise((resolve, reject) => {
+        const call = rawRequest({
+          host: '127.0.0.1', port, path: '//', timeout: 5000,
+        }, (response) => {
+          response.resume();
+          resolve(response.statusCode);
+        });
+        call.on('timeout', () => call.destroy(new Error('no answer')));
+        call.on('error', reject);
+        call.end();
+      });
+      expect(status).toBe(500);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(' GET (invalid target) TypeError code=ERR_INVALID_URL');
+    } finally {
+      server.closeAllConnections();
       await new Promise((resolve) => { server.close(resolve); });
     }
   });

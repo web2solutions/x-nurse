@@ -91,9 +91,11 @@ export default class LiveCoverageApi {
   private static careConfig() {
     const keys = createECDH('prime256v1');
     keys.generateKeys();
+    // About 1 key in 256 starts with a zero byte, which ECDH drops; VAPID needs all 32 bytes.
+    const privateKey = Buffer.from(keys.getPrivateKey('hex').padStart(64, '0'), 'hex');
     return {
       PUSH_VAPID_PUBLIC_KEY: keys.getPublicKey('base64url'),
-      PUSH_VAPID_PRIVATE_KEY: keys.getPrivateKey('base64url'),
+      PUSH_VAPID_PRIVATE_KEY: privateKey.toString('base64url'),
       PUSH_VAPID_SUBJECT: 'mailto:coverage@example.test',
       LABEL_READER_URL: 'http://reader.test/label',
       LABEL_READER_KEY: 'test-label-key',

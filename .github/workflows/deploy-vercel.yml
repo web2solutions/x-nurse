@@ -2,11 +2,12 @@ name: Deploy Vercel
 
 # Publishes the hosted preview after one provider verified the tip of main: checks, e2e and
 # zap-baseline green from CircleCI, or all three from GitHub Actions, on the same commit
-# (026/FR-006). A mix of the two providers never deploys. Vercel Git stays disconnected: this
+# (026/FR-006). The same provider must also have migrated and refreshed the hosted database in
+# hosted-catalog-seed, so new code never meets the old schema (019/FR-009, decision 0041). A mix of the two providers never deploys. Vercel Git stays disconnected: this
 # workflow is the only deployer. The file that runs is the copy on the default branch.
 # A fork can name its branch main and its workflow CI, so its runs are refused by origin.
-# The conclusion of CI does not matter: a failed catalog refresh or dev sync, which run after
-# the gates, must not stop a deploy. The gate step reads the three gates themselves.
+# The conclusion of CI does not matter: a failed dev sync, which runs after the gates, must not
+# stop a deploy. The gate step reads the three gates and the refresh themselves.
 
 on:
   status:
@@ -40,7 +41,8 @@ jobs:
           (
             github.event.context == 'ci/circleci: checks' ||
             github.event.context == 'ci/circleci: e2e' ||
-            github.event.context == 'ci/circleci: zap-baseline'
+            github.event.context == 'ci/circleci: zap-baseline' ||
+            github.event.context == 'ci/circleci: hosted-catalog-seed'
           )
         )
       }}
@@ -64,7 +66,7 @@ jobs:
           fi
 
       # CircleCI verifies dev again after sync-dev and sets these statuses back to pending. Read
-      # them before anything slower. The names are the REQUIRED gates of tools/ci-provider.
+      # them before anything slower. The names are HOSTED of tools/ci-provider.
       - name: Read the gates of CircleCI
         id: circleci
         if: steps.tip.outputs.current == 'true'
@@ -74,7 +76,8 @@ jobs:
           set -euo pipefail
           verified="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/status?per_page=100" | jq '
             [.statuses[] | select(.state == "success") | .context] as $green
-            | ["ci/circleci: checks", "ci/circleci: e2e", "ci/circleci: zap-baseline"] - $green == []')"
+            | ["ci/circleci: checks", "ci/circleci: e2e", "ci/circleci: zap-baseline",
+               "ci/circleci: hosted-catalog-seed"] - $green == []')"
           echo "verified=$verified" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,14 +90,14 @@ jobs:
         with:
           bun-version-file: .bun-version
 
-      - name: Require every gate from one provider
+      - name: Require every gate and the refresh from one provider
         id: gate
         if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          provider="$(bun run --silent ci:gate "$SHA")"
+          provider="$(bun run --silent ci:gate "$SHA" --hosted)"
           echo "Verified by: $provider"
           case "$provider" in
             circleci | actions) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;

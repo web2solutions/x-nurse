@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { YAML } from 'bun';
 import { expect, it } from 'bun:test';
-import { REQUIRED } from '../../ci-provider/src/required-gate.ts';
+import { HOSTED, REQUIRED } from '../../ci-provider/src/required-gate.ts';
 
 type Step = { id?: string; if?: string; run?: string };
 type Job = {
@@ -52,14 +52,16 @@ it('026/FR-006 deploys only the tip of main, also after waiting for another depl
   });
 });
 
-it('026/AC-006.1 reads the three CircleCI gates before any slower step', () => {
+it('026/AC-006.1 and 019/AC-009.1 read the CircleCI gates and the refresh before any slower step', () => {
   const answer = (states: Record<string, string>) => output(verified, 'circleci', 'gh', `echo '${JSON.stringify({
     statuses: Object.entries(states).map(([name, state]) => ({ context: `ci/circleci: ${name}`, state })),
   })}'`);
-  const green = Object.fromEntries(REQUIRED.map((gate) => [gate, 'success']));
+  const green = Object.fromEntries(HOSTED.map((gate) => [gate, 'success']));
   expect(answer({ ...green, 'e2e-main': 'pending' })).toBe('verified=true');
   expect(answer({})).toBe('verified=false');
-  REQUIRED.forEach((gate) => ['pending', 'failure', 'error'].forEach((state) => {
+  // The three gates alone say nothing about the schema that the hosted code would meet.
+  expect(answer(Object.fromEntries(REQUIRED.map((gate) => [gate, 'success'])))).toBe('verified=false');
+  HOSTED.forEach((gate) => ['pending', 'failure', 'error'].forEach((state) => {
     expect(answer({ ...green, [gate]: state })).toBe('verified=false');
   }));
   expect(output(verified, 'circleci', 'gh', 'exit 1')).toBe('');
@@ -67,6 +69,9 @@ it('026/AC-006.1 reads the three CircleCI gates before any slower step', () => {
 });
 
 it('026/AC-006.1 deploys only when one provider verified the commit', () => {
+  // 019/AC-009.1: the command must be asked for the refresh as well.
+  expect(output(verified, 'gate', 'bun', 'case "$*" in *--hosted) echo actions ;; *) exit 1 ;; esac'))
+    .toBe('deploy=true');
   expect(output(verified, 'gate', 'bun', 'echo circleci')).toBe('deploy=true');
   expect(output(verified, 'gate', 'bun', 'echo actions')).toBe('deploy=true');
   expect(output(verified, 'gate', 'bun', 'echo none')).toBe('deploy=false');
@@ -85,7 +90,7 @@ it('026/FR-006 listens to both providers and puts every later step behind the ga
   // 026/AC-006.2: a fork can name its branch main and its workflow CI.
   expect(verified.if).toContain("github.event.workflow_run.event != 'pull_request'");
   expect(verified.if).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
-  REQUIRED.forEach((gate) => expect(verified.if).toContain(`'ci/circleci: ${gate}'`));
+  HOSTED.forEach((gate) => expect(verified.if).toContain(`'ci/circleci: ${gate}'`));
   expect(verified.steps[1]!.if).toBe(current);
   verified.steps.slice(2).forEach((step) => expect(step.if).toBe(
     `${current} && steps.circleci.outputs.verified != 'true'`,

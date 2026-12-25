@@ -90,13 +90,13 @@ Only `Approved` (or later) specs may be implemented.
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
 | 017 | Ketogenic foods in the catalog | Done (XNU-207; amendment Approved 2026-12-25, XNU-348) | Eduardo Almeida |
 | 018 | Account active sessions | Done (XNU-225) | Eduardo Almeida |
-| 019 | Hosted catalog seed | Done (XNU-214; amendment Approved 2026-12-25, XNU-348) | Eduardo Almeida |
+| 019 | Hosted catalog seed | Done (XNU-214, XNU-315. Amendment Approved 2026-12-25, XNU-348) | Eduardo Almeida |
 | 020 | Diet recipes and menus | Done (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 | 023 | Food explorer, harm control, and professional attendance | Approved (2026-12-25 amendment, XNU-348. Prior scope Done in #305 and #317) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
-| 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
+| 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Done (XNU-328) | Eduardo Almeida |
 | 029 | Nutrition experience | Approved (XNU-332) | Eduardo Almeida |
@@ -154,6 +154,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0037 | A consenting client keeps their own records | Accepted (XNU-290) |
 | 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
+| 0040 | Acceptance is one transaction, and the suggestion body is sealed | Accepted (XNU-315) |
+| 0041 | The hosted schema moves before the hosted code | Accepted (XNU-315) |
 | 0042 | CircleCI and GitHub Actions cover for each other (amends 0022) | Accepted (XNU-325) |
 | 0043 | The nutrition area of the customer app is in Portuguese (exception to 0027) | Accepted (XNU-332) |
 | 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |

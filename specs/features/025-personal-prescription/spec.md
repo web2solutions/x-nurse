@@ -3,8 +3,8 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-22
-- **Last updated:** 2026-12-22
-- **Related:** constitution VI, 001, 003, 005, 006, 007, 008, 009, 014, 016, 017, 020, 021, 022, 023, decisions 0007, 0011, 0032, 0036, 0037, XNU-290
+- **Last updated:** 2026-12-24
+- **Related:** constitution VI, 001, 003, 005, 006, 007, 008, 009, 014, 016, 017, 020, 021, 022, 023, decisions 0007, 0011, 0032, 0036, 0037, 0040, XNU-290, XNU-315
 
 > On 2026-12-22 the owner banned the former rule that the product does not prescribe,
 > and asked the product to suggest prescriptions. A suggestion is not an acceptance.
@@ -89,7 +89,7 @@ councils.
 | FR-003 | The member can accept or dismiss an open suggestion. Only the member's acceptance writes. Dismissing writes nothing except the suggestion state. | Must |
 | FR-004 | Accepting the nutrition part sets the suggested diet as the active diet when a diet is named, and stores the suggested target as accepted. The diary is unchanged and no meal is logged. | Must |
 | FR-005 | Accepting the training part writes the suggested loads as the plan targets. Set inputs stay empty. | Must |
-| FR-006 | Accepting the dose part writes the suggested dose and frequency onto the protocol of that substance. With no protocol, acceptance creates a draft and does not activate it. Pending doses follow the existing active-protocol and stock rules. Stock falls only when a dose is confirmed. | Must |
+| FR-006 | Accepting the dose part writes the suggested dose and frequency onto the open protocol of that substance that belongs to the accepting member. A protocol of another member, or of another substance, never changes. When more than one open protocol of the member matches the substance, acceptance is refused and nothing is written. With no matching protocol, acceptance creates a draft named after the substance and does not activate it. Pending doses follow the existing active-protocol and stock rules. Stock falls only when a dose is confirmed. | Must |
 | FR-007 | A missing value refuses acceptance of that part and names the missing field. Another part may still be accepted. | Must |
 | FR-008 | A platform dose suggestion uses the dose already recorded on the member's protocol; otherwise the catalog common dose when it is one value; otherwise the low end of the published range, with the range visible. A frequency range stays a visible choice. A missing price stays missing. The fixture 500 mcg, daily, 28 days, 10 mg, 50 USD remains 14 mg, 2 vials, and 100 USD. | Must |
 | FR-009 | A customer account may declare the Coach role. The Coach invites a client by e-mail. The client joins the supervision group only after consent. Without consent the Coach cannot suggest or supervise. | Must |
@@ -106,6 +106,9 @@ councils.
 | FR-020 | A Coach without consent, or a professional without access, receives not found. Another account does not read the suggestion. | Must |
 | FR-021 | The suggestion never diagnoses, never uses a lab as a course of action, never suggests Detox on its own, and never invents a price. | Must |
 | FR-022 | One member's test data feeds only that member's suggestion. Export and deletion include that member's suggestions and acceptances. | Must |
+| FR-023 | A suggestion that carries a dose names its substance, and the screen shows that name beside the dose. A platform suggestion also points to the member's protocol the dose was read from, and acceptance writes only to that protocol. A dose without a substance can be stored and read, and its dose part cannot be accepted (FR-007). | Must |
+| FR-024 | Accepting is one unit: every requested part and the record of the acceptance are written together, or nothing is written. Two concurrent acceptances of one suggestion apply it once. Concurrent acceptances of different suggestions of one member run one after the other. Acceptance uses the suggestion the member was shown, not a recomputed one: each suggestion carries a version of its content, the acceptance sends it, and a different stored version refuses. | Must |
+| FR-025 | When acceptance is refused, the screen says so and names what is missing. | Must |
 
 ### Acceptance criteria
 
@@ -115,6 +118,9 @@ councils.
 - **AC-004.1** — Given a nutrition suggestion that names a diet, when the member accepts that part, then that diet is active and the diary of the day is unchanged.
 - **AC-005.1** — Given a training suggestion with a load, when the member accepts that part, then the plan target shows that load and the next set input is empty.
 - **AC-006.1** — Given a dose suggestion and no protocol, when the member accepts that part, then a draft protocol holds the dose and no pending dose is created.
+- **AC-006.2** — Given a household with two members who each have an open protocol, when one accepts a dose, then only that member's protocol of that substance changes.
+- **AC-006.3** — Given a member with open protocols of two substances, when the member accepts a dose of the older one, then the newer protocol is unchanged.
+- **AC-006.4** — Given two open protocols of the member that match the substance, when the member accepts the dose, then acceptance is refused and neither changes.
 - **AC-007.1** — Given a dose suggestion with no dose, when the member accepts the dose part, then acceptance is refused and the missing field is named.
 - **AC-008.1** — Given the typed fixture of 001/AC-050.1, when the estimate is read, then the result is still 14 mg, 2 vials, and 100 USD.
 - **AC-009.1** — Given a Coach invitation, when the client has not consented, then the Coach's suggestion is refused as not found.
@@ -132,6 +138,14 @@ councils.
 - **AC-020.1** — Given two members, when one reads suggestions, then the other's suggestion is absent.
 - **AC-021.1** — Given a member whose stored goal would otherwise suggest a diet, when the platform suggestion is read, then it does not name Detox and does not name a diagnosis.
 - **AC-022.1** — Given a member suggestion, when another signed-in account requests it, then the answer is not found.
+- **AC-023.1** — Given a dose suggestion without a substance, when the member accepts the dose part, then acceptance is refused, `substance` is named, and no protocol changes.
+- **AC-023.2** — Given a professional with access in force, when the professional suggests a substance and a dose on the screen, then the member sees both and accepting creates the draft of that substance.
+- **AC-024.1** — Given a suggestion with nutrition and a training load and no training plan, when both parts are accepted in one request, then acceptance is refused and the active diet is unchanged.
+- **AC-024.2** — Given two concurrent acceptances of the same dose, when both finish, then exactly one draft protocol exists.
+- **AC-024.3** — Given two open suggestions of the same substance and no protocol of it, when both are accepted at the same time, then both are accepted and exactly one draft protocol exists.
+- **AC-024.4** — Given two open suggestions that each carry a diet and a dose, when both are accepted at the same time with their parts in opposite order, then both are accepted.
+- **AC-024.5** — Given Hoje open with a suggestion that another device then changes, when the member accepts a part on the first screen, then nothing is applied, the screen says the suggestion changed, and it shows the new values.
+- **AC-025.1** — Given a refused acceptance, when the member stays on Hoje, then the screen names the missing value.
 
 ## 7. Non-functional requirements
 
@@ -140,6 +154,7 @@ councils.
 | NFR-001 | Suggestions, acceptances, Coach links, and professional credentials are isolated by account. | Isolation test on real Postgres |
 | NFR-002 | Health suggestion text is not written to application logs. | Log assertion |
 | NFR-003 | The customer screens of this spec stay in the language those screens already use. | Screen read |
+| NFR-004 | The body of a suggestion (diet, target, menu, training, substance, and dose) is sealed at rest with the health-field envelope of 002/T-114. A readable body written before this rule is sealed without losing it. | Store test that reads the raw row; test that an older row is sealed and still opens |
 
 ## 8. Domain terms
 
@@ -154,6 +169,7 @@ councils.
 
 - **Data involved:** targets, diets, menus, training plans, doses, protocols, suggestions, acceptances, Coach consent, professional credential.
 - **Who can see it:** the member; the Coach after consent; the professional after access in force; the operator only the credential and account state.
+- **At rest:** the suggestion body is sealed with the health-field envelope (NFR-004, decision 0040). Author name, state, accepted parts, and times stay readable because the lists filter and sort by them. The accepted target and load are stored like the recorded targets and routine loads they become.
 - **Retention and deletion:** suggestions and acceptances leave with the member account. Ending consent or access stops new reads.
 
 ## 10. Edge cases
@@ -173,3 +189,6 @@ None. On 2026-12-22 the owner approved the plan: suggest, do not treat a suggest
 | --- | --- | --- |
 | 2026-12-22 | Created and approved from the owner's plan. Status Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | Implemented. API tests and e2e on real Postgres prove suggestion, acceptance, Coach consent, and operator invitation. Status Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | The owner asked to resolve every finding of the onboarding audit (XNU-315). FR-006 names the member and the substance; added FR-023 to FR-025, NFR-004, and their criteria. The safe defaults chosen here (refuse an ambiguous or unnamed substance; seal the body) stand unless the owner reverses them. Status stays Done. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Review of the audit pull request (XNU-315): different suggestions of one member are accepted one after the other (FR-024, AC-024.3, AC-024.4). Status stays Done. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Second review of the audit pull request (XNU-315): the acceptance names the version the member saw (FR-024, AC-024.5). | Claude Code for Eduardo Almeida |

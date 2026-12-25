@@ -1,3 +1,8 @@
+export { default as AcceptPrescription } from './accept-prescription';
+export type {
+  AcceptedDose, AcceptPrescriptionResult, OpenProtocol, PrescriptionAcceptanceStore,
+  PrescriptionAcceptanceUnit, PrescriptionPart, StoredSuggestion, SuggestionBody,
+} from './accept-prescription';
 export { default as CycleBoard } from './cycle-board';
 export { default as CustomerSignUp } from './customer-sign-up';
 export type { SignUpInput, SignUpResult } from './customer-sign-up';

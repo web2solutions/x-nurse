@@ -123,6 +123,9 @@ class only.
 - [0035](../../decisions/0035-hosted-catalog-seed-pooler.md): the hosted refresh reaches
   the database through the session-mode pooler. A paid IPv4 add-on is not enabled.
 
+For FR-009 test both providers with successful, pending, failed and missing refreshes. Do
+not combine providers or branches. Check the migration order against origin/dev for FR-010.
+
 ## 9. Rollout
 
 The owner approved the spec on 2026-12-19 and the amendment on 2026-12-25. Implementation of the amendment is pending. Add the secrets of the active provider

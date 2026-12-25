@@ -1,9 +1,11 @@
 import {
   createServer, type IncomingMessage, type Server, type ServerResponse,
 } from 'node:http';
+import ClientAddress from './client-address';
 import CorrelationId from './correlation-id';
 import CsrfGuard from './csrf-guard';
-import type Router from './router';
+import FailureLine from './failure-line';
+import Router from './router';
 import type { ApiResponse } from './router';
 
 const maxBodyBytes = 1024 * 1024;
@@ -31,6 +33,13 @@ const tooLarge = 'payload_too_large';
 /** The CSRF check of the request pipeline; injectable for tests. */
 export type CsrfCheck = (method: string, path: string, headers: Record<string, string>) => boolean;
 
+export type ApiServerOptions = {
+  readonly csrf?: CsrfCheck;
+  readonly address?: ClientAddress;
+  /** Where unexpected errors go; standard error unless given (002/AC-032.2). */
+  readonly report?: (line: string) => void;
+};
+
 /** Node HTTP adapter: JSON in and out, CORS by allowlist, security headers on every answer. */
 export default class ApiServer {
   readonly #router: Router;
@@ -41,16 +50,22 @@ export default class ApiServer {
 
   readonly #csrf: CsrfCheck;
 
+  readonly #address: ClientAddress;
+
+  readonly #report: (line: string) => void;
+
   constructor(
     router: Router,
     allowedOrigins: readonly string[],
     log?: (line: string) => void,
-    csrf: CsrfCheck = CsrfGuard.allows,
+    options: ApiServerOptions = {},
   ) {
     this.#router = router;
     this.#allowedOrigins = new Set(allowedOrigins);
     this.#log = log;
-    this.#csrf = csrf;
+    this.#csrf = options.csrf ?? CsrfGuard.allows;
+    this.#address = options.address ?? new ClientAddress(null);
+    this.#report = options.report ?? ((line) => { process.stderr.write(`${line}\n`); });
   }
 
   create(): Server {
@@ -71,7 +86,9 @@ export default class ApiServer {
     const inbound = request.headers[CorrelationId.header];
     const correlation = new CorrelationId(typeof inbound === 'string' ? inbound : undefined);
     return this.#serve(request, response, correlation).catch((error: unknown) => {
-      this.#log?.(`request failed ${correlation.value}: ${String(error)}`);
+      this.#report(
+        `request failed ${correlation.value} ${request.method ?? 'GET'} ${this.#pathOf(request)} ${FailureLine.of(error)}`,
+      );
       if (response.headersSent) {
         response.destroy();
         return;
@@ -126,22 +143,25 @@ export default class ApiServer {
         { status: 403, body: { code: 'csrf_mismatch', fields: [] } },
         { ...cors, ...correlation.headers() },
       );
-      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${url.pathname} 403`);
+      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${this.#pathOf(request)} 403`);
       return;
     }
+    const remoteAddress = this.#address.of(request);
     const answer = await this.#router.handle({
       method: request.method ?? 'GET',
       path: url.pathname,
       query: url.searchParams,
       headers,
       body,
-      ...(request.socket.remoteAddress ? { remoteAddress: request.socket.remoteAddress } : {}),
+      ...(remoteAddress ? { remoteAddress } : {}),
     });
     ApiServer.#send(response, answer, { ...cors, ...correlation.headers() });
     // Correlation id, method, path, and status only: the body (loads, reps, rest, plates) is
     // never logged and the query string, which can carry an exercise name, stays out too
     // (007/FR-011).
-    this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${url.pathname} ${answer.status}`);
+    this.#log?.(
+      `${correlation.value} ${request.method ?? 'GET'} ${this.#pathOf(request)} ${answer.status}`,
+    );
   }
 
   #cors(request: IncomingMessage): Record<string, string> {
@@ -156,6 +176,15 @@ export default class ApiServer {
       'access-control-allow-headers': 'content-type, authorization, idempotency-key, x-locale, x-csrf-token, x-correlation-id',
       'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     };
+  }
+
+  /**
+   * The path for a failure line, without a token. A target that is not a URL must not break the
+   * answer.
+   */
+  #pathOf(request: IncomingMessage): string {
+    const pathname = Router.pathnameForLog(request.url ?? '/');
+    return pathname === null ? '(invalid target)' : this.#router.loggable(pathname);
   }
 
   static #send(response: ServerResponse, answer: ApiResponse, cors: Record<string, string>): void {
