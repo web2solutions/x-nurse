@@ -36,7 +36,9 @@ export function BasketRow({
           <p className="text-xs text-muted">
             {`${item.unit === 'g' ? '' : `${formatNumber(grams, 0)} g · `}${
               formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal · P ${
-              formatNumber(nutrientIn(food, 'protein', grams))} g`}
+              formatNumber(nutrientIn(food, 'protein', grams))} g · C ${
+              formatNumber(nutrientIn(food, 'carbohydrate', grams))} g · G ${
+              formatNumber(nutrientIn(food, 'fat', grams))} g`}
           </p>
           {item.estimated ? <p className="text-xs font-medium" data-testid="nutrition-estimate">Estimativa pela foto. Confira os gramas.</p> : null}
           {item.doubtful ? <p className="text-xs font-medium" data-testid="nutrition-doubtful">Confira se este é o alimento certo.</p> : null}

@@ -11,6 +11,8 @@ type Recipe = {
 type Menu = { diet: string; dayKind: string; occasion: string; recipeSlug: string };
 type Diet = {
   slug: string;
+  body: string;
+  quiz: { statement: string; holds: boolean }[];
   limits: { excludes: { categories: string[]; foods: string[]; except: string[] } };
 };
 
@@ -33,6 +35,14 @@ describe('diet recipes (029/T-024)', () => {
           expect(own.filter((recipe) => recipe.occasion === occasion).length, `${slug} ${occasion}`)
             .toBeGreaterThanOrEqual(3);
         });
+    });
+  });
+
+  it('has one statement for each paragraph of a diet, some true and some false (029/AC-046.1)', () => {
+    diets.forEach(({ slug, body, quiz }) => {
+      expect(quiz.length, slug).toBe(body.split('\n\n').length);
+      expect(new Set(quiz.map(({ holds }) => holds)).size, slug).toBe(2);
+      expect(new Set(quiz.map(({ statement }) => statement)).size, slug).toBe(quiz.length);
     });
   });
 

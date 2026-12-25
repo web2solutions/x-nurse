@@ -420,6 +420,62 @@ test('029/AC-042.1 each diet serves a whole day of training and of rest', async 
   await expect(page.getByTestId('catalog-recipe-title')).toBeVisible();
 });
 
+test('029/AC-046.1 the diet text is played by keyboard, and stays one touch away', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-quiz');
+  const response = await request.get(`${api}/v1/app/nutrition/diets/cetogenica`, { headers: bearer(a.token) });
+  const { quiz, body } = await response.json() as {
+    quiz: { statement: string; holds: boolean }[]; body: string;
+  };
+  const paragraphs = body.split('\n\n');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/cetogenica');
+  await expect(page.getByTestId('diet-body')).toBeHidden();
+  await page.getByText('Ler o texto inteiro').click();
+  await expect(page.getByTestId('diet-body')).toBeVisible();
+  await page.getByTestId('diet-quiz-true').focus();
+  // Every answer is right, except the first.
+  await quiz.reduce(async (previous, { statement, holds }, index) => {
+    await previous;
+    await expect(page.getByTestId('diet-quiz-statement')).toHaveText(statement);
+    await expect(page.getByTestId('diet-quiz-true')).toBeFocused();
+    if ((index === 0) === holds) await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('diet-quiz-verdict')).toContainText(index === 0 ? 'Não foi desta vez' : 'Acertou');
+    await expect(page.getByTestId('diet-quiz')).toContainText(paragraphs[index]!);
+    await expect(page.getByTestId('diet-quiz-next')).toBeFocused();
+    await page.keyboard.press('Enter');
+  }, Promise.resolve());
+  await expect(page.getByTestId('diet-quiz-end')).toContainText(`${quiz.length - 1} de ${quiz.length}`);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('diet-quiz-statement')).toHaveText(quiz[0]!.statement);
+});
+
+test('029/T-029 a dish turns into 3D, its foods are chosen by keyboard, and reduced motion keeps the drawing', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-3d');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/vegana');
+  const day = page.getByTestId('diet-day-plate');
+  const stage = day.getByTestId('plate-stage');
+  await expect(stage).toHaveAttribute('data-live', 'true');
+  await expect(day).toContainText('kcal');
+  await stage.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(day).toContainText(/: [\d.]+ g/u);
+  await page.keyboard.press('Escape');
+  await expect(day).toContainText('kcal');
+  const before = await stage.getAttribute('aria-label');
+  await day.getByTestId('diet-day-occasion-snack').click();
+  await expect(stage).not.toHaveAttribute('aria-label', before!);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(stage).toHaveAttribute('data-live', 'false');
+  await expect(stage.locator('canvas')).toHaveCount(0);
+  await expect(stage.locator('svg').first()).toBeVisible();
+});
+
 test('029/FR-005 029/FR-032 a recipe is eaten and planned from its own page, and both are undone', async ({ page, request }) => {
   test.setTimeout(180_000);
   const a = await member(request, 'diet-eat');

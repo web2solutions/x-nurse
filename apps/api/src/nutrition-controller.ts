@@ -732,6 +732,7 @@ export default class NutritionController {
       confirmedFields: [...props.confirmedFields],
       snapshot: props.snapshot as Record<string, number | null>,
       working: props.working as Record<string, number | null>,
+      glycemicIndex: props.glycemicIndex ?? null,
     };
   }
 

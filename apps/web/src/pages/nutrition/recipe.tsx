@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus } from 'lucide-react';
 import { mealSlots, type DietRecipeView, type MealSlot } from '@x-nurse/contracts';
-import { Button, ToastViewport, Toasts } from '@x-nurse/ui';
+import {
+  Button, ToastViewport, Toasts, cn,
+} from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { NutritionNav, useToken } from '../nutrition-hooks';
@@ -18,6 +20,9 @@ import {
 import { dishName } from './dish-data';
 import { DayMacros } from './dish-numbers';
 import { DishPlate, FoodDrawing } from './dish-plate';
+import { DishStage } from './dish-stage';
+import { mealOfRecipe } from './meal-data';
+import { MealProfile } from './meal-profile';
 import { Notice } from './notice';
 import { restorable } from './plan-data';
 import { portions } from './recipes';
@@ -141,13 +146,16 @@ function PlanRecipe({
 
 /** The dish, its size, and what it does to the day; then eat it, or plan it (029/FR-032). */
 function RecipeHero({
-  recipe, run, busy, size, onSize, onFailure,
+  recipe, run, busy, size, onSize, chosen, onChoose, onFailure,
 }: {
   recipe: DietRecipeView;
   run: Run;
   busy: boolean;
   size: number;
   onSize: (size: number) => void;
+  /** The food that is up on the plate. */
+  chosen: string | null;
+  onChoose: (foodName: string | null) => void;
   onFailure: (text: string | null) => void;
 }) {
   const open = useNutritionDay(undefined);
@@ -176,8 +184,10 @@ function RecipeHero({
     <>
       <div className="grid items-center gap-x-8 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-x-12">
         <div className="space-y-4">
-          <DishPlate
+          <DishStage
             className="mx-auto max-w-64 sm:max-w-md"
+            chosen={chosen}
+            onChoose={onChoose}
             foods={recipe.plate}
             portions={size}
             ring={target === null || calories === null ? undefined : {
@@ -305,6 +315,7 @@ export function NutritionCatalogRecipePage() {
   });
   const recipe = query.data;
   const [size, setSize] = useState(1);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const copy = (source: DietRecipeView) => {
@@ -337,6 +348,8 @@ export function NutritionCatalogRecipePage() {
             recipe={recipe}
             size={size}
             onSize={setSize}
+            chosen={chosen}
+            onChoose={setChosen}
             run={run}
             busy={busy}
             onFailure={setFailure}
@@ -348,7 +361,16 @@ export function NutritionCatalogRecipePage() {
             </div>
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="catalog-recipe-items">
               {recipe.items.map((item, index) => (
-                <li key={item.foodId} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center">
+                <li key={item.foodId}>
+                  <button
+                    type="button"
+                    aria-pressed={chosen === item.foodName}
+                    className={cn(
+                      'flex size-full flex-col gap-3 rounded-2xl border bg-card p-4 text-left transition-colors hover:border-primary-text motion-reduce:transition-none sm:flex-row sm:items-center',
+                      chosen === item.foodName ? 'border-primary-text bg-elevated' : 'border-border',
+                    )}
+                    onClick={() => setChosen(chosen === item.foodName ? null : item.foodName)}
+                  >
                   <FoodDrawing
                     className="size-16 shrink-0"
                     food={recipe.plate[index] ?? { foodName: item.foodName, category: null }}
@@ -360,9 +382,13 @@ export function NutritionCatalogRecipePage() {
                       {item.retired ? 'saiu do catálogo' : `${formatNumber(item.grams, 0)} g na receita toda`}
                     </p>
                   </div>
+                  </button>
                 </li>
               ))}
             </ul>
+          </section>
+          <section className="rounded-3xl border border-border bg-card p-5 sm:p-8">
+            <MealProfile meal={mealOfRecipe(recipe, size)} />
           </section>
           <section className="space-y-4">
             <h2 className="text-xl font-semibold">Preparo</h2>

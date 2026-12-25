@@ -45,6 +45,7 @@ describe('the plan on the screen', () => {
             category: 'Grãos',
             serving: null,
             label: null,
+            glycemicIndex: null,
             per100: none,
           },
         }],

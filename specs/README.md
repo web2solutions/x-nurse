@@ -164,6 +164,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0047 | Separate palette and appearance preferences | Accepted |
 | 0048 | Coverage reruns keep the CircleCI workspace identity | Accepted (XNU-328) |
 | 0049 | Bun for production and verification | Accepted (XNU-361) |
+| 0050 | Nutrition dishes in 3D (extends 0026) | Accepted (spec 029) |
 
 ## Security
 

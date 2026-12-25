@@ -13,12 +13,19 @@ import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { NutritionNav, useToken } from '../nutrition-hooks';
 import { RecipeCards } from './catalog-recipes';
-import { ToggleChip } from './chips';
+import { macros } from './amounts';
+import { Chips, ToggleChip } from './chips';
+import { macroNames } from './copy';
+import { DietQuiz } from './diet-quiz';
 import {
   dietNames, menusInReview, occasionNames, weekdayNames, windowNote,
 } from './diet-text';
 import { dishName } from './dish-data';
+import { ShareBar, ShareLegend } from './dish-numbers';
 import { DishPlate } from './dish-plate';
+import { DishStage } from './dish-stage';
+import { macrosOf, mealOfRecipe } from './meal-data';
+import { DishFacts } from './meal-profile';
 import { Notice } from './notice';
 import { useRun, type Run } from './use-nutrition';
 
@@ -92,37 +99,100 @@ function DishTrio({ dishes, className }: {
   );
 }
 
-/** The menu of one kind of day, as the plates of that day in order. */
-function MenuDay({ kind, menus }: {
-  kind: 'training' | 'rest'; menus: DietPageView['menus'];
-}) {
-  const day = menus.filter(({ dayKind }) => dayKind === kind)
-    .sort((left, right) => menuOrder.indexOf(left.occasion) - menuOrder.indexOf(right.occasion));
+const dayKinds = { training: 'Dia de treino', rest: 'Dia de descanso' } as const;
+
+type DayKind = keyof typeof dayKinds;
+
+const dayOf = (menus: DietPageView['menus'], kind: DayKind) => (
+  menus.filter(({ dayKind }) => dayKind === kind)
+    .sort((left, right) => menuOrder.indexOf(left.occasion) - menuOrder.indexOf(right.occasion))
+);
+
+/** The menu of one kind of day: each dish with what it supplies, and the sum of the day. */
+function MenuDay({ kind, menus }: { kind: DayKind; menus: DietPageView['menus'] }) {
+  const day = dayOf(menus, kind);
   if (day.length === 0) {
     return null;
   }
   const energy = day.reduce((total, { recipe }) => total + (recipe.calories ?? 0), 0);
+  const whole = macrosOf(day.map(({ recipe }) => recipe));
   return (
     <div className="space-y-3">
-      <h3 className="font-semibold">
-        {kind === 'training' ? 'Dia de treino' : 'Dia de descanso'}
-        <span className="font-normal text-muted tabular-nums">{` · ${formatNumber(energy, 0)} kcal no dia`}</span>
-      </h3>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="space-y-2">
+        <h3 className="font-semibold">
+          {dayKinds[kind]}
+          <span className="font-normal text-muted tabular-nums">
+            {` · ${formatNumber(energy, 0)} kcal no dia`}
+            {macros.map((macro) => (whole[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(whole[macro], 0)} g`))}
+          </span>
+        </h3>
+        <ShareBar dish={whole} className="h-2.5" />
+      </div>
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {day.map((menu) => (
           <li key={menu.occasion}>
-            <Link className="flex h-full flex-col rounded-2xl border border-border bg-card p-3 transition-colors hover:border-primary-text hover:bg-elevated motion-reduce:transition-none" to={`/nutricao/receitas/${menu.recipe.id}`}>
-              <span className="flex items-baseline justify-between gap-2 text-sm font-medium">
-                {occasionNames[menu.occasion]}
-                {menu.serveAt === null ? null : <span className="text-muted tabular-nums">{menu.serveAt}</span>}
+            <Link className="flex h-full gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary-text hover:bg-elevated motion-reduce:transition-none" to={`/nutricao/receitas/${menu.recipe.id}`}>
+              <span className="flex w-2/5 max-w-36 shrink-0 flex-col gap-2">
+                <span className="text-sm font-medium">
+                  {occasionNames[menu.occasion]}
+                  {menu.serveAt === null ? null : <span className="text-muted tabular-nums">{` ${menu.serveAt}`}</span>}
+                </span>
+                <DishPlate foods={menu.recipe.plate} className="my-auto" />
               </span>
-              <DishPlate foods={menu.recipe.plate} className="mx-auto my-2 max-w-36" />
-              <span className="text-sm leading-snug">{dishName(menu.recipe.name).dish}</span>
-              {menu.recipe.calories === null ? null : <span className="mt-auto pt-1 text-xs text-muted tabular-nums">{`${formatNumber(menu.recipe.calories, 0)} kcal`}</span>}
+              <span className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                <span>
+                  <span className="block font-semibold leading-snug">{dishName(menu.recipe.name).dish}</span>
+                  {menu.recipe.calories === null ? null : <span className="text-lg font-bold tabular-nums">{`${formatNumber(menu.recipe.calories, 0)} kcal`}</span>}
+                </span>
+                <DishFacts meal={mealOfRecipe(menu.recipe)} />
+              </span>
             </Link>
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** A day of the diet on one plate in 3D: the member goes from dish to dish (decision 0050). */
+function DayPlate({ page }: { page: DietPageView }) {
+  const [kind, setKind] = useState<DayKind>('training');
+  const [occasion, setOccasion] = useState('meal');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const day = dayOf(page.menus, kind);
+  const menu = day.find((one) => one.occasion === occasion) ?? day[0];
+  if (menu === undefined) {
+    return <DishTrio className="mx-auto w-full max-w-xs sm:max-w-lg" dishes={page.recipes} />;
+  }
+  const { recipe } = menu;
+  const food = recipe.plate.find(({ foodName }) => foodName === chosen);
+  return (
+    <div className="space-y-4" data-testid="diet-day-plate">
+      <DishStage className="mx-auto max-w-72 sm:max-w-md" foods={recipe.plate} chosen={food?.foodName ?? null} onChoose={setChosen} />
+      <div className="space-y-1 text-center" aria-live="polite">
+        <Link className="text-lg font-semibold underline-offset-4 hover:underline" to={`/nutricao/receitas/${recipe.id}`}>{dishName(recipe.name).dish}</Link>
+        <p className="text-sm text-muted tabular-nums">
+          {food === undefined
+            ? `${formatNumber(recipe.calories ?? 0, 0)} kcal${macros.map((macro) => (recipe[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(recipe[macro], 0)} g`)).join('')}`
+            : `${food.foodName}: ${formatNumber(food.grams, 0)} g${food.digestibleCarbohydrate === null ? '' : `, com ${formatNumber(food.digestibleCarbohydrate)} g de carboidrato sem a fibra`}`}
+        </p>
+      </div>
+      <div className="flex flex-col items-center gap-3 [&_div]:justify-center [&_legend]:mx-auto">
+        <Chips
+          legend="Dia"
+          name="diet-day-kind"
+          value={kind}
+          onChange={setKind}
+          options={(['training', 'rest'] as const).map((value) => ({ value, label: value === 'training' ? 'Treino' : 'Descanso' }))}
+        />
+        <Chips
+          legend="Refeição do dia"
+          name="diet-day-occasion"
+          value={menu.occasion}
+          onChange={setOccasion}
+          options={day.map((one) => ({ value: one.occasion, label: occasionNames[one.occasion] }))}
+        />
+      </div>
     </div>
   );
 }
@@ -202,6 +272,7 @@ export function NutritionDietsPage() {
             </Button>
           )}
           </div>
+          <ShareLegend of="na energia destes três pratos" />
           <ul className="grid gap-4 md:grid-cols-2">
             {view.diets.map((diet) => {
               const active = diet.slug === view.choice.dietSlug;
@@ -220,6 +291,7 @@ export function NutritionDietsPage() {
                       <h2 className="text-lg font-semibold">{diet.name}</h2>
                       {active ? <p className="text-sm font-medium text-success">É a sua dieta ativa</p> : null}
                       <p className="text-sm leading-relaxed text-muted">{diet.summary}</p>
+                      <ShareBar dish={macrosOf(diet.dishes)} className="mt-3 h-2.5" />
                     </div>
                   </Link>
                 </li>
@@ -270,10 +342,7 @@ export function NutritionDietPage() {
       {page === null ? <p role="status" className="text-sm text-muted">Abrindo a dieta…</p> : (
         <>
           <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-            <DishTrio
-              className="mx-auto w-full max-w-xs sm:max-w-lg lg:order-last"
-              dishes={page.recipes}
-            />
+            <div className="min-w-0 lg:order-last"><DayPlate key={page.slug} page={page} /></div>
             <div className="space-y-5">
               <h1 className="text-4xl font-bold tracking-tight sm:text-5xl" data-testid="diet-title">{page.name}</h1>
               <p className="max-w-prose text-lg leading-relaxed text-muted">{page.summary}</p>
@@ -351,12 +420,6 @@ export function NutritionDietPage() {
           ) : null}
             </div>
           </div>
-          <section className="space-y-3">
-            <h2 className="text-xl font-semibold">O que se sabe</h2>
-            <div className="gap-x-10 leading-relaxed md:columns-2" data-testid="diet-body">
-              {page.body.split('\n\n').map((paragraph) => <p key={paragraph} className="mb-4 break-inside-avoid">{paragraph}</p>)}
-            </div>
-          </section>
           <section className="space-y-4">
             <h2 className="text-xl font-semibold">Um dia nesta dieta</h2>
             {page.slug === 'jejum-intermitente' ? (
@@ -391,6 +454,7 @@ export function NutritionDietPage() {
               )}
             </div>
           </section>
+          <DietQuiz key={page.slug} page={page} />
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">
               Pratos

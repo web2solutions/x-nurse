@@ -318,6 +318,7 @@ export const foodViewSchema = z.object({
   confirmedFields: z.array(z.string()),
   snapshot: nutrientsSchema,
   working: nutrientsSchema,
+  glycemicIndex: z.number().nullable().default(null),
 });
 
 export const foodListSchema = z.object({ foods: z.array(foodViewSchema) });
@@ -356,6 +357,8 @@ export const shelfFoodSchema = z.object({
   /** A measured portion; the marked 100 g default of 008/FR-011 is not one. */
   serving: z.object({ unit: z.enum(['scoop', 'unit']), grams: z.number() }).nullable(),
   per100: nutrientsSchema,
+  /** Published glycemic index. Null until a published value is stored (023/FR-003). */
+  glycemicIndex: z.number().nullable().default(null),
   /** Only an own food has it: its barcode and when its label was saved (021/FR-002). */
   label: z.object({ barcode: z.string().nullable(), savedAt: z.iso.datetime() }).nullable(),
 });
@@ -554,6 +557,10 @@ export const foodShelfSchema = z.object({
   })),
   ownFoods: z.array(shelfFoodSchema),
   measures: z.array(foodMeasureSchema),
+  /** The daily reference of the member, and what the profile lacks to have one (014/FR-030). */
+  reference: z.object({
+    amounts: z.record(z.string(), z.number()), missing: z.array(z.string()),
+  }).default({ amounts: {}, missing: [] }),
 });
 
 export const settingsViewSchema = z.object({
@@ -702,6 +709,13 @@ export const dietTagsInputSchema = z.object({
 export const plateFoodSchema = z.object({
   foodName: z.string(), category: z.string().nullable(), grams: z.number(),
 });
+/** A food of a recipe, with what the glycemic index of the whole portion needs (029/FR-009). */
+export const recipePlateFoodSchema = plateFoodSchema.extend({
+  /** Published for the food. Null when no value is published. */
+  glycemicIndex: z.number().nullable().default(null),
+  /** The grams of carbohydrate without the fiber. Null when the carbohydrate is unknown. */
+  digestibleCarbohydrate: z.number().nullable().default(null),
+});
 export const recipeSummarySchema = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -716,7 +730,11 @@ export const recipeSummarySchema = z.object({
   phase: z.number().int().min(1).max(4)
     .nullable(),
   /** The foods of one portion, in the order of the recipe. */
-  plate: z.array(plateFoodSchema),
+  plate: z.array(recipePlateFoodSchema),
+  /** Fiber, vitamins, and minerals of one portion, and how many of its foods have the value. */
+  nutrients: z.record(z.string(), z.object({
+    amount: z.number(), known: z.number().int(),
+  })).default({}),
 });
 export const dietListSchema = z.object({
   diets: z.array(z.object({
@@ -743,6 +761,8 @@ export const dietPageSchema = z.object({
   name: z.string(),
   summary: z.string(),
   body: z.string(),
+  /** One statement for each paragraph of the body, to be marked before reading it (029/FR-046). */
+  quiz: z.array(z.object({ statement: z.string(), holds: z.boolean() })).default([]),
   recipes: z.array(recipeSummarySchema),
   menus: z.array(z.object({
     dayKind: z.enum(['training', 'rest']),

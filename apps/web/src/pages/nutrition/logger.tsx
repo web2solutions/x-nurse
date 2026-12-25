@@ -19,6 +19,9 @@ import { CodeReader } from './code-reader';
 import { macroNames, mealNames, photoCopy } from './copy';
 import { MealPhoto } from './meal-photo';
 import { OwnFoodForm } from './own-food-form';
+import { mealOf } from './meal-data';
+import { MealPanel, portionsOf } from './meal-panel';
+import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
 import { undoLog, useFoodShelf, type Run } from './use-nutrition';
 
@@ -274,7 +277,7 @@ export function Logger({
           </div>
         ) : null}
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <div className={cn(reviewing && items.length > 0 && 'hidden lg:block')}>
+          <div className={cn('lg:sticky lg:top-0 lg:-mx-1 lg:max-h-[calc(100dvh-13rem)] lg:self-start lg:overflow-y-auto lg:px-1', reviewing && items.length > 0 && 'hidden lg:block')}>
             <Picker
               shelf={shelf.data}
               onAdd={add}
@@ -292,6 +295,7 @@ export function Logger({
             className={cn('space-y-3', !reviewing && 'hidden lg:block')}
           >
             <h3 className="text-sm font-semibold">Nesta refeição</h3>
+            <MealPanel items={items} />
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
                 Escolha os alimentos. Você ajusta as porções aqui.
@@ -312,6 +316,7 @@ export function Logger({
                 ))}
               </ul>
             )}
+            {items.length === 0 ? null : <MealProfile meal={mealOf(portionsOf(items))} className="border-t border-border pt-4" />}
           </section>
         </div>
       </div>

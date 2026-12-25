@@ -65,6 +65,7 @@ export function pickOf(food: FoodView): ShelfFood {
     category: food.category,
     serving: measured && grams !== null ? { unit, grams } : null,
     per100: food.working,
+    glycemicIndex: food.glycemicIndex,
     label: null,
   };
 }

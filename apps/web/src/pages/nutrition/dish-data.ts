@@ -3,7 +3,7 @@ import type { PlateFood, RecipeSummaryView } from '@x-nurse/contracts';
 /** Every food the plate knows how to draw (029/FR-004). */
 export type Drawing = 'salmon' | 'fish' | 'shellfish' | 'chicken' | 'beef' | 'egg' | 'eggWhite'
 | 'tofu' | 'cheese' | 'yogurt' | 'drink' | 'chickpea' | 'bean' | 'rice' | 'quinoa' | 'oat'
-| 'bread' | 'pasta' | 'sweetPotato' | 'potato' | 'broccoli' | 'spinach' | 'kale' | 'lettuce'
+| 'bread' | 'pasta' | 'sweetPotato' | 'potato' | 'broccoli' | 'cauliflower' | 'spinach' | 'kale' | 'lettuce'
 | 'tomato' | 'cucumber' | 'zucchini' | 'onion' | 'carrot' | 'avocado' | 'banana' | 'apple'
 | 'strawberry' | 'citrus' | 'almond' | 'cashew' | 'chocolate' | 'oil' | 'mound';
 
@@ -25,7 +25,8 @@ const byName: readonly [RegExp, Drawing][] = [
   [/^macarrao/u, 'pasta'],
   [/^batata doce/u, 'sweetPotato'],
   [/^(batata|mandioca|nabo)/u, 'potato'],
-  [/^(brocolis|couve-flor)/u, 'broccoli'],
+  [/^brocolis/u, 'broccoli'],
+  [/^couve-flor/u, 'cauliflower'],
   [/^(espinafre|rucula|agriao)/u, 'spinach'],
   [/^couve/u, 'kale'],
   [/^(alface|repolho|acelga|escarola)/u, 'lettuce'],

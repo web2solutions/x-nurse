@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { mineralKeys, vitaminKeys } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { accountTimeZone, withAccount } from './group-access';
 
@@ -16,6 +17,8 @@ export type DietPage = {
   name: string;
   summary: string;
   body: string;
+  /** One statement for each paragraph of the body, in the same order (029/FR-046). */
+  quiz: { statement: string; holds: boolean }[];
 };
 
 export type RecipeSummary = {
@@ -31,7 +34,16 @@ export type RecipeSummary = {
   fat: number | null;
   phase: number | null;
   /** The foods of one portion. No category: the food left the catalog. */
-  plate: { foodName: string; category: string | null; grams: number }[];
+  plate: {
+    foodName: string;
+    category: string | null;
+    grams: number;
+    glycemicIndex: number | null;
+    /** Without the fiber. Null when the carbohydrate is unknown (029/FR-009). */
+    digestibleCarbohydrate: number | null;
+  }[];
+  /** Fiber, vitamins, and minerals of one portion, and how many foods have the value. */
+  nutrients: Record<string, { amount: number; known: number }>;
 };
 
 type RecipeFilter = { diet?: string | null; occasion?: string | null; q?: string | null };
@@ -80,11 +92,21 @@ type NutrientRow = {
   food_name: string;
   category: string | null;
   grams: string;
-  calories: string | null;
-  protein: string | null;
-  carbohydrate: string | null;
-  fat: string | null;
+  glycemic_index: string | number | null;
+  /** The known values in 100 g, as JSON text. */
+  per100: string;
 };
+
+type DishItem = {
+  recipeId: string;
+  foodName: string;
+  category: string | null;
+  grams: number;
+  glycemicIndex: number | null;
+  per100: Record<string, number>;
+};
+
+const trackedMinerals: readonly string[] = ['calcium', 'phosphorus', 'potassium', 'sodium'];
 
 const blankChoice: DietChoice = {
   dietSlug: null,
@@ -106,10 +128,12 @@ export default class PostgresDietStore {
   async listPages(memberId: string): Promise<DietPage[]> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        'SELECT slug, name, summary, body FROM diet_pages ORDER BY sort',
+        'SELECT slug, name, summary, body, quiz::text AS quiz FROM diet_pages ORDER BY sort',
         { transaction },
       );
-      return rows as DietPage[];
+      return (rows as (Omit<DietPage, 'quiz'> & { quiz: string })[]).map((row) => ({
+        ...row, quiz: JSON.parse(row.quiz) as DietPage['quiz'],
+      }));
     });
   }
 
@@ -570,16 +594,14 @@ export default class PostgresDietStore {
     }
     const ids = rows.map((row) => row.id);
     const [nutrients] = await this.#sequelize.query(
-      `SELECT i.recipe_id, i.grams, i.food_name, f.category,
-              max(n.working) FILTER (WHERE n.nutrient = 'calories') AS calories,
-              max(n.working) FILTER (WHERE n.nutrient = 'protein') AS protein,
-              max(n.working) FILTER (WHERE n.nutrient = 'carbohydrate') AS carbohydrate,
-              max(n.working) FILTER (WHERE n.nutrient = 'fat') AS fat
+      `SELECT i.recipe_id, i.grams, i.food_name, f.category, f.glycemic_index,
+              COALESCE(jsonb_object_agg(n.nutrient, n.working)
+                FILTER (WHERE n.working IS NOT NULL), '{}')::text AS per100
        FROM catalog_recipe_items i
        LEFT JOIN food_nutrients n ON n.food_id = i.food_id
        LEFT JOIN foods f ON f.id = i.food_id
        WHERE i.recipe_id IN (:ids)
-       GROUP BY i.recipe_id, i.position, i.grams, i.food_name, f.category
+       GROUP BY i.recipe_id, i.position, i.grams, i.food_name, f.category, f.glycemic_index
        ORDER BY i.recipe_id, i.position`,
       { replacements: { ids }, transaction },
     );
@@ -588,15 +610,16 @@ export default class PostgresDietStore {
        WHERE recipe_id IN (:ids) ORDER BY diet_slug`,
       { replacements: { ids }, transaction },
     );
+    const items = (nutrients as NutrientRow[]).map(PostgresDietStore.#item);
     return rows.map((row) => {
       const yieldPortions = Number(row.yield_portions);
-      const parts = (nutrients as NutrientRow[]).filter((item) => item.recipe_id === row.id);
+      const parts = items.filter((item) => item.recipeId === row.id);
       const sum = (key: 'calories' | 'protein' | 'carbohydrate' | 'fat'): number | null => {
-        if (parts.length === 0 || parts.some((item) => item[key] === null)) {
+        if (parts.length === 0 || parts.some(({ per100 }) => per100[key] === undefined)) {
           return null;
         }
         return parts.reduce(
-          (total, item) => total + (Number(item[key]) * Number(item.grams)) / 100,
+          (total, { per100, grams }) => total + (per100[key]! * grams) / 100,
           0,
         ) / yieldPortions;
       };
@@ -617,13 +640,53 @@ export default class PostgresDietStore {
         carbohydrate: carbohydrate === null ? null : Math.round(carbohydrate * 10) / 10,
         fat: fat === null ? null : Math.round(fat * 10) / 10,
         phase: row.phase ?? null,
-        plate: parts.map((item) => ({
-          foodName: item.food_name,
-          category: item.category,
-          grams: Math.round((Number(item.grams) / yieldPortions) * 100) / 100,
-        })),
+        plate: parts.map((item) => {
+          const { carbohydrate: total, fiber = 0 } = item.per100;
+          const grams = item.grams / yieldPortions;
+          return {
+            foodName: item.foodName,
+            category: item.category,
+            grams: Math.round(grams * 100) / 100,
+            glycemicIndex: item.glycemicIndex,
+            digestibleCarbohydrate: total === undefined
+              ? null
+              : Math.round(Math.max(0, total - fiber) * grams) / 100,
+          };
+        }),
+        nutrients: PostgresDietStore.#micronutrients(parts, yieldPortions),
       };
     });
+  }
+
+  static #item(this: void, row: NutrientRow): DishItem {
+    const per100 = JSON.parse(row.per100) as Record<string, number>;
+    // A catalog food with the four at zero has no data for them (014/FR-024).
+    const untracked = trackedMinerals.every((key) => (per100[key] ?? 0) === 0);
+    return {
+      recipeId: row.recipe_id,
+      foodName: row.food_name,
+      category: row.category,
+      grams: Number(row.grams),
+      glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+      per100: untracked
+        ? Object.fromEntries(Object.entries(per100)
+          .filter(([key]) => !trackedMinerals.includes(key)))
+        : per100,
+    };
+  }
+
+  /** The values of one portion. A food without a value is left out and not counted as zero. */
+  static #micronutrients(
+    items: readonly DishItem[],
+    yieldPortions: number,
+  ): RecipeSummary['nutrients'] {
+    return Object.fromEntries(['fiber', ...vitaminKeys, ...mineralKeys].flatMap((key) => {
+      const known = items.filter(({ per100 }) => per100[key] !== undefined);
+      const total = known.reduce((sum, { per100, grams }) => sum + (per100[key]! * grams) / 100, 0);
+      return known.length === 0 ? [] : [[key, {
+        amount: Math.round((total / yieldPortions) * 1000) / 1000, known: known.length,
+      }]];
+    }));
   }
 
   async #account<T>(memberId: string, work: (transaction: Transaction) => Promise<T>): Promise<T> {

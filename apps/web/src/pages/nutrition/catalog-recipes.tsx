@@ -9,8 +9,10 @@ import { useToken } from '../nutrition-hooks';
 import { Chips, ToggleChip } from './chips';
 import { dietNames, occasionNames, phaseText } from './diet-text';
 import { groupDishes, waysInto, type DishGroup } from './dish-data';
-import { ShareBar, ShareLegend } from './dish-numbers';
+import { ShareLegend } from './dish-numbers';
 import { DishPlate } from './dish-plate';
+import { mealOfRecipe } from './meal-data';
+import { DishFacts } from './meal-profile';
 import type { Run } from './use-nutrition';
 
 type DietSlug = (typeof dietSlugs)[number];
@@ -32,11 +34,8 @@ function DishFace({ group }: { group: DishGroup }) {
             {`${least === most ? '' : `${formatNumber(least, 0)} a `}${formatNumber(most, 0)} kcal`}
           </span>
         )}
-        {shown.protein === null ? null : (
-          <span className="text-xs text-muted">{`${least === most ? '' : 'até '}${formatNumber(shown.protein, 0)} g de proteína`}</span>
-        )}
       </p>
-      <ShareBar dish={shown} className="mt-2" />
+      <div className="mt-2"><DishFacts meal={mealOfRecipe(shown)} /></div>
     </>
   );
 }

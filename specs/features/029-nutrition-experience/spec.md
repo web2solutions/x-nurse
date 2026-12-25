@@ -92,6 +92,8 @@ menus need a member session and were not read.
 | FR-005 | An action that writes data confirms what was written and offers Desfazer for six seconds (014/FR-014). An action that fails says what failed and changes nothing on the screen. | Must |
 | FR-006 | A calculation notice appears once per screen and says only what is true of that screen. | Must |
 | FR-007 | A control that is dragged also works by keyboard and by touching, and does not lose the drag while the screen updates. | Must |
+| FR-008 | Where a meal is composed or planned, and on a recipe, the screen shows the whole meal: energy, protein, carbohydrate, fat, fiber, vitamins, and minerals, each vitamin and mineral as a part of the member's daily reference (014/FR-030). It follows each change of food or grams. A value that some foods lack says how many foods have it, and is never shown as zero. The cards of a dish show the macronutrients, the glycemic index, and the two vitamins or minerals that cover most of the day. | Must |
+| FR-009 | The glycemic index of a meal is an estimate: the mean of the published indices of its foods, weighted by their carbohydrate without fiber. It appears only when foods with a published index hold at least 75% of that carbohydrate, and it says the part covered and the foods without an index. Below 5 g of that carbohydrate the screen says that the index does not apply. No label says low or high, and no value is invented (023/FR-003). | Must |
 
 ### 6.2 Agora
 
@@ -134,6 +136,7 @@ menus need a member session and were not read.
 | FR-043 | A diet with a numeric limit in 020 shows whether the scaled day respects it. When the catalog lacks the nutrient to decide, such as fiber for the net carbohydrate of Atkins, the screen says that it cannot decide. | Must |
 | FR-044 | Activating a diet offers to fill only the free spaces of the week. It names how many planned meals do not belong to the diet and leaves them as they are. It never changes the diary or the target. | Must |
 | FR-045 | Intermittent fasting shows the eating window on a clock that the member moves, with the times of the meals. 5:2 stays available. The diary still accepts any time. | Must |
+| FR-046 | The text of a diet is a game of true or false: one statement for each paragraph, and the paragraph is the answer. Each right answer puts food on a plate. It works by keyboard, nothing is stored, and the whole text stays one touch away. A diet without statements shows its text. | Must |
 
 ### 6.6 Resultado
 
@@ -170,6 +173,8 @@ menus need a member session and were not read.
 - **AC-005.2** — Given that the server refuses a write, when the member acts, then the screen says so and shows the state stored in the server.
 - **AC-006.1** — Given any tab, when it opens, then it has one notice and no statement on the screen contradicts it.
 - **AC-007.1** — Given each slider, when it is dragged from one end to the other in one movement, then the final value is the end value. The same end is reached with the keyboard.
+- **AC-008.1** — Given foods in the plan dialog or in the logger, when a food or its grams change, then the energy, the macronutrients, and each vitamin and mineral of the whole meal follow, and a value that a food lacks says so.
+- **AC-009.1** — Given foods whose published indices cover at least 75% of the carbohydrate, when the meal is shown, then the estimate, its coverage, and the foods without an index are shown. Given less, then there is no number and the missing foods are named.
 - **AC-010.1** — Given a dish planned for dinner and no dinner logged, when Agora opens after lunch was logged, then that dish is on the plate.
 - **AC-010.2** — Given an active diet, when Agora offers dishes, then each one belongs to that diet.
 - **AC-010.3** — Given every meal logged, when Agora opens, then it says the day is closed and offers tomorrow.
@@ -197,6 +202,7 @@ menus need a member session and were not read.
 - **AC-044.1** — Given planned meals and a logged day, when a diet is activated and the week is filled, then neither the planned meals nor the diary changed.
 - **AC-044.2** — Given planned meals that do not belong to the diet, when the diet is activated, then the screen names how many of those meals stay as they are.
 - **AC-045.1** — Given 16/8, when the window is moved to start at 10, then every meal time shown is between 10 and 18.
+- **AC-046.1** — Given a diet, when each statement is answered with the keyboard alone, then its paragraph appears, the score counts the right answers, and the game can start again. The whole text can be read without playing.
 - **AC-050.1** — Given weights of 65.6 and 63.9 kg and a target weight of 62 kg, when Resultado opens, then it says that the weight fell 1.7 kg and that 1.9 kg remain.
 - **AC-050.2** — Given one weight, when Resultado opens, then it states no change and offers to record another.
 - **AC-051.1** — Given a day chosen in the calendar, when it is chosen, then the weight line shows the same day.
@@ -261,6 +267,7 @@ new place and to the existing test that proves it. A capability with no place bl
 | 020/FR-003, AC-003.1 | 30 recipes for each diet | Still 30 for each diet. Each one also passes FR-033 and FR-034. Until a diet has its 30, it lists the reviewed recipes it has. |
 | 020/FR-006 | A menu names six recipes, with no total | A menu also passes FR-042 and is scaled by FR-041. |
 | 020/FR-002 | Each diet has its own page of text | The same content is in the Dietas tab, and each diet keeps its address. |
+| 020/FR-002 | The page shows the text open | The text opens on request, below the game of FR-046. |
 | 020/FR-010 | The action is named Usar esta receita | The action is named Copiar para as minhas receitas, because the recipe can now also be eaten or planned from its page. |
 | 020/FR-002, 008/FR-017 | One notice text on every nutrition screen | Each screen keeps one notice, and it says only what is true of the values on that screen (FR-006). |
 | 014, presentation | Hoje, Evolução, Avaliação, Plano, Alimentos | The tabs of FR-001. The calculations and records stay. |
@@ -309,5 +316,6 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-25 | D3 written up to the review: the rules of the catalog, retirement, an importer that writes all or nothing, and a draft of 95 recipes with 30 for each diet. The draft is not published until a person reviews it (T-024). No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | The owner approved the 95 recipes: 25 one by one, and 70 together with the decision to read them later. Each recipe says which. This reverses, for those 70, the review before publication of FR-033. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Menus of the ten diets written from the approved recipes (T-025). Every day passes FR-042. No requirement changed. | Claude Code for Eduardo Almeida |
+| 2026-12-25 | The owner asked for the nutrition of the whole meal, more informative cards, a game in place of the long diet text, and the 3D of the public site: FR-008, FR-009, FR-046, and decision 0050. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | FR-003 now matches decision 0043: the area is Portuguese, with no second language. AC-044.2 names the planned meals that stay when a diet is activated. | Cursor for Eduardo Almeida |
 | 2026-12-25 | AC-043.1 now matches FR-043: the screen says whether the scaled Cetogênica day respects the 50 g carbohydrate ceiling. | Cursor for Eduardo Almeida |

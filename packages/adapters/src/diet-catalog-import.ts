@@ -13,6 +13,8 @@ type DietPageFile = {
   body: string;
   sort: number;
   limits?: Omit<DietLimits, 'slug'>;
+  /** One statement for each paragraph of the body (029/FR-046). */
+  quiz?: { statement: string; holds: boolean }[];
 };
 
 type RecipeFile = {
@@ -56,7 +58,9 @@ type Row = Record<string, unknown>;
 const chunkSize = 40;
 
 /** Columns whose bound value needs its type said. */
-const casts: Record<string, string> = { steps: 'jsonb', reviewed_on: 'date' };
+const casts: Record<string, string> = {
+  steps: 'jsonb', quiz: 'jsonb', reviewed_on: 'date',
+};
 
 /** Writes the committed diet catalog, all of it or nothing (020/FR-015, 029/T-022). */
 export default class DietCatalogImport {
@@ -107,9 +111,9 @@ export default class DietCatalogImport {
     ));
 
     await this.#insert('diet_pages', diets.map(({
-      slug, name, summary, body, sort,
+      slug, name, summary, body, sort, quiz = [],
     }) => ({
-      slug, name, summary, body, sort,
+      slug, name, summary, body, sort, quiz: JSON.stringify(quiz),
     })), transaction, 'slug');
     await this.#insert('catalog_recipes', ready.map((recipe) => ({
       id: recipe.id,

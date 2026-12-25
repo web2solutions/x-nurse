@@ -3,7 +3,7 @@ import {
 } from '@playwright/test';
 import {
   api, bearer, db, logWeight, member, openNutrition, pickFood, readDay, resetAttempts, seedFoods,
-  setProfile, shiftDay, signInMemberUi,
+  setProfile, shiftDay, signInMemberUi, withFoodCatalogWrite,
 } from './nutrition-support';
 
 // Spec 014, delivery 2, the plan of the week. Real screens, API, and Postgres.
@@ -109,6 +109,66 @@ test('AC-041.1 lunch planned for tomorrow shows its energy against the target', 
   await page.getByRole('button', { name: `Tirar ${names[1]}` }).click();
   await page.getByRole('button', { name: 'Tirar do plano' }).click();
   await expect(page.getByTestId('plan-meal-lunch')).not.toContainText('kcal');
+});
+
+test('029/AC-008.1 029/AC-009.1 the plan dialog shows the nutrition of the whole meal', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const tag = Date.now();
+  const names = [`Arroz ${tag}`, `Tomate ${tag}`, `Quinoa ${tag}`];
+  const ids = await seedFoods([
+    {
+      namePt: names[0]!,
+      nutrients: {
+        calories: 130, protein: 2, carbohydrate: 32, fat: 1, fiber: 2, iron: 1,
+      },
+    },
+    {
+      namePt: names[1]!,
+      nutrients: {
+        calories: 20, protein: 1, carbohydrate: 4, fat: 0, fiber: 1,
+      },
+    },
+    {
+      namePt: names[2]!,
+      nutrients: {
+        calories: 120, protein: 4, carbohydrate: 40, fat: 2, fiber: 0, iron: 2,
+      },
+    },
+  ]);
+  const a = await member(request, 'plan-whole-meal');
+  await setProfile(request, a.token, profile);
+  await logWeight(request, a.token, 80);
+  // Another suite clears every published index for a while, so this one holds the food catalog.
+  await withFoodCatalogWrite(async (client) => {
+    await client.query('UPDATE foods SET glycemic_index = 70, glycemic_source = $1 WHERE id = $2', ['e2e', ids[0]]);
+    await openPlan(page, a.email);
+    await page.getByTestId('plan-edit-dinner').click();
+    const whole = page.getByTestId('meal-profile');
+    await pickFood(page, ids[0]!, names[0]!);
+    await pickFood(page, ids[1]!, names[1]!);
+    await expect(page.getByTestId(`nutrition-item-${ids[1]}`)).toBeVisible();
+    await page.getByLabel(`Quantidade de ${names[0]}`).fill('200');
+    await page.getByLabel(`Quantidade de ${names[1]}`).fill('100');
+    await expect(page.getByTestId('meal-calories')).toHaveText('280 kcal');
+    await expect(page.getByTestId('meal-protein')).toHaveText('5,0 g');
+    await expect(page.getByTestId('meal-carbohydrate')).toHaveText('68,0 g');
+    await expect(page.getByTestId('meal-fat')).toHaveText('2,0 g');
+    // 2 mg of iron are a quarter of the day of this member. The tomato has no value for it.
+    await expect(page.getByTestId('meal-nutrient-iron')).toContainText('25%');
+    await expect(page.getByTestId('meal-nutrient-iron')).toContainText('1 de 2 alimentos com o dado');
+    await expect(page.getByTestId('meal-nutrient-vitaminC')).toContainText('sem dado');
+    await expect(whole.getByTestId('meal-glycemic')).toContainText('70');
+    await expect(whole.getByTestId('meal-glycemic')).toContainText('cobre 95% do carboidrato');
+    await expect(whole.getByTestId('meal-glycemic')).toContainText(names[1]!);
+
+    // With the quinoa, less than 75% of the carbohydrate has an index.
+    await pickFood(page, ids[2]!, names[2]!);
+    await page.getByLabel(`Quantidade de ${names[2]}`).fill('100');
+    await expect(page.getByTestId('meal-calories')).toHaveText('400 kcal');
+    await expect(whole.getByTestId('meal-glycemic')).toContainText('Sem número');
+    await expect(whole.getByTestId('meal-glycemic')).toContainText(names[2]!);
+    await expect(page.getByTestId('meal-nutrient-iron')).toContainText('50%');
+  });
 });
 
 test('AC-041.2 a planned day is copied to two others, and a week to the next one', async ({ page, request }) => {

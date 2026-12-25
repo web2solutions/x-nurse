@@ -77,7 +77,13 @@ describe('diet store (020)', () => {
     });
     expect(await store.listRecipes(memberA, { diet: 'dash' })).toEqual([]);
     // 029/FR-004: a list has what a plate needs, for one portion.
-    expect(listed[0]?.plate[0]).toEqual({ foodName: 'Tofu', category: 'Outros', grams: 100 });
+    expect(listed[0]?.plate[0]).toEqual({
+      foodName: 'Tofu',
+      category: 'Outros',
+      grams: 100,
+      glycemicIndex: null,
+      digestibleCarbohydrate: 4,
+    });
     expect((await store.dishesByDiet(memberA)).get('vegana')?.map(({ id }) => id))
       .toEqual([recipeId]);
     const recipe = await store.readRecipe(memberA, recipeId);

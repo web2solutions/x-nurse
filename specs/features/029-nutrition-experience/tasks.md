@@ -31,6 +31,9 @@ test passes through the real screen, the API, and Postgres.
 | T-024 | **The owner, or a person the owner names, reviews each recipe** | FR-033 / AC-033.1 | T-023 | `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request |
 | T-025 | Menus from the reviewed recipes, for training and rest days | FR-042 / AC-042.1 | T-024 | The rules pass on the file and on the seeded database |
 | T-026 | Import on the hosted database when the owner asks for it, measured again | FR-033 | T-022, T-025, owner request | Figures written in XNU-334 |
+| T-027 | Nutrition of the whole meal in the plan dialog, the logger, and the recipe, and on the cards | FR-008, FR-009 / AC-008.1, AC-009.1 | T-025 | Unit for the sums and the index, and e2e in both dialogs |
+| T-028 | The diet text as a game | FR-046 / AC-046.1 | T-025 | Seed test: one statement for each paragraph. e2e by keyboard |
+| T-029 | The dish in 3D, over its drawing | FR-004, NFR-001, decision 0050 | T-030 | Scene test for every food, and e2e with and without reduced motion |
 | **D4** | **Agora and Semana (XNU-343, after XNU-330)** | | | |
 | T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1 | T-001 | Unit for size and fallback, and e2e for the text |
 | T-031 | Size control that keeps its drag | FR-007, NFR-002 / AC-007.1 | T-030 | e2e: mouse from end to end, keyboard, and 2 seconds of network delay |
@@ -81,6 +84,9 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-024
 - [x] T-025
 - [ ] T-026
+- [x] T-027
+- [x] T-028
+- [x] T-029
 - [ ] T-030
 - [ ] T-031
 - [ ] T-032
@@ -183,3 +189,11 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | A rest day still names its last two dishes after training, because 020/FR-006 asks for the six occasions on both days | T-045 redraws the day. Default for it: on a rest day the two dishes are called Lanche and Segunda refeição |
 | Most dishes of the menus were approved together and not read one by one | When the owner removes a recipe, the importer refuses the menu day that uses it and names it, so the menu gets another dish in the same change |
 | A menu before scaling has between 1,366 and 1,796 kcal, which is not the target of each member | T-044 scales it to the target (FR-041). The page shows the energy of the day |
+
+## Whole meal, game, and 3D (T-027 to T-029)
+
+| Finding | Mitigation |
+| --- | --- |
+| Only 19 foods have a published glycemic index, so most dishes have no number | The screen names the foods that lack it (FR-009). More values enter only from a published table, through 023 |
+| The statements of the game were written by an agent from the approved paragraphs | Each one is answered by its own paragraph, and the seed test keeps one for each. The owner can change them in `diets.json` |
+| A 3D scene costs battery and memory | It loads when the plate is near the screen, stops drawing when nothing moves, and gives way to the drawing with reduced motion, data saving, or no WebGL |

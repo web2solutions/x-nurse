@@ -17,6 +17,7 @@ const food = {
   confirmedFields: ['calories'],
   snapshot: { calories: 100 },
   working: { calories: 100 },
+  glycemicIndex: null,
 };
 
 const entry = {
@@ -181,6 +182,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       category: null,
       serving: null,
       per100: {},
+      glycemicIndex: null,
       label: { barcode: '7891000315507', savedAt: '2026-12-19T10:00:00.000Z' },
     };
     const { api, calls } = client([

@@ -130,9 +130,14 @@ export default class NutritionDayController {
   }
 
   async shelf(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.member(request, async (memberId) => (
-      ok(await this.#deps.services.shelf.view(memberId))
-    ));
+    return this.#gate.member(request, async (memberId) => {
+      const { services } = this.#deps;
+      const today = await services.today(memberId);
+      return ok({
+        ...await services.shelf.view(memberId),
+        reference: await services.evolution.reference(memberId, today),
+      });
+    });
   }
 
   async createOwnFood(request: ApiRequest): Promise<ApiResponse> {

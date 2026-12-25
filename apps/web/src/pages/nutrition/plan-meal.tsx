@@ -9,6 +9,9 @@ import {
 } from './amounts';
 import { BasketRow } from './basket';
 import { mealNames } from './copy';
+import { mealOf } from './meal-data';
+import { MealPanel, portionsOf } from './meal-panel';
+import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
 import { restorable, type PlanDay } from './plan-data';
 import { useFoodShelf, type Run } from './use-nutrition';
@@ -95,16 +98,19 @@ export function PlanMealEditor({
           <p role="status" className="text-sm text-muted">{`Fora do catálogo, sai ao salvar: ${gone.map(({ foodName }) => foodName).join(', ')}`}</p>
         )}
         <div className="flex flex-col-reverse gap-6 lg:grid lg:grid-cols-[1.2fr_1fr]">
-          <Picker
-            shelf={shelf.data}
-            run={run}
-            onFailure={setFailure}
-            onAdd={(foods) => setItems((now) => [...now, ...foods.map(({ food, grams }) => (
-              newItem(food, measuresOf(shelf.data, food), grams)
-            ))].slice(0, 30))}
-          />
+          <div className="lg:sticky lg:top-0 lg:-mx-1 lg:max-h-[calc(100dvh-13rem)] lg:self-start lg:overflow-y-auto lg:px-1">
+            <Picker
+              shelf={shelf.data}
+              run={run}
+              onFailure={setFailure}
+              onAdd={(foods) => setItems((now) => [...now, ...foods.map(({ food, grams }) => (
+                newItem(food, measuresOf(shelf.data, food), grams)
+              ))].slice(0, 30))}
+            />
+          </div>
           <section aria-label="Nesta refeição" className="space-y-3">
             <h3 className="text-sm font-semibold">Nesta refeição</h3>
+            <MealPanel items={items} />
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
                 {clearing ? 'Sem alimentos, a refeição sai do plano.' : 'Escolha os alimentos. Você ajusta as porções aqui.'}
@@ -124,6 +130,7 @@ export function PlanMealEditor({
                 ))}
               </ul>
             )}
+            {items.length === 0 ? null : <MealProfile meal={mealOf(portionsOf(items))} className="border-t border-border pt-4" />}
           </section>
         </div>
       </div>

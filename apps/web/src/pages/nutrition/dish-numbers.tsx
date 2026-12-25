@@ -5,23 +5,23 @@ import { macros, type Macro } from './amounts';
 import { macroNames } from './copy';
 import { energyShares } from './dish-data';
 
-const fills: Record<Macro, string> = {
+export const macroFills: Record<Macro, string> = {
   protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success',
 };
 
 type Values = Pick<RecipeSummaryView, Macro>;
 
 /** What the three colors of the share bars mean, once for each list. */
-export function ShareLegend() {
+export function ShareLegend({ of = 'na energia de cada prato' }: { of?: string }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
       {macros.map((macro) => (
         <span key={macro} className="flex items-center gap-1.5">
-          <span className={cn('size-2.5 rounded-full', fills[macro])} aria-hidden />
+          <span className={cn('size-2.5 rounded-full', macroFills[macro])} aria-hidden />
           {macroNames[macro]}
         </span>
       ))}
-      <span>na energia de cada prato</span>
+      <span>{of}</span>
     </p>
   );
 }
@@ -36,7 +36,7 @@ export function ShareBar({ dish, className }: { dish: Values; className?: string
   return (
     <div role="img" aria-label={`Energia: ${text}`} className={cn('flex h-1.5 gap-0.5 overflow-hidden rounded-full', className)}>
       {macros.map((macro) => (
-        <span key={macro} className={cn('h-full', fills[macro])} style={{ width: `${shares[macro] * 100}%` }} />
+        <span key={macro} className={cn('h-full', macroFills[macro])} style={{ width: `${shares[macro] * 100}%` }} />
       ))}
     </div>
   );
@@ -71,8 +71,8 @@ export function DayMacros({
             </div>
             {goal > 0 ? (
               <div className="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-input" aria-hidden>
-                <span className={cn('h-full opacity-45', fills[macro])} style={{ width: `${part(consumed[macro])}%` }} />
-                <span className={cn('h-full transition-[width] motion-reduce:transition-none', fills[macro])} style={{ width: `${part(after) - part(consumed[macro])}%` }} />
+                <span className={cn('h-full opacity-45', macroFills[macro])} style={{ width: `${part(consumed[macro])}%` }} />
+                <span className={cn('h-full transition-[width] motion-reduce:transition-none', macroFills[macro])} style={{ width: `${part(after) - part(consumed[macro])}%` }} />
               </div>
             ) : null}
           </div>

@@ -13,7 +13,7 @@ describe('029/FR-004 a dish drawn from its foods and grams', () => {
     expect(drawingOf(food('Salmão', 'Frutos do Mar'))).toBe('salmon');
     expect(drawingOf(food('Óleo de Abacate', 'Óleos e Gorduras'))).toBe('oil');
     expect(drawingOf(food('Clara de ovo', 'Carnes'))).toBe('eggWhite');
-    expect(drawingOf(food('Couve-flor', 'Vegetais'))).toBe('broccoli');
+    expect(drawingOf(food('Couve-flor', 'Vegetais'))).toBe('cauliflower');
     expect(drawingOf(food('Suco de Maçã', 'Bebidas'))).toBe('drink');
     expect(drawingOf(food('Tainha', 'Frutos do Mar'))).toBe('fish');
     expect(drawingOf(food('Maracujá', 'Frutas'))).toBe('apple');

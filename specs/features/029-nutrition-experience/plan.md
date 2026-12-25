@@ -153,6 +153,7 @@ request changes nothing.
 
 - [0043](../../decisions/0043-nutrition-in-portuguese.md), created by this work.
 - [0027](../../decisions/0027-product-english-only.md), with the exception above.
+- [0050](../../decisions/0050-nutrition-dishes-in-3d.md), the dish in 3D, created by this work.
 - 0005 for the interface base and the code standard.
 
 ## 9. Rollout

@@ -53,6 +53,19 @@ const grill = (color: string) => (
   <path d="M-30-9-8 23M-12-17 12 24M8-20 30 15" stroke={color} strokeWidth="4.5" strokeLinecap="round" fill="none" />
 );
 
+/** Broccoli and cauliflower: the same head in other colors, from the back to the light. */
+function florets(size: number, [left, right, top, light]: readonly string[]) {
+  return each(5, 29, size, ({ turn }) => (
+    <g transform={`rotate(${-turn})`}>
+      <path d="M-5 2h10l3 16h-16Z" fill="#a9c26b" />
+      <circle cx="-9" r="9" fill={left} />
+      <circle cx="9" r="9" fill={right} />
+      <circle cy="-8" r="11" fill={top} />
+      <path d="M-4-12h.1M5-9h.1M-10-3h.1M9-3h.1M0-4h.1" stroke={light} strokeWidth="4" strokeLinecap="round" />
+    </g>
+  ));
+}
+
 function leaves(size: number, tones: readonly string[], vein: string): ReactNode {
   return each(11, 30, size, ({ tone }) => (
     <>
@@ -182,15 +195,8 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
   )),
   sweetPotato: (size) => each(6, 29, size, () => slice('#9c4316', '#f0812f', 14, <ellipse cx="-2" cy="-2" rx="7" ry="6" fill="#fba663" />)),
   potato: (size) => each(6, 29, size, () => slice('#b98b3d', '#f6dd93', 14, <ellipse cx="-2" cy="-2" rx="7" ry="6" fill="#fdeebb" />)),
-  broccoli: (size) => each(5, 29, size, ({ turn }) => (
-    <g transform={`rotate(${-turn})`}>
-      <path d="M-5 2h10l3 16h-16Z" fill="#a9c26b" />
-      <circle cx="-9" r="9" fill="#2f7a37" />
-      <circle cx="9" r="9" fill="#2b6f33" />
-      <circle cy="-8" r="11" fill="#3f9446" />
-      <path d="M-4-12h.1M5-9h.1M-10-3h.1M9-3h.1M0-4h.1" stroke="#7ccc70" strokeWidth="4" strokeLinecap="round" />
-    </g>
-  )),
+  broccoli: (size) => florets(size, ['#2f7a37', '#2b6f33', '#3f9446', '#7ccc70']),
+  cauliflower: (size) => florets(size, ['#efe6cc', '#e6dbbb', '#fbf5e3', '#ffffff']),
   spinach: (size) => leaves(size, ['#2f7d3b', '#3d9647', '#24682f'], '#a6dc96'),
   kale: (size) => leaves(size, ['#1f5c33', '#2c7040', '#174a28'], '#8fc493'),
   lettuce: (size) => leaves(size, ['#8fc84f', '#a9db66', '#74b03c'], '#eefbd0'),
@@ -275,6 +281,21 @@ function arc(from: number, to: number, radius: number): string {
 }
 
 export type Ring = { eaten: number; adds: number };
+
+/** The energy of the day around a dish: what was eaten, and what the dish adds. */
+export function EnergyRing({ ring }: { ring: Ring }) {
+  const eaten = Math.min(1, ring.eaten);
+  const total = Math.min(1, eaten + ring.adds);
+  return (
+    <svg viewBox="-124 -124 248 248" aria-hidden className="absolute inset-0 size-full">
+      <g fill="none" strokeWidth="7" strokeLinecap="round">
+        <circle r="119" className="stroke-input" />
+        {total > eaten ? <path d={arc(eaten, total, 119)} className="stroke-primary-text" /> : null}
+        {eaten > 0 ? <path d={arc(0, eaten, 119)} className="stroke-success" /> : null}
+      </g>
+    </svg>
+  );
+}
 
 /**
  * A dish drawn from its foods and grams (029/FR-004). The ring is the energy of the day: what
