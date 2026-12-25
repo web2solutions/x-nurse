@@ -8,6 +8,6 @@ it('024/AC-008.1 keeps lint and typecheck on pre-push and leaves coverage to CI'
     expect(hook).toContain(`bun run ${command}`);
   });
   expect(hook).not.toContain('test:coverage');
-  const circle = readFileSync('.circleci/config.yml', 'utf8');
+  const circle = readFileSync('.circleci/pipeline.yml', 'utf8');
   expect(circle).toContain('bun run test:coverage');
 });

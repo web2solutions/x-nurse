@@ -22,7 +22,7 @@ export default class BrowserReporter implements Reporter {
   constructor(private readonly options: { suite?: string } = {}) {}
 
   static reporters(outputFolder: string): ReporterDescription[] | 'list' {
-    if (!process.env.CI) return 'list';
+    if (!process.env.CI && process.env.XNU_BROWSER_JUNIT !== '1') return 'list';
     const suite = outputFolder.replace(/^playwright-report-?/u, '') || 'main';
     return [['./tools/e2e/src/browser-reporter.ts', { suite }]];
   }
@@ -69,11 +69,29 @@ export default class BrowserReporter implements Reporter {
   }
 
   static lane(env: Environment): string {
-    if (env.CIRCLE_JOB === 'e2e') return 'legal';
-    if (env.CIRCLE_JOB === 'e2e-isolated' && env.E2E_SUITE) return env.E2E_SUITE;
-    if (env.CIRCLE_JOB === 'e2e-main' && env.CIRCLE_NODE_TOTAL === '4'
-      && /^[0-3]$/u.test(env.CIRCLE_NODE_INDEX ?? '')) return `main-${env.CIRCLE_NODE_INDEX}`;
+    if (env.XNU_CI_JOB === 'e2e') return 'legal';
+    if (env.XNU_CI_JOB === 'e2e-isolated' && env.E2E_SUITE) return env.E2E_SUITE;
+    if (env.XNU_CI_JOB === 'e2e-main' && env.XNU_CI_NODE_TOTAL === '4'
+      && /^[0-3]$/u.test(env.XNU_CI_NODE_INDEX ?? '')) return `main-${env.XNU_CI_NODE_INDEX}`;
     throw new Error('Expected four Chromium workers or a known browser job.');
+  }
+
+  static writeResults(
+    root: string,
+    env: Environment,
+    tests: CaseResult[],
+    suite = 'main',
+  ): void {
+    const lane = env.CIRCLECI === 'true' || env.CI === 'true'
+      ? BrowserReporter.lane(env)
+      : (env.XNU_BROWSER_LANE || suite);
+    const cases = tests.map(({ id, location, results }) => ({
+      id,
+      file: path.relative(root, location.file).split(path.sep).join('/'),
+      attempts: results.map((result) => result.status),
+      duration: results.reduce((total, result) => total + result.duration, 0),
+    }));
+    BrowserGate.writeJunit(root, lane, cases, env.XNU_BROWSER_JUNIT_DIR);
   }
 
   static publish(root: string, env: Environment, tests: CaseResult[]): void {
@@ -97,7 +115,12 @@ export default class BrowserReporter implements Reporter {
     try {
       const discovery = process.env.XNU_BROWSER_DISCOVERY === '1';
       if (!discovery) this.diagnostics(result);
-      if (result.status === 'passed' && (discovery || process.env.XNU_BROWSER_EVIDENCE === '1')) {
+      const publish = result.status === 'passed'
+        && (discovery || process.env.XNU_BROWSER_EVIDENCE === '1');
+      if (!publish && (process.env.XNU_BROWSER_EVIDENCE === '1' || process.env.XNU_BROWSER_JUNIT === '1')) {
+        BrowserReporter.writeResults(this.root, process.env, this.tests, this.options.suite);
+      }
+      if (publish) {
         BrowserReporter.publish(this.root, process.env, this.tests);
       }
       return { status: result.status };

@@ -5,6 +5,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import LcovReport from '../../test-coverage/src/lcov-report.ts';
+import cwdGitEnv from './git-env.ts';
 import Timings, { type Report } from './timings.ts';
 
 const workers = [0, 1];
@@ -20,13 +21,22 @@ export default class CoverageParts {
 
   private readonly worker: number | undefined;
 
+  private readonly rerun: boolean;
+
   constructor(private readonly root: string, env: NodeJS.ProcessEnv) {
     const {
-      CIRCLE_WORKFLOW_ID: workflow, CIRCLE_SHA1: revision, CIRCLE_JOB: job,
-      CIRCLE_NODE_INDEX: index, CIRCLE_NODE_TOTAL: total,
+      XNU_CI_WORKFLOW_ID: workflowId, XNU_CI_WORKSPACE_ID: workspaceId,
+      XNU_CI_SHA: revision, XNU_CI_JOB: job,
+      XNU_CI_NODE_INDEX: index, XNU_CI_NODE_TOTAL: total,
     } = env;
-    if (!workflow || !/^[\w-]+$/u.test(workflow) || !revision || !/^[a-f0-9]{40}$/u.test(revision)
-      || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== revision) {
+    const workflow = workspaceId || workflowId;
+    if (!workflow || !/^[\w-]+$/u.test(workflow)
+      || (workflowId !== undefined && workflowId !== '' && !/^[\w-]+$/u.test(workflowId))
+      || (workspaceId !== undefined && workspaceId !== '' && !/^[\w-]+$/u.test(workspaceId))
+      || !revision || !/^[a-f0-9]{40}$/u.test(revision)
+      || execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: root, encoding: 'utf8', env: cwdGitEnv(),
+      }).trim() !== revision) {
       throw new Error('Expected current coverage workflow and checked-out revision.');
     }
     if (job === 'verification' && total === '3' && (index === '0' || index === '1')) {
@@ -39,6 +49,7 @@ export default class CoverageParts {
     this.workflow = workflow;
     this.revision = revision;
     this.directory = path.join(root, 'coverage-parts');
+    this.rerun = Boolean(workflowId && workspaceId && workflowId !== workspaceId);
   }
 
   saveOrder(hints: Report | undefined): void {
@@ -71,6 +82,9 @@ export default class CoverageParts {
     const index = this.worker;
     const target = path.join(this.directory, String(index));
     mkdirSync(this.directory, { recursive: true });
+    // A CircleCI rerun keeps the workspace and may restore a successful shard from
+    // the failed attempt. Spec 027 reruns that shard in full.
+    if (this.rerun) rmSync(target, { recursive: true, force: true });
     mkdirSync(target);
     const directory = mkdtempSync(path.join(tmpdir(), 'xnu-coverage-'));
     try {

@@ -65,6 +65,11 @@ describe('preview server', () => {
     expect(calls).toBe(2);
   });
 
+  it('takes the client address from the header Vercel sets (002/AC-021.2)', async () => {
+    const container = await PreviewServer.container(env, () => fakeDatabase);
+    expect(container.config.clientAddressHeader).toBe('x-vercel-forwarded-for');
+  });
+
   it('serves through the existing pipeline and reuses the container', async () => {
     await PreviewServer.container(env, () => fakeDatabase);
     const first = call('/api/v1/health');

@@ -17,22 +17,14 @@ export type PublishedCollateral = {
   mitigation: string | null;
 };
 
-/** A published product enters harm control by a stored post-cycle or ancillary mark. */
-export function inHarmControl(
-  product: Product,
-  controlSlugs: ReadonlySet<string> = new Set(),
-): boolean {
-  return product.profile.pctRequired
-    || product.profile.ancillaryRequired
-    || controlSlugs.has(product.slug);
+/** Controle de danos lists published supplies only (023/FR-007). */
+export function inHarmControl(product: Product): boolean {
+  return product.type === 'supply';
 }
 
-export function harmItems(
-  products: readonly Product[],
-  controlSlugs: ReadonlySet<string> = new Set(),
-): HarmItem[] {
+export function harmItems(products: readonly Product[]): HarmItem[] {
   return products
-    .filter((product) => inHarmControl(product, controlSlugs))
+    .filter((product) => inHarmControl(product))
     .map((product) => ({
       slug: product.slug,
       name: product.name,
@@ -44,9 +36,12 @@ export function harmItems(
     .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'));
 }
 
-/** Published side effects only. A missing mitigation stays missing. */
+/** Published side effects of supplies only. A missing mitigation stays missing. */
 export function publishedCollaterals(products: readonly Product[]): PublishedCollateral[] {
   return products.flatMap((product) => {
+    if (product.type !== 'supply') {
+      return [];
+    }
     const effects = product.guide?.insights?.sideEffects ?? [];
     return effects.map((effect) => ({
       slug: product.slug,

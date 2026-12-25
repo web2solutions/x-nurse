@@ -1,13 +1,15 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
 import { createOperator, operatorPassword, signUpCustomer } from './support';
 import { db, totp } from './training-support';
 
-// 003/FR-012 (T-110, AC-012.1): a member saves sealed health notes on the real customer screen;
-// support finds the account, sees the item masked, reveals it with a justification, reads it,
-// and the screen masks it again when the reveal runs out. The server side of the expiry (a read
-// after the window answers 410 and returns no row to app_reveal) is proven on Postgres in
-// health-reveal-flow.test.ts; here the browser clock moves past the window.
+// 003/FR-012 (T-110, AC-012.1, T-131): a member saves sealed health notes on the real customer
+// screen; support finds the account, sees the item masked, reveals it with a justification,
+// reads it, and the screen masks it again when the reveal runs out. The audit detail and CSV
+// keep that justification. The server side of the expiry (a read after the window answers 410
+// and returns no row to app_reveal) is proven on Postgres in health-reveal-flow.test.ts; here
+// the browser clock moves past the window.
 
 const { backoffice } = origins;
 
@@ -77,4 +79,30 @@ test('XNU-67 support reveals sealed health notes with a justification, then they
   } finally {
     await client.end();
   }
+
+  // T-131: the same justification appears on the audit detail and in the CSV export.
+  // The account drawer covers the nav until it is closed.
+  await office.getByTestId('account-detail').getByRole('button', { name: 'Fechar' }).click();
+  await expect(office.getByTestId('account-detail')).toHaveCount(0);
+  await office.getByRole('link', { name: 'Auditoria', exact: true }).click();
+  await expect(office).toHaveURL(/\/auditoria$/u);
+  await office.getByLabel('Ação').fill('health:reveal');
+  await office.getByLabel('Alvo').fill(':opened');
+  await office.getByRole('button', { name: 'Aplicar' }).click();
+  const opened = office.getByRole('row').filter({ hasText: ':opened' });
+  await expect(opened).toHaveCount(1);
+  await opened.getByRole('button', { name: /Detalhes/u }).click();
+  await expect(office.getByTestId('audit-justification'))
+    .toHaveText('Cliente pediu revisão no chamado 4821');
+  await office.getByRole('button', { name: 'Fechar' }).click();
+  const download = office.waitForEvent('download');
+  await office.getByRole('button', { name: 'Exportar' }).click();
+  const file = await download;
+  const path = await file.path();
+  if (path === null) {
+    throw new Error('audit CSV download path missing');
+  }
+  const csv = await readFile(path, 'utf8');
+  expect(csv).toContain('justificativa');
+  expect(csv).toContain('Cliente pediu revisão no chamado 4821');
 });

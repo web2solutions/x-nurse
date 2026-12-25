@@ -4,11 +4,16 @@ import {
   harmCollaterals, harmItems, inHarmControl, publishedCollaterals,
 } from './harm-control';
 
-const product = (slug: string, pct: boolean, ancillary: boolean): Product => ({
+const product = (
+  slug: string,
+  type: Product['type'],
+  pct: boolean,
+  ancillary: boolean,
+): Product => ({
   id: slug,
   slug,
   name: slug,
-  type: 'steroid',
+  type,
   categoryId: null,
   lifecycle: 'published',
   contentOrigin: 'operator',
@@ -62,54 +67,67 @@ const product = (slug: string, pct: boolean, ancillary: boolean): Product => ({
 });
 
 describe('harm control', () => {
-  it('lists a marked product and ignores an unmarked stack member', () => {
-    const marked = product('testosterona', true, true);
-    const plain = product('proviron', false, false);
-    expect(inHarmControl(marked)).toBe(true);
-    expect(inHarmControl(plain)).toBe(false);
-    expect(inHarmControl(plain, new Set(['proviron']))).toBe(true);
-    expect(harmItems([marked, plain]).map((item) => item.slug)).toEqual(['testosterona']);
+  it('023/FR-007 lists every published supply and no steroid or SARM', () => {
+    const supply = product('agulha', 'supply', false, false);
+    const markedSteroid = product('testosterona', 'steroid', true, true);
+    const sarm = product('ostarine', 'SARM', true, false);
+    expect(inHarmControl(supply)).toBe(true);
+    expect(inHarmControl(markedSteroid)).toBe(false);
+    expect(inHarmControl(sarm)).toBe(false);
+    expect(harmItems([supply, markedSteroid, sarm]).map((item) => item.slug)).toEqual(['agulha']);
   });
 
-  it('shows a published collateral without inventing a mitigation', () => {
-    const row = product('retatrutida', false, false);
+  it('shows a published supply collateral without inventing a mitigation', () => {
+    const row = product('agulha', 'supply', false, false);
     row.guide = {
+      insights: {
+        sideEffects: [{
+          name: 'Irritação', tier: 'common', incidencePct: null, placeboPct: null, mitigation: null,
+        }],
+      },
+    } as Product['guide'];
+    expect(publishedCollaterals([row])).toEqual([{
+      slug: 'agulha',
+      name: 'agulha',
+      effect: 'Irritação',
+      mitigation: null,
+    }]);
+  });
+
+  it('023/FR-008 keeps a peptide collateral off the harm-control list', () => {
+    const peptide = product('retatrutida', 'peptide', false, false);
+    peptide.guide = {
       insights: {
         sideEffects: [{
           name: 'Náusea', tier: 'common', incidencePct: null, placeboPct: null, mitigation: null,
         }],
       },
     } as Product['guide'];
-    expect(publishedCollaterals([row])).toEqual([{
-      slug: 'retatrutida',
-      name: 'retatrutida',
-      effect: 'Náusea',
-      mitigation: null,
-    }]);
+    expect(publishedCollaterals([peptide])).toEqual([]);
   });
 
   it('keeps published collaterals when a stored context is added', () => {
     const published = [{
-      slug: 'retatrutida',
-      name: 'Retatrutida',
-      effect: 'Náusea',
+      slug: 'agulha',
+      name: 'Agulha',
+      effect: 'Irritação',
       mitigation: null,
     }];
     expect(harmCollaterals(published, [{
-      productSlug: 'serenoa',
-      collateral: 'Queda',
+      productSlug: 'seringa',
+      collateral: 'Dor',
       mitigation: null,
-    }], new Map([['serenoa', 'Serenoa']]))).toEqual([
+    }], new Map([['seringa', 'Seringa']]))).toEqual([
       {
-        slug: 'retatrutida',
-        name: 'Retatrutida',
-        effect: 'Náusea',
+        slug: 'agulha',
+        name: 'Agulha',
+        effect: 'Irritação',
         mitigation: null,
       },
       {
-        slug: 'serenoa',
-        name: 'Serenoa',
-        effect: 'Queda',
+        slug: 'seringa',
+        name: 'Seringa',
+        effect: 'Dor',
         mitigation: null,
       },
     ]);

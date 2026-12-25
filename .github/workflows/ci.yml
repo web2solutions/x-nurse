@@ -1,202 +1,295 @@
+# 010/FR-008, 026/FR-001, decision 0042: the pipeline of .circleci/pipeline.yml on GitHub
+# Actions. Both files call the same scripts; tools/tooling/src/provider-parity.test.ts fails
+# when either one loses a job or a command. Actions are pinned to commit SHAs.
+#
+# The jobs run only while the repository variable CI_PROVIDER is "actions", or when a person
+# or the provider switch starts the workflow. Otherwise every job is skipped, and a skipped
+# gate is not a green gate (026/FR-006).
 name: CI
-
-# Quality gates of decisions 0001, 0002, and 0005 (XNU-2). Actions are pinned to commit SHAs.
 
 on:
   push:
-    branches: [main, dev]
-  pull_request:
+    branches-ignore: [readme-status]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A main run also refreshes the hosted catalog; never stop it half way.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    # The same options as a CircleCI step: stop on the first error, also inside a pipe.
+    shell: bash
+
+env:
+  # Every bash step reads this file, as on CircleCI; .circleci/bootstrap.sh writes it.
+  BASH_ENV: /tmp/xnu-bash-env
 
 jobs:
-  checks:
-    runs-on: ubuntu-latest
+  coverage-order:
+    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      XNU_TOOLING_ATTESTATION_FILE: ${{ github.workspace }}/tooling-runtime-checks.log
+      CI: 'true'
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-order.jsonl
+      XNU_CI_NODE_INDEX: ${{ strategy.job-index }}
+      XNU_CI_NODE_TOTAL: ${{ strategy.job-total }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - &toolchain-cache
+        name: Cache toolchain and package downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version: 22
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        id: bun
-        with:
-          bun-version-file: .bun-version
-
-      - name: Cache Bun package downloads
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+          path: |
+            ~/.cache/xnu-toolchain-downloads
+            ~/.bun/install/cache
+          key: v1-xnu-linux-amd64-node22.23.1-bun-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-
-
+            v1-xnu-linux-amd64-node22.23.1-bun-${{ hashFiles('.bun-version') }}-
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
           . ./tools/toolchain/environment.sh
           bun run install:frozen
           git diff --exit-code -- package.json bun.lock '**/package.json'
+      - name: Restore test timings of dev
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/xnu-bun-timings-v1
+          key: v1-xnu-bun-timings-dev-0-${{ github.sha }}
+          restore-keys: v1-xnu-bun-timings-dev-0-
+      - name: Freeze one Bun test order for both workers
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts order
+          test -s "$XNU_TOOLING_ATTESTATION_FILE"
+      - name: Keep coverage order
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-order
+          path: coverage-order.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+      - name: Keep tooling runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tooling-runtime-order-coverage-order
+          path: /tmp/tooling-runtime-order.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
 
+  verification:
+    needs: [coverage-order]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [0, 1, 2]
+    env:
+      CI: 'true'
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-checks.jsonl
+      XNU_CI_NODE_INDEX: ${{ strategy.job-index }}
+      XNU_CI_NODE_TOTAL: ${{ strategy.job-total }}
+      # Fails closed when the secret is missing.
+      NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
+    steps:
+      - *checkout
+      - name: Validate checks partition
+        run: |
+          . .circleci/provider.sh
+          case "${XNU_CI_NODE_TOTAL:-}:${XNU_CI_NODE_INDEX:-}" in
+            3:0|3:1|3:2) ;;
+            *) echo "Expected three executors (two coverage shards and static checks)" >&2; exit 1 ;;
+          esac
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - *toolchain-cache
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
+      - name: Install
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+          git diff --exit-code -- package.json bun.lock '**/package.json'
       - name: Verify the canonical tooling runtime and production boundary
         run: |
           . ./tools/toolchain/environment.sh
           bun run toolchain:check
-
       - name: Lint
         run: |
+          [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
           . ./tools/toolchain/environment.sh
           bun run lint
-
       - name: Typecheck
         run: |
+          [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
           . ./tools/toolchain/environment.sh
           bun run typecheck
           bun run typecheck:production
           bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/site/tsconfig.json
           bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/web/tsconfig.json
           bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/typescript/bin/tsc --noEmit -p apps/backoffice-web/tsconfig.json
-
-      - name: Tests with the 99% line threshold and the architecture test
+      - name: Restore the shared test order
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-order
+      - name: Run the assigned Bun coverage shard and record its inventory
         env:
           CI: 'true'
         run: |
+          mkdir -p coverage-parts
+          [ "$XNU_CI_NODE_INDEX" != 2 ] || exit 0
           . ./tools/toolchain/environment.sh
-          bun run test:coverage
-
+          set -eo pipefail
+          export XNU_COVERAGE_NODE_INDEX="$XNU_CI_NODE_INDEX"
+          export XNU_COVERAGE_NODE_TOTAL="$XNU_CI_NODE_TOTAL"
+          export XNU_BUN_JUNIT="test-results/bun-coverage-${XNU_CI_NODE_INDEX}.xml"
+          mkdir -p test-results
+          CIRCLE_NODE_INDEX=0 CIRCLE_NODE_TOTAL=1 bash .circleci/test-suite.sh "bun-coverage" 2>&1 | bash .circleci/coverage-log.sh || {
+            status=$?
+            echo "Coverage node $XNU_CI_NODE_INDEX failed ($status)" >&2
+            exit "$status"
+          }
+          git diff --quiet HEAD -- seed tools/guide-insights/data || {
+            echo "Coverage worker changed tracked catalog inputs or seeds" >&2
+            exit 1
+          }
       - name: Secret scan
         run: |
+          [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
           . ./tools/toolchain/environment.sh
           bun run secrets
-
       - name: Dependency audit
         run: |
+          [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
           . ./tools/toolchain/environment.sh
           bun audit
-
       - name: Build the web apps
         run: |
+          [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build
           bun run --filter @x-nurse/web build
           bun run --filter @x-nurse/backoffice-web build
-
-      # Fails closed when the NAME_GUARD_PATTERNS secret is missing.
       - name: Confidential-name guard on commits not yet on dev
-        env:
-          NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
         run: |
+          [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
           . ./tools/toolchain/environment.sh
           bun run guard history
-
       - name: Require tooling runtime evidence
         run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
-
-      - name: Keep tooling runtime evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Keep coverage part
+        if: success() && matrix.slice != 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tooling-runtime-checks
-          path: ${{ github.workspace }}/tooling-runtime-checks.log
+          name: coverage-part-${{ strategy.job-index }}
+          path: coverage-parts
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+      - name: Keep tooling runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tooling-runtime-checks-verification-${{ strategy.job-index }}
+          path: /tmp/tooling-runtime-checks.jsonl
+          if-no-files-found: ignore
+          overwrite: true
           retention-days: 7
 
-  # AGENTS.md section 9: done means a Playwright test through the real UI and API on real Postgres.
-  e2e:
-    runs-on: ubuntu-latest
+  checks:
+    needs: [verification]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: xnurse
-          POSTGRES_PASSWORD: xnurse-ci
-          POSTGRES_DB: xnurse
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U xnurse -d xnurse"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-      # XNU-112: a second, empty database for the empty-catalog suite. Nothing is published there.
-      postgres-empty-catalog:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: xnurse
-          POSTGRES_PASSWORD: xnurse-ci
-          POSTGRES_DB: xnurse
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U xnurse -d xnurse"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-      # XNU-135: a third database for the guide-seed suite. The API seeds the guide into it on boot.
-      postgres-guide-seed:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: xnurse
-          POSTGRES_PASSWORD: xnurse-ci
-          POSTGRES_DB: xnurse
-        ports:
-          - 5434:5432
-        options: >-
-          --health-cmd "pg_isready -U xnurse -d xnurse"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-      # XNU-165: a fourth database for the site-cache suite. The site's tagged data cache stays
-      # on there, so no other suite's servers may read this database.
-      postgres-site-cache:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: xnurse
-          POSTGRES_PASSWORD: xnurse-ci
-          POSTGRES_DB: xnurse
-        ports:
-          - 5435:5432
-        options: >-
-          --health-cmd "pg_isready -U xnurse -d xnurse"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-      # XNU-72: a fifth database for the catalog-ac suite. The published count there is exact,
-      # so no other suite may publish into this database.
-      postgres-catalog-ac:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: xnurse
-          POSTGRES_PASSWORD: xnurse-ci
-          POSTGRES_DB: xnurse
-        ports:
-          - 5436:5432
-        options: >-
-          --health-cmd "pg_isready -U xnurse -d xnurse"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
-      mailpit:
-        image: axllent/mailpit:v1.34.1
-        ports:
-          - 8025:8025
-        options: >-
-          --health-cmd "/mailpit readyz"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 30
     env:
       CI: 'true'
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-checks.jsonl
+      XNU_CI_NODE_INDEX: ${{ strategy.job-index }}
+      XNU_CI_NODE_TOTAL: ${{ strategy.job-total }}
+    steps:
+      - *checkout
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - *toolchain-cache
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
+      - name: Install
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+          git diff --exit-code -- package.json bun.lock '**/package.json'
+      - name: Restore the shared test order
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-order
+      - name: Restore the coverage of both workers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-part-*
+          path: coverage-parts
+          merge-multiple: true
+      - name: Validate coverage receipts and apply the global 99% line threshold
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run test:coverage
+          test -s "$XNU_TOOLING_ATTESTATION_FILE"
+      - name: Keep test timings of dev
+        if: github.ref == 'refs/heads/dev'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/xnu-bun-timings-v1
+          key: v1-xnu-bun-timings-dev-0-${{ github.sha }}
+      - name: Keep tooling runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tooling-runtime-checks-checks
+          path: /tmp/tooling-runtime-checks.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Keep coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  e2e-main:
+    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [0, 1, 2, 3]
+    env: &browser-environment
+      CI: 'true'
+      XNU_BROWSER_EVIDENCE: '1'
       MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5432/xnurse
       DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5432/xnurse
       API_HOST: 127.0.0.1
@@ -204,78 +297,148 @@ jobs:
       API_ORIGIN: http://127.0.0.1:8788
       E2E_SITE_PRODUCTION: '1'
       E2E_APPLICATION_RUNTIME: node
-      XNU_TOOLING_ATTESTATION_FILE: ${{ github.workspace }}/tooling-runtime-e2e.log
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       BACKOFFICE_ORIGIN: http://127.0.0.1:5177
       ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
       MAILPIT_URL: http://127.0.0.1:8025
       MAIL_FROM: no-reply@x-nurse.local
-      # CI-only key (32 bytes of 0x01); never used outside the CI database.
       OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
-      # CI-only health-field master key (32 bytes of 0x02); never used outside the CI database.
       HEALTH_FIELD_KEYS: 'k1:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI='
-      # Same deny-list as the checks job: `bun run import:programs` (007/T-107) fails
-      # closed without it, which turns every e2e spec that imports programs red.
-      NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
       JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
-      # Absolute: the Playwright runner and the spawned API resolve a relative path
-      # against different working directories (repo root vs apps/api).
-      API_LOG_FILE: ${{ github.workspace }}/api-requests.log
+      XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-e2e.jsonl
+      XNU_CI_NODE_INDEX: ${{ strategy.job-index }}
+      XNU_CI_NODE_TOTAL: ${{ strategy.job-total }}
+      # Fails closed when the secret is missing.
+      NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        id: bun
-        with:
-          bun-version-file: .bun-version
-
-      - name: Cache Bun package downloads
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-bun-${{ steps.bun.outputs.bun-version }}-
-
+      - *checkout
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - *toolchain-cache
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
           . ./tools/toolchain/environment.sh
           bun run install:frozen
           git diff --exit-code -- package.json bun.lock '**/package.json'
-
+      - name: Start isolated Postgres and Mailpit
+        run: bash .circleci/services-main.sh
       - name: Migrate the database
         run: |
           . ./tools/toolchain/environment.sh
           bun run db:migrate
-
       - name: Install Chromium for Playwright
         run: |
           . ./tools/toolchain/environment.sh
           bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
-
       - name: Build the public site for browser tests
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8788
-          NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
+          VITE_API_URL: http://127.0.0.1:8788
           BACKOFFICE_ORIGIN: http://127.0.0.1:5177
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
           bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
-
+          bash tools/e2e/legal-site.sh
+      - name: Record restored browser slices
+        run: |
+          if [ -s "tools/e2e/.e2e-slices/e2e-main-${XNU_CI_NODE_INDEX:-0}.txt" ]; then
+            test -n "${BASH_ENV:-}"
+            echo 'export XNU_E2E_SLICES_RESTORED=1' >> "$BASH_ENV"
+          fi
       - name: End-to-end tests
         run: |
           . ./tools/toolchain/environment.sh
-          bun run e2e
+          set -eo pipefail
+          mkdir -p tools/e2e/.e2e-receipts
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-main"
+      - name: Keep assigned browser slices only when they exist
+        run: test -s "tools/e2e/.e2e-slices/e2e-main-${XNU_CI_NODE_INDEX:-0}.txt"
+      - name: Restore browser test status
+        if: always()
+        run: |
+          status=1
+          if [ -f /tmp/xnu-e2e-status ]; then
+            status=$(cat /tmp/xnu-e2e-status)
+          fi
+          exit "$status"
+      - name: Require tooling runtime evidence
+        run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
+      - name: Keep browser receipts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-receipts-main-${{ strategy.job-index }}
+          path: tools/e2e/.e2e-receipts
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+          include-hidden-files: true
+      - name: Keep legal site
+        if: success() && matrix.slice == 0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: legal-site
+          path: tools/e2e/.legal-site
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+          include-hidden-files: true
+      - name: Keep sanitized browser diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-diagnostics-e2e-main-${{ strategy.job-index }}
+          path: playwright-report/diagnostics/*.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Keep tooling runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tooling-runtime-e2e-e2e-main-${{ strategy.job-index }}
+          path: /tmp/tooling-runtime-e2e.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Close only owned CI service containers
+        if: always()
+        run: docker rm --force xnu-postgres xnu-mailpit > /dev/null
 
+  e2e-isolated:
+    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env: *browser-environment
+    steps:
+      - *checkout
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - *toolchain-cache
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
+      - name: Install
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+          git diff --exit-code -- package.json bun.lock '**/package.json'
+      - name: Start isolated Postgres services and Mailpit
+        run: bash .circleci/services.sh
+      - name: Install Chromium for Playwright
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
       - name: Migrate the site-cache database
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5435/xnurse
@@ -283,28 +446,42 @@ jobs:
         run: |
           . ./tools/toolchain/environment.sh
           bun run db:migrate
-
       - name: Build the public site for site-cache browser tests
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8948
-          NEXT_PUBLIC_API_URL: http://127.0.0.1:8948
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5336
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3260
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8948
+          VITE_API_URL: http://127.0.0.1:8948
           BACKOFFICE_ORIGIN: http://127.0.0.1:5337
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
           bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
-
+      - name: Record restored browser slices
+        run: |
+          node="${XNU_CI_NODE_INDEX:-0}"
+          restored=0
+          for suite in e2e-site-cache e2e-guide-seed e2e-empty-catalog e2e-catalog-ac e2e-development; do
+            if [ -s "tools/e2e/.e2e-slices/${suite}-${node}.txt" ]; then
+              restored=1
+            fi
+          done
+          if [ "$restored" = 1 ]; then
+            test -n "${BASH_ENV:-}"
+            echo 'export XNU_E2E_SLICES_RESTORED=1' >> "$BASH_ENV"
+          fi
+      - name: Prepare browser slice evidence
+        run: mkdir -p tools/e2e/.e2e-receipts
       - name: End-to-end tests of the tagged site cache
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5435/xnurse
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5435/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          bun run e2e:site-cache
-
+          mkdir -p tools/e2e/.e2e-receipts
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-site-cache"
       - name: Migrate the guide-seed database
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
@@ -312,49 +489,46 @@ jobs:
         run: |
           . ./tools/toolchain/environment.sh
           bun run db:migrate
-
       - name: Build the public site for guide-seed browser tests
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8868
-          NEXT_PUBLIC_API_URL: http://127.0.0.1:8868
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5256
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3180
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8868
+          VITE_API_URL: http://127.0.0.1:8868
           BACKOFFICE_ORIGIN: http://127.0.0.1:5257
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
           bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
-
       - name: End-to-end tests on the seeded peptide guide
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          bun run e2e:guide-seed
-
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-guide-seed"
       - name: Build the public site for empty-catalog browser tests
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8828
-          NEXT_PUBLIC_API_URL: http://127.0.0.1:8828
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5216
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3140
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8828
+          VITE_API_URL: http://127.0.0.1:8828
           BACKOFFICE_ORIGIN: http://127.0.0.1:5217
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
           bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
-
       - name: End-to-end tests on an empty catalog
         env:
           EMPTY_CATALOG_MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5433/xnurse
           EMPTY_CATALOG_DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5433/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          bun run e2e:empty-catalog
-
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-empty-catalog"
       - name: Migrate the catalog-ac database
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5436/xnurse
@@ -362,57 +536,321 @@ jobs:
         run: |
           . ./tools/toolchain/environment.sh
           bun run db:migrate
-
       - name: Build the public site for catalog-ac browser tests
         env:
           NODE_ENV: production
           API_ORIGIN: http://127.0.0.1:8988
-          NEXT_PUBLIC_API_URL: http://127.0.0.1:8988
           NEXT_PUBLIC_APP_URL: http://127.0.0.1:5376
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3300
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8988
+          VITE_API_URL: http://127.0.0.1:8988
           BACKOFFICE_ORIGIN: http://127.0.0.1:5377
         run: |
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
           bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
-
       - name: End-to-end tests of the home and catalog acceptance criteria
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5436/xnurse
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5436/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          bun run e2e:catalog-ac
-
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-catalog-ac"
+      - name: Migrate the database
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run db:migrate
       - name: Bun-hosted development browser smoke
         env:
           E2E_APPLICATION_RUNTIME: bun
           E2E_SITE_PRODUCTION: '0'
           E2E_SUITE: development
-          XNU_TOOLING_ATTESTATION_FILE: ${{ runner.temp }}/tooling-runtime-development.jsonl
+          XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-development.jsonl
         run: |
           . ./tools/toolchain/environment.sh
-          bun run e2e --config playwright.development.config.ts
-          git diff --exit-code -- apps/web/src/styles.css
-          test -s "$XNU_TOOLING_ATTESTATION_FILE"
-
-      - name: Keep sanitized browser diagnostics
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: browser-diagnostics
-          path: playwright-report/diagnostics/*.json
-          retention-days: 7
-
-      - name: Require tooling runtime evidence
-        run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
-
-      - name: Keep tooling runtime evidence
+          bash .circleci/keep-e2e-status.sh bash -c 'set -eo pipefail; timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-development"; git diff --exit-code -- apps/web/src/styles.css; test -s "$XNU_TOOLING_ATTESTATION_FILE"'
+      - name: Keep assigned browser slices only when they exist
+        run: |
+          node="${XNU_CI_NODE_INDEX:-0}"
+          for suite in e2e-site-cache e2e-guide-seed e2e-empty-catalog e2e-catalog-ac e2e-development; do
+            test -s "tools/e2e/.e2e-slices/${suite}-${node}.txt"
+          done
+      - name: Restore browser test status
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        run: |
+          status=1
+          if [ -f /tmp/xnu-e2e-status ]; then
+            status=$(cat /tmp/xnu-e2e-status)
+          fi
+          exit "$status"
+      - name: Require production runtime evidence
+        run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
+      - name: Keep tooling runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tooling-runtime-e2e
-          path: |
-            ${{ github.workspace }}/tooling-runtime-e2e.log
-            ${{ runner.temp }}/tooling-runtime-development.jsonl
+          name: tooling-runtime-e2e-e2e-isolated
+          path: /tmp/tooling-runtime-e2e.jsonl
+          if-no-files-found: ignore
+          overwrite: true
           retention-days: 7
+      - name: Keep browser receipts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-receipts-isolated
+          path: tools/e2e/.e2e-receipts
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+          include-hidden-files: true
+      - name: Keep sanitized browser diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-diagnostics-e2e-isolated
+          path: playwright-report/diagnostics/*.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Keep tooling runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tooling-runtime-development-e2e-isolated
+          path: /tmp/tooling-runtime-development.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Close only owned CI service containers
+        if: always()
+        run: docker rm --force xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-postgres-ac xnu-mailpit > /dev/null
+
+  e2e:
+    needs: [e2e-main, e2e-isolated]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env: *browser-environment
+    steps:
+      - *checkout
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - *toolchain-cache
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
+      - name: Install
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+          git diff --exit-code -- package.json bun.lock '**/package.json'
+      - name: Start isolated Postgres and Mailpit
+        run: bash .circleci/services-main.sh
+      - name: Migrate the database
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run db:migrate
+      - name: Install Chromium for Playwright
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun --preload ./tools/toolchain/runtime.cjs --bun ./node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Restore the receipts of every browser job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: browser-receipts-*
+          path: tools/e2e/.e2e-receipts
+          merge-multiple: true
+      - name: Restore the site build of the first slice
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: legal-site
+          path: tools/e2e/.legal-site
+      - name: Record restored browser slices
+        run: |
+          if [ -s "tools/e2e/.e2e-slices/e2e-legal-${XNU_CI_NODE_INDEX:-0}.txt" ]; then
+            test -n "${BASH_ENV:-}"
+            echo 'export XNU_E2E_SLICES_RESTORED=1' >> "$BASH_ENV"
+          fi
+      - name: Reconcile all Chromium and isolated cases before legal acceptance
+        run: |
+          . ./tools/toolchain/environment.sh
+          bash tools/e2e/browser-inventory.sh
+          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/browser-gate.ts before-legal
+          bash tools/e2e/legal-site.sh
+      - name: Run legal acceptance once on the freshly migrated database
+        run: |
+          . ./tools/toolchain/environment.sh
+          mkdir -p tools/e2e/.e2e-receipts
+          bash .circleci/keep-e2e-status.sh bash -c 'set -eo pipefail; timeout --signal=TERM --kill-after=10s 10m bash .circleci/test-suite.sh "e2e-legal"; test -s "$XNU_TOOLING_ATTESTATION_FILE"; bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/browser-gate.ts complete'
+      - name: Keep assigned browser slices only when they exist
+        run: test -s "tools/e2e/.e2e-slices/e2e-legal-${XNU_CI_NODE_INDEX:-0}.txt"
+      - name: Restore browser test status
+        if: always()
+        run: |
+          status=1
+          if [ -f /tmp/xnu-e2e-status ]; then
+            status=$(cat /tmp/xnu-e2e-status)
+          fi
+          exit "$status"
+      - name: Keep browser receipts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reconciled-receipts
+          path: tools/e2e/.e2e-receipts
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+          include-hidden-files: true
+      - name: Keep sanitized browser diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-diagnostics-e2e
+          path: playwright-report/diagnostics/*.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Keep tooling runtime evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tooling-runtime-e2e-e2e
+          path: /tmp/tooling-runtime-e2e.jsonl
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Close only owned CI service containers
+        if: always()
+        run: docker rm --force xnu-postgres xnu-mailpit > /dev/null
+
+  zap-baseline:
+    # XNU-70 (asvs-l2.md G-11): WARN alerts never fail the step; the gate is FAIL-level only.
+    if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5432/xnurse
+      DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5432/xnurse
+      API_HOST: 127.0.0.1
+      API_PORT: '8788'
+      API_ORIGIN: http://127.0.0.1:8788
+      ALLOWED_ORIGINS: http://127.0.0.1:3410,http://127.0.0.1:3411,http://127.0.0.1:3412
+      APP_ORIGIN: http://127.0.0.1:3411
+      BACKOFFICE_ORIGIN: http://127.0.0.1:3412
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3411
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3410
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
+      VITE_API_URL: http://127.0.0.1:8788
+      SITE_URL: http://127.0.0.1:3410
+      SITE_REFRESH_SECRET: ci-only-refresh-secret-not-a-real-secret-0000
+      MAILPIT_URL: http://127.0.0.1:8025
+      MAIL_FROM: no-reply@x-nurse.local
+      ACCESS_TOKEN_SECRET: ci-only-access-secret-not-a-real-secret-000000
+      OPERATOR_SECRET_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      HEALTH_FIELD_KEYS: 'k1:AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI='
+      JOB_SECRET: ci-only-job-secret-not-a-real-secret-0000000000
+      XNU_CI_NODE_INDEX: ${{ strategy.job-index }}
+      XNU_CI_NODE_TOTAL: ${{ strategy.job-total }}
+      # Fails closed when the secret is missing.
+      NAME_GUARD_PATTERNS: ${{ secrets.NAME_GUARD_PATTERNS }}
+    steps:
+      - *checkout
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main dev
+      - *toolchain-cache
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
+      - name: Install
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+          git diff --exit-code -- package.json bun.lock '**/package.json'
+      - name: Start the job Postgres and Mailpit
+        run: bash .circleci/zap-baseline.sh services
+      - name: Migrate the database
+        run: bash .circleci/zap-baseline.sh migrate
+      - name: Build the three front ends for the baseline
+        run: |
+          set -eu
+          bash .circleci/zap-baseline.sh pull &
+          image_pid=$!
+          build_status=0
+          bash .circleci/zap-baseline.sh build || build_status=$?
+          wait "$image_pid"
+          exit "$build_status"
+      - name: Serve and scan the API and the three front ends
+        run: |
+          bash .circleci/zap-baseline.sh serve
+          bash .circleci/zap-baseline.sh scan all
+      - name: Keep zap reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-reports
+          path: zap-reports
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+      - name: Close only owned job containers and processes
+        if: always()
+        run: bash .circleci/zap-baseline.sh stop
+
+  hosted-catalog-seed:
+    needs: [checks, e2e, zap-baseline]
+    if: vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # The secrets of this job belong in an environment that only main can use (decision 0042).
+    environment: x-nurse-hosted-catalog
+    steps:
+      - *checkout
+      - name: Fetch complete integration history
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
+          git fetch origin main
+      - *toolchain-cache
+      - name: Restore the last hosted refresh record
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .circleci-cache/hosted-catalog-seed
+          key: v1-hosted-catalog-seed-main-${{ github.sha }}
+          restore-keys: v1-hosted-catalog-seed-main-
+      - name: Install verified Bun and Node application host
+        run: bash .circleci/bootstrap.sh
+      - name: Install
+        run: |
+          . ./tools/toolchain/environment.sh
+          bun run install:frozen
+      - name: Refresh the hosted catalog
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          SITE_REFRESH_SECRET: ${{ secrets.SITE_REFRESH_SECRET }}
+        run: |
+          . ./tools/toolchain/environment.sh
+          bash .circleci/hosted-catalog-seed.sh
+      - name: Record this hosted refresh
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .circleci-cache/hosted-catalog-seed
+          key: v1-hosted-catalog-seed-main-${{ github.sha }}-${{ github.run_attempt }}
+
+  sync-dev:
+    needs: [checks, e2e, zap-baseline]
+    if: vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The secrets of this job belong in an environment that only main can use (decision 0042).
+    environment: x-nurse-dev-sync
+    steps:
+      - *checkout
+      - name: Fast-forward dev to the current tested main commit
+        env:
+          XNU_DEV_SYNC_SSH_KEY: ${{ secrets.XNU_DEV_SYNC_SSH_KEY }}
+        run: bash .circleci/sync-dev.sh

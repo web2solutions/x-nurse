@@ -12,6 +12,22 @@ export default class FrontEndCoverage {
   /** Delay of one stubbed animation frame, in milliseconds. */
   static readonly ANIMATION_FRAME_MS = 16;
 
+  /** Longest wait for an answer of the test API, in milliseconds. */
+  static readonly REQUEST_TIMEOUT_MS = 20000;
+
+  /** Requests of the page that the test API has not answered yet. */
+  private static openRequests = 0;
+
+  /** Counts a request while it is open, so a page that still waits is not taken as settled. */
+  static async track<Answer>(request: () => Promise<Answer>): Promise<Answer> {
+    FrontEndCoverage.openRequests += 1;
+    try {
+      return await request();
+    } finally {
+      FrontEndCoverage.openRequests -= 1;
+    }
+  }
+
   /** Width given to every element so a scene can size and pick. */
   static readonly LAYOUT_WIDTH = 320;
 
@@ -468,16 +484,19 @@ export default class FrontEndCoverage {
   ): Promise<void> {
     const text = host.textContent ?? '';
     const awaitingPaint = text.trim() === '' && Date.now() - started < 600;
-    const busy = host.querySelector('[aria-busy="true"]') !== null
+    const waiting = FrontEndCoverage.openRequests > 0;
+    const busy = waiting
+      || host.querySelector('[aria-busy="true"]') !== null
       || awaitingPaint
       || /Abrindo|Carregando|Loading/u.test(text);
-    if ((!busy && text === previous) || Date.now() - started >= timeoutMs) {
+    const limit = waiting ? Math.max(timeoutMs, FrontEndCoverage.REQUEST_TIMEOUT_MS) : timeoutMs;
+    if ((!busy && text === previous) || Date.now() - started >= limit) {
       return;
     }
     await act(async () => {
       await FrontEndCoverage.pause(50);
     });
-    await FrontEndCoverage.waitUntilSettled(host, act, timeoutMs, started, text);
+    await FrontEndCoverage.waitUntilSettled(host, act, timeoutMs, started, busy ? '' : text);
   }
 
   /** Waits until the host shows the expected text, or the timeout ends. */

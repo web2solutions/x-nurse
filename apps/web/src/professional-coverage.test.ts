@@ -104,10 +104,13 @@ describe('024/FR-006 professional area against the live API', () => {
       'Confidential records',
     );
     const section = host.querySelector('[data-testid="professional-suggest"]');
-    const field = section?.querySelector('input');
+    const [substance, field] = [...section?.querySelectorAll('input') ?? []];
     const send = section?.querySelector('button');
-    if (!field || !send) throw new Error('Missing professional suggestion controls.');
+    if (!substance || !field || !send) throw new Error('Missing professional suggestion controls.');
     await act(async () => { FrontEndCoverage.writeField(field, 'Review at next appointment'); });
+    await act(async () => { send.click(); });
+    expect(section?.textContent).toContain('Name the substance and the dose.');
+    await act(async () => { FrontEndCoverage.writeField(substance, 'Creatina'); });
     await act(async () => { send.click(); });
     await FrontEndCoverage.waitUntilText(host, act, /Suggestion sent/u);
     expect(section?.textContent).toContain('It has not been accepted.');

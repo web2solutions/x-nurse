@@ -1,0 +1,107 @@
+import { spawnSync } from 'node:child_process';
+import {
+  mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { YAML } from 'bun';
+import { expect, it } from 'bun:test';
+import { HOSTED, REQUIRED } from '../../ci-provider/src/required-gate.ts';
+
+type Step = { id?: string; if?: string; run?: string };
+type Job = {
+  if: string;
+  needs?: string;
+  concurrency?: unknown;
+  outputs?: Record<string, string>;
+  steps: Step[];
+};
+type Workflow = {
+  on: Record<string, unknown>;
+  concurrency?: unknown;
+  jobs: { verified: Job; deploy: Job };
+};
+const workflow = YAML.parse(readFileSync('.github/workflows/deploy-vercel.yml', 'utf8')) as Workflow;
+const { on, jobs: { verified, deploy } } = workflow;
+const sha = 'a'.repeat(40);
+const current = "steps.tip.outputs.current == 'true'";
+
+/** Runs one step of a job with a command that answers `answer`. */
+function output(job: Job, id: string, command: string, answer: string): string {
+  const directory = mkdtempSync(path.join(tmpdir(), 'xnu-deploy-'));
+  try {
+    const file = path.join(directory, 'output');
+    writeFileSync(file, '');
+    writeFileSync(path.join(directory, command), `#!/bin/sh\n${answer}\n`, { mode: 0o700 });
+    spawnSync('bash', ['-c', job.steps.find((step) => step.id === id)!.run!], {
+      env: {
+        PATH: `${directory}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', GITHUB_OUTPUT: file, SHA: sha,
+      },
+    });
+    return readFileSync(file, 'utf8').trim();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+it('026/FR-006 deploys only the tip of main, also after waiting for another deploy', () => {
+  [verified, deploy].forEach((job) => {
+    expect(output(job, 'tip', 'gh', `echo ${sha}`)).toBe('current=true');
+    expect(output(job, 'tip', 'gh', `echo ${'b'.repeat(40)}`)).toBe('current=false');
+    expect(output(job, 'tip', 'gh', 'exit 1')).toBe('');
+  });
+});
+
+it('026/AC-006.1 and 019/AC-009.1 read the CircleCI gates and the refresh before any slower step', () => {
+  const answer = (states: Record<string, string>) => output(verified, 'circleci', 'gh', `echo '${JSON.stringify({
+    statuses: Object.entries(states).map(([name, state]) => ({ context: `ci/circleci: ${name}`, state })),
+  })}'`);
+  const green = Object.fromEntries(HOSTED.map((gate) => [gate, 'success']));
+  expect(answer({ ...green, 'e2e-main': 'pending' })).toBe('verified=true');
+  expect(answer({})).toBe('verified=false');
+  // The three gates alone say nothing about the schema that the hosted code would meet.
+  expect(answer(Object.fromEntries(REQUIRED.map((gate) => [gate, 'success'])))).toBe('verified=false');
+  HOSTED.forEach((gate) => ['pending', 'failure', 'error'].forEach((state) => {
+    expect(answer({ ...green, [gate]: state })).toBe('verified=false');
+  }));
+  expect(output(verified, 'circleci', 'gh', 'exit 1')).toBe('');
+  expect(verified.steps.slice(0, 2).map((step) => step.id)).toEqual(['tip', 'circleci']);
+});
+
+it('026/AC-006.1 deploys only when one provider verified the commit', () => {
+  // 019/AC-009.1: the command must be asked for the refresh as well.
+  expect(output(verified, 'gate', 'bun', 'case "$*" in *--hosted) echo actions ;; *) exit 1 ;; esac'))
+    .toBe('deploy=true');
+  expect(output(verified, 'gate', 'bun', 'echo circleci')).toBe('deploy=true');
+  expect(output(verified, 'gate', 'bun', 'echo actions')).toBe('deploy=true');
+  expect(output(verified, 'gate', 'bun', 'echo none')).toBe('deploy=false');
+  expect(output(verified, 'gate', 'bun', 'exit 1')).toBe('');
+  expect(verified.outputs!.deploy).toContain(
+    "{ steps.circleci.outputs.verified == 'true' || steps.gate.outputs.deploy == 'true' }",
+  );
+});
+
+it('026/FR-006 listens to both providers and puts every later step behind the gate', () => {
+  expect(on).toMatchObject({ workflow_run: { workflows: ['CI'], branches: ['main'] } });
+  expect(Object.keys(on)).toContain('status');
+  // Jobs after the gates may fail; only a run that verified nothing is left out.
+  expect(verified.if).toContain("github.event.workflow_run.conclusion != 'skipped'");
+  expect(verified.if).not.toContain("workflow_run.conclusion == 'success'");
+  // 026/AC-006.2: a fork can name its branch main and its workflow CI.
+  expect(verified.if).toContain("github.event.workflow_run.event != 'pull_request'");
+  expect(verified.if).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
+  HOSTED.forEach((gate) => expect(verified.if).toContain(`'ci/circleci: ${gate}'`));
+  expect(verified.steps[1]!.if).toBe(current);
+  verified.steps.slice(2).forEach((step) => expect(step.if).toBe(
+    `${current} && steps.circleci.outputs.verified != 'true'`,
+  ));
+  expect(deploy).toMatchObject({ needs: 'verified', if: "needs.verified.outputs.deploy == 'true'" });
+  expect(deploy.steps.length).toBeGreaterThan(3);
+  deploy.steps.slice(1).forEach((step) => expect(step.if).toBe(current));
+});
+
+it('026/FR-006 lets no unrelated status cancel a deploy that waits', () => {
+  expect(workflow.concurrency).toBeUndefined();
+  expect(verified.concurrency).toBeUndefined();
+  expect(deploy.concurrency).toEqual({ group: 'deploy-vercel', 'cancel-in-progress': false });
+});

@@ -9,7 +9,7 @@ import path from 'node:path';
 import BrowserGate, { type BrowserCase } from './browser-gate.ts';
 
 const roots: string[] = [];
-const env = { CIRCLE_SHA1: 'a'.repeat(40), CIRCLE_WORKFLOW_ID: 'workflow-5' };
+const env = { XNU_CI_SHA: 'a'.repeat(40), XNU_CI_WORKFLOW_ID: 'workflow-5' };
 const main = ['first', 'second', 'third', 'public-catalog-isolation'];
 const isolated = ['guide-seed', 'empty-catalog', 'site-cache', 'catalog-ac', 'development'];
 const legal = 'e2e/legal-acceptance.spec.ts';
@@ -80,8 +80,8 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
       duration: 0,
       attempts: ['skipped'],
     }])).toThrow(/Incomplete/u);
-    expect(() => new BrowserGate(root, { ...env, CIRCLE_WORKFLOW_ID: 'stale' }).verify('before-legal')).toThrow();
-    expect(() => new BrowserGate(root, { ...env, CIRCLE_SHA1: 'b'.repeat(40) }).verify('before-legal')).toThrow();
+    expect(() => new BrowserGate(root, { ...env, XNU_CI_WORKFLOW_ID: 'stale' }).verify('before-legal')).toThrow();
+    expect(() => new BrowserGate(root, { ...env, XNU_CI_SHA: 'b'.repeat(40) }).verify('before-legal')).toThrow();
     const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
     const valid = JSON.parse(readFileSync(receipt, 'utf8')) as Record<string, unknown>;
     const replace = (items: unknown) => {
@@ -134,6 +134,35 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
     const { gate, root } = setup();
     writeFileSync(path.join(root, 'tools/e2e/browser-baseline.txt'), 'e2e/dropped.spec.ts absent');
     expect(() => gate.verify('before-legal')).toThrow(/baseline/u);
+  });
+
+  test('027 review: a partial lane receipt fails the browser gate', () => {
+    const { gate, root } = setup();
+    const extra: BrowserCase = {
+      file: 'e2e/first.spec.ts',
+      id: `${'d'.repeat(20)}-${'4'.repeat(20)}`,
+      attempts: ['passed'],
+      duration: 1250,
+    };
+    const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
+    rmSync(receipt);
+    rmSync(path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/inventory-main.json'));
+    gate.inventory('main', [...cases.slice(0, 5), extra]);
+    gate.record('main-0', [...one(0), extra]);
+    expect(gate.verify('before-legal')).toEqual({ cases: 10, retries: 1, skipped: 1 });
+    rmSync(receipt);
+    gate.record('main-0', one(0));
+    expect(() => gate.verify('before-legal')).toThrow(/Missing browser cases/u);
+  });
+
+  test('027 review: a development case with a retry fails the browser gate', () => {
+    const { gate, root } = setup();
+    const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/development.json');
+    rmSync(receipt);
+    const development = cases.find((item) => item.file === 'e2e/development/test.spec.ts');
+    if (!development) throw new Error('Missing development fixture.');
+    expect(() => gate.record('development', [{ ...development, attempts: ['failed', 'passed'] }]))
+      .toThrow(/Incomplete browser case/u);
   });
 
   test('024/AC-001.1 catches uncollected files and dropped identities', () => {

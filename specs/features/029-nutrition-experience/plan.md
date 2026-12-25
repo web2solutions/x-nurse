@@ -1,0 +1,160 @@
+# Plan 029: Nutrition experience
+
+- **Spec:** [spec.md](spec.md) (`Approved` on 2026-12-24)
+- **Status:** Draft
+- **Author:** Claude Code for Eduardo Almeida
+- **Last updated:** 2026-12-25
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass | Approved by the owner on 2026-12-24 |
+| II. Spec is source of truth | Pass | 014, 020, and decision 0027 carry the amendment |
+| III. Testable requirements | Pass | Each AC has a task in `tasks.md` |
+| IV. Traceability | Pass | IDs in tests, commits, and pull requests |
+| V. Explicit uncertainty | Pass | Section 11 of the spec holds approved defaults |
+| VI. Health data is sensitive | Pass | Section 6 |
+| VII. Simplicity | Pass | No new service, no new dependency, no feature-flag system |
+| VIII. Decisions are recorded | Pass | Decision 0043 |
+| IX. Public artifacts stay neutral | Pass | The name guard runs on each commit. XNU-341 is Done. The hook is not skipped |
+| X. Linear | Pass | XNU-332 and its children |
+| XI. Code standard and security | Pass | Rules in `packages/domain`, use cases in `packages/application`, stores in `packages/adapters` |
+| XII. Local tests on PGlite | Pass | Real Postgres runs in CI |
+| XIII. One coach, four roles | Pass | The professional gains no right |
+
+## 2. Approach
+
+**Six deliveries, each useful alone.** Each is one or more pull requests to `dev`, with its
+end-to-end tests. An unfinished tab is never merged: the old screen stays until the new one
+covers it.
+
+| Delivery | Content | Issues |
+| --- | --- | --- |
+| D1 | Hide the menus that fail the floor. Measure the hosted catalog | XNU-333 |
+| D2 | Eat and plan from a recipe, paged recipes, tag failure, navigation, language, notices | XNU-335, XNU-336, XNU-337, XNU-338 |
+| D3 | Reviewed recipes, new menus, and the retirement of the old ones | XNU-334, XNU-342 |
+| D4 | Agora and Semana | XNU-343 |
+| D5 | Cozinha and Dietas | XNU-344 |
+| D6 | Resultado, Minha meta, and Quem vê | XNU-339 |
+
+**The server decides, the screen shows.** Which dish fits, how a week is filled, and how a
+day is scaled are rules of the domain, computed by the API. The browser only multiplies
+the grams and nutrients it already has while a slider moves, so a drag never waits for
+the network. When the member confirms, the API computes the result again from the catalog.
+
+**The plate is one component.** It receives foods, grams, and a scale, and draws SVG. A
+food has its own drawing or the drawing of its category. The categories are the ones
+`photoOf` already knows, so every food has a picture from the first delivery that uses it.
+
+**Two gaps found in the code while planning.**
+
+1. `DietCatalogImport` inserts and updates recipes and never removes one that left the
+   file. Replacing the catalog file would leave the 300 old recipes on the hosted database.
+   The importer will retire each recipe that is not in the file (XNU-342).
+2. A planned meal stores foods and grams, without the dish they came from. Semana and
+   Agora need the name. The plan will store the dish name and its origin (XNU-343).
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001, FR-002 | `NutritionNav` with seven tabs and prefix matching; routes in `app.tsx`; redirects keep the query | e2e at 375 px and for each address |
+| FR-003 | `copy.ts` and the texts of `access*.tsx`, `code-reader.tsx`, `meal-photo.tsx` | e2e with a list of forbidden English interface words |
+| FR-004 | `dish-plate.tsx`, `food-art.tsx` | Unit for the size rule and the fallback; e2e for name and grams |
+| FR-005 | `useUndo` around the existing toast; each write returns what is needed to undo it | e2e, with a refused write |
+| FR-006 | One `Notice` for each tab, from `copy.ts` | e2e counts one per tab |
+| FR-007 | Native range inputs controlled by React; touch-then-place for the week | e2e drag from end to end, and keyboard |
+| FR-010, FR-011, FR-013 | `NextMeal` rule, `GET /nutrition/day/next` | Unit for the order; e2e on the screen |
+| FR-012 | Existing `diary/meals`, with grams of the chosen size | e2e reads the diary |
+| FR-014 | Existing day view, check-in, and water | Existing `nutrition-day`, `nutrition-diary`, and `nutrition-routine` suites, moved to the new screen |
+| FR-020, FR-021, FR-022 | `plan-week.tsx` over `PlanView`, with logged meals in the week | e2e |
+| FR-023 | `WeekFill` rule, `POST /nutrition/plan/fill` and its undo | Unit for the choice; e2e for fill and undo |
+| FR-024 | `NutritionPlan` shopping without closed meals or past days | Unit and e2e |
+| FR-030 | `HomeFoods` store, `GET` and `PUT /nutrition/home-foods` | Isolation test, export and deletion test, e2e |
+| FR-031 | Page and cursor on `GET /nutrition/diet-recipes` | Contract test and e2e |
+| FR-032 | `recipe-dialog.tsx`, used by every tab; `/nutricao/receitas/:id` opens it | e2e |
+| FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files | Unit, seed test |
+| FR-035 | Tag mutation with rollback and message | e2e with a refused write |
+| FR-040 | `excludes` of each diet in `diets.json`; `GET /nutrition/diets/:slug/day` | e2e, with an empty diary too |
+| FR-041, FR-043 | `DietDay` rule: scale, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
+| FR-044 | Existing choice, then the fill of FR-023; the screen names planned meals that stay | e2e for AC-044.1 and AC-044.2 |
+| FR-045 | Start hour of the window in the diet choice | e2e; the 5:2 tests of 020 stay |
+| FR-050 to FR-052 | `ResultSentence` in `evolution-data.ts` over the existing evolution endpoint | Unit with zero, one, and two weights; e2e |
+| FR-053 | `body-figure.tsx` with an equivalent list | e2e by keyboard |
+| FR-054 | Existing parts of Evolução and Avaliação as links | Existing suites, moved |
+| FR-060 to FR-063 | `goal-slider.tsx` over `target/preview` and `settings` | e2e |
+| FR-070 | `access.tsx` with a preview from the existing granted sections | e2e with the professional's next read |
+| NFR-001 | Text equivalents, focus order, reduced motion | `nutrition-a11y.spec.ts` on the seven tabs at 375 px and 200% |
+| NFR-002 | Local scaling | e2e with the network delayed by 2 seconds |
+| NFR-003 | One e2e for each AC | Coverage script of T-003 |
+| NFR-004, NFR-005 | No fixture import, no color literal outside `food-art.tsx` | Lint rule limited to the area |
+
+## 4. Data model
+
+| Change | Detail | Delivery |
+| --- | --- | --- |
+| `catalog_recipes.retired` | `boolean NOT NULL DEFAULT false`. A retired recipe is not listed, planned, or suggested. Opened by id, it stays readable, so an old link works | D3 |
+| `catalog_recipes.reviewed_by`, `reviewed_on` | Written from the file. Null keeps the recipe out of the catalog once D3 is released | D3 |
+| `catalog_recipes.steps` | Each step becomes `{ text, minutes }`, with `minutes` null when the step has no wait. The reader accepts the old text form | D3 |
+| `diet_pages.excludes` | `jsonb` with categories and foods the diet leaves out | D5 |
+| `planned_dishes` | Account, day, meal, dish name, recipe or saved meal, scale, and `fill_id`. One row for each planned meal that came from a dish. Forced row-level security | D4 |
+| `home_foods` | Account and food or own food. One row for each food. Forced row-level security | D5 |
+| `member_diet_choices.window_start` | Whole hour from 0 to 16, 12 by default, which keeps the current 12:00 to 20:00 | D5 |
+
+Each migration only adds. Existing plans have no dish row and show their food names, as today.
+
+## 5. Interfaces and contracts
+
+All under `/v1/app`, with the member's session. Schemas go to `packages/contracts/src/nutrition.ts`.
+
+| Endpoint | Request | Response | Errors |
+| --- | --- | --- | --- |
+| `GET /nutrition/day/next` | `day` | Next free meal or none, energy left, up to five dishes with foods, grams, and nutrients, and the reason when there is none | 422 future day |
+| `GET /nutrition/diet-recipes` | Existing filters, `after`, `limit` up to 24 | Page and next cursor | 422 limit |
+| `POST /nutrition/plan/meals` | Existing, plus an optional dish | Existing | 409 meal already logged |
+| `POST /nutrition/plan/fill` | Week, today | `fillId`, meals filled, meals left free with the reason | 409 nothing free |
+| `DELETE /nutrition/plan/fill/:id` | None | Meals cleared. A meal changed or logged after the fill stays | 404 |
+| `GET`, `PUT /nutrition/home-foods` | The whole set | The set | 422 unknown food |
+| `GET /nutrition/diets/:slug/day` | `day` | Scaled dishes, totals against the target, shortage, state of the limit, foods of today that leave | 404 diet, 409 no target |
+
+The undo of a logged dish deletes the entries whose ids the log returned, through the
+existing `diary/:id`. `PUT` for the foods at home sends the whole set, so a repeated
+request changes nothing.
+
+## 6. Security and privacy
+
+- The account comes from the session only. `planned_dishes` and `home_foods` have forced row-level security, and a test reads them from a second account.
+- Both tables enter the export and the deletion of 008/FR-015 in the pull request that creates them.
+- The foods at home are not read by the granted sections of 021, and a test proves it.
+- The comparison with today's diary is computed in the request and is not stored or logged. The suggestion of 020/FR-008 keeps its own query, which does not read the diary.
+- Dish names are text from the catalog or the member and are rendered as text.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| 30 reviewed recipes for each diet take longer than the code, and the count invites repetition again | A recipe may serve several diets, so the catalog needs fewer than 300. The importer rejects a repeated combination. Drafts go to review in batches, one diet at a time. D3 is independent. Until a diet has a menu that passes, its text and its reviewed recipes are shown, and the member can still fill the day with other dishes |
+| An agent approves its own recipes | An agent may draft. `reviewed_by` names a person, and the pull request of the recipes needs the owner's written approval |
+| The old recipes are retired before the new ones exist | The importer refuses a file that would leave a diet with no recipe, and writes in one transaction |
+| Conflict with XNU-330 (chart, shell, tokens) and XNU-327 (`access.tsx`) | D4 starts after XNU-330 lands and D6 starts its access part after XNU-327 lands. D1 to D3 do not touch those files, except the two words of navigation in D2, which are rebased |
+| A capability is lost in the move | T-002 writes the table of capability, old test, and new place. The old tests move with the screen and none is deleted without its replacement |
+| Two sessions edit the same week | The fill and its undo act only on meals that are still free or still from that fill |
+| Local `origin/dev` is out of date (XNU-340) | Fetch and rebase before D1. No product code is written on the old base |
+| The name-guard list was missing (XNU-341) | XNU-341 is Done. The hook is not skipped |
+| The import is slow, or a parallel read fails on PGlite | Rows are written in batches, as today. The reads of one request run one after another, because PGlite has one connection |
+| The hosted database is changed without the owner asking | T-026 runs only on the owner's explicit request. Everything before it runs on the local database |
+| Migration order collides with another branch | The timestamp is chosen after the rebase, later than the newest one on `dev` |
+
+## 8. Decisions
+
+- [0043](../../decisions/0043-nutrition-in-portuguese.md), created by this work.
+- [0027](../../decisions/0027-product-english-only.md), with the exception above.
+- 0005 for the interface base and the code standard.
+
+## 9. Rollout
+
+1. The hosted database gets each migration before the code that reads it.
+2. D1 is a filter in the API: a menu below 1,200 kcal is not returned. It needs no migration and is reverted by reverting its commit.
+3. D3 runs the importer, on the hosted database only when the owner asks for it. To go back, the earlier file is imported again: its recipes return, because retirement is a mark and not a deletion.
+4. From D4 on, each tab replaces its old screen in the pull request that covers it, and the old address redirects in the same pull request.

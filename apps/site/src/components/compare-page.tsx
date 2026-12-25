@@ -9,7 +9,7 @@ import {
 } from '../lib/catalog';
 import { halfLifeHours, residueCount, routeLabel } from '../lib/catalog-query';
 import {
-  citedDoses, compareSlugs, guideList, guideText, logAxis, massLabel, scalarText,
+  citedDoses, compareSlugs, guideList, logAxis, massLabel, scalarText,
 } from '../lib/compare';
 import { cardLead } from '../lib/card-copy';
 import { gradeVariant } from './product-card';
@@ -18,7 +18,7 @@ const palette = ['#4265f9', '#22c55e', '#f59e0b', '#ec4899'];
 
 function CompareCard({ product, color }: { product: Product; color: string }) {
   const lead = cardLead(PublishedText.plain(
-    localText(product.texts, 'summary') || (guideText(product.guide, 'summary') ?? ''),
+    localText(product.texts, 'summary'),
   ));
   return (
     <article className="public-surface flex flex-col p-5" style={{ borderTop: `3px solid ${color}` }}>
@@ -58,7 +58,7 @@ function rowsOf(products: Product[], categories: Category[]): Row[] {
     { label: 'Categoria', values: products.map((p) => categoryName(categories, p.categoryId) || null) },
     { label: 'Classe', values: products.map((p) => p.index?.peptideClass ?? scalarText(p.guide, 'peptideClass')) },
     { label: 'Situação regulatória', values: products.map((p) => p.facts.regulatoryStatus) },
-    { label: 'Meia-vida', values: products.map((p) => p.facts.halfLife ?? scalarText(p.guide, 'halfLife')) },
+    { label: 'Meia-vida', values: products.map((p) => p.facts.halfLife) },
     { label: 'Via principal', values: products.map((p) => routeLabel(p.facts.primaryRoute) || null) },
     { label: 'Frequência citada', values: products.map((p) => scalarText(p.guide, 'frequencyPt') ?? scalarText(p.guide, 'frequencyEn')) },
     { label: 'Dose comum citada', values: products.map((p) => p.facts.commonDose ?? scalarText(p.guide, 'commonDose')) },
@@ -90,7 +90,7 @@ function rowsOf(products: Product[], categories: Category[]): Row[] {
 }
 
 function HalfLifeBars({ products }: { products: Product[] }) {
-  const hours = products.map((p) => halfLifeHours(p.facts.halfLife ?? scalarText(p.guide, 'halfLife')));
+  const hours = products.map((p) => halfLifeHours(p.facts.halfLife));
   if (hours.filter((h) => h !== null).length < 2) return null;
   const axis = logAxis(hours.filter((h): h is number => h !== null).map((h) => h * 60));
   return (
@@ -106,7 +106,7 @@ function HalfLifeBars({ products }: { products: Product[] }) {
               {h === null ? <span className="text-xs text-muted">Sem valor numérico publicado</span> : (
                 <span className="flex items-center gap-2">
                   <span className="h-2.5 rounded-full" style={{ width: `${Math.max(axis.at(h * 60), 2)}%`, background: palette[i] }} aria-hidden />
-                  <span className="shrink-0 font-mono text-xs text-muted">{p.facts.halfLife ?? scalarText(p.guide, 'halfLife')}</span>
+                  <span className="shrink-0 font-mono text-xs text-muted">{p.facts.halfLife}</span>
                 </span>
               )}
             </li>

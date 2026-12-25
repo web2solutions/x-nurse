@@ -6,6 +6,7 @@ import type {
 import { withAccount, withGroup } from './group-access';
 import HealthFieldVault from './health-field-vault';
 import PostgresFileStore from './postgres-file-store';
+import SuggestionBodyCodec from './suggestion-body-codec';
 
 type Row = Record<string, unknown>;
 
@@ -57,6 +58,10 @@ export default class PostgresGroupExportStore implements GroupExportStore {
   ): Promise<GroupExportRecord | null> {
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+      await this.#sequelize.query(
+        'SELECT set_config(\'app.export_token\', :tokenHash, true)',
+        { replacements: { tokenHash }, transaction },
+      );
       const rows = await this.#query(
         transaction,
         `SELECT id, group_id, account_id, token_hash, payload, expires_at, used_at
@@ -372,12 +377,16 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         'SELECT * FROM member_diet_choices WHERE account_id = :accountId',
         { accountId },
       );
-      const prescriptionSuggestions = await this.#rows(
+      const prescriptionSuggestions = (await this.#rows(
         transaction,
         `SELECT * FROM prescription_suggestions
           WHERE member_account_id = :accountId ORDER BY created_at`,
         { accountId },
-      );
+      )).map((row) => {
+        const opened: Row = { ...row, body: new SuggestionBodyCodec(this.#vault).open(row) };
+        delete opened.body_sealed;
+        return opened;
+      });
       const prescriptionAcceptances = await this.#rows(
         transaction,
         'SELECT * FROM prescription_acceptances WHERE account_id = :accountId',

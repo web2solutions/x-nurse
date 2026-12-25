@@ -1,15 +1,28 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** Done
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-24
-- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031 and 0035, XNU-214, XNU-289
+- **Last updated:** 2026-12-25
+- **Related:** 006 (seed and catalog import), 008 (nutrition), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031, 0035 and 0041, XNU-214, XNU-289, XNU-315, XNU-348
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
 > update the remote database. Spec 006 already says the owner runs the seed against
 > production and that production receives the catalog only. This slice makes that refresh
 > automatic after `main` is green. It adds no new catalog content.
+>
+> Amendment 2026-12-25 (XNU-348). After the exact-twin collapse of 008/FR-011, the public
+> food list shows one row per surviving food. The public count is that surviving row
+> count. The surviving food keeps a confirmed glycemic index and that index's source
+> rank. If both twins have a confirmed glycemic index and those values agree, the
+> surviving food keeps that shared number and its source rank. If those agreeing
+> confirmed indexes have different source ranks, the higher source rank stays. If both
+> twins have a confirmed glycemic index and those values disagree, the field stays
+> empty until an operator confirms one value. That hold is not filled by a later
+> source or by a later exact twin with an unconfirmed index. If neither is confirmed,
+> the surviving food takes the glycemic index of 023/FR-003 and that index's source
+> rank. The owner approved this amendment on 2026-12-25. Product
+> implementation has not started.
 
 ## 1. Problem
 
@@ -38,7 +51,7 @@ change would repeat that gap.
 - Deploying the site, the apps, or the API. That remains a separate publish step.
 - Running the remote seed from a pull request, from `dev`, or from a laptop as the
   standing path.
-- GitHub Actions. CircleCI is the only runner for this job.
+- Running this job on two providers for one commit. The active provider of spec 026 runs it.
 
 ## 4. Users and roles
 
@@ -80,9 +93,11 @@ change would repeat that gap.
 | FR-003 | When `main` is green, a successful remote refresh is recorded, and no committed seed input changed since that refresh, the pipeline must not write the remote catalog. A failed previous refresh is not a skip: the next green `main` retries. When no successful remote refresh is recorded, the first green `main` run migrates and seeds the remote database even when that commit changes no seed file. | Must |
 | FR-004 | The remote refresh must run only on `main`, and only after the same required checks that already gate `main`. | Must |
 | FR-005 | A missing remote credential, a failed migration, or a failed seed must fail the job and must not print the credential. | Must |
-| FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. | Must |
+| FR-006 | After a successful remote seed, the hosted public food list must be able to show the new rows within the site's existing refresh bound. After the exact-twin collapse of 008/FR-011, the public list length is the surviving public food row count. The surviving food keeps a confirmed glycemic index and that index's source rank. If both twins have a confirmed glycemic index and those values agree, the surviving food keeps that shared number and its source rank. If those agreeing confirmed indexes have different source ranks, the higher source rank stays. If both twins have a confirmed glycemic index and those values disagree, the field stays empty until an operator confirms one value. That empty field is a hold: a later source or a later exact twin with an unconfirmed glycemic index does not fill it. If neither is confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's source rank. | Must |
 | FR-007 | A `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is `localhost`, `127.0.0.1`, or `::1` is not the remote database. The job must fail and must not print the URL. | Must |
 | FR-008 | The remote refresh must reach the hosted database from the CI runner. When the direct database host is not reachable from that runner, the credentials may name the hosted connection pooler in session mode. When the API login name carries a tenant suffix, the role created or updated is the part before that suffix. | Must |
+| FR-009 | The hosted applications are published only after the remote refresh job succeeded for the same `main` commit. A failed or missing refresh publishes nothing. | Must |
+| FR-010 | A migration added by a change must sort after every migration already on `origin/dev`, so a new database and the hosted one apply them in the same order. A check fails otherwise, and also fails when `origin/dev` cannot be read. | Must |
 
 **Committed seed inputs** are the files `bun run seed` reads, plus the migration inputs
 that publish catalog values those files need.
@@ -115,6 +130,9 @@ Migration inputs, applied before the seed:
 - `packages/adapters/migrations/`
 - `packages/adapters/data/food-corrections.json`
 - `packages/adapters/data/keto-food-sources.json`
+- `packages/adapters/data/sr-legacy-empty-fills.json`
+- `packages/adapters/data/sourced-nutrient-fills.json`
+- `packages/adapters/data/sourced-nutrient-fills-2.json`
 - `packages/adapters/data/exercises.json`
 
 `tools/seed/data/demo-programs.json` is not a committed seed input. The production seed
@@ -123,11 +141,27 @@ skips the demo writes that read it (006/FR-023).
 The remote job runs the full `bun run seed` with `GUIDE_SEED` unset. `GUIDE_SEED=off`
 skips the guide import.
 
-The public food list identifies a food by its catalog id. It does not collapse two rows
-that share a Portuguese name. The committed files hold 451 source rows and 448 distinct
-Portuguese names: Vieira, Lula, and Óleo de Linhaça each appear twice, and those three
-pairs are already in the original 233. After that seed, the public list length is the
-number of public food rows, not the number of distinct names.
+The public food list identifies a food by its catalog id. Spec 008/FR-011 collapses an
+exact twin: two rows with the same normalized Portuguese name and the same nutrient
+numbers, null equal to null, become one food, and the surviving food keeps every source
+id. That collapse also runs on foods already stored as separate rows, and on a later keto
+import. Glycemic index is not one of the nutrient numbers used to decide an exact twin.
+The surviving food keeps a glycemic index an operator confirmed, and it keeps that
+index's source rank. When both twins have a confirmed glycemic index and those values
+agree, the surviving food keeps that shared number and its source rank. When those
+agreeing confirmed indexes have different source ranks, the higher source rank stays.
+When both twins have a confirmed glycemic index and those values disagree, the field
+stays empty until an operator confirms one value. That empty field is a hold: a later
+source or a later exact twin with an unconfirmed glycemic index does not fill it.
+When neither twin has a confirmed glycemic index, the surviving food takes the
+glycemic index of 023/FR-003 and that index's source rank. A pair that shares a Portuguese
+name and differs in any nutrient stays two foods and stays marked. The committed files
+hold 451 source rows and 448 distinct Portuguese names:
+Vieira, Lula, and Óleo de Linhaça each appear twice, and those three pairs are already in
+the original 233. When those three pairs are exact twins, each pair collapses to one food.
+After that collapse, the public list length is the number of surviving public food rows
+after the 023 exclusion, not the number of distinct names.
+A leftover dual-import pharmacopoeia food row stays for diary history and does not count.
 
 The remote database is the hosted Postgres that serves `x-coach.app`. The owner confirmed
 that on 2026-12-19.
@@ -167,11 +201,20 @@ when the job exits.
 - **AC-006.1** — Given a successful remote seed of a new food, when the public food list of
   that real database is read, then that food is listed by catalog id. The hosted list read
   after the site refresh bound is the release proof of the same food.
+- **AC-006.2** — Given the committed seed after the exact-twin collapse, when the public
+  food list of that real database is read, then each exact twin appears once, a same-name
+  pair with different nutrients appears twice and is marked, and the list length equals
+  the surviving public food row count.
+- **AC-006.3** — Given two exact twins under 008/FR-011 and one twin with an operator-confirmed glycemic index, when they collapse, then the surviving food keeps that confirmed index and that index's source rank. A confirmed community value keeps the community label. A confirmed published-table or peer-reviewed value keeps the community label absent. Given two exact twins whose confirmed glycemic indexes agree, when they collapse, then the surviving food keeps that shared number and its source rank. Given those agreeing confirmed indexes with different source ranks, when they collapse, then the higher source rank stays. Given two exact twins whose confirmed glycemic indexes disagree, when they collapse, then the field stays empty until an operator confirms one value. Given that hold, when a later source declares a glycemic index, or a later exact twin with an unconfirmed glycemic index collapses into that food, then the field stays empty. Given two exact twins and neither glycemic index confirmed, when they collapse, then the surviving food takes the glycemic index of 023/FR-003 and that index's source rank.
 - **AC-007.1** — Given a `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is
   `localhost`, `127.0.0.1`, or `::1`, when the remote refresh starts, then the job fails
   and the log contains no connection URL.
 - **AC-008.1** — Given a `DATABASE_URL` whose user is the API role plus a tenant suffix,
   when migrate runs, then the ensured login role is the API role without that suffix.
+- **AC-009.1** — Given a `main` commit whose required checks passed, when the remote refresh
+  has not succeeded, then the deploy gate answers no; when it succeeds, the gate answers yes.
+- **AC-010.1** — Given a new migration named before the newest one on `origin/dev`, when the
+  architecture check runs, then it fails and names the file.
 
 ## 7. Non-functional requirements
 
@@ -179,7 +222,7 @@ when the job exits.
 | --- | --- | --- |
 | NFR-001 | The remote database owner credential and the API credential live only in the CI secret store. They are not written to the repository, the job log, or a build artifact. | Review of the job script and a log scan |
 | NFR-002 | The remote refresh is idempotent: a second run with the same seed inputs creates and changes nothing the seed itself would not change. | Second run report |
-| NFR-003 | CircleCI is the runner. No new GitHub Actions workflow is added. | Diff review |
+| NFR-003 | The active provider of spec 026, CircleCI or GitHub Actions, is the runner. Both use the same script. | Parity test of 026/AC-001.1 |
 | NFR-004 | The hosted CA download is pinned by SHA-256, must be PEM, and the temporary file is deleted when the job exits. | Script test |
 
 ## 8. Domain terms and data
@@ -191,7 +234,7 @@ when the job exits.
 | Remote database | The hosted Postgres that serves `x-coach.app` and that the published API reads |
 | Remote refresh | Migrate that database, then run the seed with production rules |
 | Hosted site | The published public site that lists the remote catalog |
-| Public food identity | The catalog id of a food row. A shared Portuguese name is not that identity |
+| Public food identity | The catalog id of a surviving food row after the exact-twin collapse of 008/FR-011. A shared Portuguese name is not that identity. An exact twin is one public food. A same-name pair with different nutrients stays two public foods |
 
 ## 9. Health data and privacy
 
@@ -220,13 +263,21 @@ when the job exits.
 - Two `main` pipelines overlap: the later commit wins; the stale job skips.
 - The site cache still holds the previous list: the hosted page may lag by the existing
   refresh bound, then shows the new rows.
-- Two public foods share a Portuguese name: the list still shows both catalog ids.
+- Two public foods share a Portuguese name and differ in any nutrient: the list still shows both catalog ids, and the pair stays marked.
+- Two public foods are exact twins: the list shows one surviving food, and both source ids resolve to it. Twins already stored, and twins from a later keto import, collapse the same way. The surviving food keeps a confirmed glycemic index and that index's source rank. If both are confirmed and agree, the surviving food keeps that shared number and its source rank. If those agreeing confirmed indexes have different source ranks, the higher source rank stays. If both are confirmed and disagree, the field stays empty until an operator confirms one value. That hold is not filled by a later source or by a later exact twin with an unconfirmed index. If neither is confirmed, 023/FR-003 applies and the surviving food keeps that index's source rank.
 
 ## 11. Open questions
 
 None. On 2026-12-19 the owner confirmed the remote database is the hosted `x-coach.app`
 database, that the first run after approval refreshes even when that commit changes no
-seed file, and the committed seed input list in section 6.
+seed file, and the committed seed input list in section 6. The 2026-12-25 amendment
+sets the public count after the exact-twin collapse: one row per surviving food. The
+surviving food keeps a confirmed glycemic index and that index's source rank.
+Agreeing confirmed indexes keep that shared number and its source rank; a rank
+mismatch keeps the higher source rank. Disagreeing confirmed indexes leave a
+hold that a later source or a later unconfirmed twin does not fill. Unconfirmed
+twins follow 023/FR-003 and keep that index's source rank. The owner approved
+this amendment on 2026-12-25.
 
 ## 12. Changelog
 
@@ -244,3 +295,13 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-24 | XNU-313 review: T-003 covers AC-002.1 with the public-list test; T-009 cites the second-run food count and unchanged compound rows; NFR-001 cites the job-script review. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | XNU-313 follow-up: T-001 cites skip, retry, and `APP_ENV=production`; T-002 records the job 1862 log scan; AC-002.1 counts every 006/FR-023 demo health table; T-009 asserts second-run diet, recipe, guide, and glossary counts. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | XNU-313 follow-up: AC-002.1 also counts `scheduled_doses`; T-009 keeps diet and recipe counts on the seed CLI and cites the guide and glossary second-run import tests. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Public list length follows the 023 exclusion. A leftover dual-import pharmacopoeia food row stays for diary history and does not count. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Owner amended NFR-003 and the runner line of section 3: the active provider of spec 026 runs the refresh (XNU-325, decision 0042). | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Onboarding audit (XNU-315), resolved at the owner's request: publish after the refresh (FR-009) and an order check for new migrations (FR-010), decision 0041. Status stays Done. | Claude Code for Eduardo Almeida |
+| 2026-12-25 | Amendment (XNU-348): after the exact-twin collapse of 008/FR-011, the public list shows one row per surviving food, and the public count is that surviving row count. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Review of pull request 315: FR-006 names the surviving public food row count. The collapse also runs on foods already stored and on a later keto import. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Bugbot on pull request 315: exact-twin collapse keeps a confirmed glycemic index. Disagreeing confirmed indexes leave the field empty. Unconfirmed twins follow 023/FR-003. AC-006.3 covers that case. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Bugbot on pull request 315: exact-twin collapse keeps a confirmed glycemic index's source rank. Disagreeing confirmed indexes leave a hold that a later source or a later unconfirmed twin does not fill. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Re-review of pull request 315: exact-twin collapse keeps agreeing confirmed glycemic indexes, with that shared number and its source rank. A rank mismatch keeps the higher source rank. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | The owner approved the 2026-12-25 amendment. Status stays Done. Amendment Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
+| 2026-12-25 | Independent review of pull request 315: the landed Done delivery stays. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |

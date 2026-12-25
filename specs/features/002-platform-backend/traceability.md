@@ -54,7 +54,7 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 | AC-029.1 | `e2e/account-security.spec.ts` › "an e-mail change without the current password is refused on the real screen"; `packages/adapters/src/customer-auth-flow.test.ts` › "refuses an e-mail change without the current password and completes it after confirmation"; `apps/api/src/container.test.ts` (change without password is 400, wrong password is 403); `e2e/account-succession.spec.ts` (close account asks for the current password) | e2e, integration | Covered |
 | AC-030.1 | `packages/adapters/src/customer-auth-flow.test.ts` (a password change ends every other session); `apps/api/src/container.test.ts` (AC-030.1); `e2e/password-recovery.spec.ts` (XNU-90) | integration, e2e | Covered |
 | AC-030.2 | `packages/domain/src/session-policy.test.ts` › "ends after 7 days without use and 30 days after sign-in" (decision 0006); `packages/adapters/src/customer-auth-flow.test.ts` › "ends a session after 7 idle days and on sign-out" | unit, integration | Covered |
-| AC-031.1 | `e2e/account-security.spec.ts` › "the owner exports the group once after the current password" (timeline notes `null` and `123` stay strings); `apps/api/src/container.test.ts` (single-use download, `group-export` audit, and literal timeline notes `null`, `123`, and `"quoted"`) | e2e, integration | Covered |
+| AC-031.1 | `e2e/account-security.spec.ts` › "the owner exports the group once after the current password" (timeline notes `null`, `123`, and `"texto"` stay strings; populated `routineDays`; structured evaluation stays an object); `apps/api/src/container.test.ts` (single-use download, `group-export` audit, and literal timeline notes `marca livre`, `123`, `null`, and `"texto"`) | e2e, integration | Covered |
 | AC-032.1 | `packages/domain/src/audit-log.test.ts` › "keeps a correlation code and drops health, password, and token fields"; `packages/adapters/src/audit-log.test.ts`; `apps/api/src/api-server.test.ts` (correlation id echoed or regenerated, never forged) | unit, integration | Covered |
 
 ## Non-functional evidence
@@ -62,7 +62,7 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 | NFR | Evidence |
 | --- | --- |
 | NFR-001 | `packages/adapters/src/health-field-vault.test.ts` (sealed value unreadable without the key; key ids per value for rotation); `packages/adapters/src/profile-flow.test.ts` (001/AC-002.1, NFR-001: sealed profile on Postgres) |
-| NFR-002 | `bun run secrets` in the CI `checks` job (`.circleci/config.yml`); `packages/adapters/src/customer-auth-flow.test.ts` › "keeps the auth tables away from the API login and the customer role" |
+| NFR-002 | `bun run secrets` in the CI `checks` job (`.circleci/pipeline.yml`); `packages/adapters/src/customer-auth-flow.test.ts` › "keeps the auth tables away from the API login and the customer role" |
 | NFR-003 | [configuration-review.md](configuration-review.md) (002/T-029/T-129) |
 | NFR-004 | [load-report.md](load-report.md) (002/T-030/T-130) |
 | NFR-005 | [restore-drill.md](restore-drill.md) (002/T-031/T-131) |

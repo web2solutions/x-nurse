@@ -163,8 +163,13 @@ export default class SeedCli {
       : [];
     try {
       const catalogStore = new PostgresCatalogSnapshotStore(sequelize);
-      const catalog = await catalogStore.apply([...referencePeptides, ...loaded.ready], new Date());
-      const sarms = await catalogStore.apply(extras.ready, new Date());
+      const importedAt = new Date();
+      const catalog = await catalogStore.apply(
+        [...referencePeptides, ...loaded.ready],
+        importedAt,
+      );
+      const sarms = await catalogStore.apply(extras.ready, importedAt);
+      await catalogStore.recordIdentityPairs([...loaded.pairs, ...extras.pairs], importedAt);
       if (committed) {
         await new PostgresSupplementNameStore(sequelize).apply(supplementNames);
       }
@@ -174,9 +179,6 @@ export default class SeedCli {
       // The committed catalog is the 233 plus the 017 batch. A fixture file stays alone.
       const keto = committedFoods
         ? await foods.run(fileURLToPath(ketoFoodsDefault))
-        : null;
-      const remedyFoods = committedFoods
-        ? await foods.run(fileURLToPath(pharmacopoeiaDefault))
         : null;
       if (committedFoods) {
         await catalogStore.apply(PharmacopoeiaSeed.drafts(pharmacopoeia), new Date());
@@ -241,7 +243,7 @@ export default class SeedCli {
           rejected: stackRows.rejected.length,
         },
         foods: {
-          upserts: food.upserts + (keto?.upserts ?? 0) + (remedyFoods?.upserts ?? 0),
+          upserts: food.upserts + (keto?.upserts ?? 0),
           negativeGaps: food.report.negativeGaps.length + (keto?.report.negativeGaps.length ?? 0),
           calorieMismatches: food.report.calorieMismatches.length
             + (keto?.report.calorieMismatches.length ?? 0),

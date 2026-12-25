@@ -279,6 +279,23 @@ describe('024/FR-006 office pages against the live API', () => {
     await visitOffice(officeWalk().slice(0, 1));
   }, 30_000);
 
+  test('003/FR-010 asks for the option lists of an editorial page once, not on every render', async () => {
+    const connected = globalThis.fetch;
+    const asked: string[] = [];
+    globalThis.fetch = Object.assign((input: RequestInfo | URL, init?: RequestInit) => {
+      asked.push(new URL(input instanceof Request ? input.url : String(input), 'http://127.0.0.1').pathname);
+      return connected(input, init);
+    }, { preconnect: connected.preconnect });
+    try {
+      await visitOffice(pages.filter(({ path }) => path === '/artigos' || path === '/glossario'));
+    } finally {
+      globalThis.fetch = connected;
+    }
+    const lists = asked.filter((path) => path.endsWith('/content/categories/guide'));
+    expect(lists.length).toBeGreaterThan(0);
+    expect(lists.length).toBeLessThan(10);
+  }, 120_000);
+
   test('024/AC-006.2 renders office pages when the API refuses the read', async () => {
     api.connectBrowser('refuse-reads');
     try {

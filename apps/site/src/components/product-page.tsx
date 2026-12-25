@@ -82,7 +82,11 @@ class GuideView {
    */
   text(key: string): string {
     const local = this.#texts as Record<string, { pt?: string; en?: string } | undefined>;
-    return local[key]?.pt?.trim() || local[key]?.en?.trim() || this.recordText(key);
+    const working = local[key]?.pt?.trim() || local[key]?.en?.trim() || '';
+    if (key === 'summary' || key === 'description') {
+      return working;
+    }
+    return working || this.recordText(key);
   }
 
   /** The imported guide text alone, whatever the operator edited (the "record" fallback). */
@@ -434,8 +438,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   };
   const back = backs[section];
   const guideKind = guideKindLabel(p.type);
-  const summary = withoutDoseNotice(localText(p.texts, 'summary') || view.text('summary'));
-  const description = localText(p.texts, 'description') || view.text('description');
+  const summary = withoutDoseNotice(localText(p.texts, 'summary'));
+  const description = localText(p.texts, 'description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
   const sequence = view.scalar('aminoAcidSequence');
   const compound = compoundReading({
@@ -448,7 +452,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ? [PublishedText.identity(summary)] : []);
   const overview = [
     ...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []),
-    ...(view.recordText('summary') && view.recordText('summary') !== summary
+    ...(summary && view.recordText('summary') && view.recordText('summary') !== summary
       ? [{ title: 'Resumo do registro', content: view.recordText('summary') }] : []),
   ].map((topic) => (
     compound ? { ...topic, content: withoutDoseNotice(topic.content) } : topic
@@ -867,7 +871,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
   if (!p) return {};
-  const summary = withoutDoseNotice(localText(p.texts, 'summary') || new GuideView(p).text('summary'));
+  const summary = withoutDoseNotice(localText(p.texts, 'summary'));
   const description = PublishedText.short(summary);
   return {
     title: p.name,

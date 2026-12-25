@@ -48,7 +48,7 @@ Local `bun run e2e` stays unsplit. Visual specs stay.
 | FR-001 | Unchanged case files; slice split by file, not by deletion | Parity inventory of spec titles; CircleCI parity |
 | FR-002 | `e2e-main` parallelism 4, per-executor services | CircleCI config test; slice isolation is the machine boundary |
 | FR-003 | `e2e-isolated` sequential suites | CircleCI parity of isolated commands and databases |
-| FR-004 | Fan-in job named `e2e` requiring both browser jobs | Workflow parity; deploy waiter unchanged |
+| FR-004 | Fan-in job named `e2e` requiring both browser jobs | Workflow parity; the deploy waiter reads the three gates of one provider (026/FR-006) |
 | FR-005 | Origin stamp write after build, check in production configs | Unit test of mismatch refusal |
 | FR-006 | Widened `SourceInventory` | Inventory test; coverage gate |
 | FR-007 | Prototype roots remain | Inventory test |

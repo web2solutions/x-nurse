@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { sanitizeAuditEvent } from '@x-nurse/domain';
+import {
+  FieldConsistency, sanitizeAuditEvent, type PeptideGuideDocument, type ProductTexts,
+} from '@x-nurse/domain';
 import type {
-  CatalogSnapshotDraft, CatalogSnapshotReport, CatalogSnapshotStore, ProductProfile,
+  CatalogContribution, CatalogIdentityPairDraft, CatalogSnapshotDraft, CatalogSnapshotReport,
+  CatalogSnapshotStore, ProductProfile,
 } from '@x-nurse/application';
-import type { ProductTexts } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
 type Existing = {
@@ -99,6 +101,27 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     report: Report,
   ): Promise<PendingBlend | null> {
     const blend = row.type === 'blend';
+    if (!PostgresCatalogSnapshotStore.#keysOk(row)) {
+      report.rejected.push({ name: row.name, reason: 'the source key is not opaque' });
+      return null;
+    }
+    if ((row.sourceKey ?? 'imported-snapshot') === 'imported-guide') {
+      report.rejected.push({ name: row.name, reason: 'the source key is reserved' });
+      return null;
+    }
+    if (!PostgresCatalogSnapshotStore.#citationsOk(row)) {
+      report.rejected.push({ name: row.name, reason: 'a contribution is incomplete' });
+      return null;
+    }
+    if (!PostgresCatalogSnapshotStore.#keysUnique(row)) {
+      report.rejected.push({ name: row.name, reason: 'a source key is repeated' });
+      return null;
+    }
+    await this.#query(
+      transaction,
+      'SELECT pg_advisory_xact_lock(hashtext(:slug))',
+      { slug: row.slug },
+    );
     const existing = await this.#existing(transaction, row.slug);
     if (existing && (
       existing.last_operator_edit_at
@@ -113,7 +136,16 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       const texts = await this.#texts(transaction, existing.id);
       // A blend's lifecycle is derived from its links, so the sameness check leaves it out;
       // an open link alone never turns a second run into an update.
-      if (PostgresCatalogSnapshotStore.#same(existing, row, profile, texts, !blend)) {
+      if (
+        PostgresCatalogSnapshotStore.#same(existing, row, profile, texts, !blend)
+        || await this.#sameContribution(transaction, existing, row, profile, !blend)
+      ) {
+        await this.#writeProvenance(transaction, existing.id, row, at);
+        await this.#restoreConfirmed(transaction, existing.id);
+        await this.#holdOpenConflicts(transaction, existing, texts);
+        await this.#adoptAgreement(transaction, existing.id);
+        await this.#syncGuideWorkingTexts(transaction, existing.id);
+        await this.#markChosen(transaction, existing.id);
         report.unchanged.push(row.name);
         return blend ? { row, id: existing.id, untouched: true } : null;
       }
@@ -125,14 +157,56 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     if (!existing) {
       const id = await this.#insert(transaction, row, categoryId, at, lifecycle);
       await this.#writeProvenance(transaction, id, row, at);
+      await this.#holdOpenConflicts(transaction, {
+        id,
+        name: FieldConsistency.workingText(row.name),
+        half_life: null,
+        primary_route: null,
+      }, {});
+      await this.#adoptAgreement(transaction, id);
+      await this.#syncGuideWorkingTexts(transaction, id);
+      await this.#markChosen(transaction, id);
       report.created.push(row.name);
       return blend ? { row, id, untouched: false } : null;
     }
-    await this.#update(transaction, existing.id, row, categoryId, at, lifecycle);
+    const previousTexts = await this.#texts(transaction, existing.id);
+    await this.#update(transaction, existing.id, row, categoryId, at, lifecycle, previousTexts);
     await this.#writeProvenance(transaction, existing.id, row, at);
     await this.#restoreConfirmed(transaction, existing.id);
+    await this.#holdOpenConflicts(transaction, existing, previousTexts);
+    await this.#adoptAgreement(transaction, existing.id);
+    await this.#syncGuideWorkingTexts(transaction, existing.id);
+    await this.#markChosen(transaction, existing.id);
     report.updated.push(row.name);
     return blend ? { row, id: existing.id, untouched: false } : null;
+  }
+
+  /** Records uncertain identity pairs the import left unmerged (003/FR-031, decision 0007). */
+  async recordIdentityPairs(
+    pairs: readonly CatalogIdentityPairDraft[],
+    at: Date,
+  ): Promise<void> {
+    await this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
+      await pairs.reduce(async (previous, pair) => {
+        await previous;
+        const left = pair.leftSlug < pair.rightSlug ? pair.leftSlug : pair.rightSlug;
+        const right = pair.leftSlug < pair.rightSlug ? pair.rightSlug : pair.leftSlug;
+        await this.#query(
+          transaction,
+          `INSERT INTO catalog_identity_pairs
+             (id, left_slug, right_slug, reason, status, recorded_at)
+           VALUES (:id, :left, :right, :reason, 'open', :at)
+           ON CONFLICT (left_slug, right_slug) DO UPDATE SET
+             reason = EXCLUDED.reason,
+             status = 'open',
+             recorded_at = EXCLUDED.recorded_at`,
+          {
+            id: randomUUID(), left, right, reason: pair.reason, at,
+          },
+        );
+      }, Promise.resolve());
+    });
   }
 
   /**
@@ -248,7 +322,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
          p.half_life, p.primary_route, c.slug AS category_slug, c.name_en AS category_name_en,
          c.name_pt AS category_name_pt
        FROM products p JOIN product_categories c ON c.id = p.category_id
-       WHERE p.slug = :slug`,
+       WHERE p.slug = :slug
+       FOR UPDATE OF p`,
       { slug },
     ) as Existing[];
     return rows[0] ?? null;
@@ -271,12 +346,12 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       {
         id,
         slug: row.slug,
-        name: row.name,
+        name: FieldConsistency.workingText(row.name),
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife ?? null,
-        primaryRoute: row.primaryRoute ?? null,
+        halfLife: PostgresCatalogSnapshotStore.#scalar(row.halfLife),
+        primaryRoute: PostgresCatalogSnapshotStore.#scalar(row.primaryRoute),
         at,
         publishedAt: lifecycle === 'published' ? at : null,
       },
@@ -293,29 +368,70 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     categoryId: string,
     at: Date,
     lifecycle: 'draft' | 'published',
+    previousTexts: ProductTexts,
   ): Promise<void> {
     await this.#query(
       transaction,
       `UPDATE products SET name = :name, type = :type, category_id = :categoryId,
-         half_life = :halfLife, primary_route = :primaryRoute, lifecycle = :lifecycle,
+         half_life = COALESCE(:halfLife, half_life),
+         primary_route = COALESCE(:primaryRoute, primary_route), lifecycle = :lifecycle,
          content_origin = 'import', imported_at = :at, updated_at = :at,
          published_at = CASE WHEN :lifecycle = 'published'
            THEN COALESCE(published_at, :at) ELSE published_at END
        WHERE id = :id`,
       {
         id,
-        name: row.name,
+        name: FieldConsistency.workingText(row.name),
         type: row.type,
         categoryId,
         lifecycle,
-        halfLife: row.halfLife ?? null,
-        primaryRoute: row.primaryRoute ?? null,
+        halfLife: PostgresCatalogSnapshotStore.#scalar(row.halfLife),
+        primaryRoute: PostgresCatalogSnapshotStore.#scalar(row.primaryRoute),
         at,
       },
     );
-    await this.#query(transaction, 'DELETE FROM product_texts WHERE product_id = :id', { id });
+    await this.#query(
+      transaction,
+      `DELETE FROM product_texts
+        WHERE product_id = :id AND kind IN ('summary', 'description')`,
+      { id },
+    );
     await this.#writeTexts(transaction, id, row);
+    await this.#restoreUnfitTexts(transaction, id, row, previousTexts);
     await this.#writeProfile(transaction, id, row.profile);
+  }
+
+  async #restoreUnfitTexts(
+    transaction: Transaction,
+    id: string,
+    row: CatalogSnapshotDraft,
+    previousTexts: ProductTexts,
+  ): Promise<void> {
+    const entries: { kind: string; language: string; body: string }[] = [];
+    (['summary', 'description'] as const).forEach((kind) => {
+      (['pt', 'en'] as const).forEach((language) => {
+        const incoming = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
+        const previous = previousTexts[kind]?.[language] ?? '';
+        if (
+          previous !== ''
+          && (
+            incoming === ''
+            || !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
+          )
+        ) {
+          entries.push({ kind, language, body: previous });
+        }
+      });
+    });
+    await entries.reduce(async (wait, entry) => {
+      await wait;
+      await this.#query(
+        transaction,
+        `INSERT INTO product_texts (product_id, kind, language, body)
+         VALUES (:id, :kind, :language, :body)`,
+        { id, ...entry },
+      );
+    }, Promise.resolve());
   }
 
   async #writeTexts(
@@ -326,8 +442,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     const entries: { kind: string; language: string; body: string }[] = [];
     (['summary', 'description'] as const).forEach((kind) => {
       (['pt', 'en'] as const).forEach((language) => {
-        const body = (row.texts[kind]?.[language] ?? '').trim();
-        if (body !== '') {
+        const body = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
+        if (body !== '' && FieldConsistency.importedTextFits(`${kind}.${language}`, body)) {
           entries.push({ kind, language, body });
         }
       });
@@ -530,53 +646,391 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     row: CatalogSnapshotDraft,
     at: Date,
   ): Promise<void> {
-    const values: { field: string; value: string }[] = [
-      { field: 'name', value: row.name },
-      { field: 'halfLife', value: row.halfLife ?? '' },
-      { field: 'primaryRoute', value: row.primaryRoute ?? '' },
-      { field: 'summary.pt', value: row.texts.summary?.pt ?? '' },
-      { field: 'summary.en', value: row.texts.summary?.en ?? '' },
+    const values: CatalogContribution[] = [
+      {
+        field: 'name', value: row.name, class: 'import', sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      {
+        field: 'halfLife',
+        value: row.halfLife ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      {
+        field: 'primaryRoute',
+        value: row.primaryRoute ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      {
+        field: 'summary.pt',
+        value: row.texts.summary?.pt ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      {
+        field: 'summary.en',
+        value: row.texts.summary?.en ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      {
+        field: 'description.pt',
+        value: row.texts.description?.pt ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      {
+        field: 'description.en',
+        value: row.texts.description?.en ?? '',
+        class: 'import',
+        sourceKey: row.sourceKey ?? 'imported-snapshot',
+      },
+      ...(row.contributions ?? []),
     ];
     await values.reduce(async (previous, entry) => {
       await previous;
-      if (entry.value.trim() === '') {
+      const value = FieldConsistency.workingText(entry.value);
+      const sourceKey = entry.sourceKey ?? row.sourceKey ?? 'imported-snapshot';
+      if (value === '' && sourceKey === (row.sourceKey ?? 'imported-snapshot')) {
+        await this.#query(
+          transaction,
+          `DELETE FROM product_field_values
+            WHERE product_id = :productId AND field = :field
+              AND source_key = :sourceKey AND confirmed = false`,
+          { productId, field: entry.field, sourceKey },
+        );
+        return;
+      }
+      if (
+        !FieldConsistency.importedTextFits(entry.field, value)
+        || !FieldConsistency.importedField(entry.field)
+        || !FieldConsistency.sourceClass(entry.class)
+        || !FieldConsistency.citationsComplete(entry)
+        || !FieldConsistency.citationsAllowed(entry)
+      ) {
         return;
       }
       await this.#query(
         transaction,
         `INSERT INTO product_field_values
-           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
-         VALUES (:id, :productId, :field, :value, 'import', :sourceKey, :at, true, false)
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind, citation_cid, citation_title, citation_journal, citation_year,
+            citation_public_id, revision)
+         VALUES (:id, :productId, :field, :value, :class, :sourceKey, :at, false, false,
+           :factKind, :citationCid, :citationTitle, :citationJournal, :citationYear,
+           :citationPublicId, 1)
          ON CONFLICT (product_id, field, source_key) DO UPDATE SET
            value = CASE WHEN product_field_values.confirmed
              THEN product_field_values.value ELSE EXCLUDED.value END,
-           imported_at = EXCLUDED.imported_at`,
+           class = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.class ELSE EXCLUDED.class END,
+           imported_at = EXCLUDED.imported_at,
+           fact_kind = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.fact_kind ELSE EXCLUDED.fact_kind END,
+           citation_cid = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_cid ELSE EXCLUDED.citation_cid END,
+           citation_title = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_title ELSE EXCLUDED.citation_title END,
+           citation_journal = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_journal ELSE EXCLUDED.citation_journal END,
+           citation_year = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_year ELSE EXCLUDED.citation_year END,
+           citation_public_id = CASE WHEN product_field_values.confirmed
+             THEN product_field_values.citation_public_id ELSE EXCLUDED.citation_public_id END,
+           revision = CASE
+             WHEN product_field_values.confirmed THEN product_field_values.revision
+             WHEN product_field_values.value IS DISTINCT FROM EXCLUDED.value
+               OR product_field_values.class IS DISTINCT FROM EXCLUDED.class
+               OR product_field_values.citation_cid IS DISTINCT FROM EXCLUDED.citation_cid
+               OR product_field_values.citation_title IS DISTINCT FROM EXCLUDED.citation_title
+               OR product_field_values.citation_journal IS DISTINCT FROM EXCLUDED.citation_journal
+               OR product_field_values.citation_year IS DISTINCT FROM EXCLUDED.citation_year
+               OR product_field_values.citation_public_id
+                 IS DISTINCT FROM EXCLUDED.citation_public_id
+             THEN product_field_values.revision + 1
+             ELSE product_field_values.revision
+           END`,
         {
           id: randomUUID(),
           productId,
           field: entry.field,
-          value: entry.value,
-          sourceKey: row.sourceKey ?? 'imported-snapshot',
+          value,
+          class: entry.class,
+          sourceKey: entry.sourceKey ?? row.sourceKey ?? 'imported-snapshot',
           at,
+          factKind: FieldConsistency.factKind(entry.field, value),
+          citationCid: entry.citationCid ?? null,
+          citationTitle: entry.citationTitle ?? null,
+          citationJournal: entry.citationJournal ?? null,
+          citationYear: entry.citationYear ?? null,
+          citationPublicId: entry.citationPublicId ?? null,
         },
       );
     }, Promise.resolve());
+  }
+
+  /** A later import does not replace a working value while the field is still in conflict. */
+  async #holdOpenConflicts(
+    transaction: Transaction,
+    existing: { id: string; name: string; half_life: string | null; primary_route: string | null },
+    texts: ProductTexts,
+  ): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT field, value, confirmed, fact_kind FROM product_field_values
+        WHERE product_id = :productId`,
+      { productId: existing.id },
+    ) as { field: string; value: string; confirmed: boolean; fact_kind: string }[];
+    const previous: Record<string, string | null> = {
+      name: existing.name,
+      halfLife: existing.half_life,
+      primaryRoute: existing.primary_route,
+      'summary.pt': texts.summary?.pt ?? null,
+      'summary.en': texts.summary?.en ?? null,
+      'description.pt': texts.description?.pt ?? null,
+      'description.en': texts.description?.en ?? null,
+    };
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const fieldRows = rows.filter((row) => row.field === field);
+      if (fieldRows.some((row) => row.confirmed)) {
+        return;
+      }
+      const outcome = FieldConsistency.outcome(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      );
+      if (outcome !== 'conflict' && outcome !== 'distinct') {
+        return;
+      }
+      const held = previous[field];
+      if (held !== null && held !== undefined && held.trim() !== '') {
+        await this.#writeWorking(transaction, existing.id, field, held);
+        return;
+      }
+      if (outcome === 'conflict' && FieldConsistency.optionalField(field)) {
+        await this.#clearWorking(transaction, existing.id, field);
+      }
+    }, Promise.resolve());
+  }
+
+  async #adoptAgreement(transaction: Transaction, productId: string): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT field, value, confirmed, fact_kind FROM product_field_values
+        WHERE product_id = :productId`,
+      { productId },
+    ) as { field: string; value: string; confirmed: boolean; fact_kind: string }[];
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const fieldRows = rows.filter((row) => row.field === field);
+      if (fieldRows.some((row) => row.confirmed)) {
+        return;
+      }
+      const outcome = FieldConsistency.outcome(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      );
+      if (outcome === 'agreement') {
+        const value = fieldRows[0]?.value;
+        if (value === undefined || value.trim() === '') {
+          return;
+        }
+        await this.#writeWorking(transaction, productId, field, value);
+        return;
+      }
+      if (outcome !== 'distinct' || field !== 'halfLife') {
+        return;
+      }
+      const current = await this.#query(
+        transaction,
+        'SELECT half_life FROM products WHERE id = :productId',
+        { productId },
+      ) as { half_life: string | null }[];
+      if ((current[0]?.half_life ?? '').trim() !== '') {
+        return;
+      }
+      const value = FieldConsistency.distinctWorkingValue(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      );
+      if (value === null) {
+        return;
+      }
+      await this.#writeWorking(transaction, productId, field, value);
+    }, Promise.resolve());
+  }
+
+  async #syncGuideWorkingTexts(transaction: Transaction, productId: string): Promise<void> {
+    const stored = await this.#query(
+      transaction,
+      'SELECT CAST(guide AS text) AS guide FROM products WHERE id = :productId',
+      { productId },
+    ) as { guide: PeptideGuideDocument | string | null }[];
+    const document = PostgresCatalogSnapshotStore.#guideDocument(stored[0]?.guide ?? null);
+    if (document === null) {
+      return;
+    }
+    const texts = await this.#texts(transaction, productId);
+    const next = {
+      ...document,
+      texts: {
+        ...document.texts,
+        summary: {
+          pt: texts.summary?.pt ?? null,
+          en: texts.summary?.en ?? null,
+        },
+        description: {
+          pt: texts.description?.pt ?? null,
+          en: texts.description?.en ?? null,
+        },
+      },
+    };
+    await this.#query(
+      transaction,
+      'UPDATE products SET guide = CAST(:guide AS jsonb) WHERE id = :productId',
+      { productId, guide: JSON.stringify(next) },
+    );
+  }
+
+  async #markChosen(transaction: Transaction, productId: string): Promise<void> {
+    const product = await this.#query(
+      transaction,
+      'SELECT name, half_life, primary_route FROM products WHERE id = :productId',
+      { productId },
+    ) as { name: string; half_life: string | null; primary_route: string | null }[];
+    const texts = await this.#texts(transaction, productId);
+    const working: Record<string, string | null> = {
+      name: product[0]?.name ?? null,
+      halfLife: product[0]?.half_life ?? null,
+      primaryRoute: product[0]?.primary_route ?? null,
+      'summary.pt': texts.summary?.pt ?? null,
+      'summary.en': texts.summary?.en ?? null,
+    };
+    const nextWorking: Record<string, string | null> = {
+      ...working,
+      'description.pt': texts.description?.pt ?? null,
+      'description.en': texts.description?.en ?? null,
+    };
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const value = nextWorking[field] ?? '';
+      await this.#query(
+        transaction,
+        `UPDATE product_field_values
+            SET chosen = CASE
+              WHEN confirmed THEN true
+              WHEN EXISTS (
+                SELECT 1 FROM product_field_values confirmed_row
+                 WHERE confirmed_row.product_id = product_field_values.product_id
+                   AND confirmed_row.field = product_field_values.field
+                   AND confirmed_row.confirmed
+              ) THEN false
+              WHEN :value <> '' AND value = :value THEN true
+              ELSE false
+            END
+          WHERE product_id = :productId AND field = :field`,
+        { productId, field, value },
+      );
+    }, Promise.resolve());
+  }
+
+  async #clearWorking(
+    transaction: Transaction,
+    productId: string,
+    field: string,
+  ): Promise<void> {
+    if (field === 'halfLife') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET half_life = NULL WHERE id = :productId',
+        { productId },
+      );
+      return;
+    }
+    if (field === 'primaryRoute') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET primary_route = NULL WHERE id = :productId',
+        { productId },
+      );
+      return;
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      await this.#query(
+        transaction,
+        `DELETE FROM product_texts
+          WHERE product_id = :productId AND kind = :kind AND language = :language`,
+        { productId, kind, language },
+      );
+    }
+  }
+
+  async #writeWorking(
+    transaction: Transaction,
+    productId: string,
+    field: string,
+    value: string,
+  ): Promise<void> {
+    if (field === 'name') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET name = :value WHERE id = :productId',
+        { productId, value },
+      );
+      return;
+    }
+    if (field === 'halfLife') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET half_life = :value WHERE id = :productId',
+        { productId, value },
+      );
+      return;
+    }
+    if (field === 'primaryRoute') {
+      await this.#query(
+        transaction,
+        'UPDATE products SET primary_route = :value WHERE id = :productId',
+        { productId, value },
+      );
+      return;
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      await this.#query(
+        transaction,
+        `INSERT INTO product_texts (product_id, kind, language, body)
+         VALUES (:productId, :kind, :language, :value)
+         ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
+        {
+          productId, kind, language, value,
+        },
+      );
+    }
   }
 
   async #restoreConfirmed(transaction: Transaction, productId: string): Promise<void> {
     const rows = await this.#query(
       transaction,
       `SELECT field, value FROM product_field_values
-        WHERE product_id = :productId AND confirmed = true`,
+        WHERE product_id = :productId AND confirmed = true
+        FOR UPDATE`,
       { productId },
     ) as { field: string; value: string }[];
     await rows.reduce(async (previous, row) => {
       await previous;
+      const value = FieldConsistency.workingText(row.value);
+      if (!FieldConsistency.importedTextFits(row.field, value)) {
+        return;
+      }
       if (row.field === 'name') {
         await this.#query(
           transaction,
           'UPDATE products SET name = :value WHERE id = :productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -584,7 +1038,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         await this.#query(
           transaction,
           'UPDATE products SET half_life = :value WHERE id = :productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -592,7 +1046,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         await this.#query(
           transaction,
           'UPDATE products SET primary_route = :value WHERE id = :productId',
-          { productId, value: row.value },
+          { productId, value },
         );
         return;
       }
@@ -604,7 +1058,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
            VALUES (:productId, :kind, :language, :value)
            ON CONFLICT (product_id, kind, language) DO UPDATE SET body = EXCLUDED.body`,
           {
-            productId, kind, language, value: row.value,
+            productId, kind, language, value,
           },
         );
       }
@@ -653,6 +1107,148 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     return rows as unknown[];
   }
 
+  static #keysOk(row: CatalogSnapshotDraft): boolean {
+    const keys = [
+      row.sourceKey ?? 'imported-snapshot',
+      ...(row.contributions ?? []).map((entry) => entry.sourceKey),
+    ];
+    return keys.every((key) => FieldConsistency.opaqueSourceKey(key));
+  }
+
+  static #citationsOk(row: CatalogSnapshotDraft): boolean {
+    return (row.contributions ?? []).every((entry) => (
+      FieldConsistency.importedField(entry.field)
+      && FieldConsistency.sourceClass(entry.class)
+      && FieldConsistency.citationsComplete(entry)
+      && FieldConsistency.citationsAllowed(entry)
+    ));
+  }
+
+  static #keysUnique(row: CatalogSnapshotDraft): boolean {
+    const base = row.sourceKey ?? 'imported-snapshot';
+    const seen = new Set<string>();
+    return (row.contributions ?? []).every((entry) => {
+      if (
+        entry.sourceKey === base
+        || entry.sourceKey === 'imported-snapshot'
+        || entry.sourceKey === 'imported-guide'
+      ) {
+        return false;
+      }
+      const key = `${entry.field}\0${entry.sourceKey}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+  }
+
+  async #sameContribution(
+    transaction: Transaction,
+    existing: Existing,
+    row: CatalogSnapshotDraft,
+    profile: ProductProfile,
+    requirePublished: boolean,
+  ): Promise<boolean> {
+    if (
+      existing.type !== row.type
+      || existing.category_slug !== row.categorySlug
+      || existing.category_name_en !== row.categoryNameEn
+      || existing.category_name_pt !== row.categoryNamePt
+      || (requirePublished && existing.lifecycle !== 'published')
+      || !sameProfile(profile, row.profile)
+    ) {
+      return false;
+    }
+    const sourceKey = row.sourceKey ?? 'imported-snapshot';
+    const stored = await this.#query(
+      transaction,
+      `SELECT field, value FROM product_field_values
+        WHERE product_id = :productId AND source_key = :sourceKey`,
+      { productId: existing.id, sourceKey },
+    ) as { field: string; value: string }[];
+    if (stored.length === 0) {
+      return false;
+    }
+    const incoming = new Map<string, string>([
+      ['name', PostgresCatalogSnapshotStore.#storedText('name', row.name)],
+      ['halfLife', PostgresCatalogSnapshotStore.#storedText('halfLife', row.halfLife ?? '')],
+      ['primaryRoute', PostgresCatalogSnapshotStore.#storedText('primaryRoute', row.primaryRoute ?? '')],
+      ['summary.pt', PostgresCatalogSnapshotStore.#storedText('summary.pt', row.texts.summary?.pt ?? '')],
+      ['summary.en', PostgresCatalogSnapshotStore.#storedText('summary.en', row.texts.summary?.en ?? '')],
+      ['description.pt', PostgresCatalogSnapshotStore.#storedText('description.pt', row.texts.description?.pt ?? '')],
+      ['description.en', PostgresCatalogSnapshotStore.#storedText('description.en', row.texts.description?.en ?? '')],
+    ]);
+    const omitted = new Set(
+      [...incoming.entries()]
+        .filter(([field, value]) => (
+          value === ''
+          && FieldConsistency.workingText(
+            PostgresCatalogSnapshotStore.#incomingField(row, field),
+          ) !== ''
+        ))
+        .map(([field]) => field),
+    );
+    const kept = stored.filter((entry) => incoming.has(entry.field) && !omitted.has(entry.field));
+    if (kept.length !== stored.filter((entry) => !omitted.has(entry.field)).length) {
+      return false;
+    }
+    if (!kept.every((entry) => incoming.get(entry.field) === entry.value)
+      || ![...incoming.entries()].every(([field, value]) => (
+        omitted.has(field)
+        || value === ''
+        || stored.some((entry) => entry.field === field && entry.value === value)
+      ))) {
+      return false;
+    }
+    const extras = await this.#query(
+      transaction,
+      `SELECT field, value, source_key FROM product_field_values
+        WHERE product_id = :productId`,
+      { productId: existing.id },
+    ) as { field: string; value: string; source_key: string }[];
+    return (row.contributions ?? []).every((entry) => {
+      const value = FieldConsistency.workingText(entry.value);
+      if (
+        !FieldConsistency.importedTextFits(entry.field, value)
+        || !FieldConsistency.importedField(entry.field)
+        || !FieldConsistency.sourceClass(entry.class)
+        || !FieldConsistency.citationsComplete(entry)
+        || !FieldConsistency.citationsAllowed(entry)
+      ) {
+        return true;
+      }
+      return extras.some((storedRow) => (
+        storedRow.field === entry.field
+        && storedRow.source_key === entry.sourceKey
+        && storedRow.value === value
+      ));
+    });
+  }
+
+  static #storedText(field: string, value: string): string {
+    const text = FieldConsistency.workingText(value);
+    return FieldConsistency.importedTextFits(field, text) ? text : '';
+  }
+
+  static #incomingField(row: CatalogSnapshotDraft, field: string): string {
+    if (field === 'name') {
+      return row.name;
+    }
+    if (field === 'halfLife') {
+      return row.halfLife ?? '';
+    }
+    if (field === 'primaryRoute') {
+      return row.primaryRoute ?? '';
+    }
+    const [kind, language] = field.split('.');
+    if ((kind === 'summary' || kind === 'description') && (language === 'pt' || language === 'en')) {
+      return row.texts[kind]?.[language] ?? '';
+    }
+    return '';
+  }
+
   static #same(
     existing: Existing,
     row: CatalogSnapshotDraft,
@@ -663,13 +1259,23 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     const text = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => (
       texts[kind]?.[language] ?? ''
     );
-    const next = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => (
-      row.texts[kind]?.[language] ?? ''
-    );
-    return existing.name === row.name
+    const next = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => {
+      const incoming = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
+      if (
+        incoming === ''
+        || !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
+      ) {
+        return texts[kind]?.[language] ?? '';
+      }
+      return PostgresCatalogSnapshotStore.#storedText(
+        `${kind}.${language}`,
+        row.texts[kind]?.[language] ?? '',
+      );
+    };
+    return existing.name === FieldConsistency.workingText(row.name)
       && existing.type === row.type
-      && existing.half_life === (row.halfLife ?? null)
-      && existing.primary_route === (row.primaryRoute ?? null)
+      && existing.half_life === PostgresCatalogSnapshotStore.#scalar(row.halfLife)
+      && existing.primary_route === PostgresCatalogSnapshotStore.#scalar(row.primaryRoute)
       && existing.category_slug === row.categorySlug
       && existing.category_name_en === row.categoryNameEn
       && existing.category_name_pt === row.categoryNamePt
@@ -679,5 +1285,27 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       && text('description', 'pt') === next('description', 'pt')
       && text('description', 'en') === next('description', 'en')
       && sameProfile(profile, row.profile);
+  }
+
+  static #guideDocument(raw: PeptideGuideDocument | string | null): PeptideGuideDocument | null {
+    if (raw === null) {
+      return null;
+    }
+    if (typeof raw !== 'string') {
+      return raw;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || !('texts' in parsed)) {
+      return null;
+    }
+    return parsed as PeptideGuideDocument;
+  }
+
+  static #scalar(value: string | null | undefined): string | null {
+    if (value === undefined || value === null) {
+      return null;
+    }
+    const text = FieldConsistency.workingText(value);
+    return text === '' ? null : text;
   }
 }

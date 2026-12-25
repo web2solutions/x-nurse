@@ -45,6 +45,9 @@ const seedInputs = [
   'packages/adapters/migrations/0001.sql',
   'packages/adapters/data/food-corrections.json',
   'packages/adapters/data/keto-food-sources.json',
+  'packages/adapters/data/sr-legacy-empty-fills.json',
+  'packages/adapters/data/sourced-nutrient-fills.json',
+  'packages/adapters/data/sourced-nutrient-fills-2.json',
   'packages/adapters/data/exercises.json',
 ] as const;
 
@@ -222,8 +225,8 @@ function runSeed(
     env: {
       ...isolatedGitEnv(),
       PATH: extra.PATH ?? `${box.bin}${path.delimiter}${process.env.PATH ?? ''}`,
-      CIRCLE_BRANCH: 'main',
-      CIRCLE_SHA1: extra.CIRCLE_SHA1 ?? 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      XNU_CI_BRANCH: 'main',
+      XNU_CI_SHA: extra.XNU_CI_SHA ?? 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@db.example/xnurse',
       DATABASE_URL: 'postgres://api:secret-api@db.example/xnurse',
       HOSTED_CATALOG_STATE_FILE: box.state,
@@ -237,7 +240,7 @@ function runSeed(
 describe('hosted catalog seed script (019)', () => {
   it('019/AC-004.1 refuses a branch that is not main', () => {
     const box = fixture();
-    const refused = runSeed(box, { CIRCLE_BRANCH: 'dev' });
+    const refused = runSeed(box, { XNU_CI_BRANCH: 'dev' });
     expect(refused.status).not.toBe(0);
     expect(refused.stderr + refused.stdout).toContain('runs only on main');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
@@ -380,7 +383,7 @@ describe('hosted catalog seed script (019)', () => {
       'inputs=match',
       '',
     ].join('\n'));
-    const skipped = runSeed(box, { CIRCLE_SHA1: box.commit });
+    const skipped = runSeed(box, { XNU_CI_SHA: box.commit });
     expect(skipped.status, skipped.stderr).toBe(0);
     expect(`${skipped.stdout}${skipped.stderr}`).toContain('skipped');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
@@ -395,7 +398,7 @@ describe('hosted catalog seed script (019)', () => {
       '',
     ].join('\n'));
     const later = commitChange(box, 'README.md', 'application only\n');
-    const skipped = runSeed(box, { CIRCLE_SHA1: later });
+    const skipped = runSeed(box, { XNU_CI_SHA: later });
     expect(skipped.status, skipped.stderr).toBe(0);
     expect(`${skipped.stdout}${skipped.stderr}`).toContain('skipped');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
@@ -410,7 +413,7 @@ describe('hosted catalog seed script (019)', () => {
       '',
     ].join('\n'));
     const changed = commitChange(box, 'tools/seed/data/foods.json', 'changed foods\n');
-    const refreshed = runSeed(box, { CIRCLE_SHA1: changed });
+    const refreshed = runSeed(box, { XNU_CI_SHA: changed });
     expect(refreshed.status, refreshed.stderr).toBe(0);
     expect(readFileSync(box.log, 'utf8')).toContain('run seed');
   });
@@ -422,7 +425,7 @@ describe('hosted catalog seed script (019)', () => {
       `commit=${box.commit}`,
       '',
     ].join('\n'));
-    const retried = runSeed(box, { CIRCLE_SHA1: box.commit });
+    const retried = runSeed(box, { XNU_CI_SHA: box.commit });
     expect(retried.status, retried.stderr).toBe(0);
     expect(readFileSync(box.log, 'utf8')).toContain('run db:migrate');
   });

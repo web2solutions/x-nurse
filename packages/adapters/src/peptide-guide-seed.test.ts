@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   CatalogEditor,
+  CatalogProfile,
   CycleBoard,
+  type CatalogSnapshotDraft,
   type GuideWrite,
   type OperatorContext,
   type ProductDraft,
@@ -21,8 +23,10 @@ import type { Sequelize } from 'sequelize';
 import { dryRunDatabase } from './dry-run-database';
 import ImportGuidesCli, { peptideGuideSeedFile, peptideVialSeedFile } from './import-guides-cli';
 import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresCatalogSnapshotStore from './postgres-catalog-snapshot-store';
 import PostgresCatalogStore from './postgres-catalog-store';
 import PostgresGuideStore from './postgres-guide-store';
+import PostgresProductProvenanceStore from './postgres-product-provenance-store';
 import UuidSource from './uuid-source';
 
 const guideCount = 157;
@@ -142,12 +146,169 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
         "SELECT count(*)::int AS n FROM product_texts t JOIN products p ON p.id = t.product_id WHERE p.slug = 'long-summary' AND t.language = 'pt'",
       );
       expect(texts).toEqual([{ n: 0 }]);
+      const [longId] = await database.query("SELECT id FROM products WHERE slug = 'long-summary'");
+      const longProduct = (longId as { id: string }[])[0]?.id;
+      if (longProduct === undefined) {
+        throw new Error('long summary product missing');
+      }
+      expect((await new PostgresProductProvenanceStore(database).values(longProduct))
+        .some((row) => row.field === 'summary.pt')).toBe(false);
       const detail = await store.publicView().publishedProduct('long-summary');
       const detailGuide = detail?.guide as
         { texts: Record<string, { en: string | null; pt: string | null }> } | undefined;
-      expect(detailGuide?.texts.summary?.pt).toBe(long);
+      expect(detailGuide?.texts.summary?.pt ?? null).toBeNull();
+      expect(detail?.texts.summary?.pt ?? '').toBe('');
+      const [storedGuide] = await database.query(
+        "SELECT guide FROM products WHERE slug = 'long-summary'",
+      );
+      const stored = (storedGuide as {
+        guide: { texts?: { summary?: { pt?: string | null } } };
+      }[])[0]?.guide;
+      expect(stored?.texts?.summary?.pt ?? null).toBeNull();
     } finally {
       rmSync(dir, { recursive: true, force: true });
+      await database.close();
+    }
+  }, 60_000);
+
+  it('keeps a confirmed peptide value when the guide seed runs again (003/AC-031.2)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const first = fileOf([guide('dsip', 'DSIP', true)]);
+    const second = fileOf([{
+      ...guide('dsip', 'DSIP renamed', true, 'Outro resumo'),
+      scalars: {
+        ...guide('dsip', 'DSIP renamed', true).scalars,
+        halfLife: '2 hours',
+      },
+    }]);
+    try {
+      const env = { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' };
+      const cli = new ImportGuidesCli(() => database, async () => {});
+      expect((await cli.run(env, first.file)).code).toBe(0);
+      const [products] = await database.query("SELECT id FROM products WHERE slug = 'dsip'");
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide peptide missing');
+      }
+      const provenance = new PostgresProductProvenanceStore(database);
+      const name = (await provenance.values(productId)).find((row) => row.field === 'name');
+      if (name === undefined) {
+        throw new Error('guide provenance missing');
+      }
+      expect(name).toMatchObject({
+        class: 'x-synth', sourceKey: 'imported-guide', value: 'DSIP', chosen: true,
+      });
+      await expect(provenance.confirm(productId, 'name', name.id, name.revision))
+        .resolves.toBe('ok');
+      const halfLife = (await provenance.values(productId)).find((row) => row.field === 'halfLife');
+      const summary = (await provenance.values(productId)).find((row) => row.field === 'summary.pt');
+      if (halfLife === undefined || summary === undefined) {
+        throw new Error('guide half-life or summary provenance missing');
+      }
+      await expect(provenance.confirm(productId, 'halfLife', halfLife.id, halfLife.revision))
+        .resolves.toBe('ok');
+      await expect(provenance.confirm(productId, 'summary.pt', summary.id, summary.revision))
+        .resolves.toBe('ok');
+      await database.query(
+        `INSERT INTO product_field_values
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind)
+         VALUES ('00000000-0000-4000-8000-0000000000f9', :productId, 'primaryRoute', 'SC',
+           'x-synth', 'src-route', now(), false, false, 'primaryRoute')`,
+        { replacements: { productId } },
+      );
+      await expect(provenance.confirm(
+        productId,
+        'primaryRoute',
+        '00000000-0000-4000-8000-0000000000f9',
+        1,
+      )).resolves.toBe('ok');
+      expect((await cli.run(env, second.file)).code).toBe(0);
+      const catalog = new PostgresCatalogStore(database);
+      const keptProduct = await catalog.product(productId);
+      expect(keptProduct?.name).toBe('DSIP');
+      expect(keptProduct?.facts.halfLife).toBe('15 minutes');
+      expect(keptProduct?.facts.primaryRoute).toBe('SC');
+      expect(keptProduct?.texts.summary?.pt).toBe('Resumo curto');
+      const kept = (await provenance.values(productId)).find((row) => row.id === name.id);
+      expect(kept).toMatchObject({ value: 'DSIP', confirmed: true, chosen: true });
+      expect((await provenance.importedProducts()).some((row) => row.slug === 'dsip')).toBe(true);
+    } finally {
+      rmSync(first.dir, { recursive: true, force: true });
+      rmSync(second.dir, { recursive: true, force: true });
+      await database.close();
+    }
+  }, 60_000);
+
+  it('keeps the snapshot contribution when the guide seed writes the same peptide (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    const snapshot: CatalogSnapshotDraft = {
+      slug: 'dsip',
+      name: 'DSIP snapshot',
+      type: 'peptide',
+      categorySlug: 'delta-sleep-inducing-compound',
+      categoryNameEn: 'Delta sleep-inducing compound',
+      categoryNamePt: 'Indutor do sono delta',
+      halfLife: '20 minutes',
+      primaryRoute: 'IM',
+      texts: {
+        summary: { pt: 'Resumo snapshot', en: 'Snapshot summary' },
+        description: { pt: 'Descrição snapshot', en: 'Snapshot description' },
+      },
+      profile: CatalogProfile.blank(),
+    };
+    const file = fileOf([{
+      ...guide('dsip', 'DSIP', true, 'Resumo guia'),
+      scalars: {
+        ...guide('dsip', 'DSIP', true).scalars,
+        primaryRoute: 'SC',
+      },
+      texts: {
+        summary: { en: 'Guide summary', pt: 'Resumo guia' },
+        description: { en: 'Guide description', pt: 'Descrição guia' },
+      },
+    }]);
+    try {
+      await new PostgresCatalogSnapshotStore(database).apply(
+        [snapshot],
+        new Date('2026-12-11T03:00:00Z'),
+      );
+      const env = { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' };
+      expect((await new ImportGuidesCli(() => database, async () => {}).run(env, file.file)).code)
+        .toBe(0);
+      const [products] = await database.query("SELECT id FROM products WHERE slug = 'dsip'");
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide peptide missing');
+      }
+      const names = (await new PostgresProductProvenanceStore(database).values(productId))
+        .filter((row) => row.field === 'name');
+      expect(names.find((row) => row.sourceKey === 'imported-snapshot'))
+        .toMatchObject({ class: 'import', value: 'DSIP snapshot', chosen: true });
+      expect(names.find((row) => row.sourceKey === 'imported-guide'))
+        .toMatchObject({ class: 'x-synth', value: 'DSIP', chosen: false });
+      const [working] = await database.query(
+        "SELECT name, half_life, primary_route FROM products WHERE slug = 'dsip'",
+      );
+      expect(working).toEqual([{
+        name: 'DSIP snapshot', half_life: '20 minutes', primary_route: 'IM',
+      }]);
+      const [heldTexts] = await database.query(
+        `SELECT kind, language, body FROM product_texts
+          WHERE product_id = :id AND kind IN ('summary', 'description')
+          ORDER BY kind, language`,
+        { replacements: { id: productId } },
+      );
+      expect(heldTexts).toEqual([
+        { kind: 'description', language: 'en', body: 'Snapshot description' },
+        { kind: 'description', language: 'pt', body: 'Descrição snapshot' },
+        { kind: 'summary', language: 'en', body: 'Snapshot summary' },
+        { kind: 'summary', language: 'pt', body: 'Resumo snapshot' },
+      ]);
+    } finally {
+      rmSync(file.dir, { recursive: true, force: true });
       await database.close();
     }
   }, 60_000);

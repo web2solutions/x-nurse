@@ -37,6 +37,23 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   // One already-starting StrictMode mount check is allowed; sustained renewal is not.
   expect(sessionChecks - beforeIdle, 'An idle backoffice must not continuously call adminMe.').toBeLessThanOrEqual(1);
 
+  // 003/T-102 AC-002.3. StrictMode can start a second load. Each product read
+  // starts one chain ending in import-runs and then provenance-issues.
+  let loads = 0;
+  let imports = 0;
+  let issues = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/v1/admin/catalog/products') loads += 1;
+  });
+  page.on('response', (response) => {
+    if (response.status() !== 200) return;
+    const path = new URL(response.url()).pathname;
+    if (path === '/v1/admin/catalog/import-runs') imports += 1;
+    if (path === '/v1/admin/catalog/provenance-issues') issues += 1;
+  });
+  const waitForLoads = async (previous: number) => {
+    await expect.poll(() => loads > previous && imports === loads && issues === loads).toBe(true);
+  };
   const beforeNavigation = sessionChecks;
   const checkedNavigation = page.waitForResponse((response) => (
     isSessionCheck(response) && response.status() === 200
@@ -47,8 +64,16 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   const loadedCategories = page.waitForResponse((response) => (
     new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
   ));
+  const loadedImportRuns = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/catalog/import-runs' && response.status() === 200
+  ));
+  const loadedProvenanceIssues = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/catalog/provenance-issues' && response.status() === 200
+  ));
   await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
-  await Promise.all([checkedNavigation, loadedCatalog, loadedCategories]);
+  await Promise.all([
+    checkedNavigation, loadedCatalog, loadedCategories, loadedImportRuns, loadedProvenanceIssues,
+  ]);
   await expect(page).toHaveURL(/\/catalogo$/u);
   expect(sessionChecks).toBeGreaterThan(beforeNavigation);
 
@@ -63,6 +88,8 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
     );
     // Observe real countdown ticks after the route's requests; then alter only this test session.
     await page.waitForTimeout(2200);
+    await waitForLoads(0);
+    const initialLoads = loads;
     const nearlyExpired = await updateLastUse(29);
     expect(nearlyExpired.rows).toHaveLength(1);
     // A real accepted catalog request, without changing the route, must still renew activity.
@@ -75,8 +102,16 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
     const refreshedCategories = page.waitForResponse((response) => (
       new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
     ));
+    const refreshedImportRuns = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === '/v1/admin/catalog/import-runs' && response.status() === 200
+    ));
+    const refreshedProvenanceIssues = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === '/v1/admin/catalog/provenance-issues' && response.status() === 200
+    ));
     await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
-    await Promise.all([filteredCatalog, refreshedCategories]);
+    await Promise.all([
+      filteredCatalog, refreshedCategories, refreshedImportRuns, refreshedProvenanceIssues,
+    ]);
     await expect.poll(async () => remainingSeconds(await page.getByTestId('session-countdown').innerText()))
       .toBeGreaterThan(beforeActivity);
     const renewed = await owner.query(
@@ -88,6 +123,7 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
     expect(new Date(renewed.rows[0]!.last_used_at).getTime())
       .toBeGreaterThan(new Date(nearlyExpired.rows[0]!.last_used_at).getTime());
 
+    await waitForLoads(initialLoads);
     const expired = await updateLastUse(31);
     expect(expired.rows).toHaveLength(1);
     const refused = page.waitForResponse((response) => (

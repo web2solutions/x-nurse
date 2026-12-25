@@ -36,7 +36,8 @@
     "toolchain:check": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/toolchain/src/check.ts",
     "audit": "bun audit",
     "typecheck:production": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.production.json",
-    "readme:linear": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/readme/linear-status.mjs",
+    "ci:gate": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/ci-provider/src/cli.ts gate",
+    "readme:linear": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/readme/src/cli.ts",
     "install:frozen": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/toolchain/install.mjs"
   },
   "devDependencies": {
@@ -50,6 +51,7 @@
     "@types/react-dom": "19.3.0",
     "@typescript-eslint/eslint-plugin": "7.18.0",
     "@typescript-eslint/parser": "7.18.0",
+    "@x-nurse/domain": "workspace:*",
     "bun-affected": "github:alexgorbatchev/bun-affected#d94eb41b6a01c77b4d24027ca303bf562d43e3f9",
     "dependency-cruiser": "18.9.0",
     "eslint": "8.57.1",

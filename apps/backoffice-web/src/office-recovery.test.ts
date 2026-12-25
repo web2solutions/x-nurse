@@ -221,8 +221,9 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       const row = [...host.querySelectorAll<HTMLElement>(id('provenance-value'))]
         .find((one) => one.textContent?.includes('src-b'));
       if (!row) throw new Error('Missing competing imported value.');
+      await press(row, 'Confirmar este valor');
       await staleSession(async () => {
-        await press(row, 'Confirmar este valor');
+        await press(control(host, dialog), 'Confirmar o valor');
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(row.textContent).toContain('não escolhido');
@@ -306,8 +307,9 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       const row = [...host.querySelectorAll<HTMLElement>(id('provenance-value'))]
         .find((one) => one.textContent?.includes('src-b'));
       if (!row) throw new Error('Missing competing imported value.');
+      await press(row, 'Confirmar este valor');
       await staleSession(async () => {
-        await press(row, 'Confirmar este valor');
+        await press(control(host, dialog), 'Confirmar o valor');
         await waitText(host, /Sua sessão terminou/u);
       }, true);
       expect(row.textContent).toContain('escolhido · confirmado');

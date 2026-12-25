@@ -367,6 +367,7 @@ export type {
 } from './food-importer';
 export { default as NutrientEstimate } from './nutrient-estimate';
 export type { EstimateSubmit, NutrientEstimateRecord } from './nutrient-estimate';
+export { default as LeftoverPharmacopoeiaFood } from './leftover-pharmacopoeia-food';
 export { default as PublicFoodPage } from './public-food-page';
 export type {
   PublicFoodField, PublicFoodPageModel, PublicFoodValue, PublicFoodValueKind,
@@ -387,3 +388,5 @@ export type {
 } from './cycle-estimate';
 export { default as ProductCitation, citationClasses } from './product-citation';
 export type { CitationClass, CitationDraft, StoredCitation } from './product-citation';
+export { default as FieldConsistency, consistencyOutcomes } from './field-consistency';
+export type { ConsistencyOutcome, ContributingValue } from './field-consistency';

@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
+    "./appearance-native": "./src/components/UI/appearance.tsx",
+    "./appearance.css": "./src/components/UI/appearance/styles.css",
+    "./appearance": "./src/components/UI/appearance-control.tsx",
     "./exercise-figure": "./src/components/UI/exercise-figure.tsx",
     "./guide": "./src/guide.tsx",
     "./residues": "./src/residues.ts",

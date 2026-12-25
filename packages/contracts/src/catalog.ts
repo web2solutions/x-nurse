@@ -245,6 +245,7 @@ export const catalogPaths = {
   adminProductProvenance: '/v1/admin/catalog/products/:id/provenance',
   adminProductProvenanceConfirm: '/v1/admin/catalog/products/:id/provenance/confirm',
   adminImportRuns: '/v1/admin/catalog/import-runs',
+  adminProvenanceIssues: '/v1/admin/catalog/provenance-issues',
   appProducts: '/v1/app/products',
   publicProducts: '/v1/public/catalog/products',
   publicProduct: '/v1/public/catalog/products/:slug',
@@ -260,15 +261,54 @@ export const productFieldValueSchema = z.object({
   importedAt: z.string(),
   chosen: z.boolean(),
   confirmed: z.boolean(),
+  factKind: z.string(),
+  citationCid: z.string().nullable(),
+  citationTitle: z.string().nullable(),
+  citationJournal: z.string().nullable(),
+  citationYear: z.number().int().nullable(),
+  citationPublicId: z.string().nullable(),
+  revision: z.number().int().positive(),
+});
+
+export const provenanceFieldSchema = z.object({
+  field: z.string(),
+  outcome: z.enum(['agreement', 'conflict', 'gap', 'distinct']),
+});
+
+export const identityPairSchema = z.object({
+  id: z.string(),
+  leftSlug: z.string(),
+  rightSlug: z.string(),
+  reason: z.string(),
+  status: z.enum(['open', 'resolved']),
+  recordedAt: z.string(),
 });
 
 export const productProvenanceSchema = z.object({
   values: z.array(productFieldValueSchema),
+  fields: z.array(provenanceFieldSchema),
+  identityPairs: z.array(identityPairSchema),
+});
+
+export const openIssueSchema = z.object({
+  kind: z.enum(['conflict', 'gap', 'identity']),
+  productId: z.string().nullable(),
+  slug: z.string().nullable(),
+  name: z.string().nullable(),
+  field: z.string().nullable(),
+  leftSlug: z.string().nullable(),
+  rightSlug: z.string().nullable(),
+  reason: z.string().nullable(),
+});
+
+export const provenanceIssueListSchema = z.object({
+  issues: z.array(openIssueSchema),
 });
 
 export const confirmProductFieldSchema = z.object({
   field: z.string().min(1).max(80),
   valueId: z.string().uuid(),
+  revision: z.number().int().positive(),
 });
 
 export const importRunSchema = z.object({

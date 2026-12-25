@@ -1,3 +1,5 @@
+import { groupPaths, sharingPaths } from '@x-nurse/contracts';
+
 export type ApiRequest = {
   method: string;
   path: string;
@@ -45,6 +47,50 @@ export default class Router {
     return this;
   }
 
+  /**
+   * The pathname a log may read from a request target (002/NFR-006, 002/AC-032.2).
+   * A target that begins with `//` is a path, not a scheme-relative URL, except the bare
+   * `//`, which is not a URL. The query string stays out.
+   */
+  static pathnameForLog(target: string): string | null {
+    if (target === '//') {
+      return null;
+    }
+    if (target.startsWith('//')) {
+      const rest = (target.slice(2).split('?')[0] ?? '').replace(/^\/+/u, '');
+      return rest === '' ? '/' : `/${rest}`;
+    }
+    if (!URL.canParse(target, 'http://api.local')) {
+      return null;
+    }
+    return new URL(target, 'http://api.local').pathname;
+  }
+
+  /**
+   * The path as a log may show it (002/NFR-006). What follows the prefix of a route with a
+   * `:token` segment is a credential, also when the rest of the path matches no route.
+   * Matching uses a fully decoded path. The line itself keeps the original encoding and
+   * drops control characters, so a decoded newline cannot split the record.
+   */
+  loggable(path: string): string {
+    const collapsed = Router.#collapse(path);
+    const matched = Router.#decodePath(collapsed);
+    if (matched === null) {
+      return '[redacted]';
+    }
+    const prefix = this.#routes
+      .filter(({ segments }) => segments.includes(':token'))
+      .map(({ segments }) => `${segments.slice(0, segments.indexOf(':token')).join('/')}/`)
+      .find((start) => matched.startsWith(start));
+    if (prefix !== undefined) return `${prefix}[redacted]`;
+    // A disabled route still receives old links. Keep the contract path, never the secret.
+    const contracts = [
+      groupPaths.exportDownload, sharingPaths.publicProtocol, sharingPaths.publicCalendar,
+    ];
+    const pattern = contracts.find((route) => matched.startsWith(route.split(':token')[0]!));
+    return pattern ?? Router.#safeForLog(collapsed);
+  }
+
   async handle(request: ApiRequest): Promise<ApiResponse> {
     const found = this.#match(request.path);
     if (!found) {
@@ -86,5 +132,36 @@ export default class Router {
     } catch {
       return null;
     }
+  }
+
+  static #collapse(path: string): string {
+    return path.startsWith('/') ? `/${path.replace(/^\/+/u, '')}` : path;
+  }
+
+  /** Decode until stable. Null when a segment is still changing after the bound. */
+  static #decodePath(path: string): string | null {
+    const decoded = path.split('/').map((segment) => Router.#decodeFully(segment));
+    return decoded.includes(null) ? null : decoded.join('/');
+  }
+
+  static #decodeFully(part: string, remaining = 8): string | null {
+    const next = Router.#decode(part);
+    if (next === null) {
+      return part;
+    }
+    if (next === part) {
+      return part;
+    }
+    if (remaining === 0) {
+      return null;
+    }
+    return Router.#decodeFully(next, remaining - 1);
+  }
+
+  static #safeForLog(path: string): string {
+    return [...path].filter((char) => {
+      const code = char.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    }).join('');
   }
 }

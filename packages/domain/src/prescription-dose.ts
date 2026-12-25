@@ -9,7 +9,7 @@ export type DoseSuggestion = {
 const single = /^(\d+(?:[.,]\d+)?)\s*([A-Za-zµ]+)?$/u;
 const range = /(\d+(?:[.,]\d+)?)\s*(?:-|–|to)\s*(\d+(?:[.,]\d+)?)\s*([A-Za-zµ]+)?/u;
 
-/** Dose and diet rules of a suggestion (025/FR-008, FR-021). */
+/** Dose and diet rules of a suggestion (025/FR-006, FR-008, FR-021). */
 export default class PrescriptionDose {
   static suggest(protocolDose: string | null, catalogDose: string | null): DoseSuggestion {
     if (protocolDose !== null && protocolDose.trim() !== '') {
@@ -43,6 +43,14 @@ export default class PrescriptionDose {
     if (!Number.isFinite(amount) || amount <= 0) return null;
     const unit = (match[2] ?? 'mg').toLowerCase();
     return unit === 'mg' ? amount : amount / 1000;
+  }
+
+  /** Whether two names are the same substance: case, accents, and extra spaces do not count. */
+  static sameSubstance(left: string, right: string): boolean {
+    const plain = (name: string) => name.normalize('NFKD').replace(/\p{M}/gu, '')
+      .toLowerCase().replace(/\s+/gu, ' ')
+      .trim();
+    return plain(left) === plain(right);
   }
 
   static diet(goal: string | null): string | null {
