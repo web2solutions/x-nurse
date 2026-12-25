@@ -1,10 +1,19 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync, mkdirSync, readFileSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import SmarterDiscover from '../../affected/src/smarter-discover.ts';
+
+const LEGAL = 'e2e/legal-acceptance.spec.ts';
+const MAIN = /^e2e\/[\w.-]+\.spec\.ts$/u;
+const ISOLATED: Record<string, RegExp> = {
+  'e2e-site-cache': /^e2e\/site-cache\/[\w.-]+\.spec\.ts$/u,
+  'e2e-guide-seed': /^e2e\/guide-seed\/[\w.-]+\.spec\.ts$/u,
+  'e2e-empty-catalog': /^e2e\/empty-catalog\/[\w.-]+\.spec\.ts$/u,
+  'e2e-catalog-ac': /^e2e\/catalog-ac\/[\w.-]+\.spec\.ts$/u,
+  'e2e-development': /^e2e\/development\/[\w.-]+\.spec\.ts$/u,
+};
 
 const COMMANDS: Record<string, string[]> = {
   'e2e-main': ['e2e', '--project=chromium'],
@@ -115,12 +124,26 @@ export default class SmarterBrowser {
     // e2e-main parallelism 4 already assigns a subset on the first run.
     if (total !== '1') return;
     const normalize = (file: string) => file.replace(/^\.\//u, '');
-    const inventory = new SmarterDiscover(this.root).list(suite).map(normalize).sort();
+    const inventory = this.inventory(suite).map(normalize).sort();
     const incoming = [...new Set(atoms.map(normalize))].sort();
     if (inventory.length !== incoming.length
       || inventory.some((file, index) => file !== incoming[index])) {
       throw new Error(`Partial browser slice for ${suite}.`);
     }
+  }
+
+  private inventory(suite: string): string[] {
+    const files = execFileSync('git', ['ls-files', '-z', '--', 'e2e'], {
+      cwd: this.root,
+      encoding: 'utf8',
+    }).split('\0').filter(Boolean);
+    if (suite === 'e2e-main') {
+      return files.filter((file) => MAIN.test(file) && file !== LEGAL).sort();
+    }
+    if (suite === 'e2e-legal') return files.filter((file) => file === LEGAL);
+    const pattern = ISOLATED[suite];
+    if (!pattern) throw new Error(`Unknown browser suite: ${suite}`);
+    return files.filter((file) => pattern.test(file)).sort();
   }
 
   private sliceFile(suite: string): string {

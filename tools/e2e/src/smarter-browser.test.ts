@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import SmarterDiscover from '../../affected/src/smarter-discover.ts';
 import SmarterBrowser from './smarter-browser.ts';
 
 const roots: string[] = [];
@@ -137,4 +138,32 @@ test('027/AC-010.3 first single-node run refuses a partial inventory', () => {
   });
   expect(() => runner.assigned('e2e-legal', ['e2e/other.spec.ts']))
     .toThrow('Partial browser slice for e2e-legal.');
+});
+
+test('027/AC-010.3 single-node inventory matches discover', () => {
+  const discover = new SmarterDiscover(process.cwd());
+  [
+    'e2e-site-cache',
+    'e2e-guide-seed',
+    'e2e-empty-catalog',
+    'e2e-catalog-ac',
+    'e2e-development',
+    'e2e-legal',
+  ].forEach((suite) => {
+    const inventory = discover.list(suite);
+    const { root } = browser();
+    inventory.forEach((file) => {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), '');
+    });
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    execFileSync('git', ['add', 'e2e'], { cwd: root });
+    const runner = new SmarterBrowser(root, {
+      CIRCLECI: 'true',
+      CIRCLE_NODE_INDEX: '0',
+      CIRCLE_WORKFLOW_ID: 'workflow-027',
+      CIRCLE_WORKFLOW_WORKSPACE_ID: 'workflow-027',
+    });
+    expect(runner.assigned(suite, inventory)).toEqual(inventory);
+  });
 });
