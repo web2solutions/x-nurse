@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import cwdGitEnv from '../../affected/src/git-env.ts';
 import SmarterDiscover from '../../affected/src/smarter-discover.ts';
 import SmarterBrowser from './smarter-browser.ts';
 
@@ -20,12 +21,17 @@ function browser(env: NodeJS.ProcessEnv = {}) {
   return { root, runner: new SmarterBrowser(root, env) };
 }
 
+function fixtureGitEnv(): NodeJS.ProcessEnv {
+  return cwdGitEnv();
+}
+
 function legalRoot(env: NodeJS.ProcessEnv) {
   const { root } = browser();
   mkdirSync(path.join(root, 'e2e'), { recursive: true });
   writeFileSync(path.join(root, 'e2e/legal-acceptance.spec.ts'), '');
-  execFileSync('git', ['init', '-q'], { cwd: root });
-  execFileSync('git', ['add', 'e2e/legal-acceptance.spec.ts'], { cwd: root });
+  const git = { cwd: root, env: fixtureGitEnv() };
+  execFileSync('git', ['init', '-q'], git);
+  execFileSync('git', ['add', 'e2e/legal-acceptance.spec.ts'], git);
   return { root, runner: new SmarterBrowser(root, env) };
 }
 
@@ -156,8 +162,9 @@ test('027/AC-010.3 single-node inventory matches discover', () => {
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       writeFileSync(path.join(root, file), '');
     });
-    execFileSync('git', ['init', '-q'], { cwd: root });
-    execFileSync('git', ['add', 'e2e'], { cwd: root });
+    const git = { cwd: root, env: fixtureGitEnv() };
+    execFileSync('git', ['init', '-q'], git);
+    execFileSync('git', ['add', 'e2e'], git);
     const runner = new SmarterBrowser(root, {
       CIRCLECI: 'true',
       CIRCLE_NODE_INDEX: '0',

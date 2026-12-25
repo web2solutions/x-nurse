@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-24)
 - **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 ## 1. Constitution check
 
@@ -16,7 +16,7 @@
 | V. Explicit uncertainty | Pass | No open questions |
 | VI. Health data is sensitive | Pass | Disposable test records only |
 | VII. Simplicity | Pass | Named suites wrap the current commands |
-| VIII. Decisions are recorded | Pass | Decisions 0044, 0045 and 0046 |
+| VIII. Decisions are recorded | Pass | Decisions 0044, 0045, 0046 and 0048 |
 | IX. Public artifacts stay neutral | Pass | CircleCI is already the named gate in 010 and 024 |
 
 ## 2. Approach
@@ -30,7 +30,10 @@ exclusion, and isolated databases.
 command restores the mixed-job node identity, then calls `bun run test:coverage`, and
 writes JUnit for that worker. The verification step hides `parallelism: 3` from the
 test-suite runner so node 2 never receives unit files. Shard receipts and the checks
-fan-in stay as spec 024.
+fan-in stay as spec 024. Coverage identity uses `CIRCLE_WORKFLOW_WORKSPACE_ID`
+through the provider adapter as `XNU_CI_WORKSPACE_ID` when CircleCI sets it, so a failed verification rerun still reads the order from
+the original attempt. That rerun replaces a shard directory left by a successful
+node of the failed attempt, then writes a new receipt.
 
 `e2e-main` discovers `e2e/*.spec.ts` except legal acceptance. Its run command writes
 the assigned atoms to a test list and calls `bun run e2e --project=chromium`. Job
@@ -72,6 +75,7 @@ Credit-charged options stay unset.
 | FR-008 | No credit-charged keys in `test-suites.yml` | Parity reads the suite file |
 | FR-009 | Workflow names and local scripts unchanged | Existing parity and package scripts |
 | FR-010 | Saved full slice on browser rerun; restored cache miss and CircleCI rerun miss fail closed; single-node first run requires the full inventory; slice cache saved only after every required file exists; runner argv without retry override | `smarter-browser`, `browser-gate`, and CircleCI parity tests |
+| FR-011 | Coverage identity uses the CircleCI workspace id; a verification rerun replaces a leftover shard receipt and writes a new one | Coverage-parts tests |
 | NFR-001–003 | Same gates and local commands | Existing suites plus doctor |
 
 ## 4. Data model
@@ -108,12 +112,16 @@ timing only. No secrets in `test-suites.yml`.
 | `save_cache` with `when: always` stores an empty key after the guard fails | Capture the test status, save only after the guard passes, then restore the status |
 | Isolated guard accepts any one slice file | Require every isolated suite slice file before the cache save |
 | `--retries=1` overrides development `retries: 0` | Runner argv does not pass `--retries`; Playwright configs keep their retry counts |
+| Verification rerun rejects the original coverage order | Bind order and receipts to `CIRCLE_WORKFLOW_WORKSPACE_ID` |
+| Verification rerun cannot rewrite a successful shard directory | Replace that shard directory only when the workflow id differs from the workspace id |
+| Coverage log hides the identity refusal | Print coverage identity errors through `coverage-log.sh` |
 
 ## 8. Decisions
 
 - [0044 — CircleCI Smarter Testing](../../decisions/0044-smarter-testing.md)
 - [0045 — Browser failed reruns keep complete receipts](../../decisions/0045-smarter-testing-rerun-receipts.md)
 - [0046 — Browser rerun cache misses fail closed](../../decisions/0046-smarter-testing-rerun-cache.md)
+- [0048 — Coverage reruns keep the CircleCI workspace identity](../../decisions/0048-smarter-testing-coverage-rerun.md)
 
 ## 9. Rollout
 
