@@ -306,7 +306,12 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     await previous;
     const button = page.getByRole('button', { name: ranking });
     if (await button.count() > 0) {
-      await button.click();
+      // The first ranking is pressed from the start, so its click does not prove that the page
+      // answers. A click before React starts is lost, so this one repeats until it takes effect.
+      await expect(async () => {
+        await button.click();
+        await expect(button).toHaveAttribute('aria-pressed', 'true', { timeout: 1_000 });
+      }).toPass({ timeout: 15_000 });
       await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
     }
   }, Promise.resolve());
