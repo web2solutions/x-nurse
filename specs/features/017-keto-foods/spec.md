@@ -1,6 +1,6 @@
 # Spec 017: Ketogenic foods in the catalog
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-25
@@ -136,7 +136,8 @@ None. The gate and the source were approved when the plan was accepted on 2026-1
 | 2026-12-25 | Amendment (XNU-348): a nearest-row value is no longer the working value. Look up the food's own row in another published table. With no own row, the field stays empty. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Review of pull request 315: fiber is present only when the food's own row publishes it. A food whose carbohydrate or fiber is empty does not enter the batch. A confirmed nearest-row copy is cleared. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Re-review of pull request 315: scenario 1 and AC-005.1 no longer describe a batch food with empty fiber. A food whose carbohydrate or fiber is empty stays out of the batch. Status stays In Review. | Grok Build for Eduardo Almeida |
-| 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
-| 2026-12-25 | Bugbot on pull request 315: the keto gate looks up the food's own row in another accepted published table when the first row does not publish carbohydrate or fiber. After the later migration clears a nearest-row copy, a stored batch food whose carbohydrate or fiber is empty leaves the batch. AC-005.1 still requires carbohydrate and fiber present. Status stays Approved. | Cursor for Eduardo Almeida |
-| 2026-12-25 | Bugbot on pull request 315: the later migration rewrites only a nearest-row copy, keeps an own-row value including an operator-confirmed own-row value, re-applies FR-003 after the rewrite, and keeps a surviving food that still holds another source id after 008/FR-011. Status stays Approved. | Cursor for Eduardo Almeida |
-| 2026-12-25 | Bugbot on pull request 315: a leaving batch source id leaves the batch. The surviving food stays only when another source id itself remains. A source id that is itself leaving does not keep the food. Status stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | The owner approved the 2026-12-25 amendment. Status stays Done. Amendment Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
+| 2026-12-25 | Bugbot on pull request 315: the keto gate looks up the food's own row in another accepted published table when the first row does not publish carbohydrate or fiber. After the later migration clears a nearest-row copy, a stored batch food whose carbohydrate or fiber is empty leaves the batch. AC-005.1 still requires carbohydrate and fiber present. Status stays Done. Amendment stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | Bugbot on pull request 315: the later migration rewrites only a nearest-row copy, keeps an own-row value including an operator-confirmed own-row value, re-applies FR-003 after the rewrite, and keeps a surviving food that still holds another source id after 008/FR-011. Status stays Done. Amendment stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | Bugbot on pull request 315: a leaving batch source id leaves the batch. The surviving food stays only when another source id itself remains. A source id that is itself leaving does not keep the food. Status stays Done. Amendment stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | Independent review of pull request 315: the landed Done delivery stays. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |

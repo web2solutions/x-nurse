@@ -1,6 +1,6 @@
 # Plan 017: Ketogenic foods in the catalog
 
-- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
+- **Spec:** [spec.md](spec.md) (Done; the owner approved the amendment of 2026-12-25)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-25

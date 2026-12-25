@@ -39,5 +39,5 @@
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Owner approved the 2026-12-25 amendment. Product implementation has not started.
