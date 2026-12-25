@@ -20,7 +20,7 @@ export default class SmarterCoverage {
     this.restoreShardIdentity();
     this.env.XNU_BUN_JUNIT = junit;
     process.env.XNU_BUN_JUNIT = junit;
-    if (this.env.CIRCLECI === 'true' && this.env.CIRCLE_JOB === 'verification') {
+    if (this.env.XNU_CI === 'true' && this.env.XNU_CI_JOB === 'verification') {
       return new TestCommand(this.root, this.env).execute('coverage');
     }
     if (!atoms.length) throw new Error('No unit test atoms.');
@@ -48,10 +48,10 @@ export default class SmarterCoverage {
     const total = this.env.XNU_COVERAGE_NODE_TOTAL;
     if (!index && !total) return;
     if (!index || !total) throw new Error('Incomplete coverage shard identity.');
-    this.env.CIRCLE_NODE_INDEX = index;
-    this.env.CIRCLE_NODE_TOTAL = total;
-    process.env.CIRCLE_NODE_INDEX = index;
-    process.env.CIRCLE_NODE_TOTAL = total;
+    this.env.XNU_CI_NODE_INDEX = index;
+    this.env.XNU_CI_NODE_TOTAL = total;
+    process.env.XNU_CI_NODE_INDEX = index;
+    process.env.XNU_CI_NODE_TOTAL = total;
   }
 }
 

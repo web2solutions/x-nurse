@@ -1,0 +1,46 @@
+# 026/FR-003, FR-007, decision 0042: when CircleCI refuses a job for lack of credit, GitHub
+# Actions becomes the active provider and verifies the same commit. The switch is off until
+# the owner creates the repository variable CI_PROVIDER. A status event runs the copy of this
+# file on the default branch, so a branch cannot change the rule it is judged by.
+name: CI provider
+
+on:
+  status:
+
+permissions: {}
+
+concurrency:
+  # One commit at a time: several refused jobs must start one verification.
+  group: ci-provider-${{ github.event.sha }}
+  cancel-in-progress: false
+
+jobs:
+  leave-circleci:
+    if: >-
+      ${{
+        vars.CI_PROVIDER != '' &&
+        (github.event.state == 'failure' || github.event.state == 'error') &&
+        startsWith(github.event.context, 'ci/circleci: ')
+      }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The two tokens belong in this environment, which only main can use (026/NFR-004).
+    environment: x-nurse-ci-provider
+    permissions:
+      contents: read
+      actions: write # starts the CI workflow
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Move verification only when CircleCI confirms that credit ran out
+        env:
+          CIRCLECI_READ_TOKEN: ${{ secrets.CIRCLECI_READ_TOKEN }}
+          XNU_CI_PROVIDER_TOKEN: ${{ secrets.XNU_CI_PROVIDER_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          STATUS_SHA: ${{ github.event.sha }}
+          STATUS_URL: ${{ github.event.target_url }}
+        run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/ci-provider/src/cli.ts switch

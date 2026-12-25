@@ -97,6 +97,7 @@ Only `Approved` (or later) specs may be implemented.
 | 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312, XNU-314) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
+| 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Implementing (XNU-328; review rerun receipts) | Eduardo Almeida |
 
 009 retains its approved baseline. The
@@ -132,7 +133,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0019 | Answers to the data model's open gaps | Accepted |
 | 0021 | Bun tooling with Node.js production | Accepted |
 | 0020 | Backoffice workspace layout: operator shell and workspace kit | Accepted |
-| 0022 | CircleCI continuous integration | Accepted |
+| 0022 | CircleCI continuous integration | Accepted (amended by 0042) |
 | 0023 | Product philosophy: one coach for four professional roles | Accepted |
 | 0024 | Give the information; customer area from age 21, identified by AI | Accepted |
 | 0025 | Customer files in Postgres, sealed, behind signed grants | Accepted |
@@ -150,6 +151,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0037 | A consenting client keeps their own records | Accepted (XNU-290) |
 | 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
+| 0042 | CircleCI and GitHub Actions cover for each other (amends 0022) | Accepted (XNU-325) |
 | 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |
 | 0045 | Browser failed reruns keep complete receipts | Accepted (XNU-328) |
 | 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |

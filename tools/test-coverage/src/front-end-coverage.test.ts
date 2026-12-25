@@ -12,6 +12,25 @@ function ClientLabel() {
 }
 
 describe('024/FR-006 coverage renderer', () => {
+  test('024/AC-006.2 waits for an open request before a page counts as settled', async () => {
+    FrontEndCoverage.ensureDom();
+    const { act } = await import('react');
+    const host = document.createElement('div');
+    host.textContent = 'antes';
+    const answered = FrontEndCoverage.track(async () => {
+      await FrontEndCoverage.pause(400);
+      host.textContent = 'depois';
+    });
+    await FrontEndCoverage.waitUntilSettled(host, act, 100);
+    expect(host.textContent).toBe('depois');
+    await answered;
+    const refused = FrontEndCoverage.track(() => Promise.reject(new Error('refused')));
+    await expect(refused).rejects.toThrow('refused');
+    const started = Date.now();
+    await FrontEndCoverage.waitUntilSettled(host, act);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   test('024/T-007 024/AC-006.2 provides a playable video stream to attendance pages', async () => {
     FrontEndCoverage.ensureDom();
     const video = document.createElement('video');
