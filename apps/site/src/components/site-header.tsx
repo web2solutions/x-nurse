@@ -45,7 +45,7 @@ export function SiteHeader({
           + ' lg:h-16 lg:flex-nowrap lg:gap-3 lg:px-6'
         }
       >
-        <Link href="/" aria-label="X-Coach, início" className="shrink-0"><Logo className="text-base" /></Link>
+        <Link href="/" aria-label="X-Coach, início" className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"><Logo className="text-base" /></Link>
         <nav
           aria-label="Principal"
           className="hidden min-w-0 flex-1 flex-nowrap items-center gap-0.5 lg:flex"

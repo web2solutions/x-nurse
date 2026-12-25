@@ -70,7 +70,8 @@ test('030/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member s
       mint: mode === 'dark' ? 'rgb(145, 231, 223)' : 'rgb(17, 94, 89)',
       violet: mode === 'dark' ? 'rgb(182, 180, 255)' : 'rgb(91, 33, 182)',
     }[palette]);
-    await expect(page.locator('header .coach-mark .stroke-primary')).toHaveCSS('stroke', 'rgb(66, 101, 249)');
+    const mark = page.locator('header [data-rising-x] path').first();
+    await expect(mark).toHaveCSS('fill', 'rgb(66, 101, 249)');
     await expect(page).toHaveURL(/\/hoje$/u);
   };
   await verify('blue', 'light');

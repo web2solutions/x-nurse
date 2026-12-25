@@ -22,7 +22,7 @@ Unchanged.
 
 ## 5. Interfaces and contracts
 
-Keep Logo props, link labels, suffix and PWA manifest intact.
+Keep Logo props, link labels, suffix and PWA manifest intact. The Vite apps load the licensed Orbitron 700 face from the UI package. In forced colors the mark inherits system ink.
 
 ## 6. Security and privacy
 

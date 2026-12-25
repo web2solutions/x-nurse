@@ -72,7 +72,7 @@ Not applicable. No personal or health data is accessed or stored by the signatur
 
 ## 11. Open questions
 
-None. Eduardo approved direction 01 and this scope, adding the browser favicon on 2026-12-24.
+Eduardo selected “01 — X com recorte ascendente”, responded “Aprovar esse escopo” to the spec 031 approval request and added “incluir tambem favicon” in the 2026-12-24 Codex conversation.
 
 ## 12. Changelog
 
