@@ -1,4 +1,4 @@
-/** Written by `tools/anatomy` from the reduced atlas (decision 0043). Do not edit. */
+/** Written by `tools/anatomy` from the reduced atlas (decision 0049). Do not edit. */
 import type { BodySystem, Muscle } from './scene-layout';
 
 /** The training groups as they show from the front and from behind. */

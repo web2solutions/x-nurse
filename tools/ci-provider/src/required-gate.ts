@@ -4,16 +4,22 @@ import type { Job, Provider, Run } from './github-repository.ts';
 /** The gates of a verified commit (026/FR-006). */
 export const REQUIRED = ['checks', 'e2e', 'zap-baseline'];
 
+/** A hosted deploy also needs the hosted database migrated for that commit (019/FR-009). */
+export const HOSTED = [...REQUIRED, 'hosted-catalog-seed'];
+
 /** A commit is verified when one provider alone ran every required gate to success. */
 export default class RequiredGate {
   constructor(private readonly repository: GitHubRepository) {}
 
-  async verifiedBy(sha: string): Promise<Provider | undefined> {
+  async verifiedBy(sha: string, gates = REQUIRED): Promise<Provider | undefined> {
     const statuses = await this.repository.statuses(sha);
-    if (REQUIRED.every((gate) => statuses.get(`ci/circleci: ${gate}`) === 'success')) return 'circleci';
+    if (gates.every((gate) => statuses.get(`ci/circleci: ${gate}`) === 'success')) return 'circleci';
     const newest = await this.newestRuns(sha);
-    const jobs = await Promise.all(newest.map((run) => this.repository.jobs(run.id)));
-    return jobs.some(RequiredGate.green) ? 'actions' : undefined;
+    // sync-dev can verify the same SHA but only main can refresh the hosted database.
+    const hosted = gates.includes('hosted-catalog-seed');
+    const eligible = newest.filter((run) => !hosted || run.branch === 'main');
+    const jobs = await Promise.all(eligible.map((run) => this.repository.jobs(run.id)));
+    return jobs.some((run) => RequiredGate.green(run, gates)) ? 'actions' : undefined;
   }
 
   /**
@@ -30,8 +36,8 @@ export default class RequiredGate {
   }
 
   /** One run holds every gate exactly once, and each succeeded. */
-  private static green(jobs: Job[]): boolean {
-    return REQUIRED.every((gate) => {
+  private static green(jobs: Job[], gates: string[]): boolean {
+    return gates.every((gate) => {
       const named = jobs.filter((job) => job.name === gate);
       return named.length === 1 && named[0]!.conclusion === 'success';
     });

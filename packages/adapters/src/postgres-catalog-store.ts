@@ -7,7 +7,8 @@ import {
   type PublicCatalogStore, type SaveOutcome,
 } from '@x-nurse/application';
 import {
-  catalogLanguages, productTextKinds, sanitizeAuditEvent, type AuditRow, type ProductTexts,
+  catalogLanguages, FieldConsistency, productTextKinds, sanitizeAuditEvent, type AuditRow,
+  type ProductTexts,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
@@ -275,6 +276,12 @@ export default class PostgresCatalogStore implements CatalogStore {
       if (taken.length > 0) {
         return 'slug_taken';
       }
+      const current = create ? [] : await this.#query(
+        transaction,
+        'SELECT slug FROM products WHERE id = :id FOR UPDATE',
+        { id },
+      ) as { slug: string }[];
+      const previousSlug = current[0]?.slug;
       const values = {
         id,
         slug: draft.slug,
@@ -314,6 +321,9 @@ export default class PostgresCatalogStore implements CatalogStore {
       if (written.length === 0) {
         return 'not_found';
       }
+      if (previousSlug && previousSlug !== draft.slug) {
+        await this.#renameIdentityPairs(transaction, previousSlug, draft.slug);
+      }
       await this.#query(transaction, 'DELETE FROM product_texts WHERE product_id = :id', { id });
       await PostgresCatalogStore.#textRows(draft.texts).reduce(async (previous, text) => {
         await previous;
@@ -324,6 +334,8 @@ export default class PostgresCatalogStore implements CatalogStore {
           { id, ...text },
         );
       }, Promise.resolve());
+      await this.#reconcileConfirmations(transaction, id);
+      await this.#markChosen(transaction, id);
       return 'saved';
     });
   }
@@ -519,6 +531,146 @@ export default class PostgresCatalogStore implements CatalogStore {
       components.filter((component) => component.product_id === row.id),
       exposeNotes,
     ));
+  }
+
+  async #reconcileConfirmations(transaction: Transaction, productId: string): Promise<void> {
+    const product = await this.#query(
+      transaction,
+      'SELECT name, half_life, primary_route FROM products WHERE id = :productId',
+      { productId },
+    ) as { name: string; half_life: string | null; primary_route: string | null }[];
+    const texts = await this.#query(
+      transaction,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = :productId AND kind IN ('summary', 'description')`,
+      { productId },
+    ) as { kind: string; language: string; body: string }[];
+    const textOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
+    const working: Record<string, string | null> = {
+      name: product[0]?.name ?? null,
+      halfLife: product[0]?.half_life ?? null,
+      primaryRoute: product[0]?.primary_route ?? null,
+      'summary.pt': textOf('summary', 'pt'),
+      'summary.en': textOf('summary', 'en'),
+      'description.pt': textOf('description', 'pt'),
+      'description.en': textOf('description', 'en'),
+    };
+    const confirmed = await this.#query(
+      transaction,
+      `SELECT field, value FROM product_field_values
+        WHERE product_id = :productId AND confirmed = true`,
+      { productId },
+    ) as { field: string; value: string }[];
+    await confirmed.reduce(async (wait, row) => {
+      await wait;
+      if ((working[row.field] ?? '') === FieldConsistency.workingText(row.value)) {
+        return;
+      }
+      await this.#query(
+        transaction,
+        `UPDATE product_field_values SET confirmed = false
+          WHERE product_id = :productId AND field = :field`,
+        { productId, field: row.field },
+      );
+    }, Promise.resolve());
+  }
+
+  async #markChosen(transaction: Transaction, productId: string): Promise<void> {
+    const product = await this.#query(
+      transaction,
+      'SELECT name, half_life, primary_route FROM products WHERE id = :productId',
+      { productId },
+    ) as { name: string; half_life: string | null; primary_route: string | null }[];
+    const texts = await this.#query(
+      transaction,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = :productId AND kind IN ('summary', 'description')`,
+      { productId },
+    ) as { kind: string; language: string; body: string }[];
+    const textOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
+    const working: Record<string, string | null> = {
+      name: product[0]?.name ?? null,
+      halfLife: product[0]?.half_life ?? null,
+      primaryRoute: product[0]?.primary_route ?? null,
+      'summary.pt': textOf('summary', 'pt'),
+      'summary.en': textOf('summary', 'en'),
+      'description.pt': textOf('description', 'pt'),
+      'description.en': textOf('description', 'en'),
+    };
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const value = working[field] ?? '';
+      await this.#query(
+        transaction,
+        `UPDATE product_field_values
+            SET chosen = CASE
+              WHEN confirmed THEN true
+              WHEN EXISTS (
+                SELECT 1 FROM product_field_values confirmed_row
+                 WHERE confirmed_row.product_id = product_field_values.product_id
+                   AND confirmed_row.field = product_field_values.field
+                   AND confirmed_row.confirmed
+              ) THEN false
+              WHEN :value <> '' AND value = :value THEN true
+              ELSE false
+            END
+          WHERE product_id = :productId AND field = :field`,
+        { productId, field, value },
+      );
+    }, Promise.resolve());
+  }
+
+  async #renameIdentityPairs(
+    transaction: Transaction,
+    previousSlug: string,
+    nextSlug: string,
+  ): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT id, left_slug, right_slug FROM catalog_identity_pairs
+        WHERE left_slug = :previousSlug OR right_slug = :previousSlug`,
+      { previousSlug },
+    ) as { id: string; left_slug: string; right_slug: string }[];
+    await rows.reduce(async (previous, row) => {
+      await previous;
+      const left = row.left_slug === previousSlug ? nextSlug : row.left_slug;
+      const right = row.right_slug === previousSlug ? nextSlug : row.right_slug;
+      if (left === right) {
+        await this.#query(
+          transaction,
+          'DELETE FROM catalog_identity_pairs WHERE id = :id',
+          { id: row.id },
+        );
+        return;
+      }
+      const canonicalLeft = left < right ? left : right;
+      const canonicalRight = left < right ? right : left;
+      const clash = await this.#query(
+        transaction,
+        `SELECT id FROM catalog_identity_pairs
+          WHERE left_slug = :canonicalLeft AND right_slug = :canonicalRight AND id <> :id`,
+        { canonicalLeft, canonicalRight, id: row.id },
+      );
+      if (clash.length > 0) {
+        await this.#query(
+          transaction,
+          'DELETE FROM catalog_identity_pairs WHERE id = :id',
+          { id: row.id },
+        );
+        return;
+      }
+      await this.#query(
+        transaction,
+        `UPDATE catalog_identity_pairs
+            SET left_slug = :canonicalLeft, right_slug = :canonicalRight
+          WHERE id = :id`,
+        { canonicalLeft, canonicalRight, id: row.id },
+      );
+    }, Promise.resolve());
   }
 
   async #query(

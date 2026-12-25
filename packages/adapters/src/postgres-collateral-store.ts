@@ -79,7 +79,7 @@ const pointOf = (sex: 'men' | 'women'): string => `SELECT place_slug, jsonb_buil
                     'x', x::float8, 'y', y::float8, 'z', z::float8, 'concepts', concepts) AS point
                FROM body_place_points WHERE sex = '${sex}'`;
 
-/** The collaterals and what public sources say about them (023/FR-017, decision 0047). */
+/** The collaterals and what public sources say about them (023/FR-017, decision 0050). */
 export default class PostgresCollateralStore {
   readonly #sequelize: Sequelize;
 

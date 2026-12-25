@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
-import { domainGuides } from '../../lib/domain-guides';
+import { accentOf, domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
 
 /** Item-page scene: tall enough to operate, short enough for one laptop glance (005/FR-032). */
@@ -29,7 +29,7 @@ export function GuideFrame({
 }) {
   const { color, line } = domainGuides[kind];
   return (
-    <main style={{ '--domain': color } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>
+    <main style={{ '--domain': accentOf(color) } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>
       <section className="relative overflow-hidden pb-6 pt-6" aria-labelledby="guia-titulo">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_35%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]" aria-hidden />
         <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-5xl">{line}</h1>
@@ -72,7 +72,7 @@ export function OpeningFrame({
   const { color, slug } = domainGuides[kind];
   return (
     <section
-      style={{ '--domain': color } as CSSProperties}
+      style={{ '--domain': accentOf(color) } as CSSProperties}
       className="overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]"
       data-list-opening={kind}
     >
@@ -112,7 +112,7 @@ export function SheetHero({
   return (
     <header
       style={{
-        '--domain': kind ? domainGuides[kind].color : 'var(--color-primary)',
+        '--domain': kind ? accentOf(domainGuides[kind].color) : 'var(--color-primary)',
         background: 'radial-gradient(60% 90% at 78% 30%, color-mix(in srgb, var(--domain) 20%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--domain) 9%, var(--color-card)), var(--color-surface))',
       } as CSSProperties}
       className={cn(

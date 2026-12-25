@@ -74,9 +74,17 @@ export default class ApiConfig {
   /**
    * Where the request log is appended when set. A line is the correlation id (XNU-42), the
    * method, the path, and the status — never a body value like a load, a repetition count,
-   * a rest, or plates (007/FR-011).
+   * a rest, or plates (007/FR-011). Unexpected errors go to standard error when it is unset
+   * (002/AC-032.2).
    */
   readonly apiLogFile: string | undefined;
+
+  /**
+   * The one header the host in front of the API sets to the client address, in lower case
+   * (002/FR-021). Null when nothing is in front: the socket address is the client then. Set it
+   * only where the host overwrites a value the client sends.
+   */
+  readonly clientAddressHeader: string | null;
 
   /**
    * Google sign-in (001/FR-001, decision 0038). Null when no client id is set: the Google
@@ -203,6 +211,11 @@ export default class ApiConfig {
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
+    const addressHeader = env.CLIENT_ADDRESS_HEADER?.trim().toLowerCase() ?? '';
+    if (!/^[a-z0-9-]*$/u.test(addressHeader)) {
+      throw new Error('CLIENT_ADDRESS_HEADER must be one header name.');
+    }
+    this.clientAddressHeader = addressHeader || null;
     this.pushVapid = ApiConfig.#parsePushVapid(env);
     this.labelReader = ApiConfig.#parsePhotoReader(env, 'LABEL_READER');
     this.mealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER', 'https://api.anthropic.com');

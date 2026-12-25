@@ -2,7 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import {
@@ -87,6 +89,29 @@ async function publicFoods(request: APIRequestContext, query = ''): Promise<Publ
   expect(response.status()).toBe(200);
   const body = await response.json() as { foods: PublicFood[] };
   return body.foods;
+}
+
+/** Parallel suites insert foods, so the title count is read again with the page. */
+async function expectPublicFoodHeading(page: Page, request: APIRequestContext): Promise<void> {
+  await expect.poll(async () => {
+    const count = (await publicFoods(request)).length;
+    await page.goto(`${site}/alimentos`);
+    const heading = await page.getByRole('heading', { level: 1 }).innerText();
+    return heading === `${count} alimentos`;
+  }, { timeout: 20_000 }).toBe(true);
+}
+
+async function expectHomeFoodCount(
+  page: Page,
+  request: APIRequestContext,
+): Promise<void> {
+  await expect.poll(async () => {
+    const count = (await publicFoods(request)).length;
+    await page.goto(`${site}/`);
+    const label = count === 1 ? 'alimento' : 'alimentos';
+    const shown = await page.locator('[data-live-count="food"]').innerText();
+    return shown === `${count.toLocaleString('pt-BR')} ${label}`;
+  }, { timeout: 20_000 }).toBe(true);
 }
 
 test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source key', async ({
@@ -267,8 +292,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
       await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
     }
   }, Promise.resolve());
-  await page.goto(`${site}/alimentos`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${listed.length} alimentos`);
+  await expectPublicFoodHeading(page, request);
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: leftoverName })).toHaveCount(0);
   await allRankings.reduce(async (previous, ranking) => {
     await previous;
@@ -276,10 +300,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
   }, Promise.resolve());
 
-  await page.goto(`${site}/`);
-  await expect(page.locator('[data-live-count="food"]')).toHaveText(
-    `${listed.length.toLocaleString('pt-BR')} ${listed.length === 1 ? 'alimento' : 'alimentos'}`,
-  );
+  await expectHomeFoodCount(page, request);
 
   await page.goto(`${site}/suplementos?q=${encodeURIComponent(item.scientificName)}`);
   await expect(page.getByRole('link', { name: item.scientificName })).toBeVisible();

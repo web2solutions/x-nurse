@@ -14,6 +14,7 @@ LC_ALL=C awk '
   }
   # Bun repeats failures after discovery. That summary has no current file.
   /^[[:space:]]*[0-9]+ tests? failed:$/ { summary=1; next }
+  /^(error: )?(Expected current coverage workflow|Unexpected coverage partition|Invalid coverage order|Only verification runs a test shard|Missing shard timing measurements|Expected JUnit output path|No unit test atoms|Incomplete coverage shard identity|No test atoms for suite)/ { print; fflush(); next }
   /^\(fail\)/ {
     if (!summary) { print file, "failed"; fflush() }
     next

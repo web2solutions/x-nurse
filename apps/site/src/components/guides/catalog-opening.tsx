@@ -6,7 +6,9 @@ import type { Product } from '../../lib/catalog';
 import {
   durationProp, timedForms, timedProp, type Signal,
 } from '../../lib/compound-scenes';
-import { domainGuides, drawnChains, type WorldType } from '../../lib/domain-guides';
+import {
+  accentOf, domainGuides, drawnChains, type WorldType,
+} from '../../lib/domain-guides';
 import { objectives, type ObjectiveKey } from '../../lib/objectives';
 import { itemFacts, type FactName } from '../../lib/item-facts';
 import type { Band } from '../../lib/list-bands';
@@ -161,7 +163,7 @@ export function HarmOpening({
   const kinds = countKinds(items.map((own) => ({ kind: substanceKind(own, classes) })));
   return (
     <section
-      style={{ '--domain': color } as CSSProperties}
+      style={{ '--domain': accentOf(color) } as CSSProperties}
       className="border-b border-border bg-[radial-gradient(60%_70%_at_50%_45%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]"
       data-list-opening="supply"
     >

@@ -76,7 +76,10 @@ All variables are documented with examples in the root `.env.example`. The API r
 - `MAIL_FROM`, `MAILPIT_URL` (local/CI), `GMAIL_USER`/`GMAIL_APP_PASSWORD` (production,
   decision 0009).
 - `JOB_SECRET` — bearer token authorizing the `/v1/jobs/*` routes.
-- `API_LOG_FILE` (optional; method, path and status only).
+- `API_LOG_FILE` (optional; method, path and status only). Without it, unexpected errors go to
+  standard error, without the error message.
+- `CLIENT_ADDRESS_HEADER` (optional) — the header the proxy in front sets to the client address,
+  used by the per-address limits. Set it only where the proxy overwrites a value from the client.
 
 ## Governing specs and decisions
 

@@ -11,6 +11,7 @@ import {
   PostgresBackofficeReadStore, PostgresCatalogStore, PostgresGroupStore, PostgresInventoryStore,
   PostgresMemberProfileStore, PostgresMemberStore, PostgresOperatorStore,
   PostgresProfessionalStore, PostgresGrantedReadingStore, PostgresPrescriptionStore,
+  PostgresPrescriptionAcceptance,
   accountTimeZone, PostgresRevealStore,
   PostgresDeletionStore, PostgresCoachStore, PostgresFeedbackStore, PostgresContentCategoryStore,
   PostgresMemberDirectory,
@@ -31,6 +32,7 @@ import {
   WebPushSender, PostgresInjectionSiteStore,
 } from '@x-nurse/adapters';
 import {
+  AcceptPrescription,
   ProfessionalAccounts, localDayIn, type MealReaderPort,
   AccountSearch, AccountSupport, AttemptLimits, AuditQuery, CatalogEditor, CloseAccount,
   CloseMember, CustomerRecovery, DeletionRequests, FeedbackDesk, ContentCategories, EditorialDesk,
@@ -59,6 +61,7 @@ import {
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
+import ClientAddress from './client-address';
 import AdminAuthController from './admin-auth-controller';
 import AlertsController from './alerts-controller';
 import AuditController from './audit-controller';
@@ -229,7 +232,7 @@ export default class Container {
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
       new ProductProvenance(
-        new PostgresProductProvenanceStore(this.sequelize),
+        new PostgresProductProvenanceStore(this.sequelize, clock),
         catalogStore,
         clock,
       ),
@@ -664,7 +667,10 @@ export default class Container {
       services: nutritionServices, accountOf: nutritionCaller,
     });
     const prescriptions = new PrescriptionController({
-      store: new PostgresPrescriptionStore(this.sequelize),
+      store: new PostgresPrescriptionStore(this.sequelize, vault),
+      acceptance: new AcceptPrescription(
+        new PostgresPrescriptionAcceptance(this.sequelize, vault),
+      ),
       accountOf: nutritionCaller,
       professionalOf: async (token) => {
         const session = await professionalSignIn.session(token);
@@ -712,6 +718,7 @@ export default class Container {
       .add('GET', catalogPaths.adminGroupProducts, (request) => catalog.groupProductsForReview(request))
       .add('POST', catalogPaths.adminReviewGroupProduct, (request) => catalog.reviewGroupProduct(request))
       .add('GET', catalogPaths.adminImportRuns, (request) => catalog.importRuns(request))
+      .add('GET', catalogPaths.adminProvenanceIssues, (request) => catalog.provenanceIssues(request))
       .add('GET', catalogPaths.adminProductProvenance, (request) => catalog.provenance(request))
       .add('POST', catalogPaths.adminProductProvenanceConfirm, (request) => catalog.confirmProvenance(request))
       .add('GET', catalogPaths.appProducts, (request) => groupProducts.list(request))
@@ -1188,7 +1195,10 @@ export default class Container {
         mkdirSync(dirname(file), { recursive: true });
         appendFileSync(file, `${line}\n`);
       };
-    return new ApiServer(this.router, this.config.allowedOrigins, log);
+    return new ApiServer(this.router, this.config.allowedOrigins, log, {
+      address: new ClientAddress(this.config.clientAddressHeader),
+      ...(log ? { report: log } : {}),
+    });
   }
 
   async close(): Promise<void> {

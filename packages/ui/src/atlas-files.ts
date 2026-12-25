@@ -1,4 +1,4 @@
-/** Where the page finds the reduced atlas and its pictures (decision 0043). */
+/** Where the page finds the reduced atlas and its pictures (decision 0049). */
 let folder = '/anatomia/';
 
 /** An application that does not live at the root of its host says where, once, as it starts. */

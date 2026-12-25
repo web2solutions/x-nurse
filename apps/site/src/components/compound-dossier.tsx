@@ -3,6 +3,7 @@ import type { GuideInsights } from '@x-nurse/contracts';
 import {
   compoundFamily, domainColor, dossierOrder, type CompoundFamily, type DossierWidget,
 } from '../lib/compound-domain';
+import { accentOf } from '../lib/domain-guides';
 
 type Classification = NonNullable<GuideInsights['classification']>;
 
@@ -210,7 +211,7 @@ export function CompoundDossier(props: CompoundDossierProps) {
     <section
       id="ficha"
       className="grid gap-3 rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] p-4 sm:grid-cols-2"
-      style={color ? { '--domain': color } as CSSProperties : undefined}
+      style={color ? { '--domain': accentOf(color) } as CSSProperties : undefined}
       data-domain={props.type}
       data-compound-domain={family}
       data-testid="compound-dossier"

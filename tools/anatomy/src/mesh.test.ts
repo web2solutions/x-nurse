@@ -13,7 +13,7 @@ const box = [
     .map((face) => `f ${face}`),
 ].join('\n');
 
-describe('the atlas tool (decision 0043)', () => {
+describe('the atlas tool (decision 0049)', () => {
   it('turns millimeters into the scene: height up, front to the viewer', () => {
     const [low, high] = [place(0, 0, 0), place(0, 0, 100)];
     expect(high[1]).toBeGreaterThan(low[1]);

@@ -2,13 +2,13 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
 | T-001 | Unit test: grain filter keeps rankings inside Grãos | FR-001, AC-001.1 | — | food list test fails without the filter |
 | T-002 | Food list controls, group-scoped rankings, current count | FR-001, FR-002, AC-001.2, AC-002.1 | T-001 | unit and Playwright |
-| T-003 | Glycemic filter absent without published values; card shows a published value | FR-003, AC-003.1, AC-003.2, NFR-003 | T-002 | unit and Playwright |
+| T-003 | Glycemic filter absent without accepted values; card shows an accepted value. The earlier proof. The 2026-12-25 launch-switch rules for a published-table or peer-reviewed glycemic index are T-021 | FR-003, AC-003.1, AC-003.2, NFR-003 | T-002 | unit and Playwright |
 | T-004 | Diet marks only from published membership | FR-004, AC-004.1 | T-002 | unit |
 | T-005 | Hero fit and one-row desktop header | FR-005, AC-005.1 | — | Playwright |
 | T-006 | Rename public supplies surfaces and redirect former addresses | FR-006, AC-006.1, AC-006.2 | — | Playwright |
@@ -26,6 +26,8 @@
 | T-018 | Harm-control list holds published supplies, and each peptide or supplement that a record or a source ties to a collateral; a marked steroid and a SARM are absent; a steroid collateral stays on the steroid sheet; the collateral section follows the class filter and is absent when empty | FR-007, FR-008, AC-007.1, AC-007.2, AC-007.3, AC-008.2, AC-008.3 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
 | T-019 | Seed publishes pharmacopoeia items as supplements only. Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit them by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. An upgraded database that already holds the earlier dual import follows the same exclusion. Diary meals already saved stay. Diary search `/v1/app/nutrition/foods` omits that leftover row. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it. Ordinary nutrient rows stay. The supplement remains listed after a second seed. The exclusion does not use the pharmacopoeia `identifier` stored on the supplement, does not filter the whole Suplementos category, and does not match by name | FR-001, FR-012, AC-001.3, AC-012.2, AC-012.3 | — | seed test on PGlite from a clean install and from the earlier dual import; Playwright on `/alimentos`, the leftover food address, the sitemap, `/suplementos`, and diary search `/v1/app/nutrition/foods` |
 | T-020 | Serenoa repens stays a supplement and is absent from the public food list | FR-010, AC-010.1, AC-010.2 | — | seed test and Playwright |
+| T-021 | Glycemic index from a published table, a peer-reviewed study, or a community source, always the same food and the same preparation. The card and the glycemic filters follow the launch switch of 008/FR-014. After launch, an unconfirmed published-table, peer-reviewed, or community glycemic index is omitted from the card and does not place the food in those filters. A confirmed published-table or peer-reviewed value is shown and may place the food in those filters. A confirmed community value is shown with the community label. A confirmed glycemic index stays the working value. A later source does not replace it and does not leave that confirmation on a number the operator never accepted. The source rank of that confirmed index stays with the number. Community enters only when no operator has confirmed that glycemic index and neither higher rank declares that food and preparation. An incomparable same-rank date leaves a hold that a later source does not fill. Published table wins over a peer-reviewed study and over a community source. A peer-reviewed study wins over a community source. Two sources of the same rank, including two community sources, keep the more recent publication. WHO cutoff stays. Public response has no source key | FR-003, AC-003.1, AC-003.2, AC-003.3, AC-003.4, AC-003.5, AC-003.6, AC-003.7, AC-003.8, AC-003.9, AC-003.10, AC-003.11, AC-003.12, AC-003.13, AC-003.14, NFR-003 | — | validator test and Playwright on the real screen, API, and Postgres in CI |
+| T-022 | Chinese supplement enters with name, a stable identifier from the source used, and the source. Official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule: fact recorded, public screen without the source name, no monograph copy. Item stays on `/suplementos` only | FR-011, FR-012, AC-011.3, AC-011.4, AC-012.2, NFR-003 | — | seed test and Playwright on `/suplementos` and the public food list |
 
 ## Progress
 
@@ -49,15 +51,18 @@
 - [x] T-018
 - [x] T-019
 - [x] T-020
-- [x] T-021 — Collaterals with evidence, paths, limits, and care; reading from the compound in use (FR-016, FR-017, AC-008.5, AC-016.1 to AC-017.3, decision 0047, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `e2e/guide-seed/harm-collaterals.spec.ts`.
-- [x] T-022 — Sourced product facts (FR-018, AC-018.1, decision 0047, XNU-329). Verified by `e2e/guide-seed/harm-collaterals.spec.ts`.
-- [x] T-023 — Places of the body and published classes as stored records, without class rules in the site (FR-019, AC-019.1 to AC-019.3, decision 0047, XNU-329). Verified by `collateral-seed.test.ts`, `compound-scenes.test.ts`, and `e2e/harm-control-signals.spec.ts`.
-- [x] T-024 — Where and how each collateral acts, in men and in women, as sourced records, shown on the body (FR-022, AC-022.1 to AC-022.3, decision 0047, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, and `e2e/guide-seed/harm-collaterals.spec.ts`.
-- [x] T-025 — A point for each sex, the look of outer effects, and both shown on the right body (FR-019, FR-022, FR-023, AC-022.4, AC-023.1, decisions 0043 and 0047, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+- [ ] T-021
+- [ ] T-022
+- [x] T-023 — Collaterals with evidence, paths, limits, and care; reading from the compound in use (FR-016, FR-017, AC-008.5, AC-016.1 to AC-017.3, decision 0050, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `e2e/guide-seed/harm-collaterals.spec.ts`.
+- [x] T-024 — Sourced product facts (FR-018, AC-018.1, decision 0050, XNU-329). Verified by `e2e/guide-seed/harm-collaterals.spec.ts`.
+- [x] T-025 — Places of the body and published classes as stored records, without class rules in the site (FR-019, AC-019.1 to AC-019.3, decision 0050, XNU-329). Verified by `collateral-seed.test.ts`, `compound-scenes.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+- [x] T-026 — Where and how each collateral acts, in men and in women, as sourced records, shown on the body (FR-022, AC-022.1 to AC-022.3, decision 0050, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, and `e2e/guide-seed/harm-collaterals.spec.ts`.
+- [x] T-027 — A point for each sex, the look of outer effects, and both shown on the right body (FR-019, FR-022, FR-023, AC-022.4, AC-023.1, decisions 0049 and 0050, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, and `e2e/harm-control-signals.spec.ts`.
 
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
-- [x] Owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`.
+- [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.
+- [x] Owner approved the 2026-12-25 amendment. Product implementation has not started.

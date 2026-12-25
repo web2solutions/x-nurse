@@ -1,56 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import type { Sequelize, Transaction } from 'sequelize';
 import { PrescriptionDose } from '@x-nurse/domain';
+import type { StoredSuggestion, SuggestionBody } from '@x-nurse/application';
 import { withAccount } from './group-access';
-
-export type SuggestionBody = {
-  dietSlug: string | null;
-  targetCalories: number | null;
-  menu: string[];
-  trainingTitle: string | null;
-  trainingLoadKg: number | null;
-  doseText: string | null;
-  doseRange: string | null;
-  frequencyText: string | null;
-  weekday: number | null;
-};
-
-export type StoredSuggestion = {
-  id: string;
-  authorKind: 'platform' | 'coach' | 'professional';
-  authorName: string;
-  authorDetail: string;
-  state: 'open' | 'accepted' | 'dismissed';
-  acceptedParts: ('nutrition' | 'training' | 'dose')[];
-  body: SuggestionBody;
-};
+import type HealthFieldVault from './health-field-vault';
+import SuggestionBodyCodec from './suggestion-body-codec';
 
 type Row = Record<string, unknown>;
 
-function viewOf(row: Row): StoredSuggestion {
-  const raw = row.body as SuggestionBody;
-  const text = String(row.accepted_parts ?? '');
-  const inner = text.startsWith('{') && text.endsWith('}') ? text.slice(1, -1) : text;
-  const parts = inner === '' ? [] : inner.split(',');
-  return {
-    id: String(row.id),
-    authorKind: row.author_kind as StoredSuggestion['authorKind'],
-    authorName: String(row.author_name),
-    authorDetail: String(row.author_detail ?? ''),
-    state: row.state as StoredSuggestion['state'],
-    acceptedParts: parts.filter((part): part is StoredSuggestion['acceptedParts'][number] => (
-      part === 'nutrition' || part === 'training' || part === 'dose'
-    )),
-    body: { ...raw, weekday: raw.weekday ?? null },
-  };
-}
+/** Older readable bodies sealed by one board read (decision 0040). */
+const sealBatch = 20;
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /** Reads and writes prescription suggestions (025). */
 export default class PostgresPrescriptionStore {
   readonly #sequelize: Sequelize;
 
-  constructor(sequelize: Sequelize) {
+  readonly #codec: SuggestionBodyCodec;
+
+  constructor(sequelize: Sequelize, vault: HealthFieldVault) {
     this.#sequelize = sequelize;
+    this.#codec = new SuggestionBodyCodec(vault);
   }
 
   async board(memberId: string): Promise<{
@@ -63,10 +34,13 @@ export default class PostgresPrescriptionStore {
   }> {
     const platform = await this.#platformBody(memberId);
     await this.#ensurePlatform(memberId, platform);
+    // A transaction of its own: the batch holds rows of other members, and holding them while
+    // waiting for this member's row could deadlock two board reads.
+    await this.#auth((transaction) => this.#sealReadable(transaction));
     return this.#auth(async (transaction) => {
       const suggestions = await this.#rows(
         transaction,
-        `SELECT id, author_kind, author_name, author_detail, state, body, accepted_parts
+        `SELECT ${SuggestionBodyCodec.columns}
            FROM prescription_suggestions
           WHERE member_account_id = :memberId AND state = 'open'
           ORDER BY created_at`,
@@ -74,7 +48,7 @@ export default class PostgresPrescriptionStore {
       );
       const history = await this.#rows(
         transaction,
-        `SELECT id, author_kind, author_name, author_detail, state, body, accepted_parts
+        `SELECT ${SuggestionBodyCodec.columns}
            FROM prescription_suggestions
           WHERE member_account_id = :memberId AND state <> 'open'
           ORDER BY decided_at DESC NULLS LAST, created_at DESC`,
@@ -111,7 +85,7 @@ export default class PostgresPrescriptionStore {
         { memberId },
       );
       return {
-        suggestions: suggestions.map((row) => viewOf(row)),
+        suggestions: suggestions.map((row) => this.#codec.view(row)),
         coach: coach.length > 0,
         pendingConsents: pending.map((row) => ({
           id: String(row.id), coachName: String(row.coach_name),
@@ -125,7 +99,7 @@ export default class PostgresPrescriptionStore {
           state: String(row.state),
           name: row.name === null || row.name === undefined ? null : String(row.name),
         })),
-        history: history.map((row) => viewOf(row)),
+        history: history.map((row) => this.#codec.view(row)),
       };
     });
   }
@@ -290,194 +264,21 @@ export default class PostgresPrescriptionStore {
     });
   }
 
-  async decide(
+  async dismiss(
     memberId: string,
     suggestionId: string,
-    state: 'accepted' | 'dismissed',
   ): Promise<StoredSuggestion | null> {
+    if (!uuid.test(suggestionId)) return null;
     return withAccount(this.#sequelize, memberId, async (transaction) => {
       const updated = await this.#rows(
         transaction,
         `UPDATE prescription_suggestions
-            SET state = :state, decided_at = now()
+            SET state = 'dismissed', decided_at = now()
           WHERE id = :suggestionId AND member_account_id = :memberId AND state = 'open'
-          RETURNING id, author_kind, author_name, author_detail, state, body, accepted_parts`,
-        { suggestionId, memberId, state },
-      );
-      return updated[0] ? viewOf(updated[0]) : null;
-    });
-  }
-
-  async applyNutrition(memberId: string, body: SuggestionBody): Promise<'ok' | 'missing'> {
-    if (body.dietSlug === null && body.targetCalories === null) return 'missing';
-    if (body.dietSlug !== null) {
-      await withAccount(this.#sequelize, memberId, async (transaction) => {
-        await this.#rows(
-          transaction,
-          `INSERT INTO member_diet_choices (
-             account_id, diet_slug, fasting_window, suggestion_dismissed
-           ) VALUES (:memberId, :dietSlug, NULL, false)
-           ON CONFLICT (account_id) DO UPDATE SET diet_slug = EXCLUDED.diet_slug`,
-          { memberId, dietSlug: body.dietSlug },
-        );
-      });
-    }
-    await withAccount(this.#sequelize, memberId, async (transaction) => {
-      await this.#rows(
-        transaction,
-        `INSERT INTO prescription_acceptances (account_id, diet_slug, target_calories, accepted_at)
-         VALUES (:memberId, :dietSlug, :targetCalories, now())
-         ON CONFLICT (account_id) DO UPDATE SET
-           diet_slug = EXCLUDED.diet_slug,
-           target_calories = EXCLUDED.target_calories,
-           accepted_at = now()`,
-        { memberId, dietSlug: body.dietSlug, targetCalories: body.targetCalories },
-      );
-    });
-    return 'ok';
-  }
-
-  async applyTraining(memberId: string, body: SuggestionBody): Promise<'ok' | 'missing'> {
-    if (body.trainingLoadKg === null) return 'missing';
-    return withAccount(this.#sequelize, memberId, async (transaction) => {
-      const updated = await this.#rows(
-        transaction,
-        `UPDATE routine_exercises e
-            SET target_load_kg = :load
-           FROM routine_days d
-           JOIN routines r ON r.id = d.routine_id
-          WHERE e.day_id = d.id AND r.account_id = :memberId
-          RETURNING e.id`,
-        { memberId, load: body.trainingLoadKg },
-      );
-      if (updated.length === 0) return 'missing';
-      await this.#rows(
-        transaction,
-        `INSERT INTO prescription_acceptances (account_id, training_load_kg, accepted_at)
-         VALUES (:memberId, :load, now())
-         ON CONFLICT (account_id) DO UPDATE SET
-           training_load_kg = EXCLUDED.training_load_kg,
-           accepted_at = now()`,
-        { memberId, load: body.trainingLoadKg },
-      );
-      return 'ok';
-    });
-  }
-
-  static missing(part: 'nutrition' | 'training' | 'dose', body: SuggestionBody): string | null {
-    if (part === 'nutrition' && body.dietSlug === null && body.targetCalories === null) {
-      return 'dietSlug';
-    }
-    if (part === 'training' && body.trainingLoadKg === null) return 'trainingLoadKg';
-    if (part === 'dose' && PrescriptionDose.milligrams(body.doseText) === null) return 'doseText';
-    if (part === 'dose' && body.frequencyText !== null && body.frequencyText !== 'daily'
-      && body.weekday === null) {
-      return 'weekday';
-    }
-    return null;
-  }
-
-  static present(body: SuggestionBody): ('nutrition' | 'training' | 'dose')[] {
-    return [
-      ...(body.dietSlug !== null || body.targetCalories !== null ? ['nutrition' as const] : []),
-      ...(body.trainingLoadKg !== null ? ['training' as const] : []),
-      ...(body.doseText !== null ? ['dose' as const] : []),
-    ];
-  }
-
-  async recordParts(
-    memberId: string,
-    suggestionId: string,
-    parts: ('nutrition' | 'training' | 'dose')[],
-  ): Promise<StoredSuggestion | null> {
-    return withAccount(this.#sequelize, memberId, async (transaction) => {
-      const current = await this.#rows(
-        transaction,
-        `SELECT accepted_parts FROM prescription_suggestions
-          WHERE id = :suggestionId AND member_account_id = :memberId AND state = 'open'`,
+          RETURNING ${SuggestionBodyCodec.columns}`,
         { suggestionId, memberId },
       );
-      if (!current[0]) return null;
-      const text = String(current[0].accepted_parts ?? '');
-      const inner = text.startsWith('{') && text.endsWith('}') ? text.slice(1, -1) : text;
-      const held = inner === '' ? [] : inner.split(',');
-      const merged = [...new Set([...held.map(String), ...parts])];
-      const updated = await this.#rows(
-        transaction,
-        `UPDATE prescription_suggestions
-            SET accepted_parts = CAST(:merged AS text[])
-          WHERE id = :suggestionId AND member_account_id = :memberId AND state = 'open'
-          RETURNING id, author_kind, author_name, author_detail, state, body, accepted_parts`,
-        { suggestionId, memberId, merged: `{${merged.join(',')}}` },
-      );
-      return updated[0] ? viewOf(updated[0]) : null;
-    });
-  }
-
-  async applyDose(memberId: string, body: SuggestionBody): Promise<'ok' | 'missing'> {
-    if (body.doseText === null) return 'missing';
-    const doseMg = PrescriptionDose.milligrams(body.doseText);
-    if (doseMg === null) return 'missing';
-    return withAccount(this.#sequelize, memberId, async (transaction) => {
-      const open = await this.#rows(
-        transaction,
-        `SELECT p.id FROM protocols p
-           JOIN accounts a ON a.group_id = p.group_id
-          WHERE a.id = :memberId AND p.state <> 'completed'
-          ORDER BY p.created_at DESC LIMIT 1`,
-        { memberId },
-      );
-      if (open[0]) {
-        const weekly = body.frequencyText === 'weekly' && body.weekday !== null;
-        let sql = 'UPDATE protocols SET dose_mg = :doseMg WHERE id = :id';
-        if (weekly) {
-          sql = `UPDATE protocols
-                  SET dose_mg = :doseMg, frequency = 'weekly', weekday = :weekday
-                WHERE id = :id`;
-        } else if (body.frequencyText === 'daily') {
-          sql = 'UPDATE protocols SET dose_mg = :doseMg, frequency = :frequency WHERE id = :id';
-        }
-        await this.#rows(
-          transaction,
-          sql,
-          {
-            doseMg,
-            id: String(open[0].id),
-            ...(body.frequencyText === 'daily' ? { frequency: 'daily' } : {}),
-            ...(weekly ? { weekday: body.weekday } : {}),
-          },
-        );
-        return 'ok';
-      }
-      const owner = await this.#rows(
-        transaction,
-        `SELECT a.group_id, m.id AS member_id
-           FROM accounts a
-           JOIN members m ON m.account_id = a.id
-          WHERE a.id = :memberId`,
-        { memberId },
-      );
-      if (!owner[0]) return 'missing';
-      const weekly = body.frequencyText === 'weekly' && body.weekday !== null;
-      await this.#rows(
-        transaction,
-        weekly
-          ? `INSERT INTO protocols (
-               id, group_id, kind, member_id, name, dose_mg, frequency, weekday, state
-             ) VALUES (
-               :id, :groupId, 'ad-hoc', :memberId, 'Sugestão aceita', :doseMg, 'weekly', :weekday, 'draft'
-             )`
-          : `INSERT INTO protocols (id, group_id, kind, member_id, name, dose_mg, frequency, state)
-             VALUES (:id, :groupId, 'ad-hoc', :memberId, 'Sugestão aceita', :doseMg, 'daily', 'draft')`,
-        {
-          id: randomUUID(),
-          groupId: String(owner[0].group_id),
-          memberId: String(owner[0].member_id),
-          doseMg,
-          ...(weekly ? { weekday: body.weekday } : {}),
-        },
-      );
-      return 'ok';
+      return updated[0] ? this.#codec.view(updated[0]) : null;
     });
   }
 
@@ -490,7 +291,7 @@ export default class PostgresPrescriptionStore {
     return withAccount(this.#sequelize, memberId, async (transaction) => {
       const suggestions = await this.#rows(
         transaction,
-        `SELECT id, author_kind, author_name, author_detail, state, body, accepted_parts
+        `SELECT ${SuggestionBodyCodec.columns}
            FROM prescription_suggestions
           WHERE member_account_id = :memberId
           ORDER BY created_at`,
@@ -504,7 +305,7 @@ export default class PostgresPrescriptionStore {
       );
       const row = accepted[0];
       return {
-        suggestions: suggestions.map((item) => viewOf(item)),
+        suggestions: suggestions.map((item) => this.#codec.view(item)),
         acceptance: row === undefined ? null : {
           dietSlug: row.diet_slug === null || row.diet_slug === undefined
             ? null : String(row.diet_slug),
@@ -603,11 +404,12 @@ export default class PostgresPrescriptionStore {
       );
       const protocol = await this.#rows(
         transaction,
-        `SELECT p.dose_mg, p.frequency, p.weekday, pr.common_dose
+        `SELECT p.id, p.name, p.dose_mg, p.frequency, p.weekday, pr.common_dose,
+                pr.name AS product_name
            FROM protocols p
-           JOIN accounts a ON a.group_id = p.group_id
+           JOIN members m ON m.id = p.member_id
            LEFT JOIN products pr ON pr.id = p.product_id
-          WHERE a.id = :memberId AND p.state <> 'completed'
+          WHERE m.account_id = :memberId AND p.state <> 'completed'
           ORDER BY p.created_at DESC LIMIT 1`,
         { memberId },
       );
@@ -627,6 +429,7 @@ export default class PostgresPrescriptionStore {
         : `${protocol[0].dose_mg} mg`;
       const catalogDose = protocol[0]?.common_dose ? String(protocol[0].common_dose) : null;
       const dose = PrescriptionDose.suggest(protocolDose, catalogDose);
+      const substance = protocol[0]?.product_name ?? protocol[0]?.name ?? null;
       return {
         dietSlug: dietSlug === 'detox' ? null : dietSlug,
         targetCalories: target[0]?.calories === undefined ? null : Number(target[0].calories),
@@ -636,6 +439,8 @@ export default class PostgresPrescriptionStore {
           || training[0]?.target_load_kg === undefined
           ? null
           : Number(training[0].target_load_kg),
+        substance: substance === null ? null : String(substance),
+        protocolId: protocol[0] ? String(protocol[0].id) : null,
         doseText: dose.doseText,
         doseRange: dose.rangeText,
         frequencyText: protocol[0]?.frequency ? String(protocol[0].frequency) : null,
@@ -657,8 +462,9 @@ export default class PostgresPrescriptionStore {
       if (open[0]) {
         await this.#rows(
           transaction,
-          'UPDATE prescription_suggestions SET body = CAST(:body AS jsonb) WHERE id = :id',
-          { id: String(open[0].id), body: JSON.stringify(body) },
+          `UPDATE prescription_suggestions SET body = NULL, body_sealed = :sealed
+            WHERE id = :id AND state = 'open'`,
+          { id: String(open[0].id), sealed: this.#codec.seal(body) },
         );
         return;
       }
@@ -673,6 +479,25 @@ export default class PostgresPrescriptionStore {
     });
   }
 
+  /** Seals a few bodies written before decision 0040; a row another request holds is left to it. */
+  async #sealReadable(transaction: Transaction): Promise<void> {
+    const rows = await this.#rows(
+      transaction,
+      `SELECT id, body FROM prescription_suggestions
+        WHERE body IS NOT NULL ORDER BY created_at LIMIT ${sealBatch}
+          FOR UPDATE SKIP LOCKED`,
+      {},
+    );
+    await rows.reduce(async (previous, row) => {
+      await previous;
+      await this.#rows(
+        transaction,
+        'UPDATE prescription_suggestions SET body = NULL, body_sealed = :sealed WHERE id = :id',
+        { id: String(row.id), sealed: this.#codec.seal(row.body) },
+      );
+    }, Promise.resolve());
+  }
+
   async #insert(transaction: Transaction, input: {
     memberId: string;
     authorKind: string;
@@ -684,11 +509,19 @@ export default class PostgresPrescriptionStore {
     await this.#rows(
       transaction,
       `INSERT INTO prescription_suggestions (
-         id, member_account_id, author_kind, author_id, author_name, author_detail, body, state, created_at
+         id, member_account_id, author_kind, author_id, author_name, author_detail, body_sealed, state, created_at
        ) VALUES (
-         :id, :memberId, :authorKind, :authorId, :authorName, :authorDetail, CAST(:body AS jsonb), 'open', now()
+         :id, :memberId, :authorKind, :authorId, :authorName, :authorDetail, :sealed, 'open', now()
        )`,
-      { ...input, id: randomUUID(), body: JSON.stringify(input.body) },
+      {
+        memberId: input.memberId,
+        authorKind: input.authorKind,
+        authorId: input.authorId,
+        authorName: input.authorName,
+        authorDetail: input.authorDetail,
+        id: randomUUID(),
+        sealed: this.#codec.seal(input.body),
+      },
     );
   }
 

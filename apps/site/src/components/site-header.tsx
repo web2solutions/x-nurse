@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import {
   ChevronDown, Menu, Search, X,
 } from 'lucide-react';
-import { cn } from '@x-nurse/ui';
+import { cn, Logo } from '@x-nurse/ui';
 import { APP_URL } from '../lib/urls';
 import type { SearchRecord } from '../lib/search';
 import { AccountNav } from './account-nav';
@@ -15,23 +15,6 @@ import { useSiteSession } from './use-session';
 
 type NavLink = { href: string; label: string };
 type CatalogLink = NavLink & { count: string };
-
-function Brand() {
-  return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span
-        className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15 shadow-[0_0_24px_-8px_var(--color-primary)]"
-        aria-hidden
-      >
-        <svg viewBox="0 0 24 24" className="size-5" fill="none">
-          <path d="M7 7l10 10M17 7L7 17" className="stroke-primary" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="12" cy="12" r="2" className="fill-accent" />
-        </svg>
-      </span>
-      <span className="public-display text-base font-bold tracking-tight max-[22.4rem]:sr-only">X-Coach</span>
-    </span>
-  );
-}
 
 /** Foods stay a direct link; every other catalog opens from Catálogos (005/FR-035). */
 const DIRECT_CATALOG = '/alimentos';
@@ -227,7 +210,7 @@ export function SiteHeader({
       data-design="public-shell"
     >
       <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-x-1 gap-y-1 px-4 py-2 sm:gap-x-3 lg:px-6">
-        <Link href="/" aria-label="X-Coach, início" className="shrink-0"><Brand /></Link>
+        <Link href="/" aria-label="X-Coach, início" className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"><Logo className="text-base max-[22.4rem]:[&>.font-display]:sr-only" /></Link>
         <WideNav catalogs={grouped} links={links} path={path} />
         <div className="ml-auto hidden max-w-md flex-[1_1_14rem] md:block">
           <SiteSearch records={records} />

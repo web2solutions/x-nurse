@@ -2,9 +2,9 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
-The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
+The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment landed in pull request 305. The owner approved the 2026-12-25 amendment. Product implementation of that amendment has not started. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 
@@ -79,6 +79,9 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-120 | e2e: public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import; diary search `/v1/app/nutrition/foods` omits that leftover row; a meal already saved from it still opens; a new log of that leftover row is refused; a copy of that saved meal skips the leftover row and names it; an ordinary Suplementos nutrient row still logs; logging with and without a stored product id keeps stock and doses unchanged and does not link a compound | FR-010, FR-014, AC-010.1, AC-014.9 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
 | T-121 | Diary save of a Suplementos food with a stored product id and of one without; neither path changes stock or a dose, and neither path links the row to a compound | FR-010, AC-010.1 | — | unit and Playwright |
 | T-122 | Empty nutrients filled only from an accepted table of the same food and preparation; collagen stays empty without a proven unit; public responses omit source keys | FR-019, AC-019.1 | — | validator test and Playwright on the real food page, API, and Postgres |
+| T-123 | e2e: public food list shows one row per surviving food; an exact twin collapses and both source ids resolve to it, including twins already stored and twins from a later keto import; a same-name pair with different nutrients stays two rows and marked; the surviving food keeps a confirmed glycemic index and that index's source rank, so a confirmed community value keeps the community label and a confirmed published-table or peer-reviewed value keeps the community label absent; if both twins have a confirmed index and those values agree, the surviving food keeps that shared number and its source rank, and if those agreeing confirmed indexes have different source ranks the higher source rank stays; if both twins have a confirmed index and those values disagree, the field stays empty until an operator confirms one value, and that hold is not filled by a later source or by a later exact twin with an unconfirmed index; if neither index is confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's source rank | FR-011, FR-014, AC-011.1, AC-011.2, AC-011.8, AC-014.10 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+| T-124 | e2e: while the launch switch is off, a community glycemic index shows the value and the community label; after launch, an unconfirmed community glycemic index is omitted and a confirmed one shows the community label; after launch, an unconfirmed published-table or peer-reviewed glycemic index is omitted from the card and does not place the food in the glycemic filters, and a confirmed one is shown and may place the food in those filters; after launch, the glycemic filters use only a value the card is allowed to show; the source name is absent; the public response has no source key | FR-014, AC-014.5, AC-014.11, AC-014.12, AC-014.13, 023/FR-003, 023/AC-003.12, 023/AC-003.13 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+
 ## Progress
 
 - [x] T-001
@@ -133,12 +136,14 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-114
 - [x] T-115
 - [x] T-116
-- [ ] T-117
+- [x] T-117
 - [x] T-118
 - [x] T-119
 - [x] T-120
 - [x] T-121
 - [x] T-122
+- [ ] T-123
+- [ ] T-124
 
 ## Done when
 
@@ -147,4 +152,5 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Spec 006 contains the food-snapshot amendment described in spec 008
-- [x] Owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`.
+- [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.
+- [x] Owner approved the 2026-12-25 amendment. Product implementation has not started.

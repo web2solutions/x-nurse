@@ -91,9 +91,11 @@ export default class LiveCoverageApi {
   private static careConfig() {
     const keys = createECDH('prime256v1');
     keys.generateKeys();
+    // About 1 key in 256 starts with a zero byte, which ECDH drops; VAPID needs all 32 bytes.
+    const privateKey = Buffer.from(keys.getPrivateKey('hex').padStart(64, '0'), 'hex');
     return {
       PUSH_VAPID_PUBLIC_KEY: keys.getPublicKey('base64url'),
-      PUSH_VAPID_PRIVATE_KEY: keys.getPrivateKey('base64url'),
+      PUSH_VAPID_PRIVATE_KEY: privateKey.toString('base64url'),
       PUSH_VAPID_SUBJECT: 'mailto:coverage@example.test',
       LABEL_READER_URL: 'http://reader.test/label',
       LABEL_READER_KEY: 'test-label-key',
@@ -332,12 +334,13 @@ export default class LiveCoverageApi {
     const sibling = '00000000-0000-4000-8000-000000000806';
     await this.database.query(
       `INSERT INTO product_field_values
-         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+          fact_kind)
        VALUES
          ('00000000-0000-4000-8000-0000000000f1', :sibling, 'name', 'TB-500',
-          'import', 'src-a', now(), true, false),
+          'import', 'src-a', now(), true, false, 'name'),
          ('00000000-0000-4000-8000-0000000000f2', :sibling, 'name', 'TB-500 revisto',
-          'import', 'src-b', now(), false, false)`,
+          'import', 'src-b', now(), false, false, 'name')`,
       { replacements: { sibling } },
     );
     await this.database.query(
@@ -347,6 +350,91 @@ export default class LiveCoverageApi {
                'Referência editorial de teste', 'Boletim de teste', 2026, 'ref-024',
                'Cobertura editorial')`,
       { replacements: { sibling } },
+    );
+    await this.database.query(
+      `INSERT INTO product_field_values
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+          fact_kind, citation_cid, citation_title, citation_journal, citation_year,
+          citation_public_id)
+       VALUES
+         ('00000000-0000-4000-8000-0000000000f4', :sibling, 'halfLife',
+          '48–60HR (plasma); ~184D (adipose)', 'pubchem', 'pubchem-cid', now(), true, false,
+          'combined-half-life', '9999', NULL, NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-0000000000f5', :sibling, 'halfLife',
+          '48–60HR (plasma); ~184D (adipose)', 'catalog', 'src-catalog', now(), true, false,
+          'combined-half-life', NULL, 'https://example.test', NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-0000000000f6', :sibling, 'primaryRoute', 'IM',
+          'community', 'src-community', now(), false, false, 'primaryRoute',
+          NULL, NULL, NULL, NULL, NULL)`,
+      { replacements: { sibling } },
+    );
+    await this.database.query(
+      `INSERT INTO catalog_identity_pairs
+         (id, left_slug, right_slug, reason, status, recorded_at)
+       VALUES
+         ('00000000-0000-4000-8000-0000000000f7', 'tb-500', 'tb-500-alt',
+          'no shared chemical key', 'open', now())`,
+    );
+  }
+
+  /** Complete a pending catalog refresh in this test database (003/AC-029.1). */
+  async completeCatalogRefresh(): Promise<void> {
+    await this.database?.query(
+      `UPDATE site_refresh_queue SET status = 'succeeded', succeeded_at = now(),
+       last_error = NULL, updated_at = now() WHERE scope = 'catalog' AND status = 'pending'`,
+    );
+  }
+
+  /**
+   * Records one import run and one imported product with a name conflict and a
+   * publication citation, so the catalog list and the editor can show those rows
+   * (003/FR-031).
+   */
+  async seedCatalogCoverageLists(): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    const category = '00000000-0000-4000-8000-000000000801';
+    const product = '00000000-0000-4000-8000-0000000008c1';
+    await this.database.query(
+      `INSERT INTO products (id, slug, name, type, category_id, lifecycle, published_at,
+                             visibility, content_origin)
+       VALUES (:product, 'cobertura-importado', 'Importado de cobertura', 'peptide',
+               :category, 'published', now(), 'public', 'import')
+       ON CONFLICT (id) DO NOTHING`,
+      { replacements: { product, category } },
+    );
+    await this.database.query(
+      `INSERT INTO catalog_import_runs
+         (id, started_at, finished_at, status, created_count, updated_count,
+          skipped_count, failed_count)
+       VALUES
+         ('00000000-0000-4000-8000-0000000008c2', now(), now(), 'succeeded', 1, 2, 3, 0)
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO product_field_values
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+          fact_kind, citation_title, citation_journal, citation_year, citation_public_id)
+       VALUES
+         ('00000000-0000-4000-8000-0000000008c3', :product, 'name', 'Importado de cobertura',
+          'import', 'src-cover-a', now(), true, false, 'name', NULL, NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-0000000008c4', :product, 'name', 'Importado revisto',
+          'import', 'src-cover-b', now(), false, false, 'name', NULL, NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-0000000008c5', :product, 'halfLife', '12 HR',
+          'publication', 'src-cover-pub', now(), true, false, 'halfLife',
+          'Estudo de cobertura', 'Revista de cobertura', 2026, 'cov-031')
+       ON CONFLICT (id) DO NOTHING`,
+      { replacements: { product } },
+    );
+  }
+
+  /** Makes an open confirmation stale by moving the displayed revision (003/FR-031). */
+  async bumpProvenanceRevision(productId: string, sourceKey: string): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    await this.database.query(
+      `UPDATE product_field_values
+          SET revision = revision + 1
+        WHERE product_id = :productId AND source_key = :sourceKey AND field = 'name'`,
+      { replacements: { productId, sourceKey } },
     );
   }
 

@@ -6,6 +6,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import TestCommand from './cli.ts';
+import cwdGitEnv from './git-env.ts';
 import SmarterCoverage from './smarter-coverage.ts';
 
 test('027/AC-002.1 refuses a missing JUnit path', () => {
@@ -50,15 +51,16 @@ test('027 review: verification writes the suite JUnit path', () => {
       import value from './value.ts';
       test('fixture', () => expect(value).toBe(1));
     `);
-    execFileSync('git', ['init', '-q'], { cwd: root });
-    execFileSync('git', ['add', 'bunfig.toml', 'tools/value.ts', 'tools/fixture.test.ts'], { cwd: root });
+    const git = { cwd: root, env: cwdGitEnv() };
+    execFileSync('git', ['init', '-q'], git);
+    execFileSync('git', ['add', 'bunfig.toml', 'tools/value.ts', 'tools/fixture.test.ts'], git);
     execFileSync('git', [
       '-c', 'user.email=fixture@example.invalid',
       '-c', 'user.name=Fixture',
       'commit', '-qm', '027 fixture',
-    ], { cwd: root });
+    ], git);
     const revision = execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: root, encoding: 'utf8',
+      ...git, encoding: 'utf8',
     }).trim();
     const workflow = {
       XNU_CI: 'true',

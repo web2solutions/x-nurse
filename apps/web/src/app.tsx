@@ -1,4 +1,7 @@
-import { Navigate, Route, Routes } from 'react-router';
+import AppearanceControl from '@x-nurse/ui/appearance';
+import {
+  Navigate, Outlet, Route, Routes,
+} from 'react-router';
 import { CustomerShell } from './shell';
 import {
   ConfirmEmailChangePage, ConfirmPage, DeletionConfirmPage, ForgotPasswordPage, ResetPasswordPage,
@@ -66,6 +69,7 @@ export function App() {
   return (
     <SessionProvider>
       <Routes>
+      <Route element={<><Outlet /><AppearanceControl /></>}>
       <Route path="/entrar" element={<SignInPage />} />
       <Route path="/criar-conta" element={<SignUpPage />} />
       <Route path="/confirmar" element={<ConfirmPage />} />
@@ -88,6 +92,7 @@ export function App() {
           <Route path="pessoas/:id" element={<ProfessionalPersonPage />} />
           <Route path="atendimento/:id" element={<ProfessionalAttendancePage />} />
         </Route>
+      </Route>
       </Route>
       <Route element={<RequireSession />}>
       <Route element={<CustomerShell />}>

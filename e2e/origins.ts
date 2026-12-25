@@ -21,6 +21,7 @@ export const ports = {
   web: 5176 + offset,
   backoffice: 5177 + offset,
   site: 3100 + offset,
+  model: 5175 + offset,
   // The e2e PTAX stub the hourly rate job reads (002/FR-012); never a real network call.
   ptaxStub: 3210 + offset,
   // The e2e push stub the device-alerts job posts to (001/FR-047); HTTPS, never a real service.
@@ -43,4 +44,5 @@ export const origins = {
   web: local(ports.web),
   backoffice: local(ports.backoffice),
   site: local(ports.site),
+  model: local(ports.model),
 };

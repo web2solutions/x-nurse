@@ -6,7 +6,7 @@ import type { StackSummary } from '@x-nurse/contracts';
 import type {
   Cause, Effect, Link as Path, Signal, SignalItem,
 } from '../../lib/compound-scenes';
-import { domainGuides } from '../../lib/domain-guides';
+import { accentOf, domainGuides } from '../../lib/domain-guides';
 import { stacksWith } from '../../lib/harm-map';
 import { EvidenceList } from './evidence-list';
 import { Care } from './signal-stage';
@@ -123,7 +123,7 @@ export function CollateralGroups({ signals, stacks = [] }: {
   return (
     <div
       className="space-y-12"
-      style={{ '--domain': domainGuides.supply.color } as CSSProperties}
+      style={{ '--domain': accentOf(domainGuides.supply.color) } as CSSProperties}
       data-testid="collateral-groups"
     >
       {signals.map(({
@@ -205,7 +205,7 @@ export function CollateralIndex({ signals, hrefOf = (key) => `/controle-de-danos
   return (
     <ul
       className="divide-y divide-border border-y border-border"
-      style={{ '--domain': domainGuides.supply.color } as CSSProperties}
+      style={{ '--domain': accentOf(domainGuides.supply.color) } as CSSProperties}
       data-testid="collateral-groups"
     >
       {signals.map(({

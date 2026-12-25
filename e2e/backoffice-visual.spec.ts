@@ -58,6 +58,19 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await expect(brandArt.locator('path').first()).toBeVisible();
   await expect(page.getByText('Acesso restrito a operadores')).toHaveCSS('color', 'rgb(141, 164, 255)');
 
+  // 031/T-004 AC-002.1: the full operator suffix fits at 200% text.
+  const original = page.viewportSize()!;
+  const enlarged = async () => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  };
+  const restore = async () => {
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    await page.setViewportSize(original);
+  };
+  await enlarged();
+  await expect(page.locator('.coach-mark:visible')).toBeInViewport({ ratio: 1 });
+  await restore();
   await signInWithPassword(page, email);
   await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
 
@@ -77,6 +90,17 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   // Topbar: operator identity and the session countdown.
   await expect(page.getByTestId('operator-chip')).toContainText(email);
   await expect(page.getByTestId('session-countdown')).toContainText(/\d{1,2}:[0-5]\d/u);
+
+  await enlarged();
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  const drawer = page.getByRole('dialog');
+  const close = drawer.getByRole('button', { name: 'Fechar menu' });
+  await expect(drawer.locator('.coach-mark')).toBeInViewport({ ratio: 1 });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  expect(await close.evaluate((node) => node.getBoundingClientRect().right
+    <= node.closest('[role="dialog"]')!.getBoundingClientRect().right)).toBe(true);
+  await close.click();
+  await restore();
 
   // The menu holds only real areas: no "em breve" entry, and the super admin sees every one.
   const menu = page.getByRole('navigation', { name: 'Principal' });
@@ -110,7 +134,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   // page shows them enabled; disabled-with-a-reason would be a lie here.
   await page.getByRole('link', { name: 'Auditoria' }).click();
   await expect(page).toHaveURL(/\/auditoria$/u);
-  await expect(page.getByLabel('De')).toBeEnabled();
+  await expect(page.getByLabel('De', { exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Aplicar' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Exportar' })).toBeEnabled();
   await expect(page.getByLabel('Só alterações e recusas')).toBeChecked();

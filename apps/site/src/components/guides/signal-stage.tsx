@@ -265,7 +265,7 @@ function Foot({
   source: Source | undefined; about: string; stacks: readonly StackLink[];
 }) {
   return (
-    <div className="grid gap-x-8 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_auto] lg:px-8 lg:py-3">
+    <div className="grid gap-x-8 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_auto] lg:py-3 lg:pl-8 lg:pr-20">
       {signal.care && signal.items.length
         ? <Care care={signal.care} />
         : <Block title={signal.label}>{signal.says}</Block>}
@@ -555,7 +555,7 @@ function SignalBoard({
             stacks={stacksOf?.[signal.key] ?? []}
           />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 lg:pl-8 lg:pr-20">
             <div className="min-w-0 max-w-2xl">
               {system
                 ? <p data-testid="system-organs" className="text-sm leading-snug">{`${systemLabels[system]}: ${atlasOrgans[sex][system].join(', ')}.`}</p>

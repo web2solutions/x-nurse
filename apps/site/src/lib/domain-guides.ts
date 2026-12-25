@@ -140,3 +140,13 @@ export function structureFits(product: Pick<Product, 'index'>): boolean {
 export type WorldType = Extract<ProductType, DomainKind>;
 
 export const hasWorld = (type: ProductType): type is WorldType => Object.hasOwn(domainGuides, type);
+
+/** The accents that the color system also has, darker on a light page (030/NFR-001). */
+const themed: Record<string, string> = {
+  '#38bdf8': 'var(--domain-compounds)',
+  '#a78bfa': 'var(--domain-progress)',
+  '#2dd4bf': 'var(--domain-health)',
+};
+
+/** The accent of a domain for text and edges; a scene keeps its own color. */
+export const accentOf = (color: string): string => themed[color] ?? color;

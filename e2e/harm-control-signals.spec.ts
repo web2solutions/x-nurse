@@ -45,8 +45,14 @@ test.describe('Controle de danos', () => {
   const sourced = {
     slug: `fonte-${mark}`, name: `Fonte ${mark}`, url: `https://example.test/${mark}`,
   };
+  /**
+   * A collateral with effects of its own. Other suites load the real catalog into the same
+   * database, so the effects of a known collateral may already be stored with other words.
+   */
+  const acted = { slug: `efeitos-${mark}`, name: `Efeitos ${mark}` };
   let serm: Item;
   let diuretic: Item;
+  let actor: Item;
   let unknown: Item;
   let steroid: Item;
   let sarm: Item;
@@ -58,6 +64,7 @@ test.describe('Controle de danos', () => {
     request = await playwright.request.newContext();
     serm = await publishProduct(request, { ...facts, halfLife: '10HR' }, 'supply');
     diuretic = await publishProduct(request, { ...facts, halfLife: 'Unknown' }, 'supply');
+    actor = await publishProduct(request, facts, 'supply');
     unknown = await publishProduct(request, facts, 'supply');
     steroid = await publishProduct(request, facts, 'steroid');
     sarm = await publishProduct(request, facts, 'supplement');
@@ -126,11 +133,16 @@ test.describe('Controle de danos', () => {
                  'coracao', 98)
          ON CONFLICT (slug) DO NOTHING`,
       );
+      await client.query(
+        `INSERT INTO collaterals (slug, name, label, summary, position)
+         VALUES ($1, $2, $2, 'Colateral com efeitos do teste.', 97)`,
+        [acted.slug, acted.name],
+      );
       // It acts on one organ in both sexes, on another in men, and on two in women.
       await client.query(
         `INSERT INTO collateral_effects
            (collateral_slug, place_slug, sex, what, how, look, source_title, source_url, position)
-         SELECT 'pressao', v.place, v.sex, v.what, v.how, v.look, 'Estudo do teste',
+         SELECT c.slug, v.place, v.sex, v.what, v.how, v.look, 'Estudo do teste',
                 'https://example.test/efeito', v.position
            FROM (VALUES
              ('coracao', 'both', 'O coração bombeia pior', 'Como o coração muda.', NULL, 1),
@@ -138,14 +150,18 @@ test.describe('Controle de danos', () => {
              ('utero', 'women', 'Efeito só na mulher', 'Como o útero muda.', NULL, 3),
              ('rosto', 'women', 'Espinhas no rosto', 'Como a pele muda.', 'spots', 4)
            ) AS v(place, sex, what, how, look, position)
+           CROSS JOIN (VALUES ('pressao'), ($1::text)) AS c(slug)
          ON CONFLICT DO NOTHING`,
+        [acted.slug],
       );
       await client.query(
         `INSERT INTO collateral_evidence
            (product_slug, collateral_slug, role, scope, kind, statement, source_title, source_url)
          VALUES ($1, 'pressao', 'control', 'compound', 'label',
-                 'Baixa a pressão no teste.', 'Bula do teste', $2)`,
-        [diuretic.slug, `${sourced.url}/bula`],
+                 'Baixa a pressão no teste.', 'Bula do teste', $2),
+                ($3, $4, 'control', 'compound', 'label',
+                 'Age sobre os efeitos do teste.', 'Bula do teste', $2)`,
+        [diuretic.slug, `${sourced.url}/bula`, actor.slug, acted.slug],
       );
       await client.query(
         `INSERT INTO collateral_evidence
@@ -164,12 +180,13 @@ test.describe('Controle de danos', () => {
     try {
       await client.query('DELETE FROM harm_control_contexts WHERE product_slug = $1', [serm.slug]);
       await client.query('DELETE FROM stacks WHERE id = $1', [stackId]);
-      await client.query('DELETE FROM collaterals WHERE slug = $1', [sourced.slug]);
+      await client.query('DELETE FROM collaterals WHERE slug = ANY($1)', [[sourced.slug, acted.slug]]);
       await client.query('DELETE FROM collateral_evidence WHERE product_slug = $1', [diuretic.slug]);
     } finally {
       await client.end();
     }
-    await Promise.all([serm, diuretic, unknown, steroid, sarm].map((item) => item.archive()));
+    const items = [serm, diuretic, actor, unknown, steroid, sarm];
+    await Promise.all(items.map((item) => item.archive()));
     await request.dispose();
   });
 
@@ -305,7 +322,7 @@ test.describe('Controle de danos', () => {
     await board(page).getByRole('button', { name: 'Homem' }).click();
     await focus.selectOption('');
     await expect(board(page)).toHaveAttribute('data-system', '');
-    await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
+    await collaterals(page).getByRole('link', { name: new RegExp(`^${acted.name}`, 'u') }).click();
     // The whole model shows every place where it acts; one of them in focus shows its system.
     await expect(board(page)).toHaveAttribute('data-system', '');
     await page.getByTestId('signal-effects').getByRole('button', { name: /^O coração/u }).click();
@@ -315,8 +332,16 @@ test.describe('Controle de danos', () => {
     await expect(board(page)).toHaveAttribute('data-system', '');
   });
 
-  test('023/AC-022.1 to AC-022.3 a chosen collateral shows where and how it acts, in men and in women', async ({ page }) => {
+  test('030/NFR-001 the accent of the page is darker on a light page', async ({ page }) => {
     await open(page, '/controle-de-danos?faixa=pressao');
+    const seen = () => back(page).evaluate((link) => getComputedStyle(link).color);
+    expect(await seen()).toBe('rgb(45, 212, 191)');
+    await page.evaluate(() => { document.documentElement.dataset.mode = 'light'; });
+    await expect.poll(seen).toBe('rgb(15, 118, 110)');
+  });
+
+  test('023/AC-022.1 to AC-022.3 a chosen collateral shows where and how it acts, in men and in women', async ({ page }) => {
+    await open(page, `/controle-de-danos?faixa=${acted.slug}`);
     const effects = page.getByTestId('signal-effects');
     const how = page.getByTestId('effect-how');
     const line = (place: string) => board(page).locator(`path[data-id="efeito-${place}"]`);
@@ -351,12 +376,12 @@ test.describe('Controle de danos', () => {
     await expect(effects.locator('[aria-pressed="true"]')).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(effects.locator('[aria-pressed="true"]')).toHaveCount(1);
-    await expect(page).toHaveURL(/faixa=pressao/u);
+    await expect(page).toHaveURL(new RegExp(`faixa=${acted.slug}`, 'u'));
     await page.keyboard.press('Escape');
     await expect(page).not.toHaveURL(/faixa=/u);
     // The block below holds both sexes, with the source of each one.
-    await page.goto(`${site}/controle-de-danos?faixa=pressao`);
-    const all = block(page, 'pressao').getByTestId('effects');
+    await page.goto(`${site}/controle-de-danos?faixa=${acted.slug}`);
+    const all = block(page, acted.slug).getByTestId('effects');
     await expect(all).toContainText('Em homens e mulheres');
     await expect(all.getByRole('link', { name: /^Fonte/u })).toHaveCount(4);
   });
@@ -431,7 +456,7 @@ test.describe('Controle de danos', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '/guia/controle-de-danos');
     await expect(stage(page)).toHaveAttribute('data-live', 'false');
-    await collaterals(page).getByRole('button', { name: /^Pressão/u }).click();
+    await collaterals(page).getByRole('button', { name: new RegExp(`^${acted.name}`, 'u') }).click();
     await expect(stage(page).locator('[data-signal]')).toHaveCount(2);
     await page.getByTestId('signal-effects').getByRole('button', { name: /^O coração/u }).click();
     await expect(stage(page).locator('[data-signal="coracao"]')).toHaveAttribute('data-lit', 'true');

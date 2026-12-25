@@ -266,6 +266,21 @@ test('021 a professional reads every granted part and only of its own people', a
   const brunoGrant = await grant(request, bruno, pro.token, ['diary']);
 
   // AC-028.1: the two people of its grants, and no way to take the content out.
+  // 031/T-004 AC-002.1: professional actions must remain reachable beside the signature.
+  const original = pro.page.viewportSize()!;
+  await pro.page.setViewportSize({ width: 320, height: 800 });
+  const leave = pro.page.getByRole('button', { name: 'Sign out' });
+  const brand = pro.page.getByRole('link', { name: 'Professional area home' });
+  const checkHeader = async (size: string) => {
+    await pro.page.evaluate((value) => { document.documentElement.style.fontSize = value; }, size);
+    await expect(leave).toBeInViewport({ ratio: 1 });
+    await expect(brand).toBeInViewport({ ratio: 1 });
+    expect(await brand.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  };
+  await checkHeader('100%');
+  await checkHeader('200%');
+  await pro.page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await pro.page.setViewportSize(original);
   await pro.page.getByRole('button', { name: 'Sign out' }).click();
   await expect(pro.page).toHaveURL(/\/profissional\/entrar$/u);
   await sql('UPDATE professional_accounts SET totp_secret_sealed = NULL, totp_last_step = NULL WHERE email = $1', [pro.email]);

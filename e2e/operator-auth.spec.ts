@@ -5,9 +5,10 @@ import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 
-// S1 part 2 (XNU-79, 003/FR-002): an operator created by the owner tool signs in to the
-// backoffice, enrolls the second factor, signs out, signs in again with a fresh code, and sees a
-// reused code refused. Every attempt lands in audit_events. Real screen, real API, real Postgres.
+// S1 part 2 (XNU-79, 003/FR-002, T-128): an operator created by the owner tool signs in to the
+// backoffice, enrolls the second factor, receives the FR-028 notice, signs out, signs in again
+// with a fresh code, and sees a reused code refused. Every attempt lands in audit_events.
+// Real screen, real API, real Postgres.
 
 const { backoffice } = origins;
 const password = 'operator long password';
@@ -31,7 +32,7 @@ async function signInWithPassword(page: Page, email: string) {
   await page.getByRole('button', { name: 'Continuar' }).click();
 }
 
-test('an operator enrolls a second factor, signs in with a fresh code, and a reused code is refused', async ({ page }) => {
+test('an operator enrolls a second factor, signs in with a fresh code, and a reused code is refused', async ({ page, request }) => {
   test.setTimeout(120_000);
   const email = `e2e-operator-${randomUUID()}@example.test`;
   execFileSync(process.execPath, new EngineeringProcess().cliArguments('packages/adapters/src/operator-cli.ts'), {
@@ -61,6 +62,18 @@ test('an operator enrolls a second factor, signs in with a fresh code, and a reu
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
   await expect(page.getByTestId('operator-email')).toHaveText(email);
+
+  // 003/FR-002 and 002/FR-028: enrollment sends a notice with no secret and no sign-in link.
+  const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
+  await expect.poll(async () => {
+    const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
+    const { messages } = await search.json() as { messages: { ID: string }[] };
+    const texts = await Promise.all(messages.map(async (message) => {
+      const body = await request.get(`${mailpit}/api/v1/message/${message.ID}`);
+      return (await body.json() as { Text: string }).Text;
+    }));
+    return texts.some((text) => text.includes('O segundo fator da sua conta x-nurse foi ativado'));
+  }).toBe(true);
 
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);

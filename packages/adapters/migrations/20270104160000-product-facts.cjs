@@ -1,4 +1,4 @@
-// Spec 023 (FR-018, decision 0047, XNU-329): one fact of a product with the public source that says
+// Spec 023 (FR-018, decision 0050, XNU-329): one fact of a product with the public source that says
 // it. The rows are curated in the repository; the application only reads them, and they never
 // replace a field that an operator edits.
 

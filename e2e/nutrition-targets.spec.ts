@@ -143,22 +143,46 @@ test('AC-006.2 an edited factor stays when the profile activity changes', async 
   await expect(page.getByTestId('settings-factor')).toHaveValue('1.6');
 });
 
-test('AC-006.3 a factor of 0 or 3 is refused and the activity enum keeps exactly four values', async ({ request }) => {
+test('AC-006.3 a factor of 0 or 3 is refused and the activity enum keeps exactly four values', async ({ page, request }) => {
   test.setTimeout(120_000);
-  const a = await member(request, 'badfactor');
+  const a = await ac0051Male(request, 'badfactor');
   expect(await patchSettings(request, a.token, { factor: 0 })).toBe(400);
   expect(await patchSettings(request, a.token, { factor: 3 })).toBe(400);
 
   const invalid = await request.put(`${api}/v1/app/nutrition/profile`, {
     headers: bearer(a.token),
     data: {
-      biologicalSex: null, birthDay: null, heightCm: null, activity: 'super',
+      biologicalSex: 'male', birthDay: thirtyYearsAgo(), heightCm: 180, activity: 'super',
     },
   });
   expect(invalid.status()).toBe(400);
   const profile = await request.get(`${api}/v1/app/nutrition/profile`, { headers: bearer(a.token) });
   const body = await profile.json() as { activity: string | null };
   expect(body.activity).toBeNull();
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await page.getByTestId('settings-activity').click();
+  const levels = page.getByRole('listbox').getByRole('option');
+  await expect(levels).toHaveCount(5);
+  await expect(levels.filter({ hasText: 'Não informado' })).toHaveCount(1);
+  await expect(levels.filter({ hasText: 'Sedentário' })).toHaveCount(1);
+  await expect(levels.filter({ hasText: 'Moderado' })).toHaveCount(1);
+  await expect(levels.filter({ hasText: 'Ativo' })).toHaveCount(1);
+  await expect(levels.filter({ hasText: 'Atleta' })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  const before = await request.get(`${api}/v1/app/nutrition/settings`, { headers: bearer(a.token) });
+  const settings = await before.json() as { factor: number };
+  await page.getByTestId('settings-factor').fill('0');
+  await page.getByTestId('target-save').click();
+  const afterZero = await request.get(`${api}/v1/app/nutrition/settings`, { headers: bearer(a.token) });
+  expect((await afterZero.json() as { factor: number }).factor).toBe(settings.factor);
+  await page.getByTestId('settings-factor').fill('3');
+  await page.getByTestId('target-save').click();
+  const afterThree = await request.get(`${api}/v1/app/nutrition/settings`, { headers: bearer(a.token) });
+  expect((await afterThree.json() as { factor: number }).factor).toBe(settings.factor);
 });
 
 test('AC-007.1 lose-fat defaults compute 1636 kcal with macros 176.0/45.4/130.8', async ({ page, request }) => {
@@ -210,13 +234,27 @@ test('AC-007.3 an edited adjustment remains while the goal is unchanged', async 
 test('AC-017.1 the target and the body fat screens label the numbers as calculations', async ({ page, request }) => {
   test.setTimeout(120_000);
   const a = await ac0051Male(request, 'notice');
+  const measured = await request.put(`${api}/v1/app/nutrition/measurements`, {
+    headers: bearer(a.token),
+    data: { values: { waistCm: 85, neckCm: 38 } },
+  });
+  expect(measured.status()).toBe(200);
+
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-avaliacao').click();
   await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
   await expect(page.getByText(/cálculo informativo/u)).toBeVisible();
+  await expect(page.getByText('Não é orientação médica.')).toBeVisible();
+  await expect(page.getByText('Sugestão de prescrição. Ainda não foi aceita.')).toBeVisible();
+  await expect(page.getByText(/diagnóst/iu)).toHaveCount(0);
+
   await page.getByRole('tab', { name: 'Medidas' }).click();
   await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
+  await expect(page.getByText('Não é orientação médica.')).toBeVisible();
+  await expect(page.getByTestId('body-fat-us-navy')).toBeVisible();
+  await expect(page.getByTestId('body-fat-results')).not.toContainText(/diagnóst/iu);
+  await expect(page.getByText(/diagnóst/iu)).toHaveCount(0);
 });
 
 // XNU-121 / 009/NFR-002: the member data translates every stored sex

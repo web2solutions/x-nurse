@@ -10,7 +10,7 @@ import {
 } from '../../../scene-layout';
 
 type File = `${'' | 'women-'}${BodySystem | 'skin' | 'person'}`;
-/** Where the files of each body start (decision 0043). */
+/** Where the files of each body start (decision 0049). */
 const own: Record<Sex, '' | 'women-'> = { men: '', women: 'women-' };
 
 /** The natural color of each tissue: color, roughness, and the light that seems to pass it. */

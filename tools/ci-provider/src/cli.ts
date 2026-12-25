@@ -3,7 +3,7 @@ import CircleCiJobs from './circleci-jobs.ts';
 import GitHubRepository from './github-repository.ts';
 import JsonApi, { type Fetch } from './json-api.ts';
 import ProviderSwitch from './provider-switch.ts';
-import RequiredGate from './required-gate.ts';
+import RequiredGate, { HOSTED, REQUIRED } from './required-gate.ts';
 
 type Environment = Record<string, string | undefined>;
 const REPOSITORY = 'web2solutions/x-nurse';
@@ -12,7 +12,8 @@ const REPOSITORY = 'web2solutions/x-nurse';
  * Commands of the two verification providers (spec 026):
  *   decide      CircleCI decision job; prints the provider that verifies the commit
  *   switch      GitHub Actions, after a failed CircleCI status
- *   gate <sha>  prints the provider that verified the commit, or none
+ *   gate <sha>  prints the provider that verified the commit, or none; with --hosted, the
+ *               same provider must also have refreshed the hosted database (019/FR-009)
  */
 export default class ProviderCli {
   constructor(
@@ -39,9 +40,11 @@ export default class ProviderCli {
     return new GitHubRepository(api, REPOSITORY);
   }
 
-  async execute([command, argument = '']: string[]): Promise<string> {
+  async execute([command, argument = '', option = '']: string[]): Promise<string> {
     if (command === 'gate') {
-      return await new RequiredGate(this.github('GH_TOKEN')).verifiedBy(ProviderCli.sha(argument)) ?? 'none';
+      if (option !== '' && option !== '--hosted') throw new Error('Expected gate <sha> [--hosted].');
+      return await new RequiredGate(this.github('GH_TOKEN'))
+        .verifiedBy(ProviderCli.sha(argument), option === '' ? REQUIRED : HOSTED) ?? 'none';
     }
     if (command === 'decide') {
       const owner = this.github('XNU_CI_PROVIDER_TOKEN');

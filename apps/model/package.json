@@ -8,6 +8,9 @@
     "build": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite build",
     "preview": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun vite preview --host 127.0.0.1 --port 5175"
   },
+  "dependencies": {
+    "@x-nurse/ui": "workspace:*"
+  },
   "devDependencies": {
     "vite": "8.4.0"
   }

@@ -1,19 +1,19 @@
 # Plan 023: Food explorer, harm control, and professional attendance
 
-- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-24)
+- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
 - **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation is on the pull request to `dev`. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305, merged to `dev` at `433585d2`. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
-| V. Explicit uncertainty | Pass | The owner answered section 11 on 2026-12-21 |
+| V. Explicit uncertainty | Pass | Section 11 is closed by the defaults of 2026-12-25: published table, then peer-reviewed study, then community; community enters only when no operator has confirmed that glycemic index and neither higher rank declares that food and preparation; two sources of the same rank keep the more recent publication; an incomparable date leaves a hold a later source does not fill; a confirmed glycemic index stays the working value, a later source does not replace it, and that index's source rank stays; WHO cutoff stays; public response has no source key; copyright page stays out |
 | VI. Health data is sensitive | Pass | Recordings stay sealed. The patient may delete a recording kept while the account exists. |
 | VII. Simplicity | Pass | Existing catalog flags and food list are extended |
 | VIII. Decisions are recorded | Pass | No new architecture decision beyond this plan |
@@ -23,7 +23,33 @@
 
 The food list keeps its current query and adds group-scoped rankings, searchable
 controls, and cards that show a glycemic value or a diet mark only when the public
-record has one. The owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`. The seed stops
+record has one. A glycemic index is stored only when a published table, a
+peer-reviewed study, or a community source declares the same food and the same
+preparation. A published table wins over a peer-reviewed study and over a
+community source. A peer-reviewed study wins over a community source. A community
+value enters only when neither a published table nor a peer-reviewed study
+declares that food and that preparation. The card and the glycemic filters
+follow the launch switch of 008/FR-014. While the switch is off, the card shows
+the accepted value, and a community value is shown with the community label.
+After launch, an unconfirmed published-table, peer-reviewed, or community
+glycemic index is omitted from the card and does not place the food in those
+filters. A confirmed published-table or peer-reviewed value is shown without a
+community label. A confirmed community value is shown with the community label.
+A glycemic index an operator has confirmed stays the working value. A later
+source does not replace it and does not leave that confirmation on a number
+the operator never accepted. The source rank of that confirmed index stays
+with the number. A community value enters only when no operator has confirmed
+that glycemic index. Two sources of the same rank, including two
+community sources, keep the more recent publication. An incomparable date
+leaves a hold that a later source does not fill until an operator confirms
+one value.
+The WHO cutoff stays. The public response has no source key. A Chinese supplement stores a name, a stable
+identifier from the source used, and the source. An official Chinese
+Pharmacopoeia identifier is not required. Classical medicine from another country
+and a biohacker source follow the community rule. The owner approved the 2026-12-24
+amendment. Product implementation of that amendment landed in pull request 305.
+The owner approved the 2026-12-25 amendment. Product implementation of that amendment has
+not started. When that work starts, the seed stops
 importing pharmacopoeia items as foods and keeps publishing them as supplements.
 A database that already holds the earlier dual import excludes those earlier food
 rows by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
@@ -53,7 +79,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | --- | --- | --- |
 | FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the leftover food row's stored `sourceId` in `food_source_ids.source_id` | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
-| FR-003 | Glycemic filter hidden without published values | Unit and Playwright |
+| FR-003 | Glycemic filter hidden without accepted values; card shows a published, peer-reviewed, or community value for the same food and preparation; community label when the value is community; published table, then peer-reviewed study, then community; same-rank ties, including two community sources, keep the more recent publication; card and filters follow the launch switch of 008/FR-014; AC-003.2 is the switch-off card for a published or peer-reviewed value; AC-003.13 is the switch-on card and filters for that value; after launch an unconfirmed published, peer-reviewed, or community value is omitted and does not place the food in those filters; a confirmed glycemic index stays the working value and a later source does not replace it; that index's source rank stays with the number; AC-003.5 applies only when no operator has confirmed the index; an incomparable same-rank date leaves a hold a later source does not fill; AC-003.14 covers the confirmed case; WHO cutoff stays; public response has no source key | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
@@ -67,15 +93,15 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | FR-018 | `product_facts`; read by `/v1/public/product-facts` | Unit and Playwright |
 | FR-009 | No invented post-cycle link | Unit |
 | FR-010 | Serenoa repens as a supplement only, with a source | Seed test and Playwright |
-| FR-011 | Scientific name field, ingredient names from a source, unnamed community label | Unit and Playwright |
-| FR-012 | Pharmacopoeia item as supplement only; upgraded database and second seed; identifier stored; monograph not copied; public page does not link | Seed test and Playwright |
+| FR-011 | Scientific name field, ingredient names from a source, unnamed community label; Chinese, classical-medicine, and biohacker identifiers from the source used | Unit and Playwright |
+| FR-012 | Pharmacopoeia or Chinese item as supplement only; Chinese item needs no official Chinese Pharmacopoeia identifier; upgraded database and second seed; identifier stored; monograph not copied; public page does not link | Seed test and Playwright |
 | FR-013 | Notice removed; dose range stays a range | Playwright |
 | FR-014 | Spec 021 attendance, operator identity-check and test sessions, ungated harm-control page | Playwright |
 | FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright |
 
 ## 4. Data model
 
-- Food: optional scientific name, scientific-name source, glycemic index, glycemic source.
+- Food: optional scientific name, scientific-name source, glycemic index, glycemic source, and a community mark when the glycemic value is a community value.
 - Prepared food: scientific names of ingredients a source named. The dish itself stays unnamed.
 - Supplement and other products: optional scientific name and source.
 - Stack: boolean control-stack mark, default false.
@@ -84,7 +110,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 ## 5. Interfaces and contracts
 
-- Public food summary may include glycemic index and diet slugs when present.
+- Public food summary may include glycemic index, a community label when that value is community, and diet slugs when present. The public response has no source key.
 - Public harm-control list returns published supplies, and each peptide or supplement that a
   stored context or public evidence ties to a collateral.
 - Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
@@ -101,9 +127,9 @@ key and no community source name.
 
 | Risk | Mitigation |
 | --- | --- |
-| Invented glycemic values | Store a glucose-scale value only when a published table states it for that food. The owner accepts a copyrighted source and will credit it later. The public page shows the value and not the source. |
+| Invented glycemic values | Store a glucose-scale value only when a published table, a peer-reviewed study, or a community source states it for the same food and the same preparation. A published table wins over a peer-reviewed study and over a community source. A peer-reviewed study wins over a community source. A community value enters only when no operator has confirmed that glycemic index and neither higher rank declares that food and that preparation. Two sources of the same rank, including two community sources, keep the more recent publication. An incomparable date leaves a hold that a later source does not fill until an operator confirms one value. A confirmed glycemic index stays the working value. A later source does not replace it and does not leave that confirmation on a number the operator never accepted. The source rank of that confirmed index stays with the number. The card and the glycemic filters follow the launch switch of 008/FR-014. After launch, an unconfirmed published-table, peer-reviewed, or community glycemic index is omitted from the card and does not place the food in those filters. A confirmed published-table or peer-reviewed value is shown. The public page does not name the source. The public response has no source key. The copyright page stays out. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
-| Copied pharmacopoeia text | Store name, identifier, and source only |
+| Copied pharmacopoeia text | Store name, identifier, and source only. A Chinese item uses a stable identifier from the source used. An official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule and copy no monograph |
 | Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
 | Exclusion drops ordinary nutrient rows | Match the leftover food row's stored `sourceId` in `food_source_ids.source_id` only. Do not match the pharmacopoeia `identifier` stored on the supplement, the whole Suplementos category, or the name. |
 | Marked steroid still listed on Controle de danos | `harm-items.ts` never lists a steroid or a SARM; Playwright checks the list and the steroid list |
@@ -114,8 +140,8 @@ key and no community source name.
 
 ## 8. Decisions
 
-None beyond this plan. The owner approved the spec on 2026-12-21.
+None beyond this plan. The owner approved the spec on 2026-12-21, the exclusive-list amendment on 2026-12-24, and the 2026-12-25 amendment.
 
 ## 9. Rollout
 
-The owner approved the amendment on 2026-12-24. The pull request to `dev` carries the code. No hosted seed of invented rows. Rollback is the revert of that pull request.
+The owner approved the amendment on 2026-12-24. Pull request 305 delivered that amendment. The owner approved the 2026-12-25 amendment. Product implementation of that amendment has not started. A later pull request to `dev` carries that code. No hosted seed of invented rows. Rollback is the revert of that pull request.

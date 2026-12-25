@@ -64,7 +64,7 @@ its description of verification no longer matches the repository.
 | FR-003 | Verification moves from CircleCI to GitHub Actions only when CircleCI confirms that a job of that commit was refused for lack of credit. A failed test, an unreadable answer or an API error never moves it. The same commit is then verified by GitHub Actions. | Must |
 | FR-004 | While GitHub Actions is active, a push to `main` runs one CircleCI decision job on its smallest executor. It moves verification back only when GitHub refused to start the jobs of that commit, and then runs the full pipeline. | Must |
 | FR-005 | When both providers are out of credit, nothing becomes green and nothing retries by itself. The next push after a renewal resumes. | Must |
-| FR-006 | A commit is verified only when `checks`, `e2e` and `zap-baseline` all succeeded on the same provider for that commit. A skipped or missing gate is not a success. The hosted deploy and the merge rule use this definition. | Must |
+| FR-006 | A commit is verified only when `checks`, `e2e` and `zap-baseline` all succeeded on the same provider for that commit. A skipped or missing gate is not a success. The merge rule uses this definition. The hosted deploy uses it too, and also needs `hosted-catalog-seed` from the same provider (019/FR-009). | Must |
 | FR-007 | Until the owner turns the switch on, it is off and CircleCI verifies every push as before. | Must |
 | FR-008 | The README must match the code and the specs. | Must |
 | FR-009 | The README shows the task board as an image kept on the branch `readme-status`. Every new commit on `main` refreshes it. It names its generation time and commit and is legible on light and dark pages. | Must |
@@ -141,8 +141,9 @@ state, never titles or people.
 
 - GitHub Actions is active and CircleCI has credit again: a branch is verified by both until
   `main` returns to CircleCI. This spends credit twice and never makes a gate green wrongly.
-- A `main`-only job fails after the three gates of GitHub Actions are green: the hosted deploy
-  still runs, when the workflow ends.
+- `sync-dev` fails after the three gates are green: the hosted deploy still runs. When
+  `hosted-catalog-seed` fails or did not run, the commit stays verified and the hosted deploy
+  waits, because the hosted schema moves before the hosted code (019/FR-009, decision 0041).
 
 ## 11. Resolved defaults
 
@@ -168,3 +169,4 @@ state, never titles or people.
 | 2026-12-24 | Second review: the gate reads the newest run of each branch, because the `dev` sync starts a second run of the same commit; an unrelated status no longer cancels a waiting deploy; the variable is created last | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Spec 027 reached `dev` first. Both providers run its named suites through `.circleci/test-suite.sh`, and `pipeline.yml` carries its cache and rerun steps | Claude Code for Eduardo Almeida |
 | 2026-12-25 | The owner made the repository public and asked for safety against pull requests of forks: AC-006.2 and NFR-005 | Claude Code for Eduardo Almeida |
+| 2026-12-25 | Merge with XNU-315: the hosted deploy also waits for `hosted-catalog-seed` of the same provider (019/FR-009), so only `sync-dev` no longer stops it. Safe default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |

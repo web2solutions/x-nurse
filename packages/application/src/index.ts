@@ -1,3 +1,8 @@
+export { default as AcceptPrescription } from './accept-prescription';
+export type {
+  AcceptedDose, AcceptPrescriptionResult, OpenProtocol, PrescriptionAcceptanceStore,
+  PrescriptionAcceptanceUnit, PrescriptionPart, StoredSuggestion, SuggestionBody,
+} from './accept-prescription';
 export { default as CycleBoard } from './cycle-board';
 export { default as CustomerSignUp } from './customer-sign-up';
 export type { SignUpInput, SignUpResult } from './customer-sign-up';
@@ -8,7 +13,9 @@ export type {
 } from './group-export';
 export { default as ProductProvenance } from './product-provenance';
 export type {
-  ImportRun, ProductFieldValue, ProductProvenanceStore, ProductProvenanceResult,
+  IdentityPair, ImportedProduct, ImportRun, OpenIssue, ProductFieldValue,
+  ProductProvenanceStore, ProductProvenanceResult, ProductProvenanceConfirmResult,
+  ProductProvenanceView,
 } from './product-provenance';
 export type {
   EndSessionResult, IssuedSession, ListedSession, RenewResult, SessionListResult, SignInResult,
@@ -77,7 +84,8 @@ export type {
   AuditEntriesPage, AuditEntryRecord, AuditFilter, AuditQueryResult, AuditSearch, AuditStore,
 } from './audit-query';
 export type {
-  CatalogSnapshotDraft, CatalogSnapshotReport, CatalogSnapshotStore, CatalogStore, CategoryRecord,
+  CatalogContribution, CatalogIdentityPairDraft, CatalogSnapshotDraft, CatalogSnapshotReport,
+  CatalogSnapshotStore, CatalogStore, CategoryRecord,
   FormulaComponent, GroupCatalogStore, Lifecycle, ProductDraft, ProductFacts, ProductProfile,
   ProductPublication, ProductRecord, ProductType, ProductVisibility, PublicCatalogStore,
   SaveOutcome,

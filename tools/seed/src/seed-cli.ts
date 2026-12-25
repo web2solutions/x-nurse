@@ -194,8 +194,13 @@ export default class SeedCli {
       : [];
     try {
       const catalogStore = new PostgresCatalogSnapshotStore(sequelize);
-      const catalog = await catalogStore.apply([...referencePeptides, ...loaded.ready], new Date());
-      const sarms = await catalogStore.apply(extras.ready, new Date());
+      const importedAt = new Date();
+      const catalog = await catalogStore.apply(
+        [...referencePeptides, ...loaded.ready],
+        importedAt,
+      );
+      const sarms = await catalogStore.apply(extras.ready, importedAt);
+      await catalogStore.recordIdentityPairs([...loaded.pairs, ...extras.pairs], importedAt);
       if (committed) {
         await new PostgresSupplementNameStore(sequelize).apply(supplementNames);
         await new PostgresHarmControlStore(sequelize).seed(harmControl);

@@ -2327,10 +2327,56 @@
     }
   },
   "proviron": {
+    "pk": {
+      "molarMass": 304.5,
+      "ref": "PubChem CID 15020"
+    },
     "cycle": {
       "weeksMin": 8,
       "weeksMax": 16,
       "plateauWeek": 12
+    },
+    "cycles": [
+      {
+        "label": "Dry Look Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "25–50 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ac-262",
+        "partnerName": "AC-262",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "anastrozole",
+        "partnerName": "Anastrozole",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "anavar",
+        "partnerName": "Anavar (Oxandrolone)",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "nolvadex",
+        "partnerName": "Nolvadex",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Anabolic Agents"
+      ],
+      "ghs": [
+        "H302",
+        "H312",
+        "H332"
+      ],
+      "atc": "G03BB01",
+      "maxPhase": 4
     }
   },
   "epi-andro": {
@@ -2459,6 +2505,36 @@
       "weeksMax": 8,
       "plateauWeek": 8
     },
+    "cycles": [
+      {
+        "label": "Dry Look Stack",
+        "weeksMin": 1,
+        "weeksMax": 8,
+        "dose": "40–60 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "ac-262",
+        "partnerName": "AC-262",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "anastrozole",
+        "partnerName": "Anastrozole",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "nolvadex",
+        "partnerName": "Nolvadex",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "proviron",
+        "partnerName": "Proviron (Mesterolone)",
+        "kind": "caution"
+      }
+    ],
     "classification": {
       "mesh": [
         "Anabolic Agents",
@@ -3006,6 +3082,11 @@
         "kind": "caution"
       },
       {
+        "partnerSlug": "anavar",
+        "partnerName": "Anavar (Oxandrolone)",
+        "kind": "caution"
+      },
+      {
         "partnerSlug": "enclomiphene",
         "partnerName": "Enclomiphene",
         "kind": "caution"
@@ -3013,6 +3094,11 @@
       {
         "partnerSlug": "nolvadex",
         "partnerName": "Nolvadex",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "proviron",
+        "partnerName": "Proviron (Mesterolone)",
         "kind": "caution"
       },
       {
@@ -3388,8 +3474,18 @@
         "kind": "caution"
       },
       {
+        "partnerSlug": "anavar",
+        "partnerName": "Anavar (Oxandrolone)",
+        "kind": "caution"
+      },
+      {
         "partnerSlug": "nolvadex",
         "partnerName": "Nolvadex",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "proviron",
+        "partnerName": "Proviron (Mesterolone)",
         "kind": "caution"
       }
     ],
@@ -4561,6 +4657,16 @@
         "partnerSlug": "anastrozole",
         "partnerName": "Anastrozole",
         "kind": "caution"
+      },
+      {
+        "partnerSlug": "anavar",
+        "partnerName": "Anavar (Oxandrolone)",
+        "kind": "caution"
+      },
+      {
+        "partnerSlug": "proviron",
+        "partnerName": "Proviron (Mesterolone)",
+        "kind": "caution"
       }
     ]
   },
@@ -5086,6 +5192,1266 @@
       {
         "name": "Testicular atrophy",
         "tier": "common"
+      }
+    ]
+  },
+  "tadalafil": {
+    "pk": {
+      "halfLifeHours": 17.5,
+      "molarMass": 389.4,
+      "ref": "PubChem CID 110635. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycles": [
+      {
+        "label": "Beachmaxx (Tan + Sex Stack)",
+        "weeksMin": 5,
+        "weeksMax": 12,
+        "dose": "5–5 mg"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Phosphodiesterase 5 Inhibitors",
+        "Urological Agents",
+        "Vasodilator Agents"
+      ],
+      "ghs": [
+        "H302",
+        "H312",
+        "H315",
+        "H319",
+        "H332",
+        "H335"
+      ],
+      "atc": "G04BE08",
+      "maxPhase": 4,
+      "target": "cGMP-specific 3',5'-cyclic phosphodiesterase"
+    }
+  },
+  "sildenafil": {
+    "pk": {
+      "halfLifeHours": 4,
+      "molarMass": 474.6,
+      "ref": "PubChem CID 135398744. Meia-vida descrita no snapshot do catálogo"
+    },
+    "classification": {
+      "mesh": [
+        "Phosphodiesterase 5 Inhibitors",
+        "Urological Agents",
+        "Vasodilator Agents"
+      ],
+      "ghs": [
+        "H302",
+        "H315",
+        "H319",
+        "H335",
+        "H412"
+      ],
+      "atc": "G04BE03",
+      "maxPhase": 4
+    }
+  },
+  "vardenafil": {
+    "pk": {
+      "molarMass": 488.6,
+      "ref": "PubChem CID 135400189"
+    },
+    "classification": {
+      "mesh": [
+        "Phosphodiesterase 5 Inhibitors",
+        "Urological Agents",
+        "Vasodilator Agents"
+      ],
+      "atc": "G04BE09",
+      "maxPhase": 4
+    }
+  },
+  "finasteride": {
+    "pk": {
+      "halfLifeHours": 4.5,
+      "molarMass": 372.5,
+      "ref": "PubChem CID 57363. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycles": [
+      {
+        "label": "Face Max Stack",
+        "dose": "1–1 mg"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "5-alpha Reductase Inhibitors",
+        "Urological Agents"
+      ],
+      "ghs": [
+        "H302",
+        "H360",
+        "H360D",
+        "H372",
+        "H410"
+      ],
+      "atc": "G04CB01",
+      "maxPhase": 4,
+      "target": "3-oxo-5-alpha-steroid 4-dehydrogenase 2"
+    },
+    "trials": [
+      {
+        "name": "Hormone Therapy in Treating Patients With Prostate Cancer",
+        "year": 1998,
+        "n": 101,
+        "population": "Prostate Cancer, Sexual Dysfunction and Infertility",
+        "outcome": "PSA levels",
+        "arms": [],
+        "ref": "NCT00003323"
+      },
+      {
+        "name": "Medical Therapy of Prostatic Symptoms",
+        "year": 1995,
+        "n": 3407,
+        "population": "Prostatic Hyperplasia, Prostatic Hypertrophy, Benign",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00021814"
+      },
+      {
+        "name": "Kinetics of the Finasteride Prostate Induced Apoptosis",
+        "year": 2004,
+        "n": 90,
+        "population": "Benign Prostatic Hyperplasia",
+        "outcome": "Date of the maximum apoptosis in the prostate tissues treated by finasteride",
+        "arms": [],
+        "ref": "NCT00130767"
+      },
+      {
+        "name": "Finasteride in Treating Patients With Stage II Prostate Cancer Who Are Undergoing Surgery",
+        "year": 2007,
+        "n": 204,
+        "weeks": 6,
+        "population": "Adenocarcinoma of the Prostate, Stage II Prostate Cancer",
+        "outcome": "Comparison of Biomarkers Between Treatment Arms: Percentage Change of Tumor Cells Exhibiting Detectable Staining Within",
+        "arms": [],
+        "ref": "NCT00438464"
+      },
+      {
+        "name": "5-Alpha Reductase and Anabolic Effects of Testosterone",
+        "year": 2007,
+        "n": 60,
+        "population": "Male Hypogonadism, Muscle Atrophy, Sarcopenia, Benign Prostate Hypertrophy",
+        "outcome": "1 Repetition Maximum (1-RM) Strength Testing",
+        "arms": [],
+        "ref": "NCT00475501"
+      },
+      {
+        "name": "A Trial of PROSCAR (Finasteride) Versus Placebo in Men With an Initial Negative Prostate Biopsy",
+        "year": 2008,
+        "n": 19,
+        "population": "Enlarged Prostate",
+        "outcome": "The rate of prostate cancer at repeat TRUS (Transrectal Ultrasound) guided biopsy after 6 months of therapy with Finaste",
+        "arms": [],
+        "ref": "NCT00542243"
+      },
+      {
+        "name": "On Label, Randomized, Double-Blind, Placebo-Controlled Trial of Preoperative Finasteride in Patients Undergoing Transure",
+        "year": 2008,
+        "population": "Benign Prostatic Hyperplasia",
+        "outcome": "To compare the incidence of red blood cell transfusion after TURP in BPH patients randomized to receive preoperative Fin",
+        "arms": [],
+        "ref": "NCT00564460"
+      },
+      {
+        "name": "The Use of Finasteride to Reduce Hematuria and Hematospermia Following TRUS Prostate Biopsy",
+        "year": 2008,
+        "n": 29,
+        "population": "Hematuria, Hematospermia",
+        "outcome": "Differences in rate and severity of hematuria and hematospermia among subjects in treatment and placebo groups.",
+        "arms": [],
+        "ref": "NCT00600691"
+      },
+      {
+        "name": "ORAL T-6: Oral Androgens in Man-6",
+        "year": 2008,
+        "n": 16,
+        "population": "Contraception, Hypogonadism",
+        "outcome": "Area Under the Curve-Serum T",
+        "arms": [],
+        "ref": "NCT00663793"
+      },
+      {
+        "name": "Selenomethionine and Finasteride Before Surgery or Radiation Therapy in Treating Patients With Stage I or Stage II Prost",
+        "year": 2008,
+        "n": 55,
+        "population": "Prostate Cancer",
+        "outcome": "Effects of Selenium and Finasteride and Their Combination on PSA Level",
+        "arms": [],
+        "ref": "NCT00736645"
+      },
+      {
+        "name": "Phase 2 Study of NX-1207 for the Treatment of Benign Prostatic Hyperplasia (BPH) (Enlarged Prostate)",
+        "year": 2007,
+        "n": 85,
+        "population": "Benign Prostatic Hyperplasia (BPH), Enlarged Prostate",
+        "outcome": "Change in BPH Symptom Score (AUA SI)",
+        "arms": [],
+        "ref": "NCT00759135"
+      },
+      {
+        "name": "Pilot Study for the Evaluation of Finasteride in the Treatment of Chronic Central Serous Chorioretinopathy",
+        "year": 2009,
+        "n": 5,
+        "population": "Retinal Disease",
+        "outcome": "Change in Visual Acuity at Month 3 Compared to Baseline.",
+        "arms": [],
+        "ref": "NCT00837252"
+      }
+    ]
+  },
+  "dutasteride": {
+    "pk": {
+      "molarMass": 528.5,
+      "ref": "PubChem CID 6918296"
+    },
+    "cycles": [
+      {
+        "label": "Hairmaxx Triple",
+        "weeksMin": 1,
+        "weeksMax": 24,
+        "dose": "0.5–0.5 mg"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "minoxidil",
+        "partnerName": "Minoxidil",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "5-alpha Reductase Inhibitors"
+      ],
+      "ghs": [
+        "H351",
+        "H360",
+        "H360FD",
+        "H410",
+        "H412"
+      ],
+      "atc": "G04CB02",
+      "maxPhase": 4,
+      "food": "with-food"
+    },
+    "trials": [
+      {
+        "name": "\"REDUCE\" - A Clinical Research Study To Reduce The Incidence Of Prostate Cancer In Men Who Are At Increased Risk",
+        "year": 2003,
+        "n": 8231,
+        "population": "Neoplasms, Prostate",
+        "outcome": "Number of Participants With Biopsy-detectable Prostate Cancer at Years 2 and 4 (Crude Rate Approach)",
+        "arms": [],
+        "ref": "NCT00056407"
+      },
+      {
+        "name": "Effect Of Dutasteride On Intraprostatic Dihydrotestosterone (DHT) Levels",
+        "year": 2003,
+        "n": 50,
+        "population": "Prostatic Hyperplasia",
+        "outcome": "Effect of repeat oral daily dosing of 0.5mg dutasteride compared to placebo on prostate tissue content of DHT in patient",
+        "arms": [],
+        "ref": "NCT00062790"
+      },
+      {
+        "name": "Oral Androgens in Man-3 (ORAL T-3) Pharmacokinetics of Oral Testosterone",
+        "year": 2005,
+        "n": 18,
+        "population": "Contraception, Hypogonadism",
+        "outcome": "Elevations in serum testosterone",
+        "arms": [],
+        "ref": "NCT00161421"
+      },
+      {
+        "name": "TRADE-Testosterone Replacement and Dutasteride Effectiveness",
+        "year": 2005,
+        "n": 53,
+        "population": "Hypogonadism, Benign Prostatic Hyperplasia",
+        "outcome": "Effects of Testosterone Gel Alone or in Combination With Oral Dutasteride on Prostate Volume in Hypogonadal Men With Ben",
+        "arms": [],
+        "ref": "NCT00194675"
+      },
+      {
+        "name": "Dutasteride for Improving Peri-Operative and Long-Term Outcomes of Photoselective Vaporization of the Prostate (DOP)",
+        "year": 2006,
+        "n": 60,
+        "population": "Benign Prostatic Hyperplasia, Lower Urinary Tract Symptoms",
+        "outcome": "Change in American Urologic Association Sympton Score",
+        "arms": [],
+        "ref": "NCT00274417"
+      },
+      {
+        "name": "Testosterone-Driven Growth-Hormone (GH) Secretion in Aging Men",
+        "year": 2005,
+        "n": 80,
+        "population": "Aging",
+        "outcome": "Growth Hormone concentration after injections",
+        "arms": [],
+        "ref": "NCT00309855"
+      },
+      {
+        "name": "Effects On Dihydrotestosterone Regulated Gene Expression In Benign Prostatic Hyperplasia Or Prostate Cancer",
+        "year": 2005,
+        "n": 40,
+        "population": "Benign Prostatic Hyperplasia, Prostate Cancer",
+        "outcome": "Relative change in PSA(Prostate-specific antigen)expression per cell at 3 months",
+        "arms": [],
+        "ref": "NCT00375765"
+      },
+      {
+        "name": "Dutasteride After Failure of Finasteride In the Management of Symptomatic Prostatic Enlargement/Hypertrophy (BPE/H)",
+        "year": 2004,
+        "n": 20,
+        "population": "Benign Prostatic Hypertrophy",
+        "outcome": "Urodynamic parameters (Qmax, Voided volume, and PVR) and AUASS",
+        "arms": [],
+        "ref": "NCT00382356"
+      },
+      {
+        "name": "Dutasteride Followed By Ultrasound-Guided Biopsy in Finding Prostate Cancer",
+        "year": 2006,
+        "n": 450,
+        "population": "Prostate Cancer",
+        "outcome": "Efficacy of short-term dutasteride in improving prostate cancer detection",
+        "arms": [],
+        "ref": "NCT00398281"
+      },
+      {
+        "name": "Oral Androgens in Man-4: (Short Title: Oral T-4)",
+        "year": 2006,
+        "n": 20,
+        "weeks": 4,
+        "population": "Contraception",
+        "outcome": "Dutasteride can suppress the secretion of LH and FSH after four weeks of administration.",
+        "arms": [],
+        "ref": "NCT00399165"
+      },
+      {
+        "name": "Dutasteride in Treating Patients With Recurrent Prostate Cancer That Did Not Respond to Androgen-Deprivation Therapy",
+        "year": 2004,
+        "n": 27,
+        "weeks": 12,
+        "population": "Prostate Cancer",
+        "outcome": "Time to disease progression",
+        "arms": [],
+        "ref": "NCT00403000"
+      },
+      {
+        "name": "Effects Of Dutasteride On Risk Reduction Of Acute Urinary Retention Relapse Following Trial Without Catheter",
+        "year": 2007,
+        "n": 276,
+        "weeks": 24,
+        "population": "Benign Prostatic Hyperplasia",
+        "outcome": "Acute Urinary Retention (AUR) relapse rate during the 24 week treatment period",
+        "arms": [],
+        "ref": "NCT00421421"
+      }
+    ]
+  },
+  "minoxidil": {
+    "pk": {
+      "halfLifeHours": 4.2,
+      "molarMass": 209.25,
+      "ref": "PubChem CID 4201. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycles": [
+      {
+        "label": "Hairmaxx Triple",
+        "weeksMin": 1,
+        "weeksMax": 24,
+        "dose": "1–1 mL"
+      }
+    ],
+    "synergy": [
+      {
+        "partnerSlug": "dutasteride",
+        "partnerName": "Dutasteride",
+        "kind": "caution"
+      }
+    ],
+    "classification": {
+      "atc": "D11AX01"
+    },
+    "trials": [
+      {
+        "name": "A Study to Evaluate the Effectiveness and Safety of 5 Percent Minoxidil Foam in the Treatment of Male Pattern Hair Loss",
+        "year": 2003,
+        "n": 352,
+        "weeks": 16,
+        "population": "Androgenetic Alopecia",
+        "outcome": "Mean change in non-vellus hair count in the target region as determined by validated computer-assisted dot-mapping techn",
+        "arms": [],
+        "ref": "NCT00151515"
+      },
+      {
+        "name": "Pilot Study of the Treatment of Vascular Endothelial Growth Factor(VEGF)Signaling Pathway Inhibitor-Induced Hypertension",
+        "year": 2008,
+        "n": 2,
+        "population": "Treatment Induced Hypertension",
+        "outcome": "Magnitude of Change in Blood Pressure",
+        "arms": [],
+        "ref": "NCT00607477"
+      },
+      {
+        "name": "Efficacy of Minoxidil in Children With Williams-Beuren Syndrome",
+        "year": 2009,
+        "n": 21,
+        "population": "Williams Beuren Syndrome",
+        "outcome": "Variation of Carotid Intima-media Thickness (IMT) Assessed by Vascular Echography",
+        "arms": [],
+        "ref": "NCT00876200"
+      },
+      {
+        "name": "Efficacy and Safety Study to Compare Two Minoxidil Formulations on Women With Androgenetic Alopecia",
+        "year": 2008,
+        "n": 113,
+        "weeks": 24,
+        "population": "Androgenetic Alopecia, Female Pattern Hair Loss",
+        "outcome": "Change of target area non-vellus hair count (TAHC) [n/cm²] after 24 weeks",
+        "arms": [],
+        "ref": "NCT00958750"
+      },
+      {
+        "name": "Microarray Analysis of Scalp Biopsies After Minoxidil Treatment",
+        "year": 2011,
+        "n": 14,
+        "weeks": 8,
+        "population": "Androgenetic Alopecia",
+        "outcome": "Analysis of change in gene expression before and after topical minoxidil application",
+        "arms": [],
+        "ref": "NCT01309191"
+      },
+      {
+        "name": "Effectiveness and Safety of Minoxidil Foam Versus Placebo Foam for Androgenetic Alopecia",
+        "year": 2010,
+        "n": 70,
+        "population": "Androgenetic Alopecia",
+        "outcome": "Change of target area non-vellus hair count in the temple region (t-TAHC) [n/cm²] compared to baseline after 24 weeks",
+        "arms": [],
+        "ref": "NCT01319370"
+      },
+      {
+        "name": "Efficacy and Safety of Mesotherapy With Minoxidil 0.5%/2ml for Androgenetic Alopecia in Female Patients",
+        "year": 2012,
+        "n": 60,
+        "population": "Female Pattern Alopecia",
+        "outcome": "Increase in hair density",
+        "arms": [],
+        "ref": "NCT01655108"
+      },
+      {
+        "name": "Topical Minoxidil Versus Topical Glyceryl Trinitrate in Treatment of Chronic Anal Fissure",
+        "year": 2018,
+        "n": 62,
+        "population": "Anal Fissure",
+        "outcome": "Healing duration",
+        "arms": [],
+        "ref": "NCT03528772"
+      },
+      {
+        "name": "Treatment Results for Patients With Central Centrifugal Cicatricial Alopecia (CCCA): a Multicenter Prospective Study",
+        "year": 2018,
+        "n": 250,
+        "population": "Central Centrifugal Cicatricial Alopecia (CCCA)",
+        "outcome": "Central Scalp Alopecia Photographic Scale in African American Women",
+        "arms": [],
+        "ref": "NCT04207931"
+      },
+      {
+        "name": "Topical Cetirizine 1% vs Minoxidil 5% Gel in Treatment of Androgenetic Alopecia",
+        "year": 2020,
+        "n": 60,
+        "population": "Androgenetic Alopecia",
+        "outcome": "Change of the hair density (follicles/cm²)",
+        "arms": [],
+        "ref": "NCT04293822"
+      },
+      {
+        "name": "Oral Minoxidil for the Treatment of Recurrent Platinum Resistant Epithelial Ovarian Cancer",
+        "year": 2021,
+        "n": 34,
+        "population": "Ovarian Cancer",
+        "outcome": "Overall response rate (ORR)",
+        "arms": [],
+        "ref": "NCT05272462"
+      },
+      {
+        "name": "Effectiveness and Safety of Topical Finasteride and Minoxidil Combination Compared to Topical Minoxidil for The Treatmen",
+        "year": 2023,
+        "n": 40,
+        "population": "Androgenetic Alopecia",
+        "outcome": "Hair density",
+        "arms": [],
+        "ref": "NCT05990400"
+      }
+    ]
+  },
+  "isotretinoin": {
+    "pk": {
+      "molarMass": 300.4,
+      "ref": "PubChem CID 5282379"
+    },
+    "cycles": [
+      {
+        "label": "Skinmaxx Reset Protocol",
+        "weeksMin": 1,
+        "weeksMax": 16,
+        "dose": "0.5–1 mg"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Dermatologic Agents",
+        "Teratogens"
+      ],
+      "ghs": [
+        "H315",
+        "H319",
+        "H335",
+        "H360",
+        "H400",
+        "H410"
+      ],
+      "atc": "D10BA01",
+      "maxPhase": 4
+    },
+    "trials": [
+      {
+        "name": "Combination Chemotherapy and Peripheral Stem Cell Transplantation in Treating Patients With Neuroblastoma",
+        "year": 2001,
+        "n": 495,
+        "population": "Neuroblastoma",
+        "outcome": "Event-free survival rate",
+        "arms": [],
+        "ref": "NCT00004188"
+      },
+      {
+        "name": "Phase I Study of Isotretinoin in Patients With Recessive Dystrophic Epidermolysis Bullosa",
+        "year": 2000,
+        "n": 20,
+        "population": "Epidermolysis Bullosa",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00014729"
+      },
+      {
+        "name": "Isotretinoin Plus Dexamethasone in Treating Patients With Multiple Myeloma",
+        "year": 1999,
+        "n": 17,
+        "population": "Multiple Myeloma and Plasma Cell Neoplasm",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00021359"
+      },
+      {
+        "name": "Combination Chemotherapy With or Without Filgrastim Before Surgery, High-Dose Chemotherapy, and Radiation Therapy Follow",
+        "year": 2001,
+        "n": 175,
+        "population": "Neuroblastoma",
+        "outcome": "Event-free survival at 3 years",
+        "arms": [],
+        "ref": "NCT00030719"
+      },
+      {
+        "name": "High-Dose Chemotherapy Plus Autologous Stem Cell Transplantation Compared With Intermediate-Dose Chemotherapy Plus Autol",
+        "year": 2004,
+        "n": 1,
+        "population": "Brain Tumor, Central Nervous System Tumor",
+        "outcome": "Event-free survival",
+        "arms": [],
+        "ref": "NCT00078988"
+      },
+      {
+        "name": "MS-275 and Isotretinoin in Treating Patients With Metastatic or Advanced Solid Tumors or Lymphomas",
+        "year": 2004,
+        "n": 24,
+        "population": "Adult Grade III Lymphomatoid Granulomatosis, Anaplastic Large Cell Lymphoma, Angioimmunoblastic T-cell Lymphoma, Extranodal Marginal Zone B-cell Lymphoma of Mucosa-associated Lymphoid Tissue, Intraocu",
+        "outcome": "Dose limiting toxicities defined as an adverse event which is likely related to the study medication",
+        "arms": [],
+        "ref": "NCT00098891"
+      },
+      {
+        "name": "Temozolomide Alone or in Combination With Thalidomide and/or Isotretinoin and/or Celecoxib in Treating Patients Who Have",
+        "year": 2005,
+        "n": 178,
+        "population": "Brain and Central Nervous System Tumors, Glioblastoma Multiforme",
+        "outcome": "Median Progression-Free Survival (PFS) Comparison of Thalidomide Arms Versus no Thalidomide Arms",
+        "arms": [],
+        "ref": "NCT00112502"
+      },
+      {
+        "name": "Isotretinoin, Interferon Alfa-2b, Docetaxel, and Estramustine in Treating Patients With Metastatic Prostate Cancer That",
+        "year": 2002,
+        "n": 40,
+        "population": "Prostate Cancer",
+        "outcome": "Response (biochemical and measurable disease)",
+        "arms": [],
+        "ref": "NCT00176527"
+      },
+      {
+        "name": "Vorinostat With or Without Isotretinoin in Treating Young Patients With Recurrent or Refractory Solid Tumors, Lymphoma,",
+        "year": 2005,
+        "n": 60,
+        "population": "Childhood Acute Promyelocytic Leukemia (M3), Childhood Atypical Teratoid/Rhabdoid Tumor, Childhood Burkitt Lymphoma, Childhood Chronic Myelogenous Leukemia, Childhood Diffuse Large Cell Lymphoma, Chil",
+        "outcome": "Maximum tolerated dose (MTD) defined as the maximum dose at which fewer than one-third of patients experience dose-limit",
+        "arms": [],
+        "ref": "NCT00217412"
+      },
+      {
+        "name": "Vorinostat and Isotretinoin in Treating Patients With Advanced Kidney Cancer",
+        "year": 2006,
+        "n": 14,
+        "population": "Recurrent Renal Cell Cancer, Stage III Renal Cell Cancer, Stage IV Renal Cell Cancer",
+        "outcome": "Number of Participants With at Least One Dose Limiting Toxicity Associated With Vorinostat Concurrently Administered Wit",
+        "arms": [],
+        "ref": "NCT00324740"
+      },
+      {
+        "name": "Combination Chemotherapy Followed by Stem Cell Transplant and Isotretinoin in Treating Young Patients With High-Risk Neu",
+        "year": 2007,
+        "n": 360,
+        "population": "Neuroblastoma",
+        "outcome": "Event-free survival (EFS)",
+        "arms": [],
+        "ref": "NCT00526318"
+      },
+      {
+        "name": "Isotretinoin in Papular-Pustular Rosacea",
+        "year": 2007,
+        "n": 156,
+        "population": "Papular-pustular Rosacea",
+        "outcome": "To determine numbers of patients responding to treatment for 4 months with isotretinoin (patients were considered as res",
+        "arms": [],
+        "ref": "NCT00882531"
+      }
+    ]
+  },
+  "spironolactone": {
+    "pk": {
+      "halfLifeHours": 1.4,
+      "molarMass": 416.6,
+      "ref": "PubChem CID 5833. Meia-vida descrita no snapshot do catálogo"
+    },
+    "classification": {
+      "mesh": [
+        "Diuretics",
+        "Mineralocorticoid Receptor Antagonists"
+      ],
+      "ghs": [
+        "H302",
+        "H312",
+        "H332",
+        "H351",
+        "H360",
+        "H373"
+      ],
+      "atc": "C03DA01",
+      "maxPhase": 4,
+      "target": "Mineralocorticoid receptor"
+    },
+    "trials": [
+      {
+        "name": "Treatment of Boys With Precocious Puberty",
+        "year": 1985,
+        "n": 80,
+        "population": "Precocious Puberty",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00001202"
+      },
+      {
+        "name": "Renin-angiotensin-aldosterone System (RAAS), Inflammation, and Post-Operative Atrial Fibrillation (AF)",
+        "year": 2005,
+        "n": 455,
+        "population": "Atrial Fibrillation",
+        "outcome": "Postoperative Atrial Fibrillation",
+        "arms": [],
+        "ref": "NCT00141778"
+      },
+      {
+        "name": "Impact of Medical and Surgical Therapy on Functional Mitral Regurgitation",
+        "year": 2002,
+        "n": 250,
+        "population": "Cardiovascular Diseases, Heart Diseases, Coronary Disease",
+        "outcome": "Long term survival",
+        "arms": [],
+        "ref": "NCT00224809"
+      },
+      {
+        "name": "Spironolactone Safety in Dialysis Patients",
+        "year": 2013,
+        "population": "End Stage Renal Disease, Congestive Heart Failure",
+        "outcome": "risk of hyperkalemia",
+        "arms": [],
+        "ref": "NCT00328809"
+      },
+      {
+        "name": "Autoregulation of Glomerular Filtration Rate in Patients With Type 1 Diabetes During Spironolactone Therapy",
+        "year": 2006,
+        "n": 17,
+        "population": "Hypertension",
+        "outcome": "Changes in glomerular filtration rate",
+        "arms": [],
+        "ref": "NCT00335413"
+      },
+      {
+        "name": "Spironolactone for Reducing Proteinuria in Diabetic Nephropathy",
+        "year": 2003,
+        "n": 30,
+        "population": "Diabetic Nephropathy",
+        "outcome": "reduction in proteinuria",
+        "arms": [],
+        "ref": "NCT00498537"
+      },
+      {
+        "name": "Aldosterone Blockade in Heart Failure",
+        "year": 2007,
+        "n": 8,
+        "population": "Heart Failure",
+        "outcome": "LVH",
+        "arms": [],
+        "ref": "NCT00523757"
+      },
+      {
+        "name": "Addition of Spironolactone in Patients With Resistant Arterial Hypertension",
+        "year": 2007,
+        "n": 160,
+        "population": "Hypertension",
+        "outcome": "Average daytime systolic and diastolic blodd pressure evaluated by ABPM (ambulatory blood pressure monitoring)",
+        "arms": [],
+        "ref": "NCT00524615"
+      },
+      {
+        "name": "SCREEN-HFI (SCReening Evaluation of the Evolution of New Heart Failure Intervention Study)",
+        "year": 2008,
+        "n": 20,
+        "population": "Heart Failure",
+        "outcome": "Effectiveness of Spironolactone in preventing heart failure",
+        "arms": [],
+        "ref": "NCT00604006"
+      },
+      {
+        "name": "Role of Mineralocorticoid Receptor in Diabetic Cardiovascular Disease",
+        "year": 2008,
+        "n": 69,
+        "population": "Type 2 Diabetes Mellitus, Vascular Disease",
+        "outcome": "Change in Coronary Flow Reserve From Baseline to 6 Months",
+        "arms": [],
+        "ref": "NCT00865124"
+      },
+      {
+        "name": "Importance of Aldosterone in the Pathogenesis of Hypertensive Heart Disease",
+        "year": 2008,
+        "n": 50,
+        "weeks": 8,
+        "population": "Primary Hypertension",
+        "outcome": "left ventricular mass",
+        "arms": [],
+        "ref": "NCT00865501"
+      },
+      {
+        "name": "Clinical and Therapeutic Implications of Fibrosis in Hypertrophic Cardiomyopathy",
+        "year": 2007,
+        "n": 53,
+        "population": "Myocardial Fibrosis, Hypertrophic Cardiomyopathy",
+        "outcome": "Absolute Change in Serum Markers of Collagen Turnover (Micrograms/L) Over a One-year Follow-up Period in the Spironolact",
+        "arms": [],
+        "ref": "NCT00879060"
+      }
+    ]
+  },
+  "metformin": {
+    "pk": {
+      "halfLifeHours": 6.2,
+      "molarMass": 129.16,
+      "ref": "PubChem CID 4091. Meia-vida descrita no snapshot do catálogo"
+    },
+    "cycles": [
+      {
+        "label": "mTOR/Autophagy Pulse Protocol",
+        "weeksMin": 1,
+        "weeksMax": 24,
+        "dose": "500–500 mg"
+      }
+    ],
+    "classification": {
+      "mesh": [
+        "Hypoglycemic Agents"
+      ],
+      "ghs": [
+        "H302",
+        "H315",
+        "H319"
+      ],
+      "atc": "A10BA02",
+      "maxPhase": 4
+    }
+  },
+  "bromocriptine": {
+    "pk": {
+      "halfLifeHours": 4.85,
+      "molarMass": 654.6,
+      "ref": "PubChem CID 31101. Meia-vida descrita no snapshot do catálogo"
+    },
+    "classification": {
+      "mesh": [
+        "Antiparkinson Agents",
+        "Dopamine Agonists",
+        "Hormone Antagonists"
+      ],
+      "ghs": [
+        "H302",
+        "H361",
+        "H362"
+      ],
+      "maxPhase": 4
+    },
+    "trials": [
+      {
+        "name": "Randomized Single-blind Placebo Controlled Comparative Trial of Pramipexole and Bromocriptine in Parkinson's Disease",
+        "year": 2003,
+        "n": 208,
+        "population": "Parkinson Disease",
+        "outcome": "Totalled score according to Part III of UPDRS (motor examination) Totalled score according to Part II of UPDRS (activiti",
+        "arms": [],
+        "ref": "NCT00240409"
+      },
+      {
+        "name": "The Therapeutic Effect of Bromocriptin in Patients With Primary Aldosteronism",
+        "year": 2007,
+        "n": 25,
+        "population": "Hyperaldosteronism, Hypertension",
+        "outcome": "tumor size, blood pressure",
+        "arms": [],
+        "ref": "NCT00451672"
+      },
+      {
+        "name": "Effect of Bromocriptine on Left Ventricular Function in Women With Peripartum Cardiomyopathy",
+        "year": 2010,
+        "n": 64,
+        "population": "Peripartum Cardiomyopathy",
+        "outcome": "Change in left ventricular ejection fraction (LVEF) from baseline to six months follow-up",
+        "arms": [],
+        "ref": "NCT00998556"
+      },
+      {
+        "name": "Pramipexole and Bromocriptine on Nonmotor Symptoms of Early Parkinson's Disease",
+        "year": 2012,
+        "n": 121,
+        "weeks": 24,
+        "population": "Parkinson's Disease",
+        "outcome": "K-NMSS",
+        "arms": [],
+        "ref": "NCT01673724"
+      },
+      {
+        "name": "Bromocriptine and Pentoxifylline in Ophthalmopathy Autoimmune Treatment",
+        "year": 2008,
+        "n": 31,
+        "population": "Graves Ophthalmopathy",
+        "outcome": "Proptosis",
+        "arms": [],
+        "ref": "NCT01893450"
+      },
+      {
+        "name": "Effect of Bromocriptine on Insulin Resistance in Polycystic Ovarian Syndrome - A Pilot Study",
+        "year": 2014,
+        "n": 60,
+        "population": "PCOS, Insulin Resistance",
+        "outcome": "Insulin Resistance (IR)",
+        "arms": [],
+        "ref": "NCT02133755"
+      },
+      {
+        "name": "Safety and Efficacy of Pramipexole and Bromocriptine Combined With L-dopa in Parkinson's Disease",
+        "year": 1999,
+        "n": 315,
+        "weeks": 12,
+        "population": "Parkinson Disease",
+        "outcome": "Change from baseline in total score of the Unified Parkinson's Disease Rating Scale (UPDRS) Part II (Activities of Daily",
+        "arms": [],
+        "ref": "NCT02172573"
+      },
+      {
+        "name": "Dopaminergic Effects on Brown Adipose Tissue",
+        "year": 2013,
+        "n": 8,
+        "population": "Obesity",
+        "outcome": "Difference in 18F-FDG uptake before and after using bromocriptin",
+        "arms": [],
+        "ref": "NCT02428933"
+      },
+      {
+        "name": "Bromocriptine and Insulin Sensitivity",
+        "year": 2014,
+        "n": 15,
+        "weeks": 6,
+        "population": "Insulin Sensitivity",
+        "outcome": "Timing of administration of bromocriptine",
+        "arms": [],
+        "ref": "NCT02428946"
+      },
+      {
+        "name": "Bromocriptine Quick Release (BCQR) as Adjunct Therapy in Type 1 Diabetes",
+        "year": 2015,
+        "n": 108,
+        "weeks": 4,
+        "population": "Type 1 Diabetes",
+        "outcome": "Mean Glucose",
+        "arms": [],
+        "ref": "NCT02544321"
+      },
+      {
+        "name": "Bromocriptine in the Treatment of Peripartum Cardiomyopathy",
+        "year": 2017,
+        "population": "Peripartum Cardiomyopathy",
+        "outcome": "MACE",
+        "arms": [],
+        "ref": "NCT02590601"
+      },
+      {
+        "name": "Efficacy and Safety of Dexamethasone Prevention for Patients of Ovarian Hyperstimulation Syndrome",
+        "year": 2016,
+        "n": 200,
+        "population": "Ovarian Hyperstimulation Syndrome",
+        "outcome": "Incidence of moderate and severe OHSS",
+        "arms": [],
+        "ref": "NCT02846493"
+      }
+    ]
+  },
+  "losartan": {
+    "pk": {
+      "halfLifeHours": 2,
+      "molarMass": 422.9,
+      "ref": "PubChem CID 3961. Meia-vida descrita no snapshot do catálogo"
+    },
+    "classification": {
+      "mesh": [
+        "Angiotensin II Type 1 Receptor Blockers",
+        "Anti-Arrhythmia Agents",
+        "Antihypertensive Agents"
+      ],
+      "ghs": [
+        "H315",
+        "H317",
+        "H319",
+        "H335",
+        "H360",
+        "H362",
+        "H413"
+      ],
+      "atc": "C09CA01",
+      "maxPhase": 4
+    }
+  },
+  "lisinopril": {
+    "pk": {
+      "halfLifeHours": 12,
+      "molarMass": 405.5,
+      "ref": "PubChem CID 5362119. Meia-vida descrita no snapshot do catálogo"
+    },
+    "classification": {
+      "mesh": [
+        "Angiotensin-Converting Enzyme Inhibitors",
+        "Antihypertensive Agents",
+        "Cardiotonic Agents"
+      ],
+      "ghs": [
+        "H315",
+        "H319",
+        "H360",
+        "H360D",
+        "H361",
+        "H362",
+        "H373"
+      ],
+      "atc": "C09AA03",
+      "maxPhase": 4
+    },
+    "trials": [
+      {
+        "name": "Antihypertensive and Lipid-Lowering Treatment to Prevent Heart Attack Trial (ALLHAT)",
+        "year": 1993,
+        "population": "Cardiovascular Diseases, Coronary Disease, Diabetes Mellitus, Heart Diseases, Hypercholesterolemia, Hypertension, Myocardial Infarction, Myocardial Ischemia, Heart Failure",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00000542"
+      },
+      {
+        "name": "Drugs for High Blood Pressure and High Cholesterol in American Indians With Type 2 Diabetes",
+        "year": 1993,
+        "n": 160,
+        "population": "Diabetic Nephropathy",
+        "outcome": "Medida primária não descrita",
+        "arms": [],
+        "ref": "NCT00004266"
+      },
+      {
+        "name": "Genetics of Hypertension Associated Treatments (GenHAT)",
+        "year": 1999,
+        "n": 37939,
+        "population": "Cardiovascular Diseases, Heart Diseases, Hypertension, Coronary Disease, Myocardial Infarction",
+        "outcome": "Blood Pressure",
+        "arms": [],
+        "ref": "NCT00006294"
+      },
+      {
+        "name": "The CLEVER Study - Coreg And Left Ventricular Mass Regression",
+        "year": 2005,
+        "n": 287,
+        "population": "Hypertrophy, Left Ventricular",
+        "outcome": "Model-adjusted Mean Change From Baseline in Left Ventricular Mass Indexed (LVMI) by Body Surface Area as Measured by Mag",
+        "arms": [],
+        "ref": "NCT00108082"
+      },
+      {
+        "name": "COREG MR Versus TOPROL-XL On Reduction Of Microalbuminuria In Patients With Hypertension And Microalbuminuria",
+        "year": 2005,
+        "n": 1220,
+        "population": "Heart Failure, Congestive and Microalbuminuria",
+        "outcome": "Change from baseline in urine albumin: creatinine ratio (ACR) at six months of maintenance therapy.",
+        "arms": [],
+        "ref": "NCT00123903"
+      },
+      {
+        "name": "Comparison Of Morning And Evening Dosing Of Valsartan And Lisinopril In Patients With Diabetes",
+        "year": 2004,
+        "n": 1099,
+        "population": "Hypertension",
+        "outcome": "Average 24 hour blood pressure less than 130/80 mmHg after 26 weeks",
+        "arms": [],
+        "ref": "NCT00241124"
+      },
+      {
+        "name": "HALT Progression of Polycystic Kidney Disease Study A",
+        "year": 2006,
+        "n": 558,
+        "population": "Kidney, Polycystic",
+        "outcome": "Study A: Percent Annual Change in Total Kidney Volume",
+        "arms": [],
+        "ref": "NCT00283686"
+      },
+      {
+        "name": "The COREG And Lisinopril Combination Therapy In Hypertensive Subjects (COSMOS) Trial",
+        "year": 2006,
+        "n": 654,
+        "weeks": 6,
+        "population": "Hypertension",
+        "outcome": "Change From Baseline to Week 6 in 24 Hour (hr) Mean Diastolic Blood Pressure",
+        "arms": [],
+        "ref": "NCT00347360"
+      },
+      {
+        "name": "Evaluation of Heart Failure Treatment Guided by N-terminal Pro B-type Natriuretic Peptide (NTproBNP) vs Clinical Symptom",
+        "year": 2006,
+        "n": 252,
+        "population": "Heart Failure, Ventricular Dysfunction, Left",
+        "outcome": "Composite Value of 3 Variables After 9 Months: Cardiovascular Death (Days Alive), Cardiovascular Hospitalization (Days O",
+        "arms": [],
+        "ref": "NCT00391846"
+      },
+      {
+        "name": "Evaluation of Potential for Orthostatic Hypotension in Elderly Hypertensives",
+        "year": 2007,
+        "n": 62,
+        "population": "Hypertension",
+        "outcome": "Assessment of orthostasis 6 hours post dose on day 1, 7, 8, 14 in each dosing session",
+        "arms": [],
+        "ref": "NCT00508365"
+      },
+      {
+        "name": "A Study Investigating the Bioequivalence of the Fixed Dose Combination of COREG CR to COREG CR and ZESTRIL.",
+        "year": 2007,
+        "n": 55,
+        "population": "Hypertension",
+        "outcome": "To establish bioequivalence of the final FDC product (80 mg carvedilol CR/10 mg lisinopril) relative to concomitant dosi",
+        "arms": [],
+        "ref": "NCT00552708"
+      },
+      {
+        "name": "Efficacy of Coreg CR and Lisinopril on Markers for Cardiovascular Functional and Structural Disease",
+        "year": 2007,
+        "n": 101,
+        "population": "Pre-hypertension",
+        "outcome": "Change in Disease Score (DS) Among the Treatment Groups",
+        "arms": [],
+        "ref": "NCT00553969"
+      }
+    ]
+  },
+  "amlodipine": {
+    "pk": {
+      "molarMass": 408.9,
+      "ref": "PubChem CID 2162"
+    },
+    "classification": {
+      "mesh": [
+        "Antihypertensive Agents",
+        "Calcium Channel Blockers",
+        "Vasodilator Agents"
+      ],
+      "ghs": [
+        "H301",
+        "H302",
+        "H314",
+        "H315",
+        "H318",
+        "H341",
+        "H373",
+        "H400",
+        "H410",
+        "H411"
+      ],
+      "atc": "C08CA01",
+      "maxPhase": 4
+    },
+    "trials": [
+      {
+        "name": "Comparison of Valsartan With Amlodipine in Hypertensive Patients With Glucose Intolerance",
+        "year": 2004,
+        "n": 1150,
+        "population": "Hypertension, Type 2 Diabetes Mellitus",
+        "outcome": "Composite cardiovascular events including fatal or non-fatal myocardial infarction, fatal or non-fatal stroke, admission",
+        "arms": [],
+        "ref": "NCT00129233"
+      },
+      {
+        "name": "Amlodipine Diabetic Hypertension Efficacy Response Trial",
+        "year": 2003,
+        "n": 739,
+        "population": "Hypertension",
+        "outcome": "The percentage of subjects that reach the JNC diabetic hypertensive BP goal of <130/80 will be assessed at Week 0 (Visit",
+        "arms": [],
+        "ref": "NCT00159692"
+      },
+      {
+        "name": "Study of Co-administration of Olmesartan Medoxomil Plus Amlodipine in Patients With Mild to Severe Hypertension",
+        "year": 2005,
+        "n": 1900,
+        "population": "Hypertension",
+        "outcome": "Change from baseline in trough seated systolic blood pressure and seated diastolic blood pressure for each treatment arm",
+        "arms": [],
+        "ref": "NCT00185133"
+      },
+      {
+        "name": "Olmesartan as an add-on to Amlodipine in Hypertension",
+        "year": 2005,
+        "n": 632,
+        "population": "Essential Hypertension",
+        "outcome": "Mean change in trough seated diastolic blood pressure",
+        "arms": [],
+        "ref": "NCT00220233"
+      },
+      {
+        "name": "Phase IV, 9 Weeks Comparison Between MICARDIS 80 mg and Amlodipine 10 mg on Biological PPAR Gamma Activities",
+        "year": 2005,
+        "n": 100,
+        "weeks": 6,
+        "population": "Hypertension, Metabolic Syndrome X",
+        "outcome": "Comparison of the serum adiponectin level at the end of study (6 weeks) between the two groups.",
+        "arms": [],
+        "ref": "NCT00242814"
+      },
+      {
+        "name": "Comparison of Aliskiren and Amlodipine on Insulin Resistance and Endothelial Dysfunction in Patients With Hypertension a",
+        "year": 2007,
+        "n": 48,
+        "weeks": 12,
+        "population": "High Blood Pressure, Metabolic Syndrome, Insulin Resistance, Endothelial Dysfunction",
+        "outcome": "Mean Change in Endothelial Function as Measured by Myocardial Blood Flow (MBF) From Baseline and After 12 Weeks of Treat",
+        "arms": [],
+        "ref": "NCT00417170"
+      },
+      {
+        "name": "Telmisartan/Amlodipine (80/10) vs. Telmisartan/Amlodipine (40/10) vs. amlodipine10 in Resistant Hypertension",
+        "year": 2007,
+        "n": 947,
+        "weeks": 8,
+        "population": "Hypertension",
+        "outcome": "Change From Baseline in Trough Seated Diastolic Blood Pressure",
+        "arms": [],
+        "ref": "NCT00553267"
+      },
+      {
+        "name": "Bioequivalency Study of Amlodipine Tablets Under Fed Conditions",
+        "year": 2004,
+        "n": 40,
+        "population": "Hypertension, Chronic Stable Angina, Vasospastic Angina",
+        "outcome": "Bioequivalence",
+        "arms": [],
+        "ref": "NCT00601302"
+      },
+      {
+        "name": "A Long Term Safety Study to Test the Combination of Aliskiren/ Amlodipine / Hydrochlorothiazide in Participants With Ess",
+        "year": 2008,
+        "n": 564,
+        "weeks": 54,
+        "population": "Essential Hypertension",
+        "outcome": "Number of Participants With Any Adverse Events (AEs), Serious Adverse Events (SAEs) and Death",
+        "arms": [],
+        "ref": "NCT00667719"
+      },
+      {
+        "name": "Aliskiren HCTZ Compared to Amlodipine in Patients With Stage 2 Systolic Hypertension and Diabetes Mellitus",
+        "year": 2008,
+        "n": 860,
+        "weeks": 8,
+        "population": "Hypertension, Diabetes Mellitus",
+        "outcome": "Change From Baseline in Mean Sitting Systolic Blood Pressure (msSBP)",
+        "arms": [],
+        "ref": "NCT00787605"
+      },
+      {
+        "name": "Aliskiren and the Calcium Channel Blocker Amlodipine Combination as an Initial Treatment Strategy for Hypertension",
+        "year": 2008,
+        "n": 1254,
+        "population": "Hypertension",
+        "outcome": "Overall Mean Change From Baseline in Mean Sitting Systolic Blood Pressure (msSBP) Over 8, 16 and 24 Weeks",
+        "arms": [],
+        "ref": "NCT00797862"
+      },
+      {
+        "name": "Trial Comparing Metabolic Effects of Telmisartan and Amlodipine on Hypertensive Patients With Obesity and Diabetes",
+        "year": 2008,
+        "n": 120,
+        "weeks": 24,
+        "population": "Hypertension, Obesity, Diabetes",
+        "outcome": "Blood Pressure",
+        "arms": [],
+        "ref": "NCT00847262"
+      }
+    ]
+  },
+  "clascoterone": {
+    "pk": {
+      "molarMass": 402.5,
+      "ref": "PubChem CID 11750009"
+    },
+    "classification": {
+      "ghs": [
+        "H341",
+        "H361fd"
+      ],
+      "maxPhase": 4,
+      "target": "Androgen receptor"
+    },
+    "trials": [
+      {
+        "name": "Efficacy and Safety of Clascoterone Cream 1% in Facial Acne Vulgaris",
+        "year": 2024,
+        "n": 692,
+        "weeks": 12,
+        "population": "Acne Vulgaris",
+        "outcome": "Percentage of Participants Achieving Success in Investigator's Global Assessment (IGA)",
+        "arms": [],
+        "ref": "NCT06403501"
       }
     ]
   }

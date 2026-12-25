@@ -43,8 +43,8 @@ export type CompoundGuideBuild = {
  * One clear number with one unit becomes hours (006/FR-004). A range, two routes,
  * or a missing unit stays text and does not become a figure.
  */
-export function halfLifeHours(text: string | null): number | null {
-  if (text === null || text.trim() === '') {
+export function halfLifeHours(text: string | null | undefined): number | null {
+  if (!text?.trim()) {
     return null;
   }
   const normalized = text.replace(/[–—]/gu, '-');

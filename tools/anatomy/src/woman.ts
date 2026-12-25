@@ -80,7 +80,7 @@ export type Woman = {
 };
 
 /**
- * The inside of the woman (decision 0043): the parts both sexes have follow the skin from the man
+ * The inside of the woman (decision 0049): the parts both sexes have follow the skin from the man
  * to the woman; the pelvis, the bladder, the womb, the ovaries, and the breasts are real ones of
  * the Human Reference Atlas, seated on that pelvis and under that skin.
  */

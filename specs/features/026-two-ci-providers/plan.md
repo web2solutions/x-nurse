@@ -39,7 +39,8 @@ status starts `ci-provider.yml`, which asks CircleCI for the recorded reason. On
 a reason that ends in `no-credits-available` moves the variable and starts the verification.
 
 `RequiredGate` holds the one definition of a verified commit. The deploy workflow and the merge
-rule both call it through `bun run ci:gate`.
+rule both call it through `bun run ci:gate`. The deploy adds `--hosted`, which also asks for
+`hosted-catalog-seed` from the same provider (019/FR-009).
 
 The README board is drawn as SVG from Linear. A script builds a commit that contains only the
 image and pushes it to `readme-status`, without a checkout.

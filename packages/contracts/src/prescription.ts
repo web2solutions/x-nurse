@@ -29,6 +29,8 @@ export const suggestionBodySchema = z.object({
   menu: z.array(z.string()),
   trainingTitle: z.string().nullable(),
   trainingLoadKg: z.number().nullable(),
+  substance: z.string().nullable().default(null),
+  protocolId: z.string().nullable().default(null),
   doseText: z.string().nullable(),
   doseRange: z.string().nullable(),
   frequencyText: z.string().nullable(),
@@ -38,6 +40,9 @@ export const suggestionBodySchema = z.object({
     .default(null),
 });
 
+/** Identifies the content of a suggestion as the member saw it (025/FR-024). */
+export const suggestionVersionSchema = z.string().regex(/^[0-9a-f]{64}$/u);
+
 export const suggestionViewSchema = z.object({
   id: z.string(),
   authorKind: z.enum(['platform', 'coach', 'professional']),
@@ -46,6 +51,7 @@ export const suggestionViewSchema = z.object({
   state: z.enum(['open', 'accepted', 'dismissed']),
   accepted: z.literal(false).or(z.boolean()),
   acceptedParts: z.array(prescriptionPartSchema),
+  version: suggestionVersionSchema,
   body: suggestionBodySchema,
 });
 
@@ -76,6 +82,7 @@ export const prescriptionExportSchema = z.object({
 
 export const acceptInputSchema = z.object({
   parts: z.array(prescriptionPartSchema).min(1),
+  version: suggestionVersionSchema,
 });
 
 export const coachInviteSchema = z.object({
@@ -86,7 +93,15 @@ export const coachRoleSchema = z.object({
   coach: z.literal(true),
 });
 
-export const suggestionWriteSchema = suggestionBodySchema.partial();
+/** What a Coach or a professional writes. Only the platform names a protocol (025/FR-023). */
+export const suggestionWriteSchema = suggestionBodySchema
+  .omit({ protocolId: true })
+  .extend({
+    substance: z.string().trim().min(1)
+      .max(160)
+      .nullable(),
+  })
+  .partial();
 
 export const professionalInviteSchema = z.object({
   email: z.string().trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/u),

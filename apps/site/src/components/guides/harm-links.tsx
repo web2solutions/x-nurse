@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { Product } from '../../lib/catalog';
 import { harmSignals, type Signal } from '../../lib/compound-scenes';
-import { domainGuides } from '../../lib/domain-guides';
+import { accentOf, domainGuides } from '../../lib/domain-guides';
 import { harmCatalog, harmOf, noHarm } from '../../lib/harm-control';
 import { EvidenceList } from './evidence-list';
 
@@ -62,7 +62,7 @@ export async function HarmLinks({ product }: { product: Product }) {
   return (
     <section
       className="my-4 rounded-2xl border border-[color-mix(in_srgb,var(--domain)_45%,var(--color-border))] bg-card p-5"
-      style={{ '--domain': domainGuides.supply.color } as CSSProperties}
+      style={{ '--domain': accentOf(domainGuides.supply.color) } as CSSProperties}
       aria-labelledby="usado-em"
       data-testid="harm-links"
     >

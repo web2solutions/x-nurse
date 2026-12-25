@@ -104,6 +104,7 @@ export {
   productProvenanceSchema,
   confirmProductFieldSchema,
   importRunListSchema,
+  provenanceIssueListSchema,
   productSchema,
   productTypes,
   publishedProductSchema,

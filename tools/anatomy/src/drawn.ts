@@ -3,7 +3,7 @@ import { place, SCALE, type Mesh } from './mesh.ts';
 
 /**
  * What neither atlas has a mesh of, drawn between the parts they have: the thyroid and the spinal
- * cord (decision 0043).
+ * cord (decision 0049).
  */
 const ease = (from: number, to: number, value: number): number => {
   const share = Math.max(0, Math.min(1, (value - from) / (to - from)));
