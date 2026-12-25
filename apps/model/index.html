@@ -79,6 +79,13 @@
       body .appearance-host .appearance-options {
         inset-inline-end: calc(420px + 1rem);
       }
+      @media (width > 48rem) {
+        body .appearance-host .appearance-options {
+          inline-size: min(18rem, 100vw - 420px - 2rem);
+          padding-inline: min(1rem, 2vw);
+          overflow-wrap: anywhere;
+        }
+      }
       @media (max-width: 48rem) {
         /* The model viewer has no bottom navigation. Below 48rem the panel is full width, so the trigger sits in the header. */
         body .appearance-host {

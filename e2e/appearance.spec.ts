@@ -200,6 +200,7 @@ test('030/T-003 AC-002.1 NFR-002 model appearance control stays a circle and cle
     await trigger.press('Enter');
     const options = page.locator('.appearance-options');
     await expect(options).toBeInViewport({ ratio: 1 });
+    expect(await options.evaluate((panel) => panel.scrollWidth <= panel.clientWidth)).toBe(true);
     const [button, panel, aside] = await Promise.all([
       trigger.boundingBox(), options.boundingBox(), detail.boundingBox(),
     ]);
@@ -213,6 +214,11 @@ test('030/T-003 AC-002.1 NFR-002 model appearance control stays a circle and cle
   await verifyWidth(390);
   await verifyWidth(768);
   await verifyWidth(769);
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  await verifyWidth(769);
+  await verifyWidth(800);
+  await verifyWidth(768);
+  await verifyWidth(320);
 });
 
 test('030/AC-001.2 blocked storage keeps the control usable', async ({ page }) => {
