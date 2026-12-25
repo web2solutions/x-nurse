@@ -187,10 +187,30 @@ async function stopFrozenApi(child: ChildProcess, origin: string): Promise<void>
   throw new Error(`frozen API still answered at ${origin} after cleanup`);
 }
 
-async function waitForHealth(origin: string): Promise<void> {
+const e2eSiteRefreshSecret = process.env.SITE_REFRESH_SECRET
+  ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef';
+
+function collectFrozenApiOutput(child: ChildProcess): () => string {
+  let output = '';
+  child.stdout?.resume();
+  child.stderr?.setEncoding('utf8');
+  child.stderr?.on('data', (chunk: string) => {
+    output += chunk;
+  });
+  return () => output;
+}
+
+async function waitForHealth(
+  origin: string,
+  child: ChildProcess,
+  output: () => string,
+): Promise<void> {
   const deadline = Date.now() + 45_000;
   /* eslint-disable no-await-in-loop -- poll until the frozen API answers */
   while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error(`frozen API exited before becoming healthy at ${origin}: ${output()}`);
+    }
     try {
       const response = await fetch(`${origin}/v1/health`);
       if (response.ok) {
@@ -203,7 +223,7 @@ async function waitForHealth(origin: string): Promise<void> {
       setTimeout(resolve, 250);
     });
   }
-  throw new Error(`frozen API did not become healthy at ${origin}`);
+  throw new Error(`frozen API did not become healthy at ${origin}: ${output()}`);
 }
 
 async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>): Promise<T> {
@@ -225,6 +245,9 @@ async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>
     E2E_FROZEN_NOW: at,
     NODE_OPTIONS: `--import ${frozen}`,
     MAILPIT_URL: mailpit,
+    // Playwright injects this default into the main API because CI has no .env.
+    // The frozen API is a second process and must receive the same secret, or boot fails.
+    SITE_REFRESH_SECRET: e2eSiteRefreshSecret,
   });
   const child: ChildProcess = spawn(launched.command, {
     cwd: launched.cwd,
@@ -233,8 +256,9 @@ async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>
     detached: process.platform !== 'win32',
     stdio: 'pipe',
   });
+  const output = collectFrozenApiOutput(child);
   try {
-    await waitForHealth(origin);
+    await waitForHealth(origin, child, output);
     return await work(origin);
   } finally {
     await stopFrozenApi(child, origin);

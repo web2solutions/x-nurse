@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import NutrientReference, { referencedNutrients } from '../packages/domain/src/nutrient-reference';
+import { NutrientReference, referencedNutrients } from '@x-nurse/domain';
 import {
   api, db, resetAttempts, seedFood, site,
 } from './nutrition-support';
@@ -252,11 +252,29 @@ type PublicList = {
 const figureOf = (text: string): number => Number(text.replace(/\./gu, '').replace(',', '.'));
 
 const referenceUnit: Record<string, string> = {
-  vitaminA: 'µg', vitaminC: 'mg', vitaminD: 'µg', vitaminE: 'mg', vitaminK: 'µg',
-  vitaminB1: 'mg', vitaminB2: 'mg', vitaminB3: 'mg', vitaminB5: 'mg', vitaminB6: 'mg',
-  vitaminB9: 'µg', vitaminB12: 'µg', iron: 'mg', zinc: 'mg', manganese: 'mg',
-  magnesium: 'mg', calcium: 'mg', phosphorus: 'mg', potassium: 'mg', sodium: 'mg',
-  selenium: 'µg', copper: 'mg', fiber: 'g',
+  vitaminA: 'µg',
+  vitaminC: 'mg',
+  vitaminD: 'µg',
+  vitaminE: 'mg',
+  vitaminK: 'µg',
+  vitaminB1: 'mg',
+  vitaminB2: 'mg',
+  vitaminB3: 'mg',
+  vitaminB5: 'mg',
+  vitaminB6: 'mg',
+  vitaminB9: 'µg',
+  vitaminB12: 'µg',
+  iron: 'mg',
+  zinc: 'mg',
+  manganese: 'mg',
+  magnesium: 'mg',
+  calcium: 'mg',
+  phosphorus: 'mg',
+  potassium: 'mg',
+  sodium: 'mg',
+  selenium: 'µg',
+  copper: 'mg',
+  fiber: 'g',
 };
 
 function recoveredReference(track: string, unit: string): { male: number; female: number } {
@@ -369,7 +387,8 @@ test('AC-014.8 the public 19-to-30 table matches NutrientReference for every ref
     await page.goto(`${site}/alimentos/${foodId}`);
     const charts = page.getByTestId('nutrient-compare');
     await expect(charts).toBeVisible();
-    for (const key of referencedNutrients) {
+    await referencedNutrients.reduce(async (previous, key) => {
+      await previous;
       const male = NutrientReference.of(key, { sex: 'male', ageYears: 25 });
       const female = NutrientReference.of(key, { sex: 'female', ageYears: 25 });
       expect(male, key).not.toBeNull();
@@ -391,6 +410,6 @@ test('AC-014.8 the public 19-to-30 table matches NutrientReference for every ref
       }
       expect(NutrientReference.of(key, { sex: 'male', ageYears: 19 })?.amount).toBe(male!.amount);
       expect(NutrientReference.of(key, { sex: 'female', ageYears: 30 })?.amount).toBe(female!.amount);
-    }
+    }, Promise.resolve());
   });
 });

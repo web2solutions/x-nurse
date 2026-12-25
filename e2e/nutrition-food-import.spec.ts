@@ -1,5 +1,7 @@
 import { execFile, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -619,7 +621,9 @@ test('AC-018.1 the import network log has no outside source and no model, and a 
     category: 'Vegetais',
     servingUnit: 'g',
     servingSizeGrams: 100,
-    nutrients: { calories: 40, protein: 2, carbohydrate: 8, fat: 0.2 },
+    nutrients: {
+      calories: 40, protein: 2, carbohydrate: 8, fat: 0.2,
+    },
   }]), logFile)).toContain('"upserts":1');
 
   const network = readFileSync(logFile, 'utf8');
