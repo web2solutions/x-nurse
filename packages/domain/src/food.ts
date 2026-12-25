@@ -142,6 +142,7 @@ export type FoodProps = {
   readonly scientificName?: string | null;
   /** Published glycemic index. Null until a reusable published value is stored. */
   readonly glycemicIndex?: number | null;
+  readonly glycemicCommunity?: boolean;
   /** Ingredient scientific names a source stated. Empty when none were stored. */
   readonly ingredientScientificNames?: readonly string[];
   /**
@@ -188,6 +189,8 @@ export default class Food {
 
   readonly glycemicIndex: number | null;
 
+  readonly glycemicCommunity: boolean;
+
   readonly ingredientScientificNames: readonly string[];
 
   readonly leftoverPharmacopoeia: boolean;
@@ -218,6 +221,7 @@ export default class Food {
     this.catalogProductId = props.catalogProductId ?? null;
     this.scientificName = props.scientificName ?? null;
     this.glycemicIndex = props.glycemicIndex ?? null;
+    this.glycemicCommunity = this.glycemicIndex !== null && props.glycemicCommunity === true;
     this.ingredientScientificNames = [...props.ingredientScientificNames ?? []];
     this.leftoverPharmacopoeia = props.leftoverPharmacopoeia === true;
   }
@@ -285,6 +289,7 @@ export default class Food {
       catalogProductId: this.catalogProductId,
       scientificName: this.scientificName,
       glycemicIndex: this.glycemicIndex,
+      glycemicCommunity: this.glycemicCommunity,
       ingredientScientificNames: [...this.ingredientScientificNames],
       leftoverPharmacopoeia: this.leftoverPharmacopoeia,
     };

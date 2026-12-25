@@ -1,5 +1,5 @@
 import type {
-  OperatorSignIn, StackCatalogStore, StackSummary, StackView,
+  CatalogEditor, OperatorSignIn, StackCatalogStore, StackSummary, StackView,
 } from '@x-nurse/application';
 import { stackControlSchema } from '@x-nurse/contracts';
 import type { ApiRequest, ApiResponse } from './router';
@@ -21,11 +21,15 @@ export default class StackController {
 
   readonly #operators: OperatorSignIn;
 
+  readonly #editor: Pick<CatalogEditor, 'canManageHarmControl'>;
+
   constructor(
     stacks: StackCatalogStore,
     guard: PublicNameGuard | null,
     operators: OperatorSignIn,
+    editor: Pick<CatalogEditor, 'canManageHarmControl'>,
   ) {
+    this.#editor = editor;
     this.#stacks = stacks;
     this.#guard = guard;
     this.#operators = operators;
@@ -45,7 +49,8 @@ export default class StackController {
   }
 
   mark(request: ApiRequest): Promise<ApiResponse> {
-    return asOperator(this.#operators, request, async () => {
+    return asOperator(this.#operators, request, async (operator) => {
+      if (!await this.#editor.canManageHarmControl(operator, 'mark')) return fail(403, 'role_denied');
       const slug = request.params?.slug ?? '';
       const input = stackControlSchema.safeParse(request.body);
       if (!slugPattern.test(slug)) return missing();

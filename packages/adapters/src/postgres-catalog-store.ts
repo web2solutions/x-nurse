@@ -2,16 +2,18 @@ import { randomUUID } from 'node:crypto';
 import {
   CatalogProfile,
   type CatalogStore, type CategoryRecord, type FormulaComponent, type GroupCatalogStore,
-  type Lifecycle, type ProductDraft, type ProductProfile,
+  type Lifecycle, type ProductDraft, type ProductProfile, type ProductTransition,
   type ProductPublication, type ProductRecord, type ProductType, type ProductVisibility,
   type PublicCatalogStore, type SaveOutcome,
 } from '@x-nurse/application';
 import {
-  catalogLanguages, FieldConsistency, productTextKinds, sanitizeAuditEvent, type AuditRow,
+  catalogLanguages, FieldConsistency, productTextKinds, type AuditRow,
   type ProductTexts,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
+import { insertAuditEvent } from './audit-log';
 import { withGroup } from './group-access';
+import saveWorkingHalfLife from './postgres-product-half-life';
 
 type ProductRow = {
   id: string;
@@ -109,8 +111,14 @@ const searchIndexColumn = `CASE WHEN to_jsonb(products)->'guide' IS NULL AND NOT
     'hasStructure', coalesce(to_jsonb(products)->'guide'->'scalars'->>'moleculeStructure', '') <> ''
   ) END AS search_index`;
 
-const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
-  regulatory_status, half_life, vial_size, common_dose, primary_route, storage_temperature,
+const draftJoin = 'LEFT JOIN product_half_life_drafts draft ON draft.product_id = products.id';
+// The presence of the row distinguishes an explicit removal from an untouched value.
+const workingHalfLife = 'CASE WHEN draft.product_id IS NULL THEN half_life ELSE draft.value END AS half_life';
+const workingFacts = `SELECT name, ${workingHalfLife}, primary_route
+  FROM products ${draftJoin} WHERE id = :productId`;
+
+const productColumns = (operator: boolean) => `id, slug, name, type, category_id, lifecycle, evidence_grade, safety_grade,
+  regulatory_status, ${operator ? workingHalfLife : 'half_life'}, vial_size, common_dose, primary_route, storage_temperature,
   needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, content_origin, imported_at,
   updated_at, published_at, compounded, creator_group_id, visibility, reviewed_by, reviewed_at,
   scientific_name`;
@@ -320,7 +328,7 @@ export default class PostgresCatalogStore implements CatalogStore {
           transaction,
           `UPDATE products SET slug = :slug, name = :name, type = :type, category_id = :categoryId,
              evidence_grade = :evidenceGrade, safety_grade = :safetyGrade,
-             regulatory_status = :regulatoryStatus, half_life = :halfLife, vial_size = :vialSize,
+             regulatory_status = :regulatoryStatus, vial_size = :vialSize,
              common_dose = :commonDose, primary_route = :primaryRoute,
              storage_temperature = :storageTemperature, needs_refrigeration = :needsRefrigeration,
              sealed_shelf_days = :sealedShelfDays,
@@ -331,6 +339,9 @@ export default class PostgresCatalogStore implements CatalogStore {
         );
       if (written.length === 0) {
         return 'not_found';
+      }
+      if (!create) {
+        await this.#query(transaction, saveWorkingHalfLife, values);
       }
       if (previousSlug && previousSlug !== draft.slug) {
         await this.#renameIdentityPairs(transaction, previousSlug, draft.slug);
@@ -351,14 +362,73 @@ export default class PostgresCatalogStore implements CatalogStore {
     });
   }
 
-  async setLifecycle(id: string, lifecycle: Lifecycle, at: Date): Promise<void> {
-    await this.#as('app_operator', (transaction) => this.#query(
+  async setLifecycle(id: string, change: ProductTransition, at: Date): Promise<void> {
+    await this.#as('app_operator', async (transaction) => {
+      if (change.lifecycle === 'published') {
+        await this.#activate(transaction, id, change, at);
+        return;
+      }
+      await this.#query(
+        transaction,
+        'UPDATE products SET lifecycle = :lifecycle, updated_at = :at WHERE id = :id',
+        { id, lifecycle: change.lifecycle, at },
+      );
+    });
+  }
+
+  /** AC-006.2: even a seed without version history can have an active half-life. */
+  async #activate(
+    transaction: Transaction,
+    id: string,
+    change: Extract<ProductTransition, { lifecycle: 'published' }>,
+    at: Date,
+  ): Promise<void> {
+    const { operator, version } = change;
+    // Serialize with recordPublication and take a fresh snapshot of the history
+    // after acquiring the lock. A delayed older request must not undo a newer publish.
+    await this.#query(transaction, 'SELECT id FROM products WHERE id = :id FOR UPDATE', { id });
+    const [delta] = await this.#query(
       transaction,
-      `UPDATE products SET lifecycle = :lifecycle, updated_at = :at,
-         published_at = CASE WHEN :lifecycle = 'published' THEN :at ELSE published_at END
-       WHERE id = :id`,
-      { id, lifecycle, at },
-    ));
+      `SELECT p.half_life AS previous,
+              p.published_at IS NOT NULL OR p.lifecycle = 'published' AS has_publication,
+              candidate.snapshot #>> '{facts,halfLife}' AS updated
+       FROM products p
+       JOIN publications candidate ON candidate.entry_id = p.id AND candidate.kind = 'product'
+       WHERE p.id = :id AND candidate.version = :version
+         AND NOT EXISTS (
+           SELECT 1 FROM publications newer
+           WHERE newer.entry_id = p.id AND newer.kind = 'product' AND newer.version > :version
+         )`,
+      { id, version },
+    ) as { previous: string | null; updated: string | null; has_publication: boolean }[];
+    if (!delta) throw new Error('Missing product publication');
+    await this.#query(
+      transaction,
+      `UPDATE products SET lifecycle = 'published', updated_at = :at,
+         published_at = :at, half_life = :updated WHERE id = :id`,
+      { id, at, updated: delta.updated },
+    );
+    // A newer edit may have been saved after this version was prepared.
+    await this.#query(
+      transaction,
+      `DELETE FROM product_half_life_drafts
+       WHERE product_id = :id AND value IS NOT DISTINCT FROM :updated`,
+      { id, updated: delta.updated },
+    );
+    if (!delta.has_publication || delta.previous === delta.updated) return;
+    await insertAuditEvent(this.#sequelize, {
+      id: randomUUID(),
+      operatorId: operator.operatorId,
+      roles: operator.roles,
+      action: 'catalog:write',
+      target: `product:${id}:publication:${version}`,
+      before: delta.previous === null ? null : { halfLife: delta.previous },
+      after: delta.updated === null ? null : { halfLife: delta.updated },
+      at,
+      from: operator.origin,
+      result: 'allowed',
+      correlationId: randomUUID(),
+    }, transaction);
   }
 
   /** The open component links of a blend, by source id (0019 item 12). */
@@ -470,14 +540,10 @@ export default class PostgresCatalogStore implements CatalogStore {
   }
 
   async audit(row: AuditRow): Promise<void> {
-    const event = sanitizeAuditEvent({ ...row, id: randomUUID(), correlationId: randomUUID() });
-    await this.#as('app_operator', (transaction) => this.#query(
+    await this.#as('app_operator', (transaction) => insertAuditEvent(
+      this.#sequelize,
+      { ...row, id: randomUUID(), correlationId: randomUUID() },
       transaction,
-      `INSERT INTO audit_events (id, operator_id, roles, action, target, before_values,
-         after_values, occurred_at, origin, result, correlation_id)
-       VALUES (:id, :operatorId, :roles, :action, :target, NULL, NULL, :at, :from, :result,
-         :correlationId)`,
-      { ...event, roles: JSON.stringify(event.roles) },
     ));
   }
 
@@ -497,20 +563,20 @@ export default class PostgresCatalogStore implements CatalogStore {
     where: string,
     replacements: Record<string, unknown>,
     includeGuide = false,
-    exposeNotes = false,
+    operator = false,
     includeIndex = false,
   ): Promise<ProductRecord[]> {
     const rows = await this.#query(
       transaction,
-      `SELECT ${productColumns}, to_jsonb(products)->>'guide' IS NOT NULL AS has_guide${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}${includeIndex ? `, ${searchIndexColumn}` : ''}
-       FROM products ${where} ORDER BY name`,
+      `SELECT ${productColumns(operator)}, to_jsonb(products)->>'guide' IS NOT NULL AS has_guide${includeGuide ? ", to_jsonb(products)->'guide' AS guide" : ''}${includeIndex ? `, ${searchIndexColumn}` : ''}
+       FROM products ${operator ? draftJoin : ''} ${where} ORDER BY name`,
       replacements,
     ) as ProductRow[];
     if (rows.length === 0) {
       return [];
     }
     const ids = rows.map((row) => row.id);
-    const notes = exposeNotes ? ', source_notes' : '';
+    const notes = operator ? ', source_notes' : '';
     const [texts, profiles, components] = await Promise.all([
       this.#query(
         transaction,
@@ -540,14 +606,14 @@ export default class PostgresCatalogStore implements CatalogStore {
       texts.filter((text) => text.product_id === row.id),
       profiles.find((profile) => profile.product_id === row.id) ?? null,
       components.filter((component) => component.product_id === row.id),
-      exposeNotes,
+      operator,
     ));
   }
 
   async #reconcileConfirmations(transaction: Transaction, productId: string): Promise<void> {
     const product = await this.#query(
       transaction,
-      'SELECT name, half_life, primary_route FROM products WHERE id = :productId',
+      workingFacts,
       { productId },
     ) as { name: string; half_life: string | null; primary_route: string | null }[];
     const texts = await this.#query(
@@ -591,7 +657,7 @@ export default class PostgresCatalogStore implements CatalogStore {
   async #markChosen(transaction: Transaction, productId: string): Promise<void> {
     const product = await this.#query(
       transaction,
-      'SELECT name, half_life, primary_route FROM products WHERE id = :productId',
+      workingFacts,
       { productId },
     ) as { name: string; half_life: string | null; primary_route: string | null }[];
     const texts = await this.#query(

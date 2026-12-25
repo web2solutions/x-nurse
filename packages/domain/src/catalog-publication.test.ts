@@ -4,6 +4,13 @@ import CatalogPublication, { productTextKinds } from './catalog-publication';
 describe('catalog publication (003/FR-007, 005/FR-023, AC-023.1)', () => {
   const rule = new CatalogPublication();
 
+  it('003/AC-006.1 names a missing type at publication even with bilingual text', () => {
+    const texts = { summary: { pt: 'Resumo', en: 'Summary' } };
+    expect(rule.missingFields({ type: null, texts })).toEqual(['type']);
+    expect(rule.missingFields({ type: '  ', texts })).toEqual(['type']);
+    expect(rule.missingFields({ type: 'peptide', texts })).toEqual([]);
+  });
+
   it('names the missing English summary of a Portuguese-only product', () => {
     expect(rule.missingTexts({ summary: { pt: 'Resumo' } })).toEqual(['summary.en']);
   });

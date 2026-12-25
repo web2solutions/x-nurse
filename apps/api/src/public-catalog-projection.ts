@@ -46,7 +46,13 @@ class PublicCatalogProjection {
     if (!base) return null;
     const parsed = peptideGuideSchema.safeParse(product.guide);
     if (!parsed.success) return base;
-    return { ...base, guide: this.#guide(parsed.data) };
+    // AC-006.2. The active fact is authoritative even after an explicit removal.
+    // Override only the public copy before applying the same text guard as other scalars.
+    const { scalars } = parsed.data;
+    const guide = Object.hasOwn(scalars, 'halfLife')
+      ? { ...parsed.data, scalars: { ...scalars, halfLife: product.facts.halfLife } }
+      : parsed.data;
+    return { ...base, guide: this.#guide(guide) };
   }
 
   #base(product: ProductRecord): Record<string, unknown> | null {

@@ -32,6 +32,8 @@ export type PublicFoodPageModel =
     readonly scientificName: string | null;
     /** Stored glycemic index. Null until a reusable published value exists. */
     readonly glycemicIndex: number | null;
+    readonly glycemicCommunity: boolean;
+    readonly duplicateName: boolean;
     /** Ingredient scientific names a source stated. Empty when none were stored. */
     readonly ingredientScientificNames: readonly string[];
   };
@@ -68,14 +70,16 @@ export default class PublicFoodPage {
     return {
       found: true,
       noindex: false,
-      listed: fields.length > 0,
+      listed: fields.length > 0 || (food.glycemicIndex !== null && food.isConfirmed('glycemicIndex')),
       namePt: food.namePt,
       nameEn: food.nameEn,
       nameGaps: PublicFoodPage.nameGaps(food),
       category: food.category,
       fields,
       scientificName: food.scientificName,
-      glycemicIndex: food.glycemicIndex,
+      glycemicIndex: food.isConfirmed('glycemicIndex') ? food.glycemicIndex : null,
+      glycemicCommunity: food.isConfirmed('glycemicIndex') && food.glycemicCommunity,
+      duplicateName: food.flags.includes('duplicate-name'),
       ingredientScientificNames: food.ingredientScientificNames,
     };
   }
@@ -137,6 +141,8 @@ export default class PublicFoodPage {
       fields,
       scientificName: food.scientificName,
       glycemicIndex: food.glycemicIndex,
+      glycemicCommunity: food.glycemicCommunity,
+      duplicateName: food.flags.includes('duplicate-name'),
       ingredientScientificNames: food.ingredientScientificNames,
     };
   }

@@ -22,11 +22,11 @@
 - [x] T-004
 - [x] T-005
 - [x] T-006
-- [ ] T-007
+- [x] T-007 — Real catalog editor, diary and report in `e2e/nutrition-catalog-corrections.spec.ts`. The report no longer presents an inferred value for alligator. The source table checks are in `food-catalog-corrections.test.ts`.
 
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
-- [x] Spec status set to `Done` and `specs/README.md` index updated
-- [x] Owner approved the 2026-12-25 amendment. Product implementation has not started.
+- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Owner approved the 2026-12-25 amendment. Track implementation and acceptance under XNU-358. Local Playwright used the real API and PostgreSQL. Keep the amendment open until integrated CI passes.

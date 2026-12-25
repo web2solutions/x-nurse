@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
-import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
-import { origins } from './origins';
+import EngineeringProcess from '../../tools/tooling/engineering-process.mjs';
+import { origins } from '../origins';
 import {
-  accountId, api, bearer, db, logInto, logMeal, member, readDay, seedFood, shiftDay,
+  accountId, api, bearer, db, foodSnapshotFile, importFoods, logInto, logMeal, member,
+  readDay, seedFood, shiftDay,
   signInMemberUi, site,
-} from './nutrition-support';
-import { withLaunchState } from './training-support';
+} from '../nutrition-support';
+import { withLaunchState } from '../training-support';
 
 // 023/FR-001, FR-007, FR-010, FR-012 and 008/FR-010, FR-014: pharmacopoeia stays on
 // /suplementos, leftover food rows stay off public food surfaces, harm control
@@ -31,17 +32,20 @@ type SnapshotRow = {
 };
 type PublicFood = { id: string; namePt: string | null; nameEn: string | null };
 
+// 024/T-019. The diary screen and its API must use this isolated catalog database.
+test.use({ baseURL: origins.web });
+
 const pharmacopoeia = JSON.parse(readFileSync(
-  new URL('../tools/seed/data/pharmacopoeia-items.json', import.meta.url),
+  new URL('../../tools/seed/data/pharmacopoeia-items.json', import.meta.url),
   'utf8',
 )) as PharmacopoeiaRow[];
 const foods = JSON.parse(readFileSync(
-  new URL('../tools/seed/data/foods.json', import.meta.url),
+  new URL('../../tools/seed/data/foods.json', import.meta.url),
   'utf8',
 )) as SnapshotRow[];
 
 const keto = JSON.parse(readFileSync(
-  new URL('../tools/seed/data/keto-foods.json', import.meta.url),
+  new URL('../../tools/seed/data/keto-foods.json', import.meta.url),
   'utf8',
 )) as SnapshotRow[];
 
@@ -57,7 +61,7 @@ const otherRankings = [carbohydrateRanking, fatRanking, calorieRanking] as const
 const allRankings = [proteinRanking, carbohydrateRanking, fatRanking, calorieRanking] as const;
 
 function runProductionSeed(): void {
-  const root = fileURLToPath(new URL('..', import.meta.url));
+  const root = fileURLToPath(new URL('../..', import.meta.url));
   const seeded = spawnSync(
     process.execPath,
     new EngineeringProcess().cliArguments('tools/seed/src/seed-cli.ts'),
@@ -91,7 +95,7 @@ async function publicFoods(request: APIRequestContext, query = ''): Promise<Publ
   return body.foods;
 }
 
-/** Parallel suites insert foods, so the title count is read again with the page. */
+/** Check the rendered count against the isolated API while the page settles. */
 async function expectPublicFoodHeading(page: Page, request: APIRequestContext): Promise<void> {
   await expect.poll(async () => {
     const count = (await publicFoods(request)).length;
@@ -263,6 +267,20 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   }
 
   const listed = await publicFoods(request);
+  const census = await db();
+  try {
+    // 019/T-010: compare IDs, since a missing row and a duplicate can cancel in a count.
+    const active = await census.query<{ id: string }>(
+      `SELECT id FROM foods f
+       WHERE NOT retired AND NOT EXISTS (
+         SELECT 1 FROM food_source_ids s
+         WHERE s.food_id = f.id AND starts_with(s.source_id, 'api-i-')
+       )`,
+    );
+    expect(listed.map((food) => food.id).sort()).toEqual(active.rows.map((row) => row.id).sort());
+  } finally {
+    await census.end();
+  }
   expect(listed.map((food) => food.id)).not.toContain(leftoverId);
   expect(listed.some((food) => food.namePt === ordinaryName)).toBe(true);
   expect((await publicFoods(request, leftoverName)).map((food) => food.id)).toEqual([]);
@@ -539,5 +557,152 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     expect(products.rows[0]?.n).toBe(0);
   } finally {
     await links.end();
+  }
+});
+
+test('019/T-010 AC-006.2 exact twins merge and namesakes remain distinct', async ({
+  request, page,
+}) => {
+  test.setTimeout(120_000);
+  const tag = randomUUID().slice(0, 8);
+  const namePt = `Batata da colheita ${tag}`;
+  const rows = [77, 77, 83].map((calories, i) => ({
+    sourceId: `harvest-${tag}-${i}`,
+    namePt,
+    nameEn: null,
+    category: 'Vegetais',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: {
+      calories, protein: 2, carbohydrate: 17, fat: 0.1,
+    },
+  }));
+  await withLaunchState(false, async () => {
+    expect(importFoods(foodSnapshotFile(rows))).toContain('exit:0');
+    const ids = await Promise.all(rows.map((row) => foodIdOf(row.sourceId)));
+    expect(ids).not.toContain('');
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[0]).not.toBe(ids[2]);
+
+    const matches = await publicFoods(request, tag);
+    expect(matches.map((food) => food.id).sort()).toEqual([...new Set(ids)].sort());
+    expect(JSON.stringify(matches)).not.toContain(`harvest-${tag}`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${site}/alimentos?q=${tag}`);
+    const cards = page.locator('[data-design="food-card"]').filter({ hasText: namePt });
+    await expect(cards).toHaveCount(2);
+    const amounts = await cards.locator('[data-macro="calories"]').allTextContents();
+    expect(amounts.sort()).toEqual(['77', '83']);
+    await expect(cards.getByText('Mesmo nome, composição diferente')).toHaveCount(2);
+    await expect(page.getByText(`harvest-${tag}`)).toHaveCount(0);
+    const shortcuts = page.locator('[data-food-strip="itens"]');
+    await expect(shortcuts.getByText(`${namePt} · 77 kcal/100 g`)).toBeVisible();
+    await expect(shortcuts.getByText(`${namePt} · 83 kcal/100 g`)).toBeVisible();
+    await page.getByRole('link', { name: 'Tabela', exact: true }).click();
+    const table = page.getByRole('table');
+    await expect(table.getByText('Mesmo nome, composição diferente')).toHaveCount(2);
+    expect(await table.locator('tbody th, tbody td').evaluateAll((cells) => (
+      cells.every((cell) => cell.scrollWidth <= cell.clientWidth + 1)
+    ))).toBe(true);
+    await table.getByRole('link', { name: namePt }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: namePt })).toBeVisible();
+    await expect(page.getByText('Mesmo nome, composição diferente')).toBeVisible();
+    expect(await page.evaluate(() => (
+      document.documentElement.scrollWidth - window.innerWidth
+    ))).toBeLessThanOrEqual(0);
+  });
+});
+
+type IndexReading = {
+  value: number;
+  rank: 'community' | 'study' | 'table';
+  confirmed: boolean;
+};
+
+test('019/T-010 AC-006.3 confirmations and conflicts survive repeated imports', async ({
+  request, page,
+}) => {
+  test.setTimeout(120_000);
+  const tag = randomUUID().slice(0, 8);
+  const community: IndexReading = { value: 47, rank: 'community', confirmed: true };
+  const study: IndexReading = { value: 53, rank: 'study', confirmed: true };
+  const table: IndexReading = { value: 59, rank: 'table', confirmed: false };
+  const cases = [
+    { readings: [table, community], winner: community },
+    { readings: [study, table], winner: study },
+    { readings: [{ ...community, value: study.value }, study], winner: study },
+    { readings: [study, community], winner: null },
+    { readings: [table, { ...study, confirmed: false }], winner: table },
+  ];
+  const profile = {
+    nameEn: null,
+    category: 'Vegetais',
+    servingUnit: 'g' as const,
+    servingSizeGrams: 100,
+    nutrients: {
+      calories: 77, protein: 2, carbohydrate: 17, fat: 0.1,
+    },
+  };
+  const name = (index: number) => `Lavoura ${tag} lote ${index}`;
+  const input = foodSnapshotFile([{
+    ...profile, namePt: `Amostra ${randomUUID()}`, sourceId: `sample-${tag}`,
+  }]);
+  const client = await db();
+  const add = async (index: number, reading: IndexReading) => {
+    const id = await seedFood(client, {
+      ...profile,
+      sourceId: `crop-${randomUUID()}`,
+      namePt: name(index),
+      confirmedFields: reading.confirmed ? ['glycemicIndex'] : [],
+    });
+    await client.query(
+      `UPDATE foods SET glycemic_index = $2, glycemic_rank = $3,
+         glycemic_source = $4, glycemic_publication = '2020' WHERE id = $1`,
+      [id, reading.value, reading.rank, `internal-${tag}-${reading.rank}`],
+    );
+  };
+  try {
+    await withLaunchState(false, async () => {
+      await cases.reduce(async (chain, { readings }, index) => {
+        await chain;
+        await readings.reduce(async (previous, reading) => {
+          await previous;
+          await add(index, reading);
+        }, Promise.resolve());
+      }, Promise.resolve());
+      expect(importFoods(input)).toContain('exit:0');
+      // A newly imported, unconfirmed twin must not release a disputed index.
+      await add(3, table);
+      expect(importFoods(input)).toContain('exit:0');
+      const stored = await client.query(
+        `SELECT name_pt, glycemic_index::int AS value, glycemic_rank AS rank,
+           glycemic_source AS source, glycemic_hold AS held
+         FROM foods WHERE name_pt LIKE $1 AND NOT retired ORDER BY name_pt`,
+        [`Lavoura ${tag} lote %`],
+      );
+      expect(stored.rows).toEqual(cases.map(({ winner }, index) => ({
+        name_pt: name(index),
+        value: winner?.value ?? null,
+        rank: winner?.rank ?? null,
+        source: winner ? `internal-${tag}-${winner.rank}` : null,
+        held: winner === null,
+      })));
+      const matches = await publicFoods(request, tag);
+      expect(matches).toHaveLength(cases.length);
+      expect(JSON.stringify(matches)).not.toContain(`internal-${tag}`);
+      await page.goto(`${site}/alimentos?q=${tag}`);
+      const cards = page.locator('[data-design="food-card"]');
+      await expect(cards).toHaveCount(cases.length);
+      await Promise.all(cases.map(async ({ winner }, index) => {
+        const card = cards.filter({ hasText: name(index) });
+        await expect(card).toHaveCount(1);
+        const value = card.getByTestId('food-glycemic');
+        if (winner) await expect(value).toContainText(`Índice glicêmico ${winner.value}`);
+        else await expect(value).toHaveCount(0);
+        await expect(card.getByText('Comunidade')).toHaveCount(winner?.rank === 'community' ? 1 : 0);
+      }));
+    });
+  } finally {
+    await client.end();
   }
 });

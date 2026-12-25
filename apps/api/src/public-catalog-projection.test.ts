@@ -90,6 +90,33 @@ const projectedView = (value: UnknownRecord | null): {
 };
 
 describe('005/FR-025, 009/FR-001: public catalog identity projection', () => {
+  it('003/AC-006.2 uses the active half-life, including a removal, without changing the source guide', () => {
+    const guide = {
+      scalars: { halfLife: '4 horas', molarMass: 240 },
+      texts: { summary: { pt: 'Resumo publicado.', en: 'Published summary.' } },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: [{ name: 'Registro', frequency: 'once daily' }],
+      blendComponents: null,
+      gaps: [],
+    };
+    const projection = new PublicCatalogProjection(guard('blockedbrand'));
+    const sparse = { ...guide, scalars: { molarMass: 240 } };
+    const sparseView = projectedView(projection.product(product({ guide: sparse })));
+    expect(sparseView.guide?.scalars).toEqual(sparse.scalars);
+    ['4 horas', '8 horas', null, '3 horas. blockedbrand source.'].forEach((halfLife) => {
+      const view = projectedView(projection.product(product({
+        guide,
+        facts: { ...product().facts, halfLife },
+      })));
+      expect(view.guide?.scalars.halfLife).toBe(view.facts.halfLife);
+      expect(view.guide?.scalars.molarMass).toBe(240);
+      expect(view.guide?.protocolTiers).toEqual(guide.protocolTiers);
+      expect(JSON.stringify(view)).not.toContain('blockedbrand');
+      expect(guide.scalars.halfLife).toBe('4 horas');
+    });
+  });
+
   it('removes blocked identity and CTA fragments while preserving neighboring facts and references', () => {
     const scenario = product({
       facts: {

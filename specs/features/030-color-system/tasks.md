@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -13,10 +13,12 @@
 ## Progress
 
 - [x] T-001 — The initial preference test failed on the missing controller.
-- [ ] T-002 — All six combinations run on the customer area, the public site, the backoffice and the model viewer. PostgreSQL CI remains the merge proof.
-- [ ] T-003 — Local PostgreSQL Playwright verifies the preference controls with axe, 320 px and 200% text, the mobile meal action, the pending suggestion, the dashed trend key, readable model lane counts, and the model appearance control as a circle clear of the detail panel. Confirm in CI before closure.
+- [x] T-002 — All six combinations run on the customer area, the public site, the backoffice and the model viewer.
+- [x] T-003 — PostgreSQL Playwright verifies the preference controls with axe, 320 px and 200% text, the mobile meal action, the pending suggestion, the dashed trend key, readable model lane counts, and the model appearance control as a circle clear of the detail panel.
 
 ## Done when
 
-- [ ] All requirements and acceptance criteria pass in CI against PostgreSQL.
-- [ ] Update spec and index to Done.
+- [x] All requirements and acceptance criteria pass in CI against PostgreSQL.
+- [x] Update spec and index to Done.
+
+PostgreSQL evidence on `dev` at `67d41017` — [Appearance and four surfaces](https://github.com/web2solutions/x-nurse/actions/runs/51755664201/job/159998718396), [Pending state and trend key](https://github.com/web2solutions/x-nurse/actions/runs/51755664201/job/159998718536).

@@ -51,8 +51,21 @@
 - [x] T-018
 - [x] T-019
 - [x] T-020
-- [ ] T-021
-- [ ] T-022
+- [x] T-021
+- [x] T-022
+
+## Acceptance evidence for XNU-358
+
+- T-021 uses `glycemic-index-seed.test.ts` for identity and preparation checks and
+  `postgres-glycemic-index-store.test.ts` for precedence, publication dates and holds.
+  `e2e/nutrition-glycemic-index.spec.ts` covers the real editor, filters and public
+  detail after launch. The separate public catalog test covers the switch-off state.
+- T-022 uses `pharmacopoeia-seed.test.ts` and `exclusive-catalog-seed.test.ts` for
+  provenance, stable IDs, privacy and replay. The committed seed in the browser test
+  above exposes the Chinese entry under supplements, the community label on the
+  classical entry, and no borrowed source name.
+- The local evidence uses Chromium, the API and PostgreSQL. Integrated CI and review
+  remain required before closing XNU-358.
 
 ## Done when
 
@@ -60,4 +73,4 @@
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.
-- [x] Owner approved the 2026-12-25 amendment. Product implementation has not started.
+- [x] Owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment.

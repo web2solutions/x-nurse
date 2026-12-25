@@ -28,7 +28,7 @@ const env = {
   NEXT_PUBLIC_SITE_URL: origins.site,
   NEXT_PUBLIC_API_URL: origins.api,
   VITE_API_URL: origins.api,
-  ALLOWED_ORIGINS: [origins.site].join(','),
+  ALLOWED_ORIGINS: [origins.site, origins.web].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
   GUIDE_SEED: 'off',
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
@@ -56,6 +56,12 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // Never reuse a running server: one started by another suite reads another database.
   webServer: [
+    {
+      ...tooling.vite('web', env, ports.web),
+      url: origins.web,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
     {
       ...tooling.api(env),
       url: `${origins.api}/v1/health`,

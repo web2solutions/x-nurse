@@ -4,7 +4,7 @@
 - **Plan:** [plan.md](plan.md)
 - **Last updated:** 2026-12-25
 
-The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment landed in pull request 305. The owner approved the 2026-12-25 amendment. Product implementation of that amendment has not started. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
+The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment landed in pull request 305. The owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 
@@ -142,8 +142,33 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-120
 - [x] T-121
 - [x] T-122
-- [ ] T-123
-- [ ] T-124
+- [x] T-123
+- [x] T-124
+
+## Acceptance evidence for XNU-358
+
+- T-123 uses the real public list and detail pages in
+  `e2e/catalog-ac/catalog-exclusive-domains.spec.ts`. The two AC-006.2 and AC-006.3
+  scenarios passed locally with a production build, API and PostgreSQL on `bf6ee919`.
+  The extra later-import case runs in `e2e/nutrition-keto-foods.spec.ts`.
+- The T-123 replay regression in `e2e/nutrition-keto-foods.spec.ts` imports two
+  exact twins in both orders, changes the protein of one and replays. It verifies
+  the source IDs, English alias, public duplicate marks and both stored values.
+  The partial import case separates a source with a published fiber correction.
+  Both public sheets and PostgreSQL retain the accepted number. Domain tests cover
+  the working and snapshot values and isolate manual confirmations. T-123
+  also covers confirmation of the corrected nutrient itself and another
+  partial import after the split (008/FR-011, 015/FR-007).
+- T-124 uses `e2e/nutrition-glycemic-index.spec.ts`. A signed-in catalog editor resolves
+  a disputed value. The public card, detail and high and low filters distinguish all
+  three ranks after launch. The catalog suite covers the switch-off state.
+  For 003/FR-031 and AC-031.2, select the second of two equal values with the
+  same rank, replay the import, verify the other contributions remain visible
+  to the editor and check the public response for leaks. The store tests
+  reject ambiguous and stale selections and verify the private role boundary.
+  Run the upgrade over an existing dispute as well as a clean schema.
+- Local browser runs used Chromium, the API, and PostgreSQL. Integrated CI and review
+  remain required before closing XNU-358.
 
 ## Done when
 
@@ -153,4 +178,4 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Spec 006 contains the food-snapshot amendment described in spec 008
 - [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.
-- [x] Owner approved the 2026-12-25 amendment. Product implementation has not started.
+- [x] Owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment.

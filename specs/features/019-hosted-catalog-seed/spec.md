@@ -1,6 +1,6 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** Approved
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-25
@@ -21,8 +21,7 @@
 > empty until an operator confirms one value. That hold is not filled by a later
 > source or by a later exact twin with an unconfirmed index. If neither is confirmed,
 > the surviving food takes the glycemic index of 023/FR-003 and that index's source
-> rank. The owner approved this amendment on 2026-12-25. Product
-> implementation has not started.
+> rank. The owner approved this amendment on 2026-12-25. Implementation and acceptance are tracked under XNU-358.
 
 ## 1. Problem
 
@@ -305,3 +304,4 @@ this amendment on 2026-12-25.
 | 2026-12-25 | Re-review of pull request 315: exact-twin collapse keeps agreeing confirmed glycemic indexes, with that shared number and its source rank. A rank mismatch keeps the higher source rank. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | The owner approved the 2026-12-25 amendment. Status stays Done. Amendment Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Independent review of pull request 315: the landed Done delivery stays. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |

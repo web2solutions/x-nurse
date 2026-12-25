@@ -131,6 +131,8 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
         calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
       },
       scientificName: null,
+      duplicateName: false,
+      glycemicCommunity: false,
       glycemicIndex: null,
       diets: [],
     }]);
@@ -298,7 +300,8 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
       nutrients: { ...row.nutrients, protein: 9.9 },
     }));
     const plan = await imports.apply(refresh, FoodImporter.plan);
-    expect(plan.upserts.map((draft) => draft.key)).toEqual([existing!.id, existing!.id]);
+    expect(plan.upserts.map((draft) => draft.key)).toEqual([existing!.id]);
+    expect(plan.upserts[0]?.sourceIds).toEqual(['src-1', 'src-2']);
     const [after] = await store.search('carioca');
     expect(after!.workingValue('protein')).toBe(8.6);
     expect(after!.snapshotValue('protein')).toBe(9.9);
@@ -346,7 +349,35 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     const again = await imports.apply(snapshotRows().slice(1), FoodImporter.plan);
     expect(again.upserts[0]?.key).toBe(first!.id);
     expect([...(again.upserts[0]?.sourceIds ?? [])].sort()).toEqual(['src-1', 'src-2']);
+    expect(again.upserts[0]?.nameEn).toBe('Carioca beans');
+    expect(again.upserts[0]?.aliases).toEqual(['Beans, carioca']);
     expect(await new PostgresFoodStore(database).search('carioca')).toHaveLength(1);
+  });
+
+  it('008/AC-014.10 preserves an omitted sibling and detaches a changed UUID source', async () => {
+    const imports = new PostgresFoodImportStore(database);
+    const [sourceA, sourceB] = snapshotRows();
+    const a = { ...sourceA!, sourceId: '00000000-0000-4000-8000-000000000001' };
+    const b = { ...sourceB!, sourceId: '00000000-0000-4000-8000-000000000002' };
+    await imports.apply([a, b], FoodImporter.plan);
+    await imports.apply([{ ...a, nutrients: { ...a.nutrients, protein: 10 } }], FoodImporter.plan);
+    const [values] = await database.query(
+      `SELECT s.source_id, f.id, f.name_en, n.working::float AS protein
+         FROM foods f JOIN food_source_ids s ON f.id = s.food_id
+         JOIN food_nutrients n ON f.id = n.food_id AND n.nutrient = 'protein'
+        ORDER BY s.source_id`,
+    );
+    expect(values).toEqual([
+      {
+        source_id: a.sourceId,
+        id: expect.not.stringMatching(a.sourceId),
+        name_en: a.nameEn,
+        protein: 10,
+      },
+      {
+        source_id: b.sourceId, id: a.sourceId, name_en: b.nameEn, protein: 8.6,
+      },
+    ]);
   });
 
   it('appends, edits, lists, and deletes diary rows scoped to the account', async () => {

@@ -281,9 +281,17 @@ export const foodPatchSchema = z.object({
   nameEn: text(200).nullable().optional(),
 }).refine((patch) => patch.namePt !== undefined || patch.nameEn !== undefined);
 
+const glycemicChoiceSchema = z.object({
+  // Older callers may omit the key only when rank and value identify one eligible source.
+  sourceKey: z.uuid().optional(),
+  rank: z.enum(['table', 'study', 'community']),
+  value: z.number().positive(),
+});
+
 export const confirmFoodFieldSchema = z.object({
   field: text(40).min(1),
   chosen: z.enum(['working', 'snapshot']),
+  glycemic: glycemicChoiceSchema.optional(),
 });
 
 export const estimateInputSchema = z.object({
@@ -777,6 +785,13 @@ export const provenanceFieldSchema = z.object({
 });
 
 export const provenanceSchema = z.object({
+  glycemicOptions: z.array(glycemicChoiceSchema.extend({
+    sourceKey: z.uuid(),
+    importedAt: z.iso.datetime({ offset: true }).nullable(),
+    selectable: z.boolean(),
+    source: z.string().nullable(),
+    confirmed: z.boolean(),
+  })).optional(),
   fields: z.array(provenanceFieldSchema),
   flags: z.array(z.string()),
   estimates: z.array(estimateViewSchema),
@@ -812,6 +827,8 @@ export const foodPageSchema = z.object({
   scientificName: z.string().nullable().default(null),
   /** Published glycemic index. Null until a reusable published value is stored. */
   glycemicIndex: z.number().nullable().default(null),
+  glycemicCommunity: z.boolean().optional(),
+  duplicateName: z.boolean().optional(),
   /** Ingredient scientific names a source stated. Empty when none were stored. */
   ingredientScientificNames: z.array(z.string()).default([]),
 });
@@ -833,6 +850,8 @@ export const publicFoodSummarySchema = z.object({
   scientificName: z.string().nullable().default(null),
   /** Published glycemic index. Null until a reusable published value is stored. */
   glycemicIndex: z.number().nullable().default(null),
+  glycemicCommunity: z.boolean().optional(),
+  duplicateName: z.boolean().optional(),
   /** Diet slugs whose published recipes include this food. Empty when none do. */
   diets: z.array(z.string()).default([]),
 });
