@@ -99,6 +99,7 @@ Only `Approved` (or later) specs may be implemented.
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Done (XNU-328) | Eduardo Almeida |
+| 029 | Nutrition experience | Approved (XNU-332) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Implementing (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Approved (XNU-347) | Eduardo Almeida |
 
@@ -140,7 +141,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0024 | Give the information; customer area from age 21, identified by AI | Accepted |
 | 0025 | Customer files in Postgres, sealed, behind signed grants | Accepted |
 | 0026 | Illustrated 3D scenes for the public domains (extends 0015) | Accepted |
-| 0027 | Product is English-only | Accepted |
+| 0027 | Product is English-only, with the nutrition exception in 0043 | Accepted |
 | 0028 | The nutrition history is recorded, not recomputed | Accepted |
 | 0029 | Label-photo extraction behind a server-side reader port | Accepted (XNU-196) |
 | 0030 | Public site reads the API, including the customer session | Accepted (XNU-218) |
@@ -156,12 +157,12 @@ new image-approval round and instructed implementation of the approved public ex
 | 0040 | Acceptance is one transaction, and the suggestion body is sealed | Accepted (XNU-315) |
 | 0041 | The hosted schema moves before the hosted code | Accepted (XNU-315) |
 | 0042 | CircleCI and GitHub Actions cover for each other (amends 0022) | Accepted (XNU-325) |
+| 0043 | The nutrition area of the customer app is in Portuguese (exception to 0027) | Accepted (XNU-332) |
 | 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |
 | 0045 | Browser failed reruns keep complete receipts | Accepted (XNU-328) |
 | 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |
-| 0048 | Coverage reruns keep the CircleCI workspace identity | Accepted (XNU-328) |
-
 | 0047 | Separate palette and appearance preferences | Accepted |
+| 0048 | Coverage reruns keep the CircleCI workspace identity | Accepted (XNU-328) |
 
 ## Security
 

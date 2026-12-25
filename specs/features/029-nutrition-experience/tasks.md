@@ -1,0 +1,114 @@
+# Tasks 029: Nutrition experience
+
+- **Spec:** [spec.md](spec.md)
+- **Plan:** [plan.md](plan.md)
+- **Last updated:** 2026-12-25
+
+Linear holds the state of the work. This table traces requirements to tests. The test of a
+task is written first and fails before the code. A box is checked only when its end-to-end
+test passes through the real screen, the API, and Postgres.
+
+| ID | Task | Covers | Depends on | Verification |
+| --- | --- | --- | --- | --- |
+| **D1** | **Stop showing a bad day (XNU-333)** | | | |
+| T-001 | Fetch `origin/dev`, rebase, and measure the hosted catalog: recipes, distinct sets, portion energy, and menu totals | Spec section 1 | XNU-340, XNU-341 | Figures written in XNU-333 |
+| T-002 | Table of each capability kept, its address, its present test, and its new place | FR-002, spec section 8 | T-001 | No capability without a place |
+| T-003 | Script that fails when an AC of this spec has no test naming it, limited to the deliveries already released | NFR-003 | T-001 | The script fails with a missing AC |
+| T-004 | Menus below 1,200 kcal are not returned, and the diet page says that the menu is being reviewed | FR-042 | T-001 | `nutrition-diets.spec.ts`: a 379 kcal menu is absent and the diet text stays |
+| **D2** | **Actions and orientation (XNU-335 to XNU-338)** | | | |
+| T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2 | T-004 | e2e: undo in time, and a refused write shows the stored state |
+| T-011 | Log and plan from a recipe page | FR-005, FR-032 | T-010 | e2e: the diary and the plan hold the recipe |
+| T-012 | Recipes in pages of up to 24 | FR-031 / AC-031.1 | T-001 | Contract test and e2e |
+| T-013 | Diet tag that fails returns and says so | FR-035 / AC-035.1 | T-010 | e2e with a refused write |
+| T-014 | The tab of an inner page stays marked | FR-001 | T-001 | e2e on a diet and on a recipe |
+| T-015 | Portuguese in the whole area, except `access.tsx` until XNU-327 lands | FR-003 / AC-003.1 | T-001 | e2e on each page and dialog |
+| T-016 | One true notice for each screen | FR-006 / AC-006.1 | T-015 | e2e counts one, and reads it |
+| **D3** | **Real recipes (XNU-334, XNU-342)** | | | |
+| T-020 | `DietCatalogRules`: duplicates, minimum energy, occasion, menu floor, diet limits | FR-033, FR-034, FR-042 / AC-034.1, AC-042.1 | T-001 | Unit with one failing example for each rule |
+| T-021 | Migration for retirement, review, and timed steps | FR-033 | T-020 | Migration test, up and down |
+| T-022 | The importer retires what left the file, refuses to empty a diet, and writes in one transaction | FR-033 / AC-033.1, AC-034.1 | T-021 | Seed test: a removed recipe is not listed, a second run changes nothing, and a failure writes nothing |
+| T-023 | Draft the recipes: 30 for each diet, covering the six occasions, from foods of the catalog. A recipe may serve more than one diet | FR-033, FR-034, 020/FR-003 | T-020 | The rules pass on the file, and each diet has 30 |
+| T-024 | **The owner, or a person the owner names, reviews each recipe** | FR-033 / AC-033.1 | T-023 | `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request |
+| T-025 | Menus from the reviewed recipes, for training and rest days | FR-042 / AC-042.1 | T-024 | The rules pass on the file and on the seeded database |
+| T-026 | Import on the hosted database when the owner asks for it, measured again | FR-033 | T-022, T-025, owner request | Figures written in XNU-334 |
+| **D4** | **Agora and Semana (XNU-343, after XNU-330)** | | | |
+| T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1 | T-001 | Unit for size and fallback, and e2e for the text |
+| T-031 | Size control that keeps its drag | FR-007, NFR-002 / AC-007.1 | T-030 | e2e: mouse from end to end, keyboard, and 2 seconds of network delay |
+| T-032 | Migration, store, export, and deletion of the planned dish | FR-021, FR-022 | T-001 | Isolation, export, and deletion tests |
+| T-033 | `NextMeal` rule and endpoint | FR-010 / AC-010.1, AC-010.2, AC-010.3 | T-032 | Unit and e2e |
+| T-034 | Agora: plate, ring, macronutrients, size, and eat | FR-010, FR-011, FR-012 / AC-011.1, AC-012.1 | T-031, T-033 | e2e reads the diary |
+| T-035 | Every other way to log, the six meals, water, other days, and the day record | FR-013, FR-014 / AC-013.1, AC-014.1 | T-034 | e2e, with the existing day suites moved |
+| T-036 | Semana: today first, place by drag, touch, or keyboard, and today from the diary | FR-020, FR-021, FR-022 / AC-020.1, AC-021.1, AC-022.1 | T-032 | e2e at 375 px and at 1280 px |
+| T-037 | `WeekFill` rule, endpoint, and undo | FR-023 / AC-023.1, AC-023.2 | T-036 | Unit and e2e, with a meal changed after the fill |
+| T-038 | Shopping list without past days or logged meals | FR-024 / AC-024.1 | T-036 | Unit and e2e |
+| **D5** | **Cozinha and Dietas (XNU-344)** | | | |
+| T-040 | Foods at home: migration, store, endpoint, export, and deletion | FR-030, spec section 9 | T-001 | Isolation test, and the professional does not read it |
+| T-041 | Cozinha: what is at home, the dishes in order, and every tool of Alimentos | FR-030, FR-031 / AC-030.1 | T-030, T-040 | e2e, with the existing food suites moved |
+| T-042 | Recipe one step at a time, from any tab | FR-032 / AC-032.1 | T-025, T-030 | e2e logs from the last step |
+| T-043 | What each diet leaves out, as reviewed data. A food without a classification is said to have none | FR-040 / AC-040.1 | T-024 | Seed test, and e2e |
+| T-044 | `DietDay` rule and endpoint | FR-041, FR-043 / AC-041.1, AC-043.1 | T-025 | Unit for ten diets at four targets, and e2e |
+| T-045 | Dietas: rule, today's foods, full day, evidence, and activation | FR-040, FR-041, FR-044 / AC-040.1, AC-040.2, AC-044.1, AC-044.2 | T-037, T-043, T-044 | e2e |
+| T-046 | Eating window that moves, with 5:2 kept | FR-045 / AC-045.1 | T-045 | e2e, and the 5:2 tests of 020 pass |
+| **D6** | **Resultado, Minha meta, and Quem vê (XNU-339)** | | | |
+| T-050 | The first sentence, and the days that count | FR-050, FR-052 / AC-050.1, AC-050.2, AC-052.1 | T-001 | Unit with zero, one, and two weights, and e2e |
+| T-051 | One chosen day through the whole screen | FR-051 / AC-051.1 | T-050 | e2e |
+| T-052 | Body figure with an equivalent list, and the rest one step away | FR-053, FR-054 / AC-053.1, AC-054.1 | T-051 | e2e by keyboard, with the existing suites moved |
+| T-053 | Goal control with live preview and the basal limit | FR-060, FR-061 / AC-060.1, AC-061.1 | T-030, T-031 | e2e: nothing is stored before saving |
+| T-054 | Only the missing field, and a goal that starts today | FR-062, FR-063 / AC-062.1, AC-063.1 | T-053 | e2e |
+| T-055 | Quem vê, with the preview, in Portuguese | FR-003, FR-070 / AC-070.1 | XNU-327 | e2e with the professional's next read refused |
+| **Close** | | | | |
+| T-060 | Seven tabs, and each old address | FR-001, FR-002 / AC-001.1, AC-002.1 | T-035, T-036, T-041, T-045, T-052, T-054, T-055 | e2e at 375 px and for each address of spec section 8 |
+| T-061 | Accessibility of the seven tabs: keyboard alone, 375 px, 200% zoom, reduced motion, text equivalents | NFR-001 | T-060 | `nutrition-a11y.spec.ts`, and a review with a screen reader |
+| T-062 | No example data and no color literal in the area | NFR-004, NFR-005 | T-060 | Lint rule fails on a planted case |
+
+## Progress
+
+- [ ] T-001
+- [ ] T-002
+- [ ] T-003
+- [ ] T-004
+- [ ] T-010
+- [ ] T-011
+- [ ] T-012
+- [ ] T-013
+- [ ] T-014
+- [ ] T-015
+- [ ] T-016
+- [ ] T-020
+- [ ] T-021
+- [ ] T-022
+- [ ] T-023
+- [ ] T-024
+- [ ] T-025
+- [ ] T-026
+- [ ] T-030
+- [ ] T-031
+- [ ] T-032
+- [ ] T-033
+- [ ] T-034
+- [ ] T-035
+- [ ] T-036
+- [ ] T-037
+- [ ] T-038
+- [ ] T-040
+- [ ] T-041
+- [ ] T-042
+- [ ] T-043
+- [ ] T-044
+- [ ] T-045
+- [ ] T-046
+- [ ] T-050
+- [ ] T-051
+- [ ] T-052
+- [ ] T-053
+- [ ] T-054
+- [ ] T-055
+- [ ] T-060
+- [ ] T-061
+- [ ] T-062
+
+## Done when
+
+- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
+- [ ] Every acceptance criterion has a passing automated test
+- [ ] Spec status set to `Done` and `specs/README.md` index updated

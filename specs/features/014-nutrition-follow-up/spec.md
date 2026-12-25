@@ -248,4 +248,5 @@ None.
 | 2026-12-19 | Section 3 points to spec 021 for professional access, barcodes, and meal photos (XNU-188). | Claude Code for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a diet suggestion is not accepted until the member accepts, and it does not rewrite the diary. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Spec 020 is Done. The diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Spec 029, approved by the owner, changes the presentation of the area: tabs, addresses, and the way each screen answers. The records and calculations of this spec stay. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Owner answer in the 2026-12-24 session: spec 020 is Done. The diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
