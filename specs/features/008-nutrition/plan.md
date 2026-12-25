@@ -1,17 +1,17 @@
 # Plan 008: Nutrition
 
-- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-24)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (Done; the owner approved the amendment of 2026-12-24)
+- **Status:** Done
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
-This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06 and the exclusive-list amendment on 2026-12-24. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment is on the pull request to `dev`.
+This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06 and the exclusive-list amendment on 2026-12-24. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment landed in pull request 305. T-117 is checked. Every acceptance criterion has a Playwright test on the real screen, API, and Postgres. CircleCI on pull request 317 head `a3f30942` is green. The owner confirmed closing this spec. Status Done.
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation is on the pull request to `dev`. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation landed in pull request 305. T-117 is checked. CircleCI on pull request 317 head `a3f30942` is green. Status Done. |
 | II. Spec is source of truth | Pass | Every design element cites a requirement. |
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
@@ -27,7 +27,7 @@ This plan describes how spec 008 is built. The owner approved the spec on 2026-1
 
 Nutrition rules are classes in `packages/domain`: `MifflinStJeor`, `DailyTarget`, `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, `FoodImporter`, and `DiaryEntry`. Each formula class returns a result or the list of missing inputs. It does not call another formula. Use cases in `packages/application` depend on ports. React screens display what the use case returns.
 
-`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. The owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap read shared foods only and omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That leftover row stays only so a saved meal opens. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it (014/FR-009). Logging keeps the product-id rule of decision 0014 and does not link the row to a compound. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
+`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. The owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap read shared foods only and omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That leftover row stays only so a saved meal opens. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it (014/FR-009). Logging keeps the product-id rule of decision 0014 and does not link the row to a compound. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
 
 Later verification follows spec 024 and decision 0039: local suites on PGlite, Playwright on the real screen and API, and CI on real Postgres.
 

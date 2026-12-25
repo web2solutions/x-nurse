@@ -2,9 +2,9 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
-The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
+The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment landed in pull request 305. T-117 is checked against the existing proof. Every acceptance criterion has a Playwright test on the real screen, API, and Postgres. CircleCI on pull request 317 head `a3f30942` is green. The owner confirmed closing this spec. Status Done. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 
@@ -133,7 +133,7 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-114
 - [x] T-115
 - [x] T-116
-- [ ] T-117
+- [x] T-117
 - [x] T-118
 - [x] T-119
 - [x] T-120
@@ -143,8 +143,8 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
+- [x] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
 - [x] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Spec 006 contains the food-snapshot amendment described in spec 008
-- [x] Owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`.
+- [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.

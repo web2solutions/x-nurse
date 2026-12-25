@@ -114,13 +114,33 @@ test('AC-008.4 two formulas label their results and their lean mass with the for
   await expect(navy).toContainText('massa magra');
   await expect(deurenberg).toContainText('Deurenberg');
   await expect(deurenberg).toContainText('massa magra');
+  await expect(page.getByTestId('body-fat-results')).toContainText(
+    'Cada fórmula dá o seu número. Acompanhe sempre a mesma.',
+  );
+  await expect(page.getByTestId('body-fat-results')).not.toContainText(/verdadeir|principal|correto|diagnóst/iu);
+  await expect(navy).not.toContainText(/verdadeir|principal|correto/iu);
+  await expect(deurenberg).not.toContainText(/verdadeir|principal|correto/iu);
 });
 
-test('AC-009.1 waist, chest, and thigh saved the same day land on one row', async ({ request }) => {
+test('AC-009.1 waist, chest, and thigh saved the same day land on one row', async ({ page, request }) => {
   test.setTimeout(120_000);
   const a = await member(request, 'merge');
-  expect(await saveMeasurement(request, a.token, { waistCm: 90, chestMm: 10 })).toBe(200);
-  expect(await saveMeasurement(request, a.token, { thighMm: 20 })).toBe(200);
+  await setProfile(request, a.token, {
+    biologicalSex: 'male', birthDay: thirtyYearsAgo(), heightCm: 180,
+  });
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.getByTestId('measurement-waistCm').fill('90');
+  await page.getByTestId('measurement-save').click();
+  await expect(page.getByText('Medidas salvas')).toBeVisible();
+  await page.locator('label').filter({ has: page.getByTestId('method-jp3') }).click();
+  await page.getByTestId('measurement-chestMm').fill('10');
+  await page.getByTestId('measurement-thighMm').fill('20');
+  await page.getByTestId('measurement-save').click();
+  await expect(page.getByText('Medidas salvas')).toBeVisible();
 
   const view = await request.get(`${api}/v1/app/nutrition/measurements`, { headers: bearer(a.token) });
   const body = await view.json() as { values: Record<string, number | null> };
@@ -141,13 +161,40 @@ test('AC-009.1 waist, chest, and thigh saved the same day land on one row', asyn
   }
 });
 
-test('AC-009.2 a skinfold of 0 or 101 mm is refused', async ({ request }) => {
+test('AC-009.2 a skinfold of 0 or 101 mm is refused', async ({ page, request }) => {
   test.setTimeout(120_000);
   const a = await member(request, 'skinfold');
+  await setProfile(request, a.token, {
+    biologicalSex: 'male', birthDay: thirtyYearsAgo(), heightCm: 180,
+  });
   expect(await saveMeasurement(request, a.token, { chestMm: 0 })).toBe(400);
   expect(await saveMeasurement(request, a.token, { chestMm: 101 })).toBe(400);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await page.getByRole('tab', { name: 'Medidas' }).click();
+  await page.locator('label').filter({ has: page.getByTestId('method-jp3') }).click();
+  await page.getByTestId('measurement-chestMm').fill('0');
+  await page.getByTestId('measurement-save').click();
+  await expect(page.getByText('Medidas salvas')).toHaveCount(0);
+  await page.getByTestId('measurement-chestMm').fill('101');
+  await page.getByTestId('measurement-save').click();
+  await expect(page.getByText('Medidas salvas')).toHaveCount(0);
 
   const view = await request.get(`${api}/v1/app/nutrition/measurements`, { headers: bearer(a.token) });
   const body = await view.json() as { values: Record<string, number | null> };
   expect(body.values.chestMm ?? null).toBeNull();
+
+  const client = await db();
+  try {
+    const { rows } = await client.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM measurements
+       WHERE account_id = (SELECT id FROM accounts WHERE email = $1)`,
+      [a.email],
+    );
+    expect(rows[0]!.n).toBe(0);
+  } finally {
+    await client.end();
+  }
 });
