@@ -1306,6 +1306,14 @@ describe('nutrition routes (008/T-103)', () => {
         editor,
         { field: 'glycemicIndex', chosen: 'working', glycemic: { value, rank: 'community' } },
       );
+      // A working value alone cannot stand in for a recorded source.
+      expect((await confirmIndex(53)).status).toBe(400);
+      await rig.database.query(
+        `INSERT INTO food_index_sources (food_id, value, rank, source, published)
+         SELECT id, glycemic_index, glycemic_rank, glycemic_source, glycemic_publication
+         FROM foods WHERE id = :id`,
+        { replacements: { id: food.id } },
+      );
       expect((await confirmIndex(59)).status).toBe(400);
       expect((await confirmIndex(53)).status).toBe(200);
       const page = await call('GET', `/v1/public/alimentos/${food.id}`);
