@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-12-25
 
 This plan describes how the approved backoffice spec is built. It adds no behavior the spec does not ask for. The UI stack is decision 0002: React, Vite, TypeScript, and shadcn, desktop only.
 
@@ -25,7 +25,7 @@ This plan describes how the approved backoffice spec is built. It adds no behavi
 
 `apps/backoffice` is a separate origin from the customer app. It has no service worker and no store target. It calls only `/v1/admin/*`. The route table hides links the role cannot use, and every mutation still depends on the backend rejecting a forged call.
 
-Sign-in is e-mail and password. TOTP is optional. Thirty minutes without a request returns the operator to sign-in. Destructive actions ask the operator to type the target name or e-mail. Catalog, guides, and news move draft to published. One editor publishes alone. Each publication keeps a version that can be restored as a new draft.
+Sign-in is e-mail and password. TOTP is mandatory for support and super admins and optional for the other roles. Thirty minutes without a request returns the operator to sign-in. Destructive actions ask the operator to type the target name or e-mail. Catalog, guides, and news move draft to published. One editor publishes alone. Each publication keeps a version that can be restored as a new draft.
 
 The home dashboard shows only the aggregates in FR-021. Support search shows counts and masked health data. A reveal needs a justification and expires. Affiliate finance moves commissions and payouts through the states in FR-017.
 
@@ -34,7 +34,7 @@ The home dashboard shows only the aggregates in FR-021. Support search shows cou
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
 | FR-001 | Separate origin; customer sign-in rejected | End-to-end |
-| FR-002 | Sign-in, optional TOTP, 30-minute idle timeout | End-to-end |
+| FR-002 | Sign-in, role-based TOTP, 30-minute idle timeout | End-to-end |
 | FR-003 | Route guards from §6.1 plus backend errors | Test a hidden action called directly |
 | FR-004 | Operator invite, roles, deactivate; last super admin blocked | End-to-end |
 | FR-005 | Catalog list with type, category, and state filters | End-to-end |
@@ -111,3 +111,21 @@ countdown. Move only that test operator's persisted last-use time beyond 30 minu
 prove that the next route check receives the real 401 and returns to sign-in. Re-run the
 existing operator authentication and backoffice acceptance suites to preserve the other
 session and second-factor rules.
+
+### Acceptance evidence after the catalog import (XNU-229, XNU-357)
+
+Exercise the customer and operator boundaries with a confirmed customer account, an
+editor session and first-time support enrollment (T-101 and T-102). Check the menu,
+direct navigation and API separately (T-104). For T-129, reuse the provenance screen's
+own session to read the product and reject access to personal records. Require the
+expected authorization status so an unavailable route or server error fails the test.
+Keep language coverage and remaining role checks open until every area has evidence.
+
+For T-107, compare the immutable product snapshots at consecutive publications.
+Write only the changed half-life to the audit log in the same transaction as the
+published lifecycle change. Keep the original access audit separate. A rejected
+publication, a draft edit or an unchanged value must not record a half-life change.
+If audit insertion fails, roll back activation and discard the attempted version so
+a retry compares against the last publication. Check the public page, the restored
+version and the audit rows (AC-006.2 half-life).
+The separate AC-006.2 for missing shelf-life days still has its own refusal test.

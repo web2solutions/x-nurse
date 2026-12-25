@@ -110,11 +110,12 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   const product = await publishProduct(request, {
     sealedShelfDays: 365, reconstitutedShelfDays: 30,
   });
-  const headers = {
-    authorization: (await request.post(`${api}/v1/admin/auth/sign-in`, {
-      data: { email: createOperator('catalog editor'), password: operatorPassword },
-    }).then(async (answer) => `Bearer ${(await answer.json() as { token: string }).token}`)),
-  };
+  const signedIn = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/auth/sign-in' && response.request().method() === 'POST'
+  ));
+  await signIn(page, createOperator('catalog editor'));
+  const { token } = await (await signedIn).json() as { token: string };
+  const headers = { authorization: `Bearer ${token}` };
   const listed = await request.get(`${api}/v1/admin/catalog/products?type=peptide`, { headers });
   const body = await listed.json() as { products: { id: string; slug: string }[] };
   const row = body.products.find((item) => item.slug === product.slug);
@@ -122,14 +123,26 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   if (row === undefined) {
     throw new Error('published product missing from catalog list');
   }
-  const email = createOperator('catalog editor');
-  await signIn(page, email);
   await openProduct(page, product.slug, product.name);
   await expect(page.getByTestId('product-provenance')).toBeVisible();
-  const denied = await request.get(`${api}/v1/app/nutrition/diary`, { headers });
-  expect(denied.status()).toBeGreaterThanOrEqual(400);
-  expect(denied.status()).not.toBe(200);
+  // The same credential that can read this product must fail on every member record.
+  const provenance = `${api}/v1/admin/catalog/products/${row.id}/provenance`;
+  expect((await request.get(provenance, { headers })).status()).toBe(200);
+  const records = ['auth/sessions', 'training/history', 'nutrition/diary', 'nutrition/measurements'];
+  await Promise.all(records.map(async (path) => {
+    const denied = await request.get(`${api}/v1/app/${path}`, { headers });
+    expect(denied.status(), path).toBe(401);
+  }));
   expect((await request.get(`${api}/v1/admin/accounts`, { headers })).status()).toBe(403);
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  await expect(menu.getByRole('link', { name: 'Contas' })).toHaveCount(0);
+  // Retain the router index and the in-memory credential while opening a forbidden URL.
+  await page.evaluate(() => {
+    window.history.replaceState(window.history.state, '', '/contas');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByTestId('area-denied')).toBeVisible();
+
   const supportSignIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
     data: { email: createOperator('support'), password: operatorPassword },
   });
@@ -142,10 +155,12 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   const support = {
     authorization: `Bearer ${(await enrolled.json() as { token: string }).token}`,
   };
-  expect((await request.get(
-    `${api}/v1/admin/catalog/products/${row.id}/provenance`,
-    { headers: support },
-  )).status()).toBe(403);
+  expect((await request.get(provenance, { headers: support })).status()).toBe(403);
+  await Promise.all(['import-runs', 'provenance-issues'].map(async (path) => {
+    const url = `${api}/v1/admin/catalog/${path}`;
+    expect((await request.get(url, { headers })).status(), path).toBe(200);
+    expect((await request.get(url, { headers: support })).status(), path).toBe(403);
+  }));
 });
 
 test('FR-031 support can open a product without a provenance denial', async ({ page, request }) => {
@@ -158,6 +173,11 @@ test('FR-031 support can open a product without a provenance denial', async ({ p
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
+  // AC-002.2: support has no access to the operator shell before the first enrollment.
+  await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
+  await expect(page).toHaveURL(/\/entrar$/u);
+  await expect(page.getByTestId('operator-email')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Principal' })).toHaveCount(0);
   const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
   await page.getByLabel('Código').fill(totp(secret));
   await page.getByRole('button', { name: 'Verificar' }).click();
@@ -194,15 +214,20 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
   await expect(page.getByTestId('catalog-open-issues')).toContainText(`Conflito em name · ${name}`);
   await openProduct(page, slug, name);
   await expect(page.getByTestId('product-origin')).toContainText('import');
-  await expect(page.getByTestId('product-origin')).toContainText('importado em');
+  await expect(page.getByTestId('product-origin')).toContainText(/importado em \d{2}\/\d{2}\/\d{4}/u);
   const values = page.getByTestId('provenance-value');
   await expect(values.filter({ hasText: 'name:' })).toHaveCount(2);
   await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em name');
-  await expect(page.getByTestId('product-provenance')).toContainText('imported-snapshot');
-  await expect(page.getByTestId('product-provenance')).toContainText('snapshot importado');
-  await expect(page.getByTestId('product-provenance')).toContainText('src-b');
-  await expect(page.getByTestId('product-provenance')).not.toContainText('http');
-  const srcBName = values.filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
+  const original = values.filter({ hasText: `name: ${name}` });
+  const srcBName = values.filter({ hasText: 'name: Nome B' });
+  await expect(original).toContainText('snapshot importado · imported-snapshot ·');
+  await expect(srcBName).toContainText('snapshot importado · src-b ·');
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByTestId('product-origin')).toContainText('imported on');
+  await expect(original).toContainText('imported snapshot · imported-snapshot ·');
+  await expect(srcBName).toContainText('imported snapshot · src-b ·');
+  await page.getByTestId('language-switch').click();
+  await expect(srcBName).toContainText('snapshot importado · src-b ·');
   await page.getByLabel('Nome', { exact: true }).fill('Nome rascunho');
   await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeDisabled();
   await page.getByLabel('Nome', { exact: true }).fill(name);
@@ -249,6 +274,8 @@ test('AC-031.2 a later import writes new evidence and keeps the confirmed choice
   applySnapshot(draft('Nome C'), 'src-c');
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
   await openProduct(page, slug, 'Nome B');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: `name: ${name}` })
+    .filter({ hasText: 'imported-snapshot' })).toContainText('não escolhido');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome B' })
     .filter({ hasText: 'src-b' })).toContainText('confirmado');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome C' })

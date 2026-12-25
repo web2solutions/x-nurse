@@ -2,15 +2,16 @@ import { randomUUID } from 'node:crypto';
 import {
   CatalogProfile,
   type CatalogStore, type CategoryRecord, type FormulaComponent, type GroupCatalogStore,
-  type Lifecycle, type ProductDraft, type ProductProfile,
+  type Lifecycle, type ProductDraft, type ProductProfile, type ProductTransition,
   type ProductPublication, type ProductRecord, type ProductType, type ProductVisibility,
   type PublicCatalogStore, type SaveOutcome,
 } from '@x-nurse/application';
 import {
-  catalogLanguages, FieldConsistency, productTextKinds, sanitizeAuditEvent, type AuditRow,
+  catalogLanguages, FieldConsistency, productTextKinds, type AuditRow,
   type ProductTexts,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
+import { insertAuditEvent } from './audit-log';
 import { withGroup } from './group-access';
 
 type ProductRow = {
@@ -351,14 +352,54 @@ export default class PostgresCatalogStore implements CatalogStore {
     });
   }
 
-  async setLifecycle(id: string, lifecycle: Lifecycle, at: Date): Promise<void> {
-    await this.#as('app_operator', (transaction) => this.#query(
+  async setLifecycle(id: string, change: ProductTransition, at: Date): Promise<void> {
+    await this.#as('app_operator', async (transaction) => {
+      await this.#query(
+        transaction,
+        `UPDATE products SET lifecycle = :lifecycle, updated_at = :at,
+           published_at = CASE WHEN :lifecycle = 'published' THEN :at ELSE published_at END
+         WHERE id = :id`,
+        { id, lifecycle: change.lifecycle, at },
+      );
+      if (change.lifecycle === 'published' && change.version > 1) {
+        await this.#auditHalfLife(transaction, id, change, at);
+      }
+    });
+  }
+
+  /** AC-006.2: compare publications, since the editable product already holds the new value. */
+  async #auditHalfLife(
+    transaction: Transaction,
+    id: string,
+    change: Extract<ProductTransition, { lifecycle: 'published' }>,
+    at: Date,
+  ): Promise<void> {
+    const { operator, version } = change;
+    const [delta] = await this.#query(
       transaction,
-      `UPDATE products SET lifecycle = :lifecycle, updated_at = :at,
-         published_at = CASE WHEN :lifecycle = 'published' THEN :at ELSE published_at END
-       WHERE id = :id`,
-      { id, lifecycle, at },
-    ));
+      `SELECT older.snapshot #>> '{facts,halfLife}' AS previous,
+              newer.snapshot #>> '{facts,halfLife}' AS updated
+       FROM publications newer
+       JOIN publications older ON older.entry_id = newer.entry_id AND older.kind = newer.kind
+         AND older.version < newer.version
+       WHERE newer.kind = 'product' AND newer.entry_id = :id AND newer.version = :version
+       ORDER BY older.version DESC LIMIT 1`,
+      { id, version },
+    ) as { previous: string | null; updated: string | null }[];
+    if (!delta || delta.previous === delta.updated) return;
+    await insertAuditEvent(this.#sequelize, {
+      id: randomUUID(),
+      operatorId: operator.operatorId,
+      roles: operator.roles,
+      action: 'catalog:write',
+      target: `product:${id}:publication:${version}`,
+      before: delta.previous === null ? null : { halfLife: delta.previous },
+      after: delta.updated === null ? null : { halfLife: delta.updated },
+      at,
+      from: operator.origin,
+      result: 'allowed',
+      correlationId: randomUUID(),
+    }, transaction);
   }
 
   /** The open component links of a blend, by source id (0019 item 12). */
@@ -470,14 +511,10 @@ export default class PostgresCatalogStore implements CatalogStore {
   }
 
   async audit(row: AuditRow): Promise<void> {
-    const event = sanitizeAuditEvent({ ...row, id: randomUUID(), correlationId: randomUUID() });
-    await this.#as('app_operator', (transaction) => this.#query(
+    await this.#as('app_operator', (transaction) => insertAuditEvent(
+      this.#sequelize,
+      { ...row, id: randomUUID(), correlationId: randomUUID() },
       transaction,
-      `INSERT INTO audit_events (id, operator_id, roles, action, target, before_values,
-         after_values, occurred_at, origin, result, correlation_id)
-       VALUES (:id, :operatorId, :roles, :action, :target, NULL, NULL, :at, :from, :result,
-         :correlationId)`,
-      { ...event, roles: JSON.stringify(event.roles) },
     ));
   }
 

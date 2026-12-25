@@ -87,8 +87,8 @@ export type {
   CatalogContribution, CatalogIdentityPairDraft, CatalogSnapshotDraft, CatalogSnapshotReport,
   CatalogSnapshotStore, CatalogStore, CategoryRecord,
   FormulaComponent, GroupCatalogStore, Lifecycle, ProductDraft, ProductFacts, ProductProfile,
-  ProductPublication, ProductRecord, ProductType, ProductVisibility, PublicCatalogStore,
-  SaveOutcome,
+  ProductPublication, ProductRecord, ProductTransition, ProductType, ProductVisibility,
+  PublicCatalogStore, SaveOutcome,
 } from './catalog-ports';
 export { CatalogProfile } from './catalog-ports';
 export { default as GroupProducts, groupProductSlug } from './group-products';

@@ -333,6 +333,66 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 3 });
   });
 
+  it('003/AC-006.2 audits half-life changes between successful publications only', async () => {
+    const { id: categoryId } = await category();
+    const draft: ProductDraft = {
+      slug: 'life',
+      name: 'Life',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    };
+    const created = await catalog.create(editor, draft);
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const { id } = created.value;
+    await catalog.publish(editor, id);
+    await catalog.publish(editor, id);
+    const empty = { ...draft, facts: { ...facts, halfLife: null } };
+    await catalog.update(editor, id, { ...empty, texts: { summary: { pt: 'Resumo' } } });
+    await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'incomplete' });
+    await catalog.update(editor, id, empty);
+    await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 3 });
+    await catalog.update(editor, id, draft);
+    await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 4 });
+    const [changes] = await database.query(
+      `SELECT target, before_values::jsonb AS previous, after_values::jsonb AS updated
+       FROM audit_events WHERE target LIKE :prefix ORDER BY target`,
+      { replacements: { prefix: `product:${id}:publication:%` } },
+    );
+    expect(changes).toEqual([
+      { target: `product:${id}:publication:3`, previous: { halfLife: '4 horas' }, updated: null },
+      { target: `product:${id}:publication:4`, previous: null, updated: { halfLife: '4 horas' } },
+    ]);
+  });
+
+  it('003/NFR-002 refuses publication when the half-life audit fails and allows a clean retry', async () => {
+    const { id: categoryId } = await category();
+    const draft: ProductDraft = {
+      slug: 'retry',
+      name: 'Retry',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    };
+    const created = await catalog.create(editor, draft);
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const { id } = created.value;
+    await catalog.publish(editor, id);
+    await catalog.archive(editor, id);
+    await catalog.update(editor, id, { ...draft, facts: { ...facts, halfLife: '8 horas' } });
+    // Reject only the change record. The earlier access check must still succeed.
+    await database.query(
+      'ALTER TABLE audit_events ADD CONSTRAINT block_change CHECK (after_values IS NULL)',
+    );
+    await expect(catalog.publish(editor, id)).rejects.toThrow();
+    expect((await store.product(id))?.lifecycle).toBe('archived');
+    expect(await store.publicationHistory(id)).toHaveLength(1);
+    await database.query('ALTER TABLE audit_events DROP CONSTRAINT block_change');
+    await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 2 });
+  });
+
   it('003/FR-009: gates the history and the restore, and refuses an unknown version', async () => {
     const { id: categoryId } = await category();
     const created = await catalog.create(editor, {

@@ -62,7 +62,8 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   const suffix = randomUUID().slice(0, 8);
   const slug = `e2e-peptide-${suffix}`;
   const name = `E2E Peptide ${suffix}`;
-  await signIn(page, createOperator('catalog editor'));
+  const editor = createOperator('catalog editor');
+  await signIn(page, editor);
   await startProduct(page, suffix);
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
@@ -75,11 +76,20 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await expect(page.getByRole('status').filter({ hasText: /Publicado como versão 1|Site atualizado/u }).first())
     .toBeVisible();
 
+  // AC-006.2 (half-life): the public page must reflect the published edit and the restore.
+  const visitor = await browser.newPage();
+  await visitor.goto(`${site}/peptideos/${slug}`);
+  await expect(visitor.getByText('4 horas', { exact: true }).first()).toBeVisible();
+
   // A second publish of an edit keeps version 2; the history lists both, newest first.
+  await page.getByLabel('Meia-vida').fill('8 horas');
   await page.getByLabel('Nome', { exact: true }).fill(`${name} revisto`);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await publish(page, request, 2);
+  await visitor.reload();
+  await expect(visitor.getByText('8 horas', { exact: true }).first()).toBeVisible();
+  await expect(visitor.getByText('4 horas', { exact: true })).toHaveCount(0);
   const history = page.getByTestId('product-history-list');
   await expect(history.getByText('Versão 2')).toBeVisible();
   await expect(history.getByText('Versão 1')).toBeVisible();
@@ -105,7 +115,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(name);
   await expect(history.getByRole('listitem')).toHaveCount(2);
 
-  const visitor = await browser.newPage();
+  await expect(page.getByLabel('Meia-vida')).toHaveValue('4 horas');
   const offline = await visitor.goto(`${site}/peptideos/${slug}`);
   expect(offline?.status()).toBe(404);
 
@@ -114,6 +124,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await expect(history.getByRole('listitem')).toHaveCount(3);
   await visitor.goto(`${site}/peptideos/${slug}`);
   await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
+  await expect(visitor.getByText('4 horas', { exact: true }).first()).toBeVisible();
   await visitor.close();
 
   const client = await db();
@@ -126,6 +137,21 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
       [slug],
     );
     expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }]);
+    const changes = await client.query(
+      `SELECT p.version, a.before_values::jsonb AS previous, a.after_values::jsonb AS updated
+       FROM publications p
+       JOIN products pr ON pr.id = p.entry_id
+       JOIN audit_events a ON a.target = 'product:' || pr.id || ':publication:' || p.version
+       JOIN operators o ON a.operator_id = o.id::text
+       WHERE p.kind = 'product' AND pr.slug = $1 AND o.email = $2
+         AND a.action = 'catalog:write' AND a.result = 'allowed'
+       ORDER BY p.version`,
+      [slug, editor],
+    );
+    expect(changes.rows).toEqual([
+      { version: 2, previous: { halfLife: '4 horas' }, updated: { halfLife: '8 horas' } },
+      { version: 3, previous: { halfLife: '8 horas' }, updated: { halfLife: '4 horas' } },
+    ]);
   } finally {
     await client.end();
   }

@@ -2,19 +2,14 @@ import {
   CatalogPublication, OperatorGate, type OperatorAction, type OperatorRole,
 } from '@x-nurse/domain';
 import type {
-  CatalogStore, CategoryRecord, Lifecycle, ProductDraft, ProductPublication, ProductRecord,
-  ProductType, ProductVisibility,
+  CatalogStore, CategoryRecord, Lifecycle, OperatorContext, ProductDraft, ProductPublication,
+  ProductRecord, ProductType, ProductVisibility,
 } from './catalog-ports';
 import type { Clock, IdSource } from './ports';
 import type SiteRefresh from './site-refresh';
 import type { SiteRefreshState } from './site-refresh';
 
-/** The signed-in operator behind a catalog call. */
-export type OperatorContext = {
-  operatorId: string;
-  roles: string[];
-  origin: string;
-};
+export type { OperatorContext } from './catalog-ports';
 
 export type Denied = { status: 'denied' };
 
@@ -192,7 +187,14 @@ export default class CatalogEditor {
         return { status: 'incomplete', missing: refused };
       }
     }
-    await this.#store.setLifecycle(id, 'published', this.#clock.now());
+    try {
+      await this.#store.setLifecycle(id, { lifecycle: 'published', version, operator }, this.#clock.now());
+    } catch (error) {
+      // A failed audit rolls back activation. Keep this attempt out of the history so
+      // a retry compares against the last published value and reuses the version.
+      await this.#store.discardPublication(id, version);
+      throw error;
+    }
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
     return result.status === 'ok' ? { ...result, version, siteRefresh } : result;
@@ -240,7 +242,7 @@ export default class CatalogEditor {
     if (this.#recommendations) {
       await this.#recommendations.restore({ kind: 'product', id }, version);
     }
-    await this.#store.setLifecycle(id, 'draft', this.#clock.now());
+    await this.#store.setLifecycle(id, { lifecycle: 'draft' }, this.#clock.now());
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
     return result.status === 'ok' ? { ...result, siteRefresh } : result;
@@ -254,7 +256,7 @@ export default class CatalogEditor {
     if (!await this.#store.product(id)) {
       return { status: 'not_found' };
     }
-    await this.#store.setLifecycle(id, 'archived', this.#clock.now());
+    await this.#store.setLifecycle(id, { lifecycle: 'archived' }, this.#clock.now());
     const siteRefresh = await this.#confirmSite();
     const result = await this.#reload(id);
     return result.status === 'ok' ? { ...result, siteRefresh } : result;

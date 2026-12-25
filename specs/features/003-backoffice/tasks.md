@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
 - **Traceability:** [traceability.md](traceability.md) (AC → test mapping, XNU-15)
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-25
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
@@ -100,13 +100,13 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 
 ### Phase B progress
 
-- [ ] T-101
-- [ ] T-102
-- [ ] T-103 (partial, XNU-67: language switch kept on the device, document language, sign-in, menu, shell, kit and dashboard in English (AC-023.1), `e2e/backoffice-language.spec.ts`; the area screens are XNU-159)
-- [ ] T-104 (partial, XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; other guarded screens open)
+- [x] T-101 (XNU-229: `e2e/operator-boundaries.spec.ts` verifies a confirmed customer session, a rejected operator session check, password rejection and the separate noindex origin. `apps/backoffice/src/origin.test.ts` checks cookie, domain, network and build settings.)
+- [x] T-102 (XNU-229: `e2e/catalog-provenance.spec.ts` requires first-time support enrollment before operator access. `e2e/operator-session.spec.ts` checks the editor session and expiry. `e2e/operator-auth.spec.ts` checks super admin enrollment and replay.)
+- [ ] T-103 (partial, XNU-67: language switch kept on the device, document language, sign-in, menu, shell, kit and dashboard in English (AC-023.1), `e2e/backoffice-language.spec.ts`; the audit screen is covered by XNU-159. XNU-229 verifies product origin and both conflicting source labels in PT and EN in `e2e/catalog-provenance.spec.ts`. Other area screens still need evidence.)
+- [ ] T-104 (partial, XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; XNU-229 verifies the account menu and URL guard, member data refusal and import access for editor and support in `e2e/catalog-provenance.spec.ts`. The complete route matrix remains open.)
 - [x] T-105 (XNU-67: invite by e-mail, accept, regrant, deactivate and reactivate on Postgres; last super admin refused by a database trigger; `e2e/operators.spec.ts`, `operator-admin-flow.test.ts` AC-004.1)
 - [ ] T-106
-- [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; XNU-155: every product guide section of 006 §8 edits in PT and EN with per-language preview, the publish refusal names each missing text, and the operator text prevails over the imported guide publicly, `e2e/guide-editor.spec.ts` AC-007.1; XNU-229: shelf-life text without days is refused at publish, `e2e/catalog-provenance.spec.ts` AC-006.2; version restore, every product type form, and import edit marks open)
+- [ ] T-107 (partial, XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; XNU-155: every product guide section of 006 §8 edits in PT and EN with per-language preview, the publish refusal names each missing text, and the operator text prevails over the imported guide publicly, `e2e/guide-editor.spec.ts` AC-007.1; XNU-229: shelf-life text without days is refused at publish, `e2e/catalog-provenance.spec.ts` AC-006.2; XNU-357: `e2e/catalog-versions.spec.ts` covers the half-life edit, publication audit and version restore on both screens. `packages/adapters/src/catalog-flow.test.ts` covers refused, unchanged and cleared values and a failed audit followed by retry. Missing-type refusal, stock after archive, every product type form and import edit marks remain open.)
 - [x] T-108 (XNU-51: news draft, schedule, publish, withdraw in both languages; scheduled publications stay hidden by policy until visible_from; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-010.1; XNU-173: the stored news state follows decision 0019 item 16 — `draft`, `scheduled`, `published`, `withdrawn` — with the withdrawal moment stored, `scheduled` flipping to `published` on the operator read after `visible_from`, without a job)
 - [ ] T-109 (partial, XNU-94: search by e-mail or identifier on the real API and the real screen, health data absent from the answer, denied roles audited before any read; `e2e/backoffice-real-reads.spec.ts`; reveal, deletion, resend, filters, export, and pagination stay open)
 - [x] T-110 (XNU-67: masked list, justified reveal for 5 to 60 minutes, app_reveal role with reveal-bound policies, audited reads; `e2e/health-reveal.spec.ts`, `health-reveal-flow.test.ts` AC-012.1)
@@ -128,7 +128,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-126 (XNU-156: publish waits for the signed site refresh; after the 10-second timeout the write stays published and the screen reads pending until the retry sweep confirms, `e2e/site-refresh.spec.ts` AC-024.1 + AC-029.1 with the site stopped and recovered)
 - [x] T-127 (XNU-229: product origin and import date on the editor; import-runs list on the catalog; `e2e/catalog-provenance.spec.ts` AC-030.1)
 - [x] T-128 (XNU-229: operator password policy on invite accept; second-factor notice after enroll; reused code refused; `e2e/operator-auth.spec.ts` AC-002.4 and FR-028 notice; `operator-admin-flow.test.ts`; `operator-auth-flow.test.ts`)
-- [x] T-129 (XNU-229: product provenance, confirm, later import keeps the confirmed value, catalog editor denied member account search; catalog list of open conflicts, gaps, and uncertain identity pairs; distinct half-life facts; a semicolon inside one half-life note is not a conflict; PubChem CID and publication fields; seed copies snapshot contributions and identity pairs when the file names them; the guide seed writes `imported-guide` and keeps the snapshot contribution; support opens a product without a provenance denial; a later snapshot that omits half-life keeps the previous working value; a confirmation names the revision the editor saw; a disputed import keeps the previous working value; `e2e/catalog-provenance.spec.ts` AC-031.1, AC-031.2, AC-031.3)
+- [x] T-129 (XNU-229: product provenance, confirm, later import keeps the confirmed value, the same editor session can read provenance but cannot open member accounts, sessions, training history, diary or measurements; catalog list of open conflicts, gaps, and uncertain identity pairs; distinct half-life facts; a semicolon inside one half-life note is not a conflict; PubChem CID and publication fields; seed copies snapshot contributions and identity pairs when the file names them; the guide seed writes `imported-guide` and keeps the snapshot contribution; support opens a product without a provenance denial; a later snapshot that omits half-life keeps the previous working value; a confirmation names the revision the editor saw; a disputed import keeps the previous working value; `e2e/catalog-provenance.spec.ts` AC-031.1, AC-031.2, AC-031.3)
 - [x] T-130 (XNU-229: `schemas/entities/product-field-value.schema.json` listed by `apps/model/src/read-schemas.test.ts`)
 - [x] T-131 (XNU-229: justification recorded on health reveal, deletion request, and manual exchange rate; CSV and detail panel show it; `e2e/health-reveal.spec.ts`; `health-reveal-flow.test.ts`; `deletion-request-flow.test.ts`; `operations-flow.test.ts`)
 
@@ -146,5 +146,5 @@ in the editor against the real local API.
 This restores approved security behavior and does not add a new UI workflow.
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-006.2 (shelf life days), AC-030.1, AC-031.1, and AC-031.2 are covered; remaining Phase B remainders stay open
+- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): both meanings of AC-006.2, AC-030.1 and AC-031.1 through AC-031.3 are covered. AC-006.1 and AC-008.1 remain open.
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
