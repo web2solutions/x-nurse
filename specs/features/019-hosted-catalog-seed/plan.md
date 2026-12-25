@@ -15,14 +15,14 @@
 | IV. Traceability | Pass | IDs referenced as 019/FR-* and 019/AC-* |
 | V. Explicit uncertainty | Pass | Section 11 is closed; the first run refreshes the remote catalog |
 | VI. Health data is sensitive | Pass | Remote seed uses production rules and writes catalog only |
-| VII. Simplicity | Pass | One CircleCI job, one script, existing seed command |
-| VIII. Decisions are recorded | Pass | CircleCI remains the runner (decision 0022); last-success cache is decision 0031; session pooler is decision 0035 |
+| VII. Simplicity | Pass | One job on the active provider, one script for both providers, existing seed command |
+| VIII. Decisions are recorded | Pass | The active provider of spec 026 is the runner (decision 0042, which amends decision 0022); last-success cache is decision 0031; session pooler is decision 0035 |
 | IX. Public artifacts stay neutral | Pass | No external product named in the spec |
 | X. Project tasks live in Linear | Pass | XNU-214, XNU-289 |
 
 ## 2. Approach
 
-A new CircleCI job runs only on `main`, after `checks`, `e2e`, and `zap-baseline`. The job
+A job of the active provider runs only on `main`, after `checks`, `e2e`, and `zap-baseline`. The job
 compares the tested commit with the last successful remote refresh. If that success is
 recorded and no committed seed input changed, it exits 0 and writes nothing. If a seed
 input changed, or if the previous refresh failed, it applies `bun run db:migrate` and the
@@ -32,7 +32,8 @@ successful remote refresh is recorded, the first green `main` run migrates and s
 when that commit changes no seed file. The owner confirmed that first-run refresh and the
 section 6 seed-input list on 2026-12-19.
 
-The owner credential and the API credential come from a CircleCI context. The script
+The owner credential and the API credential come from a CircleCI context or,
+on GitHub Actions, from an environment, both limited to this job. The script
 refuses to start when either is missing, and it never echoes them. The migrate and seed
 children receive those two URLs in their own environment; the parent keeps the values
 unexported so a later command cannot inherit them. Before migrate, the
@@ -53,7 +54,9 @@ the existing password update path. After a successful
 seed, the job asks the hosted site to refresh the `catalog` tag when the site refresh
 secret is present; otherwise the site's existing 60-second bound still applies.
 
-No GitHub Actions workflow is added.
+Since spec 026, `.github/workflows/ci.yml` holds the same job with the same script. Only the
+active provider runs it for a commit, and its credentials come from the GitHub environment
+`x-nurse-hosted-catalog`, which accepts only `main`.
 
 ## 3. Requirement coverage
 
@@ -77,11 +80,11 @@ No GitHub Actions workflow is added.
 No new table. The job writes through the existing migrations and the existing seed. The
 last successful remote refresh is a recorded commit identity the job can read on the next
 `main` run. It is not catalog data. Decision 0031 stores that identity, and a failed
-refresh, in CircleCI cache `v1-hosted-catalog-seed-main-`. A cache miss refreshes.
+refresh, in the cache `v1-hosted-catalog-seed-main-` of the provider that ran the job. A cache miss refreshes.
 
 ## 5. Interfaces and contracts
 
-CircleCI context, names only:
+CircleCI context and GitHub environment `x-nurse-hosted-catalog`, names only:
 
 - `MIGRATION_DATABASE_URL`
 - `DATABASE_URL`
@@ -113,8 +116,10 @@ class only.
 ## 8. Decisions
 
 - [0031](../../decisions/0031-hosted-catalog-seed-cache.md): last success and last failure
-  live in CircleCI cache. A cache miss refreshes. CircleCI as the only runner is already
-  the house rule of 2026-12-18.
+  live in the cache of the provider that runs the job. A cache miss refreshes, so the first
+  run after a provider switch refreshes once more.
+- [0042](../../decisions/0042-two-ci-providers.md): the active provider is the runner. It
+  replaces the house rule of 2026-12-18 that named CircleCI as the only runner.
 - [0035](../../decisions/0035-hosted-catalog-seed-pooler.md): the hosted refresh reaches
   the database through the session-mode pooler. A paid IPv4 add-on is not enabled.
 
