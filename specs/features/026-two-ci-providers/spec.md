@@ -144,9 +144,11 @@ state, never titles or people.
 ## 11. Resolved defaults
 
 - The switch is off until the owner creates the variable, the secrets and the context.
-- CircleCI recorded the reason `free-plan-no-credits-available` on 2026-12-16. On 2026-12-24 it
-  refused jobs of this repository on a paid plan, and that reason has not been read yet. The end
-  of the reason decides; an unknown reason moves nothing.
+- GitHub starts a workflow for a commit status only from the default branch. The move from CircleCI
+  to GitHub Actions therefore does nothing until `ci-provider.yml` is on `main`.
+- CircleCI recorded the reason `free-plan-no-credits-available` on 2026-12-16. On 2026-12-24,
+  on a paid plan, it recorded `performance-plan-no-credits-available`. The end of the reason
+  decides; an unknown reason moves nothing.
 - GitHub does not let a repository-limited token read the billing annotation. The refusal is
   then recognized by its recorded shape: every starting job failed without a runner and
   without a step. When the annotation is readable, its text must also match.

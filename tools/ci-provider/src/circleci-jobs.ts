@@ -4,8 +4,9 @@ import Shape from './shape.ts';
 const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const target = new RegExp(`^https://app\\.circleci\\.com/workflow/(${uuid})/job/(${uuid})$`, 'u');
 /**
- * CircleCI recorded `free-plan-no-credits-available` for every refused job on 2026-12-16. A
- * paid plan may use another prefix, so the end of the reason decides (026/FR-003).
+ * CircleCI recorded `free-plan-no-credits-available` on 2026-12-16 and
+ * `performance-plan-no-credits-available` on 2026-12-24. The plan is part of the reason, so
+ * its end decides (026/FR-003).
  */
 const NO_CREDITS = /^(?:[a-z]+-)*no-credits-available$/u;
 

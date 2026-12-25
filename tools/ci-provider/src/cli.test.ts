@@ -146,7 +146,7 @@ describe('CircleCI to GitHub Actions (026/FR-003)', () => {
 
   it('026/AC-003.1 recognizes the refusal of a paid plan and no other reason', async () => {
     const moved = await Promise.all([
-      'plan-no-credits-available', 'no-credits-available', 'no-credits-available-soon', 'plan-blocked', 7,
+      'performance-plan-no-credits-available', 'no-credits-available', 'no-credits-available-soon', 'plan-blocked', 7,
     ].map(async (reason) => {
       const services = Services.with({ messages: [{ ...noCredit, reason }] });
       await services.run('switch');

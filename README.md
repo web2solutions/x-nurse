@@ -125,7 +125,9 @@ other stands by.
   both are out of credit, nothing becomes green and nothing retries.
 - While GitHub Actions is active, CircleCI still verifies branches other than `main` when it has
   credit, because only `main` receives the credential that reads the active provider.
-- **The switch is off until the owner configures it.** Until then CircleCI verifies every push.
+- **The switch is off until the owner configures it.** Until then CircleCI verifies every push. It
+  also needs `ci-provider.yml` on `main`, because GitHub starts a status workflow only from the
+  default branch.
 
 | File | Purpose |
 | --- | --- |
@@ -141,8 +143,9 @@ On `main`, two more jobs run after the three gates: `hosted-catalog-seed` migrat
 the hosted catalog, and `sync-dev` fast-forwards `dev`.
 
 **Cost of one full run.** On CircleCI, the run of commit `a3334a05` on 2026-12-24 took 12 min 40 s
-and about 90 machine-minutes on `large`. At 20 credits a minute that is at most 1,800 credits, so
-the 30,000 free credits of a month pay for about 16 runs. **The cost on GitHub Actions has not
+and about 90 machine-minutes on `large`. At 20 credits a minute that is at most 1,800 credits. On
+2026-12-25 the plan was Performance with 205,000 credits a month (175,000 paid and 30,000 bonus),
+which pay for about 113 runs. **The cost on GitHub Actions has not
 been measured:** its workflow is disabled in the repository settings. The first run there replaces
 this sentence with its billed minutes.
 

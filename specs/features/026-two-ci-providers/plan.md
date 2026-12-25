@@ -105,9 +105,10 @@ The token is limited to this repository, with Actions read and Variables write o
 
 ## 9. Rollout
 
-1. Merge with the switch off. CircleCI verifies as before.
-2. The owner adds the credentials and the variable, and enables the `CI` workflow.
-3. A manual run of `CI` proves the mirror and measures its cost.
-4. A later change sets the `provider-switch` default to `true`.
+1. Merge to `dev` with the switch off. CircleCI verifies as before.
+2. Promote `dev` to `main`. Before that, a status event starts nothing (spec section 11).
+3. The owner adds the credentials and the variable, and enables the `CI` workflow.
+4. A manual run of `CI` proves the mirror and measures its cost.
+5. A later change sets the `provider-switch` default to `true`.
 
 To roll back, delete the variable `CI_PROVIDER` and set `provider-switch` to `false`.
