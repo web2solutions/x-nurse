@@ -100,6 +100,7 @@ Only `Approved` (or later) specs may be implemented.
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Done (XNU-328) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Implementing (XNU-330) | Eduardo Almeida |
+| 031 | X-Coach rising X | Approved (XNU-347) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
