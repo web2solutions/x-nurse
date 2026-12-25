@@ -13,6 +13,24 @@ const { site, web } = origins;
 const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
 const roles = ['nutrition', 'training', 'compounds', 'performance'];
 const tag = randomUUID().slice(0, 8);
+const officialCategoryName = 'Controle de danos';
+
+async function officialCategoryListed(): Promise<boolean> {
+  const client = await db();
+  try {
+    const found = await client.query(
+      `SELECT 1
+         FROM product_categories c
+         JOIN products p ON p.category_id = c.id
+        WHERE c.name_pt = $1 AND p.lifecycle = 'published'
+        LIMIT 1`,
+      [officialCategoryName],
+    );
+    return found.rows.length > 0;
+  } finally {
+    await client.end();
+  }
+}
 
 test.beforeAll(async () => {
   const client = await db();
@@ -106,8 +124,11 @@ test('005/AC-027.2 the shelf counts what is published right now', async ({ page,
 
 test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no result', async ({ page, request }) => {
   const product = await publishProduct(request, noShelf, 'supply');
-  const title = 'Controle de danos';
+  const title = officialCategoryName;
   try {
+    // Read the listed official category before the page load. A later seed
+    // must not make this case require a chip the already rendered page lacks.
+    const officialCategory = await officialCategoryListed();
     await page.goto(`${site}/`);
     const main = page.locator('main');
     await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
@@ -126,7 +147,17 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
       await expect(expand).toHaveCount(0);
     }
     const chips = main.getByRole('radio', { name: title });
-    if (await chips.count()) await expect(chips.first()).toBeVisible();
+    // When a published product already used the official category before the
+    // load, GoalFinder must show that chip so the exemption is exercised.
+    // A parallel cleanup can empty the category after the first read; re-read
+    // then, and fail only when a published product is still listed.
+    if (officialCategory) {
+      const chipMissing = await chips.count() === 0;
+      const stillListed = chipMissing ? await officialCategoryListed() : true;
+      if (!chipMissing || stillListed) {
+        await expect(chips.first()).toBeVisible();
+      }
+    }
     const text = (await main.innerText()).replaceAll(title, '');
     expect(text).not.toMatch(/garantid|resultado garantido|substitui (seu|o) (médico|nutricionista|treinador|personal)/iu);
     expect(text).not.toMatch(/idade verificada|x-pecial/iu);
