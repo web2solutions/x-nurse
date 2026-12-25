@@ -9,6 +9,7 @@
 #   pull       fetch the scanner image before either scan starts
 #   build      production-build the site (Next, webpack) and the two Vite apps
 #   serve      boot the API and the three front ends in the background (idempotent)
+#   verify     keep the Bun parent alive while all three targets are scanned
 #   scan NAME  ZAP baseline against site | web | backoffice | all; fails on FAIL alerts
 #   stop       stop the booted processes and remove the job containers
 #
@@ -257,12 +258,14 @@ stop() {
   docker rm --force xnu-zap-postgres xnu-zap-mailpit > /dev/null 2>&1 || true
 }
 
-case "${1:?subcommand services|migrate|pull|build|serve|scan|stop}" in
+case "${1:?subcommand services|migrate|pull|build|serve|verify|scan|stop}" in
   services) services ;;
   migrate) migrate ;;
   pull) docker pull "$ZAP_IMAGE" ;;
   build) shift; build "${1:-all}" ;;
   serve) serve ;;
+  # Bun terminates child processes when their launching shell exits.
+  verify) serve; scan all ;;
   scan) shift; scan "$@" ;;
   stop) stop ;;
   *) echo "unknown subcommand: $1" >&2; exit 2 ;;

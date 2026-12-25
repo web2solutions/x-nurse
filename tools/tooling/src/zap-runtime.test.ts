@@ -49,3 +49,16 @@ console.log(process.env.XNU_APPLICATION_RUNTIME, process.versions.bun, process.c
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it('010/AC-006.2 T-361b keeps the Bun parent alive until the three scans finish', () => {
+  ['.circleci/pipeline.yml', '.github/workflows/ci.yml'].forEach((workflow) => {
+    expect(readFileSync(workflow, 'utf8')).toContain('bash .circleci/zap-baseline.sh verify');
+  });
+  const script = readFileSync('.circleci/zap-baseline.sh', 'utf8');
+  const dispatch = script.slice(script.indexOf('\ncase "${1:?subcommand'));
+  const result = spawnSync('bash', ['-c', `
+    serve() { owner=$BASHPID; }
+    scan() { [ "$owner" = "$BASHPID" ] && [ "$1" = all ] && exit 17; }
+    ${dispatch}`, 'probe', 'verify']);
+  expect(result.status).toBe(17);
+});

@@ -800,8 +800,7 @@ jobs:
           exit "$build_status"
       - name: Serve and scan the API and the three front ends
         run: |
-          bash .circleci/zap-baseline.sh serve
-          bash .circleci/zap-baseline.sh scan all
+          bash .circleci/zap-baseline.sh verify
       - name: Keep zap reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

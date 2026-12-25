@@ -1,9 +1,14 @@
 # Plan 010: Faster development and verification
 
+> XNU-361 supersedes the original Node host, launch and verification requirements below.
+> The current production contract is 010/FR-006, decision 0049 and the XNU-361 section
+> at the end of this document. Earlier entries describe the original toolchain migration.
+
+
 - **Spec:** [spec.md](spec.md), Approved by Eduardo Almeida on 2026-12-12
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Linear:** [XNU-160](https://linear.app/jumentix/issue/XNU-160), [XNU-161](https://linear.app/jumentix/issue/XNU-161)
 
 ## 1. Constitution check

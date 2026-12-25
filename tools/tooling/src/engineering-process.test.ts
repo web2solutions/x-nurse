@@ -221,3 +221,29 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
     expect(wrong.stderr).toContain('Application requires Bun');
   });
 });
+
+it('010/AC-006.2 T-361a both actual start scripts reject a different pin before opening ports', () => {
+  const root = temporary();
+  mkdirSync(path.join(root, 'tools/tooling'), { recursive: true });
+  ['application-runtime.cjs', 'optional-env.mjs'].forEach((file) => {
+    copyFileSync(path.resolve('tools/tooling', file), path.join(root, 'tools/tooling', file));
+  });
+  ([['api', 'src/serve.ts'], ['site', 'node_modules/next/dist/bin/next']] as const).forEach(([app, file]) => {
+    const cwd = path.join(root, 'apps', app);
+    mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
+    copyFileSync(path.resolve('apps', app, 'package.json'), path.join(cwd, 'package.json'));
+    writeFileSync(path.join(cwd, file), "console.log('started');");
+    const launch = () => spawnSync(process.execPath, ['run', 'start'], {
+      cwd, encoding: 'utf8', env: { PATH: path.dirname(process.execPath) }, timeout: 5000,
+    });
+    writeFileSync(path.join(root, '.bun-version'), '0.0.0');
+    const wrong = launch();
+    expect(wrong.status).not.toBe(0);
+    expect(wrong.stderr).toContain('Application requires Bun 0.0.0');
+    expect(wrong.stdout).not.toContain('started');
+    writeFileSync(path.join(root, '.bun-version'), Bun.version);
+    const correct = launch();
+    expect(correct.status, correct.stderr).toBe(0);
+    expect(correct.stdout.trim()).toBe('started');
+  });
+});

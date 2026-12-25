@@ -1,11 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-/** Test-only application-host assertion, distinct from the Bun engineering tripwire. */
+/** Validate the production host before loading API or Next. CI also records the launch. */
 class ApplicationRuntime {
   static verify(runtime) {
     const pin = fs.readFileSync(path.resolve(__dirname, '../../.bun-version'), 'utf8').trim();
-    if (runtime.env.XNU_APPLICATION_RUNTIME !== 'bun' || runtime.versions.bun !== pin
+    if ((runtime.env.XNU_APPLICATION_RUNTIME ?? 'bun') !== 'bun' || runtime.versions.bun !== pin
         || !/^bun(?:\.exe)?$/u.test(path.basename(runtime.execPath))) {
       throw new Error(`Application requires Bun ${pin}.`);
     }

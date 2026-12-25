@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun next dev --hostname 127.0.0.1 --port 3100",
     "build": "bun --no-orphans --preload ../../tools/toolchain/runtime.cjs --bun next build",
-    "start": "bun --bun ./node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100"
+    "start": "bun --bun --preload ../../tools/tooling/application-runtime.cjs ./node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100"
   },
   "dependencies": {
     "@x-nurse/contracts": "workspace:*",

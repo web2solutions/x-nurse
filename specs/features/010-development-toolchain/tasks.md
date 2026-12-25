@@ -1,8 +1,13 @@
 # Tasks 010: Faster development and verification
 
+> XNU-361 supersedes the original Node host, launch and verification requirements below.
+> The current production contract is 010/FR-006, decision 0049 and the XNU-361 section
+> at the end of this document. Earlier entries describe the original toolchain migration.
+
+
 - **Spec:** [spec.md](spec.md), Approved
 - **Plan:** [plan.md](plan.md), Approved
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Backlog/owner:** XNU-160, Codex; this table is requirement traceability, not a second backlog
 
 The owner approved the specification, plan and ADR0021 on 2026-12-12.
@@ -55,7 +60,7 @@ one PR; no intermediate cutover reaches main.
 
 - [ ] Every FR/NFR and acceptance criterion has passing evidence in this PR.
 - [ ] All existing cases and coverage source paths are reconciled; no runtime fallback is hidden.
-- [ ] Real browser/API/Postgres acceptance passes for Node production and Bun developer tooling.
+- [ ] Real browser/API/Postgres acceptance passes on the pinned Bun production host and toolchain (0049).
 - [ ] Latest-head independent review and all CI gates are green.
 - [ ] Owner-approved scope is integrated; spec/index/Linear/memory accurately reflect delivery.
 

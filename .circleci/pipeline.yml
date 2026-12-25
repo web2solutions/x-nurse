@@ -825,8 +825,7 @@ jobs:
           # outliving its step — the machine executor reaps step-spawned processes, which
           # is why the scanner found the ports closed when serve was a separate step.
           command: |
-            bash .circleci/zap-baseline.sh serve
-            bash .circleci/zap-baseline.sh scan all
+            bash .circleci/zap-baseline.sh verify
           no_output_timeout: 30m
       - store_artifacts:
           path: zap-reports

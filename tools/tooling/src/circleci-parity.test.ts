@@ -157,8 +157,7 @@ it('010/T-017 runs the ZAP baseline of the three front ends as a required gate (
   // Serve and the scans share one step on purpose: no host process may need to
   // outlive its step on the machine executor.
   ['bash .circleci/zap-baseline.sh services', 'bash .circleci/zap-baseline.sh migrate',
-    'bash .circleci/zap-baseline.sh build', 'bash .circleci/zap-baseline.sh serve',
-    'bash .circleci/zap-baseline.sh scan all'].forEach((command) => {
+    'bash .circleci/zap-baseline.sh build', 'bash .circleci/zap-baseline.sh verify'].forEach((command) => {
     expect(commands).toContain(command);
   });
   expect(zap.environment).toMatchObject({ API_PORT: '8788' });
@@ -168,6 +167,7 @@ it('010/T-017 runs the ZAP baseline of the three front ends as a required gate (
   // The scan must never fail on WARN alerts: the header gaps are Planned rows (005/T-029,
   // 003/T-101); the gate answers the XNU-70 done-when "no high ZAP alerts" only.
   const script = readFileSync('.circleci/zap-baseline.sh', 'utf8');
+  expect(script).toContain('verify) serve; scan all ;;');
   expect(script).toContain('zap-baseline.py');
   expect(script).toContain(' -I');
 });

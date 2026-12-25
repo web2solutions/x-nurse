@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "start": "bun --no-env-file --preload ../../tools/tooling/optional-env.mjs src/serve.ts",
+    "start": "bun --no-env-file --preload ../../tools/tooling/application-runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/serve.ts",
     "dev": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs --preload ../../tools/tooling/optional-env.mjs src/serve.ts",
     "build": "bun build \"api/[...path].ts\" --outfile \"api/[...path].js\" --target bun --external argon2 --external pg-hstore"
   },
