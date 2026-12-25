@@ -88,7 +88,7 @@ Uma porção: Aveia 40 g, Leite de Soja 150 g, Semente de Chia 10 g, Morango 80 
 2. Deixe na geladeira de um dia para o outro. (480 min)
 3. Cubra com os morangos picados.
 
-Dietas: Vegana, Detox, Jejum.
+Dietas: Vegana, DASH, Detox, Jejum.
 
 ### 7. Torrada integral com abacate e tomate
 
@@ -123,7 +123,7 @@ Uma porção: Cuscuz de milho 120 g, Ovo de Galinha 55 g, Tomate 40 g, Azeite de
 2. Refogue o tomate no azeite e mexa os ovos junto até firmarem. (4 min)
 3. Sirva os ovos sobre o cuscuz.
 
-Dietas: DASH, IIFYM, Jejum.
+Dietas: IIFYM, Jejum.
 
 ### 10. Tofu mexido com tomate e cebola
 

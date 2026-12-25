@@ -206,3 +206,4 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | The rule of what a diet leaves out existed only at import | It is one method of `DietCatalogRules`, used by the import and by the game, and the limits are stored with the diet |
 | Until the catalog is imported again, a database has no stored limits | The game does not appear, and nothing else on the page changes |
 | Orange was drawn as lime, garlic as onion, tuna as beef, and corn as bread, because their group lent the drawing | Ten more foods have a drawing of their own, flat and in 3D, and a test names them |
+| Spec 015 removed values borrowed from another food, so corn couscous has no known sodium and its dish cannot be a DASH one | The dish lost the DASH tag, and Aveia dormida com morango e chia, with 11 mg of sodium a portion, got it. Each diet keeps 30 recipes. The owner can reverse the choice |

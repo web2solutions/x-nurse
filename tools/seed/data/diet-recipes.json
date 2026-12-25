@@ -238,6 +238,7 @@
       "yieldPortions": 1,
       "diets": [
         "vegana",
+        "dash",
         "detox",
         "jejum-intermitente"
       ],
@@ -374,7 +375,6 @@
       "occasion": "breakfast",
       "yieldPortions": 2,
       "diets": [
-        "dash",
         "iifym",
         "jejum-intermitente"
       ],
