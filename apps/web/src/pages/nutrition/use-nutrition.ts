@@ -2,7 +2,9 @@ import {
   useCallback, useEffect, useRef, useState,
 } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DiaryEntryView, FoodShelfView, SettingsPatchInput } from '@x-nurse/contracts';
+import {
+  ApiFailure, type DiaryEntryView, type FoodShelfView, type SettingsPatchInput,
+} from '@x-nurse/contracts';
 import { TOAST_TTL_MS, Toasts } from '@x-nurse/ui';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
@@ -140,41 +142,89 @@ export function useFoodSearch(
   return { search, results: [...own, ...(search.data ?? []).map(pickOf)] };
 }
 
+/** What a write says when it was saved, and what takes it back (029/FR-005). */
+export type Saved = string | {
+  text: string;
+  /** Null when nothing brings the earlier state back. */
+  undo: ((token: string) => Promise<void>) | null;
+};
+
 export type Run = (
-  action: (token: string) => Promise<string | void>,
+  action: (token: string) => Promise<Saved | void>,
   items?: readonly Pick<BasketItem, 'food'>[],
 ) => Promise<string | null>;
 
 export type Writer = { run: Run; busy: boolean };
 
+/** Takes out of the diary what one write put there. An entry already gone counts as undone. */
+export const undoLog = (entries: readonly DiaryEntryView[]) => (token: string): Promise<void> => (
+  entries.reduce(async (before, { id }) => {
+    await before;
+    await api.deleteDiaryEntry(token, id).catch((error: unknown) => {
+      if (!(error instanceof ApiFailure && error.status === 404)) {
+        throw error;
+      }
+    });
+  }, Promise.resolve())
+);
+
 /**
  * Every write of the nutrition screens. It answers null when it was saved and the reason when
- * it was not, and a text returned by the action becomes the notice of what changed.
+ * it was not. What the action returns becomes the notice of what changed, with Desfazer for
+ * six seconds when there is a way back. A refused write reads the screen again, so it shows
+ * what the server has (029/FR-005).
  */
 export function useRun(toasts: Toasts): Writer {
   const token = useToken();
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const refresh = useCallback(async () => {
+    // A first load still on its way was read before this write, and invalidating alone keeps it.
+    const stale = [keys.day, keys.shelf, keys.evolution, keys.assessment, keys.plan];
+    await Promise.all(stale.map(async (queryKey) => {
+      await client.cancelQueries({ queryKey });
+      await client.invalidateQueries({ queryKey });
+    }));
+  }, [client]);
+  const undo = useCallback(async (back: (token: string) => Promise<void>) => {
+    setBusy(true);
+    try {
+      await back(token);
+      toasts.push({ title: 'Desfeito' });
+    } catch {
+      toasts.push({ tone: 'failure', title: 'Não foi possível desfazer. Confira o que ficou registrado.' });
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  }, [refresh, toasts, token]);
   const run = useCallback<Run>(async (action, items) => {
     setBusy(true);
     try {
       const done = await action(token);
-      // A first load still on its way was read before this write, and invalidating alone keeps it.
-      const stale = [keys.day, keys.shelf, keys.evolution, keys.assessment, keys.plan];
-      await Promise.all(stale.map(async (queryKey) => {
-        await client.cancelQueries({ queryKey });
-        await client.invalidateQueries({ queryKey });
-      }));
+      await refresh();
       if (done) {
-        toasts.push({ tone: 'success', title: done });
+        const { text, undo: back } = typeof done === 'string' ? { text: done, undo: null } : done;
+        toasts.push({
+          tone: 'success',
+          title: text,
+          ...(back === null ? {} : {
+            action: { label: 'Desfazer', run: () => { undo(back).catch(() => undefined); } },
+          }),
+        });
       }
       return null;
     } catch (error) {
+      // With no answer from the server there is nothing newer to read, and a failed read would
+      // take the place of the screen.
+      if (error instanceof ApiFailure && error.status < 500) {
+        await refresh();
+      }
       return failureText(error, items);
     } finally {
       setBusy(false);
     }
-  }, [client, toasts, token]);
+  }, [refresh, toasts, token, undo]);
   return { run, busy };
 }
 
@@ -197,10 +247,10 @@ export function useUndoableDelete(toasts: Toasts) {
     timers.current.delete(id);
     try {
       await api.deleteDiaryEntry(token, id, leaving);
-      await client.invalidateQueries({ queryKey: keys.day });
     } catch {
       toasts.push({ tone: 'failure', title: 'O alimento não foi excluído. Tente de novo.' });
     }
+    await client.invalidateQueries({ queryKey: keys.day });
     restore(id);
   }, [client, restore, toasts, token]);
 

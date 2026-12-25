@@ -16,7 +16,7 @@ import type { Run } from './use-nutrition';
 
 export type SavedMeal = FoodShelfView['savedMeals'][number];
 
-const portions = (count: number) => (
+export const portions = (count: number) => (
   `${formatNumber(count, count % 1 === 0 ? 0 : 1)} ${count === 1 ? 'porção' : 'porções'}`
 );
 

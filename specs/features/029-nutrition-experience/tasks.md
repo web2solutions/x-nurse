@@ -67,13 +67,13 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-002
 - [x] T-003
 - [x] T-004
-- [ ] T-010
-- [ ] T-011
-- [ ] T-012
-- [ ] T-013
-- [ ] T-014
-- [ ] T-015
-- [ ] T-016
+- [x] T-010
+- [x] T-011
+- [x] T-012
+- [x] T-013
+- [x] T-014
+- [x] T-015
+- [x] T-016
 - [ ] T-020
 - [ ] T-021
 - [ ] T-022
@@ -106,6 +106,24 @@ test passes through the real screen, the API, and Postgres.
 - [ ] T-060
 - [ ] T-061
 - [ ] T-062
+
+## Writes that still have no undo
+
+FR-005 asks for an undo on every write that can go back. T-010 gives it to a logged meal, a
+planned meal, a meal eaten as planned or replaced, adjusted portions, a copied recipe, the
+goal weight, and the active diet. An entry deleted from the diary already had one. The
+writes below say that they were saved and have no way back yet. Each one is closed by the
+task that rebuilds its screen, and that task is not checked before it.
+
+| Write | Closed by |
+| --- | --- |
+| Amount or meal of a diary entry, copy of a logged meal or day, water, favorite, saved meal, check-in | T-035 |
+| Copy of the plan to other days, tick of the shopping list | T-036 |
+| Own food, food measure, and own recipe: create, edit, and delete | T-041 |
+| Marks on the chart | T-052 |
+| Goal, measures, and the assessment record | T-054 |
+
+A dismissed diet suggestion has no undo by design: the diet stays in the list, one tap away.
 
 ## Done when
 

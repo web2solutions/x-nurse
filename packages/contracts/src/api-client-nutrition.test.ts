@@ -610,8 +610,8 @@ describe('api client nutrition calls (008/T-103)', () => {
         menus: [],
         lowEnergyToday: false,
       }],
-      [200, { recipes: [recipe] }],
-      [200, { recipes: [recipe] }],
+      [200, { recipes: [recipe], total: 1, next: null }],
+      [200, { recipes: [recipe], total: 30, next: recipe.id }],
       [200, detail],
       [201, { id: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }],
       [200, {}],
@@ -623,9 +623,9 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect((await api.nutritionDiets('tok')).diets[0]?.slug).toBe('vegana');
     expect((await api.nutritionDiet('tok', 'vegana')).name).toBe('Vegana');
     expect((await api.nutritionDietRecipes('tok')).recipes).toHaveLength(1);
-    expect((await api.nutritionDietRecipes('tok', {
-      diet: 'vegana', occasion: 'meal', q: 'Arroz',
-    })).recipes).toHaveLength(1);
+    expect(await api.nutritionDietRecipes('tok', {
+      diet: 'vegana', occasion: 'meal', q: 'Arroz', after: recipe.id, limit: 24,
+    })).toMatchObject({ total: 30, next: recipe.id });
     expect((await api.nutritionDietRecipe('tok', recipe.id)).steps).toEqual(['Cozinhe.']);
     expect((await api.copyDietRecipe('tok', recipe.id)).id)
       .toBe('ffffffff-ffff-4fff-8fff-ffffffffffff');
@@ -635,6 +635,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     await api.saveDietTags('tok', 'ffffffff-ffff-4fff-8fff-ffffffffffff', { diets: ['vegana'] });
     expect(calls[2]!.url).toBe('http://api.test/v1/app/nutrition/diet-recipes');
     expect(calls[3]!.url).toContain('diet=vegana');
+    expect(calls[3]!.url).toContain(`after=${recipe.id}&limit=24`);
     expect(calls[5]!.method).toBe('POST');
     expect(calls[6]!.method).toBe('PUT');
   });

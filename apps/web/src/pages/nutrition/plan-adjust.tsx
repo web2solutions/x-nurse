@@ -40,7 +40,14 @@ export function PlanAdjust({
             onClick={() => {
               run((token) => api.savePlanPortions(token, {
                 localDay: day.localDay, portions: [...result!.portions],
-              }).then(() => 'Porções ajustadas')).then((reason) => {
+              }).then(() => ({
+                text: 'Porções ajustadas',
+                undo: (bearer) => api.savePlanPortions(bearer, {
+                  localDay: day.localDay,
+                  portions: foods.filter(({ id }) => fresh.has(id))
+                    .map(({ id, grams }) => ({ id, grams })),
+                }),
+              }))).then((reason) => {
                 setFailure(reason);
                 if (reason === null) {
                   onClose();

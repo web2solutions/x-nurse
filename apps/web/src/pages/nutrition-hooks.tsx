@@ -1,15 +1,8 @@
-import { flowText } from '@x-nurse/i18n';
 import type { BodyFatResultView } from '@x-nurse/contracts';
 import { Link, useLocation } from 'react-router';
 import { formatKg, formatNumber } from '../format';
 
 export { useToken } from './training-hooks';
-
-/** The 008/FR-017 notice pair: what the numbers are, and what they are not. */
-export const nutritionNotice = {
-  label: flowText('pt', 'nutritionCalculationLabel'),
-  notice: flowText('pt', 'nutritionCalculationNotice'),
-};
 
 /** Formula labels in pt-BR, each result labeled and none replacing another (008/FR-008). */
 export const formulaLabels: Record<string, string> = {
@@ -20,32 +13,39 @@ export const formulaLabels: Record<string, string> = {
   'jackson-pollock-7': 'Jackson-Pollock 7 pontos',
 };
 
-/** The nutrition screens share this section nav. */
+/** The nutrition screens share this section nav. An inner page keeps its tab (029/FR-001). */
 export function NutritionNav() {
   const { pathname } = useLocation();
-  const items = [
+  const items: readonly { href: string; label: string; id?: string; inner?: string }[] = [
     { href: '/nutricao', label: 'Hoje' },
     { href: '/nutricao/plano', label: 'Plano' },
-    { href: '/nutricao/alimentos', label: 'Alimentos' },
-    { href: '/nutricao/dietas', label: 'Dietas', id: 'dietas' },
+    { href: '/nutricao/alimentos', label: 'Alimentos', inner: '/nutricao/receitas/' },
+    {
+      href: '/nutricao/dietas', label: 'Dietas', id: 'dietas', inner: '/nutricao/dietas/',
+    },
     { href: '/nutricao/evolucao', label: 'Evolução', id: 'evolucao' },
     { href: '/nutricao/avaliacao', label: 'Avaliação', id: 'avaliacao' },
-    { href: '/nutricao/acessos', label: 'Access', id: 'acessos' },
+    { href: '/nutricao/acessos', label: 'Acessos', id: 'acessos' },
   ];
   return (
     <nav aria-label="Nutrição" className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          to={item.href}
-          data-testid={`nutrition-nav-${item.id ?? item.label.toLowerCase()}`}
-          className={pathname === item.href
-            ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground'
-            : 'rounded-lg px-3 py-1.5 text-sm font-medium text-subtle hover:text-foreground'}
-        >
-          {item.label}
-        </Link>
-      ))}
+      {items.map((item) => {
+        const here = pathname === item.href;
+        const inside = item.inner !== undefined && pathname.startsWith(item.inner);
+        return (
+          <Link
+            key={item.href}
+            to={item.href}
+            data-testid={`nutrition-nav-${item.id ?? item.label.toLowerCase()}`}
+            {...(here || inside ? { 'aria-current': here ? 'page' as const : true } : {})}
+            className={here || inside
+              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground'
+              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-subtle hover:text-foreground'}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

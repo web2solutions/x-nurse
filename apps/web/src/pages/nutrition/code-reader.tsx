@@ -4,7 +4,7 @@ import type { ShelfFood } from '@x-nurse/contracts';
 import {
   Button, Dialog, Field, Input,
 } from '@x-nurse/ui';
-import { EnglishFormat } from '../../format';
+import { formatNumber } from '../../format';
 import { nutrientIn } from './amounts';
 import { barcodeOf } from './barcode';
 import { CodeCamera } from './code-camera';
@@ -47,13 +47,13 @@ export function CodeReader({
     if (shelf.isError) {
       return (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-          <p>Could not open your foods.</p>
-          <Button size="sm" variant="outline" onClick={() => { shelf.refetch().catch(() => undefined); }}>Try again</Button>
+          <p>Não foi possível abrir os seus alimentos.</p>
+          <Button size="sm" variant="outline" onClick={() => { shelf.refetch().catch(() => undefined); }}>Tentar de novo</Button>
         </div>
       );
     }
     if (shelf.data === undefined) {
-      return <p role="status" className="text-sm text-muted">Opening your foods…</p>;
+      return <p role="status" className="text-sm text-muted">Abrindo os seus alimentos…</p>;
     }
     return (
       <div className="space-y-4">
@@ -68,7 +68,7 @@ export function CodeReader({
         >
           <div className="flex items-end gap-2">
             <div className="flex-1">
-              <Field label="Barcode" hint={barcodeCopy.digits}>
+              <Field label="Código de barras" hint={barcodeCopy.digits}>
                 {(id) => (
                   <Input
                     id={id}
@@ -87,7 +87,7 @@ export function CodeReader({
                 )}
               </Field>
             </div>
-            <Button type="submit" data-testid="barcode-find" disabled={text.trim() === ''}>Find</Button>
+            <Button type="submit" data-testid="barcode-find" disabled={text.trim() === ''}>Buscar</Button>
           </div>
           {refused ? <p role="alert" className="text-sm text-danger">{refusals['barcode-invalid']}</p> : null}
         </form>
@@ -96,7 +96,7 @@ export function CodeReader({
   };
 
   return (
-    <Dialog key="barcode" open onClose={onClose} title="Scan a barcode" lang="en">
+    <Dialog key="barcode" open onClose={onClose} title="Ler código de barras">
       {found === null ? reader() : (
         <div className="space-y-4" data-testid="barcode-found">
           <div className="flex items-start gap-3">
@@ -104,7 +104,7 @@ export function CodeReader({
             <div className="min-w-0 flex-1 text-sm">
               <p className="text-base font-semibold">{found.name}</p>
               {found.brand === null ? null : <p className="text-muted">{found.brand}</p>}
-              <p>{`Serving of ${EnglishFormat.number(found.serving!.grams, found.serving!.grams % 1 === 0 ? 0 : 1)} g · ${EnglishFormat.number(nutrientIn(found, 'calories', found.serving!.grams), 0)} kcal`}</p>
+              <p>{`Porção de ${formatNumber(found.serving!.grams, found.serving!.grams % 1 === 0 ? 0 : 1)} g · ${formatNumber(nutrientIn(found, 'calories', found.serving!.grams), 0)} kcal`}</p>
               <p className="text-muted">{labelDay(found.label!.savedAt)}</p>
             </div>
           </div>
@@ -112,7 +112,7 @@ export function CodeReader({
             <Button data-autofocus data-testid="barcode-use" onClick={() => onFood(found)}>{action}</Button>
             <Button variant="outline" onClick={() => onEdit(found)}>
               <Pencil />
-              The label changed
+              O rótulo mudou
             </Button>
           </div>
         </div>

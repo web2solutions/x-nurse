@@ -32,6 +32,24 @@ export type RecipeSummary = {
   phase: number | null;
 };
 
+type RecipeFilter = { diet?: string | null; occasion?: string | null; q?: string | null };
+
+type RecipeRow = {
+  id: string; slug: string; name: string; occasion: string; yield_portions: string;
+  phase: number | null;
+};
+
+export type RecipePage = { recipes: RecipeSummary[]; total: number; next: string | null };
+
+/** The catalog recipes a filter keeps. */
+const kept = `catalog_recipes r
+         WHERE (:diet::text IS NULL OR EXISTS (
+           SELECT 1 FROM catalog_recipe_diets d
+           WHERE d.recipe_id = r.id AND d.diet_slug = :diet
+         ))
+         AND (:occasion::text IS NULL OR r.occasion = :occasion)
+         AND (:q::text IS NULL OR r.name ILIKE '%' || :q || '%')`;
+
 export type RecipeDetail = RecipeSummary & {
   steps: string[];
   items: { foodId: string; foodName: string; grams: number; retired: boolean }[];
@@ -92,34 +110,60 @@ export default class PostgresDietStore {
     return pages.find((page) => page.slug === slug) ?? null;
   }
 
-  async listRecipes(
-    memberId: string,
-    filter: { diet?: string | null; occasion?: string | null; q?: string | null },
-  ): Promise<RecipeSummary[]> {
+  async listRecipes(memberId: string, filter: RecipeFilter): Promise<RecipeSummary[]> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
         `SELECT r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
-         FROM catalog_recipes r
-         WHERE (:diet::text IS NULL OR EXISTS (
-           SELECT 1 FROM catalog_recipe_diets d
-           WHERE d.recipe_id = r.id AND d.diet_slug = :diet
-         ))
-         AND (:occasion::text IS NULL OR r.occasion = :occasion)
-         AND (:q::text IS NULL OR r.name ILIKE '%' || :q || '%')
-         ORDER BY r.name`,
-        {
-          transaction,
-          replacements: {
-            diet: filter.diet ?? null,
-            occasion: filter.occasion ?? null,
-            q: filter.q && filter.q.trim() !== '' ? filter.q.trim() : null,
-          },
-        },
+         FROM ${kept}
+         ORDER BY r.name, r.id`,
+        { transaction, replacements: PostgresDietStore.#replacements(filter) },
       );
-      return this.#summaries(transaction, rows as {
-        id: string; slug: string; name: string; occasion: string; yield_portions: string;
-        phase: number | null;
-      }[]);
+      return this.#summaries(transaction, rows as RecipeRow[]);
+    });
+  }
+
+  /**
+   * One page of the recipes a filter keeps, in the order of `listRecipes` (029/FR-031). Null
+   * when `after` names no recipe, so a stale cursor is never read as the end of the list.
+   */
+  async pageRecipes(
+    memberId: string,
+    filter: RecipeFilter,
+    page: { readonly limit: number; readonly after?: string | null },
+  ): Promise<RecipePage | null> {
+    const after = page.after ?? null;
+    return this.#account(memberId, async (transaction) => {
+      const replacements = {
+        ...PostgresDietStore.#replacements(filter), after, limit: page.limit + 1,
+      };
+      const [facts] = await this.#sequelize.query(
+        `SELECT (SELECT count(*)::int FROM ${kept}) AS total,
+                (:after::uuid IS NULL OR EXISTS (
+                  SELECT 1 FROM catalog_recipes c WHERE c.id = :after::uuid
+                )) AS known`,
+        { transaction, replacements },
+      );
+      const { total, known } = facts[0] as { total: number; known: boolean };
+      if (!known) {
+        return null;
+      }
+      const [rows] = await this.#sequelize.query(
+        `SELECT r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
+         FROM ${kept}
+         AND (:after::uuid IS NULL OR (r.name, r.id) > (
+           SELECT c.name, c.id FROM catalog_recipes c WHERE c.id = :after::uuid
+         ))
+         ORDER BY r.name, r.id
+         LIMIT :limit`,
+        { transaction, replacements },
+      );
+      const recipes = await this.#summaries(
+        transaction,
+        (rows as RecipeRow[]).slice(0, page.limit),
+      );
+      return {
+        recipes, total, next: rows.length > page.limit ? recipes.at(-1)!.id : null,
+      };
     });
   }
 
@@ -462,6 +506,11 @@ export default class PostgresDietStore {
   static #uniqueDays(days: number[]): number[] {
     const unique = [...new Set(days.filter((day) => day >= 1 && day <= 7))];
     return unique.sort((left, right) => left - right).slice(0, 2);
+  }
+
+  static #replacements(filter: RecipeFilter): Record<string, string | null> {
+    const q = filter.q?.trim() ?? '';
+    return { diet: filter.diet ?? null, occasion: filter.occasion ?? null, q: q === '' ? null : q };
   }
 
   static #steps(value: unknown): string[] {

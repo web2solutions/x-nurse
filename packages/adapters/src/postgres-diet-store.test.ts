@@ -152,6 +152,29 @@ describe('diet store (020)', () => {
     expect(await store.tags(memberA)).toEqual([]);
   });
 
+  it('029/FR-031 serves recipes in pages that neither repeat nor skip a shared name', async () => {
+    const ids = ['1', '2', '3'].map((digit) => `${digit.repeat(8)}-1111-4111-8111-111111111111`);
+    await database.query(
+      `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps) VALUES
+         ('${ids[2]}', 'c', 'Sopa', 'meal', 1, '["Misture."]'),
+         ('${ids[0]}', 'a', 'Sopa', 'meal', 1, '["Misture."]'),
+         ('${ids[1]}', 'b', 'Sopa', 'snack', 1, '["Misture."]')`,
+    );
+    const first = await store.pageRecipes(memberA, {}, { limit: 2 });
+    expect(first?.recipes.map(({ id }) => id)).toEqual([ids[0]!, ids[1]!]);
+    expect(first).toMatchObject({ total: 4, next: ids[1] });
+    const last = await store.pageRecipes(memberA, {}, { limit: 2, after: ids[1]! });
+    expect(last?.recipes.map(({ id }) => id)).toEqual([ids[2]!, recipeId]);
+    expect(last).toMatchObject({ total: 4, next: null });
+    expect(await store.pageRecipes(memberA, { occasion: 'snack' }, { limit: 2 }))
+      .toMatchObject({ total: 1, next: null });
+    expect(await store.pageRecipes(memberA, { q: 'nada' }, { limit: 2 }))
+      .toEqual({ recipes: [], total: 0, next: null });
+    expect(await store.pageRecipes(memberA, {}, {
+      limit: 2, after: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    })).toBeNull();
+  });
+
   it('omits an unpublished nutrient, keeps a retired name, and stores 5:2 days', async () => {
     await database.query(
       `DELETE FROM food_nutrients WHERE food_id = '${foodId}' AND nutrient = 'fat'`,

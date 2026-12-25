@@ -7,11 +7,11 @@ import {
 } from 'lucide-react';
 import { evolutionPresets, type EvolutionView } from '@x-nurse/contracts';
 import {
-  Button, Card, Disclaimer, Tabs, ToastViewport, Toasts, cn,
+  Button, Card, Tabs, ToastViewport, Toasts, cn,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { formatKg, formatNumber } from '../../format';
-import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
+import { NutritionNav } from '../nutrition-hooks';
 import { dayText, shiftDay } from './amounts';
 import {
   DataTable, Legend, LineChart, seriesColors,
@@ -31,6 +31,7 @@ import { adherenceText } from './plan-data';
 import {
   useEvolution, useHealthBooks, useNutritionDay, useRun, type RangeQuery,
 } from './use-nutrition';
+import { Notice } from './notice';
 
 const parts = [
   { id: 'corpo', label: 'Corpo' },
@@ -405,7 +406,7 @@ export function NutritionEvolutionPage() {
               </div>
               <EvolutionRail {...shared} marks={marks} run={run} busy={busy} />
             </div>
-            <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
+            <Notice of="own" />
           </div>
         )}
         <ToastViewport toasts={toasts} />

@@ -1,6 +1,6 @@
 import { ServedDietMenus } from '@x-nurse/application';
 import {
-  dietChoiceInputSchema, dietSlugs, dietTagsInputSchema,
+  dietChoiceInputSchema, dietRecipePageQuerySchema, dietSlugs, dietTagsInputSchema,
 } from '@x-nurse/contracts';
 import NutritionGate, { fail, ok } from './nutrition-gate';
 import type NutritionServices from './nutrition-services';
@@ -96,13 +96,23 @@ export default class NutritionDietController {
       if (diet !== null && !(dietSlugs as readonly string[]).includes(diet)) {
         return fail(400, 'validation_failed', ['diet']);
       }
-      return ok({
-        recipes: await this.#services.diets.listRecipes(memberId, {
-          diet,
-          occasion,
-          q: request.query.get('q'),
-        }),
+      const filter = { diet, occasion, q: request.query.get('q') };
+      const limit = request.query.get('limit');
+      if (limit === null) {
+        // A screen of an earlier version asks for no page and reads the whole list.
+        const recipes = await this.#services.diets.listRecipes(memberId, filter);
+        return ok({ recipes, total: recipes.length, next: null });
+      }
+      const asked = dietRecipePageQuerySchema.safeParse({
+        limit, after: request.query.get('after'),
       });
+      if (!asked.success) {
+        return fail(422, 'validation_failed', [
+          ...new Set(asked.error.issues.map((issue) => issue.path.map(String).join('.'))),
+        ]);
+      }
+      const page = await this.#services.diets.pageRecipes(memberId, filter, asked.data);
+      return page === null ? fail(422, 'validation_failed', ['after']) : ok(page);
     });
   }
 

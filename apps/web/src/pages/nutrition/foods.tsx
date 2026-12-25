@@ -10,12 +10,13 @@ import {
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { NutritionNav, useToken } from '../nutrition-hooks';
-import { CatalogRecipes, OwnRecipeTags } from './diets';
 import { keyOf, measuresOf, refOf } from './amounts';
+import { CatalogRecipes, OwnRecipeTags } from './catalog-recipes';
 import { CodeReader } from './code-reader';
 import { foodsCopy, noFood } from './copy';
 import { FoodCompare } from './food-compare';
 import { FoodSheet } from './food-sheet';
+import { Notice } from './notice';
 import { OwnFoodForm } from './own-food-form';
 import { CategoryGrid, FoodRow } from './picker';
 import {
@@ -168,7 +169,7 @@ export function NutritionFoodsPage() {
       case 'scan':
         return (
           <CodeReader
-            action="View food"
+            action="Ver alimento"
             onFood={(food) => setOpen({ view: 'sheet', food })}
             onEdit={(food) => setOpen({ view: 'own', food })}
             onNew={(code) => setOpen({ view: 'own', food: null, code })}
@@ -210,9 +211,9 @@ export function NutritionFoodsPage() {
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="w-full text-2xl sm:w-auto sm:flex-1 font-semibold tracking-tight">Alimentos</h1>
-        <Button variant="outline" lang="en" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
+        <Button variant="outline" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
           <ScanBarcode />
-          Scan barcode
+          Ler código
         </Button>
         <Button variant="outline" data-testid="own-food-new" onClick={() => setOpen({ view: 'own', food: null })}>
           <Plus />
@@ -240,7 +241,6 @@ export function NutritionFoodsPage() {
           {kept(shelf.data?.avoided, 'Abra um alimento e toque em Evitar. Ele aparece sinalizado quando você for registrar.')}
         </>
       ) : null}
-      {part === 'recipes' ? <CatalogRecipes activeDiet={activeDiet} /> : null}
       {part === 'recipes' && !shelf.data?.savedMeals.length
         ? <NoRecipes onNew={() => setOpen({ view: 'recipe', meal: null })} /> : null}
       {part === 'recipes' ? (
@@ -253,7 +253,12 @@ export function NutritionFoodsPage() {
             onEdit={(meal) => setOpen({ view: 'recipe', meal })}
             onFailure={setFailure}
           />
-          <OwnRecipeTags meals={shelf.data?.savedMeals ?? []} />
+          <OwnRecipeTags
+            meals={shelf.data?.savedMeals ?? []}
+            run={run}
+            onFailure={setFailure}
+          />
+          <CatalogRecipes activeDiet={activeDiet} />
         </>
       ) : null}
       {compared.length === 0 ? null : (
@@ -263,6 +268,7 @@ export function NutritionFoodsPage() {
           <Button size="sm" data-testid="compare-open" disabled={compared.length < 2} onClick={() => setOpen({ view: 'compare' })}>{compared.length < 2 ? 'Escolha mais um' : `Comparar ${compared.length}`}</Button>
         </div>
       )}
+      <Notice of="foods" />
       {dialog()}
       <ToastViewport toasts={toasts} />
     </div>

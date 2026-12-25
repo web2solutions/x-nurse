@@ -5,14 +5,14 @@ import {
 } from 'lucide-react';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import {
-  Button, Dialog, Disclaimer, Field, ToastViewport, Toasts,
+  Button, Dialog, Field, ToastViewport, Toasts,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { Choice } from '../../choice';
 import { api } from '../../api';
-import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
+import { NutritionNav } from '../nutrition-hooks';
 import {
-  dayText, dayWithout, shiftDay, slotNow,
+  clock, dayText, dayWithout, shiftDay, slotNow,
 } from './amounts';
 import { Balance } from './balance';
 import { CheckIn } from './check-in';
@@ -22,10 +22,9 @@ import { Meals } from './meals';
 import { Rail } from './rail';
 import { useNutritionDay, useRun, useUndoableDelete } from './use-nutrition';
 import { DietShortcut } from './diets';
+import { Notice } from './notice';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
-
-const clock = () => new Date().toTimeString().slice(0, 5);
 
 function CopyDay({
   open, onCopy, onClose, busy,
@@ -101,7 +100,10 @@ export function NutritionDayPage() {
   const eat = (slot: MealSlot) => {
     run((token) => api.closePlannedMeal(token, {
       localDay: day!.localDay, mealSlot: slot, outcome: 'eaten', eatenAt: isToday ? clock() : null,
-    }).then(() => `${mealNames[slot]} registrado como planejado`)).then(setFailure).catch(() => undefined);
+    }).then(() => ({
+      text: `${mealNames[slot]} registrado como planejado`,
+      undo: (bearer) => api.reopenPlannedMeal(bearer, day!.localDay, slot),
+    }))).then(setFailure).catch(() => undefined);
   };
   const reopen = (slot: MealSlot) => {
     run((token) => api.reopenPlannedMeal(token, day!.localDay, slot).then(() => undefined))
@@ -199,7 +201,7 @@ export function NutritionDayPage() {
             <Rail day={day} act={act} onOpen={open} />
           </div>
           <DietShortcut />
-          <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
+          <Notice of="own" />
           <Button size="lg" className="glow fixed bottom-20 right-4 z-30 rounded-full lg:hidden" data-testid="nutrition-start-mobile" onClick={() => start()}>
             <Plus />
             Registrar

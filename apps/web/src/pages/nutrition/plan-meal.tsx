@@ -10,7 +10,7 @@ import {
 import { BasketRow } from './basket';
 import { mealNames } from './copy';
 import { Picker } from './picker';
-import type { PlanDay } from './plan-data';
+import { restorable, type PlanDay } from './plan-data';
 import { useFoodShelf, type Run } from './use-nutrition';
 
 /** Chooses what one meal of one day will have (014/AC-041.1). */
@@ -47,7 +47,13 @@ export function PlanMealEditor({
           ...refOf(item.food), grams: Number(gramsOf(item).toFixed(3)),
         })),
       });
-      return clearing ? `${mealNames[slot]} fora do plano` : `${mealNames[slot]} no plano`;
+      const before = restorable(meal);
+      return {
+        text: clearing ? `${mealNames[slot]} fora do plano` : `${mealNames[slot]} no plano`,
+        undo: before === null ? null : (bearer) => (
+          api.savePlannedMeal(bearer, { localDay: day.localDay, mealSlot: slot, items: before })
+        ),
+      };
     }, items).then((reason) => {
       setFailure(reason);
       if (reason === null) {

@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  Button, Disclaimer, Tabs, ToastViewport, Toasts,
+  Button, Tabs, ToastViewport, Toasts,
 } from '@x-nurse/ui';
-import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
+import { NutritionNav } from '../nutrition-hooks';
 import { MeasuresPart } from './assessment-measures';
 import { RecordPart } from './assessment-record';
 import { TargetPart } from './assessment-target';
+import { Notice } from './notice';
 import { useRun, useTarget } from './use-nutrition';
 
 const parts = [
@@ -49,7 +50,7 @@ export function NutritionAssessmentPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Avaliação</h1>
       <Tabs tabs={[...parts]} value={part} onChange={(id) => setParams(id === 'meta' ? {} : { parte: id }, { replace: true })} label="Avaliação" />
       {body()}
-      {part === 'ficha' ? null : <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>}
+      <Notice of={part === 'ficha' ? 'record' : 'own'} />
       <ToastViewport toasts={toasts} />
     </div>
   );

@@ -5,9 +5,9 @@ import {
 } from 'lucide-react';
 import type { MealSlot } from '@x-nurse/contracts';
 import {
-  Button, Disclaimer, ToastViewport, Toasts,
+  Button, ToastViewport, Toasts,
 } from '@x-nurse/ui';
-import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
+import { NutritionNav } from '../nutrition-hooks';
 import { dayText, shiftDay } from './amounts';
 import { planCopy } from './copy';
 import { PlanAdjust } from './plan-adjust';
@@ -20,6 +20,7 @@ import { PlanMealEditor } from './plan-meal';
 import { Shopping } from './plan-shopping';
 import { PlanWeek } from './plan-week';
 import { usePlan, useRun } from './use-nutrition';
+import { Notice } from './notice';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -140,7 +141,7 @@ export function NutritionPlanPage() {
         />
         <Shopping lines={view.shopping} week={monday} run={run} onFailure={setFailure} />
       </div>
-      <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
+      <Notice of="own" />
       {open?.view === 'meal' && edited !== undefined ? (
         <PlanMealEditor day={edited} slot={open.slot} run={run} busy={busy} onClose={close} />
       ) : null}

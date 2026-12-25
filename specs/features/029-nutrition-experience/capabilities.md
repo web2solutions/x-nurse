@@ -39,6 +39,7 @@ without a spec in front belongs to the spec that wrote the test, not to 029.
 | Foods to avoid | `/nutricao/alimentos` | `nutrition-foods.spec.ts` AC-046.2 | Cozinha |
 | Household measures, published and own | `/nutricao/alimentos` | `nutrition-foods.spec.ts` AC-047.1, AC-047.2 | Cozinha |
 | Catalog recipe: filter by diet and occasion, copy, and log | `/nutricao/receitas/:id` | `nutrition-diets.spec.ts` AC-009.1, AC-010.1 | Cozinha |
+| Eat or plan a catalog recipe from its page, with the portions | `/nutricao/receitas/:id` | `nutrition-diets.spec.ts` 029/FR-005, 029/FR-032 | Cozinha |
 | Diet tags on own recipes | `/nutricao/alimentos` | `nutrition-diets.spec.ts` AC-011.1 | Cozinha |
 | Ten diet pages with their text | `/nutricao/dietas/:slug` | `nutrition-diets.spec.ts` AC-001.1, AC-002.1 | Dietas |
 | Active diet, fasting window, and low-energy days | `/nutricao/dietas/:slug` | `nutrition-diets.spec.ts` AC-007.1, AC-006.2, AC-006.3 | Dietas |

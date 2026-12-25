@@ -261,6 +261,8 @@ new place and to the existing test that proves it. A capability with no place bl
 | 020/FR-003, AC-003.1 | 30 recipes for each diet | Still 30 for each diet. Each one also passes FR-033 and FR-034. Until a diet has its 30, it lists the reviewed recipes it has. |
 | 020/FR-006 | A menu names six recipes, with no total | A menu also passes FR-042 and is scaled by FR-041. |
 | 020/FR-002 | Each diet has its own page of text | The same content is in the Dietas tab, and each diet keeps its address. |
+| 020/FR-010 | The action is named Usar esta receita | The action is named Copiar para as minhas receitas, because the recipe can now also be eaten or planned from its page. |
+| 020/FR-002, 008/FR-017 | One notice text on every nutrition screen | Each screen keeps one notice, and it says only what is true of the values on that screen (FR-006). |
 | 014, presentation | Hoje, Evolução, Avaliação, Plano, Alimentos | The tabs of FR-001. The calculations and records stay. |
 | Decision 0027 | The product is in English only | Nutrição is an exception, in Portuguese. Decision 0043 records it. |
 
@@ -301,5 +303,6 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-24 | Approved by the owner with the defaults of section 11. Decision 0043 records the language. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | The owner reversed one default: each diet keeps 30 recipes, and not a minimum of 12. The review and the ban on repeated combinations stay. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Implementing. D1 written: a menu day below 1,200 kcal, or with a dish of unknown energy, is not returned, and the diet page says it is in review. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | D2 written: undo and refused writes in one place, eat and plan from a recipe page, recipes in pages of 24, diet tags that return when they are not saved, the tab of an inner page, Portuguese, and one notice for each screen. Section 9 names the amended wording of 020 and 008. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | FR-003 now matches decision 0043: the area is Portuguese, with no second language. AC-044.2 names the planned meals that stay when a diet is activated. | Cursor for Eduardo Almeida |
 | 2026-12-25 | AC-043.1 now matches FR-043: the screen says whether the scaled Cetogênica day respects the 50 g carbohydrate ceiling. | Cursor for Eduardo Almeida |

@@ -2,11 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  api, bearer, db, foodSnapshotFile, importFoods, member, openNutrition, readDay,
-  resetAttempts, signInMemberUi,
+  api, bearer, db, foodSnapshotFile, importFoods, logWeight, member, openLogger, openNutrition,
+  readDay, resetAttempts, setProfile, shiftDay, signInMemberUi,
   withFoodCatalogWrite,
 } from './nutrition-support';
 
@@ -66,6 +68,28 @@ async function withDietPortions(diet: string, times: number, work: () => Promise
       await write((row) => Number(row.grams));
     }
   });
+}
+
+type PlannedWeek = {
+  days: {
+    localDay: string;
+    meals: { mealSlot: string; items: { foodName: string; grams: number }[] }[];
+  }[];
+};
+type Listed = { id: string; name: string; yieldPortions: number };
+
+const recipeCards = (page: Page) => page.locator('a[data-testid^="catalog-recipe-"]');
+
+async function listRecipes(
+  request: APIRequestContext,
+  token: string,
+  query: string,
+): Promise<{ recipes: Listed[]; total: number; next: string | null }> {
+  const listed = await request.get(`${api}/v1/app/nutrition/diet-recipes?${query}`, {
+    headers: bearer(token),
+  });
+  expect(listed.status()).toBe(200);
+  return await listed.json() as { recipes: Listed[]; total: number; next: string | null };
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -290,9 +314,9 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await boxes.nth(other - 1).check();
   await page.getByTestId('diet-activate').click();
   await expect(page.getByTestId('diet-low-energy-today')).toContainText(
-    'Today is a marked lower-energy day.',
+    'Hoje é um dia marcado de menor energia.',
   );
-  await expect(page.getByTestId('diet-low-energy-today')).toContainText('The diary stays open.');
+  await expect(page.getByTestId('diet-low-energy-today')).toContainText('O diário continua aberto.');
   await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
   await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
 });
@@ -321,7 +345,9 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
   await expect(page.getByTestId('diet-menus-in-review')).toContainText('em revisão');
   await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
   await expect(page.getByTestId('diet-body')).not.toBeEmpty();
-  await expect(page.locator('[data-testid^="catalog-recipe-"]')).toHaveCount(30);
+  await expect(recipeCards(page)).toHaveCount(24);
+  await page.getByTestId('recipes-more').click();
+  await expect(recipeCards(page)).toHaveCount(30);
 
   // The same menu returns, whole, once its portions reach the floor.
   await withDietPortions('atkins', 4, async () => {
@@ -334,6 +360,273 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
     await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
   });
   expect((await read('atkins')).menus).toEqual([]);
+});
+
+test('029/FR-005 029/FR-032 a recipe is eaten and planned from its own page, and both are undone', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-eat');
+  const recipe = (await listRecipes(request, a.token, 'diet=cetogenica&occasion=meal')).recipes[0]!;
+  const detail = await request.get(`${api}/v1/app/nutrition/diet-recipes/${recipe.id}`, {
+    headers: bearer(a.token),
+  });
+  const { items } = await detail.json() as { items: { foodName: string; grams: number }[] };
+  const portion = (times: number) => items
+    .map(({ foodName, grams }) => [
+      foodName, Math.round(((grams * times) / recipe.yieldPortions) * 100) / 100,
+    ])
+    .sort();
+  const { today } = await readDay(request, a.token);
+  const tomorrow = shiftDay(today, 1);
+  const eaten = async () => (await readDay(request, a.token)).entries.length;
+  const planned = async () => {
+    const res = await request.get(`${api}/v1/app/nutrition/plan?day=${tomorrow}`, { headers: bearer(a.token) });
+    const { days } = await res.json() as PlannedWeek;
+    return (days.find(({ localDay }) => localDay === tomorrow)?.meals ?? [])
+      .find(({ mealSlot }) => mealSlot === 'dinner')?.items
+      .map(({ foodName, grams }) => [foodName, grams]).sort() ?? [];
+  };
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto(`/nutricao/receitas/${recipe.id}`);
+  await expect(page.getByTestId('recipe-portions')).toHaveText('1 porção');
+  await page.getByRole('button', { name: 'Mais meia porção' }).click();
+  await expect(page.getByTestId('recipe-portions')).toHaveText('1,5 porções');
+  await expect(page.getByTestId('recipe-day-after')).toContainText('kcal');
+  await page.getByTestId('recipe-eat').click();
+  await expect(page.getByText(`${recipe.name} em`)).toBeVisible();
+  const day = await readDay(request, a.token);
+  expect(day.entries.map(({ foodName, grams }) => [foodName, grams]).sort()).toEqual(portion(1.5));
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect.poll(eaten).toBe(0);
+
+  await page.getByRole('button', { name: 'Menos meia porção' }).click();
+  await page.getByTestId('recipe-plan-open').click();
+  await page.getByTestId(`recipe-plan-day-${tomorrow}`).click();
+  await page.getByTestId('recipe-slot-dinner').click();
+  await page.getByTestId('recipe-plan-save').click();
+  await expect(page.getByText('Jantar no plano')).toBeVisible();
+  expect(await planned()).toEqual(portion(1));
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect.poll(planned).toEqual([]);
+});
+
+test('029/FR-032 planning over a planned meal names what it replaces, and undo brings it back', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-replace');
+  const [first, second] = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes;
+  const detail = await request.get(`${api}/v1/app/nutrition/diet-recipes/${second!.id}`, { headers: bearer(a.token) });
+  const old = (await detail.json() as { items: { foodId: string; foodName: string }[] }).items[0]!;
+  const { today } = await readDay(request, a.token);
+  const tomorrow = shiftDay(today, 1);
+  expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
+    headers: bearer(a.token),
+    data: {
+      localDay: tomorrow, mealSlot: 'lunch', items: [{ foodId: old.foodId, ownFoodId: null, grams: 77 }],
+    },
+  })).status()).toBe(204);
+  const lunch = async () => {
+    const res = await request.get(`${api}/v1/app/nutrition/plan?day=${tomorrow}`, { headers: bearer(a.token) });
+    const { days } = await res.json() as PlannedWeek;
+    return days.find(({ localDay }) => localDay === tomorrow)!.meals
+      .find(({ mealSlot }) => mealSlot === 'lunch')?.items
+      .map(({ foodName, grams }) => [foodName, grams]);
+  };
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto(`/nutricao/receitas/${first!.id}`);
+  await page.getByTestId('recipe-plan-open').click();
+  await page.getByTestId(`recipe-plan-day-${tomorrow}`).click();
+  await page.getByTestId('recipe-slot-lunch').click();
+  await expect(page.getByTestId('recipe-plan-replaces')).toContainText(old.foodName);
+  await page.getByTestId('recipe-plan-save').click();
+  await expect(page.getByText('Almoço no plano')).toBeVisible();
+  expect(await lunch()).not.toEqual([[old.foodName, 77]]);
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect.poll(lunch).toEqual([[old.foodName, 77]]);
+});
+
+test('029/AC-031.1 at most 24 recipes are drawn until the member asks for more', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-pages');
+  const first = await listRecipes(request, a.token, 'limit=24');
+  expect(first).toMatchObject({ total: 300, next: expect.any(String) });
+  expect(first.recipes).toHaveLength(24);
+  const second = await listRecipes(request, a.token, `limit=24&after=${first.next}`);
+  expect(new Set([...first.recipes, ...second.recipes].map(({ id }) => id)).size).toBe(48);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByRole('tab', { name: 'Receitas' }).click();
+  await expect(page.getByTestId('catalog-recipe-count')).toHaveText('300 receitas do catálogo');
+  await expect(recipeCards(page)).toHaveCount(24);
+  await page.getByTestId('recipes-more').click();
+  await expect(recipeCards(page)).toHaveCount(48);
+  await page.getByTestId('recipe-filter-diet').selectOption('vegana');
+  await expect(page.getByTestId('catalog-recipe-count')).toHaveText('30 receitas do catálogo');
+  await expect(recipeCards(page)).toHaveCount(24);
+  await page.getByTestId('recipes-more').click();
+  await expect(recipeCards(page)).toHaveCount(30);
+  await expect(page.getByTestId('recipes-more')).toHaveCount(0);
+});
+
+test('029/AC-035.1 a diet tag that is not saved returns to its previous state and says so', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-tag-fail');
+  const recipe = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes[0]!;
+  const copied = await request.post(`${api}/v1/app/nutrition/diet-recipes/${recipe.id}/copy`, {
+    headers: bearer(a.token), data: {},
+  });
+  const { id } = await copied.json() as { id: string };
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByRole('tab', { name: 'Receitas' }).click();
+  const tags = page.getByTestId(`recipe-tag-${id}`);
+  await expect(tags.getByLabel('Vegana')).toBeChecked();
+  // The recipe leaves on another device, so the real server refuses the tag.
+  expect((await request.delete(`${api}/v1/app/nutrition/saved-meals/${id}`, {
+    headers: bearer(a.token),
+  })).status()).toBe(204);
+  const refused = page.waitForResponse((response) => (
+    response.request().method() === 'PUT' && response.url().endsWith(`/${id}/diets`)
+  ));
+  await tags.getByLabel('DASH').click();
+  expect((await refused).status()).toBe(404);
+  await expect(page.getByRole('alert')).toContainText('A etiqueta DASH não foi salva');
+  // The stored state is shown: the recipe is gone, and no tag stays marked for it.
+  await expect(tags).toHaveCount(0);
+
+  const again = await request.post(`${api}/v1/app/nutrition/diet-recipes/${recipe.id}/copy`, {
+    headers: bearer(a.token), data: {},
+  });
+  const second = page.getByTestId(`recipe-tag-${(await again.json() as { id: string }).id}`);
+  await page.reload();
+  await page.getByRole('tab', { name: 'Receitas' }).click();
+  await expect(second.getByLabel('Vegana')).toBeChecked();
+  await page.route('**/saved-meals/*/diets', (route) => route.abort());
+  await second.getByLabel('DASH').click();
+  await expect(page.getByRole('alert')).toContainText('A etiqueta DASH não foi salva');
+  await expect(second.getByLabel('DASH')).not.toBeChecked();
+  await expect(second.getByLabel('Vegana')).toBeChecked();
+});
+
+test('029/FR-001 the tab of an inner page stays marked', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-tab');
+  const recipe = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes[0]!;
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  const marked = page.getByRole('navigation', { name: 'Nutrição' }).locator('[aria-current]');
+  const marks = [
+    ['/nutricao', 'Hoje'], ['/nutricao/dietas', 'Dietas'], ['/nutricao/dietas/vegana', 'Dietas'],
+    [`/nutricao/receitas/${recipe.id}`, 'Alimentos'], ['/nutricao/acessos', 'Acessos'],
+  ] as const;
+  await marks.reduce<Promise<void>>(async (before, [path, tab]) => {
+    await before;
+    await page.goto(path);
+    await expect(marked).toHaveText([tab]);
+  }, Promise.resolve());
+});
+
+/** Words that only an English sentence has. Names such as Low carb and DASH are not here. */
+const english = /\b(the|your|you|this|that|with|from|and|not|save|search|close|scan|camera image|photo|food|foods|today|barcode|label|try again|access|serving|enter|check|opening|view)\b/iu;
+
+/** Every text and accessible name inside the area, without the names the catalog holds. */
+async function readInterface(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const roots = [document.querySelector('main'), ...document.querySelectorAll('[role="dialog"]')];
+    return roots.flatMap((root) => (root === null ? [] : [
+      ...(root as HTMLElement).innerText.split('\n'),
+      ...[...root.querySelectorAll('[aria-label], [placeholder], [title]')].flatMap((node) => (
+        ['aria-label', 'placeholder', 'title'].map((name) => node.getAttribute(name) ?? '')
+      )),
+    ])).map((text) => text.trim()).filter((text) => text !== '');
+  });
+}
+
+test('029/AC-003.1 every page and dialog of the area is in Portuguese', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const a = await member(request, 'one-language');
+  const recipe = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes[0]!;
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  const inPortuguese = async () => {
+    await expect(page.locator('main [role="status"]').filter({ hasText: 'Abrindo' })).toHaveCount(0);
+    expect((await readInterface(page)).filter((text) => english.test(text))).toEqual([]);
+    await expect(page.locator('main [lang="en"], [role="dialog"][lang="en"], [role="dialog"] [lang="en"]'))
+      .toHaveCount(0);
+  };
+  // `/nutricao/acessos` stays in English until XNU-327 lands (029/T-055).
+  const paths = [
+    '/nutricao', '/nutricao/plano', '/nutricao/alimentos', '/nutricao/dietas',
+    '/nutricao/dietas/jejum-intermitente', `/nutricao/receitas/${recipe.id}`, '/nutricao/evolucao',
+    '/nutricao/avaliacao', '/nutricao/avaliacao?parte=medidas', '/nutricao/avaliacao?parte=ficha',
+  ];
+  await paths.reduce<Promise<void>>(async (before, path) => {
+    await before;
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await inPortuguese();
+  }, Promise.resolve());
+
+  await page.goto('/nutricao/alimentos');
+  await page.getByTestId('own-food-new').click();
+  await inPortuguese();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('barcode-open').click();
+  await expect(page.getByTestId('barcode-text')).toBeVisible();
+  await inPortuguese();
+  await page.getByTestId('barcode-text').fill('123');
+  await page.getByTestId('barcode-find').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await inPortuguese();
+  await page.goto('/nutricao');
+  await openLogger(page, 'lunch');
+  await inPortuguese();
+  await page.getByRole('dialog').getByTestId('photo-open').click();
+  await expect(page.getByRole('dialog', { name: 'Registrar por foto' })).toBeVisible();
+  await expect(page.getByText('Abrindo…')).toHaveCount(0);
+  await inPortuguese();
+});
+
+test('029/AC-006.1 each screen has one notice, and nothing on it says otherwise', async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const a = await member(request, 'one-notice');
+  await setProfile(request, a.token, {
+    biologicalSex: 'male', birthDay: '1990-05-10', heightCm: 180, activity: 'moderate',
+  });
+  await logWeight(request, a.token, 80);
+  const recipe = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes[0]!;
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  const own = 'Calculado a partir das suas medidas e configurações';
+  const screens: readonly (readonly [string, string])[] = [
+    ['/nutricao', own],
+    ['/nutricao/plano', own],
+    ['/nutricao/evolucao', own],
+    ['/nutricao/avaliacao', own],
+    ['/nutricao/avaliacao?parte=medidas', own],
+    ['/nutricao/avaliacao?parte=ficha', 'As respostas são suas'],
+    ['/nutricao/alimentos', 'Valores do catálogo'],
+    ['/nutricao/dietas', 'Textos informativos'],
+    ['/nutricao/dietas/vegana', 'calculados dos alimentos do catálogo'],
+    [`/nutricao/receitas/${recipe.id}`, 'vêm dos alimentos do catálogo'],
+  ];
+  await screens.reduce<Promise<void>>(async (before, [path, text]) => {
+    await before;
+    await page.goto(path);
+    const notice = page.locator('main').getByRole('note');
+    await expect(notice).toHaveCount(1);
+    await expect(notice).toContainText(text);
+    await expect(notice).toContainText('Não é orientação médica');
+    // Nothing here is waiting for the member to accept it.
+    await expect(page.locator('main')).not.toContainText('Ainda não foi aceita');
+    if (text !== own) {
+      await expect(page.locator('main')).not.toContainText(own);
+    }
+  }, Promise.resolve());
 });
 
 test('XNU-248 a late diet choice read does not erase a marked low day', async ({ page, request }) => {
@@ -406,6 +699,8 @@ test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules'
     try {
       await page.goto(`/nutricao/receitas/${meal.id}`);
       await expect(page.getByTestId('catalog-recipe-items')).toContainText(food.foodName);
+      await expect(page.getByTestId('recipe-gone')).toContainText(food.foodName);
+      await expect(page.getByTestId('recipe-eat')).toBeDisabled();
       await page.getByTestId('catalog-recipe-copy').click();
       await expect(page.getByRole('alert')).toContainText(food.foodName);
     } finally {

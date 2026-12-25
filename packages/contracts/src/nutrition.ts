@@ -742,7 +742,18 @@ export const dietPageSchema = z.object({
   })),
   lowEnergyToday: z.boolean(),
 });
-export const dietRecipeListSchema = z.object({ recipes: z.array(recipeSummarySchema) });
+/** The most recipes one page brings (029/FR-031). */
+export const recipePageSize = 24;
+export const dietRecipePageQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(recipePageSize),
+  after: z.uuid().nullable(),
+});
+export const dietRecipeListSchema = z.object({
+  recipes: z.array(recipeSummarySchema),
+  total: z.number().int(),
+  /** The recipe to ask the next page after; null on the last one. */
+  next: z.uuid().nullable(),
+});
 export const dietRecipeSchema = recipeSummarySchema.extend({
   steps: z.array(z.string()),
   items: z.array(z.object({
@@ -975,6 +986,7 @@ export type NutritionExportView = z.infer<typeof nutritionExportSchema>;
 export type DietListView = z.infer<typeof dietListSchema>;
 export type DietPageView = z.infer<typeof dietPageSchema>;
 export type DietRecipeView = z.infer<typeof dietRecipeSchema>;
+export type DietRecipeListView = z.infer<typeof dietRecipeListSchema>;
 export type RecipeSummaryView = z.infer<typeof recipeSummarySchema>;
 export type DietChoiceInput = z.infer<typeof dietChoiceInputSchema>;
 export type DietTagsInput = z.infer<typeof dietTagsInputSchema>;

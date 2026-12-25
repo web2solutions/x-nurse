@@ -392,6 +392,7 @@ import {
   type DietChoiceInput,
   type DietListView,
   type DietPageView,
+  type DietRecipeListView,
   type DietRecipeView,
   type DietTagsInput,
   type BodyFatResultView,
@@ -2371,16 +2372,20 @@ export default class ApiClient {
 
   async nutritionDietRecipes(
     token: string,
-    filter: { diet?: string; occasion?: string; q?: string } = {},
-  ): Promise<{ recipes: DietRecipeView[] }> {
+    filter: {
+      diet?: string; occasion?: string; q?: string; after?: string; limit?: number;
+    } = {},
+  ): Promise<DietRecipeListView> {
     const query = new URLSearchParams();
     if (filter.diet) query.set('diet', filter.diet);
     if (filter.occasion) query.set('occasion', filter.occasion);
     if (filter.q) query.set('q', filter.q);
+    if (filter.after) query.set('after', filter.after);
+    if (filter.limit) query.set('limit', String(filter.limit));
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return dietRecipeListSchema.parse(
       await this.#get(`${nutritionPaths.memberDietRecipes}${suffix}`, token),
-    ) as { recipes: DietRecipeView[] };
+    );
   }
 
   async nutritionDietRecipe(token: string, id: string): Promise<DietRecipeView> {

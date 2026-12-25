@@ -1598,6 +1598,25 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await call('GET', '/v1/app/nutrition/diet-recipes?diet=nope', token)).status).toBe(400);
       const recipes = await call('GET', '/v1/app/nutrition/diet-recipes?diet=vegana', token);
       expect(recipes.status).toBe(200);
+      const list = '/v1/app/nutrition/diet-recipes';
+      const refusals = [
+        ['limit=0', 'limit'], ['limit=25', 'limit'], ['limit=2.5', 'limit'], ['limit=x', 'limit'],
+        ['limit=', 'limit'], ['limit=1&after=nope', 'after'], [`limit=1&after=${MISSING_ID}`, 'after'],
+      ] as const;
+      await refusals.reduce<Promise<void>>(async (before, [query, field]) => {
+        await before;
+        const answer = await call('GET', `${list}?${query}`, token);
+        expect(answer.status).toBe(422);
+        expect(await answer.json()).toMatchObject({ code: 'validation_failed', fields: [field] });
+      }, Promise.resolve());
+      const page = await call('GET', `${list}?diet=vegana&limit=24`, token);
+      expect(await page.json()).toMatchObject({
+        recipes: [{ id: recipeId }], total: 1, next: null,
+      });
+      expect(await (await call('GET', `${list}?limit=24&after=${recipeId}`, token)).json())
+        .toEqual({ recipes: [], total: 1, next: null });
+      // Without a limit, a screen of an earlier version still reads the whole list.
+      expect(await recipes.json()).toMatchObject({ total: 1, next: null });
       expect((await call('GET', `/v1/app/nutrition/diet-recipes/${recipeId}`, token)).status).toBe(200);
       expect((await call('GET', '/v1/app/nutrition/diet-recipes/nope', token)).status).toBe(404);
       const missingCopy = await call(

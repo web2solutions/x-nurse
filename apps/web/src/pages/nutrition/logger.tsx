@@ -20,7 +20,7 @@ import { macroNames, mealNames, photoCopy } from './copy';
 import { MealPhoto } from './meal-photo';
 import { OwnFoodForm } from './own-food-form';
 import { Picker } from './picker';
-import { useFoodShelf, type Run } from './use-nutrition';
+import { undoLog, useFoodShelf, type Run } from './use-nutrition';
 
 /** How the day stays after saving, before saving (014/FR-005). */
 function Preview({ day, items }: { day: NutritionDayView; items: readonly BasketItem[] }) {
@@ -109,10 +109,12 @@ export function Logger({
         eatenAt: eatenAt === '' ? null : eatenAt,
         items: items.map((item) => ({ ...refOf(item.food), ...amountOf(item) })),
       };
-      await (replacing
-        ? api.closePlannedMeal(token, { ...meal, outcome: 'replaced' })
-        : api.logMeal(token, meal));
-      return `${count} em ${mealNames[slot]}`;
+      const text = `${count} em ${mealNames[slot]}`;
+      if (replacing) {
+        await api.closePlannedMeal(token, { ...meal, outcome: 'replaced' });
+        return { text, undo: (bearer) => api.reopenPlannedMeal(bearer, day.localDay, slot) };
+      }
+      return { text, undo: undoLog(await api.logMeal(token, meal)) };
     }, items).then((reason) => {
       setFailure(reason);
       if (reason === null) {
@@ -180,7 +182,7 @@ export function Logger({
     };
     return (
       <CodeReader
-        action="Add to meal"
+        action="Pôr na refeição"
         onFood={(food) => goOn(() => add([{ food }]))}
         onEdit={(food) => goOn(() => setOwnFood({ food }))}
         onNew={(code) => goOn(() => setOwnFood({ food: null, code }))}
@@ -246,11 +248,11 @@ export function Logger({
           </div>
         ) : null}
         {fromPhoto ? (
-          <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" lang="en" data-testid="photo-review">
-            <p>{`Review before you save. ${photoCopy.limits} ${photoCopy.allergens}`}</p>
+          <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" data-testid="photo-review">
+            <p>{`Revise antes de salvar. ${photoCopy.limits} ${photoCopy.allergens}`}</p>
             {unmatched.length === 0 ? null : (
               <div className="flex flex-wrap items-center gap-2">
-                <span>Not found yet:</span>
+                <span>Ainda sem correspondência:</span>
                 {unmatched.map((name) => (
                   <Button
                     key={name}
