@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
 
@@ -106,6 +107,13 @@ test('031/T-001 AC-001.1 AC-002.1 AC-003.1 AC-004.1 signature and browser icon',
   await home.press('Enter');
   await expect(page).toHaveURL(`${origins.site}/`);
   await page.goto(`${origins.web}/entrar`);
+  const installed = async (size: number, expected: string) => {
+    const response = await page.request.get(`${origins.web}/icon-${size}.png`);
+    expect(response.ok()).toBe(true);
+    expect(createHash('sha256').update(await response.body()).digest('hex')).toBe(expected);
+  };
+  await installed(192, '7af700a63e110c8a41b82d1991571aa9732004bf67789326c4bc55d6c8a07c70');
+  await installed(512, '93c5b033c83548406fbb440e2702acf23b8e91364d763e7b60d28aeccc1cf683');
   await verify();
   await page.goto(`${origins.backoffice}/entrar`);
   await verify();

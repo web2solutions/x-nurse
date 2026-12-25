@@ -90,6 +90,11 @@ test('030/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member s
   expect(appearance.y + appearance.height).toBeLessThanOrEqual(action.y);
   await logMeal.click({ trial: true });
   await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const header = page.locator('header').filter({ has: trigger });
+  await expect(trigger).toBeInViewport({ ratio: 1 });
+  await expect(header.locator('[data-rising-x]')).toBeInViewport({ ratio: 1 });
+  await expect(header.getByText('X-Coach', { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await header.evaluate((bar) => bar.scrollWidth <= bar.clientWidth)).toBe(true);
   await trigger.press('Enter');
   const options = page.locator('.appearance-options');
   await expect(options).toBeInViewport({ ratio: 1 });
