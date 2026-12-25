@@ -367,6 +367,7 @@ export type {
 } from './food-importer';
 export { default as NutrientEstimate } from './nutrient-estimate';
 export type { EstimateSubmit, NutrientEstimateRecord } from './nutrient-estimate';
+export { default as LeftoverPharmacopoeiaFood } from './leftover-pharmacopoeia-food';
 export { default as PublicFoodPage } from './public-food-page';
 export type {
   PublicFoodField, PublicFoodPageModel, PublicFoodValue, PublicFoodValueKind,
