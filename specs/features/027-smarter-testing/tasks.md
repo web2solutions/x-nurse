@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -23,13 +23,13 @@
 - [x] T-003
 - [x] T-004
 - [x] T-005
-- [ ] T-006
+- [x] T-006
 - [x] T-007
 - [x] T-008
 - [x] T-009
 
 ## Done when
 
-- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every `FR`/`NFR` in the spec is covered by at least one task
+- [x] Every acceptance criterion has a passing automated test
+- [x] Spec status set to `Done` and `specs/README.md` index updated
