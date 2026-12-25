@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
 - **Last updated:** 2026-12-25
-- **Related:** 010, 024, constitution III and XII, decisions 0022, 0039, 0044, 0045 and 0046, Linear XNU-328
+- **Related:** 010, 024, constitution III and XII, decisions 0022, 0039, 0044, 0045, 0046 and 0047, Linear XNU-328
 
 > The owner asked on 2026-12-24 to set up CircleCI Smarter Testing for this project.
 > The owner chose free capabilities only, and asked that both the unit suite and the
@@ -61,7 +61,10 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 2. The operator reruns the workflow from failed.
 3. Unit coverage still reruns the full assigned shard, because the verification job
    hands off to the spec 024 coverage command and the 99% fan-in needs a complete
-   shard receipt.
+   shard receipt. The coverage order and shard receipts stay bound to the CircleCI
+   workspace of the original attempt, which a rerun keeps when it changes the
+   workflow id. A successful shard left by the failed attempt is replaced by that
+   full rerun.
 4. A browser job reruns the full slice that the first attempt assigned, so the lane
    receipt still lists every case of that slice. The development suite keeps
    `retries: 0`. Other suites keep the retry count already set in their Playwright
@@ -87,6 +90,7 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 | FR-008 | Credit-charged Smarter Testing capabilities must stay off. | Must |
 | FR-009 | Required status names `checks`, `e2e`, and `zap-baseline` must stay. Local `bun run test:coverage` and unsplit `bun run e2e` must stay. | Must |
 | FR-010 | A failed browser rerun must still produce a complete lane receipt. The development suite must keep its configured retry count of zero. | Must |
+| FR-011 | A failed verification rerun must still read the coverage order of the original CircleCI workspace and must rerun the full assigned shard. | Must |
 
 ### Acceptance criteria
 
@@ -129,6 +133,11 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 - **AC-010.4** — Given a browser job, when the slice cache is saved, then every
   required slice file of that job is non-empty, and the save does not run after that
   guard fails.
+- **AC-011.1** — Given a coverage order prepared for a CircleCI workspace, when
+  verification is rerun from failed with a new workflow id and that same workspace
+  id, then each coverage worker accepts the order, replaces any shard receipt left
+  by the failed attempt, and writes a new shard receipt. A different workspace id
+  fails closed.
 
 ## 7. Non-functional requirements
 
@@ -171,6 +180,8 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
   discovered inventory.
 - The slice cache is saved only when every required slice file of that job is
   non-empty.
+- A verification rerun whose workspace id does not match the coverage order fails
+  closed. The coverage log keeps that refusal visible.
 
 ## 11. Open questions
 
@@ -189,3 +200,4 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | 2026-12-24 | Decision 0044 now matches 0045: a failed browser rerun repeats the full saved slice. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 310: a CircleCI rerun with a missing slice fails closed; a first single-node run refuses a partial inventory; verification JUnit proof uses node total 3 and asserts the suite file. Safe default: `e2e-main` keeps a first-run split because parallelism 4 already assigns a subset. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Decisions 0044 and 0045 restored to the first accepted text. Later cache-miss, cache-save and retry rules recorded in decision 0046. | Cursor for Eduardo Almeida |
+| 2026-12-25 | Pull request 318: a verification rerun keeps the original CircleCI workspace identity so the coverage order and shard receipts still match. Safe default recorded in decision 0047. | Grok Build for Eduardo Almeida |
