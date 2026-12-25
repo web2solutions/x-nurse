@@ -4,6 +4,7 @@ name: Deploy Vercel
 # zap-baseline green from CircleCI, or all three from GitHub Actions, on the same commit
 # (026/FR-006). A mix of the two providers never deploys. Vercel Git stays disconnected: this
 # workflow is the only deployer. The file that runs is the copy on the default branch.
+# A fork can name its branch main and its workflow CI, so its runs are refused by origin.
 # The conclusion of CI does not matter: a failed catalog refresh or dev sync, which run after
 # the gates, must not stop a deploy. The gate step reads the three gates themselves.
 
@@ -28,7 +29,12 @@ jobs:
   verified:
     if: >-
       ${{
-        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'skipped') ||
+        (
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.conclusion != 'skipped' &&
+          github.event.workflow_run.event != 'pull_request' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        ) ||
         (
           github.event.state == 'success' &&
           (

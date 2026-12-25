@@ -57,19 +57,31 @@ export default class GitHubRepository {
     return Shape.list(branches, 'branches').map((branch) => Shape.text(branch.name, 'branch name'));
   }
 
-  /** Verification runs of one commit, newest first. */
+  /**
+   * Verification runs of one commit, newest first. Only a run that this repository started from
+   * its own push counts: the pull request of a fork runs the workflow file of the fork, which can
+   * report any gate as green (026/AC-006.2).
+   */
   async runs(sha: string): Promise<Run[]> {
     const answer = Shape.object(
       await this.api.get(this.route(`actions/workflows/${WORKFLOW}/runs?head_sha=${sha}&per_page=50`)),
       'runs',
     );
-    return Shape.list(answer.workflow_runs, 'workflow_runs').map((run) => ({
+    return Shape.list(answer.workflow_runs, 'workflow_runs').filter((run) => this.owns(run)).map((run) => ({
       id: Shape.number(run.id, 'run id'),
       // GitHub answers null when it no longer knows the branch.
       branch: typeof run.head_branch === 'string' ? run.head_branch : '',
       status: Shape.text(run.status, 'run status'),
       conclusion: run.conclusion === null ? null : Shape.text(run.conclusion, 'run conclusion'),
     }));
+  }
+
+  private owns(run: Record<string, unknown>): boolean {
+    if (run.event !== 'push' && run.event !== 'workflow_dispatch') return false;
+    // GitHub answers null when the repository of the run no longer exists.
+    if (run.head_repository === null) return false;
+    const { full_name: name } = Shape.object(run.head_repository, 'run repository');
+    return Shape.text(name, 'run repository name').toLowerCase() === this.repository.toLowerCase();
   }
 
   async jobs(run: number): Promise<Job[]> {

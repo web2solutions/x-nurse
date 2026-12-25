@@ -82,6 +82,9 @@ it('026/FR-006 listens to both providers and puts every later step behind the ga
   // Jobs after the gates may fail; only a run that verified nothing is left out.
   expect(verified.if).toContain("github.event.workflow_run.conclusion != 'skipped'");
   expect(verified.if).not.toContain("workflow_run.conclusion == 'success'");
+  // 026/AC-006.2: a fork can name its branch main and its workflow CI.
+  expect(verified.if).toContain("github.event.workflow_run.event != 'pull_request'");
+  expect(verified.if).toContain('github.event.workflow_run.head_repository.full_name == github.repository');
   REQUIRED.forEach((gate) => expect(verified.if).toContain(`'ci/circleci: ${gate}'`));
   expect(verified.steps[1]!.if).toBe(current);
   verified.steps.slice(2).forEach((step) => expect(step.if).toBe(

@@ -82,7 +82,11 @@ class Services {
     if (path === 'actions/workflows/ci.yml') return { state: world.workflowState };
     if (path === `commits/${sha}/branches-where-head`) return world.heads.map((name) => ({ name }));
     if (path.startsWith(`actions/workflows/ci.yml/runs?head_sha=${sha}`)) {
-      return { workflow_runs: world.runs.map((run) => ({ head_branch: 'main', ...run as object })) };
+      return {
+        workflow_runs: world.runs.map((run) => ({
+          head_branch: 'main', event: 'push', head_repository: { full_name: 'web2solutions/x-nurse' }, ...run as object,
+        })),
+      };
     }
     if (path.startsWith(`commits/${sha}/status`)) {
       return {
@@ -322,6 +326,22 @@ describe('required gate (026/FR-006)', () => {
     }));
     const twice = { 9: [...jobs(green)[9], ...jobs({ checks: 'failure' })[9]] };
     expect(await verified({ runs: [run], jobs: twice })).toBe('none');
+  });
+
+  it('026/AC-006.2 ignores green gates that the pull request of a fork reports', async () => {
+    const fork = { head_repository: { full_name: 'someone/x-nurse' } };
+    await Promise.all([
+      { event: 'pull_request', ...fork }, { event: 'push', ...fork }, { event: 'pull_request' },
+      { event: 'pull_request_target' }, { head_repository: null },
+    ].map(async (origin) => {
+      expect(await verified({ runs: [{ ...run, ...origin }], jobs: jobs(green) }), JSON.stringify(origin)).toBe('none');
+    }));
+    // It does not hide the real run either.
+    const forged = {
+      id: 10, status: 'completed', conclusion: 'success', event: 'pull_request', ...fork,
+    };
+    expect(await verified({ runs: [forged, run], jobs: { ...jobs(green), 10: [] } })).toBe('actions');
+    expect(await verified({ runs: [{ ...run, event: 'workflow_dispatch' }], jobs: jobs(green) })).toBe('actions');
   });
 
   it('026/AC-006.1 lets the newest run decide', async () => {

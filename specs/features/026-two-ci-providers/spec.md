@@ -93,6 +93,8 @@ its description of verification no longer matches the repository.
   refusal arrives for it, then no new verification is started.
 - **AC-006.1** — Given gates split between providers, skipped, missing or failed, when the
   commit is evaluated, then it is not verified; given all three green on one provider, then it is.
+- **AC-006.2** — Given a run that the pull request of a fork started, when its commit is
+  evaluated, then its gates do not count and do not hide the run of this repository.
 - **AC-007.1** — Given no active-provider variable or no credential, when a branch is pushed,
   then CircleCI runs the full pipeline and no status starts a switch.
 - **AC-008.1** — Given the README, when its commands, paths and versions are compared with the
@@ -112,6 +114,7 @@ its description of verification no longer matches the repository.
 | NFR-002 | Third-party steps are pinned to a commit and each job has only the permissions it uses. | Workflow check |
 | NFR-003 | While GitHub Actions is active, the CircleCI decision on `main` spends at most 6 minutes of its smallest executor per push. | Bounded wait, tested |
 | NFR-004 | The credentials of the switch and of the board reach only jobs of `main`, on both providers. A pushed branch cannot read them, even when it changes a pipeline file. | Configuration test; the branch limit on the CircleCI context and on the GitHub environments |
+| NFR-005 | The repository is public. Code of a fork never runs with a credential of this repository, and no workflow runs it with a trusted event. | Workflow check; CircleCI does not build pull requests of forks |
 
 ## 8. Domain terms and data
 
@@ -164,3 +167,4 @@ state, never titles or people.
 | 2026-12-24 | Review of the pull request: the provider credential is limited to `main` (NFR-004, FR-002, FR-004, AC-002.2) and a job after the gates no longer stops the deploy. Default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Second review: the gate reads the newest run of each branch, because the `dev` sync starts a second run of the same commit; an unrelated status no longer cancels a waiting deploy; the variable is created last | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Spec 027 reached `dev` first. Both providers run its named suites through `.circleci/test-suite.sh`, and `pipeline.yml` carries its cache and rerun steps | Claude Code for Eduardo Almeida |
+| 2026-12-25 | The owner made the repository public and asked for safety against pull requests of forks: AC-006.2 and NFR-005 | Claude Code for Eduardo Almeida |

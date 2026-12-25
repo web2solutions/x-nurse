@@ -54,6 +54,11 @@ The gate is `checks`, `e2e` and `zap-baseline` green on one provider for one com
   therefore live in environments that allow only `main`: `x-nurse-ci-provider`,
   `x-nurse-readme-status`, `x-nurse-hosted-catalog` and `x-nurse-dev-sync`. The jobs fail closed
   without them. A plan without environments for private repositories would lose this limit.
+- The repository is public since 2026-12-25. The pull request of a fork can run its own copy of
+  `ci.yml` and report every gate as green, so the gate counts only runs that a push or a manual
+  start of this repository created. No workflow has a `pull_request` trigger, and CircleCI does
+  not build pull requests of forks. A maintainer verifies such a contribution by reading it and
+  pushing it to a branch of this repository.
 - A fine-grained GitHub token cannot read check annotations. The refusal is recognized by the
   recorded shape of the jobs. A wrong match costs one CircleCI run and never a green gate.
 

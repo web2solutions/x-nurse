@@ -192,6 +192,31 @@ describe('workflow supply chain (026/NFR-002)', () => {
     ]);
   });
 
+  it('026/NFR-005 gives the pull request of a fork no credential and no trusted run', () => {
+    const parsed = workflows.map((file) => ({
+      file, ...load<Actions & { on: Record<string, unknown> }>(path.join(directory, file)),
+    }));
+    const by = (event: string) => parsed.filter(({ on }) => event in on);
+    expect(by('pull_request').map(({ file }) => file)).toEqual([]);
+    // These events run with the credentials of this repository, also when a fork caused them.
+    expect(by('pull_request_target').map(({ file }) => file)).toEqual(['main-source.yml']);
+    by('pull_request_target').forEach(({ permissions, jobs }) => {
+      expect(permissions).toEqual({});
+      Object.values(jobs).forEach((job) => {
+        expect(job.permissions).toBeUndefined();
+        expect(JSON.stringify(job)).not.toMatch(/secrets\.|github\.token/u);
+        job.steps.forEach((item) => {
+          expect(item.uses).toBeUndefined();
+          expect(item.run).not.toContain('${{');
+        });
+      });
+    });
+    ['issue_comment', 'issues', 'pull_request_review', 'pull_request_review_comment', 'discussion', 'discussion_comment', 'fork']
+      .forEach((event) => expect(by(event), event).toEqual([]));
+    expect(by('workflow_run').map(({ file }) => file)).toEqual(['deploy-vercel.yml']);
+    expect(JSON.stringify(parsed)).not.toContain('self-hosted');
+  });
+
   it('026/FR-007 keeps the mirror off until the owner names a provider', () => {
     const { jobs } = actionsFile();
     Object.values(jobs).filter((job) => !job.needs)

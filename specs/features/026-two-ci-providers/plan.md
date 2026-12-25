@@ -58,6 +58,7 @@ image and pushes it to `readme-status`, without a checkout.
 | NFR-002 | Pinned actions, `permissions` per job | `provider-parity.test.ts` |
 | NFR-003 | 16 looks, 15 seconds apart | `cli.test.ts` |
 | NFR-004 | `config.yml` names the context only for `main`; each job with a credential names its environment; the branch limits enforce it | `provider-scripts.test.ts`, `provider-parity.test.ts`; owner's configuration |
+| NFR-005 | No `pull_request` trigger; `main-source.yml` checks out nothing; `GitHubRepository` drops runs of forks | `provider-parity.test.ts`, `cli.test.ts`, `deploy-provider-gate.test.ts`; CircleCI setting |
 
 ## 4. Data model
 
