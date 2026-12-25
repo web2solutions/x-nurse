@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import ApiClient from './api-client';
+import { confirmFoodFieldSchema, provenanceSchema } from './nutrition';
 
 const food = {
   id: 'f1',
@@ -454,6 +455,52 @@ describe('api client nutrition calls (008/T-103)', () => {
     });
   });
 
+  it('003/FR-031 identifies the selected contribution even when the number and rank agree', async () => {
+    const sourceKey = '71359dc1-c89f-40a8-9234-6a3dec092b74';
+    const option = {
+      value: 47,
+      rank: 'community' as const,
+      source: 'Report B',
+      sourceKey,
+      importedAt: '2026-12-25T14:17:21.010Z',
+      confirmed: false,
+      selectable: true,
+    };
+    const provenance = {
+      fields: [],
+      flags: [],
+      estimates: [],
+      servingMarkedDefault: false,
+      origin: 'imported' as const,
+      glycemicOptions: [
+        {
+          ...option, source: 'Report A', sourceKey: '8cf17d0a-553f-4cd6-aa14-ab61443037dd', importedAt: null,
+        },
+        option,
+      ],
+    };
+    const { api, calls } = client([[200, provenance], [200, food]]);
+    expect(await api.adminFoodProvenance('adm', 'f1')).toEqual(provenance);
+    const choice = {
+      field: 'glycemicIndex',
+      chosen: 'working' as const,
+      glycemic: { value: option.value, rank: option.rank, sourceKey },
+    };
+    await api.adminConfirmFoodField('adm', 'f1', confirmFoodFieldSchema.parse(choice));
+    expect(calls[1]).toMatchObject({ body: choice, auth: 'Bearer adm', method: 'POST' });
+    expect(confirmFoodFieldSchema.safeParse({
+      ...choice, glycemic: { value: option.value, rank: option.rank },
+    }).success).toBe(true);
+    expect(confirmFoodFieldSchema.safeParse({
+      ...choice, glycemic: { ...choice.glycemic, sourceKey: 'example.test' },
+    }).success).toBe(false);
+    [{ sourceKey: undefined }, { importedAt: 'yesterday' }, { selectable: undefined }].forEach((change) => {
+      expect(provenanceSchema.safeParse({
+        ...provenance, glycemicOptions: [{ ...option, ...change }],
+      }).success).toBe(false);
+    });
+  });
+
   it('008/AC-014.12 keeps public distinctions and drops private keys', async () => {
     const value = {
       namePt: 'Arroz',
@@ -463,7 +510,9 @@ describe('api client nutrition calls (008/T-103)', () => {
       glycemicCommunity: true,
       duplicateName: true,
     };
-    const payload = { ...value, sourceKey: 'internal' };
+    const payload = {
+      ...value, sourceKey: 'internal', glycemicOptions: [{ sourceKey: 'internal', source: 'Report B' }],
+    };
     const { api } = client([
       [200, { foods: [{ ...payload, id: 'f1' }] }],
       [200, {
@@ -475,6 +524,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     [foods[0], item].forEach((reading) => {
       expect(reading).toMatchObject(value);
       expect(reading).not.toHaveProperty('sourceKey');
+      expect(reading).not.toHaveProperty('glycemicOptions');
     });
   });
 

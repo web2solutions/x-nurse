@@ -149,7 +149,7 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
   });
 });
 
-test('008/T-124, 023/T-021 an editor resolves a tie and a later table preserves the choice', async ({
+test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical values across replay', async ({
   page, request,
 }) => {
   test.setTimeout(120_000);
@@ -165,38 +165,87 @@ test('008/T-124, 023/T-021 an editor resolves a tie and a later table preserves 
         [sourceId],
       );
       const id = found.rows[0]!.food_id;
-      const importIndex = (val: number, rank: string) => client.query(
+      const reports = [
+        { val: 47, rank: 'community', source: 'test-source-A' },
+        { val: 47, rank: 'community', source: 'test-source-B' },
+        { val: 52, rank: 'community', source: 'test-source-C' },
+      ];
+      const importIndices = (rows: typeof reports) => client.query(
         'SELECT resolve_food_index($1::uuid, ARRAY[$1::uuid], $2::jsonb)',
-        [id, JSON.stringify([{ val, rank, source: `test-source-${val}` }])],
+        [id, JSON.stringify(rows)],
       );
       try {
         await client.query(
           "INSERT INTO food_confirmations (food_id, field) VALUES ($1, 'calories')",
           [id],
         );
-        await importIndex(52, 'community');
+        await importIndices(reports);
         await page.goto(`${site}/alimentos/${id}`);
         await expect(page.getByTestId('food-glycemic')).toHaveCount(0);
-        await importIndex(43, 'community');
-        await importIndex(88, 'table');
+        await importIndices([{ val: 88, rank: 'table', source: 'test-source-D' }]);
         await signInCatalogEditorUi(page, createOperator('catalog editor'));
         await page.getByRole('searchbox').fill(name);
-        await page.getByTestId(`provenance-${id}`).click();
+        const toggle = page.getByTestId(`provenance-${id}`);
+        await toggle.click();
         const choices = page.getByTestId('glycemic-options');
+        const row = (letter: string) => choices.getByRole('listitem').filter({
+          hasText: `test-source-${letter}`,
+        });
         await expect(choices).toContainText('As fontes divergem');
-        await expect(choices).not.toContainText('88');
+        await expect(choices.getByRole('button')).toHaveCount(3);
+        await expect(row('D')).toContainText('Tabela publicada');
+        await expect(row('D').getByRole('button')).toHaveCount(0);
+        const keys = await Promise.all(reports.map(async (report) => {
+          const item = choices.getByRole('listitem').filter({ hasText: report.source });
+          await expect(item).toContainText('Comunidade');
+          await expect(item.getByRole('button')).toHaveAccessibleName(
+            new RegExp(`Confirmar ${report.val}.*${report.source}`, 'u'),
+          );
+          await expect(item.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/u);
+          const key = await item.locator('code').innerText();
+          expect(key).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu);
+          return key;
+        }));
+        expect(new Set(keys).size).toBe(3);
         const response = page.waitForResponse((res) => res.url().endsWith(`/foods/${id}/confirm`));
-        await choices.getByRole('button', { name: 'Confirmar 52' }).click();
-        expect((await response).ok()).toBe(true);
-        await importIndex(92, 'table');
+        await row('B').getByRole('button').click();
+        const confirmed = await response;
+        expect(confirmed.ok()).toBe(true);
+        expect(confirmed.request().postDataJSON()).toMatchObject({
+          glycemic: { rank: 'community', value: 47, sourceKey: keys[1] },
+        });
+        await expect(row('B')).toContainText('confirmado');
+        await expect(choices.getByRole('button')).toHaveCount(0);
+        await toggle.click();
+        await expect(choices).toHaveCount(0);
+        await importIndices(reports);
+        await importIndices([{ val: 92, rank: 'table', source: 'test-source-E' }]);
+        await toggle.click();
+        await expect(choices.getByRole('listitem')).toHaveCount(5);
+        await expect(choices.getByRole('button')).toHaveCount(0);
+        await expect(choices.getByText('confirmado', { exact: true })).toHaveCount(1);
+        await expect(row('B')).toContainText('confirmado');
+        await Promise.all(['A', 'C', 'D', 'E'].map((letter) => expect(row(letter)).toContainText('não escolhida')));
+        await Promise.all(keys.map((key, index) => expect(
+          choices.getByTestId(`glycemic-source-${key}`),
+        ).toContainText(reports[index]!.source)));
+        const persisted = await client.query<{ glycemic_source: string }>('SELECT glycemic_source FROM foods WHERE id = $1', [id]);
+        expect(persisted.rows[0]?.glycemic_source).toBe('test-source-B');
         await page.goto(`${site}/alimentos/${id}`);
-        await expect(page.getByTestId('food-glycemic')).toContainText('52');
+        await expect(page.getByTestId('food-glycemic')).toContainText('47');
         await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
         const detail = await request.get(`${api}/v1/public/alimentos/${id}`);
-        expect(await detail.json()).toMatchObject({ glycemicIndex: 52, glycemicCommunity: true });
-        expect(await detail.text()).not.toContain('test-source-');
+        expect(await detail.json()).toMatchObject({ glycemicIndex: 47, glycemicCommunity: true });
+        const listing = await request.get(`${api}/v1/public/alimentos?q=${encodeURIComponent(name)}`);
+        expect(listing.ok()).toBe(true);
+        const html = await page.content();
         await page.goto(`${site}/alimentos?q=${encodeURIComponent(name)}`);
         await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
+        [html, await page.content(), await detail.text(), await listing.text()].forEach((body) => {
+          expect(body).not.toContain('test-source-');
+          expect(body).not.toContain('glycemicOptions');
+          keys.forEach((key) => expect(body).not.toContain(key));
+        });
         await page.getByRole('link', { name: 'Baixo índice glicêmico' }).click();
         await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
       } finally {

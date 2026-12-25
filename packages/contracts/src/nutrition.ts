@@ -282,6 +282,8 @@ export const foodPatchSchema = z.object({
 }).refine((patch) => patch.namePt !== undefined || patch.nameEn !== undefined);
 
 const glycemicChoiceSchema = z.object({
+  // Older callers may omit the key only when rank and value identify one eligible source.
+  sourceKey: z.uuid().optional(),
   rank: z.enum(['table', 'study', 'community']),
   value: z.number().positive(),
 });
@@ -784,6 +786,9 @@ export const provenanceFieldSchema = z.object({
 
 export const provenanceSchema = z.object({
   glycemicOptions: z.array(glycemicChoiceSchema.extend({
+    sourceKey: z.uuid(),
+    importedAt: z.iso.datetime({ offset: true }).nullable(),
+    selectable: z.boolean(),
     source: z.string().nullable(),
     confirmed: z.boolean(),
   })).optional(),

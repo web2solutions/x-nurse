@@ -151,6 +151,80 @@ function EstimateRow({
   );
 }
 
+type GlycemicSource = NonNullable<ProvenanceView['glycemicOptions']>[number];
+
+/** 003/FR-031: matching values can still come from different imports. */
+function GlycemicSources({ options, onConfirm, busy }: {
+  options: GlycemicSource[];
+  onConfirm: (choice: GlycemicSource) => Promise<void>;
+  busy: boolean;
+}) {
+  const { t } = useLanguage();
+  const selected = options.some((option) => option.confirmed);
+  const available = options.filter((option) => option.selectable);
+  const conflict = new Set(available.map((option) => option.value)).size > 1;
+  const classes = {
+    table: t('Tabela publicada', 'Published table'),
+    study: t('Estudo revisado por pares', 'Peer-reviewed study'),
+    community: t('Comunidade', 'Community'),
+  };
+  const date = new Intl.DateTimeFormat(t('pt-BR', 'en-US'), {
+    dateStyle: 'medium', timeStyle: 'long', timeZone: 'UTC',
+  });
+  return (
+    <section className="space-y-2" data-testid="glycemic-options" aria-busy={busy}>
+      <h3 className="font-semibold">{t('Índice glicêmico', 'Glycemic index')}</h3>
+      {!selected && available.length > 1 ? (
+        <p>{conflict
+          ? t('As fontes divergem. Escolha a fonte que confirma o valor.', 'Sources disagree. Choose the source that supports the value.')
+          : t('As fontes concordam. Escolha qual delas confirma o valor.', 'Sources agree. Choose which source supports the value.')}</p>
+      ) : null}
+      <ul className="divide-y divide-border rounded-lg border border-border bg-card" aria-live="polite">
+        {options.map((option) => (
+          <li
+            key={option.sourceKey}
+            data-testid={`glycemic-source-${option.sourceKey}`}
+            className="flex flex-wrap items-center gap-3 p-3 whitespace-normal"
+          >
+            <strong className="text-xl tabular-nums">{option.value}</strong>
+            <div className="min-w-0 flex-1 basis-60 space-y-1 text-sm [overflow-wrap:anywhere]">
+              <p className="font-medium">{classes[option.rank]}</p>
+              {option.source ? <p>{option.source}</p> : null}
+              <p className="text-muted">
+                {option.importedAt ? (
+                  <time dateTime={option.importedAt}>
+                    {t('Importação', 'Imported')} · {date.format(new Date(option.importedAt))}
+                  </time>
+                ) : t('Data de importação desconhecida', 'Import date unknown')}
+              </p>
+              <p className="text-muted">
+                {t('ID da fonte', 'Source ID')} <code className="text-xs">{option.sourceKey}</code>
+              </p>
+            </div>
+            {option.confirmed ? (
+              <Badge variant="success">{t('confirmado', 'confirmed')}</Badge>
+            ) : null}
+            {!option.confirmed && (selected || !option.selectable) ? (
+              <Badge variant="secondary">{t('não escolhida', 'not chosen')}</Badge>
+            ) : null}
+            {!selected && option.selectable ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                aria-label={`${t('Confirmar', 'Confirm')} ${option.value} · ${option.source ?? classes[option.rank]} · ${option.sourceKey}`}
+                onClick={() => void onConfirm(option)}
+              >
+                <Check aria-hidden /> {t(`Confirmar ${option.value}`, `Confirm ${option.value}`)}
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ProvenancePanel({ food, onChanged, onError }: {
   food: FoodView;
   onChanged: () => void;
@@ -159,6 +233,7 @@ function ProvenancePanel({ food, onChanged, onError }: {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
   const [provenance, setProvenance] = useState<ProvenanceView | null>(null);
+  const [confirmingIndex, setConfirmingIndex] = useState(false);
   const [field, setField] = useState('');
   const [chosen, setChosen] = useState<'' | 'working' | 'snapshot'>('');
   const [nutrient, setNutrient] = useState('');
@@ -198,18 +273,21 @@ function ProvenancePanel({ food, onChanged, onError }: {
     }
   };
 
-  const confirmGlycemic = async (choice: NonNullable<ProvenanceView['glycemicOptions']>[number]) => {
+  const confirmGlycemic = async (choice: GlycemicSource) => {
+    setConfirmingIndex(true);
     try {
       await api.adminConfirmFoodField(session!.token, food.id, {
         field: 'glycemicIndex',
         chosen: 'working',
-        glycemic: { value: choice.value, rank: choice.rank },
+        glycemic: { value: choice.value, rank: choice.rank, sourceKey: choice.sourceKey },
       });
       onError(null);
       await load();
       onChanged();
     } catch (failure) {
       onError(nutritionFailure(failure, t));
+    } finally {
+      setConfirmingIndex(false);
     }
   };
 
@@ -282,30 +360,11 @@ function ProvenancePanel({ food, onChanged, onError }: {
         {provenance.servingMarkedDefault ? <Badge variant="info">{t('porção padrão marcada', 'default serving marked')}</Badge> : null}
       </div>
       {provenance.glycemicOptions?.length ? (
-        <section className="space-y-2" data-testid="glycemic-options">
-          <h3 className="font-semibold">{t('Índice glicêmico', 'Glycemic index')}</h3>
-          {provenance.glycemicOptions.length > 1 ? (
-            <p>{t('As fontes divergem. Confirme um valor para publicá-lo.', 'Sources disagree. Confirm one value to publish it.')}</p>
-          ) : null}
-          {provenance.glycemicOptions.map((option) => (
-            <div className="flex flex-wrap items-center gap-3" key={`${option.rank}-${option.value}-${option.source}`}>
-              <strong>{option.value}</strong>
-              <span>{{
-                table: t('Tabela publicada', 'Published table'),
-                study: t('Estudo', 'Study'),
-                community: t('Comunidade', 'Community'),
-              }[option.rank]}</span>
-              <span className="text-sm">{option.source}</span>
-              {option.confirmed ? (
-                <Badge variant="success">{t('confirmado', 'confirmed')}</Badge>
-              ) : (
-                <Button type="button" variant="outline" onClick={() => confirmGlycemic(option)}>
-                  <Check /> {t(`Confirmar ${option.value}`, `Confirm ${option.value}`)}
-                </Button>
-              )}
-            </div>
-          ))}
-        </section>
+        <GlycemicSources
+          options={provenance.glycemicOptions}
+          onConfirm={confirmGlycemic}
+          busy={confirmingIndex}
+        />
       ) : null}
       {canCorrect ? (
         <form
@@ -854,7 +913,7 @@ export function NutritionAdminPage() {
           <TBody>
             {shown.map((food) => (
               <FoodRow
-                key={`${food.id}-${food.retired ? 'r' : 'a'}-${food.confirmedFields.join()}`}
+                key={`${food.id}-${food.retired ? 'r' : 'a'}-${food.confirmedFields.filter((field) => field !== 'glycemicIndex').join()}`}
                 food={food}
                 onChanged={() => { void load(); }}
                 onError={setError}

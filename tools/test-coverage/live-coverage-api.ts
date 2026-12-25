@@ -1437,7 +1437,8 @@ export default class LiveCoverageApi {
     );
     const rows = [
       { val: 47, rank: 'community', source: 'Report 1' },
-      { val: 52, rank: 'community', source: 'Report 2' },
+      { val: 47, rank: 'community', source: 'Report 2' },
+      { val: 52, rank: 'community', source: 'Report 3' },
     ];
     await this.database.query(
       'SELECT resolve_food_index(:id, ARRAY[:id]::uuid[], CAST(:rows AS jsonb))',
