@@ -12,7 +12,7 @@ type Migration = {
 };
 
 const migration = createRequire(import.meta.url)(
-  '../migrations/20270104100000-reviewed-catalog-recipes.cjs',
+  '../migrations/20270104130000-reviewed-catalog-recipes.cjs',
 ) as Migration;
 
 const id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
