@@ -150,7 +150,7 @@ export default class EngineeringProcess {
   }
 
   vite(workspace, environment, port) {
-    if (!['web', 'backoffice-web'].includes(workspace)) throw new Error('Unknown Vite workspace.');
+    if (!['web', 'backoffice-web', 'model'].includes(workspace)) throw new Error('Unknown Vite workspace.');
     const cwd = path.join(this.root, 'apps', workspace);
     return {
       command: this.command(this.arguments([path.join(cwd, 'node_modules/vite/bin/vite.js'),

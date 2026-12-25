@@ -79,7 +79,7 @@ Only `Approved` (or later) specs may be implemented.
 | 005 | Public website | Implementing (XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
-| 008 | Nutrition | Approved (amendment 2026-12-24, XNU-312, FR-019, XNU-314) | Eduardo Almeida |
+| 008 | Nutrition | Done (amendment 2026-12-24 landed in XNU-314; T-117 checked; Playwright proof green on pull request 317) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
 | 010 | Faster development and verification | Implementing (XNU-223, XNU-224) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
@@ -94,10 +94,12 @@ Only `Approved` (or later) specs may be implemented.
 | 020 | Diet recipes and menus | Done (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312, XNU-314) | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | Done (amendment 2026-12-24, XNU-312, XNU-314) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
+| 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Implementing (XNU-328; review rerun receipts) | Eduardo Almeida |
+| 030 | X-Coach color and theme system | Implementing (XNU-330) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -132,7 +134,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0019 | Answers to the data model's open gaps | Accepted |
 | 0021 | Bun tooling with Node.js production | Accepted |
 | 0020 | Backoffice workspace layout: operator shell and workspace kit | Accepted |
-| 0022 | CircleCI continuous integration | Accepted |
+| 0022 | CircleCI continuous integration | Accepted (amended by 0042) |
 | 0023 | Product philosophy: one coach for four professional roles | Accepted |
 | 0024 | Give the information; customer area from age 21, identified by AI | Accepted |
 | 0025 | Customer files in Postgres, sealed, behind signed grants | Accepted |
@@ -152,9 +154,12 @@ new image-approval round and instructed implementation of the approved public ex
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
 | 0040 | Acceptance is one transaction, and the suggestion body is sealed | Accepted (XNU-315) |
 | 0041 | The hosted schema moves before the hosted code | Accepted (XNU-315) |
+| 0042 | CircleCI and GitHub Actions cover for each other (amends 0022) | Accepted (XNU-325) |
 | 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |
 | 0045 | Browser failed reruns keep complete receipts | Accepted (XNU-328) |
 | 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |
+
+| 0047 | Separate palette and appearance preferences | Accepted |
 
 ## Security
 

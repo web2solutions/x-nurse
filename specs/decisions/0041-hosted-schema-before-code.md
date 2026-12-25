@@ -7,7 +7,7 @@
 
 ## Context
 
-CircleCI migrates the hosted database after the required checks. GitHub Actions published the
+The active CI provider migrates the hosted database after the required checks. GitHub Actions published the
 hosted applications after the same checks. Nothing ordered the two, so new code could serve
 requests against the old schema. Migration files are also named ahead of the calendar, so a
 file named with the current day can sort before migrations that are already applied. The runner
@@ -15,8 +15,8 @@ would still apply it, but a new database would apply it in a different order.
 
 ## Decision
 
-- The deploy workflow also waits for `ci/circleci: hosted-catalog-seed`. That job runs after
-  the three required checks, so its success is the only status that starts a deploy.
+- The deploy workflow also waits for `hosted-catalog-seed`, from the same provider that passed
+  the three required checks: CircleCI or GitHub Actions (decision 0042).
 - A migration must work with the code that is already published, because it runs first: add
   first, remove in a later release.
 - The architecture check compares the migrations with `origin/dev` and refuses a new file that

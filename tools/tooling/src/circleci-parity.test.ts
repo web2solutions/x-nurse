@@ -22,11 +22,11 @@ type Configuration = {
   }>;
   workflows: unknown;
 };
-const configuration = YAML.parse(readFileSync('.circleci/config.yml', 'utf8')) as Configuration;
+const configuration = YAML.parse(readFileSync('.circleci/pipeline.yml', 'utf8')) as Configuration;
 
 it('024/AC-003.1 refuses the shared database before seeding attached products', () => {
   const guide = configuration.jobs['e2e-isolated']!.steps
-    .find((step) => step.run?.command.includes('circleci testsuite run "e2e-guide-seed"'))!.run!;
+    .find((step) => step.run?.command.includes('bash .circleci/test-suite.sh "e2e-guide-seed"'))!.run!;
   const service = new URL(guide.environment!.DATABASE_URL!);
   expect(service.host).toBe('127.0.0.1:5434');
   expect(service.pathname).toBe('/xnurse');
@@ -38,7 +38,7 @@ it('024/AC-003.1 refuses the shared database before seeding attached products', 
     env: {
       PATH: process.env.PATH,
       CI: 'true',
-      CIRCLECI: 'true',
+      XNU_CI: 'true',
       DATABASE_URL: 'postgres://127.0.0.1:1/xnurse',
     },
   });
@@ -50,7 +50,7 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
   const checks = configuration.jobs.verification!.steps.map((step) => step.run?.command ?? '').join('\n');
   ['install:frozen', 'toolchain:check', 'lint', 'typecheck', 'typecheck:production', 'secrets']
     .forEach((command) => expect(checks).toContain(`bun run ${command}`));
-  expect(checks).toContain('circleci testsuite run "bun-coverage"');
+  expect(checks).toContain('bash .circleci/test-suite.sh "bun-coverage"');
   ['bun audit', 'bun run guard history', '-p apps/site/tsconfig.json', '-p apps/web/tsconfig.json',
     '-p apps/backoffice-web/tsconfig.json'].forEach((command) => expect(checks).toContain(command));
   ['site', 'web', 'backoffice-web'].forEach((workspace) => {
@@ -60,23 +60,23 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
   const isolatedJob = configuration.jobs['e2e-isolated']!;
   expect(mainJob.parallelism).toBe(4);
   const main = mainJob.steps.map((step) => step.run?.command ?? '').join('\n');
-  ['bash .circleci/services-main.sh', 'circleci testsuite run "e2e-main"',
+  ['bash .circleci/services-main.sh', 'bash .circleci/test-suite.sh "e2e-main"',
     'write-site-stamp.ts'].forEach((command) => expect(main).toContain(command));
   expect(main).not.toContain('circleci tests split');
   expect(mainJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
   const slice = mainJob.steps.find((step) => step.run?.name === 'End-to-end tests')?.run;
-  expect(slice?.command).toContain('circleci testsuite run "e2e-main"');
+  expect(slice?.command).toContain('bash .circleci/test-suite.sh "e2e-main"');
   const isolated = isolatedJob.steps.map((step) => step.run?.command ?? '').join('\n');
-  ['bash .circleci/services.sh', 'circleci testsuite run "e2e-guide-seed"',
-    'circleci testsuite run "e2e-empty-catalog"', 'circleci testsuite run "e2e-site-cache"',
-    'circleci testsuite run "e2e-catalog-ac"', 'circleci testsuite run "e2e-development"',
+  ['bash .circleci/services.sh', 'bash .circleci/test-suite.sh "e2e-guide-seed"',
+    'bash .circleci/test-suite.sh "e2e-empty-catalog"', 'bash .circleci/test-suite.sh "e2e-site-cache"',
+    'bash .circleci/test-suite.sh "e2e-catalog-ac"', 'bash .circleci/test-suite.sh "e2e-development"',
     'apps/web/src/styles.css'].forEach((command) => {
     expect(isolated).toContain(command);
   });
   expect(isolatedJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
   const fanIn = configuration.jobs.e2e!.steps.map((step) => step.run?.command ?? '').join('\n');
   const before = fanIn.indexOf('browser-gate.ts before-legal');
-  const legal = fanIn.indexOf('circleci testsuite run "e2e-legal"');
+  const legal = fanIn.indexOf('bash .circleci/test-suite.sh "e2e-legal"');
   expect(before).toBeGreaterThan(-1);
   expect(legal).toBeGreaterThan(before);
   expect(fanIn.indexOf('browser-gate.ts complete')).toBeGreaterThan(legal);
@@ -140,8 +140,8 @@ it('010/T-018 isolates the write key in the main-only job after both required ga
   });
   expect(configuration.jobs['sync-dev']!.steps.some((step) => step.add_ssh_keys)).toBe(false);
   const synchronization = readFileSync('.circleci/sync-dev.sh', 'utf8');
-  expect(synchronization).toContain('git merge-base --is-ancestor origin/dev "$CIRCLE_SHA1"');
-  expect(synchronization).toContain('git push origin "$CIRCLE_SHA1:refs/heads/dev"');
+  expect(synchronization).toContain('git merge-base --is-ancestor origin/dev "$XNU_CI_SHA"');
+  expect(synchronization).toContain('git push origin "$XNU_CI_SHA:refs/heads/dev"');
   expect(synchronization).toContain('StrictHostKeyChecking=yes');
   expect(synchronization).toContain('IdentitiesOnly=yes');
   expect(synchronization).not.toContain('--force');
@@ -192,8 +192,8 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'services', 'services-main', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed',
-    'keep-e2e-status'].forEach((name) => {
+  ['bootstrap', 'continue', 'decide-provider', 'provider', 'services', 'services-main', 'sync-dev', 'zap-baseline',
+    'hosted-catalog-seed', 'keep-e2e-status', 'test-suite'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });
@@ -204,7 +204,7 @@ it('010/T-017 validates shell syntax and refuses sync from a non-main branch', (
     Object.entries(process.env).filter(([key]) => key !== 'BASH_ENV' && key !== 'ENV'),
   );
   const refused = spawnSync('bash', ['.circleci/sync-dev.sh'], {
-    env: { ...runner, CIRCLE_BRANCH: 'feature', CIRCLE_SHA1: 'a'.repeat(40) }, encoding: 'utf8',
+    env: { ...runner, XNU_CI_BRANCH: 'feature', XNU_CI_SHA: 'a'.repeat(40) }, encoding: 'utf8',
   });
   expect(refused.status).not.toBe(0);
   const fixture = mkdtempSync(path.join(tmpdir(), 'xnu missing sync credential '));
@@ -215,8 +215,8 @@ it('010/T-017 validates shell syntax and refuses sync from a non-main branch', (
       env: {
         ...runner,
         PATH: `${fixture}${path.delimiter}${process.env.PATH ?? ''}`,
-        CIRCLE_BRANCH: 'main',
-        CIRCLE_SHA1: 'a'.repeat(40),
+        XNU_CI_BRANCH: 'main',
+        XNU_CI_SHA: 'a'.repeat(40),
         XNU_DEV_SYNC_SSH_KEY: '',
       },
       encoding: 'utf8',
@@ -281,19 +281,19 @@ it('024/T-014 runs both coverage workers, static checks and one global gate', ()
   const validate = steps.find((step) => step.run?.name === 'Validate checks partition')!.run!;
   ['0', '1', '2', '3', '', '00'].forEach((index) => {
     const run = (total: string) => spawnSync('bash', ['-eo', 'pipefail', '-c', validate.command], {
-      env: { CIRCLE_NODE_INDEX: index, CIRCLE_NODE_TOTAL: total },
+      env: { XNU_CI_NODE_INDEX: index, XNU_CI_NODE_TOTAL: total },
     }).status;
     expect(run('3') === 0).toBe(['0', '1', '2'].includes(index));
     expect(run('2')).not.toBe(0);
     expect(run('1')).not.toBe(0);
   });
   const commands = steps.flatMap((step) => step.run?.command ?? []);
-  const coverage = commands.filter((command) => command.includes('circleci testsuite run "bun-coverage"'));
+  const coverage = commands.filter((command) => command.includes('bash .circleci/test-suite.sh "bun-coverage"'));
   expect(coverage).toHaveLength(1);
-  expect(coverage[0]).toContain('[ "$CIRCLE_NODE_INDEX" != 2 ] || exit 0');
+  expect(coverage[0]).toContain('[ "$XNU_CI_NODE_INDEX" != 2 ] || exit 0');
   expect(coverage[0]).toContain('CIRCLE_NODE_INDEX=0 CIRCLE_NODE_TOTAL=1');
   const staticChecks = commands
-    .filter((command) => command.includes('[ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0'))
+    .filter((command) => command.includes('[ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0'))
     .join('\n');
   expect(staticChecks).not.toContain('test:coverage');
   expect(staticChecks).not.toContain('bun-coverage');
@@ -306,7 +306,7 @@ it('024/T-014 runs both coverage workers, static checks and one global gate', ()
   expect(JSON.stringify(steps)).toContain('coverage-parts');
   expect(JSON.stringify(fanIn.steps)).toContain('attach_workspace');
   expect(JSON.stringify(fanIn.steps)).toContain('coverage/lcov.info');
-  const config = readFileSync('.circleci/config.yml', 'utf8').split('  e2e-main:')[0]!;
+  const config = readFileSync('.circleci/pipeline.yml', 'utf8').split('  e2e-main:')[0]!;
   expect(config).toContain('v1-xnu-bun-timings-dev-0-');
   expect(config).toMatch(/equal: \[dev, << pipeline.git.branch >>\][\s\S]*save_cache:[\s\S]*xnu-bun-timings-v1/);
 });
@@ -364,10 +364,10 @@ else printf '{"site":[{"@name":"%s","alerts":[]}]}' "$origin" > "$work/$json"; f
 
 it('024/FR-013 bounds worker logs without hiding a failed test or its location', () => {
   const job = configuration.jobs.verification!.steps
-    .find((step) => step.run?.command.includes('circleci testsuite run "bun-coverage"'))!.run!;
+    .find((step) => step.run?.command.includes('bash .circleci/test-suite.sh "bun-coverage"'))!.run!;
   expect(job.command).toContain('set -eo pipefail');
-  expect(job.command).toMatch(/circleci testsuite run "bun-coverage"[\s\S]+git diff --quiet HEAD -- seed tools\/guide-insights\/data/u);
-  expect(job.command).toContain('circleci testsuite run "bun-coverage" 2>&1 | bash .circleci/coverage-log.sh');
+  expect(job.command).toMatch(/bash \.circleci\/test-suite\.sh "bun-coverage"[\s\S]+git diff --quiet HEAD -- seed tools\/guide-insights\/data/u);
+  expect(job.command).toContain('bash .circleci/test-suite.sh "bun-coverage" 2>&1 | bash .circleci/coverage-log.sh');
   const lines = [
     'Bun coverage using normal full discovery and order.',
     'apps/site/src/site-pages.test.ts:',
@@ -407,12 +407,12 @@ it('024/T-012 waits for both the ZAP image and all builds before scanning', () =
 });
 
 it('027/AC-004.1 replaces the legacy browser split with named test suites', () => {
-  const config = readFileSync('.circleci/config.yml', 'utf8');
+  const config = readFileSync('.circleci/pipeline.yml', 'utf8');
   expect(config).not.toContain('circleci tests split');
   expect(config).not.toContain('circleci tests glob');
   ['bun-coverage', 'e2e-main', 'e2e-site-cache', 'e2e-guide-seed', 'e2e-empty-catalog',
     'e2e-catalog-ac', 'e2e-development', 'e2e-legal'].forEach((suite) => {
-    expect(config).toContain(`circleci testsuite run "${suite}"`);
+    expect(config).toContain(`bash .circleci/test-suite.sh "${suite}"`);
   });
 });
 
@@ -433,7 +433,7 @@ it('027/AC-008.1 leaves credit-charged Smarter Testing options off', () => {
   const suites = readFileSync('.circleci/test-suites.yml', 'utf8');
   ['test-impact-analysis', 'dynamic-test-splitting', 'max-auto-rerun', 'auto-rerun-duration']
     .forEach((option) => expect(suites).not.toContain(option));
-  expect(readFileSync('.circleci/config.yml', 'utf8')).not.toContain('dynamic-parallelism');
+  expect(readFileSync('.circleci/pipeline.yml', 'utf8')).not.toContain('dynamic-parallelism');
 });
 
 it('027 review: browser jobs restore the assigned slice before a failed rerun', () => {

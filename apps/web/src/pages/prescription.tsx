@@ -170,7 +170,7 @@ export function PrescriptionToday() {
       {board.suggestions.map((suggestion) => (
         <div
           key={suggestion.id}
-          className="space-y-2 rounded-lg border border-border p-3"
+          className="space-y-2 rounded-lg border border-border border-s-4 border-s-[var(--domain-suggestion)] p-3"
           data-testid="prescription-suggestion"
         >
           <p className="text-sm font-medium">

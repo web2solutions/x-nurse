@@ -15,7 +15,7 @@ type NavLink = { href: string; label: string };
 
 function Brand() {
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+    <span className="coach-mark inline-flex items-center gap-2 whitespace-nowrap">
       <span
         className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15 shadow-[0_0_24px_-8px_var(--color-primary)]"
         aria-hidden

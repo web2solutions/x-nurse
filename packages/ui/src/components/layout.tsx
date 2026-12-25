@@ -15,13 +15,13 @@ export function Anchor({ href, className, children, ...rest }: {
 
 export function Logo({ suffix, className }: { suffix?: string; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-2 whitespace-nowrap font-semibold tracking-tight', className)}>
+    <span className={cn('coach-mark inline-flex items-center gap-2 whitespace-nowrap font-semibold tracking-tight', className)}>
       <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
         <rect x="1" y="1" width="30" height="30" rx="8" className="fill-primary/15 stroke-primary/40" />
         <path d="M10 10l12 12M22 10L10 22" className="stroke-primary" strokeWidth="2.5" strokeLinecap="round" />
         <circle cx="16" cy="16" r="2.5" className="fill-accent" />
       </svg>
-      <span>x-nurse</span>
+      <span className="font-display">X-Coach</span>
       {suffix ? <span className="rounded-md border border-border bg-elevated px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted">{suffix}</span> : null}
     </span>
   );

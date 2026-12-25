@@ -14,6 +14,7 @@ import {
 import { dryRunDatabase } from '../../packages/adapters/src/dry-run-database.ts';
 import type { Sequelize } from '../../packages/adapters/node_modules/sequelize';
 import { Container } from '../../apps/api/src/index.ts';
+import FrontEndCoverage from './front-end-coverage.ts';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -173,7 +174,7 @@ export default class LiveCoverageApi {
 
   /** Send requests only to this suite's loopback server, retaining the API's own cookies. */
   connectBrowser(mode: 'live' | 'refuse-reads' = 'live'): void {
-    const request = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const original = input instanceof Request ? input : undefined;
       const url = new URL(original?.url ?? String(input), this.origin);
       const method = init?.method ?? original?.method ?? 'GET';
@@ -191,6 +192,8 @@ export default class LiveCoverageApi {
       if (pathname.startsWith('/v1/app/auth/')) this.readCookies(response);
       return response;
     };
+    const request = (input: RequestInfo | URL, init?: RequestInit) => (
+      FrontEndCoverage.track(() => answer(input, init)));
     globalThis.fetch = Object.assign(request, { preconnect: this.nativeFetch.preconnect });
   }
 

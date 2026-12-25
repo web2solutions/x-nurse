@@ -336,7 +336,7 @@ tasks. No row is a gap any more.
 | G-08 | 8.3.2 | Customers cannot take their data | Account owner downloads the group's data as JSON, files included, after re-authentication; the export is audited | 002/FR-031, 001/FR-049; 002/T-140, 001/T-130 |
 | G-09 | 13.1.3 | Capability tokens leak through logs or referrers | Redact path tokens in logs; `Referrer-Policy: no-referrer` on protocol links (already in this table) | 002/T-122 and 005/T-029 verification |
 | G-10 | 2.8.4, 2.8.5 | A captured second-factor code is replayed within its window | Store the last accepted time step per operator and refuse a code at or before it; log and audit the refusal | 002/FR-005 AC-005.4, 003/AC-002.4; 002/T-108, 003/T-128 |
-| G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | 002 tasks "Done when"; CI job `zap-baseline` (`.circleci/config.yml` + `.circleci/zap-baseline.sh`), FAIL-level gate on every build |
+| G-11 | All | Rows stay "Planned" forever | Spec 002 closes only when every row is closed or N/A; CI runs the ZAP baseline (005/T-029) | 002 tasks "Done when"; CI job `zap-baseline` (`.circleci/pipeline.yml` + `.circleci/zap-baseline.sh`), FAIL-level gate on every build |
 
 ## 16. Verification runs
 

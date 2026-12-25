@@ -110,6 +110,12 @@ test('025 suggestion stays unaccepted until the member accepts', async ({ page, 
   await signInMemberUi(page, owner.email);
   await page.goto('/hoje');
   await expect(page.getByTestId('prescription-today')).toContainText('Ainda não foi aceita');
+  // 030/T-003 AC-004.1: changing appearance must leave the suggestion pending.
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Palette', exact: true }).selectOption('violet');
+  await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption('light');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('prescription-today')).toContainText('Ainda não foi aceita');
   const afterOpen = await (await request.get(`${api}/v1/app/nutrition/diets`, {
     headers: bearer(owner.token),
   })).json() as { choice: { dietSlug: string | null } };

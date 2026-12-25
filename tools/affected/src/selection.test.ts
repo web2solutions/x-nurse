@@ -193,13 +193,13 @@ test('024/T-010 reject malformed, stale, partial, duplicate and off-inventory se
 });
 
 const subject = (job: string, index: string, branch = 'dev') => ({
-  CIRCLECI: 'true',
-  CIRCLE_JOB: job,
-  CIRCLE_NODE_TOTAL: job === 'verification' ? '3' : '1',
-  CIRCLE_NODE_INDEX: index,
-  CIRCLE_WORKFLOW_ID: 'workflow-024',
-  CIRCLE_SHA1: git('rev-parse', 'HEAD'),
-  CIRCLE_BRANCH: branch,
+  XNU_CI: 'true',
+  XNU_CI_JOB: job,
+  XNU_CI_NODE_TOTAL: job === 'verification' ? '3' : '1',
+  XNU_CI_NODE_INDEX: index,
+  XNU_CI_WORKFLOW_ID: 'workflow-024',
+  XNU_CI_SHA: git('rev-parse', 'HEAD'),
+  XNU_CI_BRANCH: branch,
 });
 function lane(job: string, index: string, branch = 'dev') {
   const cache = path.join(root, '.cache/last.json');
@@ -240,9 +240,9 @@ test('024/T-014 two native shards run every Bun file once and only the full dev 
   expect(lane('verification', '1').execute('coverage')).toBe(0);
   expect(existsSync(cache)).toBe(false);
   const serial: NodeJS.ProcessEnv = subject('checks', '0', 'feature');
-  delete serial.CIRCLE_NODE_TOTAL;
+  delete serial.XNU_CI_NODE_TOTAL;
   expect(() => new TestCommand(root, serial, 'ignore', cache).execute('coverage')).toThrow();
-  delete serial.CIRCLE_NODE_INDEX;
+  delete serial.XNU_CI_NODE_INDEX;
   expect(new TestCommand(root, serial, 'ignore', cache).execute('coverage')).toBe(0);
   expect(lane('checks', '0', 'feature').execute('coverage')).toBe(0);
   expect(existsSync(cache)).toBe(false);
@@ -279,8 +279,8 @@ test('024/T-014 stale, conflicting, partial or malformed coverage evidence fails
   const node = subject('verification', '0');
   expect(lane('coverage-order', '0').execute('order')).toBe(0);
   [
-    { CIRCLE_JOB: 'unknown' }, { CIRCLE_NODE_INDEX: '2' }, { CIRCLE_NODE_TOTAL: '2' },
-    { CIRCLE_WORKFLOW_ID: '' }, { CIRCLE_SHA1: '0'.repeat(40) },
+    { XNU_CI_JOB: 'unknown' }, { XNU_CI_NODE_INDEX: '2' }, { XNU_CI_NODE_TOTAL: '2' },
+    { XNU_CI_WORKFLOW_ID: '' }, { XNU_CI_SHA: '0'.repeat(40) },
   ].forEach((invalid) => {
     expect(() => new TestCommand(root, { ...node, ...invalid }, 'ignore').execute('coverage')).toThrow();
   });

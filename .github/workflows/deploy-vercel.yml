@@ -1,78 +1,151 @@
 name: Deploy Vercel
 
-# Publishes the hosted preview after CircleCI is green on main and the hosted
-# database is migrated (019/FR-009, decision 0041). The GitHub Actions CI
-# workflow is disabled, so this waits for the CircleCI statuses. The
-# hosted-catalog-seed job runs after the three required checks, so its success
-# is the one status that starts a deploy. Vercel Git stays disconnected: this workflow is the only
-# deployer. The file that runs is the copy on the default branch.
+# Publishes the hosted preview after one provider verified the tip of main: checks, e2e and
+# zap-baseline green from CircleCI, or all three from GitHub Actions, on the same commit
+# (026/FR-006). The same provider must also have migrated and refreshed the hosted database in
+# hosted-catalog-seed, so new code never meets the old schema (019/FR-009, decision 0041). A mix of the two providers never deploys. Vercel Git stays disconnected: this
+# workflow is the only deployer. The file that runs is the copy on the default branch.
+# A fork can name its branch main and its workflow CI, so its runs are refused by origin.
+# The conclusion of CI does not matter: a failed dev sync, which runs after the gates, must not
+# stop a deploy. The gate step reads the three gates and the refresh themselves.
 
 on:
   status:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 permissions:
+  actions: read
   contents: read
   statuses: read
 
-concurrency:
-  group: deploy-vercel
-  cancel-in-progress: false
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.event.sha }}
 
 jobs:
-  deploy:
+  # Every status of every branch starts this workflow. This job has no concurrency group, so an
+  # unrelated status cannot cancel a deploy that is waiting.
+  verified:
     if: >-
       ${{
-        github.event.state == 'success' &&
-        github.event.context == 'ci/circleci: hosted-catalog-seed'
+        (
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.conclusion != 'skipped' &&
+          github.event.workflow_run.event != 'pull_request' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        ) ||
+        (
+          github.event.state == 'success' &&
+          (
+            github.event.context == 'ci/circleci: checks' ||
+            github.event.context == 'ci/circleci: e2e' ||
+            github.event.context == 'ci/circleci: zap-baseline' ||
+            github.event.context == 'ci/circleci: hosted-catalog-seed'
+          )
+        )
       }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.circleci.outputs.verified == 'true' || steps.gate.outputs.deploy == 'true' }}
     steps:
-      - name: Deploy only the green tip of main
-        id: gate
+      - name: Continue only on the tip of main
+        id: tip
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.sha }}
         run: |
           set -euo pipefail
           main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
-          if [ "$main_sha" != "$SHA" ]; then
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "This status is not the tip of main."
-            exit 0
+          if [ "$main_sha" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "This commit is not the tip of main."
           fi
-          ready="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/status" --jq '
-            [.statuses[]
-              | select(.context == "ci/circleci: checks"
-                or .context == "ci/circleci: e2e"
-                or .context == "ci/circleci: zap-baseline"
-                or .context == "ci/circleci: hosted-catalog-seed")
-              | .state]
-            | if length == 4 and all(. == "success") then "true" else "false" end
-          ')"
-          echo "deploy=${ready}" >> "$GITHUB_OUTPUT"
-          if [ "$ready" != "true" ]; then
-            echo "CircleCI has not finished green on main."
+
+      # CircleCI verifies dev again after sync-dev and sets these statuses back to pending. Read
+      # them before anything slower. The names are HOSTED of tools/ci-provider.
+      - name: Read the gates of CircleCI
+        id: circleci
+        if: steps.tip.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          verified="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/status?per_page=100" | jq '
+            [.statuses[] | select(.state == "success") | .context] as $green
+            | ["ci/circleci: checks", "ci/circleci: e2e", "ci/circleci: zap-baseline",
+               "ci/circleci: hosted-catalog-seed"] - $green == []')"
+          echo "verified=$verified" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        with:
+          bun-version-file: .bun-version
+
+      - name: Require every gate and the refresh from one provider
+        id: gate
+        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          provider="$(bun run --silent ci:gate "$SHA" --hosted)"
+          echo "Verified by: $provider"
+          case "$provider" in
+            circleci | actions) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "deploy=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  deploy:
+    needs: verified
+    if: needs.verified.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: deploy-vercel
+      cancel-in-progress: false
+    steps:
+      # main may have moved while this job waited for another deploy.
+      - name: Continue only on the tip of main
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [ "$main_sha" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "This commit is not the tip of main."
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         with:
-          ref: ${{ github.event.sha }}
+          ref: ${{ env.SHA }}
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        if: steps.gate.outputs.deploy == 'true'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.tip.outputs.current == 'true'
         with:
           bun-version-file: .bun-version
 
       - name: Install
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         run: |
           . ./tools/toolchain/environment.sh
           bun run install:frozen
 
       - name: Prepare the API function
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         run: |
           curl -fsSL https://supabase-downloads.s3.amazonaws.com/prod/ssl/prod-ca-2021.crt -o apps/api/supabase-ca.crt
           cp apps/api/supabase-ca.crt apps/api/api/supabase-ca.crt
@@ -85,7 +158,7 @@ jobs:
           printf '\n!apps/api/api/*.js\n' >> .gitignore
 
       - name: Publish the three hosts
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |

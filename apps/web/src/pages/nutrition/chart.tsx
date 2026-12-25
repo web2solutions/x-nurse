@@ -8,7 +8,12 @@ import {
 } from './evolution-data';
 
 /** Categorical colors in fixed order, validated on the card surface for color vision. */
-export const seriesColors = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'] as const;
+export const seriesColors = [
+  'var(--series-blue)', 'var(--series-orange)', 'var(--series-green)',
+  'var(--series-gold)', 'var(--series-pink)',
+] as const;
+
+const patterns = [undefined, '8 3', '2 3', '9 3 2 3', '12 3 4 3'];
 
 export type Series = {
   name: string;
@@ -29,13 +34,15 @@ export function Legend({ items }: {
 }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.name} className="flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className={cn('inline-block', item.shape === 'box' ? 'size-2.5 rounded-sm' : 'w-4 border-t-2', item.shape === 'dashed' && 'border-dashed')}
-            style={item.shape === 'box' ? { background: item.color } : { borderColor: item.color }}
-          />
+          {item.shape === 'box' ? (
+            <span aria-hidden className="size-2.5 rounded-sm" style={{ background: item.color }} />
+          ) : (
+            <svg aria-hidden width="30" height="8">
+              <path d="M0 4H30" stroke={item.color} strokeWidth="2" strokeDasharray={item.shape === 'dashed' ? '6 4' : patterns[index % patterns.length]} />
+            </svg>
+          )}
           {item.name}
         </li>
       ))}
@@ -143,8 +150,8 @@ export function LineChart({
             {reference === undefined ? null : (
               <path d={`M0 ${yOf(reference.value)}H100`} className="stroke-muted" strokeWidth="1.5" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
             )}
-            {series.map((one) => (
-              <path key={one.name} d={pathOf(one.points.map((point) => ({ x: xOf(point.day), y: yOf(point.value) })))} fill="none" stroke={one.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {series.map((one, index) => (
+              <path key={one.name} strokeDasharray={patterns[index % patterns.length]} d={pathOf(one.points.map((point) => ({ x: xOf(point.day), y: yOf(point.value) })))} fill="none" stroke={one.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             ))}
           </svg>
           {marked.map((one) => one.points.map((point) => (

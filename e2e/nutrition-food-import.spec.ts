@@ -1,11 +1,16 @@
-import { execFile } from 'node:child_process';
-import { rmSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { execFile, spawnSync } from 'node:child_process';
+import {
+  mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  api, bearer, db, foodSnapshotFile, importFoods, member, resetAttempts, site,
+  api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
+  resetAttempts, signInCatalogEditorUi, site,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -38,6 +43,50 @@ async function foodBySource(client: import('./nutrition-support').Db, sourceId: 
   return rows;
 }
 
+/** FR-001 named nutrients, each with a distinct stored amount. Fiber is 015/FR-004. */
+const namedNutrients: Record<string, number> = {
+  calories: 77,
+  protein: 2,
+  carbohydrate: 17,
+  fat: 0.1,
+  collagen: 0.4,
+  vitaminA: 11,
+  vitaminC: 12,
+  vitaminE: 13,
+  vitaminK: 14,
+  vitaminD: 15,
+  vitaminB1: 0.16,
+  vitaminB2: 0.17,
+  vitaminB3: 1.8,
+  vitaminB5: 0.19,
+  vitaminB6: 0.21,
+  vitaminB9: 22,
+  vitaminB12: 0.23,
+  iron: 1.1,
+  zinc: 1.2,
+  manganese: 0.13,
+  magnesium: 24,
+  calcium: 25,
+  phosphorus: 26,
+  potassium: 270,
+  sodium: 28,
+  selenium: 2.9,
+  copper: 0.31,
+  leucine: 0.32,
+  isoleucine: 0.33,
+  valine: 0.34,
+  threonine: 0.35,
+  lysine: 0.36,
+  methionine: 0.37,
+  phenylalanine: 0.38,
+  tryptophan: 0.39,
+  histidine: 0.41,
+  tyrosine: 0.42,
+  glycine: 0.43,
+  arginine: 0.44,
+  citrulline: 0.45,
+};
+
 test('AC-001.1 to AC-001.3 a member searches, picks, and logs an imported food', async ({ request }) => {
   test.setTimeout(120_000);
   const sourceId = `ac001-${tag()}`;
@@ -69,6 +118,180 @@ test('AC-001.1 to AC-001.3 a member searches, picks, and logs an imported food',
   const entry = await log.json() as { grams: number; nutrients: Record<string, number> };
   expect(entry.grams).toBe(100);
   expect(entry.nutrients.protein).toBe(2);
+});
+
+test('AC-001.1 a snapshot with the FR-001 nutrients stores each one and invents no vitamin', async ({ page }) => {
+  test.setTimeout(120_000);
+  const sourceId = `ac0011-${tag()}`;
+  const name = `Batata e2e ${tag()}`;
+  expect(importFoods(foodSnapshotFile([{
+    sourceId,
+    namePt: name,
+    nameEn: null,
+    category: 'Vegetais',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: namedNutrients,
+  }]))).toContain('"upserts":1');
+
+  const invented = `ac0011-extra-${tag()}`;
+  const refused = importFoods(foodSnapshotFile([{
+    sourceId: invented,
+    namePt: `Inventado ${tag()}`,
+    nameEn: null,
+    category: 'Vegetais',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: { ...namedNutrients, vitaminZ: 9 },
+  }]));
+  expect(refused).toContain('exit:2');
+  expect(refused).toContain('nothing written');
+
+  const client = await db();
+  try {
+    const rows = await foodBySource(client, sourceId);
+    expect(rows).toHaveLength(1);
+    const stored = await client.query<{ nutrient: string; working: string | null }>(
+      'SELECT nutrient, working::text FROM food_nutrients WHERE food_id = $1 ORDER BY nutrient',
+      [rows[0]!.id],
+    );
+    const byKey = Object.fromEntries(stored.rows.map((row) => [row.nutrient, row.working]));
+    Object.entries(namedNutrients).forEach(([key, value]) => {
+      expect(Number(byKey[key]), key).toBe(value);
+    });
+    expect(Object.keys(byKey).sort()).toEqual(Object.keys(namedNutrients).sort());
+    expect(byKey.vitaminZ).toBeUndefined();
+    expect(await foodBySource(client, invented)).toHaveLength(0);
+
+    await withLaunchState(false, async () => {
+      const response = await page.request.get(`${api}/v1/public/alimentos/${rows[0]!.id}`);
+      expect(response.status()).toBe(200);
+      await page.goto(`${site}/alimentos/${rows[0]!.id}`);
+      await expect(page.getByRole('heading', { name })).toBeVisible();
+      await expect(page.getByTestId('compare-vitaminC')).toContainText('12');
+      await expect(page.getByTestId('compare-iron')).toContainText('1,1');
+    });
+  } finally {
+    await client.end();
+  }
+});
+
+test('AC-001.2 vitamin C of 0 stays 0 after the import and a later estimate', async ({ page }) => {
+  test.setTimeout(120_000);
+  const sourceId = `ac0012-${tag()}`;
+  const name = `Zero C e2e ${tag()}`;
+  expect(importFoods(foodSnapshotFile([{
+    sourceId,
+    namePt: name,
+    nameEn: null,
+    category: 'Frutas',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: {
+      calories: 52, protein: 0.3, carbohydrate: 14, fat: 0.2, vitaminC: 0,
+    },
+  }]))).toContain('"upserts":1');
+
+  const client = await db();
+  let foodId = '';
+  try {
+    const rows = await foodBySource(client, sourceId);
+    expect(rows).toHaveLength(1);
+    foodId = rows[0]!.id;
+    const vitamin = await client.query<{ working: string | null }>(
+      "SELECT working::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'vitaminC'",
+      [foodId],
+    );
+    expect(Number(vitamin.rows[0]!.working)).toBe(0);
+  } finally {
+    await client.end();
+  }
+
+  const email = createOperator('catalog editor');
+  await signInCatalogEditorUi(page, email);
+  await page.getByTestId(`provenance-${foodId}`).click();
+  await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
+  await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('vitaminC');
+  await page.getByTestId(`estimate-value-${foodId}`).fill('12');
+  await page.getByTestId(`estimate-min-${foodId}`).fill('8');
+  await page.getByTestId(`estimate-max-${foodId}`).fill('16');
+  await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
+    'Estimativas servem apenas para dados ausentes.',
+  );
+
+  const token = await operatorToken(page.request, email);
+  const estimate = await page.request.post(`${api}/v1/admin/nutrition/foods/${foodId}/estimates`, {
+    headers: bearer(token),
+    data: {
+      nutrient: 'vitaminC', value: 12, minimum: 8, maximum: 16,
+    },
+  });
+  expect(estimate.status()).toBe(400);
+
+  const after = await db();
+  try {
+    const vitamin = await after.query<{ working: string | null }>(
+      "SELECT working::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'vitaminC'",
+      [foodId],
+    );
+    expect(Number(vitamin.rows[0]!.working)).toBe(0);
+  } finally {
+    await after.end();
+  }
+
+  await withLaunchState(false, async () => {
+    await page.goto(`${site}/alimentos/${foodId}`);
+    await expect(page.getByTestId('compare-vitaminC')).toContainText('0');
+  });
+});
+
+test('AC-001.3 a null mineral stays null after the import', async ({ page }) => {
+  test.setTimeout(120_000);
+  const sourceId = `ac0013-${tag()}`;
+  const name = `Ferro nulo e2e ${tag()}`;
+  expect(importFoods(foodSnapshotFile([{
+    sourceId,
+    namePt: name,
+    nameEn: null,
+    category: 'Carnes',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: {
+      calories: 120, protein: 20, carbohydrate: 0, fat: 4, iron: null,
+    },
+  }]))).toContain('"upserts":1');
+
+  const client = await db();
+  let foodId = '';
+  try {
+    const rows = await foodBySource(client, sourceId);
+    expect(rows).toHaveLength(1);
+    foodId = rows[0]!.id;
+    const iron = await client.query<{ working: string | null; snapshot: string | null }>(
+      "SELECT working::text, snapshot::text FROM food_nutrients WHERE food_id = $1 AND nutrient = 'iron'",
+      [foodId],
+    );
+    expect(iron.rows[0]!.working).toBeNull();
+    expect(iron.rows[0]!.snapshot).toBeNull();
+  } finally {
+    await client.end();
+  }
+
+  await withLaunchState(false, async () => {
+    const response = await page.request.get(`${api}/v1/public/alimentos/${foodId}`);
+    expect(response.status()).toBe(200);
+    const body = await response.json() as {
+      fields: { field: string; gap: boolean; values: unknown[] }[];
+    };
+    const iron = body.fields.find((field) => field.field === 'iron');
+    // Both working and snapshot are null, so the page has no iron amount to show.
+    expect(iron).toBeUndefined();
+    await page.goto(`${site}/alimentos/${foodId}`);
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+    await expect(page.getByTestId('compare-iron')).toHaveCount(0);
+    await expect(page.getByTestId('food-field-iron')).toHaveCount(0);
+  });
 });
 
 test('AC-011.1 exact twins collapse to one food with both source ids and both English names', async () => {
@@ -398,8 +621,64 @@ test('AC-011.7 an unknown category lands on Outros and the food is flagged', asy
   }
 });
 
-test('AC-018.1 a missing snapshot file stops the run before any write', async () => {
+/** Runs the real import CLI with a network log of every connect, lookup, and fetch. */
+function importFoodsWithNetworkLog(file: string, logFile: string): string {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const args = new EngineeringProcess().cliArguments(
+    'packages/adapters/src/import-foods-cli.ts',
+    [file],
+  );
+  const preload = fileURLToPath(new URL('./import-network-log.mjs', import.meta.url));
+  const entryAt = args.length - 2;
+  const logged = [...args.slice(0, entryAt), '--preload', preload, ...args.slice(entryAt)];
+  const result = spawnSync(process.execPath, logged, {
+    cwd: root,
+    env: { ...process.env, E2E_IMPORT_NETWORK_LOG: logFile },
+    stdio: 'pipe',
+    encoding: 'utf8',
+  });
+  return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
+}
+
+test('AC-018.1 a missing snapshot file stops the run before any write', async ({ page }) => {
   test.setTimeout(120_000);
+  const sourceId = `ac0181-${tag()}`;
+  const name = `Rede e2e ${tag()}`;
+  const dir = mkdtempSync(join(tmpdir(), 'xn-import-net-'));
+  const logFile = join(dir, 'network.log');
+  writeFileSync(logFile, '');
+  expect(importFoodsWithNetworkLog(foodSnapshotFile([{
+    sourceId,
+    namePt: name,
+    nameEn: null,
+    category: 'Vegetais',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: {
+      calories: 40, protein: 2, carbohydrate: 8, fat: 0.2,
+    },
+  }]), logFile)).toContain('"upserts":1');
+
+  const network = readFileSync(logFile, 'utf8');
+  expect(network.length).toBeGreaterThan(0);
+  expect(network).toMatch(/connect /u);
+  expect(network.toLowerCase()).not.toMatch(/x-synth|openai|anthropic|huggingface|googleapis|model/u);
+
+  const client = await db();
+  let foodId = '';
+  try {
+    const rows = await foodBySource(client, sourceId);
+    expect(rows).toHaveLength(1);
+    foodId = rows[0]!.id;
+  } finally {
+    await client.end();
+  }
+
+  await withLaunchState(false, async () => {
+    await page.goto(`${site}/alimentos/${foodId}`);
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  });
+
   // The CLI must read the snapshot before it touches the database. Pointing it at a
   // database that does not exist turns any premature query or write into a connection
   // error, so the missing-file message proves the stop happened first. A food count on

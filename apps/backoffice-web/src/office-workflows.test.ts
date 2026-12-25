@@ -95,6 +95,32 @@ function choose(node: Element | null, value?: string): void {
   node.dispatchEvent(new EventCtor('change', { bubbles: true }));
 }
 
+/**
+ * A saved food replaces its row, which closes the panel. A slow save leaves the old panel on
+ * screen first, so look again until the field shows the saved value.
+ */
+async function openSavedRow(
+  { host, act }: Pick<Awaited<ReturnType<typeof mount>>, 'host' | 'act'>,
+  field: string,
+  saved: RegExp,
+  toggle?: Element | null,
+  started = Date.now(),
+): Promise<void> {
+  await FrontEndCoverage.waitUntilSettled(host, act);
+  const row = host.querySelector(`[data-testid="prov-field-${field}"]`);
+  if (saved.test(row?.textContent ?? '')) return;
+  if (Date.now() - started >= 20_000) throw new Error(`Missing the saved ${field}.`);
+  // The button also closes the panel, so leave an open one alone while it loads.
+  const open = host.querySelector('[data-testid^="provenance-panel-"]') !== null
+    || /Carregando proveniência|Loading provenance/u.test(host.textContent ?? '');
+  if (!open) {
+    const id = toggle?.getAttribute('data-testid');
+    const button = host.querySelector(id ? `[data-testid="${id}"]` : 'button[data-testid^="provenance-"]');
+    await act(async () => { click(button); });
+  }
+  await openSavedRow({ host, act }, field, saved, toggle, started);
+}
+
 describe('024/FR-006 office workflows against the live API', () => {
   beforeAll(async () => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -160,15 +186,8 @@ describe('024/FR-006 office workflows against the live API', () => {
     const waitFor = async (selector: string) => {
       await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, selector, 20_000);
     };
-    // Confirming a field replaces the keyed row. Open its saved version for the estimate.
-    const openSavedRow = async () => {
-      await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
-      if (!foods.host.querySelector('[data-testid^="provenance-panel-"]')) {
-        await foods.act(async () => { click(foods.host.querySelector('button[data-testid^="provenance-"]')); });
-      }
-      await waitFor('[data-testid="prov-confirmer-protein"]');
-    };
-    await openSavedRow();
+    await openSavedRow(foods, 'protein', /Confirmado por/u);
+    expect(foods.host.querySelector('[data-testid="prov-confirmer-protein"]')).not.toBeNull();
     const estimate = async (key: string, value: string) => {
       await foods.act(async () => {
         choose(foods.host.querySelector('[data-testid^="estimate-nutrient-"]'), key);
@@ -189,7 +208,7 @@ describe('024/FR-006 office workflows against the live API', () => {
       .toMatch(/pendente|pending/iu);
     const accept = foods.host.querySelector('[data-testid="estimate-accept-vitaminB9"]');
     await foods.act(async () => { click(accept); });
-    await openSavedRow();
+    await openSavedRow(foods, 'vitaminB9', /200/u);
     expect(foods.host.querySelector('[data-testid="prov-field-vitaminB9"]')?.textContent).toContain('200');
     expect(foods.host.querySelector('[data-testid^="estimate-error-"]')).toBeNull();
     await foods.close();
@@ -372,17 +391,7 @@ describe('024/FR-006 office workflows against the live API', () => {
       await open();
       await foods.act(async () => { fill(control('calorie-correction-value'), '80'); });
       await foods.act(async () => { click(control('calorie-correction-save')); });
-      await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
-      if (!control('provenance-panel')) await open();
-      await FrontEndCoverage.waitUntilSelector(
-        foods.host,
-        foods.act,
-        '[data-testid="prov-field-calories"]',
-        20_000,
-      );
-      const calories = foods.host.querySelector('[data-testid="prov-field-calories"]');
-      if (!(calories instanceof HTMLElement)) throw new Error('Missing calorie provenance');
-      await FrontEndCoverage.waitUntilText(calories, foods.act, /80/u, 20_000);
+      await openSavedRow(foods, 'calories', /confirmado|confirmed/iu, control('provenance'));
       const data = foods.host.querySelector('[data-testid="prov-field-calories"]');
       expect(data?.textContent).toContain('80');
       expect(data?.textContent).toContain('10');
@@ -392,7 +401,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     } finally {
       await foods.close();
     }
-  }, 90_000);
+  }, 120_000);
 
   test('024/AC-006.2 invites an operator and reads nutrition refusals in English', async () => {
     const operators = await mount('/operadores', '/operadores', createElement(OperatorsPage));
