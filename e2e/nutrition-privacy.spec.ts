@@ -6,7 +6,7 @@ import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   accountId, api, bearer, db, localDayIn, logMeal, member, memberToken, newEmail,
   patchSettings, resetAttempts, seedFood, setProfile, shareGroup, signInMemberUi,
-  signUpMember, type Member,
+  type Member,
 } from './nutrition-support';
 import { origins } from './origins';
 
@@ -126,6 +126,7 @@ test('AC-015.3 nobody logs a meal for a member without an account', async ({ req
 
 const memberPassword = 'uma frase longa e segura';
 const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
+const frozenApiStopMs = 5_000;
 
 /** Instant at 02:30 UTC that is already in the past, so tokens stay usable on the live API. */
 function pastHalfPastTwoUtc(now = Date.now()): string {
@@ -136,6 +137,54 @@ function pastHalfPastTwoUtc(now = Date.now()): string {
   }
   const yesterday = new Date(now - 86_400_000).toISOString().slice(0, 10);
   return `${yesterday}T02:30:00.000Z`;
+}
+
+function signalFrozenApiTree(child: ChildProcess, signal: NodeJS.Signals): void {
+  if (child.pid === undefined) {
+    return;
+  }
+  try {
+    if (process.platform === 'win32') {
+      child.kill(signal);
+      return;
+    }
+    process.kill(-child.pid, signal);
+  } catch (error) {
+    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH') {
+      throw error;
+    }
+  }
+}
+
+async function stopFrozenApi(child: ChildProcess, origin: string): Promise<void> {
+  signalFrozenApiTree(child, 'SIGTERM');
+  await new Promise<void>((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      resolve();
+      return;
+    }
+    const timer = setTimeout(() => {
+      signalFrozenApiTree(child, 'SIGKILL');
+      resolve();
+    }, frozenApiStopMs);
+    child.once('exit', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+  const deadline = Date.now() + frozenApiStopMs;
+  /* eslint-disable no-await-in-loop -- poll until the frozen API port is free */
+  while (Date.now() < deadline) {
+    try {
+      await fetch(`${origin}/v1/health`);
+    } catch {
+      return;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100);
+    });
+  }
+  throw new Error(`frozen API still answered at ${origin} after cleanup`);
 }
 
 async function waitForHealth(origin: string): Promise<void> {
@@ -158,7 +207,6 @@ async function waitForHealth(origin: string): Promise<void> {
 }
 
 async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>): Promise<T> {
-  const root = fileURLToPath(new URL('..', import.meta.url));
   const tooling = new EngineeringProcess();
   const port = 3216 + Number(process.env.E2E_PORT_OFFSET ?? '0');
   const origin = `http://127.0.0.1:${port}`;
@@ -182,17 +230,14 @@ async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>
     cwd: launched.cwd,
     env: launched.env,
     shell: true,
+    detached: process.platform !== 'win32',
     stdio: 'pipe',
   });
   try {
     await waitForHealth(origin);
     return await work(origin);
   } finally {
-    child.kill('SIGTERM');
-    await new Promise((resolve) => {
-      child.once('exit', resolve);
-      setTimeout(resolve, 5_000);
-    });
+    await stopFrozenApi(child, origin);
   }
 }
 
