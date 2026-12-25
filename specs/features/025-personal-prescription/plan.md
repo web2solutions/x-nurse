@@ -1,7 +1,7 @@
 # Plan 025: Personal prescription suggestions
 
-- **Spec:** [spec.md](spec.md) (Implementing)
-- **Status:** Implementing
+- **Spec:** [spec.md](spec.md) (Done)
+- **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
 - **Last updated:** 2026-12-24
 

@@ -1,6 +1,6 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-24
@@ -255,4 +255,4 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-24 | XNU-313 follow-up: T-001 cites skip, retry, and `APP_ENV=production`; T-002 records the job 1862 log scan; AC-002.1 counts every 006/FR-023 demo health table; T-009 asserts second-run diet, recipe, guide, and glossary counts. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | XNU-313 follow-up: AC-002.1 also counts `scheduled_doses`; T-009 keeps diet and recipe counts on the seed CLI and cites the guide and glossary second-run import tests. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Public list length follows the 023 exclusion. A leftover dual-import pharmacopoeia food row stays for diary history and does not count. Status stays Done. | Grok Build for Eduardo Almeida |
-| 2026-12-24 | Onboarding audit (XNU-315), resolved at the owner's request: publish after the refresh (FR-009) and an order check for new migrations (FR-010), decision 0041. Status Implementing. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Onboarding audit (XNU-315), resolved at the owner's request: publish after the refresh (FR-009) and an order check for new migrations (FR-010), decision 0041. Status stays Done. | Claude Code for Eduardo Almeida |

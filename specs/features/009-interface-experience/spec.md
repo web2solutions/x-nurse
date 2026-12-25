@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-25
 - **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [003 — backoffice](../003-backoffice/spec.md), [005 — public site](../005-public-site/spec.md), [007 — weight training](../007-weight-training/spec.md), [008 — nutrition](../008-nutrition/spec.md), [0005 — web platform and code standard](../../decisions/0005-web-platform-and-code-standard.md), XNU-232
 
 This specification describes the visual and interaction experience across the existing
@@ -175,3 +175,6 @@ the approval and delivery prerequisites in those governing specs.
 | 2026-12-06 | Owner authorized continuation after review; approved the specification. | Eduardo Almeida |
 | 2026-12-06 | Shared controls gained keyboard focus handling, and a refused sign-in stays on the form. | Cursor |
 | 2026-12-22 | Spec 025: a suggested dose is marked as not accepted. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | A public visual approval was recorded on 2026-12-24. The owner later said on 2026-12-25 that the current public visual is not approved. Spec stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | A public visual approval was recorded from the 2026-12-24 session. The owner later said on 2026-12-25 that the current public visual is not approved. Spec stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Owner said the current public visual is not approved: "nao ta aprovado. existe um trabalho do codex de outro mac na rede trabalhando em um novo theme. trabalhe com ele". Spec stays Implementing. Visual approval waits on XNU-330. | Grok Build for Eduardo Almeida |
