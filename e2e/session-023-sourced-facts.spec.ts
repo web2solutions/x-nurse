@@ -141,7 +141,24 @@ test('023 sourced catalog facts reach the public sheets', async ({ page, request
   } finally {
     await seeded.end();
   }
-  await withFoodCatalogWrite(runCommittedFoodSeed);
+  await withFoodCatalogWrite(async (client) => {
+    runCommittedFoodSeed();
+    // 023/FR-003 and 008/FR-014. A hidden index after launch does not prove
+    // that reseeding removed the stale cola value from the catalog.
+    const stored = await client.query<{ id: string; value: string | null }>(
+      'SELECT id, glycemic_index::text AS value FROM foods WHERE id IN ($1, $2)',
+      [soyId, colaId],
+    );
+    expect(stored.rows.find((row) => row.id === colaId)?.value).toBeNull();
+    expect(Number(stored.rows.find((row) => row.id === soyId)?.value)).toBe(34);
+    // The launch switch requires a separate confirmation for each field.
+    await client.query(
+      `INSERT INTO food_confirmations (food_id, field)
+       VALUES ($1, 'glycemicIndex')
+       ON CONFLICT (food_id, field) DO NOTHING`,
+      [soyId],
+    );
+  });
 
   await withLaunchState(true, async () => {
     const oil = await request.get(`${site}/alimentos/${oilId}`);
