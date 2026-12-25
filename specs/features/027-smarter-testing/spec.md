@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
 - **Last updated:** 2026-12-25
-- **Related:** 010, 024, constitution III and XII, decisions 0022, 0039, 0044, 0045, 0046 and 0047, Linear XNU-328
+- **Related:** 010, 024, constitution III and XII, decisions 0022, 0039, 0044, 0045, 0046 and 0048, Linear XNU-328
 
 > The owner asked on 2026-12-24 to set up CircleCI Smarter Testing for this project.
 > The owner chose free capabilities only, and asked that both the unit suite and the
@@ -200,4 +200,5 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | 2026-12-24 | Decision 0044 now matches 0045: a failed browser rerun repeats the full saved slice. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 310: a CircleCI rerun with a missing slice fails closed; a first single-node run refuses a partial inventory; verification JUnit proof uses node total 3 and asserts the suite file. Safe default: `e2e-main` keeps a first-run split because parallelism 4 already assigns a subset. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Decisions 0044 and 0045 restored to the first accepted text. Later cache-miss, cache-save and retry rules recorded in decision 0046. | Cursor for Eduardo Almeida |
-| 2026-12-25 | Pull request 318: a verification rerun keeps the original CircleCI workspace identity so the coverage order and shard receipts still match. Safe default recorded in decision 0047. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Pull request 318: a verification rerun keeps the original CircleCI workspace identity so the coverage order and shard receipts still match. Safe default recorded in decision 0048. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Review of pull request 318: decision 0047 is already claimed by pull requests 312 and 316, so the coverage-rerun record is 0048. | Grok Build for Eduardo Almeida |

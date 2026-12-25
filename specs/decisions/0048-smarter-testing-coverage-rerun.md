@@ -1,4 +1,4 @@
-# 0047: Coverage reruns keep the CircleCI workspace identity
+# 0048: Coverage reruns keep the CircleCI workspace identity
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
@@ -16,6 +16,7 @@ order in about one second, and a successful shard directory from the failed
 attempt would also block a rewrite.
 
 Decision 0039 stays accepted. This record names the identity a rerun must keep.
+Pull requests 312 and 316 already claim decision 0047, so this record uses 0048.
 
 ## Decision
 
@@ -37,3 +38,4 @@ workspace still fails closed. In-job retry of a successful shard stays refused.
 | Keep `CIRCLE_WORKFLOW_ID` as the coverage identity | A rerun changes that id and cannot read the original order |
 | Rerun the whole workflow after every verification flake | Spec 027 keeps cheaper failed reruns |
 | Skip a shard that already has a receipt | Spec 027 reruns the full assigned shard |
+| Keep decision number 0047 | Pull requests 312 and 316 already add `0047-theme-preferences.md` |
