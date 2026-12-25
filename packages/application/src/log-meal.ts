@@ -89,6 +89,9 @@ export default class LogMeal {
       if (!(food instanceof OwnFood) && food.retired) {
         return { status: 'refused', index, reason: 'food-retired' };
       }
+      if (!(food instanceof OwnFood) && food.leftoverPharmacopoeia) {
+        return { status: 'refused', index, reason: 'food-leftover' };
+      }
       ready.push(food);
       entries.push(DiaryEntry.log({
         memberId,

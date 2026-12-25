@@ -115,6 +115,9 @@ Migration inputs, applied before the seed:
 - `packages/adapters/migrations/`
 - `packages/adapters/data/food-corrections.json`
 - `packages/adapters/data/keto-food-sources.json`
+- `packages/adapters/data/sr-legacy-empty-fills.json`
+- `packages/adapters/data/sourced-nutrient-fills.json`
+- `packages/adapters/data/sourced-nutrient-fills-2.json`
 - `packages/adapters/data/exercises.json`
 
 `tools/seed/data/demo-programs.json` is not a committed seed input. The production seed
@@ -127,7 +130,8 @@ The public food list identifies a food by its catalog id. It does not collapse t
 that share a Portuguese name. The committed files hold 451 source rows and 448 distinct
 Portuguese names: Vieira, Lula, and Óleo de Linhaça each appear twice, and those three
 pairs are already in the original 233. After that seed, the public list length is the
-number of public food rows, not the number of distinct names.
+number of public food rows after the 023 exclusion, not the number of distinct names.
+A leftover dual-import pharmacopoeia food row stays for diary history and does not count.
 
 The remote database is the hosted Postgres that serves `x-coach.app`. The owner confirmed
 that on 2026-12-19.
@@ -240,3 +244,8 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-22 | Reconciled the committed seed-input list with the files `bun run seed` reads. Added loopback refusal (FR-007) and the pinned hosted CA check (NFR-004). Status stays Implementing. T-005 stays open. | Grok Build for Eduardo Almeida |
 | 2026-12-23 | The first hosted refresh reached the direct database host over IPv6 and the CI runner refused that connection. Added FR-008: the job may use the hosted pooler in session mode, and a tenant suffix on the API login name is not part of the role. Status stays Implementing. T-005 stays open. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | First green `main` pipeline on `a6ae3934` recorded hosted-catalog-seed job 1862: migrate and seed exited 0, and the public food list returned 728 catalog rows. T-005 and T-008 close. Status Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-313: T-001 and T-002 now cover NFR-001; T-009 covers NFR-002 with the existing second-run seed reports. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-313 review: T-003 covers AC-002.1 with the public-list test; T-009 cites the second-run food count and unchanged compound rows; NFR-001 cites the job-script review. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-313 follow-up: T-001 cites skip, retry, and `APP_ENV=production`; T-002 records the job 1862 log scan; AC-002.1 counts every 006/FR-023 demo health table; T-009 asserts second-run diet, recipe, guide, and glossary counts. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-313 follow-up: AC-002.1 also counts `scheduled_doses`; T-009 keeps diet and recipe counts on the seed CLI and cites the guide and glossary second-run import tests. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Public list length follows the 023 exclusion. A leftover dual-import pharmacopoeia food row stays for diary history and does not count. Status stays Done. | Grok Build for Eduardo Almeida |

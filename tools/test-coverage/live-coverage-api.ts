@@ -528,8 +528,18 @@ export default class LiveCoverageApi {
       { replacements: { guide: JSON.stringify(compound) } },
     );
     await this.database.query(
+      "UPDATE products SET guide = :guide::jsonb WHERE slug = 'cobertura-insumo'",
+      { replacements: { guide: JSON.stringify(compound) } },
+    );
+    await this.database.query(
       `INSERT INTO product_import_profiles (product_id, pct_required, ancillary_required)
        SELECT id, true, true FROM products WHERE slug = 'cobertura-esteroide'`,
+    );
+    await this.database.query(
+      `INSERT INTO product_import_profiles
+         (product_id, pct_required, ancillary_required, product_class)
+       SELECT id, true, true, 'Thiazide Diuretic'
+         FROM products WHERE slug = 'cobertura-insumo'`,
     );
     await this.database.query(
       `INSERT INTO stacks (id, slug, name, categories, risk, summary, control_stack)
@@ -548,10 +558,6 @@ export default class LiveCoverageApi {
               ('00000000-0000-4000-8000-000000000845', :longer, 2,
                'cobertura-insumo', 'Insumo de cobertura', 10, 12, 'week', 0, 0, 'mg')`,
       { replacements: { longer } },
-    );
-    await this.database.query(
-      `INSERT INTO product_import_profiles (product_id, product_class)
-       SELECT id, 'Thiazide Diuretic' FROM products WHERE slug = 'cobertura-insumo'`,
     );
     await this.database.query(
       `INSERT INTO harm_control_contexts (id, product_slug, collateral)

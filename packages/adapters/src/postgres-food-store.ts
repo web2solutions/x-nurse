@@ -4,6 +4,7 @@ import type {
 } from '@x-nurse/application';
 import {
   Food,
+  LeftoverPharmacopoeiaFood,
   nutrientKeys,
   type FoodConfirmation,
   type NutrientEstimateRecord,
@@ -71,6 +72,17 @@ const toTextArray = (fields: readonly string[]): string => (
 );
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+/** Public and diary food search omit leftover pharmacopoeia food rows by stored source id. */
+const leftoverPrefix = LeftoverPharmacopoeiaFood.sourceIdPrefix;
+
+const leftoverFoodSql = (foodAlias: string): string => (
+  `NOT EXISTS (
+     SELECT 1 FROM food_source_ids leftover
+     WHERE leftover.food_id = ${foodAlias}.id
+       AND starts_with(leftover.source_id, :leftoverPrefix)
+   )`
+);
 
 const nullableNumber = (value: string | null): number | null => (
   value === null ? null : Number(value)
@@ -168,7 +180,8 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
   /**
    * Member food search: names and aliases, non-retired only (008/FR-013, T-104), in one
    * category or in all. Accents and case do not matter, and a name that starts with the
-   * text comes first (014/FR-011).
+   * text comes first (014/FR-011). Leftover pharmacopoeia food rows stay off this search
+   * (008/FR-010).
    */
   async search(query: string, category: string | null = null): Promise<Food[]> {
     const text = query.trim().replaceAll(/[%_\\]/gu, '');
@@ -177,6 +190,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         transaction,
         `SELECT ${foodColumns} FROM foods f
          WHERE (CAST(:category AS text) IS NULL OR category = :category)
+           AND ${leftoverFoodSql('f')}
            AND (${plain('name_pt')} LIKE ${plain(':needle')}
              OR ${plain('name_en')} LIKE ${plain(':needle')}
              OR EXISTS (
@@ -187,7 +201,11 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
                   name_pt, name_en
          LIMIT :limit`,
         {
-          category, needle: `%${text}%`, prefix: `${text}%`, limit: category === null ? 20 : 120,
+          category,
+          needle: `%${text}%`,
+          prefix: `${text}%`,
+          limit: category === null ? 20 : 120,
+          leftoverPrefix,
         },
       ) as unknown as FoodRow[];
       return this.#hydrate(transaction, rows);
@@ -244,6 +262,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            ) membership
          ) d ON TRUE
          WHERE TRUE ${named}
+           AND ${leftoverFoodSql('f')}
            AND (
              :launched = false
              OR EXISTS (
@@ -255,7 +274,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
              )
            )
          ORDER BY name_pt, name_en`,
-        { needle, launched },
+        { needle, launched, leftoverPrefix },
       ) as unknown as {
         id: string;
         name_pt: string | null;
@@ -286,8 +305,9 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         transaction,
         `SELECT id FROM foods f
          WHERE EXISTS (SELECT 1 FROM food_confirmations c WHERE c.food_id = f.id)
+           AND ${leftoverFoodSql('f')}
          ORDER BY id`,
-        {},
+        { leftoverPrefix },
       ) as unknown as { id: string }[];
       return rows.map((row) => row.id);
     });
@@ -396,11 +416,12 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     if (known.length === 0) {
       return [];
     }
+    const publicOnly = role === 'app_public' ? `AND ${leftoverFoodSql('foods')}` : '';
     return this.#as(role, async (transaction) => {
       const rows = await this.#query(
         transaction,
-        `SELECT ${foodColumns} FROM foods WHERE id IN (:ids)`,
-        { ids: known },
+        `SELECT ${foodColumns} FROM foods WHERE id IN (:ids) ${publicOnly}`,
+        role === 'app_public' ? { ids: known, leftoverPrefix } : { ids: known },
       ) as unknown as FoodRow[];
       return this.#hydrate(transaction, rows, role === 'app_operator');
     });
@@ -460,12 +481,18 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
        ORDER BY ingredient`,
       { ids: rows.map((row) => row.id) },
     ) as unknown as { food_id: string; scientific_name: string }[];
+    const sourceIds = await this.#query(
+      transaction,
+      'SELECT food_id, source_id FROM food_source_ids WHERE food_id IN (:ids)',
+      { ids: rows.map((row) => row.id) },
+    ) as unknown as { food_id: string; source_id: string }[];
     return rows.map((row) => PostgresFoodStore.#food(
       row,
       nutrients,
       confirmations,
       ingredients.filter((entry) => entry.food_id === row.id)
         .map((entry) => entry.scientific_name),
+      sourceIds.filter((entry) => entry.food_id === row.id).map((entry) => entry.source_id),
     ));
   }
 
@@ -536,6 +563,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
     nutrients: NutrientRow[],
     confirmations: ConfirmationRow[],
     ingredientScientificNames: readonly string[] = [],
+    sourceIds: readonly string[] = [],
   ): Food {
     const snapshot: Record<string, number | null> = {};
     const working: Record<string, number | null> = {};
@@ -569,6 +597,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       scientificName: row.scientific_name,
       glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
       ingredientScientificNames,
+      leftoverPharmacopoeia: LeftoverPharmacopoeiaFood.matches(sourceIds),
     });
   }
 }

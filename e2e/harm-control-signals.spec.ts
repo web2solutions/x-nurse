@@ -328,7 +328,9 @@ test.describe('Controle de danos', () => {
     await expect(stack).toContainText('semanas 1–8');
     const main = page.getByRole('main');
     await expect(main).not.toContainText('777');
-    await expect(main).not.toContainText(/pós-ciclo|insumo|gaveta/iu);
+    await expect(main).not.toContainText(/insumo|gaveta/iu);
+    // 023/FR-009: no week is called post-cycle. A stored collateral may carry the word.
+    await expect(page.getByTestId('supply-weeks')).not.toContainText(/pós-ciclo/iu);
   });
 
   test('AC-032.4 the list and the guide open in one glance on a laptop', async ({ page }) => {

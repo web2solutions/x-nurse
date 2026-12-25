@@ -287,6 +287,19 @@ Exercise the required title in the live map and catalog card. Limit the
 AC-027.3 title exception to those two labels. Keep checking the entire
 remaining copy, every claim, the age rule and the illustrated dose guard.
 
+### XNU-318 — official catalog name on the home category chip (005/FR-027)
+
+The committed seed names a supply category `Controle de danos`. GoalFinder
+shows that chip on the home page, after expanding the category list when
+the chip is off the first twelve. When a published product already used
+that category before the page load, the test requires the chip. If the
+chip is missing after the list is expanded, the test reads the same
+query again and fails only when a published product is still listed.
+FR-027 allows the official catalog name and forbids any other harm term.
+AC-027.3 still requires the map and card titles, then exempts every
+occurrence of that official name before the harm-term check. The test
+does not rename a fixture category.
+
 ## 12. Site header (XNU-322, FR-035)
 
 The header wrapped because `globals.css` set `flex-wrap: wrap` on it after the component's

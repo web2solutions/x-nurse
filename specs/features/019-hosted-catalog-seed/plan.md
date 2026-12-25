@@ -67,8 +67,8 @@ No GitHub Actions workflow is added.
 | 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound | Public-list check against a real database; hosted list read is the release proof |
 | 019/FR-007 | Loopback host refusal without printing the URL | Script test with `localhost`, `127.0.0.1`, and `::1` |
 | 019/FR-008 | CircleCI credentials name the hosted pooler in session mode; migrate strips the tenant suffix before it ensures the API role | ApiLogin test with a suffixed user; first green `main` refresh |
-| 019/NFR-001 | Secrets only in the CircleCI context | Log scan |
-| 019/NFR-002 | Existing seed idempotence | Existing seed tests |
+| 019/NFR-001 | Secrets only in the CircleCI context; T-001 and T-002 refuse a missing credential and redact URLs in the job log; the job script keeps the URLs unexported and stores no credential artifact | `tools/tooling/src/hosted-catalog-seed.test.ts` AC-005.1 and FR-005; review of `.circleci/hosted-catalog-seed.sh`; hosted job 1862 log scan |
+| 019/NFR-002 | Existing seed idempotence; T-009 reads the second-run report and the food, diet, and recipe counts; guide and glossary second runs are the adapter import tests | `tools/seed/src/seed-cli.test.ts` second-run assertions, including food, diet, and recipe counts; `packages/adapters/src/peptide-guide-seed.test.ts`; `packages/adapters/src/import-glossary-cli.test.ts` |
 | 019/NFR-003 | Job lives in `.circleci/config.yml` | Diff review |
 | 019/NFR-004 | Pinned CA checksum, PEM refusal, temp-file cleanup | Script test with a stubbed `curl` |
 

@@ -40,6 +40,7 @@ export const refusals: Record<string, string> = {
   'serving-missing': 'Este alimento só aceita gramas, onças ou libras.',
   'serving-default': 'Este alimento só aceita gramas, onças ou libras.',
   'food-retired': 'Este alimento saiu do catálogo.',
+  'food-leftover': 'Este item não é um alimento do diário.',
   'nothing-to-copy': 'Não há nada para copiar nesse dia.',
   'portion-invalid': 'Informe a porção do rótulo em gramas.',
   'nutrient-missing': 'Preencha calorias, proteína, carboidrato e gordura.',

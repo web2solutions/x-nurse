@@ -104,7 +104,10 @@ export function CatalogMap({ domains }: { domains: HomeDomain[] }) {
                 height={tall}
               />
               <text x={x} y={y + 24 - drop / 2} textAnchor="middle" className="fill-foreground" fontSize="17" fontWeight="700">
-                {lines.map((line, at) => <tspan key={line} x={x} dy={at ? 18 : 0}>{line}</tspan>)}
+                {lines.map((line, at) => (
+                  // The space keeps the two lines one name for a reader of the text.
+                  <tspan key={line} x={x} dy={at ? 18 : 0}>{at < lines.length - 1 ? `${line} ` : line}</tspan>
+                ))}
               </text>
               <text x={x} y={y + 44 + drop / 2} textAnchor="middle" className="fill-muted" fontSize="14" data-live-count={kind}>{`${number(count)} ${unit}`}</text>
             </a>

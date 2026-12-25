@@ -120,6 +120,9 @@ seed_inputs=(
   packages/adapters/migrations
   packages/adapters/data/food-corrections.json
   packages/adapters/data/keto-food-sources.json
+  packages/adapters/data/sr-legacy-empty-fills.json
+  packages/adapters/data/sourced-nutrient-fills.json
+  packages/adapters/data/sourced-nutrient-fills-2.json
   packages/adapters/data/exercises.json
 )
 

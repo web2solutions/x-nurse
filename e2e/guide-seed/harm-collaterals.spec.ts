@@ -16,6 +16,9 @@ test('023/FR-008, FR-017 the committed catalog is read by collateral, and side e
   };
   expect(body.guide?.insights?.sideEffects.some((effect) => effect.name === 'Náusea')).toBe(true);
 
+  await page.goto(`${origins.site}/peptideos/retatrutide`);
+  await expect(page.getByTestId('safety-board').getByText('Náusea')).toBeVisible();
+
   await page.goto(`${origins.site}/controle-de-danos`);
   const liver = page.locator('[data-collateral="figado"]');
   await expect(liver.getByRole('link', { name: 'TUDCA' })).toHaveAttribute('href', '/suplementos/tudca');
@@ -28,6 +31,7 @@ test('023/FR-008, FR-017 the committed catalog is read by collateral, and side e
     .toHaveAttribute('href', '/peptideos/triptorelin');
   // 023/AC-008.2: an item of the domain also publishes side effects of its own.
   const own = await request.get(`${origins.api}/v1/public/catalog/products/triptorelin`);
+  expect(own.status()).toBe(200);
   const effects = ((await own.json()) as typeof body).guide?.insights?.sideEffects ?? [];
   expect(effects).toHaveLength(8);
   const list = page.locator('#resultados');

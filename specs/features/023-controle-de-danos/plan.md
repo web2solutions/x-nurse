@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation has not started. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation is on the pull request to `dev`. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
@@ -23,7 +23,7 @@
 
 The food list keeps its current query and adds group-scoped rankings, searchable
 controls, and cards that show a glycemic value or a diet mark only when the public
-record has one. The owner approved the 2026-12-24 amendment. Product implementation has not started. When that work starts, the seed stops
+record has one. The owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`. The seed stops
 importing pharmacopoeia items as foods and keeps publishing them as supplements.
 A database that already holds the earlier dual import excludes those earlier food
 rows by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
@@ -31,6 +31,7 @@ That key is not the pharmacopoeia `identifier` stored on the supplement. The pub
 title count, home food count, public food page, and nutrition sitemap omit them.
 The exclusion does not drop the whole Suplementos category and does not match by
 name. Diary meals already saved stay.
+Diary search `/v1/app/nutrition/foods` omits that leftover row. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it.
 Ordinary nutrient rows stay. A second seed leaves each supplement listed. The
 supplies routes redirect to the harm-control address. The harm-control
 list crosses the catalogs (FR-007): each item stays on its own sheet. Steroid and SARM stay on their own
@@ -82,7 +83,8 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 ## 5. Interfaces and contracts
 
 - Public food summary may include glycemic index and diet slugs when present.
-- Public harm-control list returns published supplies only.
+- Public harm-control list returns published supplies, and each peptide or supplement that a
+  stored context or public evidence ties to a collateral.
 - Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
 - Former `/insumos` and `/guia/insumos` redirect.
 - Attendance signaling stays on the API. Media stays between the two browsers.
@@ -114,4 +116,4 @@ None beyond this plan. The owner approved the spec on 2026-12-21.
 
 ## 9. Rollout
 
-The owner approved the amendment on 2026-12-24. Product implementation has not started. A later pull request to `dev` carries the code. No hosted seed of invented rows. Rollback is the revert of that pull request.
+The owner approved the amendment on 2026-12-24. The pull request to `dev` carries the code. No hosted seed of invented rows. Rollback is the revert of that pull request.

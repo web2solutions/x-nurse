@@ -510,6 +510,23 @@ describe('peptide guide seed (XNU-135, 006/FR-003, FR-009)', () => {
       expect(board.compounds[0]?.vialChoices).toContain('20 mg');
       expect(board.compounds[0]?.durationText).toBe('');
       expect(board.compounds[0]?.levels.length).toBeGreaterThan(0);
+      const [guidesAfterFirst] = await database.query(
+        `SELECT count(*)::int AS n FROM products
+          WHERE type = 'peptide' AND guide IS NOT NULL`,
+      );
+      expect((guidesAfterFirst as { n: number }[])[0]?.n).toBeGreaterThan(0);
+      const again = await cli.run(
+        { DATABASE_URL: 'postgres://unused', NAME_GUARD_PATTERNS: 'blocked-name' },
+        peptideGuideSeedFile,
+        undefined,
+        peptideVialSeedFile,
+      );
+      expect(again.code).toBe(0);
+      const [guidesAfterSecond] = await database.query(
+        `SELECT count(*)::int AS n FROM products
+          WHERE type = 'peptide' AND guide IS NOT NULL`,
+      );
+      expect(guidesAfterSecond).toEqual(guidesAfterFirst);
     } finally {
       await database.close();
     }
