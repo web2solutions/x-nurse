@@ -98,6 +98,7 @@ Only `Approved` (or later) specs may be implemented.
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
+| 027 | CircleCI Smarter Testing | Implementing (XNU-328; review rerun receipts) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -151,6 +152,9 @@ new image-approval round and instructed implementation of the approved public ex
 | 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
 | 0042 | CircleCI and GitHub Actions cover for each other (amends 0022) | Accepted (XNU-325) |
+| 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |
+| 0045 | Browser failed reruns keep complete receipts | Accepted (XNU-328) |
+| 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |
 
 ## Security
 

@@ -160,7 +160,11 @@ jobs:
           [ "$XNU_CI_NODE_INDEX" != 2 ] || exit 0
           . ./tools/toolchain/environment.sh
           set -eo pipefail
-          bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh || {
+          export XNU_COVERAGE_NODE_INDEX="$XNU_CI_NODE_INDEX"
+          export XNU_COVERAGE_NODE_TOTAL="$XNU_CI_NODE_TOTAL"
+          export XNU_BUN_JUNIT="test-results/bun-coverage-${XNU_CI_NODE_INDEX}.xml"
+          mkdir -p test-results
+          CIRCLE_NODE_INDEX=0 CIRCLE_NODE_TOTAL=1 bash .circleci/test-suite.sh "bun-coverage" 2>&1 | bash .circleci/coverage-log.sh || {
             status=$?
             echo "Coverage node $XNU_CI_NODE_INDEX failed ($status)" >&2
             exit "$status"
@@ -345,12 +349,28 @@ jobs:
           bun run --filter @x-nurse/site build --webpack
           bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
           bash tools/e2e/legal-site.sh
+      - name: Record restored browser slices
+        run: |
+          if [ -s "tools/e2e/.e2e-slices/e2e-main-${XNU_CI_NODE_INDEX:-0}.txt" ]; then
+            test -n "${BASH_ENV:-}"
+            echo 'export XNU_E2E_SLICES_RESTORED=1' >> "$BASH_ENV"
+          fi
       - name: End-to-end tests
         run: |
           . ./tools/toolchain/environment.sh
           set -eo pipefail
-          bash .circleci/browser-slice.sh /tmp/e2e-slice.txt
-          timeout --signal=TERM --kill-after=10s 30m bun run e2e --project=chromium --test-list=/tmp/e2e-slice.txt
+          mkdir -p tools/e2e/.e2e-receipts
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-main"
+      - name: Keep assigned browser slices only when they exist
+        run: test -s "tools/e2e/.e2e-slices/e2e-main-${XNU_CI_NODE_INDEX:-0}.txt"
+      - name: Restore browser test status
+        if: always()
+        run: |
+          status=1
+          if [ -f /tmp/xnu-e2e-status ]; then
+            status=$(cat /tmp/xnu-e2e-status)
+          fi
+          exit "$status"
       - name: Require tooling runtime evidence
         run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
       - name: Keep browser receipts
@@ -439,13 +459,29 @@ jobs:
           . ./tools/toolchain/environment.sh
           bun run --filter @x-nurse/site build --webpack
           bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/write-site-stamp.ts
+      - name: Record restored browser slices
+        run: |
+          node="${XNU_CI_NODE_INDEX:-0}"
+          restored=0
+          for suite in e2e-site-cache e2e-guide-seed e2e-empty-catalog e2e-catalog-ac e2e-development; do
+            if [ -s "tools/e2e/.e2e-slices/${suite}-${node}.txt" ]; then
+              restored=1
+            fi
+          done
+          if [ "$restored" = 1 ]; then
+            test -n "${BASH_ENV:-}"
+            echo 'export XNU_E2E_SLICES_RESTORED=1' >> "$BASH_ENV"
+          fi
+      - name: Prepare browser slice evidence
+        run: mkdir -p tools/e2e/.e2e-receipts
       - name: End-to-end tests of the tagged site cache
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5435/xnurse
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5435/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          timeout --signal=TERM --kill-after=10s 30m bun run e2e:site-cache
+          mkdir -p tools/e2e/.e2e-receipts
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-site-cache"
       - name: Migrate the guide-seed database
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5434/xnurse
@@ -472,7 +508,7 @@ jobs:
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5434/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          timeout --signal=TERM --kill-after=10s 30m bun run e2e:guide-seed
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-guide-seed"
       - name: Build the public site for empty-catalog browser tests
         env:
           NODE_ENV: production
@@ -492,7 +528,7 @@ jobs:
           EMPTY_CATALOG_DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5433/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          timeout --signal=TERM --kill-after=10s 30m bun run e2e:empty-catalog
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-empty-catalog"
       - name: Migrate the catalog-ac database
         env:
           MIGRATION_DATABASE_URL: postgres://xnurse:xnurse-ci@127.0.0.1:5436/xnurse
@@ -519,7 +555,7 @@ jobs:
           DATABASE_URL: postgres://xnurse_api:xnurse-api-ci-pass@127.0.0.1:5436/xnurse
         run: |
           . ./tools/toolchain/environment.sh
-          timeout --signal=TERM --kill-after=10s 30m bun run e2e:catalog-ac
+          bash .circleci/keep-e2e-status.sh timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-catalog-ac"
       - name: Migrate the database
         run: |
           . ./tools/toolchain/environment.sh
@@ -532,9 +568,21 @@ jobs:
           XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-development.jsonl
         run: |
           . ./tools/toolchain/environment.sh
-          timeout --signal=TERM --kill-after=10s 30m bun run e2e --config playwright.development.config.ts
-          git diff --exit-code -- apps/web/src/styles.css
-          test -s "$XNU_TOOLING_ATTESTATION_FILE"
+          bash .circleci/keep-e2e-status.sh bash -c 'set -eo pipefail; timeout --signal=TERM --kill-after=10s 30m bash .circleci/test-suite.sh "e2e-development"; git diff --exit-code -- apps/web/src/styles.css; test -s "$XNU_TOOLING_ATTESTATION_FILE"'
+      - name: Keep assigned browser slices only when they exist
+        run: |
+          node="${XNU_CI_NODE_INDEX:-0}"
+          for suite in e2e-site-cache e2e-guide-seed e2e-empty-catalog e2e-catalog-ac e2e-development; do
+            test -s "tools/e2e/.e2e-slices/${suite}-${node}.txt"
+          done
+      - name: Restore browser test status
+        if: always()
+        run: |
+          status=1
+          if [ -f /tmp/xnu-e2e-status ]; then
+            status=$(cat /tmp/xnu-e2e-status)
+          fi
+          exit "$status"
       - name: Require production runtime evidence
         run: test -s "$XNU_TOOLING_ATTESTATION_FILE"
       - name: Keep tooling runtime evidence
@@ -617,6 +665,12 @@ jobs:
         with:
           name: legal-site
           path: tools/e2e/.legal-site
+      - name: Record restored browser slices
+        run: |
+          if [ -s "tools/e2e/.e2e-slices/e2e-legal-${XNU_CI_NODE_INDEX:-0}.txt" ]; then
+            test -n "${BASH_ENV:-}"
+            echo 'export XNU_E2E_SLICES_RESTORED=1' >> "$BASH_ENV"
+          fi
       - name: Reconcile all Chromium and isolated cases before legal acceptance
         run: |
           . ./tools/toolchain/environment.sh
@@ -626,9 +680,18 @@ jobs:
       - name: Run legal acceptance once on the freshly migrated database
         run: |
           . ./tools/toolchain/environment.sh
-          timeout --signal=TERM --kill-after=10s 10m bun run e2e --project=legal --no-deps
-          test -s "$XNU_TOOLING_ATTESTATION_FILE"
-          bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/browser-gate.ts complete
+          mkdir -p tools/e2e/.e2e-receipts
+          bash .circleci/keep-e2e-status.sh bash -c 'set -eo pipefail; timeout --signal=TERM --kill-after=10s 10m bash .circleci/test-suite.sh "e2e-legal"; test -s "$XNU_TOOLING_ATTESTATION_FILE"; bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/browser-gate.ts complete'
+      - name: Keep assigned browser slices only when they exist
+        run: test -s "tools/e2e/.e2e-slices/e2e-legal-${XNU_CI_NODE_INDEX:-0}.txt"
+      - name: Restore browser test status
+        if: always()
+        run: |
+          status=1
+          if [ -f /tmp/xnu-e2e-status ]; then
+            status=$(cat /tmp/xnu-e2e-status)
+          fi
+          exit "$status"
       - name: Keep browser receipts
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

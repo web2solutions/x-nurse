@@ -24,6 +24,16 @@ bun_bin="$tool_dir/bun/bun-linux-x64"
 node_bin="$tool_dir/node-v$node_version-linux-x64/bin"
 test "$("$bun_bin/bun" --version)" = "$bun_version"
 test "$("$node_bin/node" --version)" = "v$node_version"
+# 027: the machine image must provide the test-suite runner. Install the extension when the
+# baked CLI is present but too old; fail closed when the CLI itself is missing.
+# Only CircleCI has this runner; .circleci/test-suite.sh covers the other provider (026/FR-001).
+if [ "${CIRCLECI:-}" = true ]; then
+  command -v circleci >/dev/null
+  if ! circleci testsuite --help >/dev/null 2>&1; then
+    circleci extension install testsuite
+  fi
+  circleci testsuite --help >/dev/null
+fi
 : "${BASH_ENV:?BASH_ENV is required to share the environment with later steps}"
 {
   # Prepend to the incoming PATH instead of replacing it: every non-interactive bash

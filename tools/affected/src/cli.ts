@@ -22,7 +22,9 @@ export default class TestCommand {
   }
 
   private run(args: string[]): number {
-    const child = spawnSync(process.execPath, ['test', '--isolate', '--parallel=4', ...args], {
+    const junit = this.env.XNU_BUN_JUNIT;
+    const report = junit ? ['--reporter=junit', `--reporter-outfile=${junit}`] : [];
+    const child = spawnSync(process.execPath, ['test', '--isolate', '--parallel=4', ...report, ...args], {
       cwd: this.root, stdio: this.stdio,
     });
     if (child.error) throw child.error;

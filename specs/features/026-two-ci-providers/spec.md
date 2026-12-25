@@ -163,3 +163,4 @@ state, never titles or people.
 | 2026-12-24 | Created from the plan the owner approved; the approval covers this spec | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Review of the pull request: the provider credential is limited to `main` (NFR-004, FR-002, FR-004, AC-002.2) and a job after the gates no longer stops the deploy. Default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Second review: the gate reads the newest run of each branch, because the `dev` sync starts a second run of the same commit; an unrelated status no longer cancels a waiting deploy; the variable is created last | Claude Code for Eduardo Almeida |
+| 2026-12-25 | Spec 027 reached `dev` first. Both providers run its named suites through `.circleci/test-suite.sh`, and `pipeline.yml` carries its cache and rerun steps | Claude Code for Eduardo Almeida |

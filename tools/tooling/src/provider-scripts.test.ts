@@ -46,21 +46,66 @@ it('026/FR-001 gives both providers the same neutral names', () => {
   expect(run(['-euc', '. .circleci/provider.sh; env | grep -c "^XNU_CI" || true']).stdout.trim()).toBe('0');
 });
 
-it('026/FR-001 runs every main browser file exactly once on GitHub Actions', () => temporary((directory) => {
-  const slices = [0, 1, 2, 3].map((index) => {
-    const output = path.join(directory, String(index));
-    const result = run(['.circleci/browser-slice.sh', output], {
-      XNU_CI_NODE_INDEX: String(index), XNU_CI_NODE_TOTAL: '4',
-    });
+// Discovery is real; the stand-in records the test program instead of running it.
+const suiteRun = (directory: string, suite: string, env: Record<string, string>) => {
+  const calls = path.join(directory, 'calls');
+  rmSync(calls, { force: true });
+  writeFileSync(path.join(directory, 'bun'), `#!/bin/sh
+case "$*" in *smarter-discover.ts*) exec '${process.execPath}' "$@" ;; esac
+echo "$@" > '${calls}'
+`, { mode: 0o700 });
+  writeFileSync(path.join(directory, 'circleci'), `#!/bin/sh
+echo "circleci $@" > '${calls}'
+exit 7
+`, { mode: 0o700 });
+  const result = run(['.circleci/test-suite.sh', suite], { PATH: `${directory}:${process.env.PATH}`, ...env });
+  return { ...result, call: existsSync(calls) ? readFileSync(calls, 'utf8').trim() : '' };
+};
+
+it('026/FR-001, 027/FR-004 runs every main browser file exactly once on GitHub Actions', () => temporary((directory) => {
+  const files = [0, 1, 2, 3].flatMap((index) => {
+    const result = suiteRun(directory, 'e2e-main', { XNU_CI_NODE_INDEX: String(index), XNU_CI_NODE_TOTAL: '4' });
     expect(result.status, result.stderr).toBe(0);
-    return readFileSync(output, 'utf8').trim().split('\n');
+    const [program, share] = result.call.split(' e2e-main browser-junit ') as [string, string];
+    expect(program).toEndWith('tools/e2e/src/smarter-browser.ts');
+    const saved = `tools/e2e/.e2e-slices/e2e-main-${index}.txt`;
+    expect(readFileSync(saved, 'utf8').trim().split('\n')).toEqual(share.split(' '));
+    rmSync(saved);
+    return share.split(' ');
   });
   const expected = readdirSync('e2e').filter((file) => file.endsWith('.spec.ts') && file !== 'legal-acceptance.spec.ts');
-  expect(slices.flat().sort()).toEqual(expected.sort());
-  ['', '4', '-1', 'x'].forEach((index) => expect(run(
-    ['.circleci/browser-slice.sh', path.join(directory, 'bad')],
-    { XNU_CI_NODE_INDEX: index, XNU_CI_NODE_TOTAL: '4' },
-  ).status).not.toBe(0));
+  expect(files.sort()).toEqual(expected.map((file) => `e2e/${file}`).sort());
+  ['', '4', '-1', 'x'].forEach((index) => {
+    const result = suiteRun(directory, 'e2e-main', { XNU_CI_NODE_INDEX: index, XNU_CI_NODE_TOTAL: '4' });
+    expect(result.status).not.toBe(0);
+    expect(result.call).toBe('');
+  });
+  expect(suiteRun(directory, 'unknown', { XNU_CI_NODE_INDEX: '0', XNU_CI_NODE_TOTAL: '1' }).status).not.toBe(0);
+}));
+
+it('027/FR-002 uses only the CircleCI runner on CircleCI and keeps its failure', () => temporary((directory) => {
+  const result = suiteRun(directory, 'e2e-main', { CIRCLECI: 'true', XNU_CI_NODE_INDEX: '0', XNU_CI_NODE_TOTAL: '4' });
+  expect(result.call).toBe('circleci testsuite run e2e-main');
+  expect(result.status).toBe(7);
+}));
+
+type Suite = { name: string; discover: string; run: string; outputs: Record<string, string> };
+
+it('026/FR-001 calls the programs that test-suites.yml names for every suite', () => temporary((directory) => {
+  const suites = readFileSync('.circleci/test-suites.yml', 'utf8').split(/^---$/mu).slice(1)
+    .map((text) => YAML.parse(text) as Suite);
+  expect(suites).toHaveLength(8);
+  suites.forEach(({
+    name, discover, run: command, outputs,
+  }) => {
+    expect(discover).toEndWith(`tools/affected/src/smarter-discover.ts ${name}`);
+    const result = suiteRun(directory, name, { XNU_CI_NODE_INDEX: '0', XNU_CI_NODE_TOTAL: '1' });
+    expect(result.status, result.stderr).toBe(0);
+    const expected = command.replace(/^bun /u, '').replace(' << test.atoms >>', '')
+      .replace(/"<< outputs\.([\w-]+) >>"/u, (_, key: string) => outputs[key]!);
+    expect(result.call).toStartWith(`${expected} `);
+    rmSync(`tools/e2e/.e2e-slices/${name}-0.txt`, { force: true });
+  });
 }));
 
 it('026/AC-007.1 decides for CircleCI without any request while the switch is off', () => temporary((directory) => {

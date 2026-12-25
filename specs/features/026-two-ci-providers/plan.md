@@ -22,7 +22,11 @@
 ## 2. Approach
 
 Both providers call the scripts of `.circleci/`. `provider.sh` maps the variables of each
-provider to neutral names, so a script does not know which provider runs it.
+provider to neutral names, so a script does not know which provider runs it. `test-suite.sh` is
+the exception: CircleCI has its own test-suite runner (spec 027), which GitHub Actions does not
+have. On GitHub Actions the script discovers the same files, deals them out to the workers in turn
+and calls the programs that `test-suites.yml` names. A test compares the two. A repeated job gets
+the same share, so its receipt stays complete without the saved slice of decision 0045.
 
 CircleCI starts with a decision job (`config.yml`) that continues into `pipeline.yml`. While the
 switch is off the decision needs no toolchain and no request. On `main`, while GitHub Actions is active, it
@@ -44,7 +48,7 @@ image and pushes it to `readme-status`, without a checkout.
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| FR-001 | `pipeline.yml`, `ci.yml`, `provider.sh`, `browser-slice.sh` | `provider-parity.test.ts`, `provider-scripts.test.ts` |
+| FR-001 | `pipeline.yml`, `ci.yml`, `provider.sh`, `test-suite.sh` | `provider-parity.test.ts`, `provider-scripts.test.ts` |
 | FR-002, FR-007 | `config.yml`, `decide-provider.sh`, `continue.sh`, job conditions | `provider-scripts.test.ts`, `provider-parity.test.ts`, `cli.test.ts` |
 | FR-003, FR-004, FR-005 | `ProviderSwitch`, `CircleCiJobs`, `ci-provider.yml` | `cli.test.ts` with recorded answers |
 | FR-006 | `RequiredGate`, `deploy-vercel.yml`, `AGENTS.md` | `cli.test.ts`, `deploy-provider-gate.test.ts` |
