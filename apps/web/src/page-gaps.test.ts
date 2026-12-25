@@ -293,7 +293,7 @@ describe('024/FR-006 remaining public, program, barcode, and recipe paths', () =
     expect(found.host.textContent ?? '').toContain('Iogurte de cobertura');
     await found.act(async () => {
       click([...found.host.querySelectorAll('button')]
-        .find((button) => /label changed/iu.test(button.textContent ?? '')));
+        .find((button) => /o rótulo mudou/iu.test(button.textContent ?? '')));
     });
     await FrontEndCoverage.waitUntilSelector(
       found.host,

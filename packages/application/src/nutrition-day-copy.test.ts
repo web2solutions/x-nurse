@@ -38,6 +38,7 @@ function logged(food: Food, localDay: string, grams = 100): LoggedEntry {
       memberId: 'member-1', localDay, food, grams, mealSlot: 'breakfast',
     }),
     category: food.category,
+    glycemicIndex: null,
   };
 }
 
