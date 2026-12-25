@@ -161,12 +161,15 @@ describe('024/FR-006 office workflows against the live API', () => {
       await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, selector, 20_000);
     };
     // Confirming a field replaces the keyed row. Open its saved version for the estimate.
-    const openSavedRow = async () => {
+    // A slow save leaves the old panel on screen first, so look again until the saved one shows.
+    const openSavedRow = async (started = Date.now()): Promise<void> => {
       await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
+      if (foods.host.querySelector('[data-testid="prov-confirmer-protein"]')) return;
+      if (Date.now() - started >= 20_000) throw new Error('Missing the confirmed protein.');
       if (!foods.host.querySelector('[data-testid^="provenance-panel-"]')) {
         await foods.act(async () => { click(foods.host.querySelector('button[data-testid^="provenance-"]')); });
       }
-      await waitFor('[data-testid="prov-confirmer-protein"]');
+      await openSavedRow(started);
     };
     await openSavedRow();
     const estimate = async (key: string, value: string) => {
