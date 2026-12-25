@@ -66,23 +66,9 @@ function importChanged(change: (recipe: RecipeRow) => object): string {
   }
 }
 
-/**
- * Gives one diet a menu while `work` runs: a recipe for each occasion of both kinds of day, with
- * its portions multiplied. The reviewed menus are T-025; until then the catalog has none.
- */
-async function withDietMenu(diet: string, times: number, work: () => Promise<void>) {
+/** Multiplies the portions of one diet's menus while `work` runs, and puts them back after. */
+async function withDietPortions(diet: string, times: number, work: () => Promise<void>) {
   await withFoodCatalogWrite(async (client) => {
-    await client.query(
-      `INSERT INTO diet_menus (diet_slug, day_kind, occasion, recipe_id)
-       SELECT $1, k.day_kind, r.occasion, r.id
-         FROM (SELECT DISTINCT ON (c.occasion) c.occasion, c.id
-                 FROM catalog_recipes c
-                 JOIN catalog_recipe_diets d ON d.recipe_id = c.id AND d.diet_slug = $1
-                WHERE c.retired = false
-                ORDER BY c.occasion, c.name) r
-        CROSS JOIN (VALUES ('training'), ('rest')) AS k(day_kind)`,
-      [diet],
-    );
     const saved = await client.query<{ recipe_id: string; position: number; grams: string }>(
       `SELECT recipe_id, position, grams::text AS grams FROM catalog_recipe_items
         WHERE recipe_id IN (SELECT recipe_id FROM diet_menus WHERE diet_slug = $1)`,
@@ -103,7 +89,6 @@ async function withDietMenu(diet: string, times: number, work: () => Promise<voi
       await work();
     } finally {
       await write((row) => Number(row.grams));
-      await client.query('DELETE FROM diet_menus WHERE diet_slug = $1', [diet]);
     }
   });
 }
@@ -349,11 +334,8 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await page.getByTestId('diet-window').selectOption('16/8');
   await page.getByTestId('diet-activate').click();
   await expect(page.getByTestId('diet-window-note')).toContainText('12:00');
-  await withDietMenu('jejum-intermitente', 3, async () => {
-    await page.reload();
-    await expect(page.getByTestId('diet-menus')).toContainText('12:00');
-    await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
-  });
+  await expect(page.getByTestId('diet-menus')).toContainText('12:00');
+  await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
   await page.getByTestId('diet-window').selectOption('5/2');
   await page.getByTestId('diet-activate').click();
   await page.getByTestId('nutrition-nav-dietas').click();
@@ -384,16 +366,12 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
     const response = await request.get(`${api}/v1/app/nutrition/diets/${slug}`, { headers: bearer(a.token) });
     expect(response.status()).toBe(200);
     return await response.json() as {
-      menus: { dayKind: string; recipe: { calories: number } }[]; recipes: unknown[];
+      menus: unknown[]; recipes: unknown[];
     };
   };
-  const energy = (menus: { dayKind: string; recipe: { calories: number } }[], dayKind: string) => (
-    menus.filter((menu) => menu.dayKind === dayKind)
-      .reduce((total, menu) => total + menu.recipe.calories, 0)
-  );
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await withDietMenu('atkins', 0.5, async () => {
+  await withDietPortions('atkins', 0.5, async () => {
     const low = await read('atkins');
     expect(low.menus).toEqual([]);
     expect(low.recipes).toHaveLength(30);
@@ -407,16 +385,39 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
   await expect(page.getByTestId('recipes-more')).toHaveCount(0);
 
   // The same menu returns, whole, once its portions reach the floor.
-  await withDietMenu('atkins', 4, async () => {
-    const full = await read('atkins');
-    expect(full.menus).toHaveLength(12);
-    expect(energy(full.menus, 'training')).toBeGreaterThanOrEqual(1200);
-    expect(energy(full.menus, 'rest')).toBeGreaterThanOrEqual(1200);
-    await page.reload();
-    await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(12);
-    await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
-  });
-  expect((await read('atkins')).menus).toEqual([]);
+  const full = await read('atkins');
+  expect(full.menus).toHaveLength(12);
+  await page.reload();
+  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(12);
+  await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
+});
+
+test('029/AC-042.1 each diet serves a whole day of training and of rest', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-menu-days');
+  await Promise.all([
+    'cetogenica', 'low-carb', 'mediterranea', 'jejum-intermitente', 'paleo', 'vegana', 'iifym',
+    'detox', 'dash', 'atkins',
+  ].map(async (slug) => {
+    const response = await request.get(`${api}/v1/app/nutrition/diets/${slug}`, { headers: bearer(a.token) });
+    const { menus } = await response.json() as {
+      menus: { dayKind: string; occasion: string; recipe: { id: string; calories: number } }[];
+    };
+    ['training', 'rest'].forEach((kind) => {
+      const day = menus.filter(({ dayKind }) => dayKind === kind);
+      expect(new Set(day.map(({ occasion }) => occasion)).size, `${slug} ${kind}`).toBe(6);
+      expect(day.reduce((total, { recipe }) => total + recipe.calories, 0), `${slug} ${kind}`)
+        .toBeGreaterThanOrEqual(1200);
+    });
+    expect(new Set(menus.map(({ recipe }) => recipe.id)).size, slug).toBe(12);
+  }));
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/vegana');
+  await expect(page.getByTestId('diet-menus')).toContainText('Dia de treino');
+  await expect(page.getByTestId('diet-menus')).toContainText('Dia de descanso');
+  await page.getByTestId('diet-menus').getByRole('link', { name: /Refeição/ }).first().click();
+  await expect(page.getByTestId('catalog-recipe-title')).toBeVisible();
 });
 
 test('029/FR-005 029/FR-032 a recipe is eaten and planned from its own page, and both are undone', async ({ page, request }) => {

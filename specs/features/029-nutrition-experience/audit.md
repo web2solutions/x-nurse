@@ -44,7 +44,7 @@ Severity: **high** misleads or hides the answer, **medium** slows the member dow
 | Plano | Medium | Past days still take three columns, and the day panel repeats the week | T-036 |
 | Plano | Medium | No way to fill the week in one step | T-037 |
 | Receitas, Dietas | High | The catalog itself: 25 kcal dishes, repeated combinations, and one-line steps | T-020 to T-026 |
-| Dietas | High | "Um dia nesta dieta" is in review in every diet, for the reason above | T-025, T-044 |
+| Dietas | High | "Um dia nesta dieta" was in review in every diet. T-025 closed it with new menus. The scale to the target is still open | T-044 |
 | Dietas | Medium | A diet opens with paragraphs, and does not say what it leaves out | T-043, T-045 |
 | Evolução | High | No sentence says whether things go well. A new member sees one empty card after another | T-050, T-052 |
 | Evolução | Low | 11 px text on the chart axes, and a 16 px link to its table | XNU-330 changes that file; T-052 if it does not |

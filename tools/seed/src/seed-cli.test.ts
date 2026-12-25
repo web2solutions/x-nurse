@@ -293,7 +293,10 @@ describe('seed command (006/FR-021, FR-022)', () => {
       );
       expect(result.code, result.out).toBe(0);
       const report = JSON.parse(result.out) as {
-        diets: { recipes: number; skipped: number; refused: unknown[]; retired: number };
+        diets: {
+          recipes: number; skipped: number; menus: number;
+          refused: unknown[]; refusedMenus: unknown[]; retired: number;
+        };
         demo: { skipped: string | null; accounts: number };
       };
       expect(report.diets).toMatchObject({ recipes: 95, skipped: 0 });
@@ -304,7 +307,10 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect((accounts as { n: number }[])[0]?.n).toBe(0);
 
       // 029/T-024: every recipe passes the rules on the values the members see.
-      expect(report.diets).toMatchObject({ refused: [], retired: 0 });
+      // 029/AC-042.1: and so does every menu.
+      expect(report.diets).toMatchObject({
+        refused: [], retired: 0, menus: 120, refusedMenus: [],
+      });
       const file = (name: string): string => (
         new URL(`../data/${name}.json`, import.meta.url).pathname
       );

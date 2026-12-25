@@ -308,5 +308,6 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-25 | Visual audit of the whole area asked by the owner. Findings, fixes, and the task that closes each open one are in `audit.md`. No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | D3 written up to the review: the rules of the catalog, retirement, an importer that writes all or nothing, and a draft of 95 recipes with 30 for each diet. The draft is not published until a person reviews it (T-024). No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | The owner approved the 95 recipes: 25 one by one, and 70 together with the decision to read them later. Each recipe says which. This reverses, for those 70, the review before publication of FR-033. | Claude Code for Eduardo Almeida |
+| 2026-12-25 | Menus of the ten diets written from the approved recipes (T-025). Every day passes FR-042. No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | FR-003 now matches decision 0043: the area is Portuguese, with no second language. AC-044.2 names the planned meals that stay when a diet is activated. | Cursor for Eduardo Almeida |
 | 2026-12-25 | AC-043.1 now matches FR-043: the screen says whether the scaled Cetogênica day respects the 50 g carbohydrate ceiling. | Cursor for Eduardo Almeida |

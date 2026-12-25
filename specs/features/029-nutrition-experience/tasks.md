@@ -79,7 +79,7 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-022
 - [x] T-023
 - [x] T-024
-- [ ] T-025
+- [x] T-025
 - [ ] T-026
 - [ ] T-030
 - [ ] T-031
@@ -163,10 +163,23 @@ The first catalog, its script, and the plain-list format are gone.
 | 70 recipes were approved together, not read one by one, which is less than FR-033 asks | Reversal of the default by the owner on 2026-12-25. `review: bulk` names them, `recipes.md` lists what to look at first, and the owner reads them later. Removing a recipe from the file retires it |
 | Recipes 3, 7, and 22 were refused one by one before the order to approve all | They are published by the later order, marked `bulk`, and first in the list to read again |
 | The pull request still needs the owner's written approval | The approval is recorded here, and the pull request of D3 quotes it before it is merged |
-| The menus of the first catalog name recipes that are retired, so no menu is written until T-025 | The run names each refused day. The diet page shows its text and recipes without a menu. T-025 comes before this catalog reaches `main` |
 | The CI job on `main` seeds the hosted catalog from this file, so the merge into `main` publishes it | Only the owner opens the pull request from `dev` to `main`. T-026 measures the result |
 | The food catalog does not say whether a weight is of raw or cooked food | Default: the step says it where it changes the energy. Recipe 84 still does not, and is in the list to read again |
 | The food catalog has no salt and no dry spice, so the sodium shown leaves cooking salt out | No recipe names a food that is not in its list. `recipes.md` says it |
 | The category `Carnes` also holds tuna, sardine, and cod, which a limit by category alone refuses | The limits of each diet name their exceptions, and the seed test runs the rules on the seeded values |
 | The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data |
 | The importer now retires a recipe that is not in its file, so a browser suite that writes its own recipe lost it to a parallel import | `holdRecipeCatalog` keeps the recipe catalog to one suite at a time. `session-021.spec.ts` and `nutrition-diets.spec.ts` hold it |
+
+## Menus of D3 (T-025)
+
+`tools/seed/data/diet-menus.json` has a day of training and a day of rest for each diet, six
+occasions each. An agent chose them from the approved recipes. Besides FR-042, the choice keeps
+these defaults: no dish is in both days of a diet, none of the recipes listed in `recipes.md` to
+read again first is used, the main foods vary within the day, and the ketogenic days stay under
+50 g of carbohydrate up to a target of 2,100 kcal.
+
+| Finding | Mitigation |
+| --- | --- |
+| A rest day still names its last two dishes after training, because 020/FR-006 asks for the six occasions on both days | T-045 redraws the day. Default for it: on a rest day the two dishes are called Lanche and Segunda refeição |
+| Most dishes of the menus were approved together and not read one by one | When the owner removes a recipe, the importer refuses the menu day that uses it and names it, so the menu gets another dish in the same change |
+| A menu before scaling has between 1,366 and 1,796 kcal, which is not the target of each member | T-044 scales it to the target (FR-041). The page shows the energy of the day |

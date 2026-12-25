@@ -8,6 +8,7 @@ type Recipe = {
   steps: { text: string; minutes: number | null }[];
   reviewedBy: string; reviewedOn: string; review: string;
 };
+type Menu = { diet: string; dayKind: string; occasion: string; recipeSlug: string };
 type Diet = {
   slug: string;
   limits: { excludes: { categories: string[]; foods: string[]; except: string[] } };
@@ -51,6 +52,20 @@ describe('diet recipes (029/T-024)', () => {
       reviewedBy.trim() === '' || !/^\d{4}-\d{2}-\d{2}$/.test(reviewedOn)
       || !['one-by-one', 'bulk'].includes(review)
     ))).toEqual([]);
+  });
+
+  it('029/T-025 gives each diet a day of training and a day of rest, without a shared dish', () => {
+    const menus = read<Menu[]>('diet-menus');
+    const occasions = ['breakfast', 'dessert', 'meal', 'post-training', 'pre-training', 'snack'];
+    expect(menus).toHaveLength(diets.length * 2 * occasions.length);
+    diets.forEach(({ slug }) => {
+      const own = menus.filter(({ diet }) => diet === slug);
+      ['training', 'rest'].forEach((kind) => {
+        expect(own.filter(({ dayKind }) => dayKind === kind).map(({ occasion }) => occasion).sort())
+          .toEqual(occasions);
+      });
+      expect(new Set(own.map(({ recipeSlug }) => recipeSlug)).size, slug).toBe(own.length);
+    });
   });
 
   it('limits each diet by foods and categories that exist', () => {
