@@ -37,8 +37,15 @@ the assigned atoms to a test list and calls `bun run e2e --project=chromium`. Jo
 parallelism stays 4, so static split replaces the legacy timing split. Isolated suites
 and legal acceptance each have a named suite whose run command is the current wrapper.
 The first assigned slice is saved in cache. A failed rerun that receives only failed
-atoms runs that saved slice in full, so the lane receipt stays complete. The
-development suite does not pass `--retries=1`.
+atoms runs that saved slice in full, so the lane receipt stays complete. After
+`restore_cache`, the job records whether this job's own non-empty slice file came
+back. Files attached from another job do not set that record. If that record is set
+and this suite file is missing, the runner fails closed. The test step
+stores its exit status and returns success so the slice guard and `save_cache` can
+run. `save_cache` has no `when: always`. A later step restores the stored status.
+The isolated job requires every isolated suite slice file before that save.
+The runner command does not pass `--retries`. Development keeps `retries: 0`. Other
+suites keep the retry count already set in their Playwright config.
 
 Playwright continues to write `browser-junit` through `BrowserReporter`. Those jobs
 keep `store_test_results` and do not also set suite upload. The unit suite sets
@@ -59,7 +66,7 @@ Credit-charged options stay unset.
 | FR-007 | Unit suite uploads; browser jobs keep one store path | Parity of upload steps |
 | FR-008 | No credit-charged keys in `test-suites.yml` | Parity reads the suite file |
 | FR-009 | Workflow names and local scripts unchanged | Existing parity and package scripts |
-| FR-010 | Saved full slice on browser rerun; development argv without retry override | `smarter-browser` and `browser-gate` tests |
+| FR-010 | Saved full slice on browser rerun; restored cache miss fails closed; slice cache saved only after every required file exists; runner argv without retry override | `smarter-browser`, `browser-gate`, and CircleCI parity tests |
 | NFR-001–003 | Same gates and local commands | Existing suites plus doctor |
 
 ## 4. Data model
@@ -88,7 +95,10 @@ timing only. No secrets in `test-suites.yml`.
 | Local CLI too old for `testsuite` | Upgrade the local CLI before doctor |
 | Credit-charged options enabled by accident | Parity refuses those keys |
 | Failed-only browser rerun writes a partial receipt | Save the first slice and rerun it in full |
-| `--retries=1` overrides development `retries: 0` | Development argv keeps the config retries |
+| Cache miss on a restored rerun writes a partial slice | Fail closed when the restore marker is set and the suite file is missing |
+| `save_cache` with `when: always` stores an empty key after the guard fails | Capture the test status, save only after the guard passes, then restore the status |
+| Isolated guard accepts any one slice file | Require every isolated suite slice file before the cache save |
+| `--retries=1` overrides development `retries: 0` | Runner argv does not pass `--retries`; Playwright configs keep their retry counts |
 
 ## 8. Decisions
 

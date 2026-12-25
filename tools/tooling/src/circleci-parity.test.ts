@@ -192,7 +192,8 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'services', 'services-main', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed'].forEach((name) => {
+  ['bootstrap', 'services', 'services-main', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed',
+    'keep-e2e-status'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });
@@ -445,6 +446,44 @@ it('027 review: browser jobs restore the assigned slice before a failed rerun', 
   ['e2e-main', 'e2e-isolated'].forEach((job) => {
     expect(JSON.stringify(configuration.jobs[job]!.steps)).toContain('tools/e2e/.e2e-slices');
   });
+});
+
+it('027/AC-010.4 saves the slice cache only after every required slice file exists', () => {
+  ['e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
+    const { steps } = configuration.jobs[job]!;
+    const serialized = JSON.stringify(steps);
+    expect(serialized).toContain('XNU_E2E_SLICES_RESTORED');
+    expect(serialized).toContain('keep-e2e-status.sh');
+    expect(serialized).toContain('Restore browser test status');
+    const save = steps.find((step) => step.save_cache?.key.includes('v1-xnu-e2e-slice'));
+    expect(save?.save_cache?.when).toBeUndefined();
+  });
+  const isolatedGuard = configuration.jobs['e2e-isolated']!.steps
+    .find((step) => step.run?.name === 'Keep assigned browser slices only when they exist')!.run!;
+  ['e2e-site-cache', 'e2e-guide-seed', 'e2e-empty-catalog', 'e2e-catalog-ac', 'e2e-development']
+    .forEach((suite) => expect(isolatedGuard.command).toContain(suite));
+  expect(isolatedGuard.command).not.toContain("find tools/e2e/.e2e-slices -name '*.txt'");
+});
+
+it('027/AC-010.4 keeps the first browser failure and continues', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'xnu-e2e-status-'));
+  const file = path.join(dir, 'status');
+  try {
+    const first = spawnSync('bash', ['.circleci/keep-e2e-status.sh', 'bash', '-c', 'exit 7'], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, XNU_E2E_STATUS_FILE: file },
+    });
+    expect(first.status, first.stderr).toBe(0);
+    expect(readFileSync(file, 'utf8').trim()).toBe('7');
+    const second = spawnSync('bash', ['.circleci/keep-e2e-status.sh', 'bash', '-c', 'exit 0'], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, XNU_E2E_STATUS_FILE: file },
+    });
+    expect(second.status, second.stderr).toBe(0);
+    expect(readFileSync(file, 'utf8').trim()).toBe('7');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 it('027/AC-009.1 keeps the required status names and the local complete commands', () => {

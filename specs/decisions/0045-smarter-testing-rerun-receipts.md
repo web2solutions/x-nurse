@@ -19,10 +19,12 @@ The owner asked to land the work on `dev`.
 ## Decision
 
 A browser failed rerun repeats the full slice assigned on the first attempt. The
-first assignment is saved in CircleCI cache keyed by revision, job, and node. Unit
-coverage reruns stay full-shard, because verification hands off to the spec 024
-coverage command. The development suite keeps the config retries and does not
-receive `--retries=1`.
+first assignment is saved in CircleCI cache keyed by revision, job, and node. After
+restore, a missing suite file fails closed. The cache is saved only when every
+required slice file of that job is non-empty. Unit coverage reruns stay full-shard,
+because verification hands off to the spec 024 coverage command. The runner command
+does not pass `--retries`. Development keeps `retries: 0`. Other suites keep the
+retry count already set in their Playwright config.
 
 ## Consequences
 
@@ -38,3 +40,4 @@ gate.
 | Merge a failed-only rerun into the previous receipt | A failed first run writes no receipt, and receipts are keyed by workflow |
 | Keep failed-only browser reruns | The fan-in would stay red after a successful rerun |
 | Pass `--retries=1` to every suite | Development would record two attempts and fail the gate |
+| Save the slice cache with `when: always` | An empty key could freeze after the slice guard failed |

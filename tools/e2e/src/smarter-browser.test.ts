@@ -32,12 +32,14 @@ test('027/AC-004.1 refuses a browser atom outside the suite directory', () => {
   )).toThrow('Browser atom is outside e2e');
 });
 
-test('027 review: development argv keeps config retries at 0', () => {
+test('027/AC-010.2 runner argv does not override Playwright retries', () => {
   expect(SmarterBrowser.playwrightArgs('e2e-development')).toEqual([
     'e2e', '--config', 'playwright.development.config.ts',
   ]);
-  expect(SmarterBrowser.playwrightArgs('e2e-development')).not.toContain('--retries=1');
-  expect(SmarterBrowser.playwrightArgs('e2e-main')).toContain('--retries=1');
+  expect(SmarterBrowser.playwrightArgs('e2e-main')).toEqual(['e2e', '--project=chromium']);
+  ['e2e-development', 'e2e-main', 'e2e-legal', 'e2e-site-cache'].forEach((suite) => {
+    expect(SmarterBrowser.playwrightArgs(suite).some((arg) => arg.startsWith('--retries'))).toBe(false);
+  });
 });
 
 test('027 review: a failed-only browser rerun restores the full assigned slice', () => {
@@ -69,4 +71,14 @@ test('027 review: an empty saved slice fails closed', () => {
   writeFileSync(path.join(root, 'tools/e2e/.e2e-slices/e2e-main-0.txt'), '\n');
   expect(() => runner.assigned('e2e-main', ['e2e/first.spec.ts']))
     .toThrow('Empty saved browser slice for e2e-main.');
+});
+
+test('027/AC-010.3 refuses a missing slice after restore', () => {
+  const { runner } = browser({
+    CIRCLECI: 'true',
+    CIRCLE_NODE_INDEX: '0',
+    XNU_E2E_SLICES_RESTORED: '1',
+  });
+  expect(() => runner.assigned('e2e-main', ['e2e/first.spec.ts']))
+    .toThrow('Missing saved browser slice for e2e-main.');
 });

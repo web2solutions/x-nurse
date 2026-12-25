@@ -59,11 +59,11 @@ export default class SmarterBrowser {
     return child.status ?? 1;
   }
 
-  /** Keep the development config retries at 0. Other suites retry once. */
+  /** Playwright configs keep their retry counts. The runner does not pass `--retries`. */
   static playwrightArgs(suite: string): string[] {
     const command = COMMANDS[suite];
     if (!command) throw new Error(`Unknown browser suite: ${suite}`);
-    return suite === 'e2e-development' ? [...command] : [...command, '--retries=1'];
+    return [...command];
   }
 
   /**
@@ -85,6 +85,10 @@ export default class SmarterBrowser {
     // A restored slice is the first assignment. A rerun may resplit failed files
     // onto another node; keep the saved slice so the lane receipt stays complete.
     if (saved.length) return saved;
+    // 027/AC-010.3: a restore that missed this suite file must not write a partial list.
+    if (this.env.XNU_E2E_SLICES_RESTORED === '1') {
+      throw new Error(`Missing saved browser slice for ${suite}.`);
+    }
     if (!atoms.length) throw new Error(`Empty browser slice for ${suite}.`);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, `${atoms.join('\n')}\n`);

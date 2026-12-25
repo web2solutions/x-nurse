@@ -64,7 +64,12 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
    shard receipt.
 4. A browser job reruns the full slice that the first attempt assigned, so the lane
    receipt still lists every case of that slice. The development suite keeps
-   `retries: 0`.
+   `retries: 0`. Other suites keep the retry count already set in their Playwright
+   config. The runner command does not pass `--retries`.
+5. If CircleCI restored a saved slice cache and this suite file is missing, the job
+   fails closed. The slice cache is saved only after every required slice file of
+   that job is non-empty, and a failed test step still saves that cache before the
+   job reports the test failure.
 
 ## 6. Functional requirements
 
@@ -114,6 +119,12 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 - **AC-010.2** — Given the development suite, when the runner starts Playwright, then
   the command does not override retries, and a development case with more than one
   attempt fails the browser gate.
+- **AC-010.3** — Given a CircleCI browser job whose slice cache was restored, when
+  this suite slice file is absent, then the job fails closed and does not write the
+  incoming atoms as a new first slice.
+- **AC-010.4** — Given a browser job, when the slice cache is saved, then every
+  required slice file of that job is non-empty, and the save does not run after that
+  guard fails.
 
 ## 7. Non-functional requirements
 
@@ -148,7 +159,11 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
   is not a silent fallback.
 - A browser rerun that receives only the previously failed atoms still runs the saved
   full slice. A partial lane receipt fails closed.
-- The development suite does not receive a retry override.
+- The development suite does not receive a retry override. Other suites keep the
+  retry count in their Playwright config.
+- A restored slice cache with a missing suite file fails closed.
+- The slice cache is saved only when every required slice file of that job is
+  non-empty.
 
 ## 11. Open questions
 
@@ -163,3 +178,4 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | 2026-12-24 | Owner chose free capabilities only and both unit and browser suites, confirmed the plan, and instructed implementation. | Eduardo Almeida |
 | 2026-12-24 | Review of pull request 310: browser failed reruns repeat the full assigned slice so receipts stay complete; development keeps retries at 0; unit reruns stay full-shard. Safe default recorded in decision 0045. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Renumbered from 026 to 027, and decisions from 0040/0041 to 0044/0045, because open pull requests already claim those identifiers. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 310: a restored cache with a missing slice fails closed; the slice cache is saved only after every required slice file exists; the runner no longer passes `--retries`. Safe default: Playwright configs keep their existing retry counts. | Grok Build for Eduardo Almeida |

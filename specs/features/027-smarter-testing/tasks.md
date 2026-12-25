@@ -13,6 +13,7 @@
 | T-005 | Run `circleci testsuite doctor` for each suite until clean; validate config. | FR-001, FR-007 | T-003 | Doctor checks pass |
 | T-006 | Open the pull request to `dev` and confirm CI case inventory, Tests tab, and 99% coverage. | AC-001.1, AC-009.1, NFR-001 | T-005 | Green CircleCI on the pull request head |
 | T-007 | Keep development retries at 0; rerun the full saved browser slice; refuse a partial lane receipt. | FR-010 / AC-010.1, AC-010.2 | T-006 | Unit tests of argv, slice restore, and browser-gate |
+| T-008 | Fail closed when a restored slice is missing; save the slice cache only after every required file exists; stop passing `--retries` from the runner. | FR-010 / AC-010.3, AC-010.4 | T-007 | Unit tests of restore miss, parity of cache save, and argv |
 
 ## Progress
 
@@ -21,8 +22,9 @@
 - [x] T-003
 - [x] T-004
 - [x] T-005
-- [x] T-006
+- [ ] T-006
 - [x] T-007
+- [x] T-008
 
 ## Done when
 
