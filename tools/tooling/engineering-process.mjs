@@ -76,13 +76,16 @@ export default class EngineeringProcess {
     return Object.fromEntries(Object.entries(result).filter(([, value]) => typeof value === 'string'));
   }
 
-  api(environment) {
+  api(environment, frozenAt) {
+    const clock = frozenAt ? ['--preload', path.join(this.root, 'e2e/frozen-clock.mjs')] : [];
+    const env = this.applicationEnvironment('bun', environment);
+    if (frozenAt) env.E2E_FROZEN_NOW = frozenAt;
     const cwd = path.join(this.root, 'apps/api');
     return {
       command: this.command(['--no-orphans', '--no-env-file', '--preload', this.applicationGuard,
-        '--preload', path.join(this.root, 'tools/tooling/optional-env.mjs'), path.join(cwd, 'src/serve.ts')]),
+        '--preload', path.join(this.root, 'tools/tooling/optional-env.mjs'), ...clock, path.join(cwd, 'src/serve.ts')]),
       cwd,
-      env: this.applicationEnvironment('bun', environment),
+      env,
     };
   }
 

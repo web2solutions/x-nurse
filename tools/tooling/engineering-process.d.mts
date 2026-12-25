@@ -15,7 +15,7 @@ export default class EngineeringProcess {
   playwright(args: string[], environment?: NodeJS.ProcessEnv): void;
   docker(args: string[], environment?: NodeJS.ProcessEnv): void;
   applicationEnvironment(runtime: Runtime, environment?: NodeJS.ProcessEnv): Record<string, string>;
-  api(environment: NodeJS.ProcessEnv): ApplicationLaunch;
+  api(environment: NodeJS.ProcessEnv, frozenAt?: string): ApplicationLaunch;
   site(environment: NodeJS.ProcessEnv, mode: string, port: number): ApplicationLaunch;
   vite(workspace: string, environment: NodeJS.ProcessEnv, port: number): ApplicationLaunch;
 }

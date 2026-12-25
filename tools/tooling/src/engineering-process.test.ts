@@ -247,3 +247,13 @@ it('010/AC-006.2 T-361a both actual start scripts reject a different pin before 
     expect(correct.stdout.trim()).toBe('started');
   });
 });
+
+it('010/AC-006.1 T-361a 008/AC-015.4 only the isolated clock receives the Bun preload', () => {
+  const tooling = new EngineeringProcess();
+  const at = '2026-12-24T02:30:00.000Z';
+  const frozen = tooling.api({}, at);
+  expect(frozen.command).toContain(`'--preload' '${path.resolve('e2e/frozen-clock.mjs')}'`);
+  expect(frozen.env.E2E_FROZEN_NOW).toBe(at);
+  expect(frozen.env.NODE_OPTIONS).not.toContain('--import');
+  expect(tooling.api({ E2E_FROZEN_NOW: at }).command).not.toContain('frozen-clock');
+});
