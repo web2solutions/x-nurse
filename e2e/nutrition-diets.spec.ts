@@ -760,6 +760,18 @@ test('029/AC-035.1 a diet tag that is not saved returns to its previous state an
     headers: bearer(a.token), data: {},
   });
   const { id } = await copied.json() as { id: string };
+  // Every read of the shelf passes here, so the test knows when none is on its way.
+  let gate = Promise.resolve();
+  let reading = 0;
+  await page.route('**/nutrition/shelf', async (route) => {
+    await gate;
+    reading += 1;
+    try {
+      await route.fulfill({ response: await route.fetch() });
+    } finally {
+      reading -= 1;
+    }
+  });
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-alimentos').click();
@@ -768,11 +780,8 @@ test('029/AC-035.1 a diet tag that is not saved returns to its previous state an
   await expect(tags.getByLabel('Vegana')).toBeChecked();
   // This screen has not heard of it yet: a read that starts now waits for the refused tag.
   let hear = () => {};
-  const heard = new Promise<void>((resolve) => { hear = resolve; });
-  await page.route('**/nutrition/shelf', async (route) => {
-    await heard;
-    await route.continue();
-  });
+  gate = new Promise<void>((resolve) => { hear = resolve; });
+  await expect.poll(() => reading).toBe(0);
   // The recipe leaves on another device, so the real server refuses the tag.
   expect((await request.delete(`${api}/v1/app/nutrition/saved-meals/${id}`, {
     headers: bearer(a.token),
