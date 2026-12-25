@@ -14,6 +14,7 @@ import {
 import { dryRunDatabase } from '../../packages/adapters/src/dry-run-database.ts';
 import type { Sequelize } from '../../packages/adapters/node_modules/sequelize';
 import { Container } from '../../apps/api/src/index.ts';
+import handleRefresh from '../../apps/site/src/app/internal/refresh/refresh-handler.ts';
 import FrontEndCoverage from './front-end-coverage.ts';
 
 const env = {
@@ -85,6 +86,8 @@ export default class LiveCoverageApi {
 
   private cookies = '';
 
+  private refreshUrl: URL | undefined;
+
   labelReader: ((image: unknown) => Response) | undefined;
 
   /** Ephemeral browser keys, with no running delivery job or external photo requests. */
@@ -136,6 +139,9 @@ export default class LiveCoverageApi {
       ...env, ...(mealPhoto ? reader : {}), ...care, ...google,
     };
     this.container = new Container(config, () => database, async (url, init) => {
+      if (this.refreshUrl && url === `${env.SITE_URL}/internal/refresh`) {
+        return this.nativeFetch(this.refreshUrl, init);
+      }
       if (google && String(url).startsWith(`${google.GOOGLE_TOKENINFO_URL}?`)) {
         const token = new URL(String(url)).searchParams.get('id_token');
         if (token !== 'appointment-test-credential') return new Response(null, { status: 400 });
@@ -375,6 +381,55 @@ export default class LiveCoverageApi {
          ('00000000-0000-4000-8000-0000000000f7', 'tb-500', 'tb-500-alt',
           'no shared chemical key', 'open', now())`,
     );
+  }
+
+  /** Backoffice edge cases kept out of the shared default catalog and operator history. */
+  async seedOfficeHistory(): Promise<void> {
+    if (!this.database) throw new Error('Start the coverage API first.');
+    await this.database.query(
+      `INSERT INTO accounts (id, group_id, email, time_zone)
+       SELECT gen_random_uuid(), a.group_id, 'history-' || n || '@example.test', a.time_zone
+       FROM accounts a CROSS JOIN generate_series(1, 26) AS n
+       WHERE a.email = 'member@example.test';
+       INSERT INTO exchange_rates (effective_hour, source, rate, recorded_at)
+       VALUES (date_trunc('hour', now()), 'automatic', 5.125, now());
+       INSERT INTO library_exercises
+         (id, name, normalized_name, primary_muscle, muscle_confirmed, conflicting_muscle, retired_at)
+       VALUES (gen_random_uuid(), 'Flexão fechada', 'flexao fechada', 'peito', false, 'tríceps', NULL);
+       INSERT INTO audit_events
+         (id, operator_id, roles, action, target, before_values, after_values,
+          occurred_at, origin, result, correlation_id)
+       SELECT gen_random_uuid(), id, '["super admin"]', 'catalog:write', 'catalog-history',
+              '{"state":"draft"}', '{"state":"published"}', now(), 'backoffice', 'allowed',
+              gen_random_uuid()
+       FROM operators WHERE email = 'root@example.test'`,
+    );
+  }
+
+  /** Run the site's signed handler over loopback for the duration of a publication. */
+  async withSiteRefresh(exercise: (tags: ReadonlySet<string>) => Promise<void>): Promise<void> {
+    const previous = process.env.SITE_REFRESH_SECRET;
+    const tags = new Set<string>();
+    const site = Bun.serve({
+      hostname: '127.0.0.1',
+      port: 0,
+      fetch: (request) => handleRefresh(request, (tag) => { tags.add(tag); }),
+    });
+    this.refreshUrl = new URL('/internal/refresh', site.url);
+    process.env.SITE_REFRESH_SECRET = env.SITE_REFRESH_SECRET;
+    try {
+      await exercise(tags);
+    } finally {
+      this.refreshUrl = undefined;
+      if (previous === undefined) delete process.env.SITE_REFRESH_SECRET;
+      else process.env.SITE_REFRESH_SECRET = previous;
+      await site.stop(true);
+    }
+  }
+
+  async retrySiteRefresh(): Promise<void> {
+    const response = await this.call('POST', '/v1/jobs/site-refresh', env.JOB_SECRET);
+    if (!response.ok) throw new Error(`Site refresh failed: ${response.status}`);
   }
 
   /** Complete a pending catalog refresh in this test database (003/AC-029.1). */
