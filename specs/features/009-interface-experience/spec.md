@@ -175,5 +175,6 @@ the approval and delivery prerequisites in those governing specs.
 | 2026-12-06 | Owner authorized continuation after review; approved the specification. | Eduardo Almeida |
 | 2026-12-06 | Shared controls gained keyboard focus handling, and a refused sign-in stays on the form. | Cursor |
 | 2026-12-22 | Spec 025: a suggested dose is marked as not accepted. | Grok Build for Eduardo Almeida |
-| 2026-12-24 | Owner reviewed the public visual experience on 2026-12-24 and approved it. Spec stays Implementing until every acceptance criterion is mapped. | Grok Build for Eduardo Almeida |
-| 2026-12-25 | Owner answer in the 2026-12-24 session, asked about the public visual of home, BPC-157, and alimentos: "Aprovo o visual atual". Spec stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | A public visual approval was recorded on 2026-12-24. The owner later said on 2026-12-25 that the current public visual is not approved. Spec stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | A public visual approval was recorded from the 2026-12-24 session. The owner later said on 2026-12-25 that the current public visual is not approved. Spec stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Owner said the current public visual is not approved: "nao ta aprovado. existe um trabalho do codex de outro mac na rede trabalhando em um novo theme. trabalhe com ele". Spec stays Implementing. Visual approval waits on XNU-330. | Grok Build for Eduardo Almeida |
