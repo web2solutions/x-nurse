@@ -54,19 +54,21 @@
       [data-about] summary { cursor: pointer; width: max-content; }
       [data-about] p { margin-top: 4px; }
       [data-areas] { display: flex; flex-wrap: wrap; gap: 6px; }
-      input, button { font: inherit; }
+      input, button { font: inherit; color: var(--color-foreground); }
       input {
         min-width: 220px;
         padding: 7px 12px;
         border: 1px solid var(--color-input);
         border-radius: 999px;
         background: var(--color-card);
+        color: var(--color-foreground);
       }
       button {
         padding: 6px 12px;
         border: 1px solid var(--color-input);
         border-radius: 999px;
         background: var(--color-card);
+        color: var(--color-foreground);
         cursor: pointer;
       }
       [data-zoom] { display: flex; align-items: center; }
@@ -191,7 +193,8 @@
         min-width: 1.6em;
         padding: 1px 7px;
         border-radius: 999px;
-        background: rgba(255, 253, 248, 0.8);
+        background: var(--color-elevated);
+        color: var(--color-foreground);
         font-size: 12px;
         text-align: center;
       }

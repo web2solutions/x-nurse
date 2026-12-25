@@ -1,4 +1,4 @@
-# Tasks 026: X-Coach color and theme system
+# Tasks 030: X-Coach color and theme system
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
@@ -13,8 +13,8 @@
 ## Progress
 
 - [x] T-001 — The initial preference test failed on the missing controller.
-- [ ] T-002 — All six combinations passed on the customer area and the model preview. The site and backoffice restored independent choices. PostgreSQL CI remains pending.
-- [ ] T-003 — Local PostgreSQL Playwright verified the preference controls with axe, 320 px and 200% text, the mobile meal action, the pending suggestion and the dashed trend key. Confirm in CI before closure.
+- [ ] T-002 — All six combinations run on the customer area, the public site, the backoffice and the model viewer. PostgreSQL CI remains the merge proof.
+- [ ] T-003 — Local PostgreSQL Playwright verifies the preference controls with axe, 320 px and 200% text, the mobile meal action, the pending suggestion, the dashed trend key, and readable model lane counts. Confirm in CI before closure.
 
 ## Done when
 

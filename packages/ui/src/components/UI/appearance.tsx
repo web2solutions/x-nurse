@@ -3,7 +3,7 @@ type Preferences = Pick<Storage, 'getItem' | 'setItem'>;
 const palettes = { blue: 'Scientific Blue', mint: 'Petrol and Mint', violet: 'Indigo and Violet' };
 const modes = { dark: 'Dark', light: 'Light' };
 
-/** 026/FR-001: the model viewer and React surfaces share one native preference control. */
+/** 030/FR-001: the model viewer and React surfaces share one native preference control. */
 export default class Appearance {
   constructor(private readonly doc: Document, private readonly storage?: Preferences) {}
 
@@ -11,6 +11,7 @@ export default class Appearance {
     const field = this.doc.createElement('label');
     field.textContent = label;
     const select = this.doc.createElement('select');
+    select.setAttribute('aria-label', label);
     const name = `x-coach.appearance.${key}`;
     Object.entries(choices).forEach(([value, text]) => {
       const option = this.doc.createElement('option');

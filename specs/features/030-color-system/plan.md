@@ -1,13 +1,13 @@
-# Plan 026: X-Coach color and theme system
+# Plan 030: X-Coach color and theme system
 
 - **Spec:** [spec.md](spec.md)
-- **Status:** Draft
+- **Status:** Ready
 - **Author:** Codex
 - **Last updated:** 2026-12-24
 
 ## 1. Constitution check
 
-I–V and VIII–X pass through approved 026, issue XNU-330, decision 0040 and traceable tests. VI and XIII preserve access, consent and all records. VII and XI favor one shared controller. XII uses isolated local tests and PostgreSQL CI.
+I–V and VIII–X pass through approved 030, issue XNU-330, decision 0047 and traceable tests. VI and XIII preserve access, consent and all records. VII and XI favor one shared controller. XII uses isolated local tests and PostgreSQL CI.
 
 ## 2. Approach
 
@@ -41,7 +41,7 @@ Catch storage errors. Preserve SSR output by mounting controls on the client. Pl
 
 ## 8. Decisions
 
-0008, 0017 and 0040.
+0008, 0017 and 0047.
 
 ## 9. Rollout
 

@@ -1,9 +1,9 @@
-# 0040: Separate palette and appearance preferences
+# 0047: Separate palette and appearance preferences
 
 - **Status:** Accepted
 - **Date:** 2026-12-24
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 026, 009, 0017 (decision)
+- **Related specs:** 030, 009, 0017 (decision)
 
 ## Context
 

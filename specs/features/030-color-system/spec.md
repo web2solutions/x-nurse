@@ -1,9 +1,9 @@
-# Spec 026: X-Coach color and theme system
+# Spec 030: X-Coach color and theme system
 
 - **Status:** Approved by Eduardo Almeida on 2026-12-24
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Related:** XNU-330, 005, 009, 025, decisions 0008 and 0017
 
 ## 1. Problem
@@ -91,3 +91,5 @@ None. Owner review covers the three palettes, two appearances and domain mapping
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-24 | Added a selectable theme for each palette at owner request under XNU-330 | Codex |
+| 2026-12-25 | Renumbered from 026 to 030 so the feature does not reuse the spec number claimed by the two-provider CI change | Cursor |
+| 2026-12-25 | Decision renumbered from 0046 to 0047 so it does not reuse the decision number claimed by the smarter-testing change | Cursor |

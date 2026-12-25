@@ -23,7 +23,7 @@
   --color-danger: #f87171;
   --color-info: #818cf8;
 }
-/* 026/FR-001–003. Palette and mode are independent. Keep state hues stable. */
+/* 030/FR-001–003. Palette and mode are independent. Keep state hues stable. */
 :root {
   --series-blue: #338ced;
   --series-orange: #e76624;

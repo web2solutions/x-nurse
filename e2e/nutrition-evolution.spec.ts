@@ -312,7 +312,7 @@ test('NFR-002 Evolução passes WCAG AA and fits a phone, empty or filled', asyn
   await book.examine(today, [['Glicose', '95', 'mg/dL']]);
   await page.reload();
   await expect(page.getByTestId('tile-weight')).toContainText('80,0 kg');
-  // 026/T-003 AC-005.1: the trend and its key share a distinct non-color cue.
+  // 030/T-003 AC-005.1: the trend and its key share a distinct non-color cue.
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();
   await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption('light');
   await page.keyboard.press('Escape');

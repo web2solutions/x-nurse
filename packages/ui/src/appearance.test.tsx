@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import Appearance from './components/UI/appearance';
 
-test('026/T-001 AC-001.1–2 invalid and blocked preferences remain usable', () => {
+test('030/T-001 AC-001.1–2 invalid and blocked preferences remain usable', () => {
   FrontEndCoverage.ensureDom();
   const node = document.createElement('div');
   const control = new Appearance(document, {
@@ -25,7 +25,7 @@ test('026/T-001 AC-001.1–2 invalid and blocked preferences remain usable', () 
   expect(node.querySelectorAll('select')).toHaveLength(2);
 });
 
-test('026/T-002 AC-001.1 the same origin restores the saved palette and mode', () => {
+test('030/T-002 AC-001.1 the same origin restores the saved palette and mode', () => {
   FrontEndCoverage.ensureDom();
   const host = document.createElement('div');
   const storage = new Map<string, string>();

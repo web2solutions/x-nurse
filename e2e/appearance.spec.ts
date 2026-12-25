@@ -1,9 +1,46 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { origins } from './origins';
 import { signUpCustomer } from './support';
 
-test('026/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member session', async ({ page, request }) => {
+const palettes = ['blue', 'mint', 'violet'] as const;
+const modes = ['light', 'dark'] as const;
+
+function channel(value: number): number {
+  const scaled = value / 255;
+  return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(color: string): number {
+  const match = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(color);
+  if (!match) throw new Error(`Expected an rgb color, got ${color}`);
+  const red = channel(Number(match[1]));
+  const green = channel(Number(match[2]));
+  const blue = channel(Number(match[3]));
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const lighter = Math.max(luminance(foreground), luminance(background));
+  const darker = Math.min(luminance(foreground), luminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function chooseAppearance(
+  page: Page,
+  palette: (typeof palettes)[number],
+  mode: (typeof modes)[number],
+): Promise<void> {
+  const trigger = page.getByRole('button', { name: 'Appearance', exact: true });
+  await trigger.press('Enter');
+  await page.getByRole('combobox', { name: 'Palette', exact: true }).selectOption(palette);
+  await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption(mode);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', palette);
+  await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
+}
+
+test('030/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member session', async ({ page, request }) => {
   test.slow();
   await signUpCustomer(page, request);
   await expect(page).toHaveTitle('X-Coach');
@@ -43,7 +80,7 @@ test('026/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member s
   await verify('violet', 'light');
   await verify('violet', 'dark');
 
-  // 026/NFR-002: the theme switch must not cover the mobile meal action.
+  // 030/NFR-002: the theme switch must not cover the mobile meal action.
   await page.goto('/nutricao');
   const logMeal = page.getByTestId('nutrition-start-mobile');
   await expect(logMeal).toBeVisible();
@@ -60,17 +97,67 @@ test('026/T-002 AC-001.1 AC-002.1 AC-003.1 six appearances preserve the member s
   await expect(options.getByRole('combobox', { name: 'Appearance mode' })).toBeInViewport({ ratio: 1 });
 });
 
-test('026/T-002 AC-001.1 site and operator origins retain independent preferences', async ({ page }) => {
+test('030/T-002 AC-001.1 site and operator origins retain independent preferences', async ({ page }) => {
+  test.slow();
   const verify = async (url: string) => {
     await page.goto(url);
     await expect(page).toHaveTitle(/X-Coach/iu);
     const root = page.locator('html');
     await expect(root).toHaveAttribute('data-palette', 'blue');
-    await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Palette', exact: true }).selectOption('mint');
-    await page.reload();
-    await expect(root).toHaveAttribute('data-palette', 'mint');
+    await expect(root).toHaveAttribute('data-mode', 'dark');
+    const verifyCombination = async (
+      palette: (typeof palettes)[number],
+      mode: (typeof modes)[number],
+    ) => {
+      await chooseAppearance(page, palette, mode);
+      await page.reload();
+      await expect(root).toHaveAttribute('data-palette', palette);
+      await expect(root).toHaveAttribute('data-mode', mode);
+    };
+    await verifyCombination('blue', 'light');
+    await verifyCombination('blue', 'dark');
+    await verifyCombination('mint', 'light');
+    await verifyCombination('mint', 'dark');
+    await verifyCombination('violet', 'light');
+    await verifyCombination('violet', 'dark');
   };
   await verify(origins.site);
   await verify(origins.backoffice);
+});
+
+test('030/T-002 AC-001.1 NFR-001 model viewer keeps readable lane counts in all six appearances', async ({ page }) => {
+  test.slow();
+  await page.goto(origins.model);
+  await expect(page).toHaveTitle('Modelo de dados');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-palette', 'blue');
+  await expect(root).toHaveAttribute('data-mode', 'dark');
+  await page.getByRole('button', { name: /Identidade/u }).click();
+  const count = page.locator('[data-lane="identity"] [data-lane-count]');
+  await expect(count).toBeVisible();
+  const search = page.locator('input').first();
+  await expect(search).toHaveCSS('color', await page.locator('body').evaluate((body) => getComputedStyle(body).color));
+
+  const verifyCombination = async (
+    palette: (typeof palettes)[number],
+    mode: (typeof modes)[number],
+  ) => {
+    await chooseAppearance(page, palette, mode);
+    await page.reload();
+    await expect(root).toHaveAttribute('data-palette', palette);
+    await expect(root).toHaveAttribute('data-mode', mode);
+    await page.getByRole('button', { name: /Identidade/u }).click();
+    const colors = await count.evaluate((badge) => {
+      const style = getComputedStyle(badge);
+      return { color: style.color, background: style.backgroundColor };
+    });
+    expect(contrastRatio(colors.color, colors.background)).toBeGreaterThanOrEqual(4.5);
+    await expect(search).toHaveCSS('color', await page.locator('body').evaluate((body) => getComputedStyle(body).color));
+  };
+  await verifyCombination('blue', 'light');
+  await verifyCombination('blue', 'dark');
+  await verifyCombination('mint', 'light');
+  await verifyCombination('mint', 'dark');
+  await verifyCombination('violet', 'light');
+  await verifyCombination('violet', 'dark');
 });
