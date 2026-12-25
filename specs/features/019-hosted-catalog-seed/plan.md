@@ -141,3 +141,4 @@ food outside the pharmacopoeia namespace in Postgres. Import an exact pair and a
 with a different composition. Verify the two public cards, their distinct amounts, and the
 source mapping in Postgres. The public label must not reveal the upstream identifiers.
 Check confirmed glycemic ranks and holds separately at the importer boundary.
+Verify namesakes in the compact shortcuts, list, table and detail view. Use available energy per 100 g to distinguish compact labels. Keep row labels readable at narrow widths.

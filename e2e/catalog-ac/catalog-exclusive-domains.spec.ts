@@ -595,6 +595,17 @@ test('019/T-010 AC-006.2 exact twins merge and namesakes remain distinct', async
     expect(amounts.sort()).toEqual(['77', '83']);
     await expect(cards.getByText('Mesmo nome, composição diferente')).toHaveCount(2);
     await expect(page.getByText(`harvest-${tag}`)).toHaveCount(0);
+    const shortcuts = page.locator('[data-food-strip="itens"]');
+    await expect(shortcuts.getByText(`${namePt} · 77 kcal/100 g`)).toBeVisible();
+    await expect(shortcuts.getByText(`${namePt} · 83 kcal/100 g`)).toBeVisible();
+    await page.getByRole('link', { name: 'Tabela', exact: true }).click();
+    const table = page.getByRole('table');
+    await expect(table.getByText('Mesmo nome, composição diferente')).toHaveCount(2);
+    expect(await table.locator('tbody th, tbody td').evaluateAll((cells) => (
+      cells.every((cell) => cell.scrollWidth <= cell.clientWidth + 1)
+    ))).toBe(true);
+    await table.getByRole('link', { name: namePt }).first().click();
+    await expect(page.getByText('Mesmo nome, composição diferente')).toBeVisible();
     expect(await page.evaluate(() => (
       document.documentElement.scrollWidth - window.innerWidth
     ))).toBeLessThanOrEqual(0);
