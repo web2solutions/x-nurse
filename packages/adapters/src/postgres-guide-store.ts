@@ -222,9 +222,11 @@ export default class PostgresGuideStore implements GuideSeedStore {
           row.kind === kind && row.language === language
         ))?.body ?? '';
         if (
-          incoming !== ''
-          && !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
-          && kept !== ''
+          kept !== ''
+          && (
+            incoming === ''
+            || !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
+          )
         ) {
           restore.push({ kind, language, body: kept });
         }
@@ -495,11 +497,11 @@ export default class PostgresGuideStore implements GuideSeedStore {
     incoming: string | null,
     previous: string | null,
   ): string | null {
-    if (incoming === null) {
-      return null;
+    if (incoming === null || FieldConsistency.workingText(incoming) === '') {
+      return previous;
     }
     const text = FieldConsistency.workingText(incoming);
-    if (text === '' || FieldConsistency.importedTextFits(field, text)) {
+    if (FieldConsistency.importedTextFits(field, text)) {
       return incoming;
     }
     return previous;

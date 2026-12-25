@@ -615,6 +615,76 @@ test('AC-031.1 a later overlong guide summary stays off the public page', async 
   await expect(page.locator('body')).not.toContainText('a'.repeat(80));
 });
 
+test('AC-031.1 a later omitted guide summary stays on the public page', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `omit-${suffix}`;
+  const name = `Omit ${suffix}`;
+  const kept = 'Resumo guardado.';
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `omit-cat-${suffix}`,
+    categoryNameEn: `Omit ${suffix}`,
+    categoryNamePt: `Omit ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: kept, en: 'Kept summary.' } },
+  });
+  const guide = {
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `omit-cat-${suffix}`,
+      nameEn: `Omit ${suffix}`,
+      namePt: `Omit ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '4.5D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: kept, en: 'Kept summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4.5D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  };
+  applyGuide(guide);
+  applyGuide({
+    ...guide,
+    document: {
+      ...guide.document,
+      texts: {
+        ...guide.document.texts,
+        summary: { pt: null, en: 'Kept summary.' },
+      },
+    },
+  });
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByTestId('product-summary')).toContainText(kept);
+});
+
 test('AC-031.1 a disputed summary stays off the public page until it is confirmed', async ({ page }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);

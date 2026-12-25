@@ -91,6 +91,39 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         .resolves.toBe('ok');
       await expect(store.confirm(productId, 'summary.pt', summary.id, summary.revision))
         .resolves.toBe('ok');
+      await database.query(
+        'UPDATE products SET guide = CAST(:guide AS jsonb) WHERE id = :productId',
+        {
+          replacements: {
+            productId,
+            guide: JSON.stringify({
+              scalars: {},
+              texts: { summary: { pt: null, en: null }, description: { pt: null, en: null } },
+              reconstitution: null,
+              syringe: null,
+              protocolTiers: null,
+              blendComponents: null,
+              gaps: [],
+            }),
+          },
+        },
+      );
+      const laterSummary = (await store.values(productId)).find((row) => row.field === 'summary.pt');
+      if (laterSummary === undefined) {
+        throw new Error('confirmed summary missing');
+      }
+      await expect(store.confirm(
+        productId,
+        'summary.pt',
+        laterSummary.id,
+        laterSummary.revision,
+      )).resolves.toBe('ok');
+      const [guided] = await database.query(
+        'SELECT guide FROM products WHERE id = :productId',
+        { replacements: { productId } },
+      );
+      expect((guided as { guide: { texts?: { summary?: { pt?: string | null } } } }[])[0]
+        ?.guide.texts?.summary?.pt).toBe('Resumo.');
 
       const startedAt = new Date('2026-12-10T03:00:00Z');
       await store.recordImportRun({

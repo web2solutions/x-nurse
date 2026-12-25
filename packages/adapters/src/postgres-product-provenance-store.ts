@@ -1,5 +1,5 @@
 import type { Sequelize, Transaction } from 'sequelize';
-import { FieldConsistency } from '@x-nurse/domain';
+import { FieldConsistency, type PeptideGuideDocument } from '@x-nurse/domain';
 import type {
   Clock, IdentityPair, ImportedProduct, ImportRun, ProductFieldValue, ProductProvenanceStore,
 } from '@x-nurse/application';
@@ -114,6 +114,7 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
         field,
         working,
       );
+      await this.#syncGuideWorkingTexts(transaction, productId);
       await this.#query(
         transaction,
         'UPDATE products SET updated_at = :at WHERE id = :productId',
@@ -124,6 +125,55 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
   }
 
   /** Confirming a value sets the working catalog field (003/FR-031, AC-031.2). */
+  async #syncGuideWorkingTexts(transaction: Transaction, productId: string): Promise<void> {
+    const stored = await this.#query(
+      transaction,
+      'SELECT CAST(guide AS text) AS guide FROM products WHERE id = :productId',
+      { productId },
+    ) as { guide: PeptideGuideDocument | string | null }[];
+    const raw = stored[0]?.guide ?? null;
+    const document = PostgresProductProvenanceStore.#guideDocument(raw);
+    if (document === null) {
+      return;
+    }
+    const texts = await this.#query(
+      transaction,
+      `SELECT kind, language, body FROM product_texts
+        WHERE product_id = :productId AND kind IN ('summary', 'description')`,
+      { productId },
+    ) as { kind: string; language: string; body: string }[];
+    const bodyOf = (kind: string, language: string): string | null => (
+      texts.find((row) => row.kind === kind && row.language === language)?.body ?? null
+    );
+    const next = {
+      ...document,
+      texts: {
+        ...document.texts,
+        summary: { pt: bodyOf('summary', 'pt'), en: bodyOf('summary', 'en') },
+        description: { pt: bodyOf('description', 'pt'), en: bodyOf('description', 'en') },
+      },
+    };
+    await this.#query(
+      transaction,
+      'UPDATE products SET guide = CAST(:guide AS jsonb) WHERE id = :productId',
+      { productId, guide: JSON.stringify(next) },
+    );
+  }
+
+  static #guideDocument(raw: PeptideGuideDocument | string | null): PeptideGuideDocument | null {
+    if (raw === null) {
+      return null;
+    }
+    if (typeof raw !== 'string') {
+      return raw;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || !('texts' in parsed)) {
+      return null;
+    }
+    return parsed as PeptideGuideDocument;
+  }
+
   async #applyWorkingValue(
     transaction: Transaction,
     productId: string,

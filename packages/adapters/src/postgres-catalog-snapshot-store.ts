@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { FieldConsistency, sanitizeAuditEvent } from '@x-nurse/domain';
+import {
+  FieldConsistency, sanitizeAuditEvent, type PeptideGuideDocument, type ProductTexts,
+} from '@x-nurse/domain';
 import type {
   CatalogContribution, CatalogIdentityPairDraft, CatalogSnapshotDraft, CatalogSnapshotReport,
   CatalogSnapshotStore, ProductProfile,
 } from '@x-nurse/application';
-import type { ProductTexts } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
 type Existing = {
@@ -136,6 +137,9 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       ) {
         await this.#writeProvenance(transaction, existing.id, row, at);
         await this.#restoreConfirmed(transaction, existing.id);
+        await this.#holdOpenConflicts(transaction, existing, texts);
+        await this.#adoptAgreement(transaction, existing.id);
+        await this.#syncGuideWorkingTexts(transaction, existing.id);
         await this.#markChosen(transaction, existing.id);
         report.unchanged.push(row.name);
         return blend ? { row, id: existing.id, untouched: true } : null;
@@ -154,6 +158,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         half_life: null,
         primary_route: null,
       }, {});
+      await this.#adoptAgreement(transaction, id);
+      await this.#syncGuideWorkingTexts(transaction, id);
       await this.#markChosen(transaction, id);
       report.created.push(row.name);
       return blend ? { row, id, untouched: false } : null;
@@ -163,6 +169,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     await this.#writeProvenance(transaction, existing.id, row, at);
     await this.#restoreConfirmed(transaction, existing.id);
     await this.#holdOpenConflicts(transaction, existing, previousTexts);
+    await this.#adoptAgreement(transaction, existing.id);
+    await this.#syncGuideWorkingTexts(transaction, existing.id);
     await this.#markChosen(transaction, existing.id);
     report.updated.push(row.name);
     return blend ? { row, id: existing.id, untouched: false } : null;
@@ -400,9 +408,11 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         const incoming = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
         const previous = previousTexts[kind]?.[language] ?? '';
         if (
-          incoming !== ''
-          && !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
-          && previous !== ''
+          previous !== ''
+          && (
+            incoming === ''
+            || !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
+          )
         ) {
           entries.push({ kind, language, body: previous });
         }
@@ -676,6 +686,17 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     await values.reduce(async (previous, entry) => {
       await previous;
       const value = FieldConsistency.workingText(entry.value);
+      const sourceKey = entry.sourceKey ?? row.sourceKey ?? 'imported-snapshot';
+      if (value === '' && sourceKey === (row.sourceKey ?? 'imported-snapshot')) {
+        await this.#query(
+          transaction,
+          `DELETE FROM product_field_values
+            WHERE product_id = :productId AND field = :field
+              AND source_key = :sourceKey AND confirmed = false`,
+          { productId, field: entry.field, sourceKey },
+        );
+        return;
+      }
       if (
         !FieldConsistency.importedTextFits(entry.field, value)
         || !FieldConsistency.importedField(entry.field)
@@ -731,7 +752,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
           field: entry.field,
           value,
           class: entry.class,
-          sourceKey: entry.sourceKey,
+          sourceKey: entry.sourceKey ?? row.sourceKey ?? 'imported-snapshot',
           at,
           factKind: FieldConsistency.factKind(entry.field, value),
           citationCid: entry.citationCid ?? null,
@@ -786,6 +807,65 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         await this.#clearWorking(transaction, existing.id, field);
       }
     }, Promise.resolve());
+  }
+
+  async #adoptAgreement(transaction: Transaction, productId: string): Promise<void> {
+    const rows = await this.#query(
+      transaction,
+      `SELECT field, value, confirmed, fact_kind FROM product_field_values
+        WHERE product_id = :productId`,
+      { productId },
+    ) as { field: string; value: string; confirmed: boolean; fact_kind: string }[];
+    await FieldConsistency.expectedFields.reduce(async (wait, field) => {
+      await wait;
+      const fieldRows = rows.filter((row) => row.field === field);
+      if (fieldRows.some((row) => row.confirmed)) {
+        return;
+      }
+      if (FieldConsistency.outcome(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      ) !== 'agreement') {
+        return;
+      }
+      const value = fieldRows[0]?.value;
+      if (value === undefined || value.trim() === '') {
+        return;
+      }
+      await this.#writeWorking(transaction, productId, field, value);
+    }, Promise.resolve());
+  }
+
+  async #syncGuideWorkingTexts(transaction: Transaction, productId: string): Promise<void> {
+    const stored = await this.#query(
+      transaction,
+      'SELECT CAST(guide AS text) AS guide FROM products WHERE id = :productId',
+      { productId },
+    ) as { guide: PeptideGuideDocument | string | null }[];
+    const document = PostgresCatalogSnapshotStore.#guideDocument(stored[0]?.guide ?? null);
+    if (document === null) {
+      return;
+    }
+    const texts = await this.#texts(transaction, productId);
+    const next = {
+      ...document,
+      texts: {
+        ...document.texts,
+        summary: {
+          pt: texts.summary?.pt ?? null,
+          en: texts.summary?.en ?? null,
+        },
+        description: {
+          pt: texts.description?.pt ?? null,
+          en: texts.description?.en ?? null,
+        },
+      },
+    };
+    await this.#query(
+      transaction,
+      'UPDATE products SET guide = CAST(:guide AS jsonb) WHERE id = :productId',
+      { productId, guide: JSON.stringify(next) },
+    );
   }
 
   async #markChosen(transaction: Transaction, productId: string): Promise<void> {
@@ -1155,7 +1235,10 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     );
     const next = (kind: 'summary' | 'description', language: 'pt' | 'en'): string => {
       const incoming = FieldConsistency.workingText(row.texts[kind]?.[language] ?? '');
-      if (incoming !== '' && !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)) {
+      if (
+        incoming === ''
+        || !FieldConsistency.importedTextFits(`${kind}.${language}`, incoming)
+      ) {
         return texts[kind]?.[language] ?? '';
       }
       return PostgresCatalogSnapshotStore.#storedText(
@@ -1176,6 +1259,20 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       && text('description', 'pt') === next('description', 'pt')
       && text('description', 'en') === next('description', 'en')
       && sameProfile(profile, row.profile);
+  }
+
+  static #guideDocument(raw: PeptideGuideDocument | string | null): PeptideGuideDocument | null {
+    if (raw === null) {
+      return null;
+    }
+    if (typeof raw !== 'string') {
+      return raw;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || !('texts' in parsed)) {
+      return null;
+    }
+    return parsed as PeptideGuideDocument;
   }
 
   static #scalar(value: string | null | undefined): string | null {

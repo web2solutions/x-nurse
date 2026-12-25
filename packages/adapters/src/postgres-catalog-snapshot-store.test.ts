@@ -1342,6 +1342,123 @@ describe('compound snapshot store (006/FR-022)', () => {
     }
   });
 
+  it('keeps a stored summary when a later snapshot omits that text (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([{
+        ...draft('Omit Summary'),
+        slug: 'omit-summary',
+      }], new Date('2026-12-12T18:00:00Z'));
+      const omitted: Record<string, unknown> = {
+        ...draft('Omit Summary'),
+        slug: 'omit-summary',
+        texts: { description: { pt: 'Descrição.', en: 'Description.' } },
+      };
+      await store.apply(
+        [omitted as CatalogSnapshotDraft],
+        new Date('2026-12-12T18:10:00Z'),
+      );
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'omit-summary'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('omit summary product missing');
+      }
+      expect((await catalog.product(productId))?.texts.summary?.pt)
+        .toBe('Resumo. Não é prescrição.');
+      const values = await new PostgresProductProvenanceStore(database).values(productId);
+      expect(values.some((entry) => (
+        entry.field === 'summary.pt' && entry.sourceKey === 'imported-snapshot'
+      ))).toBe(false);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('keeps a stored summary when a later guide omits that text (003/AC-031.1)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const guide = {
+        slug: 'guide-omit-summary',
+        name: 'Guide Omit Summary',
+        published: true,
+        category: {
+          slug: 'guide-omit-summary-cat', nameEn: 'Peptide', namePt: 'Peptídeo', color: null,
+        },
+        document: {
+          scalars: { halfLife: '9D', primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: 'Resumo guia.', en: 'Guide summary.' },
+            description: { pt: 'Descrição guia.', en: 'Guide description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '9D',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      };
+      await new PostgresGuideStore(database).apply(
+        guide,
+        new Date('2026-12-12T18:10:00Z'),
+        '00000000-0000-4000-8000-000000000905',
+      );
+      await new PostgresGuideStore(database).apply({
+        ...guide,
+        document: {
+          ...guide.document,
+          texts: {
+            ...guide.document.texts,
+            summary: { pt: null, en: 'Guide summary.' },
+          },
+        },
+      }, new Date('2026-12-12T18:20:00Z'), '00000000-0000-4000-8000-000000000905');
+      const catalog = new PostgresCatalogStore(database);
+      const [products] = await database.query(
+        "SELECT id FROM products WHERE slug = 'guide-omit-summary'",
+      );
+      const productId = (products as { id: string }[])[0]?.id;
+      if (productId === undefined) {
+        throw new Error('guide omit summary product missing');
+      }
+      expect((await catalog.product(productId))?.texts.summary?.pt).toBe('Resumo guia.');
+      const [guides] = await database.query(
+        'SELECT guide FROM products WHERE id = :productId',
+        { replacements: { productId } },
+      );
+      const storedGuide = (guides as {
+        guide: { texts?: { summary?: { pt?: string | null } } };
+      }[])[0]?.guide;
+      expect(storedGuide?.texts?.summary?.pt).toBe('Resumo guia.');
+      const values = await new PostgresProductProvenanceStore(database).values(productId);
+      expect(values.some((entry) => (
+        entry.field === 'summary.pt' && entry.sourceKey === 'imported-guide'
+      ))).toBe(false);
+    } finally {
+      await database.close();
+    }
+  });
+
   it('drops an omitted guide half-life and keeps the remaining agreed value (003/FR-031)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
