@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { origins } from './origins';
@@ -17,7 +18,8 @@ test('XNU-67 support reveals sealed health notes with a justification, then they
   test.setTimeout(180_000);
   const email = await signUpCustomer(page, request);
   await page.getByRole('link', { name: 'Meu perfil' }).first().click();
-  await page.getByLabel('Nome de exibição').fill('Ana Lima');
+  const displayName = `Ana Lima ${randomUUID().slice(0, 8)}`;
+  await page.getByLabel('Nome de exibição').fill(displayName);
   await page.getByLabel('Observações de saúde').fill('Alergia a dipirona');
   await page.getByRole('button', { name: 'Salvar perfil' }).click();
   await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
@@ -35,8 +37,18 @@ test('XNU-67 support reveals sealed health notes with a justification, then they
   await expect(office).toHaveURL(/\/painel$/u);
 
   await office.getByRole('link', { name: 'Contas', exact: true }).click();
-  await office.getByLabel('Buscar contas').fill(email);
+  // AC-011.1: the name identifies the account but no health value reaches this response.
+  const query = displayName.toLowerCase();
+  const search = office.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === '/v1/admin/accounts' && url.searchParams.get('q') === query;
+  });
+  await office.getByLabel('Buscar contas').fill(query);
   await office.getByRole('button', { name: 'Buscar' }).click();
+  const summary = await (await search).json() as { accounts: { email: string }[]; total: number };
+  expect(summary.total).toBe(1);
+  expect(summary.accounts.map((account) => account.email)).toEqual([email]);
+  expect(JSON.stringify(summary)).not.toContain('dipirona');
   await office.getByRole('row', { name: new RegExp(email) }).click();
   const panel = office.getByTestId('health-reveal');
   await expect(panel).toContainText('Perfil de saúde');

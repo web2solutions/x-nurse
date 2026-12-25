@@ -389,7 +389,7 @@ export function ConfirmDialog({
 
 /**
  * Destructive confirmation of 003/FR-022: the button stays disabled until the operator types the
- * target's exact name. The server checks the typed value again.
+ * target's exact name or e-mail. Reopening a completed action requires a fresh confirmation.
  */
 export function TypeToConfirmDialog({
   open, title, description, target, confirmLabel, onConfirm, onCancel, busy, children,
@@ -406,7 +406,11 @@ export function TypeToConfirmDialog({
 }) {
   const id = useId();
   const [typed, setTyped] = useState('');
-  const matches = typed.trim() === target;
+  const matches = typed.length > 0 && typed === target;
+  const confirm = () => {
+    setTyped('');
+    onConfirm(typed);
+  };
   const close = () => {
     setTyped('');
     onCancel();
@@ -420,7 +424,7 @@ export function TypeToConfirmDialog({
       footer={(
         <>
           <Button variant="ghost" onClick={close}>{InterfaceCopy.text(locale(), 'cancel')}</Button>
-          <Button variant="destructive" disabled={!matches || busy} onClick={() => onConfirm(typed.trim())}>{confirmLabel}</Button>
+          <Button variant="destructive" disabled={!matches || busy} onClick={confirm}>{confirmLabel}</Button>
         </>
       )}
     >

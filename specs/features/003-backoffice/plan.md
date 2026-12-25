@@ -129,3 +129,28 @@ If audit insertion fails, roll back activation and discard the attempted version
 a retry compares against the last publication. Check the public page, the restored
 version and the audit rows (AC-006.2 half-life).
 The separate AC-006.2 for missing shelf-life days still has its own refusal test.
+
+### Remaining operator routes and account search (XNU-229)
+
+Test the four roles against each operator area using the published role matrix, the
+actual menu, direct navigation and API reads. Verify Portuguese and English headings.
+Keep the restrictions for the training, food and professional modules defined by
+their own specs. Do not edit customer modules.
+
+For FR-011, a name must select only the account linked to that member in the account's
+group. Match literal text, including LIKE metacharacters, through the existing operator
+role. Keep the summary free of names and health values. For FR-006 and FR-008, exercise
+the six product types, reject a missing type before persisting a draft, and archive a
+product already held in stock. The old item must remain readable and the new-item
+picker must omit the archived product.
+
+XNU-359 covers the internal harm-control editor. Its context list, context write
+and stack mark require catalog editing permission, matching the guarded area.
+Apply the operator gate before storage, including for direct calls. Record only the
+operation and the authorization decision, never the submitted context. Public reads
+continue to use their existing publication filters.
+
+Use the complete product type list for filtering (FR-005), including blends. Match
+the selected category by its identifier alongside the type, lifecycle and search text.
+Count only matching rows. Keep product type required at input, in storage and at
+publication. Destructive confirmations require exact input and clear it on completion.

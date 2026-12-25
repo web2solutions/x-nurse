@@ -4,7 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { totp } from './training-support';
-import { createOperator, operatorPassword, publishProduct } from './support';
+import {
+  createOperator, operatorPassword, publishProduct, signUpCustomer,
+} from './support';
+import choose from './choice';
 import { origins } from './origins';
 
 // 003/FR-030, FR-031, AC-006.2, AC-030.1, AC-031.1, AC-031.2: origin, provenance, import runs,
@@ -872,4 +875,78 @@ test('AC-031.1 a later omitted guide half-life keeps the distinct working value'
   await page.goto(`${origins.site}/peptideos/${slug}`);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.locator('body')).toContainText(combined);
+});
+
+test('003/FR-006 a saved operator edit survives a new snapshot of that product', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const draft = {
+    slug: `operator-edit-${suffix}`,
+    name: `Imported ${suffix}`,
+    type: 'peptide',
+    categorySlug: `cat-${suffix}`,
+    categoryNameEn: `Category ${suffix}`,
+    categoryNamePt: `Categoria ${suffix}`,
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  };
+  applySnapshot(draft);
+  await signIn(page, createOperator('catalog editor'));
+  await openProduct(page, draft.slug, draft.name);
+  const edited = `Revisado ${suffix}`;
+  await page.getByLabel('Nome', { exact: true }).fill(edited);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Tudo salvo.')).toBeVisible();
+  applySnapshot({ ...draft, name: `Changed ${suffix}` });
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await openProduct(page, draft.slug, edited);
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(edited);
+});
+
+test('003/AC-008.1 archive keeps existing stock and removes the product from new items', async ({
+  browser, page, request,
+}) => {
+  test.setTimeout(150_000);
+  const shelf = { sealedShelfDays: 365, reconstitutedShelfDays: 60 };
+  const product = await publishProduct(request, shelf);
+  const other = await publishProduct(request, shelf);
+  const customer = await browser.newPage();
+  try {
+    await signUpCustomer(customer, request);
+    await customer.getByRole('link', { name: 'Estoque' }).first().click();
+    const add = customer.getByRole('button', { name: 'Adicionar item' });
+    await add.click();
+    await choose(customer.getByLabel('Produto'), { label: product.name });
+    await customer.getByLabel('Quantidade total (mg)').fill('10');
+    await choose(customer.getByLabel('Protocolo'), 'ad-hoc');
+    await customer.getByRole('button', { name: 'Salvar item' }).click();
+    const row = customer.getByTestId('inventory-row').filter({ hasText: product.name });
+    await expect(row.getByTestId('remaining')).toHaveText('10 mg de 10 mg');
+
+    await signIn(page, createOperator('catalog editor'));
+    await openProduct(page, product.slug, product.name);
+    await page.getByRole('button', { name: `Arquivar ${product.name}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Arquivar este produto?' });
+    const confirm = dialog.getByRole('button', { name: 'Arquivar' });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole('textbox').fill(other.name);
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole('textbox').fill(product.name);
+    await expect(confirm).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    await page.getByRole('button', { name: `Arquivar ${product.name}` }).click();
+    await expect(dialog.getByRole('textbox')).toHaveValue('');
+    await dialog.getByRole('textbox').fill(product.name);
+    await confirm.click();
+    await expect(page.getByTestId('product-status')).toHaveText('Arquivado');
+
+    await customer.reload();
+    await expect(row.getByTestId('remaining')).toHaveText('10 mg de 10 mg');
+    await add.click();
+    await customer.getByLabel('Produto').click();
+    const list = customer.getByRole('listbox');
+    await expect(list.getByRole('option', { name: other.name, exact: true })).toBeVisible();
+    await expect(list.getByRole('option', { name: product.name, exact: true })).toHaveCount(0);
+  } finally {
+    await customer.close();
+    await other.archive();
+  }
 });

@@ -81,6 +81,14 @@ export default class CatalogEditor {
     this.#gate = new OperatorGate((row) => store.audit(row));
   }
 
+  /** 003/FR-003: the internal context workspace is restricted to catalog editors. */
+  canManageHarmControl(
+    operator: OperatorContext,
+    operation: 'list' | 'add' | 'mark',
+  ): Promise<boolean> {
+    return this.#allowed(operator, 'catalog:write', `harm-control:${operation}`);
+  }
+
   async categories(operator: OperatorContext): Promise<CatalogResult<CategoryRecord[]>> {
     if (!await this.#allowed(operator, 'catalog:read', 'categories')) {
       return { status: 'denied' };
@@ -144,7 +152,7 @@ export default class CatalogEditor {
     if (!product) {
       return { status: 'not_found' };
     }
-    const missing = this.#publication.missingTexts(product.texts);
+    const missing = this.#publication.missingFields(product);
     if (missing.length > 0) {
       return { status: 'incomplete', missing };
     }

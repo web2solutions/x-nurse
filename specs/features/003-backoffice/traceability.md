@@ -26,16 +26,16 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-002.2 | `e2e/catalog-provenance.spec.ts` (support must enroll before reaching the operator shell or opening a product). `packages/adapters/src/operator-auth-flow.test.ts` › "enrolls a super admin, then accepts each code once, and audits every outcome"; `e2e/operator-auth.spec.ts` (enrollment before any other screen) | integration, e2e | Covered |
 | AC-002.3 | `e2e/operator-session.spec.ts` (XNU-143: idle does not renew itself, real activity renews, the server ends an expired session); `packages/adapters/src/operator-auth-flow.test.ts` (30 idle minutes) | integration, e2e | Covered |
 | AC-002.4 | `packages/adapters/src/operator-auth-flow.test.ts` (each code accepted once); `e2e/operator-auth.spec.ts` (a reused code is refused) | integration, e2e | Covered |
-| AC-003.1 | `e2e/catalog-provenance.spec.ts` (catalog editor denied the account menu, guarded URL and direct API). `e2e/catalog-publish.spec.ts` › "an affiliate finance operator is denied the catalog, and the API audits the attempt"; `packages/adapters/src/catalog-flow.test.ts` › "denies a wrong role before reading, and audits every attempt" | integration, e2e | Covered |
+| AC-003.1 | `e2e/operator-areas.spec.ts` covers the 19 area routes for each of the four roles. XNU-359 also verifies context and stack permissions and audit decisions. `e2e/catalog-provenance.spec.ts` (catalog editor denied the account menu, guarded URL and direct API). `e2e/catalog-publish.spec.ts` › "an affiliate finance operator is denied the catalog, and the API audits the attempt"; `packages/adapters/src/catalog-flow.test.ts` › "denies a wrong role before reading, and audits every attempt" | integration, e2e | Covered |
 | AC-004.1 | `packages/adapters/src/operator-admin-flow.test.ts` › "the single super admin cannot remove their own role or be deactivated" (database trigger); `apps/api/src/container.test.ts` (003/FR-004, AC-004.1); `e2e/operators.spec.ts` | integration, e2e | Covered |
-| AC-006.1 | `apps/backoffice/src/catalog.test.ts` (publishing a draft without a type answers `field: 'type'`) | unit | Covered at domain level; the Postgres-level publish validation does not name `type` (003/T-107 stays open) |
+| AC-006.1 | `e2e/catalog-versions.spec.ts` checks that the form names and focuses the missing type, cannot publish, and the API returns 400 with `type` for an invalid draft. All six valid types persist. `packages/domain/src/catalog-publication.test.ts` verifies the publication rule names `type` even if the texts are complete. The API and database keep the field mandatory, so no invalid persisted draft was fabricated. | unit, e2e | Covered at the earliest reachable boundary and at the publication rule |
 | AC-006.2 (half-life) | `e2e/catalog-versions.spec.ts` checks the public value before and after the edit and after restoration, and the exact before and after values in the editor's Postgres audit events. `packages/adapters/src/catalog-flow.test.ts` covers cleared and unchanged values, refusal, audit failure and retry. | integration, e2e | Covered |
 | AC-006.2 (shelf life days; duplicate ID in the spec) | `packages/domain/src/catalog-publication.test.ts` › "names missing shelf-life days when the text has no days"; `apps/api/src/container.test.ts`; `e2e/catalog-provenance.spec.ts` › "publishing a product with shelf-life text and no days is refused" | unit, integration, e2e | Covered. The spec still lists this ID twice; both meanings stay until the owner renumbers. |
 | AC-007.1 | `packages/domain/src/catalog-publication.test.ts` › "names the missing language of a guide section written in one language only"; `packages/adapters/src/catalog-flow.test.ts` (003/FR-007, XNU-155); `e2e/guide-editor.spec.ts` | unit, integration, e2e | Covered |
-| AC-008.1 | `apps/backoffice/src/catalog.test.ts` (an archived product stays readable as an owned item and is no longer offered) | unit | Covered at domain level; no e2e of the customer-side stock item yet (003/T-107 stays open) |
+| AC-008.1 | `e2e/catalog-provenance.spec.ts` creates stock, archives the product through a separate editor session, reloads the stored item and checks the new-item list against a second active product. | e2e | Covered |
 | AC-009.1 | `packages/adapters/src/catalog-flow.test.ts` › "003/FR-009, AC-009.1 (XNU-171): publish versions, history lists snapshots, and restore copies a version back as a draft"; `apps/api/src/container.test.ts`; `e2e/catalog-versions.spec.ts` | integration, e2e | Covered |
 | AC-010.1 | `packages/adapters/src/editorial-flow.test.ts` › "shows scheduled news only when its time arrives"; `e2e/editorial.spec.ts` (XNU-173: the stored state flips without a job) | integration, e2e | Covered |
-| AC-011.1 | `packages/adapters/src/health-reveal-flow.test.ts` (the list is masked); `e2e/health-reveal.spec.ts`; `e2e/backoffice-real-reads.spec.ts` (no health value in the first payload) | integration, e2e | Covered |
+| AC-011.1 | `packages/adapters/src/backoffice-account-search.test.ts` (literal wildcard, account isolation, group count and identifier search). `packages/adapters/src/health-reveal-flow.test.ts` (the list is masked); `e2e/health-reveal.spec.ts` (linked name search with no health value in the response). `e2e/backoffice-real-reads.spec.ts` (no health value in the first payload) | integration, e2e | Covered |
 | AC-012.1 | `packages/adapters/src/health-reveal-flow.test.ts` › "lists masked items, reveals one with a justification, and masks it after expiry"; `e2e/health-reveal.spec.ts` | integration, e2e | Covered |
 | AC-013.1 | `packages/adapters/src/deletion-request-flow.test.ts`; `e2e/deletion-requests.spec.ts` (XNU-67, XNU-153: the account leaves the search and the audit keeps who asked and why) | integration, e2e | Covered |
 | AC-015.1 | `packages/adapters/src/feedback-flow.test.ts` › "a customer sends, support resolves with a note, and both are saved"; `e2e/feedback.spec.ts` | integration, e2e | Covered |
@@ -43,8 +43,8 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-018.1 | `packages/adapters/src/audit-query-flow.test.ts`; `apps/api/src/container.test.ts` (003/FR-018, AC-018.1); `e2e/audit.spec.ts` | integration, e2e | Covered |
 | AC-019.1 | `packages/adapters/src/operations-flow.test.ts` › "reads stale runs as failed and records a re-run with its result"; `e2e/operations.spec.ts` | integration, e2e | Covered |
 | AC-021.1 | `e2e/backoffice-real-reads.spec.ts` › "support searches a real account and the dashboard shows aggregates only" (no name, e-mail, or health datum) | e2e | Covered |
-| AC-022.1 | `apps/backoffice/src/confirm.test.ts` › "proceeds only when the typed value equals the target"; `e2e/deletion-requests.spec.ts` (completion requires typing the account e-mail) | unit, e2e | Covered |
-| AC-023.1 | `e2e/catalog-provenance.spec.ts` (product origin and both conflict labels in both languages). `e2e/backoffice-language.spec.ts` (XNU-67: the operator switches the backoffice to English and back) | e2e | Covered |
+| AC-022.1 | `apps/backoffice/src/confirm.test.ts` › "proceeds only when the typed value equals the target"; `e2e/deletion-requests.spec.ts` (completion refuses a different or padded e-mail and an incorrect member name). `e2e/catalog-provenance.spec.ts` checks the archive target, cancellation and reopening | unit, e2e | Covered |
+| AC-023.1 | `e2e/operator-areas.spec.ts` checks Portuguese and English headings across 19 areas. `e2e/catalog-provenance.spec.ts` (product origin and both conflict labels in both languages). `e2e/backoffice-language.spec.ts` (XNU-67: the operator switches the backoffice to English and back) | e2e | Covered |
 | AC-025.1 | `packages/adapters/src/editorial-flow.test.ts` › "refuses a glossary draft without definitions, then versions and restores it"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
 | AC-026.1 | `packages/adapters/src/editorial-flow.test.ts` › "names the missing Portuguese body of an article"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
 | AC-027.1 | `packages/adapters/src/content-categories-flow.test.ts` › "creates, renames, and refuses to delete a category in use"; `e2e/categories.spec.ts` | integration, e2e | Covered |
@@ -57,10 +57,10 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 
 ## What blocks `Done`
 
-- Both meanings of AC-006.2, AC-030.1 and AC-031.1 through AC-031.3 have
-  Playwright coverage. Both AC-006.2 rows remain until the owner renumbers them.
-  Spec 003 stays `Implementing` until T-107 covers every product type and the
-  import edit markers, and the other Phase B checks have evidence.
-- AC-006.1 and AC-008.1 are proven by domain-level unit tests
-  only; the reopened definition of done asks for the e2e proof against real Postgres.
-- Most Phase B task checkboxes in [tasks.md](tasks.md) remain open for the same reason.
+- Keep both AC-006.2 rows until the owner renumbers them. Both have Playwright coverage.
+- T-103 still needs confirmation of all fixed text beyond the tested headings, shell and
+  selected workflows. Coordinate with XNU-349.
+- AC-022.1 passes for deletion. FR-022 applies to every write. XNU-360 tracks the
+  remaining confirmation dialogs and their cancellation tests under T-106.
+- Keep spec 003 in `Implementing` until these tasks and the release checks in
+  [tasks.md](tasks.md) have evidence.

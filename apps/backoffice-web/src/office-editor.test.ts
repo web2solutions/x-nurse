@@ -420,6 +420,9 @@ describe('024/AC-006.2 office edits on the local API', () => {
         .toContain('Versão 1');
       expect(control(host, status).textContent).toBe('Rascunho');
       await press(host, 'Arquivar');
+      const target = control(host, `${dialog} label span`).textContent;
+      if (!target) throw new Error('Missing archive confirmation target.');
+      await enter(host, `${dialog} input`, target);
       await press(control(host, dialog), 'Arquivar');
       await waitText(host, /Arquivado/u);
       expect(control(host, status).textContent).toBe('Arquivado');

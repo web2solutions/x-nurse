@@ -391,6 +391,12 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     expect(await store.publicationHistory(id)).toHaveLength(1);
     await database.query('ALTER TABLE audit_events DROP CONSTRAINT block_change');
     await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 2 });
+    const [changes] = await database.query(
+      `SELECT before_values::jsonb AS previous, after_values::jsonb AS updated
+       FROM audit_events WHERE target = :target`,
+      { replacements: { target: `product:${id}:publication:2` } },
+    );
+    expect(changes).toEqual([{ previous: { halfLife: '4 horas' }, updated: { halfLife: '8 horas' } }]);
   });
 
   it('003/FR-009: gates the history and the restore, and refuses an unknown version', async () => {
