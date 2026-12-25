@@ -52,6 +52,8 @@ test passes through the real screen, the API, and Postgres.
 | T-044 | `DietDay` rule and endpoint | FR-041, FR-043 / AC-041.1, AC-043.1 | T-025 | Unit for ten diets at four targets, and e2e |
 | T-045 | Dietas: rule, today's foods, full day, evidence, and activation | FR-040, FR-041, FR-044 / AC-040.1, AC-040.2, AC-044.1, AC-044.2 | T-037, T-043, T-044 | e2e |
 | T-046 | Eating window that moves, with 5:2 kept | FR-045 / AC-045.1 | T-045 | e2e, and the 5:2 tests of 020 pass |
+| T-047 | One meal at a time in 3D on the day and on the plan | FR-016 / AC-016.1 | T-027, T-029 | Unit for the first meal, and e2e |
+| T-048 | Monte o prato, with the limits of each diet stored | FR-047 / AC-047.1, AC-047.2 | T-027, T-029 | Unit for the rounds and the goals, and e2e that reads the plan |
 | **D6** | **Resultado, Minha meta, and Quem vê (XNU-339)** | | | |
 | T-050 | The first sentence, and the days that count | FR-050, FR-052 / AC-050.1, AC-050.2, AC-052.1 | T-001 | Unit with zero, one, and two weights, and e2e |
 | T-051 | One chosen day through the whole screen | FR-051 / AC-051.1 | T-050 | e2e |
@@ -103,6 +105,8 @@ test passes through the real screen, the API, and Postgres.
 - [ ] T-044
 - [ ] T-045
 - [ ] T-046
+- [x] T-047
+- [x] T-048
 - [ ] T-050
 - [ ] T-051
 - [ ] T-052
@@ -197,3 +201,8 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | Only 19 foods have a published glycemic index, so most dishes have no number | The screen names the foods that lack it (FR-009). More values enter only from a published table, through 023 |
 | The statements of the game were written by an agent from the approved paragraphs | Each one is answered by its own paragraph, and the seed test keeps one for each. The owner can change them in `diets.json` |
 | A 3D scene costs battery and memory | It loads when the plate is near the screen, stops drawing when nothing moves, and gives way to the drawing with reduced motion, data saving, or no WebGL |
+| The day screen would show two plates, the new one and the one of the balance | The balance keeps its numbers and a bar, and the plate belongs to the meals |
+| A diet page would keep three scenes alive | A plate gives its graphics context back when it is far from the screen |
+| The rule of what a diet leaves out existed only at import | It is one method of `DietCatalogRules`, used by the import and by the game, and the limits are stored with the diet |
+| Until the catalog is imported again, a database has no stored limits | The game does not appear, and nothing else on the page changes |
+| Orange was drawn as lime, garlic as onion, tuna as beef, and corn as bread, because their group lent the drawing | Ten more foods have a drawing of their own, flat and in 3D, and a test names them |

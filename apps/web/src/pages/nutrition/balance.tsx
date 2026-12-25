@@ -8,8 +8,6 @@ import {
 } from './amounts';
 import { macroNames, missingNames } from './copy';
 import { FoodThumb } from './food-thumb';
-import { DishPlate } from './dish-plate';
-import { plateOf } from './dish-data';
 
 const barColor: Record<Macro, string> = {
   protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success',
@@ -98,23 +96,13 @@ function Sources({ day, macro }: { day: NutritionDayView; macro: Macro }) {
   );
 }
 
-/** What was eaten in the open day, on one plate, inside the ring of its energy (014/FR-005). */
+/** What was eaten in the open day against its target. The meals are on the plate above it. */
 export function Balance({ day }: { day: NutritionDayView }) {
   const [chosen, setChosen] = useState<Macro | null>(null);
   const choose = (macro: Macro) => setChosen((now) => (now === macro ? null : macro));
   return (
     <Card data-testid="nutrition-totals" className="overflow-hidden">
-      <div className="grid items-center gap-6 p-5 sm:grid-cols-[minmax(12rem,20rem)_1fr] sm:p-6">
-        <div data-testid="nutrition-plate">
-          <DishPlate
-            className="mx-auto max-w-64 sm:max-w-80"
-            foods={plateOf(day.entries)}
-            portions={1}
-            ring={day.target === null ? undefined : {
-              eaten: day.consumed.calories / Math.max(1, day.target.calories), adds: 0,
-            }}
-          />
-        </div>
+      <div className="p-5 sm:p-6">
         <div className="space-y-3">
           <div className="px-3">
             <p className="flex flex-wrap items-baseline gap-x-2">
@@ -125,13 +113,18 @@ export function Balance({ day }: { day: NutritionDayView }) {
                 {day.target === null ? 'kcal consumidas' : `de ${formatNumber(day.target.calories, 0)} kcal`}
               </span>
             </p>
+            {day.target === null ? null : (
+              <span aria-hidden className="mt-3 block h-3 overflow-hidden rounded-full bg-input">
+                <span className="block h-full rounded-full bg-success" style={{ width: `${Math.min(100, (day.consumed.calories / Math.max(1, day.target.calories)) * 100)}%` }} />
+              </span>
+            )}
             {day.left === null ? null : (
-              <p className="mt-1 text-sm font-medium" data-testid="nutrition-left">
+              <p className="mt-2 text-sm font-medium" data-testid="nutrition-left">
                 {leftText(day.left.calories, 'kcal', 0)}
               </p>
             )}
           </div>
-          <div>
+          <div className="grid sm:grid-cols-3">
             {macros.map((macro) => (
               <MacroRow
                 key={macro}

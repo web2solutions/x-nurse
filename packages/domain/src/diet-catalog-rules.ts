@@ -113,6 +113,18 @@ export default class DietCatalogRules {
     });
   }
 
+  /** Whether a diet leaves a food out. A food of unknown category is out of a strict diet. */
+  static leavesOut(
+    { excludes }: Pick<DietLimits, 'excludes'>,
+    { foodName, category }: Pick<CatalogDishItem, 'foodName' | 'category'>,
+  ): boolean {
+    const { categories, foods, except } = excludes;
+    return !except.includes(foodName) && (
+      foods.includes(foodName)
+      || (categories.length > 0 && (category === null || categories.includes(category)))
+    );
+  }
+
   #refusal(
     dish: CatalogDish,
     earlier: readonly CatalogDish[],
@@ -160,13 +172,7 @@ export default class DietCatalogRules {
     if (limits === undefined) {
       return `${slug}: no limits`;
     }
-    const { categories, foods, except } = limits.excludes;
-    const out = dish.items.find(({ foodName, category }) => (
-      !except.includes(foodName) && (
-        foods.includes(foodName)
-        || (categories.length > 0 && (category === null || categories.includes(category)))
-      )
-    ));
+    const out = dish.items.find((item) => DietCatalogRules.leavesOut(limits, item));
     if (out !== undefined) {
       return `${slug}: ${out.foodName}`;
     }

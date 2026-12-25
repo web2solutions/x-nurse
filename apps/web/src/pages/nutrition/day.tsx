@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  ChevronLeft, ChevronRight, CopyPlus, Plus,
+  Check, ChevronLeft, ChevronRight, CopyPlus, Plus,
 } from 'lucide-react';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import {
@@ -18,8 +18,10 @@ import { Balance } from './balance';
 import { CheckIn } from './check-in';
 import { mealNames } from './copy';
 import { Logger } from './logger';
+import { MealTable } from './meal-table';
 import { Meals } from './meals';
 import { Rail } from './rail';
+import { tableOfDay } from './table-data';
 import { useNutritionDay, useRun, useUndoableDelete } from './use-nutrition';
 import { DietShortcut } from './diets';
 import { Notice } from './notice';
@@ -181,6 +183,36 @@ export function NutritionDayPage() {
           {failure === null ? null : <p role="alert" data-testid="nutrition-failure" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
           <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]" aria-busy={query.isPlaceholderData}>
             <div className="min-w-0 space-y-6">
+              <MealTable
+                key={day.localDay}
+                meals={tableOfDay(day)}
+                now={isToday ? slotNow() : null}
+                energy={day.consumed.calories}
+                target={day.target?.calories ?? null}
+                stateNames={{ logged: 'No diário', planned: 'Planejado, ainda não comido' }}
+                empty={(
+                  <>
+                    <h2 className="text-2xl font-bold tracking-tight">O prato deste dia está vazio</h2>
+                    <Button data-testid="meal-table-start" onClick={() => start()}>
+                      <Plus />
+                      {`Pôr ${mealNames[isToday ? slotNow() : 'breakfast'].toLowerCase()} no prato`}
+                    </Button>
+                  </>
+                )}
+                actions={({ slot, state, gone: missing }) => (slot === null ? null : (
+                  <>
+                    {state === 'planned' ? (
+                      <Button data-testid="meal-table-eat" disabled={busy || missing.length > 0} onClick={() => eat(slot)}>
+                        <Check />
+                        Comi este prato
+                      </Button>
+                    ) : null}
+                    <Button variant="outline" data-testid="meal-table-add" onClick={() => start(slot, state === 'planned')}>
+                      {state === 'planned' ? 'Comi outra coisa' : 'Pôr mais no prato'}
+                    </Button>
+                  </>
+                ))}
+              />
               <Balance day={day} />
               <Meals
                 day={day}

@@ -70,6 +70,19 @@ describe('diet store (020)', () => {
     expect((await store.listPages(memberA)).map((page) => page.slug)).toEqual(['vegana']);
     expect(await store.readPage(memberA, 'vegana')).toMatchObject({ name: 'Vegana' });
     expect(await store.readPage(memberA, 'dash')).toBeNull();
+    // 029/FR-047: no game until the limits of the diet are imported.
+    expect(await store.tray(memberA, 'vegana')).toBeNull();
+    expect(await store.tray(memberA, 'dash')).toBeNull();
+    const excludes = { categories: ['Outros'], foods: [], except: [] };
+    await database.query(
+      `UPDATE diet_pages SET limits = '${JSON.stringify({ excludes, maxCarbohydrate: 30, maxSodium: null })}'`,
+    );
+    expect(await store.tray(memberA, 'vegana')).toMatchObject({
+      maxCarbohydrate: 30,
+      foods: [{
+        foodId, foodName: 'Tofu', category: 'Outros', grams: 100, leftOut: true,
+      }],
+    });
     const listed = await store.listRecipes(memberA, { diet: 'vegana', occasion: 'meal', q: 'Tofu' });
     expect(listed).toHaveLength(1);
     expect(listed[0]).toMatchObject({

@@ -33,6 +33,7 @@ const entry = (id: string, nutrients: Record<string, number>): DiaryEntryView =>
   ownFoodId: null,
   foodName: id,
   category: null,
+  glycemicIndex: null,
   grams: 100,
   nutrients,
   mealSlot: 'lunch',

@@ -171,6 +171,56 @@ test('029/AC-008.1 029/AC-009.1 the plan dialog shows the nutrition of the whole
   });
 });
 
+test('029/AC-016.1 the day puts the planned meal on the plate, and confirming it writes the diary', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const names = [`Aveia ${Date.now()}`, `Feijao ${Date.now()}`];
+  const [oat, bean] = await seedFoods(names.map((namePt) => ({
+    namePt,
+    nutrients: {
+      calories: 200, protein: 10, carbohydrate: 30, fat: 4,
+    },
+  })));
+  const a = await member(request, 'day-plate');
+  const { today } = await readDay(request, a.token);
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await expect(page.getByTestId('meal-table-empty')).toContainText('vazio');
+  // The last meal of the day is always still to come.
+  expect(await planMeal(request, a.token, today, 'supper', [{ foodId: bean!, grams: 100 }])).toBe(204);
+  const logged = await request.post(`${root}/diary/meals`, {
+    headers: bearer(a.token),
+    data: {
+      localDay: today,
+      mealSlot: 'breakfast',
+      eatenAt: null,
+      items: [{
+        foodId: oat!, ownFoodId: null, quantity: 50, unit: 'g',
+      }],
+    },
+  });
+  expect(logged.status()).toBe(201);
+  await page.reload();
+  const table = page.getByTestId('meal-table');
+  await expect(table).toHaveAttribute('data-slot', 'supper');
+  await expect(table.getByTestId('meal-table-state')).toHaveText('Planejado, ainda não comido');
+  await expect(table).toContainText('200 kcal');
+  await expect(table.getByTestId('dish-facts')).toContainText('30 g');
+  await table.getByTestId('meal-profile-toggle').click();
+  await expect(table.getByTestId('meal-carbohydrate')).toHaveText('30,0 g');
+  await table.getByTestId('table-slot-breakfast').click();
+  await expect(table.getByTestId('meal-table-state')).toHaveText('No diário');
+  await expect(table).toContainText('100 kcal');
+  await table.getByTestId('table-slot-supper').click();
+  await table.getByTestId('meal-table-eat').click();
+  await expect(table.getByTestId('meal-table-state')).toHaveText('No diário');
+  expect((await readDay(request, a.token)).entries.map(({ foodName }) => foodName).sort())
+    .toEqual([...names].sort());
+
+  await page.getByTestId('nutrition-nav-plano').click();
+  await expect(page.getByTestId('meal-table')).toHaveAttribute('data-slot', 'supper');
+  await expect(page.getByTestId('meal-table-edit')).toHaveCount(0);
+});
+
 test('AC-041.2 a planned day is copied to two others, and a week to the next one', async ({ page, request }) => {
   test.setTimeout(150_000);
   const name = `Aveia ${Date.now()}`;

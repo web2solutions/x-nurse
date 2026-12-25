@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { mineralKeys, vitaminKeys } from '@x-nurse/domain';
+import {
+  DietCatalogRules, mineralKeys, vitaminKeys, type DietLimits,
+} from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { accountTimeZone, withAccount } from './group-access';
 
@@ -19,6 +21,22 @@ export type DietPage = {
   body: string;
   /** One statement for each paragraph of the body, in the same order (029/FR-046). */
   quiz: { statement: string; holds: boolean }[];
+};
+
+/** Foods to compose a meal of a diet, some of which it leaves out (029/FR-047). */
+export type DietTray = {
+  /** The most carbohydrate of one portion, in grams. Null when the diet has no such limit. */
+  maxCarbohydrate: number | null;
+  foods: {
+    foodId: string;
+    foodName: string;
+    category: string | null;
+    glycemicIndex: number | null;
+    per100: Record<string, number>;
+    /** The usual amount in one portion of the catalog dishes. */
+    grams: number;
+    leftOut: boolean;
+  }[];
 };
 
 export type RecipeSummary = {
@@ -162,6 +180,50 @@ export default class PostgresDietStore {
   async readPage(memberId: string, slug: string): Promise<DietPage | null> {
     const pages = await this.listPages(memberId);
     return pages.find((page) => page.slug === slug) ?? null;
+  }
+
+  /** The foods of the catalog meals, for one diet. Null while the diet has no stored limits. */
+  async tray(memberId: string, slug: string): Promise<DietTray | null> {
+    return this.#account(memberId, async (transaction) => {
+      const [[page]] = await this.#sequelize.query(
+        'SELECT limits::text AS limits FROM diet_pages WHERE slug = :slug',
+        { replacements: { slug }, transaction },
+      ) as unknown as [{ limits: string | null }[]];
+      if (page === undefined || page.limits === null) {
+        return null;
+      }
+      const limits = JSON.parse(page.limits) as Omit<DietLimits, 'slug'>;
+      const [rows] = await this.#sequelize.query(
+        `SELECT f.id, f.name_pt AS food_name, f.category, f.glycemic_index,
+                percentile_disc(0.5) WITHIN GROUP (ORDER BY i.grams / r.yield_portions) AS grams,
+                (SELECT COALESCE(jsonb_object_agg(n.nutrient, n.working)
+                   FILTER (WHERE n.working IS NOT NULL), '{}')::text
+                 FROM food_nutrients n WHERE n.food_id = f.id) AS per100
+         FROM catalog_recipe_items i
+         JOIN catalog_recipes r ON r.id = i.recipe_id
+         JOIN foods f ON f.id = i.food_id
+         WHERE r.retired = false AND r.occasion = 'meal' AND f.retired = false
+           AND f.name_pt IS NOT NULL
+         GROUP BY f.id, f.name_pt, f.category, f.glycemic_index
+         ORDER BY f.name_pt, f.id`,
+        { transaction },
+      );
+      return {
+        maxCarbohydrate: limits.maxCarbohydrate,
+        foods: (rows as (Omit<NutrientRow, 'recipe_id'> & { id: string })[]).map((row) => ({
+          foodId: row.id,
+          foodName: row.food_name,
+          category: row.category,
+          glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+          per100: JSON.parse(row.per100) as Record<string, number>,
+          grams: Math.max(5, Math.round(Number(row.grams) / 5) * 5),
+          leftOut: DietCatalogRules.leavesOut(
+            limits,
+            { foodName: row.food_name, category: row.category },
+          ),
+        })),
+      };
+    });
   }
 
   async listRecipes(memberId: string, filter: RecipeFilter): Promise<RecipeSummary[]> {

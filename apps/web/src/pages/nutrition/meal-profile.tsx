@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router';
-import { cn } from '@x-nurse/ui';
+import { Button, cn } from '@x-nurse/ui';
 import { formatNumber, formatNutrient } from '../../format';
 import { nutrientName, nutrientSheet } from '../../nutrients';
 import { macros } from './amounts';
@@ -171,6 +172,20 @@ export function DishFacts({ meal }: { meal: Meal }) {
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+/** The whole profile, one touch away where the page has other things to say first. */
+export function ProfileToggle({ meal }: { meal: Meal }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-4">
+      <Button variant="ghost" size="sm" className="-ml-3 text-primary-text" aria-expanded={open} data-testid="meal-profile-toggle" onClick={() => setOpen(!open)}>
+        <ChevronDown className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
+        Vitaminas, minerais e índice glicêmico
+      </Button>
+      {open ? <MealProfile meal={meal} /> : null}
     </div>
   );
 }

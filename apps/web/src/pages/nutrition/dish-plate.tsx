@@ -66,6 +66,16 @@ function florets(size: number, [left, right, top, light]: readonly string[]) {
   ));
 }
 
+/** Strips of pepper, in the color of its skin. */
+function strips(size: number, skin: string, flesh: string): ReactNode {
+  return each(8, 27, size, () => (
+    <g fill="none" strokeLinecap="round">
+      <path d="M-14 4C-9-9 9-9 14 4" stroke={skin} strokeWidth="8" />
+      <path d="M-14 4C-9-9 9-9 14 4" stroke={flesh} strokeWidth="4.4" />
+    </g>
+  ));
+}
+
 function leaves(size: number, tones: readonly string[], vein: string): ReactNode {
   return each(11, 30, size, ({ tone }) => (
     <>
@@ -246,6 +256,37 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
     </>
   )),
   citrus: (size) => each(3, 23, size, () => slice('#7fae2e', '#f4f8cf', 15, seeds(8, 7.6, '#c6dc62', 4.4))),
+  orange: (size) => each(3, 23, size, () => slice('#e0821a', '#ffe3ad', 16, seeds(8, 8, '#fba62f', 5))),
+  mango: (size) => each(9, 28, size, () => (
+    <>
+      <rect x="-9" y="-6" width="18" height="16" rx="4" fill="#d9851c" />
+      <rect x="-9" y="-9" width="18" height="15" rx="4" fill="#ffb93c" />
+    </>
+  )),
+  grape: (size) => each(9, 27, size, () => (
+    <>
+      <circle r="9" fill="#5b2a5e" />
+      <circle cx="-3" cy="-3" r="2.6" fill="#a673ab" />
+    </>
+  )),
+  garlic: (size) => each(5, 22, size, () => (
+    <>
+      <path d="M0-13C9-5 10 11 0 12-10 11-9-5 0-13Z" fill="#d9c9ad" />
+      <path d="M0-11C6-4 7 9 0 10-7 9-6-4 0-11Z" fill="#fffaf0" />
+    </>
+  )),
+  redPepper: (size) => strips(size, '#a81f1a', '#e8402f'),
+  greenPepper: (size) => strips(size, '#2f7327', '#64b246'),
+  eggplant: (size) => each(5, 28, size, () => slice('#4a2359', '#f3ecc9', 14, seeds(7, 6.4, '#c9b884', 2))),
+  mushroom: (size) => each(6, 27, size, () => (
+    <>
+      <path d="M-5 0H5L4 14H-4Z" fill="#f3e8d6" stroke="#b99f7f" strokeWidth="1" />
+      <path d="M-15 2C-14-15 14-15 15 2Z" fill="#a67c52" />
+      <path d="M-9-4Q-5-9 1-9" stroke="#d6b48c" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </>
+  )),
+  corn: (size) => grains(size, '#d99b1c', 44, 29, () => <rect x="-4" y="-4" width="8" height="8" rx="3" fill="#ffd34d" stroke="#d99b1c" strokeWidth="0.8" />),
+  pea: (size) => grains(size, '#4c8a34', 36, 28, () => <circle r="5" fill="#8cc85a" stroke="#4c8a34" strokeWidth="0.8" />),
   almond: (size) => each(10, 27, size, () => (
     <>
       <path d="M-11 0C-6-8 6-8 12 0 6 8-6 8-11 0Z" fill="#9a5a2b" />

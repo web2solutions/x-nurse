@@ -26,6 +26,7 @@ import { DishPlate } from './dish-plate';
 import { DishStage } from './dish-stage';
 import { macrosOf, mealOfRecipe } from './meal-data';
 import { DishFacts } from './meal-profile';
+import { PlateGame } from './plate-game';
 import { Notice } from './notice';
 import { useRun, type Run } from './use-nutrition';
 
@@ -454,6 +455,7 @@ export function NutritionDietPage() {
               )}
             </div>
           </section>
+          {page.tray === null ? null : <PlateGame key={page.slug} page={page} tray={page.tray} />}
           <DietQuiz key={page.slug} page={page} />
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">

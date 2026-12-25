@@ -5,14 +5,17 @@ export type Drawing = 'salmon' | 'fish' | 'shellfish' | 'chicken' | 'beef' | 'eg
 | 'tofu' | 'cheese' | 'yogurt' | 'drink' | 'chickpea' | 'bean' | 'rice' | 'quinoa' | 'oat'
 | 'bread' | 'pasta' | 'sweetPotato' | 'potato' | 'broccoli' | 'cauliflower' | 'spinach' | 'kale' | 'lettuce'
 | 'tomato' | 'cucumber' | 'zucchini' | 'onion' | 'carrot' | 'avocado' | 'banana' | 'apple'
-| 'strawberry' | 'citrus' | 'almond' | 'cashew' | 'chocolate' | 'oil' | 'mound';
+| 'strawberry' | 'citrus' | 'orange' | 'mango' | 'grape' | 'garlic' | 'redPepper' | 'greenPepper'
+| 'eggplant' | 'mushroom' | 'corn' | 'pea' | 'almond' | 'cashew' | 'chocolate' | 'oil' | 'mound';
 
 /** The first name that matches wins, so a narrower name comes before a wider one. */
 const byName: readonly [RegExp, Drawing][] = [
   [/^clara de ovo/u, 'eggWhite'],
   [/^(ovo|gema)/u, 'egg'],
   [/^(leite|suco|cha|refrigerante|cafe|kefir|leitelho)\b/u, 'drink'],
-  [/^(oleo|azeite|manteiga|banha)/u, 'oil'],
+  [/^(oleo|azeite|manteiga|banha|mel\b)/u, 'oil'],
+  [/^creme de leite/u, 'yogurt'],
+  [/^(atum|bacalhau|sardinha)/u, 'fish'],
   [/^(salmao|truta)/u, 'salmon'],
   [/^(camarao|lagost|caranguejo|ostra|mexilhao|polvo|lula|vieira)/u, 'shellfish'],
   [/^(tofu)/u, 'tofu'],
@@ -33,14 +36,26 @@ const byName: readonly [RegExp, Drawing][] = [
   [/^tomate/u, 'tomato'],
   [/^(pepino|picles)/u, 'cucumber'],
   [/^(abobrinha|chuchu)/u, 'zucchini'],
-  [/^(cebola|alho)/u, 'onion'],
+  [/^(cebolinha|alho poro)/u, 'spinach'],
+  [/^cebola/u, 'onion'],
+  [/^alho/u, 'garlic'],
+  [/^pimentao verde/u, 'greenPepper'],
+  [/^pimentao/u, 'redPepper'],
+  [/^berinjela/u, 'eggplant'],
+  [/^(cogumelo|shiitake|champignon)/u, 'mushroom'],
+  [/^(milho|cuscuz de milho)/u, 'corn'],
+  [/^(ervilha|azeitona verde)/u, 'pea'],
   [/^cenoura/u, 'carrot'],
   [/^abacate/u, 'avocado'],
   [/^banana/u, 'banana'],
   [/^maca\b/u, 'apple'],
   [/^morango/u, 'strawberry'],
-  [/^(limao|lima|laranja)/u, 'citrus'],
+  [/^(limao|lima)\b/u, 'citrus'],
+  [/^(laranja|tangerina|mexerica)/u, 'orange'],
+  [/^(manga|mamao|abacaxi)/u, 'mango'],
+  [/^(uva|azeitona|ameixa)/u, 'grape'],
   [/^castanha de caju/u, 'cashew'],
+  [/^(amendoa|amendoim|noz|castanha)/u, 'almond'],
   [/^chocolate/u, 'chocolate'],
 ];
 
@@ -80,6 +95,7 @@ const usualGrams: Partial<Record<Drawing, number>> = {
   kale: 32,
   lettuce: 26,
   onion: 36,
+  garlic: 8,
   citrus: 36,
   bread: 40,
   bean: 50,

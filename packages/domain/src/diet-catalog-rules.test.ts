@@ -92,6 +92,19 @@ describe('diet catalog rules (029/FR-033, FR-034, FR-042)', () => {
       .toEqual([]);
   });
 
+  it('029/FR-047 says which foods a diet leaves out', () => {
+    const [vegan, paleo, keto] = limits as [DietLimits, DietLimits, DietLimits];
+    const out = (diet: DietLimits, foodName: string, category: string | null) => (
+      DietCatalogRules.leavesOut(diet, { foodName, category })
+    );
+    expect(out(vegan, 'Peito de Frango', 'Carnes')).toBe(true);
+    expect(out(vegan, 'Mel', 'Doces')).toBe(true);
+    expect(out(vegan, 'Tofu', 'Leguminosas')).toBe(false);
+    expect(out(vegan, 'Sem grupo', null)).toBe(true);
+    expect(out(paleo, 'Ovo de Galinha', 'Laticínios')).toBe(false);
+    expect(out(keto, 'Sem grupo', null)).toBe(false);
+  });
+
   it('029/AC-034.1 refuses a portion below the minimum of its occasion', () => {
     const at = (occasion: string, calories: number): string[] => reasons({
       ...dish, occasion, items: [{ ...tofu, grams: 100, calories }], steps: ['Grelhe o tofu.'],

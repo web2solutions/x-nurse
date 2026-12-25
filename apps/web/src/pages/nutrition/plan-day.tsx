@@ -8,10 +8,12 @@ import {
   macroNames, mealNames, planCopy,
 } from './copy';
 import { FoodThumb } from './food-thumb';
+import { MealTable } from './meal-table';
 import {
   isOpenDay, type Amounts, type PlanDay, type PlanMeal,
 } from './plan-data';
 import { OutcomeIcon } from './plan-week';
+import { tableOfPlan } from './table-data';
 
 const macroBar = { protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success' } as const;
 
@@ -105,6 +107,9 @@ export function PlanDayPanel({
   onEdit: (slot: MealSlot) => void;
 }) {
   const open = isOpenDay(day.localDay, today);
+  const editable = open
+    ? day.meals.filter(({ outcome }) => outcome === null).map(({ mealSlot }) => mealSlot)
+    : [];
   return (
     <Card className="space-y-5 p-4 sm:p-5" data-testid="plan-day" data-day={day.localDay}>
       <div className="flex flex-wrap items-center gap-2">
@@ -120,6 +125,22 @@ export function PlanDayPanel({
         </p>
       ) : null}
       {open ? null : <p className="text-sm text-muted">{planCopy.past}</p>}
+      <MealTable
+        key={day.localDay}
+        meals={tableOfPlan(day)}
+        now={null}
+        energy={day.planned.calories}
+        target={day.target?.calories ?? null}
+        stateNames={{ logged: 'Comido', planned: 'No plano' }}
+        actions={({ slot }) => (
+          slot !== null && editable.includes(slot) ? (
+            <Button variant="outline" data-testid="meal-table-edit" onClick={() => onEdit(slot)}>
+              <Pencil />
+              Mudar este prato
+            </Button>
+          ) : null
+        )}
+      />
       <ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {mealSlots.map((slot) => (
           <Meal

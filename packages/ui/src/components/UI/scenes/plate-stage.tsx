@@ -36,6 +36,7 @@ export function PlateStage({
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (!target || (navigator as Connection).connection?.saveData) return undefined;
     let active = true;
+    let close = false;
     const stop = () => {
       scene.current?.dispose();
       scene.current = null;
@@ -51,9 +52,9 @@ export function PlateStage({
       tag.current.style.transform = `translate(${left}px, ${Math.max(y - 40, 0)}px)`;
     };
     const start = async () => {
-      if (still.matches || scene.current) return;
+      if (still.matches || !close || scene.current) return;
       const { default: Scene } = await import('./plate-scene');
-      if (!active || still.matches || scene.current) return;
+      if (!active || !close || still.matches || scene.current) return;
       try {
         scene.current = new Scene(target, latest.current.items, {
           onPick: (index) => latest.current.onPick?.(index),
@@ -66,10 +67,10 @@ export function PlateStage({
         target.replaceChildren();
       }
     };
-    const change = () => { if (still.matches) stop(); else start().catch(stop); };
+    const change = () => { if (still.matches || !close) stop(); else start().catch(stop); };
     const near = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      near.disconnect();
+      // A plate far from the screen gives its graphics context back (decision 0050).
+      close = entries.at(-1)?.isIntersecting ?? close;
       change();
     }, { rootMargin: '200px' });
     near.observe(target);

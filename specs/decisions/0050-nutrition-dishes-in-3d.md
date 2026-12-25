@@ -24,6 +24,8 @@ shapes are built in code, with no model file and no new dependency.
 - The drawing stays in place of the scene with reduced motion, data saving, no WebGL, or a lost
   graphics context, so nothing depends on 3D to be understood.
 - A page keeps at most two scenes, and a scene draws only while something moves.
+- A scene is released when its plate is far from the screen, and starts again when it is near. The
+  day, the plan, and the game that composes a meal use the same plate.
 - A new food drawing needs its 3D shape too. The types refuse one without the other.
 
 ## Alternatives considered

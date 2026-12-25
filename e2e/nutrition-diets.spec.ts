@@ -452,6 +452,60 @@ test('029/AC-046.1 the diet text is played by keyboard, and stays one touch away
   await expect(page.getByTestId('diet-quiz-statement')).toHaveText(quiz[0]!.statement);
 });
 
+test('029/AC-047.1 029/AC-047.2 a plate is composed inside the diet and saved in the plan', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'plate-game');
+  const response = await request.get(`${api}/v1/app/nutrition/diets/vegana`, { headers: bearer(a.token) });
+  const { tray } = await response.json() as {
+    tray: { foods: { food: { foodId: string; name: string }; leftOut: boolean }[] };
+  };
+  const tofu = tray.foods.find(({ food }) => food.name === 'Tofu')!;
+  await request.put(`${api}/v1/app/nutrition/avoided`, {
+    headers: bearer(a.token), data: { foodId: tofu.food.foodId, ownFoodId: null, avoided: true },
+  });
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/vegana');
+  const game = page.getByTestId('plate-game');
+  const offered = game.locator('[data-testid^="plate-food-"]');
+  await expect(offered).toHaveCount(12);
+  const ids = (await offered.evaluateAll((all) => all.map((one) => one.dataset.testid!.replace('plate-food-', ''))));
+  expect(ids).not.toContain(tofu.food.foodId);
+
+  const known = ids.map((id) => tray.foods.find(({ food }) => food.foodId === id)!);
+  const out = known.find(({ leftOut }) => leftOut)!;
+  await game.getByTestId(`plate-food-${out.food.foodId}`).click();
+  await expect(game.getByTestId('plate-game-said')).toHaveText(`${out.food.name} fica fora da dieta Vegana.`);
+  await expect(game.getByTestId(`plate-food-${out.food.foodId}`)).toBeDisabled();
+  await expect(game.getByTestId('plate-goal-foods')).toContainText('0');
+
+  const picked = known.filter(({ leftOut }) => !leftOut).slice(0, 3);
+  await picked.reduce(async (previous, { food }) => {
+    await previous;
+    await game.getByTestId(`plate-food-${food.foodId}`).click();
+    await game.getByLabel(`Quantidade de ${food.name}`).fill('250');
+  }, Promise.resolve());
+  await expect(game.getByTestId('plate-goal-foods')).toHaveAttribute('data-met', 'true');
+  await expect(game.getByTestId('plate-goal-energy')).toHaveAttribute('data-met', 'true');
+  await expect(game).toHaveAttribute('data-won', 'true');
+  await game.getByTestId('plate-game-slot-dinner').click();
+  await game.getByTestId('plate-game-plan').click();
+  await game.getByTestId('recipe-plan-save').click();
+  await expect(page.getByText('Jantar no plano')).toBeVisible();
+  const { today } = await readDay(request, a.token);
+  const plan = await request.get(`${api}/v1/app/nutrition/plan?day=${today}`, { headers: bearer(a.token) });
+  const { days } = await plan.json() as {
+    days: {
+      localDay: string;
+      meals: { mealSlot: string; items: { foodName: string; grams: number }[] }[];
+    }[];
+  };
+  const dinner = days.find(({ localDay }) => localDay === today)!.meals
+    .find(({ mealSlot }) => mealSlot === 'dinner')!;
+  expect(dinner.items.map(({ foodName, grams }) => [foodName, grams]))
+    .toEqual(picked.map(({ food }) => [food.name, 250]));
+});
+
 test('029/T-029 a dish turns into 3D, its foods are chosen by keyboard, and reduced motion keeps the drawing', async ({ page, request }) => {
   test.setTimeout(180_000);
   const a = await member(request, 'diet-3d');
@@ -712,6 +766,13 @@ test('029/AC-035.1 a diet tag that is not saved returns to its previous state an
   await page.getByRole('tab', { name: 'Receitas' }).click();
   const tags = page.getByTestId(`recipe-tag-${id}`);
   await expect(tags.getByLabel('Vegana')).toBeChecked();
+  // This screen has not heard of it yet: a read that starts now waits for the refused tag.
+  let hear = () => {};
+  const heard = new Promise<void>((resolve) => { hear = resolve; });
+  await page.route('**/nutrition/shelf', async (route) => {
+    await heard;
+    await route.continue();
+  });
   // The recipe leaves on another device, so the real server refuses the tag.
   expect((await request.delete(`${api}/v1/app/nutrition/saved-meals/${id}`, {
     headers: bearer(a.token),
@@ -721,6 +782,7 @@ test('029/AC-035.1 a diet tag that is not saved returns to its previous state an
   ));
   await tags.getByLabel('DASH').click();
   expect((await refused).status()).toBe(404);
+  hear();
   await expect(page.getByRole('alert')).toContainText('A etiqueta DASH não foi salva');
   // The stored state is shown: the recipe is gone, and no tag stays marked for it.
   await expect(tags).toHaveCount(0);

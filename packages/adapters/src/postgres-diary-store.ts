@@ -18,6 +18,7 @@ type DiaryRow = {
   meal_slot: MealSlot | null;
   eaten_at: string | null;
   category: string | null;
+  glycemic_index: string | null;
 };
 
 /** What a member may change in an entry; an absent key stays as it is (014/FR-001). */
@@ -29,7 +30,9 @@ export type DiaryEdit = {
 
 const columns = `id, account_id, to_char(local_day, 'YYYY-MM-DD') AS local_day, food_id, own_food_id,
   food_name, grams, nutrients, meal_slot, to_char(eaten_at, 'HH24:MI') AS eaten_at,
-  (SELECT category FROM foods WHERE foods.id = diary_entries.food_id) AS category`;
+  (SELECT category FROM foods WHERE foods.id = diary_entries.food_id) AS category,
+  (SELECT glycemic_index FROM foods
+   WHERE foods.id = diary_entries.food_id) AS glycemic_index`;
 
 /** Entries with a time come first in their order; the others keep the order of logging. */
 const dayOrder = 'eaten_at NULLS LAST, created_at, id';
@@ -252,6 +255,7 @@ export default class PostgresDiaryStore implements
     return {
       id: row.id,
       category: row.category,
+      glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
       entry: DiaryEntry.restore({
         memberId: row.account_id,
         localDay: String(row.local_day),

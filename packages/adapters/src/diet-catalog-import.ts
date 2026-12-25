@@ -59,7 +59,7 @@ const chunkSize = 40;
 
 /** Columns whose bound value needs its type said. */
 const casts: Record<string, string> = {
-  steps: 'jsonb', quiz: 'jsonb', reviewed_on: 'date',
+  steps: 'jsonb', quiz: 'jsonb', limits: 'jsonb', reviewed_on: 'date',
 };
 
 /** Writes the committed diet catalog, all of it or nothing (020/FR-015, 029/T-022). */
@@ -111,9 +111,15 @@ export default class DietCatalogImport {
     ));
 
     await this.#insert('diet_pages', diets.map(({
-      slug, name, summary, body, sort, quiz = [],
+      slug, name, summary, body, sort, quiz = [], limits,
     }) => ({
-      slug, name, summary, body, sort, quiz: JSON.stringify(quiz),
+      slug,
+      name,
+      summary,
+      body,
+      sort,
+      quiz: JSON.stringify(quiz),
+      limits: limits === undefined ? null : JSON.stringify(limits),
     })), transaction, 'slug');
     await this.#insert('catalog_recipes', ready.map((recipe) => ({
       id: recipe.id,

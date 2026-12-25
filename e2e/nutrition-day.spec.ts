@@ -85,8 +85,10 @@ test('AC-005.1 and AC-005.2 the plate shows eaten, target, and left, and lists t
   await expect(page.getByTestId('nutrition-calories')).toHaveText('1.240');
   await expect(page.getByTestId('nutrition-totals')).toContainText(`de ${kcal(target)} kcal`);
   await expect(page.getByTestId('nutrition-left')).toHaveText(`faltam ${kcal(target - 1_240)} kcal`);
-  // 029/FR-004: the plate holds the foods of the day, not a chart of macronutrients.
-  await expect(page.getByTestId('nutrition-plate').getByTestId('dish-food')).toHaveCount(2);
+  // 029/FR-004: the plate holds the foods that were eaten, not a chart of macronutrients.
+  const table = page.getByTestId('meal-table');
+  await expect(table.getByTestId('dish-food')).toHaveCount(2);
+  await expect(table).toContainText('Almoço');
   // 008/FR-017: the calculation notice stays beside the target.
   await expect(page.getByText('Não é orientação médica')).toBeVisible();
 

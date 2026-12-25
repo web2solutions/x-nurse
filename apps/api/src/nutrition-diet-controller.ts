@@ -73,6 +73,7 @@ export default class NutritionDietController {
         return fail(404, 'not_found');
       }
       const recipes = await this.#services.diets.listRecipes(memberId, { diet: slug });
+      const tray = await this.#services.diets.tray(memberId, slug);
       const choice = await this.#services.diets.choice(memberId);
       const weekday = await this.#services.diets.localWeekday(memberId);
       const lowEnergyToday = slug === 'jejum-intermitente'
@@ -87,7 +88,30 @@ export default class NutritionDietController {
         serveAt: NutritionDietController.#serveAt(slug, choice.fastingWindow, menu.occasion),
       }));
       return ok({
-        ...page, recipes, menus, lowEnergyToday,
+        ...page,
+        recipes,
+        menus,
+        lowEnergyToday,
+        tray: tray === null ? null : {
+          maxCarbohydrate: tray.maxCarbohydrate,
+          foods: tray.foods.map(({
+            foodId, foodName, category, per100, glycemicIndex, grams, leftOut,
+          }) => ({
+            food: {
+              foodId,
+              ownFoodId: null,
+              name: foodName,
+              brand: null,
+              category,
+              serving: null,
+              per100,
+              glycemicIndex,
+              label: null,
+            },
+            grams,
+            leftOut,
+          })),
+        },
       });
     });
   }

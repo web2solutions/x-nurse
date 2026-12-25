@@ -576,7 +576,14 @@ describe('nutrition routes (008/T-103)', () => {
       });
       expect(shelf.ownFoods[0]).toMatchObject({ name: 'Barra', serving: { unit: 'unit', grams: 40 } });
       expect((await read('shelf', other))).toEqual({
-        recent: [], favorites: [], avoided: [], savedMeals: [], ownFoods: [], measures: [],
+        recent: [],
+        favorites: [],
+        avoided: [],
+        savedMeals: [],
+        ownFoods: [],
+        measures: [],
+        // 029/FR-008: with no birth date and no sex there is no daily amount to compare with.
+        reference: { amounts: {}, missing: ['biologicalSex', 'dateOfBirth'] },
       });
 
       // Editing an own food changes the next entry, never a logged one.

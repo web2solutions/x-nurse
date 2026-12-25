@@ -17,6 +17,17 @@ describe('029/FR-004 a dish drawn from its foods and grams', () => {
     expect(drawingOf(food('Suco de Maçã', 'Bebidas'))).toBe('drink');
     expect(drawingOf(food('Tainha', 'Frutos do Mar'))).toBe('fish');
     expect(drawingOf(food('Maracujá', 'Frutas'))).toBe('apple');
+    // A food of the catalog never borrows the drawing of another one the member can tell apart.
+    expect([
+      ['Atum', 'Carnes'], ['Laranja', 'Frutas'], ['Limão', 'Frutas'], ['Alho', 'Vegetais'],
+      ['Cebolinha', 'Vegetais'], ['Pimentão vermelho', 'Vegetais'], ['Pimentão verde', 'Vegetais'],
+      ['Milho Verde', 'Grãos'], ['Ervilha', 'Leguminosas'], ['Amêndoas', 'Oleaginosas'],
+      ['Manga', 'Frutas'], ['Uva rubi', 'Frutas'], ['Shiitake', 'Vegetais'], ['Mel', 'Doces'],
+      ['Berinjela', 'Vegetais'], ['Melancia', 'Frutas'], ['Suco de Uva', 'Bebidas'],
+    ].map(([name, category]) => drawingOf(food(name!, category!)))).toEqual([
+      'fish', 'orange', 'citrus', 'garlic', 'spinach', 'redPepper', 'greenPepper', 'corn', 'pea',
+      'almond', 'mango', 'grape', 'mushroom', 'oil', 'eggplant', 'apple', 'drink',
+    ]);
     expect(drawingOf(food('Whey', 'Suplementos'))).toBe('mound');
     expect(drawingOf(food('Saiu', null))).toBe('mound');
   });

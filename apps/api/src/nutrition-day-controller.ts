@@ -232,13 +232,16 @@ export default class NutritionDayController {
     });
   }
 
-  static entry({ id, entry, category }: LoggedEntry): DiaryEntryView {
+  static entry({
+    id, entry, category, glycemicIndex,
+  }: LoggedEntry): DiaryEntryView {
     return {
       id,
       foodId: entry.foodId,
       ownFoodId: entry.ownFoodId,
       foodName: entry.foodName,
       category,
+      glycemicIndex,
       grams: entry.grams,
       nutrients: entry.snapshot() as Record<string, number | null>,
       mealSlot: entry.mealSlot,

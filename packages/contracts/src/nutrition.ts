@@ -330,6 +330,8 @@ export const diaryEntryViewSchema = z.object({
   foodName: z.string().nullable(),
   /** The catalog group; null for an own food or one that left the catalog. */
   category: z.string().nullable(),
+  /** Published for the catalog food. Null when no value is published (023/FR-003). */
+  glycemicIndex: z.number().nullable().default(null),
   grams: z.number(),
   nutrients: nutrientsSchema,
   mealSlot: mealSlot.nullable(),
@@ -771,6 +773,13 @@ export const dietPageSchema = z.object({
     serveAt: z.string().nullable(),
   })),
   lowEnergyToday: z.boolean(),
+  /** Foods to compose a meal of this diet, some of which it leaves out (029/FR-047). */
+  tray: z.object({
+    maxCarbohydrate: z.number().nullable(),
+    foods: z.array(z.object({
+      food: shelfFoodSchema, grams: z.number(), leftOut: z.boolean(),
+    })),
+  }).nullable().default(null),
 });
 /** The most recipes one page brings (029/FR-031). */
 export const recipePageSize = 24;

@@ -28,6 +28,7 @@ const entry = {
   nutrients: { calories: 100, protein: 2 },
   ownFoodId: null,
   category: 'Grãos',
+  glycemicIndex: null,
   mealSlot: null,
   eatenAt: null,
 };

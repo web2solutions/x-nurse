@@ -314,6 +314,31 @@ const seeds = (count: number, radius: number, color: string, long = 9): Paint =>
   });
 };
 
+/** The segments of a citrus fruit, cut across. */
+const segments = (color: string): Paint => (context) => {
+  around(9, 60, (x, y, angle) => {
+    context.fillStyle = color;
+    context.beginPath();
+    context.ellipse(x, y, 44, 18, angle, 0, Math.PI * 2);
+    context.fill();
+  });
+};
+
+const mushrooms: Build = (size) => {
+  const lay = {
+    count: 7, reach: 0.46, heap: 0.1, lift: 0.14, lean: 0.5,
+  };
+  return [
+    scatter(new THREE.CylinderGeometry(0.06, 0.07, 0.16, 14).translate(0, -0.06, 0), matte('#fff'), size, { ...lay, tones: ['#f3e8d6'] }),
+    scatter(
+      new THREE.SphereGeometry(0.18, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1),
+      matte('#fff', { side: THREE.DoubleSide }),
+      size,
+      { ...lay, tones: ['#a67c52', '#94693f', '#b88d61'] },
+    ),
+  ];
+};
+
 const builders: Record<PlateShape, Build> = {
   salmon: fillet('#f2875f', '#ffd2ba', 0.022, 6),
   fish: fillet('#efe4cf', '#c9a878', 0.03, 3),
@@ -381,14 +406,21 @@ const builders: Record<PlateShape, Build> = {
     disc(context, '#f6e9bd', 46);
     seeds(5, 30, '#5b3419', 11)(context);
   }, { radius: 0.3, height: 0.06, count: 5 }),
-  citrus: slices('#f0a321', '#fff3cf', (context) => {
-    around(9, 60, (x, y, angle) => {
-      context.fillStyle = '#f9b63a';
-      context.beginPath();
-      context.ellipse(x, y, 44, 18, angle, 0, Math.PI * 2);
-      context.fill();
-    });
-  }),
+  citrus: slices('#7fae2e', '#f4f8cf', segments('#c6dc62')),
+  orange: slices('#f0a321', '#fff3cf', segments('#f9b63a')),
+  mango: cubes(['#ffb93c', '#f7a62a', '#ffc95f'], 0.23, 11),
+  grape: (size) => [scatter(new THREE.SphereGeometry(0.14, 20, 14), wet('#fff'), size, {
+    count: 13, reach: 0.5, tones: ['#5b2a5e', '#6d3570', '#4a2150'], heap: 0.14, lift: 0.13,
+  })],
+  garlic: (size) => [scatter(new THREE.SphereGeometry(0.11, 18, 12).scale(1.35, 0.75, 0.75), wet('#fff'), size, {
+    count: 8, reach: 0.4, tones: ['#fffaf0', '#f3e8d2'], heap: 0.08, lift: 0.08,
+  })],
+  redPepper: arcs(0.24, 0.05, 2.6, ['#d92f22', '#e8402f', '#b8241b'], 14),
+  greenPepper: arcs(0.24, 0.05, 2.6, ['#4c9a35', '#64b246', '#3a7d29'], 14),
+  eggplant: slices('#4a2359', '#f3ecc9', seeds(7, 60, '#c9b884', 8)),
+  mushroom: mushrooms,
+  corn: grains(() => new THREE.SphereGeometry(0.055, 10, 8).scale(1, 0.8, 0.8), ['#ffd34d', '#f8c22f', '#e0a11f'], 110),
+  pea: grains(() => new THREE.SphereGeometry(0.075, 14, 10), ['#8cc85a', '#76b545', '#5d9836'], 64),
   avocado,
   strawberry: strawberries,
   oil: (size) => [scatter(new THREE.SphereGeometry(0.08, 18, 10).scale(1, 0.3, 1), solid('#e3b52c', {
