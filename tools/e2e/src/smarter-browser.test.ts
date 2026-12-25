@@ -57,10 +57,10 @@ test('026 review: an empty failed-rerun restores the saved slice', () => {
   expect(runner.assigned('e2e-main', [])).toEqual(slice);
 });
 
-test('026 review: a new assignment that is not a subset replaces the saved slice', () => {
+test('026 review: a resplit rerun keeps the saved slice', () => {
   const { runner } = browser({ CIRCLECI: 'true', CIRCLE_NODE_INDEX: '0' });
   runner.assigned('e2e-main', ['e2e/first.spec.ts']);
-  expect(runner.assigned('e2e-main', ['e2e/other.spec.ts'])).toEqual(['e2e/other.spec.ts']);
+  expect(runner.assigned('e2e-main', ['e2e/other.spec.ts'])).toEqual(['e2e/first.spec.ts']);
 });
 
 test('026 review: an empty saved slice fails closed', () => {

@@ -83,12 +83,10 @@ export default class SmarterBrowser {
     if (existsSync(file) && !saved.length) {
       throw new Error(`Empty saved browser slice for ${suite}.`);
     }
-    if (!atoms.length) {
-      if (saved.length) return saved;
-      throw new Error(`Empty browser slice for ${suite}.`);
-    }
-    // A failed-only rerun is a subset of the first assignment. A new split is not.
-    if (saved.length && atoms.every((atom) => saved.includes(atom))) return saved;
+    // A restored slice is the first assignment. A rerun may resplit failed files
+    // onto another node; keep the saved slice so the lane receipt stays complete.
+    if (saved.length) return saved;
+    if (!atoms.length) throw new Error(`Empty browser slice for ${suite}.`);
     writeFileSync(file, `${atoms.join('\n')}\n`);
     return atoms;
   }
