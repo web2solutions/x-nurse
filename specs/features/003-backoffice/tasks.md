@@ -120,7 +120,7 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-118 (XNU-67: terms and privacy versions published by the super admin; acceptance recorded per version at sign-up and on the customer app's acceptance screen, which holds the app until accepted; `e2e/legal-acceptance.spec.ts` across both apps, run in its own Playwright project after the suite; `legal-documents-flow.test.ts`)
 - [x] T-119 — Chrome for Testing 158 and 159. See [desktop verification](verification-20261225.md).
 - [x] T-120 — [Automated checks and manual review](verification-20261225.md). The dashboard regression in `e2e/backoffice-visual.spec.ts` passed on both Chrome versions at 136956c0.
-- [ ] T-121
+- [x] T-121 — [Merged production coverage](verification-20261225.md#t-121-coverage-measurement) reached 99.22% at `45c1a4b5`.
 - [x] T-122 (XNU-51: glossary editor with import drafts from the catalog vocabulary in the seed; publish refused naming both definitions; versions and restore; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-025.1, AC-009.1)
 - [x] T-123 (XNU-51: guide article editor with category, date, related products and terms; publish names the missing Portuguese body; `e2e/editorial.spec.ts` AC-026.1)
 - [x] T-124 (XNU-51: product categories with color and guide categories in both languages; create, rename, delete by typing the name; a category in use is disabled on screen and refused by the API with 409; `e2e/categories.spec.ts`, `content-categories-flow.test.ts` AC-027.1)

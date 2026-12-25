@@ -73,5 +73,11 @@ The [CI checks job](https://github.com/web2solutions/x-nurse/actions/runs/517657
 on `b11d9097` produced the merged LCOV report. Counting executable lines in
 `apps/backoffice` and `apps/backoffice-web` with the repository's source inventory
 and LCOV reader gave 7,978 of 8,040 lines (99.23%). The web app alone covered
-7,341 of 7,403 (99.16%). The later source-selection changes in the editor
-require a fresh measurement before closing T-121. The browser gate is separate.
+7,341 of 7,403 (99.16%).
+
+After the source selector changed, the [new checks job](https://github.com/web2solutions/x-nurse/actions/runs/51769815079/job/160048544435)
+on `45c1a4b5` produced the merged LCOV artifact `coverage-report` (17842298468).
+The same inventory and reader counted 8,026 of 8,089 lines (99.22%) across the two
+backoffice applications and 7,389 of 7,452 (99.15%) in the web app alone.
+The [browser job](https://github.com/web2solutions/x-nurse/actions/runs/51769815079/job/160048377573)
+passed independently. Neither measurement closes T-103 or T-106.
