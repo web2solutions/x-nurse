@@ -193,7 +193,7 @@ menus need a member session and were not read.
 - **AC-040.2** — Given an empty diary, when a diet opens, then that part says there is nothing logged today, and the full day is still shown.
 - **AC-041.1** — Given a target of 1,605 kcal, when a diet opens, then the day adds up to between 95% and 105% of it, or says that it does not reach it.
 - **AC-042.1** — Given the committed catalog, when it is checked, then every published menu passes FR-042.
-- **AC-043.1** — Given Cetogênica, when the scaled day is shown, then its carbohydrate is at most 50 g. Given Atkins without fiber data, then the screen says that net carbohydrate cannot be calculated.
+- **AC-043.1** — Given Cetogênica, when the scaled day is shown, then the screen says whether its carbohydrate is at most 50 g. Given Atkins without fiber data, then the screen says that net carbohydrate cannot be calculated.
 - **AC-044.1** — Given planned meals and a logged day, when a diet is activated and the week is filled, then neither the planned meals nor the diary changed.
 - **AC-044.2** — Given planned meals that do not belong to the diet, when the diet is activated, then the screen names how many of those meals stay as they are.
 - **AC-045.1** — Given 16/8, when the window is moved to start at 10, then every meal time shown is between 10 and 18.
@@ -301,3 +301,4 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-24 | Approved by the owner with the defaults of section 11. Decision 0043 records the language. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | The owner reversed one default: each diet keeps 30 recipes, and not a minimum of 12. The review and the ban on repeated combinations stay. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | FR-003 now matches decision 0043: the area is Portuguese, with no second language. AC-044.2 names the planned meals that stay when a diet is activated. | Cursor for Eduardo Almeida |
+| 2026-12-25 | AC-043.1 now matches FR-043: the screen says whether the scaled Cetogênica day respects the 50 g carbohydrate ceiling. | Cursor for Eduardo Almeida |
