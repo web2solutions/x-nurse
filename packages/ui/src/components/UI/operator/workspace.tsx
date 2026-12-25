@@ -112,7 +112,12 @@ export function DataTable<Row>({
   };
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card" data-testid={testId}>
-      <div className="max-h-[calc(100dvh-15rem)] min-h-40 overflow-auto [-webkit-overflow-scrolling:touch]">
+      <div
+        role="region"
+        aria-label={caption}
+        tabIndex={0}
+        className="max-h-[calc(100dvh-15rem)] min-h-40 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [-webkit-overflow-scrolling:touch]"
+      >
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="sticky top-0 z-10 bg-elevated/95 text-left text-[11px] uppercase tracking-wider text-subtle backdrop-blur">

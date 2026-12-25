@@ -605,6 +605,7 @@ test('019/T-010 AC-006.2 exact twins merge and namesakes remain distinct', async
       cells.every((cell) => cell.scrollWidth <= cell.clientWidth + 1)
     ))).toBe(true);
     await table.getByRole('link', { name: namePt }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: namePt })).toBeVisible();
     await expect(page.getByText('Mesmo nome, composição diferente')).toBeVisible();
     expect(await page.evaluate(() => (
       document.documentElement.scrollWidth - window.innerWidth
