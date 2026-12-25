@@ -129,6 +129,12 @@ catalogs keep reading the active product. On publication compare the immutable c
 the active product under a row lock. A seeded product already has an active value
 even if its publication history is empty. Reject superseded versions. Clear only
 the matching draft, keeping any newer edit for the next publication.
+When a guide has a half-life scalar, project the active value into that field,
+including an explicit removal. Keep the key absent on guides without it. This
+prevents an imported scalar from restoring an obsolete chart. Preserve the
+original guide and contribution in the private catalog. Check the chart before removal in
+a browser, including the repeat-view control and consistent server and client
+rendering of the SVG path.
 Write only the changed half-life to the audit log in the same transaction as the
 published lifecycle change. Keep the original access audit separate. A rejected
 publication, a draft edit or an unchanged value must not record a half-life change.

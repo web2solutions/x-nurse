@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { db, jobSecret, totp } from './training-support';
@@ -951,6 +953,18 @@ test('003/AC-008.1 archive keeps existing stock and removes the product from new
   }
 });
 
+async function waitForFirstPublication(page: Page, request: APIRequestContext) {
+  const notice = page.getByRole('status').filter({ hasText: 'Publicado como versão 1' });
+  const pending = page.getByTestId('site-refresh-pending');
+  await expect(notice.or(pending)).toBeVisible();
+  if (await pending.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+}
+
 test('003/AC-006.2 seed keeps its published half-life until an audited retry', async ({ page, request, browser }) => {
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
@@ -1023,15 +1037,7 @@ test('003/AC-006.2 seed keeps its published half-life until an audited retry', a
     await openProduct(page, seed.slug, seed.name);
     await expect(page.getByLabel('Meia-vida')).toHaveValue('8 horas');
     expect((await publish()).ok()).toBe(true);
-    const notice = page.getByRole('status').filter({ hasText: 'Publicado como versão 1' });
-    const pending = page.getByTestId('site-refresh-pending');
-    await expect(notice.or(pending)).toBeVisible();
-    if (await pending.isVisible()) {
-      const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
-        headers: { authorization: `Bearer ${jobSecret}` },
-      });
-      expect(sweep.status()).toBe(200);
-    }
+    await waitForFirstPublication(page, request);
     await checkPublic('8 horas');
     expect(await versions()).toEqual([{ version: 1 }]);
     expect(await changes()).toEqual([
@@ -1040,5 +1046,96 @@ test('003/AC-006.2 seed keeps its published half-life until an audited retry', a
   } finally {
     await visitor.close();
     await client.end();
+  }
+});
+
+test('003/AC-006.2 clearing an imported half-life removes the old chart only after publication', async ({ page, request, browser }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `guide-half-life-${suffix}`;
+  const name = `Guide ${suffix}`;
+  applyGuide({
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `cat-${suffix}`, nameEn: `Category ${suffix}`, namePt: `Categoria ${suffix}`, color: null,
+    },
+    document: {
+      scalars: { halfLife: '4 horas', molarMass: 240 },
+      texts: { summary: { pt: 'Resumo do guia.', en: 'Guide summary.' } },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: [{ name: 'Registro', frequency: 'uma vez ao dia' }],
+      blendComponents: null,
+      gaps: [],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4 horas',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: null,
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  });
+  const visitor = await browser.newPage();
+  const client = await db();
+  const hydrationErrors: string[] = [];
+  visitor.on('console', (message) => {
+    if (/hydration failed|tree hydrated but/iu.test(message.text())) {
+      hydrationErrors.push(message.text());
+    }
+  });
+  const checkPublic = async (halfLife: string | null) => {
+    const response = await request.get(`${api}/v1/public/catalog/products/${slug}`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({
+      facts: { halfLife },
+      guide: {
+        scalars: { halfLife, molarMass: 240 },
+        protocolTiers: [{ name: 'Registro', frequency: 'uma vez ao dia' }],
+      },
+    });
+    await visitor.goto(`${origins.site}/peptideos/${slug}`);
+    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
+    const chart = visitor.getByTestId('levels-chart');
+    if (halfLife === null) {
+      await expect(chart).toHaveCount(0);
+      await expect(visitor.locator('body')).not.toContainText(/\b4 horas\b/u);
+    } else {
+      await expect(chart.getByRole('img', { name: /meia-vida de 4 horas/u })).toBeVisible();
+      const repeat = chart.getByRole('button', { name: 'Várias doses' });
+      await repeat.click();
+      await expect(repeat).toHaveAttribute('aria-pressed', 'true');
+    }
+  };
+  try {
+    await checkPublic('4 horas');
+    await signIn(page, createOperator('catalog editor'));
+    await openProduct(page, slug, name);
+    await page.getByLabel('Meia-vida').clear();
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByText('Tudo salvo.')).toBeVisible();
+    await checkPublic('4 horas');
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await waitForFirstPublication(page, request);
+    await checkPublic(null);
+    expect(hydrationErrors).toEqual([]);
+    const { rows } = await client.query(`SELECT p.half_life, p.guide #>> '{scalars,halfLife}' AS imported, v.value AS contribution
+       FROM products p JOIN product_field_values v ON v.product_id = p.id
+       WHERE p.slug = $1 AND v.field = 'halfLife' AND v.source_key = 'imported-guide'`, [slug]);
+    expect(rows).toEqual([{ half_life: null, imported: '4 horas', contribution: '4 horas' }]);
+  } finally {
+    await client.end();
+    await visitor.close();
   }
 });

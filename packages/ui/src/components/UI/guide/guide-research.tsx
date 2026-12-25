@@ -434,7 +434,9 @@ export function LevelsChart({ halfLifeHours, halfLifeText, intervalHours }: { ha
   const plotX = (at: number) => 36 + (at / span) * 356;
   const line = (source: { t: number; level: number }[], top: number) => source.map((point, index) => {
     const y = 112 - (point.level / top) * 96;
-    return `${index ? 'L' : 'M'}${plotX(point.t)},${y}`;
+    // Render the same SVG on the server and browser despite tiny differences
+    // in the exponential curve. Keep full precision in the model and labels.
+    return `${index ? 'L' : 'M'}${plotX(point.t).toFixed(4)},${y.toFixed(4)}`;
   }).join(' ');
   const path = line(points, peak);
   const trough = full.filter((point) => point.t > repeatSpan - intervalHours).reduce((min, point) => Math.min(min, point.level), Infinity);
