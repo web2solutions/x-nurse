@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import cwdGitEnv from './git-env.ts';
 import Selection from './selection.ts';
 
 const LEGAL = 'e2e/legal-acceptance.spec.ts';
@@ -31,6 +32,7 @@ export default class SmarterDiscover {
     return execFileSync('git', ['ls-files', '-z', '--', 'e2e'], {
       cwd: this.root,
       encoding: 'utf8',
+      env: cwdGitEnv(),
     }).split('\0').filter(Boolean);
   }
 }

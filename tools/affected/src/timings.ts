@@ -3,6 +3,7 @@ import {
   lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import cwdGitEnv from './git-env.ts';
 import Selection from './selection.ts';
 
 export type Report = { version: 1; files: Record<string, number> };
@@ -69,7 +70,7 @@ export default class Timings {
       if (!Timings.record(data) || data.bun !== Bun.revision || data.lock !== Timings.lock(root)
         || typeof data.revision !== 'string' || !/^[0-9a-f]{40}$/u.test(data.revision)) return undefined;
       execFileSync('git', ['merge-base', '--is-ancestor', data.revision, 'origin/dev'], {
-        cwd: root, stdio: 'ignore', timeout: 3000,
+        cwd: root, stdio: 'ignore', timeout: 3000, env: cwdGitEnv(),
       });
       // The PR can change the test inventory. Only the measured dev tree proves completeness.
       const inventory = new Set(new Selection(root, 3000).inventory(data.revision));
@@ -84,7 +85,9 @@ export default class Timings {
     try {
       const report = typeof measured === 'string' ? Timings.read(measured) : measured;
       if (!Timings.complete(report, this.inventory)
-        || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== revision) {
+        || execFileSync('git', ['rev-parse', 'HEAD'], {
+          cwd: root, encoding: 'utf8', env: cwdGitEnv(),
+        }).trim() !== revision) {
         return false;
       }
       const metadata = {

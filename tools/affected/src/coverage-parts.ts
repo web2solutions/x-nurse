@@ -5,6 +5,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import LcovReport from '../../test-coverage/src/lcov-report.ts';
+import cwdGitEnv from './git-env.ts';
 import Timings, { type Report } from './timings.ts';
 
 const workers = [0, 1];
@@ -26,7 +27,9 @@ export default class CoverageParts {
       CIRCLE_NODE_INDEX: index, CIRCLE_NODE_TOTAL: total,
     } = env;
     if (!workflow || !/^[\w-]+$/u.test(workflow) || !revision || !/^[a-f0-9]{40}$/u.test(revision)
-      || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== revision) {
+      || execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: root, encoding: 'utf8', env: cwdGitEnv(),
+      }).trim() !== revision) {
       throw new Error('Expected current coverage workflow and checked-out revision.');
     }
     if (job === 'verification' && total === '3' && (index === '0' || index === '1')) {

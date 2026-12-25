@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import cwdGitEnv from './git-env.ts';
 
 const BASE = 'origin/dev';
 const SHA = 'd94eb41b6a01c77b4d24027ca303bf562d43e3f9';
@@ -27,7 +28,7 @@ export default class Selection {
       encoding: 'utf8',
       timeout: this.timeout,
       maxBuffer: 8 * 1024 * 1024,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      env: { ...cwdGitEnv(), GIT_TERMINAL_PROMPT: '0' },
       stdio: ['ignore', 'pipe', 'pipe'],
     }).trimEnd();
   }

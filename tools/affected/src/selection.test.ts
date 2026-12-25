@@ -81,6 +81,22 @@ test('024/AC-011.1 pinned import CLI finds TSX edits, architecture and dynamic r
   expect(new Selection(root).files().sort()).toEqual(expected.sort());
 });
 
+test('024/AC-011.1 fixture selection ignores a leaked GIT_DIR', () => {
+  const previous = process.env.GIT_DIR;
+  process.env.GIT_DIR = execFileSync('git', ['rev-parse', '--absolute-git-dir'], {
+    encoding: 'utf8',
+  }).trim();
+  try {
+    const fresh = 'tools/root.test.ts';
+    write(fresh);
+    const expected = [testFile, harness, architecture, fresh];
+    expect(new Selection(root).files().sort()).toEqual(expected.sort());
+  } finally {
+    if (previous === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = previous;
+  }
+});
+
 test('024/AC-011.1 local filters unrelated failures and follows workspace links and dynamic readers', () => {
   write('.git/fail');
   const command = new TestCommand(root, {}, 'ignore');
