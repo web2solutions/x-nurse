@@ -134,7 +134,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 | T-143 | Production mail through Gmail SMTP: app-password auth, `mail` union in ApiConfig, shared message bodies, Mailpit kept for local and CI (decision 0009) | FR-028, AC-028.1 | T-137 | `apps/api/src/api-config.test.ts`, `packages/adapters/src/gmail-mailer.test.ts`; production start no longer refused once Gmail env is valid |
 | T-144 | Idempotency request hash and 422: the same key with a different request refused, expiry anchored to the first request, dose confirmation wired | NFR-009, decision 0019 item 8 | T-109 | `apps/api/src/schedule-routes.test.ts` and `e2e/idempotency.spec.ts`: replay answers the stored response, another body is 422 |
 | T-145 | Client address from the header the host declares, for every per-address limit | FR-021, AC-021.2 | T-142 | API tests of AC-021.2; `e2e/sign-in-limits.spec.ts` |
-| T-146 | Log an unexpected error to standard error by default, without its message | NFR-006, AC-032.2 | — | API server and container tests |
+| T-146 | Log an unexpected error to standard error by default without its message, and redact tokens even when the route is absent | NFR-006, AC-032.2 | — | API server and container tests |
 
 ### Phase B progress
 

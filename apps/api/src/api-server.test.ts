@@ -168,6 +168,17 @@ describe('api server failures', () => {
     }
   });
 
+  it('002/T-146 AC-032.2 redacts contract tokens even on an unregistered route', async () => {
+    const router = new Router();
+    const contracts = [
+      groupPaths.exportDownload, sharingPaths.publicProtocol, sharingPaths.publicCalendar,
+    ];
+    contracts.forEach((pattern) => {
+      expect(router.loggable(pattern.replace(':token', 'private-value'))).toBe(pattern);
+      expect(router.loggable(pattern.replace(':token', 'private-value/extra'))).toBe(pattern);
+    });
+  });
+
   it('002/AC-032.2 keeps a decoded newline out of the access line', async () => {
     const logged: string[] = [];
     const server = new ApiServer(

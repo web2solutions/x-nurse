@@ -61,7 +61,7 @@ Jobs are scheduled by Supabase `pg_cron`, call `/v1/jobs/*` with a shared secret
 | NFR-003 | Supabase and file bucket in US East | Configuration review |
 | NFR-004 | Load test: reads 300 ms p95, confirm dose 500 ms | Load test on the fixture set |
 | NFR-005 | Daily backup retained 30 days | Recorded restore drill |
-| NFR-006 | Log redaction and correlation id | Test that logs lack health fields, passwords, and tokens |
+| NFR-006 | Log redaction and correlation id | Test that logs lack health fields, passwords, and tokens, including on an unregistered credential route |
 | NFR-007 | 99% line coverage plus contract and isolation tests | Suite report |
 | NFR-008 | Sequelize migrations applied by the pipeline | Pipeline review |
 | NFR-009 | Idempotency key table | Resend the same confirmation |

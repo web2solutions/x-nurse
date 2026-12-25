@@ -1,3 +1,5 @@
+import { groupPaths, sharingPaths } from '@x-nurse/contracts';
+
 export type ApiRequest = {
   method: string;
   path: string;
@@ -80,7 +82,13 @@ export default class Router {
       .filter(({ segments }) => segments.includes(':token'))
       .map(({ segments }) => `${segments.slice(0, segments.indexOf(':token')).join('/')}/`)
       .find((start) => matched.startsWith(start));
-    return prefix === undefined ? Router.#safeForLog(collapsed) : `${prefix}[redacted]`;
+    if (prefix !== undefined) return `${prefix}[redacted]`;
+    // A disabled route still receives old links. Keep the contract path, never the secret.
+    const contracts = [
+      groupPaths.exportDownload, sharingPaths.publicProtocol, sharingPaths.publicCalendar,
+    ];
+    const pattern = contracts.find((route) => matched.startsWith(route.split(':token')[0]!));
+    return pattern ?? Router.#safeForLog(collapsed);
   }
 
   async handle(request: ApiRequest): Promise<ApiResponse> {

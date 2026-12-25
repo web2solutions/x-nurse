@@ -334,6 +334,8 @@ describe('required gate (026/FR-006)', () => {
     const all = { ...green, [refresh]: 'success' };
     expect(await hosted({ statuses: all })).toBe('circleci');
     expect(await hosted({ runs: [run], jobs: jobs(all) })).toBe('actions');
+    expect(await hosted({ runs: [{ ...run, head_branch: 'dev' }], jobs: jobs(all) })).toBe('none');
+    expect(await hosted({ runs: [run], jobs: jobs(green) })).toBe('none');
     await Promise.all(['failure', 'pending', 'skipped'].map(async (state) => {
       const waiting = { ...green, [refresh]: state };
       expect(await hosted({ statuses: waiting })).toBe('none');

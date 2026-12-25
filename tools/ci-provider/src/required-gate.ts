@@ -15,7 +15,10 @@ export default class RequiredGate {
     const statuses = await this.repository.statuses(sha);
     if (gates.every((gate) => statuses.get(`ci/circleci: ${gate}`) === 'success')) return 'circleci';
     const newest = await this.newestRuns(sha);
-    const jobs = await Promise.all(newest.map((run) => this.repository.jobs(run.id)));
+    // sync-dev can verify the same SHA but only main can refresh the hosted database.
+    const hosted = gates.includes('hosted-catalog-seed');
+    const eligible = newest.filter((run) => !hosted || run.branch === 'main');
+    const jobs = await Promise.all(eligible.map((run) => this.repository.jobs(run.id)));
     return jobs.some((run) => RequiredGate.green(run, gates)) ? 'actions' : undefined;
   }
 
