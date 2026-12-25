@@ -47,8 +47,16 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   const loadedCategories = page.waitForResponse((response) => (
     new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
   ));
+  const loadedImportRuns = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/catalog/import-runs' && response.status() === 200
+  ));
+  const loadedProvenanceIssues = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/catalog/provenance-issues' && response.status() === 200
+  ));
   await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
-  await Promise.all([checkedNavigation, loadedCatalog, loadedCategories]);
+  await Promise.all([
+    checkedNavigation, loadedCatalog, loadedCategories, loadedImportRuns, loadedProvenanceIssues,
+  ]);
   await expect(page).toHaveURL(/\/catalogo$/u);
   expect(sessionChecks).toBeGreaterThan(beforeNavigation);
 
@@ -75,8 +83,16 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
     const refreshedCategories = page.waitForResponse((response) => (
       new URL(response.url()).pathname === '/v1/admin/catalog/categories' && response.status() === 200
     ));
+    const refreshedImportRuns = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === '/v1/admin/catalog/import-runs' && response.status() === 200
+    ));
+    const refreshedProvenanceIssues = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === '/v1/admin/catalog/provenance-issues' && response.status() === 200
+    ));
     await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
-    await Promise.all([filteredCatalog, refreshedCategories]);
+    await Promise.all([
+      filteredCatalog, refreshedCategories, refreshedImportRuns, refreshedProvenanceIssues,
+    ]);
     await expect.poll(async () => remainingSeconds(await page.getByTestId('session-countdown').innerText()))
       .toBeGreaterThan(beforeActivity);
     const renewed = await owner.query(
