@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-24
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import), XNU-218, XNU-230
 
 ## 1. Problem
@@ -145,7 +145,7 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-026.6** — Given any page that shows a recommendation, when it renders, then no calculator field, form, or personal record is prefilled from the recommendation.
 - **AC-027.1** — Given published content, when a visitor opens the home page, then the compound catalogs come first, each with an illustration, published entries, and a link to its catalog; every other public page follows; the customer apps follow under the four roles, each role with an illustration; and every link of these sections opens a working page.
 - **AC-027.2** — Given a catalog with published items, when the home page is loaded, then that catalog appears with its real count; when an item is published or archived, the next load shows the new count; and a catalog with no published item does not appear.
-- **AC-027.3** — Given the home page, when it is read, then it shows no personal record, no dose, no claim of replacing a professional, no promised result, and no term of harm, risk, or fear, and it states that the customer area is for people aged 21 or older.
+- **AC-027.3** — Given the home page, when it is read, then it shows no personal record, no dose, no claim of replacing a professional, no promised result, and no term of harm, risk, or fear except the official catalog name "Controle de danos", and it states that the customer area is for people aged 21 or older.
 - **AC-027.4** — Given a 390 px wide screen, when the home page is shown, then nothing scrolls horizontally; and given a visitor who asks for reduced motion, then every illustration is shown finished.
 - **AC-028.1** — Given a domain with a published item, when a visitor opens its guide, then the scene shows published data, answers to pointer and keyboard, and leads to the list and to the item pages.
 - **AC-028.2** — Given a domain with no published item, when a visitor opens its guide address, then the site shows not-found, and the guide address, the navigation, and the page list do not name it.
@@ -271,3 +271,8 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-19 | Amendment for spec 023: FR-021 drops the fixed notice and keeps the personal-dose rule; FR-027 and FR-028 name Controle de danos; FR-032 includes every public list and a one-row desktop header. | Grok for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a visitor still receives no personal suggestion. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | The historical note on 009/FR-010 now matches the signed-in suggestion of spec 025. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-318: AC-027.3 still requires the official catalog name on the map and the card, and exempts every occurrence of that name, including the category chip. Status stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-318 review: AC-027.3 names the official catalog exception; the test expands the category list and does not rename a fixture category. Status stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-318 follow-up: when the official supply category exists, AC-027.3 requires that GoalFinder chip after the list is expanded. Status stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-318 review: the chip is required only when a published product already used that category before the page load. Status stays Implementing. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | XNU-318 review: if the official chip is missing after expand, AC-027.3 re-reads the listed category and fails only when a published product remains. Status stays Implementing. | Grok Build for Eduardo Almeida |

@@ -175,6 +175,11 @@ Corrections inside the approved scope; no new functional requirements.
   amended on 2026-12-16). Verified by `apps/site/src/lib/home-showcase.test.ts` and
   `e2e/public-home.spec.ts` (AC-027.1 to AC-027.4).
   XNU-310 exercises AC-027.3 with a published supply, including the required map and card title.
+  XNU-318 keeps AC-027.3 green when the supply category chip uses the official catalog name.
+  The test expands GoalFinder when needed, requires the official chip when
+  a published product already used that category before the page load, and
+  exempts every occurrence of that name. If the chip is missing, the test
+  re-reads the listed category and fails only when a published product remains.
 
 ## Domain guides (2026-12-16, XNU-179)
 
