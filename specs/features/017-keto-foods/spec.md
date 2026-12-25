@@ -1,6 +1,6 @@
 # Spec 017: Ketogenic foods in the catalog
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-25
@@ -8,7 +8,7 @@
 
 > The catalog grows by foods that can sit in a ketogenic meal, taken from the same published table as 015. Accepting the plan on 2026-12-18 approved the gate in section 6. This file does not add a diet label on a food, a ketone tracker, or medical advice. Spec 020 may name a ketogenic pattern on a diet page and on a catalog recipe.
 >
-> Amendment 2026-12-25 (XNU-348). A nearest-row value is no longer the working value. The catalog looks up the food's own row in another published table. With no own row, the field stays empty. A value is not copied from another food. This amendment is In Review until the owner approves it. Product implementation has not started.
+> Amendment 2026-12-25 (XNU-348). A nearest-row value is no longer the working value. The catalog looks up the food's own row in another published table. With no own row, the field stays empty. A value is not copied from another food. The owner approved this amendment on 2026-12-25. Product implementation has not started.
 
 ## 1. Problem
 
@@ -116,7 +116,7 @@ Coconut meat, coconut milk, and other sweet-fruit flesh stay out. The fruit exce
 
 ## 11. Open questions
 
-None. The gate and the source were approved when the plan was accepted on 2026-12-18. The 2026-12-25 amendment reverses the nearest-row rule: a nearest-row value is no longer the working value. With no own row, the field stays empty. This amendment stays In Review until the owner approves it.
+None. The gate and the source were approved when the plan was accepted on 2026-12-18. The 2026-12-25 amendment reverses the nearest-row rule: a nearest-row value is no longer the working value. With no own row, the field stays empty. The owner approved this amendment on 2026-12-25.
 
 ## 12. Changelog
 
@@ -135,3 +135,4 @@ None. The gate and the source were approved when the plan was accepted on 2026-1
 | 2026-12-25 | Amendment (XNU-348): a nearest-row value is no longer the working value. Look up the food's own row in another published table. With no own row, the field stays empty. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Review of pull request 315: fiber is present only when the food's own row publishes it. A food whose carbohydrate or fiber is empty does not enter the batch. A confirmed nearest-row copy is cleared. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Re-review of pull request 315: scenario 1 and AC-005.1 no longer describe a batch food with empty fiber. A food whose carbohydrate or fiber is empty stays out of the batch. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Grok Build for Eduardo Almeida |

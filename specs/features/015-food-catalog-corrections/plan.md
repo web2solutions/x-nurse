@@ -1,7 +1,7 @@
 # Plan 015: Food catalog corrections
 
-- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
+- **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-25
 
@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The 2026-12-25 amendment is In Review. Product implementation waits for owner approval. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-25. Product implementation has not started. |
 | II. Spec is source of truth | Pass | Closest-row copies are no longer working values |
 | III. Testable requirements | Pass | Each acceptance criterion has a named check. AC-003.2, AC-004.2, and the 2026-12-25 empty-field rules wait for T-007. |
 | IV. Traceability | Pass | Tests and commits name FR and AC ids |
@@ -27,8 +27,8 @@ food's own row, the corrected values from that own row, and the added household 
 the portion text of the table. When SR Legacy has no own row, the catalog looks up that food's
 own row in another published table whose reuse the catalog may store. With no own row, the
 field stays empty. A closest-row value is not written as the working value. Chicken is not
-copied onto alligator. The 2026-12-25 amendment is In Review. Product implementation waits
-for owner approval.
+copied onto alligator. The owner approved the 2026-12-25 amendment. Product implementation
+has not started.
 
 A migration loads it into a new shared table `published_nutrients`, adds the USDA measures to
 `published_measures` (which gains a `reference` column, because a USDA portion has no page), and

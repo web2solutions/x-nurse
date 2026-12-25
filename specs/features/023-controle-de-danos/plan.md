@@ -1,7 +1,7 @@
 # Plan 023: Food explorer, harm control, and professional attendance
 
-- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
+- **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
 - **Last updated:** 2026-12-25
 
@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The 2026-12-25 amendment is In Review. Product implementation of that amendment waits for owner approval. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
@@ -48,7 +48,7 @@ identifier from the source used, and the source. An official Chinese
 Pharmacopoeia identifier is not required. Classical medicine from another country
 and a biohacker source follow the community rule. The owner approved the 2026-12-24
 amendment. Product implementation of that amendment is on the pull request to `dev`.
-The 2026-12-25 amendment is In Review. Product implementation of that amendment has
+The owner approved the 2026-12-25 amendment. Product implementation of that amendment has
 not started. When that work starts, the seed stops
 importing pharmacopoeia items as foods and keeps publishing them as supplements.
 A database that already holds the earlier dual import excludes those earlier food
@@ -129,8 +129,8 @@ key and no community source name.
 
 ## 8. Decisions
 
-None beyond this plan. The owner approved the spec on 2026-12-21 and the exclusive-list amendment on 2026-12-24. The 2026-12-25 amendment is In Review.
+None beyond this plan. The owner approved the spec on 2026-12-21, the exclusive-list amendment on 2026-12-24, and the 2026-12-25 amendment.
 
 ## 9. Rollout
 
-The owner approved the amendment on 2026-12-24. The pull request to `dev` carries the code of that amendment. The 2026-12-25 amendment is In Review. Product implementation of that amendment waits for owner approval. A later pull request to `dev` carries that code. No hosted seed of invented rows. Rollback is the revert of that pull request.
+The owner approved the amendment on 2026-12-24. The pull request to `dev` carries the code of that amendment. The owner approved the 2026-12-25 amendment. Product implementation of that amendment has not started. A later pull request to `dev` carries that code. No hosted seed of invented rows. Rollback is the revert of that pull request.

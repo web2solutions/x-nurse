@@ -1,6 +1,6 @@
 # Spec 023: Food explorer, harm control, and professional attendance
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-25
@@ -29,8 +29,8 @@
 > index an operator has confirmed stays the working value. A later source does not
 > replace it and does not leave that confirmation on a number the operator never
 > accepted. The source rank of that confirmed index stays with the number. FR-011
-> and FR-012 no longer require an official Chinese Pharmacopoeia identifier. This
-> amendment is In Review until the owner approves it. Product implementation of
+> and FR-012 no longer require an official Chinese Pharmacopoeia identifier. The
+> owner approved this amendment on 2026-12-25. Product implementation of
 > these rules has not started.
 
 ## 1. Problem
@@ -251,7 +251,7 @@ steroids and SARMs. The owner now requires each type on its own list.
 
 ## 11. Open questions
 
-None. On 2026-12-21 the owner answered the five questions and approved this spec. On 2026-12-24 the owner required exclusive public lists and approved that amendment. On 2026-12-25 the owner asked for this amendment. The defaults that close it are: a published table wins over a peer-reviewed study and over a community source; a peer-reviewed study wins over a community source; a community value enters only when no operator has confirmed that glycemic index and neither a published table nor a peer-reviewed study declares that food and that preparation; two published tables, two peer-reviewed studies, or two community sources keep the more recent publication, and an incomparable date leaves a hold that a later source does not fill until an operator confirms one value; a glycemic index an operator has confirmed stays the working value, a later source does not replace it and does not leave that confirmation on a number the operator never accepted, and that index's source rank stays with the number; a compiled glycemic-index table is a published table and a single experimental paper is a peer-reviewed study; the card and the glycemic filters follow the launch switch of 008/FR-014, and after launch the filters use only a value the card is allowed to show; the WHO cutoff stays; the public response has no source key; the copyright page stays out. This amendment stays In Review until the owner approves it.
+None. On 2026-12-21 the owner answered the five questions and approved this spec. On 2026-12-24 the owner required exclusive public lists and approved that amendment. On 2026-12-25 the owner asked for this amendment. The defaults that close it are: a published table wins over a peer-reviewed study and over a community source; a peer-reviewed study wins over a community source; a community value enters only when no operator has confirmed that glycemic index and neither a published table nor a peer-reviewed study declares that food and that preparation; two published tables, two peer-reviewed studies, or two community sources keep the more recent publication, and an incomparable date leaves a hold that a later source does not fill until an operator confirms one value; a glycemic index an operator has confirmed stays the working value, a later source does not replace it and does not leave that confirmation on a number the operator never accepted, and that index's source rank stays with the number; a compiled glycemic-index table is a published table and a single experimental paper is a peer-reviewed study; the card and the glycemic filters follow the launch switch of 008/FR-014, and after launch the filters use only a value the card is allowed to show; the WHO cutoff stays; the public response has no source key; the copyright page stays out. The owner approved this amendment on 2026-12-25.
 
 - Attendance keeps spec 021: council, region, registration checked by the operator, and access in force. No extra credential. Operators may also start an attendance session for a customer identity check and for a test session.
 - A failed direct connection ends the call. No relay.
@@ -292,3 +292,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-25 | Bugbot on pull request 315: AC-003.2 is the switch-off card for a published-table or peer-reviewed glycemic index. AC-003.13 is the switch-on card and filters. After launch, an unconfirmed published or peer-reviewed value is omitted and does not place the food in those filters. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: a confirmed glycemic index stays the working value. A later source does not replace it and does not leave that confirmation on a number the operator never accepted. AC-003.14 covers that case. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: AC-003.5 applies only when no operator has confirmed the glycemic index. A confirmed index keeps its source rank. An incomparable same-rank date leaves a hold that a later source does not fill. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Grok Build for Eduardo Almeida |

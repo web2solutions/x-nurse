@@ -1,7 +1,7 @@
 # Plan 019: Hosted catalog seed
 
-- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
+- **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
 - **Last updated:** 2026-12-25
 
@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The 2026-12-25 amendment is In Review. Product implementation waits for owner approval. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-25. Product implementation has not started. |
 | II. Spec is source of truth | Pass | Nothing planned beyond spec.md |
 | III. Testable requirements | Pass | Every AC of the 2026-12-19 delivery has a named automated check. AC-006.2 and AC-006.3 wait for T-010. |
 | IV. Traceability | Pass | IDs referenced as 019/FR-* and 019/AC-* |
@@ -120,8 +120,8 @@ class only.
 
 ## 9. Rollout
 
-The owner approved the spec on 2026-12-19. The 2026-12-25 amendment is In Review. Product
-implementation of that amendment waits for owner approval. Add the CircleCI context secrets,
+The owner approved the spec on 2026-12-19 and the 2026-12-25 amendment. Product
+implementation of that amendment has not started. Add the CircleCI context secrets,
 land the job on `dev`, and promote to `main`. The first `main` run refreshes the remote
 catalog even when that commit changes no seed file. Rollback is to stop the job; the seed
 itself is idempotent and does not delete the previous catalog.

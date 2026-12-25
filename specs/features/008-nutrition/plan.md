@@ -1,17 +1,17 @@
 # Plan 008: Nutrition
 
-- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
+- **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-25
 
-This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06 and the exclusive-list amendment on 2026-12-24. The 2026-12-25 amendment is In Review. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment is on the pull request to `dev`. Product implementation of the 2026-12-25 amendment waits for owner approval.
+This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06, the exclusive-list amendment on 2026-12-24, and the 2026-12-25 amendment. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment is on the pull request to `dev`. Product implementation of the 2026-12-25 amendment has not started.
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The 2026-12-25 amendment is In Review. Product implementation of that amendment waits for owner approval. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
 | II. Spec is source of truth | Pass | Every design element cites a requirement. |
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |

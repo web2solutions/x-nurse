@@ -1,6 +1,6 @@
 # Spec 015: Food catalog corrections
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-17
 - **Last updated:** 2026-12-25
@@ -9,7 +9,7 @@
 > Amendment 2026-12-25 (XNU-348). A closest-row value is no longer the working value.
 > The catalog looks up the food's own row in another published table. With no own row,
 > the field stays empty. A value is not copied from another food: chicken is not copied
-> onto alligator. This amendment is In Review until the owner approves it. Product
+> onto alligator. The owner approved this amendment on 2026-12-25. Product
 > implementation has not started.
 
 ## 1. Problem
@@ -129,3 +129,4 @@ Not applicable. The catalog is shared reference data with no personal data.
 | 2026-12-25 | Amendment (XNU-348): a closest-row value is no longer the working value. Look up the food's own row in another published table. With no own row, the field stays empty. Chicken is not copied onto alligator. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Review of pull request 315: the fiber goal matches FR-004. Empty fiber stays empty on the diet-quality screen. A confirmed closest-row copy is cleared. A later import does not restore the snapshot into an emptied field. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Re-review of pull request 315: T-006 stays checked only for the 2026-12-17 re-import proof. The new AC-007.1 rules stay on T-007. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Grok Build for Eduardo Almeida |

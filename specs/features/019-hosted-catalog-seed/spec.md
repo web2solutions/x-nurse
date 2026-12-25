@@ -1,6 +1,6 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-25
@@ -21,7 +21,7 @@
 > empty until an operator confirms one value. That hold is not filled by a later
 > source or by a later exact twin with an unconfirmed index. If neither is confirmed,
 > the surviving food takes the glycemic index of 023/FR-003 and that index's source
-> rank. This amendment is In Review until the owner approves it. Product
+> rank. The owner approved this amendment on 2026-12-25. Product
 > implementation has not started.
 
 ## 1. Problem
@@ -270,8 +270,8 @@ surviving food keeps a confirmed glycemic index and that index's source rank.
 Agreeing confirmed indexes keep that shared number and its source rank; a rank
 mismatch keeps the higher source rank. Disagreeing confirmed indexes leave a
 hold that a later source or a later unconfirmed twin does not fill. Unconfirmed
-twins follow 023/FR-003 and keep that index's source rank. This amendment stays
-In Review until the owner approves it.
+twins follow 023/FR-003 and keep that index's source rank. The owner approved
+this amendment on 2026-12-25.
 
 ## 12. Changelog
 
@@ -295,3 +295,4 @@ In Review until the owner approves it.
 | 2026-12-25 | Bugbot on pull request 315: exact-twin collapse keeps a confirmed glycemic index. Disagreeing confirmed indexes leave the field empty. Unconfirmed twins follow 023/FR-003. AC-006.3 covers that case. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: exact-twin collapse keeps a confirmed glycemic index's source rank. Disagreeing confirmed indexes leave a hold that a later source or a later unconfirmed twin does not fill. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Re-review of pull request 315: exact-twin collapse keeps agreeing confirmed glycemic indexes, with that shared number and its source rank. A rank mismatch keeps the higher source rank. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Grok Build for Eduardo Almeida |

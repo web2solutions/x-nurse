@@ -1,7 +1,7 @@
 # Plan 017: Ketogenic foods in the catalog
 
-- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
-- **Status:** Draft
+- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
+- **Status:** Approved
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-25
 
@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The 2026-12-25 amendment is In Review. Product implementation waits for owner approval. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-25. Product implementation has not started. |
 | II. Spec is source of truth | Pass | The gate and the source come from the spec. A nearest-row value is no longer the working value. |
 | III. Testable requirements | Pass | AC-001.1 through AC-009.1 of the 2026-12-18 delivery have automated checks. The 2026-12-25 criteria wait for T-006. |
 | IV. Traceability | Pass | Tasks name FR and AC ids. |
@@ -27,7 +27,7 @@ The 233 foods stay in `tools/seed/data/foods.json`. The new foods are a sibling 
 
 The 015 migration already ran on any database that has the catalog. Editing `food-corrections.json` would not run again there, and it would make the 015 test expect the new ids inside the original snapshot. A new migration inserts `published_nutrients` and `published_measures` for this batch only, with `ON CONFLICT DO NOTHING`, so a fresh database and an already-migrated one both end with the rows. The keto migration already ran on any database that has the batch. Editing `keto-food-sources.json` does not rerun that migration, and `ON CONFLICT DO NOTHING` leaves an already-stored nearest-row value in place. After owner approval, a later migration rewrites already-stored nearest-row working values, including on the hosted catalog. With no own row, that later migration leaves the field empty. The seed reads the sibling file after `foods.json` only when it is seeding the committed catalog. A test that passes its own food file does not pick up the batch.
 
-Numbers are copied from USDA FoodData Central, SR Legacy, April 2018, and only from the food's own row. When SR Legacy has no own row, the catalog looks up that food's own row in another published table whose reuse the catalog may store. With no own row, the field stays empty. A nearest-row value is not written as the working value. A nutrient the row does not publish is JSON `null`. Collagen and citrulline are `null`. Zero is written only when the row publishes zero. The calorie figure is the published kilocalorie value. The importer's existing mismatch flag is left to do its job. The 2026-12-25 amendment is In Review. Product implementation waits for owner approval.
+Numbers are copied from USDA FoodData Central, SR Legacy, April 2018, and only from the food's own row. When SR Legacy has no own row, the catalog looks up that food's own row in another published table whose reuse the catalog may store. With no own row, the field stays empty. A nearest-row value is not written as the working value. A nutrient the row does not publish is JSON `null`. Collagen and citrulline are `null`. Zero is written only when the row publishes zero. The calorie figure is the published kilocalorie value. The importer's existing mismatch flag is left to do its job. The owner approved the 2026-12-25 amendment. Product implementation has not started.
 
 ## 3. Requirement coverage
 
