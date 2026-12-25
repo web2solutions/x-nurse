@@ -63,7 +63,7 @@ describe('FoodImporter (008/FR-011, T-019)', () => {
   });
 
   it('008/AC-011.1 a partial refresh keeps a sibling with an equivalent published value', () => {
-    const a = row({ sourceId: 'a' });
+    const a = row({ sourceId: 'a', nutrients: { ...row({}).nutrients, fiber: null } });
     const b = row({
       sourceId: 'b', nameEn: 'Rice, white', nutrients: { ...a.nutrients, fiber: 2 },
     });
@@ -71,7 +71,44 @@ describe('FoodImporter (008/FR-011, T-019)', () => {
     const [food] = FoodImporter.plan([a, b], [], published).upserts;
     const stored = [{ ...food!, key: 'kept', confirmedFields: [] }];
     expect(FoodImporter.plan([a], stored, published).upserts).toHaveLength(1);
-    expect(FoodImporter.plan([b], stored, published).upserts).toHaveLength(1);
+    const replay = FoodImporter.plan([b], stored, published);
+    expect(replay.upserts).toHaveLength(1);
+    expect(replay.upserts[0]?.snapshot.fiber).toBeNull();
+    const changed = { ...a, nutrients: { ...a.nutrients, protein: 4 } };
+    const split = FoodImporter.plan([changed], stored, published);
+    expect(split.upserts).toHaveLength(2);
+    expect(split.upserts[0]).toMatchObject({
+      sourceIds: ['b'], key: 'kept', snapshot: { fiber: 2 }, working: { fiber: 2, protein: 2.7 },
+    });
+    expect(split.upserts[1]).toMatchObject({
+      sourceIds: ['a'], snapshot: { fiber: null }, working: { fiber: 2, protein: 4 },
+    });
+    const confirmed = {
+      ...stored[0]!, confirmedFields: ['fat'], working: { ...food!.working, fat: 3 },
+    };
+    const edited = FoodImporter.plan([changed], [confirmed], published);
+    expect(edited.upserts[0]).toMatchObject({
+      key: 'kept', snapshot: { fat: 0.3 }, working: { fiber: 2, fat: 3 },
+    });
+    expect(edited.upserts[1]).toMatchObject({
+      sourceIds: ['a'], snapshot: { fat: 0.3 }, working: { fiber: 2, fat: 0.3 },
+    });
+  });
+
+  it('008/AC-011.5 an accepted zero retains its value when a negative raw source leaves', () => {
+    const a = row({ sourceId: 'a', nutrients: { fiber: -1, iron: -1, protein: 1 } });
+    const b = row({ sourceId: 'b', nutrients: { ...a.nutrients, fiber: 0 } });
+    const published = new Map([['a', { fiber: 0 }]]);
+    const [food] = FoodImporter.plan([a, b], [], published).upserts;
+    const stored = [{ ...food!, confirmedFields: [], gaps: ['fiber', 'iron'] as const }];
+    const changed = { ...a, nutrients: { ...a.nutrients, protein: 2 } };
+    const split = FoodImporter.plan([changed], stored, published);
+    expect(split.upserts[0]).toMatchObject({
+      sourceIds: ['b'], working: { fiber: 0, iron: null }, gaps: ['iron'],
+    });
+    expect(split.upserts[1]).toMatchObject({
+      sourceIds: ['a'], snapshot: { fiber: -1 }, working: { fiber: 0 },
+    });
   });
 
   it('008/T-123, 015/T-007 applies accepted values before comparing new twins', () => {

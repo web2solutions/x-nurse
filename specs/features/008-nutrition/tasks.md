@@ -154,6 +154,9 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - The T-123 replay regression in `e2e/nutrition-keto-foods.spec.ts` imports two
   exact twins in both orders, changes the protein of one and replays. It verifies
   the source IDs, English alias, public duplicate marks and both stored values.
+  The partial import case separates a source with a published fiber correction.
+  Both public sheets and PostgreSQL retain the accepted number. Domain tests cover
+  the working and snapshot values and isolate manual confirmations.
 - T-124 uses `e2e/nutrition-glycemic-index.spec.ts`. A signed-in catalog editor resolves
   a disputed value. The public card, detail and high and low filters distinguish all
   three ranks after launch. The catalog suite covers the switch-off state.

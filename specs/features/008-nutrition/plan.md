@@ -172,3 +172,7 @@ it. Missing members in a partial file retain their prior snapshot. Stable source
 ordering and the stored primary name keep unchanged replays deterministic. If a
 member diverges, the unchanged group keeps the food ID and confirmations. A split
 group receives a separate identity before the final catalog reconciliation.
+An omitted sibling previously matched the accepted numbers. If a published
+correction belongs to the departing source, preserve the sibling's equivalent
+number. Retain the original snapshot under an omitted source's own correction.
+Manual confirmations remain on the existing food and never become split snapshots.

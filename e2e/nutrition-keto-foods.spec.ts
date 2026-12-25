@@ -298,3 +298,54 @@ test('008/T-123 a later keto import collapses an existing twin, keeping its sour
     });
   });
 });
+
+test('008/FR-011 a partial split retains fiber on both public sheets', async ({ page }) => {
+  test.setTimeout(120_000);
+  const tag = randomUUID().slice(0, 8);
+  const namePt = `Limão ${tag}`;
+  const lemon = rowOf('Limão');
+  const a = {
+    ...lemon,
+    namePt,
+    nameEn: 'Lemon',
+    sourceId: `a-${tag}`,
+    nutrients: { ...lemon.nutrients, fiber: null },
+  };
+  const b = {
+    ...a, nameEn: 'Lemon, raw', sourceId: `b-${tag}`, nutrients: { ...a.nutrients, fiber: 2 },
+  };
+  await withLaunchState(false, async () => {
+    await withFoodCatalogWrite(async (client) => {
+      try {
+        await client.query(
+          `INSERT INTO published_nutrients (source_id, nutrient, value, source, reference, closest)
+           VALUES ($1, 'fiber', 2, '008/FR-011', 'partial import', false)`,
+          [a.sourceId],
+        );
+        expect(importFoods(foodSnapshotFile([a, b]))).toContain('"upserts":1');
+        const changed = { ...a, nutrients: { ...a.nutrients, protein: 4 } };
+        expect(importFoods(foodSnapshotFile([changed]))).toContain('"upserts":2');
+        const { rows: split } = await client.query<{
+          food_id: string; snapshot: number | null; working: number;
+        }>(
+          `SELECT s.food_id, n.snapshot::float, n.working::float
+             FROM food_source_ids s JOIN food_nutrients n USING (food_id)
+            WHERE s.source_id = ANY($1) AND n.nutrient = 'fiber' ORDER BY s.source_id`,
+          [[a.sourceId, b.sourceId]],
+        );
+        expect(split).toHaveLength(2);
+        expect(split[0]!.food_id).not.toBe(split[1]!.food_id);
+        expect(split[0]).toMatchObject({ snapshot: null, working: 2 });
+        expect(split[1]).toMatchObject({ snapshot: 2, working: 2 });
+        const chart = page.getByTestId('nutrient-compare').getByTestId('compare-fiber');
+        await page.goto(`${site}/alimentos/${split[0]!.food_id}`);
+        await expect(chart).toContainText('2 g');
+        await page.goto(`${site}/alimentos/${split[1]!.food_id}`);
+        await expect(chart).toContainText('2 g');
+      } finally {
+        await client.query('DELETE FROM published_nutrients WHERE source_id = $1', [a.sourceId]);
+        await client.query('DELETE FROM foods WHERE name_pt = $1', [namePt]);
+      }
+    });
+  });
+});

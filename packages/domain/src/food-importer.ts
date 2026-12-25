@@ -170,27 +170,40 @@ export default class FoodImporter {
     const names = [food.nameEn, ...food.aliases].filter((name): name is string => (
       name !== null && !rows.some((row) => row.nameEn === name)
     ));
-    // An omitted sibling must not inherit the incoming source's new numbers.
-    const members = [...food.sourceIds].sort().map((sourceId) => incoming.get(sourceId) ?? {
-      sourceId,
-      namePt: food.namePt,
-      nameEn: names.shift() ?? food.nameEn,
-      category: food.category,
-      servingUnit: food.snapshotServingUnit,
-      servingSizeGrams: food.snapshotServingSizeGrams,
-      nutrients: food.snapshot,
-    });
-    // The shared snapshot belongs to the old primary. An omitted sibling
-    // matched the accepted numbers, possibly via a different raw snapshot.
+    // A shared snapshot belongs to the old primary. An omitted sibling matched
+    // the accepted numbers, not necessarily that raw snapshot. Operator edits
+    // stay with the original identity, and unresolved gaps keep their raw value.
     const comparable = { ...food.working };
     nutrientKeys.forEach((key) => {
-      if (food.confirmedFields.includes(key) || food.gaps.includes(key)) {
+      const gap = food.gaps.includes(key) && food.working[key] == null;
+      if (gap || food.confirmedFields.includes(key)) {
         comparable[key] = food.snapshot[key] ?? null;
       }
     });
+    const members = [...food.sourceIds].sort().map((sourceId) => {
+      const row = incoming.get(sourceId);
+      if (row) return row;
+      // Retain the raw snapshot under this source's own corrections. Without
+      // one, the accepted number was already the sibling's own value.
+      const nutrients = { ...comparable };
+      const corrections = published.get(sourceId);
+      if (corrections) {
+        nutrientKeys.forEach((key) => {
+          if (key in corrections) nutrients[key] = food.snapshot[key] ?? null;
+        });
+      }
+      return {
+        sourceId,
+        namePt: food.namePt,
+        nameEn: names.shift() ?? food.nameEn,
+        category: food.category,
+        servingUnit: food.snapshotServingUnit,
+        servingSizeGrams: food.snapshotServingSizeGrams,
+        nutrients,
+      };
+    });
     const corrected = (row: SnapshotFoodRow) => ({
-      ...(incoming.has(row.sourceId) ? row.nutrients : comparable),
-      ...published.get(row.sourceId),
+      ...row.nutrients, ...published.get(row.sourceId),
     });
     // Keep the ID and confirmations with the unchanged group. Prefer the
     // existing English name and then the stable source order on a tie.
