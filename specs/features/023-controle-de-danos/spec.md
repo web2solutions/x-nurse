@@ -1,9 +1,9 @@
 # Spec 023: Food explorer, harm control, and professional attendance
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Related:** constitution VI and XIII, 001, 005, 008, 020, 021, decisions 0023 and 0024, Linear XNU-312
 
 > On 2026-12-19 the owner asked for one delivery covering the public food list, the
@@ -18,8 +18,8 @@
 > Pharmacopoeia items are supplements only. The public food list does not show them.
 > Controle de danos lists only supplies. Peptide, steroid, and SARM stay on their own
 > lists. The owner approved this amendment on 2026-12-24. Product implementation
-> of the new rules is on pull request 305. Status stays Approved until that
-> pull request merges.
+> of the new rules landed in pull request 305, merged to `dev` at `433585d2`.
+> Status Done.
 
 ## 1. Problem
 
@@ -230,3 +230,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-24 | Review of pull request 305: product implementation of the exclusive-list rules is on that pull request. Status stays Approved until merge. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: a copy of a saved leftover pharmacopoeia meal skips that leftover row and names it. Status stays Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: a copy that still cannot log a remaining row skips that row and names it. Status stays Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Pull request 305 merged to `dev` at `433585d2`. Tasks T-001 through T-020 are checked. Status Done. | Grok Build for Eduardo Almeida |
