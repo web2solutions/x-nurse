@@ -1,6 +1,6 @@
 import {
-  DayBalance, LocalDayMath,
-  type DiaryEntry, type MacroAmounts, type MealSlot, type NutrientTotal,
+  DayBalance, LocalDayMath, OwnFood,
+  type DiaryEntry, type Food, type MacroAmounts, type MealSlot, type NutrientTotal,
 } from '@x-nurse/domain';
 import type LogMeal from './log-meal';
 import type LoggableFoods from './loggable-foods';
@@ -67,7 +67,10 @@ export interface WaterStore {
 
 export type CopyResult =
   | { readonly status: 'ok'; readonly logged: number; readonly skipped: readonly string[] }
-  | { readonly status: 'refused'; readonly reason: 'day-invalid' | 'nothing-to-copy' };
+  | {
+    readonly status: 'refused';
+    readonly reason: 'day-invalid' | 'nothing-to-copy' | 'food-leftover' | 'food-retired';
+  };
 
 const targetKeys = ['calories', 'protein', 'carbohydrate', 'fat'] as const;
 
@@ -202,16 +205,44 @@ export default class NutritionDay {
       return { status: 'refused', reason: 'nothing-to-copy' };
     }
     const found = await this.#foods.find(memberId, source);
-    const kept = source.filter((_entry, index) => found[index] !== null);
-    const skipped = source.filter((_entry, index) => found[index] === null);
+    const kept = source.filter((_entry, index) => NutritionDay.#copyable(found[index] ?? null));
+    const skipped = source.filter((_entry, index) => !NutritionDay.#copyable(found[index] ?? null));
+    let logged = 0;
     if (kept.length > 0) {
-      await this.#meals.log({ memberId, localDay: toDay, items: kept.map(NutritionDay.#item) });
+      const written = await this.#meals.log({
+        memberId, localDay: toDay, items: kept.map(NutritionDay.#item),
+      });
+      if (written.status !== 'ok') {
+        return NutritionDay.#copyRefusal(written);
+      }
+      logged = written.entries.length;
     }
     return {
       status: 'ok',
-      logged: kept.length,
+      logged,
       skipped: skipped.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),
     };
+  }
+
+  /** A leftover pharmacopoeia row still resolves so a saved meal opens; copy cannot log it. */
+  static #copyable(food: Food | OwnFood | null): boolean {
+    if (food === null) {
+      return false;
+    }
+    if (food instanceof OwnFood) {
+      return true;
+    }
+    return !food.retired && !food.leftoverPharmacopoeia;
+  }
+
+  static #copyRefusal(written: Exclude<LogMealResult, { status: 'ok' }>): CopyResult {
+    if (written.status === 'refused' && written.reason === 'food-leftover') {
+      return { status: 'refused', reason: 'food-leftover' };
+    }
+    if (written.status === 'refused' && written.reason === 'food-retired') {
+      return { status: 'refused', reason: 'food-retired' };
+    }
+    return { status: 'refused', reason: 'nothing-to-copy' };
   }
 
   static #item(entry: DiaryEntry): MealItem {

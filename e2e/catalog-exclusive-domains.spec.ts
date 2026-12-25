@@ -6,7 +6,8 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import {
-  accountId, api, bearer, db, logMeal, member, seedFood, signInMemberUi, site,
+  accountId, api, bearer, db, logInto, logMeal, member, readDay, seedFood, shiftDay,
+  signInMemberUi, site,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -267,6 +268,8 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     }
   }, Promise.resolve());
   await page.goto(`${site}/alimentos`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${listed.length} alimentos`);
+  await expect(page.locator('[data-design="food-card"]').filter({ hasText: leftoverName })).toHaveCount(0);
   await allRankings.reduce(async (previous, ranking) => {
     await previous;
     await page.getByRole('button', { name: ranking }).click();
@@ -439,6 +442,54 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   await expect(page.getByTestId(`diary-entry-${ordinaryEntry}`).locator('a[href*="/suplementos/"]')).toHaveCount(0);
   await expect(page.getByTestId(`diary-entry-${linkedEntry}`).locator('a[href*="/suplementos/"]')).toHaveCount(0);
   await expect(page.getByTestId(`diary-entry-${linkedEntry}`).locator('a[href*="/controle-de-danos/"]')).toHaveCount(0);
+
+  const yesterday = shiftDay(localDay, -1);
+  const yesterdayHistory = await db();
+  let yesterdayEntryId = '';
+  try {
+    const memberId = await accountId(yesterdayHistory, account.email);
+    yesterdayEntryId = randomUUID();
+    await yesterdayHistory.query(
+      `INSERT INTO diary_entries
+         (id, account_id, local_day, food_id, food_name, grams, nutrients)
+       VALUES ($1, $2, $3, $4, $5, 100, $6::jsonb)`,
+      [
+        yesterdayEntryId, memberId, yesterday, leftoverId, leftoverName,
+        JSON.stringify({ calories: 10 }),
+      ],
+    );
+  } finally {
+    await yesterdayHistory.end();
+  }
+  expect(await logInto(
+    request,
+    account.token,
+    yesterday,
+    'breakfast',
+    [{ foodId: ordinaryId, grams: 5 }],
+  )).toBe(201);
+  const beforeCopy = await readDay(request, account.token);
+  const leftoverToday = beforeCopy.entries.filter(
+    (entry) => entry.foodName === leftoverName,
+  ).length;
+  const ordinaryToday = beforeCopy.entries.filter(
+    (entry) => entry.foodName === ordinaryName,
+  ).length;
+  await page.goto(`${origins.web}/nutricao`);
+  await page.getByTestId('day-copy').click();
+  await page.getByTestId('copy-confirm').click();
+  await expect(page.getByRole('status').filter({
+    hasText: `Fora do catálogo: ${leftoverName}`,
+  })).toBeVisible();
+  const afterCopy = await readDay(request, account.token);
+  expect(afterCopy.entries.filter(
+    (entry) => entry.foodName === leftoverName,
+  )).toHaveLength(leftoverToday);
+  expect(afterCopy.entries.filter(
+    (entry) => entry.foodName === ordinaryName,
+  )).toHaveLength(ordinaryToday + 1);
+  await page.goto(`${origins.web}/nutricao?dia=${yesterday}`);
+  await expect(page.getByTestId(`diary-entry-${yesterdayEntryId}`)).toContainText(leftoverName);
 
   const links = await db();
   try {

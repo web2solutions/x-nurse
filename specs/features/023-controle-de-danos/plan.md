@@ -31,7 +31,7 @@ That key is not the pharmacopoeia `identifier` stored on the supplement. The pub
 title count, home food count, public food page, and nutrition sitemap omit them.
 The exclusion does not drop the whole Suplementos category and does not match by
 name. Diary meals already saved stay.
-Diary search `/v1/app/nutrition/foods` omits that leftover row. A new log of that leftover row is refused.
+Diary search `/v1/app/nutrition/foods` omits that leftover row. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it.
 Ordinary nutrient rows stay. A second seed leaves each supplement listed. The
 supplies routes redirect to the harm-control address. The harm-control
 list reads published supplies only. Peptide, steroid, and SARM stay on their own
