@@ -53,7 +53,7 @@ test('AC-002.1 two ounces of a food convert to 56.699 g on the diary', async ({ 
   await expect(page.getByTestId(`diary-grams-${entries[0]!.id}`)).toHaveValue('56.699');
 });
 
-test('one measured scoop logs the serving grams of the food', async ({ page }) => {
+test('AC-002.2 one scoop logs the serving grams of the food', async ({ page }) => {
   test.setTimeout(120_000);
   const name = `Whey e2e scoop ${Date.now()}`;
   const client = await db();

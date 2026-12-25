@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  api, bearer, createOperator, db, foodSnapshotFile, importFoods, operatorToken,
+  api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
   resetAttempts, signInCatalogEditorUi, site,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
@@ -86,6 +86,39 @@ const namedNutrients: Record<string, number> = {
   arginine: 0.44,
   citrulline: 0.45,
 };
+
+test('AC-001.1 to AC-001.3 a member searches, picks, and logs an imported food', async ({ request }) => {
+  test.setTimeout(120_000);
+  const sourceId = `ac001-${tag()}`;
+  const name = `Batata e2e ${tag()}`;
+  expect(importFoods(foodSnapshotFile([{
+    sourceId,
+    namePt: name,
+    nameEn: null,
+    category: 'Vegetais',
+    servingUnit: 'g',
+    servingSizeGrams: 100,
+    nutrients: {
+      calories: 77, protein: 2, carbohydrate: 17, fat: 0.1,
+    },
+  }]))).toContain('"upserts":1');
+
+  const a = await member(request, 'ac001');
+  const search = await request.get(`${api}/v1/app/nutrition/foods?q=${encodeURIComponent(name)}`, {
+    headers: bearer(a.token),
+  });
+  const { foods } = await search.json() as { foods: { id: string; namePt: string }[] };
+  expect(foods).toHaveLength(1);
+
+  const log = await request.post(`${api}/v1/app/nutrition/diary`, {
+    headers: bearer(a.token),
+    data: { foodId: foods[0]!.id, quantity: 100, unit: 'g' },
+  });
+  expect(log.status()).toBe(201);
+  const entry = await log.json() as { grams: number; nutrients: Record<string, number> };
+  expect(entry.grams).toBe(100);
+  expect(entry.nutrients.protein).toBe(2);
+});
 
 test('AC-001.1 a snapshot with the FR-001 nutrients stores each one and invents no vitamin', async ({ page }) => {
   test.setTimeout(120_000);
@@ -607,7 +640,7 @@ function importFoodsWithNetworkLog(file: string, logFile: string): string {
   return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
 }
 
-test('AC-018.1 the import network log has no outside source and no model, and a missing file writes nothing', async ({ page }) => {
+test('AC-018.1 a missing snapshot file stops the run before any write', async ({ page }) => {
   test.setTimeout(120_000);
   const sourceId = `ac0181-${tag()}`;
   const name = `Rede e2e ${tag()}`;

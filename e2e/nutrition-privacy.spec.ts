@@ -294,7 +294,7 @@ async function tokenOn(request: APIRequestContext, origin: string, email: string
   return (await res.json() as { accessToken: string }).accessToken;
 }
 
-test('AC-015.4 a meal logged at 02:30 UTC lands on the local day that is ending', async ({ page, request }) => {
+test('AC-015.4 a meal logged near midnight lands on the local day that is ending', async ({ page, request }) => {
   test.setTimeout(180_000);
   const at = pastHalfPastTwoUtc();
   const ending = localDayIn('America/Sao_Paulo', new Date(at));
