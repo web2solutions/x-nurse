@@ -1,6 +1,6 @@
 # 0027: Product is English-only
 
-- **Status:** Accepted
+- **Status:** Accepted (the nutrition area of the customer app is an exception, decision 0043)
 - **Date:** 2026-12-17
 - **Deciders:** Eduardo Almeida (owner)
 - **Related specs:** 001-mvp-domain (T-002, FR-041, NFR-007, AC-041.1), 005-public-site
