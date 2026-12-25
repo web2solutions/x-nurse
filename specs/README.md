@@ -85,13 +85,13 @@ Only `Approved` (or later) specs may be implemented.
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Done (XNU-180) | Eduardo Almeida |
-| 014 | Nutrition follow-up | Done (amendment In Review with 020, XNU-219) | Eduardo Almeida |
+| 014 | Nutrition follow-up | Done (XNU-184) | Eduardo Almeida |
 | 015 | Food catalog corrections | Done | Eduardo Almeida |
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
-| 017 | Ketogenic foods in the catalog | Done (XNU-207; amendment In Review with 020, XNU-219) | Eduardo Almeida |
+| 017 | Ketogenic foods in the catalog | Done (XNU-207) | Eduardo Almeida |
 | 018 | Account active sessions | Done (XNU-225) | Eduardo Almeida |
 | 019 | Hosted catalog seed | Done (XNU-214) | Eduardo Almeida |
-| 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
+| 020 | Diet recipes and menus | Done (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
 | 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312, XNU-314) | Eduardo Almeida |

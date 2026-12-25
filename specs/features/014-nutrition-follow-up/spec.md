@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-17
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-25
 - **Related:** [008 Nutrition](../008-nutrition/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [011 Customer area audit](../011-customer-area-audit/spec.md), [012 Coming-soon modules](../012-coming-soon-modules/spec.md), [020 Diet recipes](../020-diet-recipes/spec.md), XNU-184, XNU-219
 
 ## 1. Problem
@@ -247,3 +247,5 @@ None.
 | 2026-12-19 | Amendment In Review with spec 020: diet pages, catalog recipes, and a non-diagnostic suggestion are no longer outside this spec's advice rule. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Section 3 points to spec 021 for professional access, barcodes, and meal photos (XNU-188). | Claude Code for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a diet suggestion is not accepted until the member accepts, and it does not rewrite the diary. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Spec 020 is Done. The diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Owner answer in the 2026-12-24 session: spec 020 is Done. The diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
