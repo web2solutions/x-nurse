@@ -237,5 +237,5 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-21 | Each Atkins recipe in the catalog file names its phase. The importer writes that stored phase and does not infer one. | Grok Build for Eduardo Almeida |
 | 2026-12-21 | The stored Atkins phases were checked against published portion carbohydrate. All 30 recipes are phase 1, and each portion is at most 2.43 g. The page names the stored phase. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a diet may appear as a prescription suggestion that the member has not accepted. | Grok Build for Eduardo Almeida |
-| 2026-12-24 | Owner confirmed spec 020 is Done. Index and Linear XNU-219 follow that confirmation. | Grok Build for Eduardo Almeida |
-| 2026-12-25 | Owner confirmed on 2026-12-25: spec 020 is Done. Linear XNU-219 records that confirmation. | Cursor for Eduardo Almeida |
+| 2026-12-24 | Owner confirmed spec 020 is Done. The index follows that confirmation. Linear XNU-219 stays open until it is closed. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Owner answer in the 2026-12-24 session: "Sim, 020 está Done; feche XNU-219". Spec 020 stays Done. | Grok Build for Eduardo Almeida |
