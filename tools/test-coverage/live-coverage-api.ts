@@ -377,6 +377,14 @@ export default class LiveCoverageApi {
     );
   }
 
+  /** Complete a pending catalog refresh in this test database (003/AC-029.1). */
+  async completeCatalogRefresh(): Promise<void> {
+    await this.database?.query(
+      `UPDATE site_refresh_queue SET status = 'succeeded', succeeded_at = now(),
+       last_error = NULL, updated_at = now() WHERE scope = 'catalog' AND status = 'pending'`,
+    );
+  }
+
   /**
    * Records one import run and one imported product with a name conflict and a
    * publication citation, so the catalog list and the editor can show those rows

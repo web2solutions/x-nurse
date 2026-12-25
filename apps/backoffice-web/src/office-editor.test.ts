@@ -544,6 +544,27 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await api.bumpProvenanceRevision(secondProduct, 'src-b');
       await press(control(host, dialog), 'Confirmar o valor');
       await waitText(host, /O valor mudou/u);
+      // A competing import can also coincide with a failed refresh. Keep the
+      // choices locked until the editor has read the new revision.
+      await press(choice(), 'Confirmar este valor');
+      await api.bumpProvenanceRevision(secondProduct, 'src-b');
+      const original = globalThis.fetch;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.endsWith(`/catalog/products/${secondProduct}`) && (init?.method ?? 'GET') === 'GET') {
+          throw new Error('Interrupted reload after conflict');
+        }
+        return original(input, init);
+      }) as typeof fetch;
+      try {
+        await press(control(host, dialog), 'Confirmar o valor');
+        await waitText(host, /Tentar de novo/u);
+        expect(choice().querySelector('button')?.hasAttribute('disabled')).toBe(true);
+      } finally {
+        globalThis.fetch = original;
+      }
+      await press(host, 'Tentar de novo');
+      await waitText(host, /A tela foi atualizada/u);
       await press(choice(), 'Confirmar este valor');
       await press(control(host, dialog), 'Confirmar o valor');
       await waitFor(host, '[aria-label="Publicar TB-500 revisto"]');
@@ -621,6 +642,11 @@ describe('024/AC-006.2 office edits on the local API', () => {
     const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
     await visit(supply, createElement(ProductEditorPage), async (host) => {
       await waitFor(host, '[aria-label^="Publicar"]');
+      // A filtered run starts with the unpublished supply. Publish once to
+      // establish its own history without relying on another test.
+      await press(host, 'Publicar');
+      await press(control(host, dialog), 'Publicar no site');
+      await waitFor(host, '[data-testid="site-refresh-pending"]');
       await waitFor(host, '[data-testid="product-history-list"]');
       expect(control(host, '[data-testid="product-history-list"]').textContent)
         .toContain('Versão');
@@ -689,6 +715,18 @@ describe('024/AC-006.2 office edits on the local API', () => {
         expect(host.textContent).not.toContain('A tela foi atualizada.');
         expect(control(host, '[data-testid="product-history-list"]').textContent)
           .toContain('Versão');
+        await api.completeCatalogRefresh();
+        await waitFor(host, '[data-testid="site-refresh-ok"]');
+        expect(host.querySelector('[data-testid="site-refresh-pending"]')).toBeNull();
+        // A later failed reload must preserve the retry action even after a second failure.
+        failProduct = true;
+        await press(host, 'Salvar rascunho');
+        await waitText(host, /Tentar de novo/u);
+        failProduct = true;
+        await press(host, 'Tentar de novo');
+        await waitText(host, /Não foi possível concluir/u);
+        await press(host, 'Tentar de novo');
+        await waitText(host, /A tela foi atualizada/u);
       } finally {
         globalThis.fetch = original;
       }

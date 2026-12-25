@@ -492,7 +492,13 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
         leftSlug: 'provenance-vial',
         rightSlug: 'other-vial',
         reason: 'no shared chemical key',
+      }, {
+        leftSlug: 'provenance-vial',
+        rightSlug: 'renamed-vial',
+        reason: 'unresolved before the rename',
       }], new Date('2026-12-12T03:00:00Z'));
+      // The pair with the new slug becomes a self-pair and must disappear.
+      await expect(store.identityPairs('provenance-vial')).resolves.toHaveLength(2);
       await expect(catalog.saveProduct(productId, {
         slug: 'renamed-vial',
         name: product.name,

@@ -1260,7 +1260,7 @@ describe('compound snapshot store (006/FR-022)', () => {
     }
   });
 
-  it('keeps a disputed summary off the public guide fallback (003/FR-031, decision 0007)', async () => {
+  it('keeps disputed summary and scalar fields off the public guide fallback (003/FR-031, decision 0007)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     try {
@@ -1268,6 +1268,8 @@ describe('compound snapshot store (006/FR-022)', () => {
       const omitted: Record<string, unknown> = {
         ...draft('Guide Conflict'),
         slug: 'guide-conflict',
+        halfLife: null,
+        primaryRoute: null,
         texts: {},
         profile: {
           ...CatalogProfile.blank(),
@@ -1286,8 +1288,16 @@ describe('compound snapshot store (006/FR-022)', () => {
           value: 'Resumo B.',
           class: 'catalog',
           sourceKey: 'src-summary-b',
+        }, {
+          field: 'primaryRoute', value: 'Oral', class: 'catalog', sourceKey: 'src-route',
+        }, {
+          field: 'halfLife', value: '7D', class: 'catalog', sourceKey: 'src-duration',
         }],
       }], new Date('2026-12-12T18:00:00Z'));
+      // The editor has no working scalar to retain when an incoming guide disagrees.
+      await database.query(
+        "UPDATE products SET half_life = NULL, primary_route = NULL WHERE slug = 'guide-conflict'",
+      );
       await new PostgresGuideStore(database).apply({
         slug: 'guide-conflict',
         name: 'Guide Conflict',
@@ -1326,6 +1336,8 @@ describe('compound snapshot store (006/FR-022)', () => {
       }, new Date('2026-12-12T18:10:00Z'), '00000000-0000-4000-8000-000000000903');
       const catalog = new PostgresCatalogStore(database);
       const detail = await catalog.publicView().publishedProduct('guide-conflict');
+      expect(detail?.facts.halfLife).toBeNull();
+      expect(detail?.facts.primaryRoute).toBeNull();
       const detailGuide = detail?.guide as
         { texts?: { summary?: { pt?: string | null } } } | undefined;
       expect(detail?.texts.summary?.pt ?? '').toBe('');

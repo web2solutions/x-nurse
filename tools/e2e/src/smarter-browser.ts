@@ -4,6 +4,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import cwdGitEnv from '../../affected/src/git-env.ts';
 
 const LEGAL = 'e2e/legal-acceptance.spec.ts';
 const MAIN = /^e2e\/[\w.-]+\.spec\.ts$/u;
@@ -136,6 +137,7 @@ export default class SmarterBrowser {
     const files = execFileSync('git', ['ls-files', '-z', '--', 'e2e'], {
       cwd: this.root,
       encoding: 'utf8',
+      env: cwdGitEnv(),
     }).split('\0').filter(Boolean);
     if (suite === 'e2e-main') {
       return files.filter((file) => MAIN.test(file) && file !== LEGAL).sort();

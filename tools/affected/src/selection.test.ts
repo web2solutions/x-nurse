@@ -81,6 +81,22 @@ test('024/AC-011.1 pinned import CLI finds TSX edits, architecture and dynamic r
   expect(new Selection(root).files().sort()).toEqual(expected.sort());
 });
 
+test('024/AC-011.1 fixture selection ignores a leaked GIT_DIR', () => {
+  const previous = process.env.GIT_DIR;
+  process.env.GIT_DIR = execFileSync('git', ['rev-parse', '--absolute-git-dir'], {
+    encoding: 'utf8',
+  }).trim();
+  try {
+    const fresh = 'tools/root.test.ts';
+    write(fresh);
+    const expected = [testFile, harness, architecture, fresh];
+    expect(new Selection(root).files().sort()).toEqual(expected.sort());
+  } finally {
+    if (previous === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = previous;
+  }
+});
+
 test('024/AC-011.1 local filters unrelated failures and follows workspace links and dynamic readers', () => {
   write('.git/fail');
   const command = new TestCommand(root, {}, 'ignore');
@@ -324,6 +340,36 @@ test('024/T-014 a sub-99% union rejects the gate and never creates a dev cache',
   ['0', '1'].forEach((index) => expect(lane('verification', index).execute('coverage')).toBe(0));
   expect(() => lane('checks', '0').execute('coverage')).toThrow('Global line coverage below 99%');
   expect(existsSync(path.join(root, '.cache/last.json'))).toBe(false);
+});
+
+test('027/AC-011.1 a verification rerun keeps the original workspace coverage order', () => {
+  expect(lane('coverage-order', '0').execute('order')).toBe(0);
+  const rerun = (job: string, index: string) => new TestCommand(root, {
+    ...subject(job, index),
+    XNU_CI_WORKFLOW_ID: 'rerun-027',
+    XNU_CI_WORKSPACE_ID: 'workflow-024',
+  }, 'ignore');
+  expect(rerun('verification', '0').execute('coverage')).toBe(0);
+  expect(rerun('verification', '1').execute('coverage')).toBe(0);
+  expect(rerun('checks', '0').execute('coverage')).toBe(0);
+  expect(() => new TestCommand(root, {
+    ...subject('verification', '0'),
+    XNU_CI_WORKFLOW_ID: 'rerun-027',
+    XNU_CI_WORKSPACE_ID: 'other-workspace',
+  }, 'ignore').execute('coverage')).toThrow('Invalid coverage order');
+});
+
+test('027/AC-011.1 a verification rerun replaces a shard receipt left by the failed attempt', () => {
+  expect(lane('coverage-order', '0').execute('order')).toBe(0);
+  expect(lane('verification', '0').execute('coverage')).toBe(0);
+  expect(() => lane('verification', '0').execute('coverage')).toThrow();
+  const rerun = new TestCommand(root, {
+    ...subject('verification', '0'),
+    XNU_CI_WORKFLOW_ID: 'rerun-027',
+    XNU_CI_WORKSPACE_ID: 'workflow-024',
+  }, 'ignore');
+  expect(rerun.execute('coverage')).toBe(0);
+  expect(existsSync(path.join(root, 'coverage-parts/0/receipt.json'))).toBe(true);
 });
 
 test('024/T-014 a failed shard writes no success receipt and CI never retries it', () => {
