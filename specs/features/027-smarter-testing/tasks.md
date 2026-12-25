@@ -14,6 +14,7 @@
 | T-006 | Open the pull request to `dev` and confirm CI case inventory, Tests tab, and 99% coverage. | AC-001.1, AC-009.1, NFR-001 | T-005 | Green CircleCI on the pull request head |
 | T-007 | Keep development retries at 0; rerun the full saved browser slice; refuse a partial lane receipt. | FR-010 / AC-010.1, AC-010.2 | T-006 | Unit tests of argv, slice restore, and browser-gate |
 | T-008 | Fail closed when a restored slice is missing; save the slice cache only after every required file exists; stop passing `--retries` from the runner. | FR-010 / AC-010.3, AC-010.4 | T-007 | Unit tests of restore miss, parity of cache save, and argv |
+| T-009 | Fail closed on a CircleCI rerun with a missing slice; refuse a partial first inventory on a single-node suite; prove verification writes `test-results/bun-coverage.xml` with node total 3. | FR-010 / AC-010.3, AC-002.1 | T-008 | Unit tests of rerun miss, inventory match, and verification JUnit |
 
 ## Progress
 
@@ -25,6 +26,7 @@
 - [ ] T-006
 - [x] T-007
 - [x] T-008
+- [x] T-009
 
 ## Done when
 

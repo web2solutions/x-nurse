@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
   afterEach, expect, test,
 } from 'bun:test';
@@ -15,6 +16,15 @@ afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true
 function browser(env: NodeJS.ProcessEnv = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'xnu-smarter-browser-'));
   roots.push(root);
+  return { root, runner: new SmarterBrowser(root, env) };
+}
+
+function legalRoot(env: NodeJS.ProcessEnv) {
+  const { root } = browser();
+  mkdirSync(path.join(root, 'e2e'), { recursive: true });
+  writeFileSync(path.join(root, 'e2e/legal-acceptance.spec.ts'), '');
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['add', 'e2e/legal-acceptance.spec.ts'], { cwd: root });
   return { root, runner: new SmarterBrowser(root, env) };
 }
 
@@ -81,4 +91,50 @@ test('027/AC-010.3 refuses a missing slice after restore', () => {
   });
   expect(() => runner.assigned('e2e-main', ['e2e/first.spec.ts']))
     .toThrow('Missing saved browser slice for e2e-main.');
+});
+
+test('027/AC-010.3 refuses a missing slice on a CircleCI rerun', () => {
+  const { runner } = browser({
+    CIRCLECI: 'true',
+    CIRCLE_NODE_INDEX: '0',
+    CIRCLE_WORKFLOW_ID: 'rerun-027',
+    CIRCLE_WORKFLOW_WORKSPACE_ID: 'workspace-027',
+  });
+  expect(() => runner.assigned('e2e-main', ['e2e/first.spec.ts']))
+    .toThrow('Missing saved browser slice for e2e-main.');
+});
+
+test('027/AC-010.3 first e2e-main split still writes a subset', () => {
+  const slice = ['e2e/first.spec.ts'];
+  const { runner } = browser({
+    CIRCLECI: 'true',
+    CIRCLE_NODE_INDEX: '0',
+    CIRCLE_NODE_TOTAL: '4',
+    CIRCLE_WORKFLOW_ID: 'workflow-027',
+    CIRCLE_WORKFLOW_WORKSPACE_ID: 'workflow-027',
+  });
+  expect(runner.assigned('e2e-main', slice)).toEqual(slice);
+});
+
+test('027/AC-010.3 first single-node run writes the full inventory', () => {
+  const env = {
+    CIRCLECI: 'true',
+    CIRCLE_NODE_INDEX: '0',
+    CIRCLE_WORKFLOW_ID: 'workflow-027',
+    CIRCLE_WORKFLOW_WORKSPACE_ID: 'workflow-027',
+  };
+  const { runner } = legalRoot(env);
+  const inventory = ['e2e/legal-acceptance.spec.ts'];
+  expect(runner.assigned('e2e-legal', inventory)).toEqual(inventory);
+});
+
+test('027/AC-010.3 first single-node run refuses a partial inventory', () => {
+  const { runner } = legalRoot({
+    CIRCLECI: 'true',
+    CIRCLE_NODE_INDEX: '0',
+    CIRCLE_WORKFLOW_ID: 'workflow-027',
+    CIRCLE_WORKFLOW_WORKSPACE_ID: 'workflow-027',
+  });
+  expect(() => runner.assigned('e2e-legal', ['e2e/other.spec.ts']))
+    .toThrow('Partial browser slice for e2e-legal.');
 });

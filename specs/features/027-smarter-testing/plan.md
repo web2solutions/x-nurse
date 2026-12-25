@@ -40,7 +40,12 @@ The first assigned slice is saved in cache. A failed rerun that receives only fa
 atoms runs that saved slice in full, so the lane receipt stays complete. After
 `restore_cache`, the job records whether this job's own non-empty slice file came
 back. Files attached from another job do not set that record. If that record is set
-and this suite file is missing, the runner fails closed. The test step
+and this suite file is missing, the runner fails closed. A CircleCI rerun is
+detected when `CIRCLE_WORKFLOW_ID` differs from `CIRCLE_WORKFLOW_WORKSPACE_ID`; a
+missing slice on that rerun also fails closed. A first CircleCI run of a
+single-node suite writes a slice only when the incoming atoms match the discovered
+inventory. `e2e-main` keeps its first-run split because parallelism 4 already
+assigns a subset. The test step
 stores its exit status and returns success so the slice guard and `save_cache` can
 run. `save_cache` has no `when: always`. A later step restores the stored status.
 The isolated job requires every isolated suite slice file before that save.
@@ -66,7 +71,7 @@ Credit-charged options stay unset.
 | FR-007 | Unit suite uploads; browser jobs keep one store path | Parity of upload steps |
 | FR-008 | No credit-charged keys in `test-suites.yml` | Parity reads the suite file |
 | FR-009 | Workflow names and local scripts unchanged | Existing parity and package scripts |
-| FR-010 | Saved full slice on browser rerun; restored cache miss fails closed; slice cache saved only after every required file exists; runner argv without retry override | `smarter-browser`, `browser-gate`, and CircleCI parity tests |
+| FR-010 | Saved full slice on browser rerun; restored cache miss and CircleCI rerun miss fail closed; single-node first run requires the full inventory; slice cache saved only after every required file exists; runner argv without retry override | `smarter-browser`, `browser-gate`, and CircleCI parity tests |
 | NFR-001–003 | Same gates and local commands | Existing suites plus doctor |
 
 ## 4. Data model
@@ -96,6 +101,8 @@ timing only. No secrets in `test-suites.yml`.
 | Credit-charged options enabled by accident | Parity refuses those keys |
 | Failed-only browser rerun writes a partial receipt | Save the first slice and rerun it in full |
 | Cache miss on a restored rerun writes a partial slice | Fail closed when the restore marker is set and the suite file is missing |
+| Cache miss on a CircleCI rerun writes a partial slice | Fail closed when workflow id differs from workspace id and the suite file is missing |
+| First single-node CircleCI run writes a partial inventory | Require incoming atoms to match discover |
 | `save_cache` with `when: always` stores an empty key after the guard fails | Capture the test status, save only after the guard passes, then restore the status |
 | Isolated guard accepts any one slice file | Require every isolated suite slice file before the cache save |
 | `--retries=1` overrides development `retries: 0` | Runner argv does not pass `--retries`; Playwright configs keep their retry counts |

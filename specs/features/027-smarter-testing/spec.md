@@ -67,9 +67,11 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
    `retries: 0`. Other suites keep the retry count already set in their Playwright
    config. The runner command does not pass `--retries`.
 5. If CircleCI restored a saved slice cache and this suite file is missing, the job
-   fails closed. The slice cache is saved only after every required slice file of
-   that job is non-empty, and a failed test step still saves that cache before the
-   job reports the test failure.
+   fails closed. A CircleCI rerun with a missing suite file also fails closed. On a
+   first CircleCI run of a single-node suite, the incoming atoms must be the full
+   discovered inventory. The slice cache is saved only after every required slice
+   file of that job is non-empty, and a failed test step still saves that cache
+   before the job reports the test failure.
 
 ## 6. Functional requirements
 
@@ -119,9 +121,11 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 - **AC-010.2** — Given the development suite, when the runner starts Playwright, then
   the command does not override retries, and a development case with more than one
   attempt fails the browser gate.
-- **AC-010.3** — Given a CircleCI browser job whose slice cache was restored, when
-  this suite slice file is absent, then the job fails closed and does not write the
-  incoming atoms as a new first slice.
+- **AC-010.3** — Given a CircleCI browser job whose slice cache was restored, or a
+  CircleCI rerun, when this suite slice file is absent, then the job fails closed
+  and does not write the incoming atoms as a new first slice. On a first CircleCI
+  run of a single-node suite, incoming atoms that are not the full discovered
+  inventory also fail closed.
 - **AC-010.4** — Given a browser job, when the slice cache is saved, then every
   required slice file of that job is non-empty, and the save does not run after that
   guard fails.
@@ -162,6 +166,9 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 - The development suite does not receive a retry override. Other suites keep the
   retry count in their Playwright config.
 - A restored slice cache with a missing suite file fails closed.
+- A CircleCI rerun with a missing suite file fails closed.
+- A first CircleCI run of a single-node suite refuses atoms that are not the full
+  discovered inventory.
 - The slice cache is saved only when every required slice file of that job is
   non-empty.
 
@@ -180,3 +187,4 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | 2026-12-24 | Renumbered from 026 to 027, and decisions from 0040/0041 to 0044/0045, because open pull requests already claim those identifiers. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 310: a restored cache with a missing slice fails closed; the slice cache is saved only after every required slice file exists; the runner no longer passes `--retries`. Safe default: Playwright configs keep their existing retry counts. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Decision 0044 now matches 0045: a failed browser rerun repeats the full saved slice. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 310: a CircleCI rerun with a missing slice fails closed; a first single-node run refuses a partial inventory; verification JUnit proof uses node total 3 and asserts the suite file. Safe default: `e2e-main` keeps a first-run split because parallelism 4 already assigns a subset. | Grok Build for Eduardo Almeida |

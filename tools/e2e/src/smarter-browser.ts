@@ -4,6 +4,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import SmarterDiscover from '../../affected/src/smarter-discover.ts';
 
 const COMMANDS: Record<string, string[]> = {
   'e2e-main': ['e2e', '--project=chromium'],
@@ -89,10 +90,37 @@ export default class SmarterBrowser {
     if (this.env.XNU_E2E_SLICES_RESTORED === '1') {
       throw new Error(`Missing saved browser slice for ${suite}.`);
     }
+    // A CircleCI rerun keeps the workspace id and changes the workflow id.
+    if (this.rerun()) {
+      throw new Error(`Missing saved browser slice for ${suite}.`);
+    }
     if (!atoms.length) throw new Error(`Empty browser slice for ${suite}.`);
+    this.requireFresh(suite, atoms);
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, `${atoms.join('\n')}\n`);
     return atoms;
+  }
+
+  private rerun(): boolean {
+    const {
+      CIRCLE_WORKFLOW_ID: workflow,
+      CIRCLE_WORKFLOW_WORKSPACE_ID: workspace,
+    } = this.env;
+    return Boolean(workflow && workspace && workflow !== workspace);
+  }
+
+  private requireFresh(suite: string, atoms: string[]): void {
+    if (!this.env.CIRCLE_WORKFLOW_ID) return;
+    const total = this.env.CIRCLE_NODE_TOTAL ?? '1';
+    // e2e-main parallelism 4 already assigns a subset on the first run.
+    if (total !== '1') return;
+    const normalize = (file: string) => file.replace(/^\.\//u, '');
+    const inventory = new SmarterDiscover(this.root).list(suite).map(normalize).sort();
+    const incoming = [...new Set(atoms.map(normalize))].sort();
+    if (inventory.length !== incoming.length
+      || inventory.some((file, index) => file !== incoming[index])) {
+      throw new Error(`Partial browser slice for ${suite}.`);
+    }
   }
 
   private sliceFile(suite: string): string {

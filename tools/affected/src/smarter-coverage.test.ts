@@ -1,9 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { expect, test } from 'bun:test';
 import {
-  existsSync, mkdtempSync, readFileSync, rmSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import TestCommand from './cli.ts';
 import SmarterCoverage from './smarter-coverage.ts';
 
 test('027/AC-002.1 refuses a missing JUnit path', () => {
@@ -34,16 +36,60 @@ test('027/AC-002.1 applies the 99% checker only to a complete inventory', () => 
 });
 
 test('027 review: verification writes the suite JUnit path', () => {
-  const env: NodeJS.ProcessEnv = {
-    CIRCLECI: 'true',
-    CIRCLE_JOB: 'verification',
-    CIRCLE_NODE_INDEX: '0',
-    CIRCLE_NODE_TOTAL: '3',
-    XNU_COVERAGE_NODE_INDEX: '0',
-    XNU_COVERAGE_NODE_TOTAL: '2',
-    XNU_BUN_JUNIT: 'test-results/bun-coverage-0.xml',
+  const root = mkdtempSync(path.join(tmpdir(), 'xnu-smarter-coverage-ci-'));
+  const previous = {
+    CIRCLE_NODE_INDEX: process.env.CIRCLE_NODE_INDEX,
+    CIRCLE_NODE_TOTAL: process.env.CIRCLE_NODE_TOTAL,
+    XNU_BUN_JUNIT: process.env.XNU_BUN_JUNIT,
   };
-  const coverage = new SmarterCoverage(process.cwd(), env);
-  expect(() => coverage.execute('test-results/bun-coverage.xml', [])).toThrow();
-  expect(env.XNU_BUN_JUNIT).toBe('test-results/bun-coverage.xml');
+  try {
+    mkdirSync(path.join(root, 'tools'), { recursive: true });
+    writeFileSync(path.join(root, 'bunfig.toml'), '[test]\ncoverageReporter = ["lcov"]\ncoverageSkipTestFiles = true\n');
+    writeFileSync(path.join(root, 'tools/value.ts'), 'export default 1;\n');
+    writeFileSync(path.join(root, 'tools/fixture.test.ts'), `import { expect, test } from 'bun:test';
+      import value from './value.ts';
+      test('fixture', () => expect(value).toBe(1));
+    `);
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    execFileSync('git', ['add', 'bunfig.toml', 'tools/value.ts', 'tools/fixture.test.ts'], { cwd: root });
+    execFileSync('git', [
+      '-c', 'user.email=fixture@example.invalid',
+      '-c', 'user.name=Fixture',
+      'commit', '-qm', '027 fixture',
+    ], { cwd: root });
+    const revision = execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: root, encoding: 'utf8',
+    }).trim();
+    const workflow = {
+      CIRCLECI: 'true',
+      CIRCLE_WORKFLOW_ID: 'workflow-027',
+      CIRCLE_SHA1: revision,
+    };
+    expect(new TestCommand(root, {
+      ...workflow,
+      CIRCLE_JOB: 'coverage-order',
+      CIRCLE_NODE_INDEX: '0',
+      CIRCLE_NODE_TOTAL: '1',
+    }, 'ignore').execute('order')).toBe(0);
+    const env: NodeJS.ProcessEnv = {
+      ...workflow,
+      CIRCLE_JOB: 'verification',
+      CIRCLE_NODE_INDEX: '0',
+      CIRCLE_NODE_TOTAL: '3',
+      XNU_COVERAGE_NODE_INDEX: '0',
+      XNU_COVERAGE_NODE_TOTAL: '3',
+      XNU_BUN_JUNIT: 'test-results/bun-coverage-0.xml',
+    };
+    const junit = path.join(root, 'test-results/bun-coverage.xml');
+    expect(new SmarterCoverage(root, env).execute('test-results/bun-coverage.xml', [])).toBe(0);
+    expect(env.XNU_BUN_JUNIT).toBe('test-results/bun-coverage.xml');
+    expect(existsSync(junit)).toBe(true);
+    expect(readFileSync(junit, 'utf8')).toContain('<testsuite');
+  } finally {
+    Object.entries(previous).forEach(([key, value]) => {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    });
+    rmSync(root, { recursive: true, force: true });
+  }
 });
