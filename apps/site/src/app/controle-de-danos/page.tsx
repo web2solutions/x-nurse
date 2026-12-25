@@ -9,16 +9,14 @@ export const metadata: Metadata = pageMeta('Controle de danos', '/controle-de-da
 
 export default async function Page() {
   const products = await catalog.publicProducts();
-  const stacks = await catalog.publicStacks().catch(() => []);
-  const contexts = await catalog.publicHarmControl().catch(() => []);
-  const controlSlugs = new Set([
-    ...stacks.filter((stack) => stack.controlStack).flatMap((stack) => stack.memberSlugs),
-    ...contexts.map((row) => row.productSlug),
-  ]);
-  const items = harmItems(products, controlSlugs);
+  const supplies = products.filter((product) => product.type === 'supply');
+  const supplySlugs = new Set(supplies.map((product) => product.slug));
+  const contexts = (await catalog.publicHarmControl().catch(() => []))
+    .filter((row) => supplySlugs.has(row.productSlug));
+  const items = harmItems(supplies);
   const batches = Array.from(
-    { length: Math.ceil(products.length / 20) },
-    (_, batchIndex) => products.slice(batchIndex * 20, batchIndex * 20 + 20),
+    { length: Math.ceil(supplies.length / 20) },
+    (_, batchIndex) => supplies.slice(batchIndex * 20, batchIndex * 20 + 20),
   );
   const detailed = (await Promise.all(batches.map(async (batch) => (
     Promise.all(batch.map(async (product) => (
@@ -26,7 +24,7 @@ export default async function Page() {
     )))
   )))).flat();
   const published = publishedCollaterals(detailed.filter((product) => product !== null));
-  const names = new Map(products.map((product) => [product.slug, product.name]));
+  const names = new Map(supplies.map((product) => [product.slug, product.name]));
   const collaterals = harmCollaterals(published, contexts, names);
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-8" data-design="harm-control">
@@ -35,7 +33,7 @@ export default async function Page() {
           <span className="text-primary">{items.length}</span> Controle de danos
         </h1>
         <p className="mt-3 max-w-2xl text-sm text-muted">
-          A lista abre pelos colaterais publicados.
+          A lista abre pelos colaterais publicados dos insumos.
           Um efeito sem mitigação gravada aparece sem mitigação.
         </p>
       </section>
