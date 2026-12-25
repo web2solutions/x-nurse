@@ -308,7 +308,7 @@ Dietas: Mediterrânea, IIFYM, Jejum.
 Uma porção: Berinjela 200 g, Carne Moída Bovina 10% Gordura 120 g, Tomate 80 g, Cebola 30 g, Azeite de Oliva 5 g.
 
 1. Corte a berinjela ao meio, retire parte da polpa e asse as metades a 200 °C. (15 min)
-2. Refogue a cebola no azeite e junte a carne, a polpa e o tomate. (10 min)
+2. Refogue a cebola no azeite e junte a carne, a polpa e o tomate. O peso é da carne pronta. (10 min)
 3. Recheie as metades e volte ao forno. (10 min)
 
 Dietas: Atkins, Low carb, Paleo. Fase 2 da Atkins.
@@ -320,7 +320,7 @@ Dietas: Atkins, Low carb, Paleo. Fase 2 da Atkins.
 Uma porção: Batata Doce 200 g, Peito de Frango 120 g, Cebola 30 g, Tomate 50 g, Azeite de Oliva 6 g.
 
 1. Cozinhe a batata-doce e amasse até virar purê. (15 min)
-2. Refogue a cebola e o tomate no azeite e junte o frango cozido e desfiado. (6 min)
+2. Refogue a cebola e o tomate no azeite e junte o frango cozido e desfiado. O peso é do frango pronto. (6 min)
 3. Cubra o frango com o purê e doure no forno a 200 °C. (15 min)
 
 Dietas: Paleo, DASH, IIFYM.
@@ -528,7 +528,7 @@ Dietas: Cetogênica, Atkins, Detox. Fase 1 da Atkins.
 
 Uma porção: Peito de Peru 60 g, Abacate 40 g, Alface 15 g.
 
-1. Fatie bem fino o peito de peru assado, sem embutido.
+1. Fatie bem fino o peito de peru assado, sem embutido. Pese depois de assado.
 2. Amasse o abacate e espalhe sobre as fatias.
 3. Cubra com a alface e enrole.
 

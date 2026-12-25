@@ -1163,7 +1163,7 @@
           "minutes": 15
         },
         {
-          "text": "Refogue a cebola no azeite e junte a carne, a polpa e o tomate.",
+          "text": "Refogue a cebola no azeite e junte a carne, a polpa e o tomate. O peso é da carne pronta.",
           "minutes": 10
         },
         {
@@ -1213,7 +1213,7 @@
           "minutes": 15
         },
         {
-          "text": "Refogue a cebola e o tomate no azeite e junte o frango cozido e desfiado.",
+          "text": "Refogue a cebola e o tomate no azeite e junte o frango cozido e desfiado. O peso é do frango pronto.",
           "minutes": 6
         },
         {
@@ -2020,7 +2020,7 @@
       ],
       "steps": [
         {
-          "text": "Fatie bem fino o peito de peru assado, sem embutido.",
+          "text": "Fatie bem fino o peito de peru assado, sem embutido. Pese depois de assado.",
           "minutes": null
         },
         {
