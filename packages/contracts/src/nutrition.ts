@@ -812,6 +812,8 @@ export const foodPageSchema = z.object({
   scientificName: z.string().nullable().default(null),
   /** Published glycemic index. Null until a reusable published value is stored. */
   glycemicIndex: z.number().nullable().default(null),
+  glycemicCommunity: z.boolean().optional(),
+  duplicateName: z.boolean().optional(),
   /** Ingredient scientific names a source stated. Empty when none were stored. */
   ingredientScientificNames: z.array(z.string()).default([]),
 });
@@ -833,6 +835,8 @@ export const publicFoodSummarySchema = z.object({
   scientificName: z.string().nullable().default(null),
   /** Published glycemic index. Null until a reusable published value is stored. */
   glycemicIndex: z.number().nullable().default(null),
+  glycemicCommunity: z.boolean().optional(),
+  duplicateName: z.boolean().optional(),
   /** Diet slugs whose published recipes include this food. Empty when none do. */
   diets: z.array(z.string()).default([]),
 });

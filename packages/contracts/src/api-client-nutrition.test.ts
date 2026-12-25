@@ -454,6 +454,30 @@ describe('api client nutrition calls (008/T-103)', () => {
     });
   });
 
+  it('008/AC-014.12 keeps public distinctions and drops private keys', async () => {
+    const value = {
+      namePt: 'Arroz',
+      nameEn: null,
+      category: 'Grãos',
+      glycemicIndex: 49,
+      glycemicCommunity: true,
+      duplicateName: true,
+    };
+    const payload = { ...value, sourceKey: 'internal' };
+    const { api } = client([
+      [200, { foods: [{ ...payload, id: 'f1' }] }],
+      [200, {
+        ...payload, listed: true, noindex: false, nameGaps: [], fields: [],
+      }],
+    ]);
+    const foods = await api.publicFoods();
+    const item = await api.publicFoodPage('f1');
+    [foods[0], item].forEach((reading) => {
+      expect(reading).toMatchObject(value);
+      expect(reading).not.toHaveProperty('sourceKey');
+    });
+  });
+
   it('reads the public food bank without a session', async () => {
     const row = {
       id: 'f1', namePt: 'Arroz', nameEn: null, category: 'Grãos' as const, macros: null,

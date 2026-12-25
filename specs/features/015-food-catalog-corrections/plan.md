@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-25. Product implementation has not started. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-25. Implementation is tracked by XNU-358. |
 | II. Spec is source of truth | Pass | Closest-row copies are no longer working values |
 | III. Testable requirements | Pass | Each acceptance criterion has a named check. AC-003.2, AC-004.2, and the 2026-12-25 empty-field rules wait for T-007. |
 | IV. Traceability | Pass | Tests and commits name FR and AC ids |

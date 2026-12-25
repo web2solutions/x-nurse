@@ -113,6 +113,26 @@ function DietMark({ slug }: { slug: string }) {
   );
 }
 
+type FoodDistinctions = Pick<PublicFoodSummary, 'glycemicIndex' | 'glycemicCommunity'>;
+
+function GlycemicValue({ food }: { food: FoodDistinctions }) {
+  if (food.glycemicIndex === null) return null;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-2 text-sm" data-testid="food-glycemic">
+      <span>Índice glicêmico {food.glycemicIndex}</span>
+      {food.glycemicCommunity ? <Badge variant="outline">Comunidade</Badge> : null}
+    </p>
+  );
+}
+
+function NamesakeNotice() {
+  return (
+    <p className="mt-2 border-l-2 border-primary pl-2 text-sm font-medium">
+      Mesmo nome, composição diferente
+    </p>
+  );
+}
+
 /** The public food page, read from the API on every request (008/FR-014). */
 export async function NutritionFoodPage({ id }: { id: string }) {
   const page = await catalog.publicFoodPage(id);
@@ -184,11 +204,8 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             ))}
           </ul>
         ) : null}
-        {page.glycemicIndex === null ? null : (
-          <p className="mt-1 text-sm" data-testid="food-glycemic">
-            Índice glicêmico {page.glycemicIndex}
-          </p>
-        )}
+        {(page.duplicateName ?? listed?.duplicateName) ? <NamesakeNotice /> : null}
+        <GlycemicValue food={page} />
         {listed && listed.diets.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
             {listed.diets.map((diet) => (
@@ -292,6 +309,7 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
         <div className="min-w-0">
           <p className="text-xs text-muted">{food.category}</p>
           <h3 className="public-display mt-1 text-lg font-semibold tracking-tight group-hover:text-primary">{title}</h3>
+          {food.duplicateName ? <NamesakeNotice /> : null}
           {other ? <p className="mt-1 text-sm text-muted">{other}</p> : null}
           {food.scientificName ? <p className="mt-1 text-sm italic text-muted">{food.scientificName}</p> : null}
         </div>
@@ -307,9 +325,7 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
         </div>
       ) : null}
       <FoodReading food={food} rank={rank} />
-      {food.glycemicIndex === null ? null : (
-        <p className="mt-3 text-sm" data-testid="food-glycemic">Índice glicêmico {food.glycemicIndex}</p>
-      )}
+      <GlycemicValue food={food} />
       {food.diets.length === 0 ? null : (
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
           {food.diets.slice(0, 3).map((diet) => (

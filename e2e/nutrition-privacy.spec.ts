@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -258,7 +259,7 @@ async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>
   });
   const output = collectFrozenApiOutput(child);
   try {
-    await waitForHealth(origin, child, output);
+    await test.step('AC-015.4/frozen-time', () => waitForHealth(origin, child, output));
     return await work(origin);
   } finally {
     await stopFrozenApi(child, origin);
@@ -303,7 +304,7 @@ test('AC-015.4 a meal logged near midnight lands on the local day that is ending
   expect(new Date(at).getUTCHours()).toBe(2);
   expect(new Date(at).getUTCMinutes()).toBe(30);
 
-  const foodName = `Fuso e2e ${Date.now()}`;
+  const foodName = `Fuso e2e ${randomUUID()}`;
   const client = await db();
   let foodId = '';
   try {
@@ -317,7 +318,7 @@ test('AC-015.4 a meal logged near midnight lands on the local day that is ending
   }
 
   const email = newEmail('tz');
-  await withFrozenApi(at, async (origin) => {
+  await withFrozenApi(at, (origin) => test.step('AC-015.4/write', async () => {
     await signUpOn(request, origin, email);
     const token = await tokenOn(request, origin, email);
     const log = await request.post(`${origin}/v1/app/nutrition/diary`, {
@@ -325,33 +326,38 @@ test('AC-015.4 a meal logged near midnight lands on the local day that is ending
       data: { foodId, quantity: 50, unit: 'g' },
     });
     expect(log.status()).toBe(201);
-  });
+  }));
 
-  const stored = await db();
-  try {
-    const account = await accountId(stored, email);
-    const rows = await stored.query<{ local_day: string }>(
-      'SELECT local_day::text FROM diary_entries WHERE account_id = $1',
-      [account],
-    );
-    expect(rows.rows).toHaveLength(1);
-    expect(rows.rows[0]!.local_day.slice(0, 10)).toBe(ending);
-  } finally {
-    await stored.end();
-  }
-
-  await signInMemberUi(page, email);
-  await page.goto(`/nutricao?dia=${ending}`);
-  await expect(page.getByText(foodName)).toBeVisible();
-  const live = await memberToken(request, email);
-  const endingDay = await request.get(`${api}/v1/app/nutrition/diary?day=${ending}`, {
-    headers: bearer(live),
+  await test.step('AC-015.4/storage', async () => {
+    const stored = await db();
+    try {
+      const account = await accountId(stored, email);
+      const rows = await stored.query<{ local_day: string }>(
+        'SELECT local_day::text FROM diary_entries WHERE account_id = $1',
+        [account],
+      );
+      expect(rows.rows).toHaveLength(1);
+      expect(rows.rows[0]!.local_day.slice(0, 10)).toBe(ending);
+    } finally {
+      await stored.end();
+    }
   });
-  expect((await endingDay.json() as { entries: unknown[] }).entries).toHaveLength(1);
-  const nextDay = await request.get(`${api}/v1/app/nutrition/diary?day=${nextLocal}`, {
-    headers: bearer(live),
+  await test.step('AC-015.4/sign-in', () => signInMemberUi(page, email));
+  await test.step('AC-015.4/screen', async () => {
+    await page.goto(`/nutricao?dia=${ending}`);
+    await expect(page.getByText(foodName)).toBeVisible();
   });
-  expect((await nextDay.json() as { entries: unknown[] }).entries).toHaveLength(0);
+  await test.step('AC-015.4/read', async () => {
+    const live = await memberToken(request, email);
+    const endingDay = await request.get(`${api}/v1/app/nutrition/diary?day=${ending}`, {
+      headers: bearer(live),
+    });
+    expect((await endingDay.json() as { entries: unknown[] }).entries).toHaveLength(1);
+    const nextDay = await request.get(`${api}/v1/app/nutrition/diary?day=${nextLocal}`, {
+      headers: bearer(live),
+    });
+    expect((await nextDay.json() as { entries: unknown[] }).entries).toHaveLength(0);
+  });
 });
 
 test('AC-015.5 the request log of a meal has neither the food name nor a nutrient amount', async ({ request }) => {

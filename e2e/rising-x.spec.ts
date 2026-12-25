@@ -72,6 +72,38 @@ test('031/T-001 AC-001.1 AC-002.1 AC-003.1 AC-004.1 signature and browser icon',
       await page.keyboard.press('Escape');
       const color = mode === 'dark' ? 'rgb(226, 232, 240)' : 'rgb(15, 23, 42)';
       await expect(name).toHaveCSS('color', color);
+      // 031/NFR-002. Composite translucent surfaces before measuring the foreground.
+      const ratios = await page.locator('.coach-mark:visible .font-display').evaluateAll((words) => (
+        words.map((word) => {
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('Missing canvas');
+          const paint = (value: string) => {
+            context.fillStyle = value;
+            context.fillRect(0, 0, 1, 1);
+          };
+          const luminance = () => {
+            const pixel = context.getImageData(0, 0, 1, 1).data;
+            const linear = (channel: number) => {
+              const value = channel / 255;
+              return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * linear(pixel[0]!) + 0.7152 * linear(pixel[1]!)
+              + 0.0722 * linear(pixel[2]!);
+          };
+          const surface = (node: Element): void => {
+            if (node.parentElement) surface(node.parentElement);
+            paint(getComputedStyle(node).backgroundColor);
+          };
+          paint('white');
+          surface(word);
+          const background = luminance();
+          paint(getComputedStyle(word).color);
+          const text = luminance();
+          return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
+        })
+      ));
+      ratios.forEach((ratio) => expect(ratio).toBeGreaterThanOrEqual(4.5));
       await expect(reference.first()).toHaveCSS('fill', 'rgb(66, 101, 249)');
       await expect(reference.last()).toHaveCSS('fill', 'rgb(56, 189, 248)');
       const shapes = await marks.evaluateAll((icons) => icons.map((icon) => (

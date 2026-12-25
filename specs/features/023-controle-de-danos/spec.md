@@ -1,6 +1,6 @@
 # Spec 023: Food explorer, harm control, and professional attendance
 
-- **Status:** Approved
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-25
@@ -30,8 +30,7 @@
 > replace it and does not leave that confirmation on a number the operator never
 > accepted. The source rank of that confirmed index stays with the number. FR-011
 > and FR-012 no longer require an official Chinese Pharmacopoeia identifier. The
-> owner approved this amendment on 2026-12-25. Product implementation of
-> these rules has not started.
+> owner approved this amendment on 2026-12-25. Implementation and acceptance are tracked under XNU-358.
 
 ## 1. Problem
 
@@ -295,3 +294,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-25 | Bugbot on pull request 315: AC-003.5 applies only when no operator has confirmed the glycemic index. A confirmed index keeps its source rank. An incomparable same-rank date leaves a hold that a later source does not fill. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Independent re-review of pull request 315: pull request 305 merged to `dev` at `433585d2`. The exclusive-list implementation sentence now records that merge. Status stays Approved. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |

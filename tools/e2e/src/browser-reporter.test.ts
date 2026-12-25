@@ -197,13 +197,15 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
       reporter: BrowserReporter.reporters('playwright-report'),
     };
   `);
-  writeFileSync(path.join(root, 'e2e/customer.spec.ts'), `
+  writeFileSync(path.join(root, 'e2e/nutrition-privacy.spec.ts'), `
     import { test } from '@playwright/test';
     test('${sentinel}', async ({}, info) => {
       console.log('${sentinel}');
       console.error('${sentinel}');
       await info.attach('state', { body: Buffer.from('${sentinel}') });
-      if (info.retry === 0) throw new Error('${sentinel}');
+      await test.step('AC-015.4/read', async () => {
+        if (info.retry === 0) throw new Error('${sentinel}');
+      });
     });
   `);
   // 024/AC-012.1: a serial retry replays past successes and runs deferred cases.
@@ -231,7 +233,8 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
     },
   });
   expect(child.status, child.stderr).toBe(0);
-  expect(child.stdout).toContain('e2e/customer.spec.ts:3');
+  expect(child.stdout.match(/AC-015\.4 failed stage read/g)).toHaveLength(1);
+  expect(child.stdout).toContain('e2e/nutrition-privacy.spec.ts:3');
   expect(child.stdout + child.stderr).not.toContain(sentinel);
   const safe = readFileSync(path.join(root, 'playwright-report/diagnostics/main.json'), 'utf8');
   expect(safe).not.toContain(sentinel);
@@ -252,3 +255,15 @@ test('024/FR-013 Playwright keeps retry diagnostics and never publishes the orig
   });
   expect(existsSync(path.join(root, 'playwright-report/index.html'))).toBe(false);
 }, 60_000);
+
+test('024/T-019 AC-012.1 a failed meal step exposes only a fixed stage code', () => {
+  const bad = { category: 'test.step', title: 'private value', error: { message: 'secret' } };
+  const write = { ...bad, title: 'AC-015.4/write' };
+  expect(BrowserReporter.failureStage([{ ...bad, title: 'AC-015.4/frozen-time' }])).toBe('frozen-time');
+  expect(BrowserReporter.failureStage([bad, write])).toBe('write');
+  expect(BrowserReporter.failureStage([bad])).toBeUndefined();
+  expect(BrowserReporter.failureStage([{ ...write, error: undefined }])).toBeUndefined();
+  expect(BrowserReporter.failureStage([{ ...write, category: 'hook' }])).toBeUndefined();
+  expect(BrowserReporter.failureStage([{ ...write, title: 'AC-015.4/write password' }]))
+    .toBeUndefined();
+});
