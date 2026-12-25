@@ -374,6 +374,15 @@ describe('024/FR-006 office workflows against the live API', () => {
       await foods.act(async () => { click(control('calorie-correction-save')); });
       await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
       if (!control('provenance-panel')) await open();
+      await FrontEndCoverage.waitUntilSelector(
+        foods.host,
+        foods.act,
+        '[data-testid="prov-field-calories"]',
+        20_000,
+      );
+      const calories = foods.host.querySelector('[data-testid="prov-field-calories"]');
+      if (!(calories instanceof HTMLElement)) throw new Error('Missing calorie provenance');
+      await FrontEndCoverage.waitUntilText(calories, foods.act, /80/u, 20_000);
       const data = foods.host.querySelector('[data-testid="prov-field-calories"]');
       expect(data?.textContent).toContain('80');
       expect(data?.textContent).toContain('10');

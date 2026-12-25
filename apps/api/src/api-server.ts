@@ -5,7 +5,7 @@ import ClientAddress from './client-address';
 import CorrelationId from './correlation-id';
 import CsrfGuard from './csrf-guard';
 import FailureLine from './failure-line';
-import type Router from './router';
+import Router from './router';
 import type { ApiResponse } from './router';
 
 const maxBodyBytes = 1024 * 1024;
@@ -143,7 +143,7 @@ export default class ApiServer {
         { status: 403, body: { code: 'csrf_mismatch', fields: [] } },
         { ...cors, ...correlation.headers() },
       );
-      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${this.#router.loggable(url.pathname)} 403`);
+      this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${this.#pathOf(request)} 403`);
       return;
     }
     const remoteAddress = this.#address.of(request);
@@ -160,7 +160,7 @@ export default class ApiServer {
     // never logged and the query string, which can carry an exercise name, stays out too
     // (007/FR-011).
     this.#log?.(
-      `${correlation.value} ${request.method ?? 'GET'} ${this.#router.loggable(url.pathname)} ${answer.status}`,
+      `${correlation.value} ${request.method ?? 'GET'} ${this.#pathOf(request)} ${answer.status}`,
     );
   }
 
@@ -183,10 +183,8 @@ export default class ApiServer {
    * answer.
    */
   #pathOf(request: IncomingMessage): string {
-    const target = request.url ?? '/';
-    return URL.canParse(target, 'http://api.local')
-      ? this.#router.loggable(new URL(target, 'http://api.local').pathname)
-      : '(invalid target)';
+    const pathname = Router.pathnameForLog(request.url ?? '/');
+    return pathname === null ? '(invalid target)' : this.#router.loggable(pathname);
   }
 
   static #send(response: ServerResponse, answer: ApiResponse, cors: Record<string, string>): void {

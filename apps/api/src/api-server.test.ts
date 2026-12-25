@@ -87,6 +87,80 @@ describe('api server failures', () => {
     }
   });
 
+  it('002/AC-032.2 keeps a path token out of scheme-relative and encoded targets', async () => {
+    const token = 'live-token';
+    const origin = sharingPaths.publicCalendar.replace(':token', token);
+    const targets = [`/${origin}`, origin.replace('/v1/', '/%76%31/')];
+    const reported: string[] = [];
+    const access: string[] = [];
+    const csrf: string[] = [];
+    // Routing still uses the URL parser, so these targets miss the registered `/v1` route.
+    // The real `:token` route must still be present so the log knows the prefix. Alias
+    // routes make the handler throw or answer on the pathname the router actually sees.
+    const routes = [
+      sharingPaths.publicCalendar, '/public/calendar/:token', '/%76%31/public/calendar/:token',
+    ];
+    const failing = new ApiServer(
+      routes.reduce(
+        (built, path) => built.add('GET', path, () => Promise.reject(new Error('down'))),
+        new Router(),
+      ),
+      [],
+      (line) => access.push(line),
+      { report: (line) => reported.push(line) },
+    ).create();
+    const succeeding = new ApiServer(
+      routes.reduce(
+        (built, path) => built.add('GET', path, async () => ({ status: 200, body: {} })),
+        new Router(),
+      ),
+      [],
+      (line) => access.push(line),
+    ).create();
+    const refused = new ApiServer(
+      new Router().add('GET', sharingPaths.publicCalendar, async () => ({ status: 200, body: {} })),
+      [],
+      (line) => csrf.push(line),
+      { csrf: () => false },
+    ).create();
+    const call = (server: Server, path: string) => new Promise<void>((resolve, reject) => {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      const request = rawRequest({
+        host: '127.0.0.1', port, path, timeout: 5000,
+      }, (response) => {
+        response.resume();
+        resolve();
+      });
+      request.on('timeout', () => request.destroy(new Error('no answer')));
+      request.on('error', reject);
+      request.end();
+    });
+    await listen(failing);
+    await listen(succeeding);
+    await listen(refused);
+    try {
+      await Promise.all(targets.map((path) => call(failing, path)));
+      await Promise.all(targets.map((path) => call(succeeding, path)));
+      await Promise.all(targets.map((path) => call(refused, path)));
+      expect(reported).toHaveLength(2);
+      expect(access).toHaveLength(2);
+      expect(csrf).toHaveLength(2);
+      expect([...reported, ...access, ...csrf].join('\n')).not.toContain(token);
+      const shown = sharingPaths.publicCalendar.replace(':token', '[redacted]');
+      [...reported, ...access, ...csrf].forEach((line) => {
+        expect(line).toContain(shown);
+      });
+    } finally {
+      failing.closeAllConnections();
+      succeeding.closeAllConnections();
+      refused.closeAllConnections();
+      await Promise.all([failing, succeeding, refused].map((server) => (
+        new Promise((resolve) => { server.close(resolve); })
+      )));
+    }
+  });
+
   it('002/AC-032.2 answers and logs a request target that is not a valid URL', async () => {
     const lines: string[] = [];
     const server = new ApiServer(new Router(), [], undefined, {

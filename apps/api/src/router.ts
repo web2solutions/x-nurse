@@ -46,15 +46,36 @@ export default class Router {
   }
 
   /**
+   * The pathname a log may read from a request target (002/NFR-006, 002/AC-032.2).
+   * A target that begins with `//` is a path, not a scheme-relative URL, except the bare
+   * `//`, which is not a URL. The query string stays out.
+   */
+  static pathnameForLog(target: string): string | null {
+    if (target === '//') {
+      return null;
+    }
+    if (target.startsWith('//')) {
+      const rest = (target.slice(2).split('?')[0] ?? '').replace(/^\/+/u, '');
+      return rest === '' ? '/' : `/${rest}`;
+    }
+    if (!URL.canParse(target, 'http://api.local')) {
+      return null;
+    }
+    return new URL(target, 'http://api.local').pathname;
+  }
+
+  /**
    * The path as a log may show it (002/NFR-006). What follows the prefix of a route with a
    * `:token` segment is a credential, also when the rest of the path matches no route.
+   * The path is normalized first: extra leading slashes collapse, and each segment is decoded.
    */
   loggable(path: string): string {
+    const shown = Router.#normalizeForLog(path);
     const prefix = this.#routes
       .filter(({ segments }) => segments.includes(':token'))
       .map(({ segments }) => `${segments.slice(0, segments.indexOf(':token')).join('/')}/`)
-      .find((start) => path.startsWith(start));
-    return prefix === undefined ? path : `${prefix}[redacted]`;
+      .find((start) => shown.startsWith(start));
+    return prefix === undefined ? shown : `${prefix}[redacted]`;
   }
 
   async handle(request: ApiRequest): Promise<ApiResponse> {
@@ -98,5 +119,12 @@ export default class Router {
     } catch {
       return null;
     }
+  }
+
+  static #normalizeForLog(path: string): string {
+    const collapsed = path.startsWith('/')
+      ? `/${path.replace(/^\/+/u, '')}`
+      : path;
+    return collapsed.split('/').map((segment) => Router.#decode(segment) ?? segment).join('/');
   }
 }
