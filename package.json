@@ -28,7 +28,7 @@
     "import:programs": "bun run --filter @x-nurse/adapters import:programs",
     "import:foods": "bun run --filter @x-nurse/adapters import:foods",
     "import:glossary": "bun run --filter @x-nurse/adapters import:glossary",
-    "seed": "bun run --filter @x-nurse/seed seed && bun run --filter @x-nurse/adapters seed:guide && bun run --filter @x-nurse/adapters import:glossary",
+    "seed": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/lake/src/export.ts --verify && bun run --filter @x-nurse/seed seed && bun run --filter @x-nurse/adapters seed:guide && bun run --filter @x-nurse/adapters import:glossary",
     "test:watch": "bun test --watch --isolate --timeout=120000",
     "test:affected": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts local",
     "test:coverage": "bun --no-env-file --no-orphans --preload ./tools/toolchain/runtime.cjs tools/affected/src/cli.ts coverage",
