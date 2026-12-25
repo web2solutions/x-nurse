@@ -15,13 +15,12 @@ export function Anchor({ href, className, children, ...rest }: {
 
 export function Logo({ suffix, className }: { suffix?: string; className?: string }) {
   return (
-    <span className={cn('coach-mark inline-flex items-center gap-2 whitespace-nowrap font-semibold tracking-tight', className)}>
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <rect x="1" y="1" width="30" height="30" rx="8" className="fill-primary/15 stroke-primary/40" />
-        <path d="M10 10l12 12M22 10L10 22" className="stroke-primary" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="16" cy="16" r="2.5" className="fill-accent" />
+    <span className={cn('coach-mark inline-flex items-center gap-1.5 whitespace-nowrap font-semibold tracking-tight', className)}>
+      <svg viewBox="0 0 32 32" className="size-8 shrink-0" data-rising-x="" aria-hidden="true">
+        <path fill="#4265f9" d="M3 6h7.7q1 0 1.7.8l4.9 5.5H20L6.9 27.4q-.5.6-1.4.6H0l10.7-12.7L2.6 6.8Q2 6 3 6Zm14.8 11.2 2.6-3L31 26h-7.6q-.9 0-1.5-.7L18 21h-3.6Z" />
+        <path fill="#38bdf8" d="M16.3 12.3 22.6 5q.9-1 2.1-1H32l-6.6 7.5q-.7.8-1.9.8Z" />
       </svg>
-      <span className="font-display">X-Coach</span>
+      <span className="font-display font-bold">X-Coach</span>
       {suffix ? <span className="rounded-md border border-border bg-elevated px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted">{suffix}</span> : null}
     </span>
   );

@@ -5,30 +5,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import {
-  Button, cn,
+  Button, cn, Logo,
 } from '@x-nurse/ui';
 import { SiteSearch } from './site-search';
 import type { SearchRecord } from '../lib/search';
 import { AccountNav } from './account-nav';
 
 type NavLink = { href: string; label: string };
-
-function Brand() {
-  return (
-    <span className="coach-mark inline-flex items-center gap-2 whitespace-nowrap">
-      <span
-        className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15 shadow-[0_0_24px_-8px_var(--color-primary)]"
-        aria-hidden
-      >
-        <svg viewBox="0 0 24 24" className="size-5" fill="none">
-          <path d="M7 7l10 10M17 7L7 17" className="stroke-primary" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="12" cy="12" r="2" className="fill-accent" />
-        </svg>
-      </span>
-      <span className="public-display text-base font-bold tracking-tight">X-Coach</span>
-    </span>
-  );
-}
 
 /**
  * 005/FR-002: the server passes only the catalogs that have a published item, so a section
@@ -62,7 +45,7 @@ export function SiteHeader({
           + ' lg:h-16 lg:flex-nowrap lg:gap-3 lg:px-6'
         }
       >
-        <Link href="/" aria-label="X-Coach, início" className="shrink-0"><Brand /></Link>
+        <Link href="/" aria-label="X-Coach, início" className="shrink-0"><Logo className="text-base" /></Link>
         <nav
           aria-label="Principal"
           className="hidden min-w-0 flex-1 flex-nowrap items-center gap-0.5 lg:flex"

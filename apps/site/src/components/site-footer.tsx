@@ -1,20 +1,7 @@
+import { Logo } from '@x-nurse/ui';
 import Link from 'next/link';
 
 type FooterLink = { label: string; href: string; soon?: boolean };
-
-function Brand() {
-  return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15" aria-hidden>
-        <svg viewBox="0 0 24 24" className="size-5" fill="none">
-          <path d="M7 7l10 10M17 7L7 17" className="stroke-primary" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="12" cy="12" r="2" className="fill-accent" />
-        </svg>
-      </span>
-      <span className="public-display text-base font-bold tracking-tight">X-Coach</span>
-    </span>
-  );
-}
 
 // 005/FR-002 and the visual audit: links whose pages do not exist yet are badged "Em breve" and
 // lead to the coming-soon page instead of a 404. Legal pages exist (005/FR-015). The catalog
@@ -64,7 +51,7 @@ export function SiteFooter({ catalogs, guide, news }: {
       <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" aria-hidden />
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.2fr_repeat(4,1fr)] lg:gap-10 lg:py-14 lg:px-8">
         <div className="space-y-3 sm:col-span-2 lg:col-span-1">
-          <Brand />
+          <Logo className="text-base" />
           <p className="max-w-xs text-sm text-muted">Estoque, reconstituição, protocolos e doses em um só lugar, para você e seu grupo. Gratuito.</p>
         </div>
         {cols.map((c) => (
