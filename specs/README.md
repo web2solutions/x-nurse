@@ -81,7 +81,7 @@ Only `Approved` (or later) specs may be implemented.
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
-| 010 | Faster development and verification | Implementing (XNU-223, XNU-224) | Eduardo Almeida |
+| 010 | Faster development and verification | Implementing (XNU-223, XNU-224, XNU-361) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Done (XNU-180) | Eduardo Almeida |
@@ -134,7 +134,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0017 | Official public identity, color and typography (supersedes the old color in 0008 only) | Accepted |
 | 0018 | The pre-push hook no longer dies after green gates | Accepted |
 | 0019 | Answers to the data model's open gaps | Accepted |
-| 0021 | Bun tooling with Node.js production | Accepted |
+| 0021 | Bun tooling with Node.js production | Production host superseded by 0049 |
 | 0020 | Backoffice workspace layout: operator shell and workspace kit | Accepted |
 | 0022 | CircleCI continuous integration | Accepted (amended by 0042) |
 | 0023 | Product philosophy: one coach for four professional roles | Accepted |
@@ -163,6 +163,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |
 | 0047 | Separate palette and appearance preferences | Accepted |
 | 0048 | Coverage reruns keep the CircleCI workspace identity | Accepted (XNU-328) |
+| 0049 | Bun for production and verification | Accepted (XNU-361) |
 
 ## Security
 

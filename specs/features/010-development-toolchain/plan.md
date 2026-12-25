@@ -277,3 +277,7 @@ The earlier no-coverage pair and focused samples are exploratory because the nat
 checkout still had a local `.env`; they are not final acceptance medians. The refinement
 removes duplicate full-suite runs and does not change AC-007.2, the focused 20% target,
 the complete-check 5% limit, test scope, coverage policy or any security gate.
+
+## XNU-361 · Bun production and Actions priority
+
+Validate launch contracts and CI history transport first. Migrate the runtime guard, production launchers and hosted bundle together. Verify both providers, the complete browser matrix with Postgres, and hosted runtime evidence after promotion. Roll back the deployment if runtime verification fails.

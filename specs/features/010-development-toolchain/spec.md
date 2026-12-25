@@ -3,14 +3,13 @@
 - **Status:** Approved by Eduardo Almeida on 2026-12-12
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-11
-- **Last updated:** 2026-12-24
-- **Related:** 001/NFR-006; 002/NFR-007; constitution XII; decisions 0001, 0005, 0018 and accepted 0021; Linear XNU-160, XNU-223, XNU-224
+- **Last updated:** 2026-12-25
+- **Related:** 001/NFR-006; 002/NFR-007; constitution XII; decisions 0001, 0005, 0018 and 0021 and 0049; Linear XNU-160, XNU-223, XNU-224, XNU-361
 
 ## 1. Problem
 
 Developers and agents repeatedly install dependencies, start local services and run quality
-gates. The owner requests a faster development toolchain while retaining the application's
-production execution environment and all existing quality and security guarantees.
+gates. The owner requests a faster development toolchain while using Bun in production and retaining all existing quality and security guarantees.
 
 ## 2. Goals
 
@@ -22,7 +21,7 @@ production execution environment and all existing quality and security guarantee
 ## 3. Non-goals
 
 - Product behavior, UI, API contracts, database schema or catalog changes.
-- Changing production runtime, frameworks, password algorithms or persistence adapters.
+- Changing frameworks, password algorithms or persistence adapters.
 - Unrelated dependency upgrades, deleting tests or weakening quality gates.
 
 ## 4. Users and roles
@@ -31,7 +30,7 @@ production execution environment and all existing quality and security guarantee
 | --- | --- | --- |
 | Developer or agent | Works in an isolated checkout | Fast, deterministic commands and clear failures |
 | Reviewer | Verifies the migration | Comparable reports and complete acceptance evidence |
-| Release operator | Runs the production application | Compatibility with the existing production runtime |
+| Release operator | Runs the production application | Bun compatibility on hosted and self-managed deployments |
 
 ## 5. User scenarios
 
@@ -57,7 +56,7 @@ production execution environment and all existing quality and security guarantee
 | FR-003 | The complete existing unit/integration suite and architecture checks must execute natively in that runtime, retaining assertions, isolation and failure behavior. | Must |
 | FR-004 | Complete verification must retain the production-source coverage scope named by spec 024 and the global 99% line gate; omitted source files must not create a passing report. Spec 024 adds the product front ends and keeps the prototype front ends. | Must |
 | FR-005 | Browser verification must retain real screens, API and database reads/writes, including normal, empty-catalog and guide-seed suites. | Must |
-| FR-006 | The built application and production entry points must run in the existing production runtime without the development runtime installed. | Must |
+| FR-006 | Production entry points, application processes in CI and the hosted API must run on Bun without a Node executable. Verify the pinned toolchain locally and in CI and the supported matching Bun minor on Vercel. | Must |
 | FR-007 | Developers must have fast focused/watch commands and a complete release gate, with comparable timing evidence. | Must |
 | FR-008 | Hooks, CI, current instructions and operational documentation must use the canonical commands consistently. The required gate runs on the active provider, CircleCI or GitHub Actions, as spec 026 defines it. GitHub Actions may also run auxiliary automation. | Must |
 
@@ -84,9 +83,10 @@ production execution environment and all existing quality and security guarantee
 - **AC-005.1** — Given dedicated database instances and ports, when all three browser suites
   run through the selected test toolchain, then real application operations pass and no test
   records enter the shared development database.
-- **AC-006.1** — Given production artifacts and dependencies, when the development runtime
-  is absent and production entry points start, then browser-driven authenticated persistence,
+- **AC-006.1** — Given production artifacts and dependencies, when Node is absent and production entry points start on Bun, then browser-driven authenticated persistence,
   public rendering and existing security scenarios pass against real database services.
+- **AC-006.2** — The release verifies the hosted function configuration and Bun runtime.
+  Browser checks and ZAP target Bun. A missing or unexpected runtime fails closed.
 - **AC-007.1** — Given a chosen test or changed source, when focused/watch feedback runs,
   then the affected tests execute; complete CI verification remains mandatory. Spec 024
   keeps lint, typecheck, guard and secrets on pre-push and moves the 99% coverage gate to
@@ -94,6 +94,9 @@ production execution environment and all existing quality and security guarantee
 - **AC-007.2** — Given comparable baseline and migrated runs, when performance is reported,
   then source, versions, hardware, cache state, concurrency, case count, durations and peak
   memory are recorded, with no claim based on unequal workloads.
+- **AC-007.3** — On GitHub Actions a source-only branch with valid prior measurements from
+  dev prioritizes affected tests. Missing or invalid history preserves full discovery. Both
+  workers use the same order. No coverage result is reused.
 - **AC-008.1** — Given a fresh agent/developer checkout, when documented setup, hooks and CI
   execute, then the same pinned commands and gates are used and production remains compatible.
 
@@ -111,7 +114,7 @@ production execution environment and all existing quality and security guarantee
 | Term | Meaning |
 | --- | --- |
 | Development runtime | The owner's selected engine for engineering commands |
-| Production runtime | The existing engine hosting the released application |
+| Production runtime | Bun, as specified in decision 0049 |
 | Complete gate | All currently required tests and quality/security checks |
 | Coverage scope | The exact production-source inclusion/exclusion policy at migration baseline |
 
@@ -134,7 +137,7 @@ production execution environment and all existing quality and security guarantee
 ## 11. Open questions
 
 No unresolved product questions. The owner approved this specification, plan and proposed
-defaults on 2026-12-12 and instructed implementation in one PR, retaining Node.js production.
+defaults on 2026-12-12 and instructed implementation in one PR, originally retaining Node.js production. The owner replaced that requirement on 2026-12-25.
 
 ## 12. Changelog
 
@@ -145,3 +148,4 @@ defaults on 2026-12-12 and instructed implementation in one PR, retaining Node.j
 | 2026-12-19 | Owner amended FR-008: CircleCI stays the required gate, and GitHub Actions may remain for auxiliary automation (XNU-224). | Grok Build for Eduardo Almeida |
 | 2026-12-21 | Spec 024 widens the coverage inventory to the product front ends and moves the coverage gate off pre-push onto CI. The 99% line gate stays. | Eduardo Almeida |
 | 2026-12-24 | Owner amended FR-008: the gate runs on the active provider of spec 026 (XNU-325, decision 0042). | Claude Code for Eduardo Almeida |
+| 2026-12-25 | Owner amended FR-006 for Bun in production and requested affected priority in Actions (XNU-361). | Eduardo Almeida / Codex |
