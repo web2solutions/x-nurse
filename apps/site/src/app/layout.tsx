@@ -1,3 +1,4 @@
+import AppearanceControl from '@x-nurse/ui/appearance';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <SiteHeader catalogs={catalogs} records={records} guide={guide} />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
         <SiteFooter catalogs={catalogs} guide={guide} news={news.length > 0} />
+        <AppearanceControl />
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import AppearanceControl from '@x-nurse/ui/appearance';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import {
   Apple, Bell,
@@ -54,6 +55,7 @@ function Topbar({ pathname }: { pathname: string }) {
     <>
       <span className="lg:hidden"><Logo /></span>
       <p data-testid="topbar-title" className="truncate text-sm font-semibold text-foreground">{screenTitle(pathname)}</p>
+      <AppearanceControl inline />
     </>
   );
 }

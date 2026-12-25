@@ -312,6 +312,14 @@ test('NFR-002 Evolução passes WCAG AA and fits a phone, empty or filled', asyn
   await book.examine(today, [['Glicose', '95', 'mg/dL']]);
   await page.reload();
   await expect(page.getByTestId('tile-weight')).toContainText('80,0 kg');
+  // 026/T-003 AC-005.1: the trend and its key share a distinct non-color cue.
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Appearance mode', exact: true }).selectOption('light');
+  await page.keyboard.press('Escape');
+  const trend = page.getByTestId('timeline').locator('path[stroke-dasharray="8 3"]');
+  await expect(trend).toHaveCount(1);
+  const key = page.getByRole('listitem').filter({ hasText: 'Média de 7 dias' });
+  await expect(key.locator('path[stroke-dasharray="8 3"]')).toHaveCount(1);
   await each(['Corpo', 'Meta', 'Qualidade da dieta', 'Exames'], async (name) => {
     await page.getByRole('tab', { name }).click();
     await scan();

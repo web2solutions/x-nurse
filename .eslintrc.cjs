@@ -79,6 +79,10 @@ module.exports = {
       },
     },
     {
+      files: ['apps/model/src/appearance.tsx'],
+      parserOptions: { project: './tsconfig.browser-tests.json' },
+    },
+    {
       files: ['packages/ui/src/*.test.tsx'],
       parserOptions: { project: './tsconfig.browser-tests.json' },
       settings: { 'import/resolver': { node: { extensions: ['.ts', '.tsx', '.js'] } } },

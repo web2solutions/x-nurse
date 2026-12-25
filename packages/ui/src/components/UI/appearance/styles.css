@@ -1,0 +1,180 @@
+/* Shared defaults also serve the standalone model viewer. */
+:root {
+  color-scheme: dark;
+  --color-background: #0b1220;
+  --color-surface: #0e1729;
+  --color-card: #111b30;
+  --color-elevated: #172340;
+  --color-border: #22304d;
+  --color-input: #7085a6;
+  --color-foreground: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-subtle: #7d92ac;
+  --color-primary: #4265f9;
+  --color-primary-strong: #2e4cdb;
+  --color-primary-foreground: #ffffff;
+  --color-primary-text: #8da4ff;
+  --color-focus: #8da4ff;
+  --color-accent: #38bdf8;
+  --color-accent-foreground: #04111a;
+  --color-warning: #f59e0b;
+  --color-warning-foreground: #1a1102;
+  --color-success: #34d399;
+  --color-danger: #f87171;
+  --color-info: #818cf8;
+}
+/* 026/FR-001–003. Palette and mode are independent. Keep state hues stable. */
+:root {
+  --series-blue: #338ced;
+  --series-orange: #e76624;
+  --series-green: #00a888;
+  --series-gold: #d28e05;
+  --series-pink: #e24d8b;
+  --domain-today: #4265f9;
+  --domain-compounds: #38bdf8;
+  --domain-food: #6ee7b7;
+  --domain-training: #fb923c;
+  --domain-progress: #a78bfa;
+  --domain-health: #2dd4bf;
+  --domain-stock: #60a5fa;
+  --domain-suggestion: #c4b5fd;
+  --domain-group: #a5b4fc;
+}
+
+:root[data-mode="light"] {
+  color-scheme: light;
+  --series-blue: #1d4ed8;
+  --series-orange: #c2410c;
+  --series-green: #047857;
+  --series-gold: #854d0e;
+  --series-pink: #be185d;
+  --color-background: #f8fafc;
+  --color-surface: #f1f5f9;
+  --color-card: #ffffff;
+  --color-elevated: #eef2ff;
+  --color-border: #cbd5e1;
+  --color-input: #64748b;
+  --color-foreground: #0f172a;
+  --color-muted: #475569;
+  --color-subtle: #475569;
+  --color-primary-text: #2e4cdb;
+  --color-accent: #0369a1;
+  --color-accent-foreground: #ffffff;
+  --color-warning: #92400e;
+  --color-warning-foreground: #ffffff;
+  --color-success: #04664b;
+  --color-danger: #b91c1c;
+  --color-info: #4338ca;
+  --domain-compounds: #0369a1;
+  --domain-food: #166534;
+  --domain-training: #9a3412;
+  --domain-progress: #6d28d9;
+  --domain-health: #0f766e;
+  --domain-stock: #1d4ed8;
+  --domain-suggestion: #5b21b6;
+  --domain-group: #4338ca;
+}
+
+:root[data-palette="mint"] {
+  --color-primary: #08786f;
+  --color-primary-strong: #115e59;
+  --color-primary-text: #91e7df;
+  --color-accent: #5eead4;
+}
+:root[data-mode="light"][data-palette="mint"] {
+  --color-primary-text: #115e59;
+  --color-accent: #0f766e;
+}
+:root[data-palette="violet"] {
+  --color-primary: #6847d9;
+  --color-primary-strong: #5b21b6;
+  --color-primary-text: #b6b4ff;
+  --color-accent: #c4b5fd;
+}
+:root[data-mode="light"][data-palette="violet"] {
+  --color-primary-text: #5b21b6;
+  --color-accent: #6d28d9;
+}
+:root[data-palette] {
+  --color-focus: var(--color-primary-text);
+  accent-color: var(--color-primary);
+}
+
+.coach-mark {
+  --color-primary: #4265f9;
+  --color-accent: #38bdf8;
+}
+.appearance-inline { flex: none; margin-inline-start: auto; }
+.appearance-inline .appearance-options { inset: 4.5rem 1rem auto auto; }
+@media print {
+  .appearance-host, .appearance-inline { display: none; }
+}
+.appearance-host { position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; z-index: 32; }
+.appearance-trigger {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  color: var(--color-primary-text);
+  background: var(--color-card);
+  border: 1px solid var(--color-input);
+  font: 1.5rem/1 system-ui;
+  cursor: pointer;
+}
+.appearance-options {
+  position: fixed;
+  inset: auto 1rem 4.5rem auto;
+  margin: 0;
+  box-sizing: border-box;
+  inline-size: min(18rem, 100vw - 2rem);
+  max-block-size: calc(100dvh - 6rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--color-input);
+  border-radius: 1rem;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 24%);
+  font: 600 1rem/1.5 var(--font-sans, system-ui);
+}
+.appearance-options label { display: block; }
+.appearance-options label + label { margin-block-start: 1rem; }
+.appearance-options select {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: .55rem;
+  margin-block-start: .375rem;
+  border-radius: .5rem;
+  border: 1px solid var(--color-input);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font: inherit;
+}
+.appearance-trigger:focus-visible, .appearance-options select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+@media (max-width: 48rem) {
+  .appearance-host { inset-block-end: calc(5rem + env(safe-area-inset-bottom)); }
+  :is(.appearance-host, .appearance-inline) .appearance-options {
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    max-block-size: 90dvh;
+    inline-size: min(18rem, 100vw - 16px);
+    padding-inline: min(1rem, 3vw);
+    overflow-wrap: anywhere;
+  }
+  .appearance-options select { padding-inline: min(.55rem, 1vw); }
+}
+
+:where(nav, aside) a[href="/hoje"] svg { color: var(--domain-today); }
+:where(nav, aside) :is(a[href="/protocolos"], a[href="/peptideos"]) svg { color: var(--domain-compounds); }
+:where(nav, aside) :is(a[href="/nutricao"], a[href="/alimentos"]) svg { color: var(--domain-food); }
+:where(nav, aside) a[href^="/treinos"] svg { color: var(--domain-training); }
+:where(nav, aside) a[href="/progresso"] svg { color: var(--domain-progress); }
+:where(nav, aside) a[href="/exames"] svg { color: var(--domain-health); }
+:where(nav, aside) a[href="/estoque"] svg { color: var(--domain-stock); }
+:where(nav, aside) a[href="/proposta"] svg { color: var(--domain-suggestion); }
+:where(nav, aside) :is(a[href="/grupo"], a[href="/feed"]) svg { color: var(--domain-group); }
