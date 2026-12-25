@@ -229,3 +229,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-24 | Review of pull request 305: diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That row stays only so a saved meal opens. A new log of that row is refused. Status stays Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: product implementation of the exclusive-list rules is on that pull request. Status stays Approved until merge. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: a copy of a saved leftover pharmacopoeia meal skips that leftover row and names it. Status stays Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 305: a copy that still cannot log a remaining row skips that row and names it. Status stays Approved. | Grok Build for Eduardo Almeida |

@@ -207,21 +207,50 @@ export default class NutritionDay {
     const found = await this.#foods.find(memberId, source);
     const kept = source.filter((_entry, index) => NutritionDay.#copyable(found[index] ?? null));
     const skipped = source.filter((_entry, index) => !NutritionDay.#copyable(found[index] ?? null));
-    let logged = 0;
-    if (kept.length > 0) {
-      const written = await this.#meals.log({
-        memberId, localDay: toDay, items: kept.map(NutritionDay.#item),
-      });
-      if (written.status !== 'ok') {
-        return NutritionDay.#copyRefusal(written);
-      }
-      logged = written.entries.length;
+    return this.#copyKept(
+      memberId,
+      toDay,
+      kept,
+      skipped.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),
+    );
+  }
+
+  /**
+   * Logs the copyable rows. A remaining refusal is a missing food or a portion
+   * the saved grams can no longer use, so that row is skipped and named (014/FR-009).
+   */
+  async #copyKept(
+    memberId: string,
+    toDay: string,
+    remaining: readonly DiaryEntry[],
+    skipped: readonly string[],
+  ): Promise<CopyResult> {
+    if (remaining.length === 0) {
+      return { status: 'ok', logged: 0, skipped };
     }
-    return {
-      status: 'ok',
-      logged,
-      skipped: skipped.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),
-    };
+    const written = await this.#meals.log({
+      memberId, localDay: toDay, items: remaining.map(NutritionDay.#item),
+    });
+    if (written.status === 'ok') {
+      return { status: 'ok', logged: written.entries.length, skipped };
+    }
+    const failed = remaining[written.index];
+    if (failed === undefined) {
+      return {
+        status: 'ok',
+        logged: 0,
+        skipped: [
+          ...skipped,
+          ...remaining.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),
+        ],
+      };
+    }
+    return this.#copyKept(
+      memberId,
+      toDay,
+      remaining.filter((_entry, index) => index !== written.index),
+      failed.foodName === null ? skipped : [...skipped, failed.foodName],
+    );
   }
 
   /** A leftover pharmacopoeia row still resolves so a saved meal opens; copy cannot log it. */
@@ -233,16 +262,6 @@ export default class NutritionDay {
       return true;
     }
     return !food.retired && !food.leftoverPharmacopoeia;
-  }
-
-  static #copyRefusal(written: Exclude<LogMealResult, { status: 'ok' }>): CopyResult {
-    if (written.status === 'refused' && written.reason === 'food-leftover') {
-      return { status: 'refused', reason: 'food-leftover' };
-    }
-    if (written.status === 'refused' && written.reason === 'food-retired') {
-      return { status: 'refused', reason: 'food-retired' };
-    }
-    return { status: 'refused', reason: 'nothing-to-copy' };
   }
 
   static #item(entry: DiaryEntry): MealItem {

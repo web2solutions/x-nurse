@@ -31,22 +31,22 @@ const leftover = new Food({
 });
 const ordinary = new Food({ ...wheyProps, id: 'food-ok', namePt: 'Creatina lista' });
 
-function logged(food: Food, localDay: string): LoggedEntry {
+function logged(food: Food, localDay: string, grams = 100): LoggedEntry {
   return {
     id: `entry-${food.id}`,
     entry: DiaryEntry.log({
-      memberId: 'member-1', localDay, food, grams: 100, mealSlot: 'breakfast',
+      memberId: 'member-1', localDay, food, grams, mealSlot: 'breakfast',
     }),
     category: food.category,
   };
 }
 
-function rig(foods: Food[], source: LoggedEntry[]) {
+function rig(foods: Food[], source: LoggedEntry[], mealFoods: Food[] = foods) {
   const saved: DiaryEntry[] = [];
   const meals = new LogMeal({
     foods: new LoggableFoods({
       async findByIds(ids) {
-        return foods.filter((food) => ids.includes(food.id));
+        return mealFoods.filter((food) => ids.includes(food.id));
       },
     }, {
       async findOwnByIds() {
@@ -184,5 +184,50 @@ describe('NutritionDay.copy leftover pharmacopoeia (008/FR-010, 014/FR-009)', ()
       skipped: ['Leftover farmácia'],
     });
     expect(saved).toEqual([]);
+  });
+
+  it('skips a row the log can no longer write, names it, and still copies a food the member can log', async () => {
+    const fromDay = '2026-12-06';
+    const gone = new Food({ ...wheyProps, id: 'food-gone', namePt: 'Sumiu' });
+    const { saved, day } = rig(
+      [gone, ordinary],
+      [logged(gone, fromDay), logged(ordinary, fromDay)],
+      [ordinary],
+    );
+    expect(await day.copy({
+      memberId: 'member-1',
+      fromDay,
+      toDay: '2026-12-07',
+      today: '2026-12-07',
+      mealSlot: null,
+    })).toEqual({
+      status: 'ok',
+      logged: 1,
+      skipped: ['Sumiu'],
+    });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.foodId).toBe('food-ok');
+  });
+
+  it('skips a row whose saved grams cannot be logged, names it, and still copies a food the member can log', async () => {
+    const fromDay = '2026-12-06';
+    const empty = new Food({ ...wheyProps, id: 'food-empty', namePt: 'Porção vazia' });
+    const { saved, day } = rig(
+      [empty, ordinary],
+      [logged(empty, fromDay, 0), logged(ordinary, fromDay)],
+    );
+    expect(await day.copy({
+      memberId: 'member-1',
+      fromDay,
+      toDay: '2026-12-07',
+      today: '2026-12-07',
+      mealSlot: null,
+    })).toEqual({
+      status: 'ok',
+      logged: 1,
+      skipped: ['Porção vazia'],
+    });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.foodId).toBe('food-ok');
   });
 });

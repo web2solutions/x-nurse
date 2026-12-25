@@ -256,3 +256,4 @@ None. The owner settled these choices in decision 0007 on 2026-12-06: the four a
 | 2026-12-24 | Review of pull request 305: the non-goal keeps an invented zero out. A published zero from an accepted table may fill an empty field. Status stays Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: FR-012 keeps the estimate path. A zero is never filled by an estimate. A published zero from FR-019 stays zero. Status stays Approved. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 305: a copy of a saved leftover pharmacopoeia meal skips that leftover row and names it (014/FR-009). A mixed copy still logs a food the member can log. Status stays Approved. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 305: a copy that still cannot log a remaining row skips that row and names it (014/FR-009). Status stays Approved. | Grok Build for Eduardo Almeida |
