@@ -14,11 +14,15 @@ import type { CatalogActor } from './manage-food-catalog';
 import type { OperatorContext } from './catalog-editor';
 
 export type GlycemicChoice = {
+  readonly sourceKey?: string | undefined;
   readonly value: number;
   readonly rank: 'table' | 'study' | 'community';
 };
 
 export type GlycemicOption = GlycemicChoice & {
+  readonly sourceKey: string;
+  readonly importedAt: string | null;
+  readonly selectable: boolean;
   readonly source: string | null;
   readonly confirmed: boolean;
 };

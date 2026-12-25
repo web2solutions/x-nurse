@@ -163,21 +163,36 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
   async #options(transaction: Transaction, foodId: string) {
     const rows = await this.#query(
       transaction,
-      `SELECT r.value, r.rank, r.source, r.published,
-              EXISTS (SELECT 1 FROM food_confirmations c WHERE c.food_id = f.id
-                      AND c.field = 'glycemicIndex') AS confirmed
-       FROM foods f CROSS JOIN LATERAL jsonb_to_recordset(
-         CASE WHEN f.glycemic_hold THEN f.glycemic_choices ELSE
-           jsonb_build_array(jsonb_build_object(
-             'value', f.glycemic_index, 'rank', f.glycemic_rank,
-             'source', f.glycemic_source, 'published', f.glycemic_publication
-           )) END
-       ) AS r(value numeric, rank text, source text, published text)
-       WHERE f.id = :foodId AND NOT f.retired AND r.value IS NOT NULL AND r.rank IS NOT NULL
-       ORDER BY r.value, r.rank, r.source`,
+      `WITH history AS (
+         SELECT s.source_key AS "sourceKey", s.value, s.rank, s.source, s.published,
+                s.imported_at AS "importedAt",
+                c.food_id IS NOT NULL AS locked,
+                f.glycemic_hold AS held,
+                f.glycemic_choices AS choices,
+                s.value IS NOT DISTINCT FROM f.glycemic_index AND s.rank = f.glycemic_rank
+                  AND s.source IS NOT DISTINCT FROM f.glycemic_source
+                  AND s.published IS NOT DISTINCT FROM f.glycemic_publication AS active
+         FROM foods f JOIN food_index_sources s ON s.food_id = f.id
+         LEFT JOIN food_confirmations c ON c.food_id = f.id AND c.field = 'glycemicIndex'
+         WHERE f.id = :foodId AND NOT f.retired
+       )
+       SELECT "sourceKey", value, rank, source, published, "importedAt",
+              locked AND active AS confirmed,
+              NOT locked AND CASE WHEN held THEN
+                choices @> jsonb_build_array(jsonb_build_object(
+                  'value', value, 'rank', rank, 'source', source, 'published', published
+                ))
+              ELSE active END AS selectable
+       FROM history ORDER BY value, rank, source, published, "sourceKey"`,
       { foodId },
-    ) as (Omit<GlycemicOption, 'value'> & { value: string; published: string | null })[];
-    return rows.map((row) => ({ ...row, value: Number(row.value) }));
+    ) as (Omit<GlycemicOption, 'value' | 'importedAt'> & {
+      value: string; published: string | null; importedAt: Date | null;
+    })[];
+    return rows.map((row) => ({
+      ...row,
+      value: Number(row.value),
+      importedAt: row.importedAt?.toISOString() ?? null,
+    }));
   }
 
   async confirmGlycemic(
@@ -189,9 +204,11 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       const lock = 'SELECT id FROM foods WHERE id = :foodId FOR UPDATE';
       await this.#query(transaction, lock, { foodId });
       const options = await this.#options(transaction, foodId);
-      const match = options.find((option) => !option.confirmed
-        && option.value === choice.value && option.rank === choice.rank);
-      if (!match) return false;
+      const candidates = options.filter((option) => option.selectable
+        && option.value === choice.value && option.rank === choice.rank
+        && (choice.sourceKey === undefined || option.sourceKey === choice.sourceKey));
+      const [match] = candidates;
+      if (candidates.length !== 1 || !match) return false;
       await this.#query(
         transaction,
         `UPDATE foods SET glycemic_index = :value, glycemic_rank = :rank,

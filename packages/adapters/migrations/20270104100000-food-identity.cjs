@@ -23,12 +23,54 @@ const foodIdentity = [
      glycemic_publication = substring(glycemic_source FROM ', ([0-9]{4}),')
      WHERE glycemic_index IS NOT NULL AND glycemic_source LIKE 'Atkinson et al., %'`,
 
+  // 003/FR-031. The public working value is separate from its private history.
+  // A legacy citation without a known import time must not acquire a fabricated date.
+  `CREATE TABLE food_index_sources (
+     source_key uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+     food_id uuid NOT NULL REFERENCES foods(id) ON DELETE CASCADE,
+     value numeric NOT NULL,
+     rank text NOT NULL CHECK (rank IN ('table', 'study', 'community')),
+     source text,
+     published text,
+     imported_at timestamptz,
+     UNIQUE NULLS NOT DISTINCT (food_id, value, rank, source, published)
+   )`,
+  'REVOKE ALL ON food_index_sources FROM PUBLIC, app_public, app_customer',
+  'GRANT SELECT, INSERT, DELETE ON food_index_sources TO app_operator',
+  'ALTER TABLE food_index_sources ENABLE ROW LEVEL SECURITY',
+  `CREATE POLICY food_index_sources_operator ON food_index_sources
+     TO app_operator USING (true) WITH CHECK (true)`,
+  `INSERT INTO food_index_sources (food_id, value, rank, source, published)
+   SELECT id, glycemic_index, glycemic_rank, glycemic_source, glycemic_publication
+   FROM foods WHERE glycemic_index IS NOT NULL AND glycemic_rank IS NOT NULL`,
+
   // An operator confirmation wins as a complete record, including its original rank.
   // An imprecise date is an interval. Overlapping intervals cannot break a tie.
   `CREATE FUNCTION resolve_food_index(target uuid, members uuid[], incoming jsonb)
      RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public AS $$
      DECLARE choice record;
      BEGIN
+       -- Existing manual confirmations can predate the imported source rows.
+       INSERT INTO food_index_sources (food_id, value, rank, source, published)
+       SELECT id, glycemic_index, glycemic_rank, glycemic_source, glycemic_publication
+       FROM foods WHERE id = ANY(members) AND glycemic_index IS NOT NULL AND glycemic_rank IS NOT NULL
+       ON CONFLICT DO NOTHING;
+       -- Keep keys when exact twins collapse. The survivor wins on exact replay.
+       IF cardinality(members) > 1 THEN
+         WITH moved AS (
+           DELETE FROM food_index_sources WHERE food_id = ANY(members) AND food_id <> target
+           RETURNING source_key, value, rank, source, published, imported_at
+         )
+         INSERT INTO food_index_sources (source_key, food_id, value, rank, source, published, imported_at)
+         SELECT source_key, target, value, rank, source, published, imported_at
+         FROM moved ORDER BY imported_at NULLS LAST, source_key
+         ON CONFLICT DO NOTHING;
+       END IF;
+       INSERT INTO food_index_sources (food_id, value, rank, source, published, imported_at)
+       SELECT target, val, rank, source, published, transaction_timestamp()
+       FROM jsonb_to_recordset(incoming) AS r(val numeric, source text, rank text, published text)
+       ON CONFLICT DO NOTHING;
+
        WITH candidates AS (
          SELECT f.glycemic_index AS val, f.glycemic_source AS source, f.glycemic_rank AS rank,
                 f.glycemic_publication AS published, c.food_id IS NOT NULL AS confirmed,
@@ -249,6 +291,7 @@ module.exports = {
     await context.sequelize.query('DROP TABLE ineligible_keto_sources');
     await context.sequelize.query('DROP TABLE supplement_source_ids');
     await context.sequelize.query('DROP FUNCTION reconcile_food_twins()');
+    await context.sequelize.query('DROP TABLE food_index_sources');
     await context.sequelize.query('DROP FUNCTION resolve_food_index(uuid,uuid[],jsonb)');
     await context.sequelize.query(
       'ALTER TABLE foods DROP COLUMN glycemic_rank, DROP COLUMN glycemic_publication, DROP COLUMN glycemic_choices, DROP COLUMN glycemic_hold',

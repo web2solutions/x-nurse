@@ -157,6 +157,10 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - T-124 uses `e2e/nutrition-glycemic-index.spec.ts`. A signed-in catalog editor resolves
   a disputed value. The public card, detail and high and low filters distinguish all
   three ranks after launch. The catalog suite covers the switch-off state.
+  For 003/FR-031 and AC-031.2, select the second of two equal values with the
+  same rank, replay the import, verify the other contributions remain visible
+  to the editor and check the public response for leaks. The store tests
+  reject ambiguous and stale selections and verify the private role boundary.
 - Local browser runs used Chromium, the API, and PostgreSQL. Integrated CI and review
   remain required before closing XNU-358.
 

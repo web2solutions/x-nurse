@@ -124,6 +124,57 @@ describe('008/T-123, T-124 and 023/T-021, XNU-358', () => {
     }
   }, 120_000);
 
+  it('003/AC-031.2, 008/T-124 preserves the exact private choice through replay', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const imports = new PostgresFoodImportStore(database);
+      await imports.apply([food], FoodImporter.plan);
+      const store = new PostgresGlycemicIndexStore(database);
+      const reads = new PostgresFoodStore(database);
+      const { id } = (await reads.listPublic('Banana'))[0]!;
+      const operator = '548fa8d0-84a4-4b21-852a-1efe979a354b';
+      await database.query(
+        `INSERT INTO operators (id, email, password_hash, roles)
+         VALUES (:operator, 'index-editor@example.com', 'test', '{"catalog editor"}')`,
+        { replacements: { operator } },
+      );
+      const input = ['A', 'B', 'C'].map((source) => ({
+        sourceId: food.sourceId,
+        source,
+        rank: 'community' as const,
+        glycemicIndex: source === 'C' ? 52 : 47,
+      }));
+      await store.apply(input);
+      const before = await reads.glycemicOptions(id);
+      expect(before.map((row) => row.source)).toEqual(['A', 'B', 'C']);
+      expect(new Set(before.map((row) => row.sourceKey)).size).toBe(3);
+      expect(before.every((row) => row.importedAt && Number.isFinite(Date.parse(row.importedAt))))
+        .toBe(true);
+      const choice = { value: 47, rank: 'community' as const };
+      expect(await reads.confirmGlycemic(id, choice, operator)).toBe(false);
+      const wrongKey = { ...choice, sourceKey: before[2]!.sourceKey };
+      expect(await reads.confirmGlycemic(id, wrongKey, operator)).toBe(false);
+      const { sourceKey } = (before[1]!);
+      expect(await reads.confirmGlycemic(id, { ...choice, sourceKey }, operator)).toBe(true);
+      await store.apply([...input].reverse());
+      const after = await reads.glycemicOptions(id);
+      expect(after).toEqual(before.map((row) => ({
+        ...row, selectable: false, confirmed: row.sourceKey === sourceKey,
+      })));
+      expect(await reads.confirmGlycemic(id, { ...choice, sourceKey }, operator)).toBe(false);
+      const [stored] = await database.query('SELECT glycemic_source FROM foods WHERE id = :id', { replacements: { id } });
+      expect(stored).toEqual([{ glycemic_source: 'B' }]);
+      const [roles] = await database.query(
+        `SELECT has_table_privilege('app_public', 'food_index_sources', 'SELECT') AS public_read,
+                has_table_privilege('app_customer', 'food_index_sources', 'SELECT') AS customer_read`,
+      );
+      expect(roles).toEqual([{ public_read: false, customer_read: false }]);
+    } finally {
+      await database.close();
+    }
+  }, 120_000);
+
   it('protects confirmations and conflicts across later imports, exact twins and source ranks', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
@@ -172,7 +223,8 @@ describe('008/T-123, T-124 and 023/T-021, XNU-358', () => {
         { replacements: { operator } },
       );
       const held = (await read())!.id;
-      expect(await reads.glycemicOptions(held)).toHaveLength(2);
+      const eligible = async () => (await reads.glycemicOptions(held)).filter((o) => o.selectable);
+      expect(await eligible()).toHaveLength(2);
       expect(await reads.confirmGlycemic(held, { value: 48, rank: 'table' }, operator)).toBe(false);
       expect(await reads.confirmGlycemic(held, { value: 47, rank: 'table' }, operator)).toBe(true);
       expect(await reads.confirmGlycemic(held, { value: 45, rank: 'table' }, operator)).toBe(false);
@@ -204,6 +256,8 @@ describe('008/T-123, T-124 and 023/T-021, XNU-358', () => {
         { replacements: { id: (await read())?.id } },
       );
       expect(ids).toHaveLength(4);
+      const alternatives = await eligible();
+      expect(alternatives.map((option) => option.value)).toEqual([42, 51]);
       expect(await reads.listPublic('Banana', true)).toHaveLength(0);
     } finally {
       await database.close();

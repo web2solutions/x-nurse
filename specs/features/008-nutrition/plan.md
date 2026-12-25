@@ -135,6 +135,15 @@ Migrations add the food and diary tables empty. The first food file is an operat
 
 Spec 006 is edited in the same change that marks this spec Approved, and not before.
 
+### Source selection during confirmation (003/FR-031, 008/FR-016, 023/FR-003)
+
+Retain glycemic contributions in a private operator-only table. Assign an opaque
+key and the first observation time at import. Leave the import time unknown for
+older records without a timestamp. Retain keys on replay. The resolver decides
+which options are eligible under the existing rank, publication and hold rules.
+Lock the food before confirming a choice. A client without a key can confirm
+only an unambiguous eligible value. Preserve the other contributions as history.
+
 ### 2026-12-25 implementation of T-123 and T-124 (XNU-358)
 
 The upgrade and later imports call the same PostgreSQL functions in
