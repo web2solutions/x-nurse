@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-25
 
 Linear is the task source of truth. These tasks trace the specification; do not duplicate the
 existing S0–S5 and training/nutrition milestones. Write meaningful acceptance tests before the
@@ -89,5 +89,6 @@ empty-catalog server mode; latest-head CI remains the completion gate.
 
 - [ ] Every 009 requirement and acceptance criterion is mapped to a passing verification.
 - [ ] Applicable real UI, API, and Postgres Playwright paths pass without runtime fixtures.
+- [ ] The owner has reviewed the public visual experience.
 - [ ] The owner has reviewed the finished visual experience.
 - [ ] Spec status is `Done` and the spec index is updated.
