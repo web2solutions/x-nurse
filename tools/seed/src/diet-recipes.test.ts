@@ -6,7 +6,7 @@ type Recipe = {
   id: string; slug: string; name: string; occasion: string; diets: string[];
   items: { namePt: string; grams: number }[];
   steps: { text: string; minutes: number | null }[];
-  reviewedBy: string | null; reviewedOn: string | null;
+  reviewedBy: string; reviewedOn: string; review: string;
 };
 type Diet = {
   slug: string;
@@ -19,13 +19,13 @@ const read = <T>(name: string): T => (
 
 const foods = [...read<Food[]>('foods'), ...read<Food[]>('keto-foods')];
 const diets = read<Diet[]>('diets');
-const draft = read<{ format: number; recipes: Recipe[] }>('diet-recipes-draft');
+const catalog = read<{ format: number; recipes: Recipe[] }>('diet-recipes');
 
 /** The rules themselves run on the seeded values, in `seed-cli.test.ts`. */
-describe('draft of the diet recipes (029/T-023)', () => {
+describe('diet recipes (029/T-024)', () => {
   it('has 30 recipes for each diet, and at least three for each occasion', () => {
     diets.forEach(({ slug }) => {
-      const own = draft.recipes.filter((recipe) => recipe.diets.includes(slug));
+      const own = catalog.recipes.filter((recipe) => recipe.diets.includes(slug));
       expect(own.length, slug).toBe(30);
       ['breakfast', 'meal', 'snack', 'dessert', 'pre-training', 'post-training']
         .forEach((occasion) => {
@@ -39,16 +39,17 @@ describe('draft of the diet recipes (029/T-023)', () => {
     const once = (values: string[]): void => {
       expect(new Set(values).size).toBe(values.length);
     };
-    once(draft.recipes.map(({ id }) => id));
-    once(draft.recipes.map(({ slug }) => slug));
-    once(draft.recipes.map(({ name }) => name));
-    once(draft.recipes.map(({ items }) => items.map(({ namePt }) => namePt).sort().join(', ')));
+    once(catalog.recipes.map(({ id }) => id));
+    once(catalog.recipes.map(({ slug }) => slug));
+    once(catalog.recipes.map(({ name }) => name));
+    once(catalog.recipes.map(({ items }) => items.map(({ namePt }) => namePt).sort().join(', ')));
   });
 
-  it('says nobody reviewed it, because an agent wrote it', () => {
-    expect(draft.format).toBe(2);
-    expect(draft.recipes.filter(({ reviewedBy, reviewedOn }) => (
-      reviewedBy !== null || reviewedOn !== null
+  it('029/AC-033.1 names who approved each recipe, when, and whether it was read alone', () => {
+    expect(catalog.format).toBe(2);
+    expect(catalog.recipes.filter(({ reviewedBy, reviewedOn, review }) => (
+      reviewedBy.trim() === '' || !/^\d{4}-\d{2}-\d{2}$/.test(reviewedOn)
+      || !['one-by-one', 'bulk'].includes(review)
     ))).toEqual([]);
   });
 

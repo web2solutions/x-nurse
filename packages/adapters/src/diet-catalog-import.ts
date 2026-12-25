@@ -15,8 +15,6 @@ type DietPageFile = {
   limits?: Omit<DietLimits, 'slug'>;
 };
 
-type StepFile = string | { text: string; minutes: number | null };
-
 type RecipeFile = {
   id: string;
   slug: string;
@@ -25,17 +23,17 @@ type RecipeFile = {
   yieldPortions: number;
   diets: string[];
   items: { namePt: string; grams: number }[];
-  steps: StepFile[];
+  steps: { text: string; minutes: number | null }[];
   phase?: number | null;
   reviewedBy?: string | null;
   reviewedOn?: string | null;
 };
 
 /**
- * The first catalog is a plain list, written before the review existed. Format 2 publishes
- * only what `DietCatalogRules` accepts, so a draft can never reach a member (029/FR-033).
+ * Only what `DietCatalogRules` accepts is published, so a draft can never reach a member
+ * (029/FR-033).
  */
-type RecipesFile = RecipeFile[] | { format: 2; recipes: RecipeFile[] };
+type RecipesFile = { format: 2; recipes: RecipeFile[] };
 
 type Refusal = Omit<DishRefusal, 'reason'> & { reason: DishRefusal['reason'] | 'food' };
 
@@ -73,6 +71,9 @@ export default class DietCatalogImport {
   ): Promise<DietCatalogReport> {
     const diets = JSON.parse(await readFile(files.diets, 'utf8')) as DietPageFile[];
     const catalog = JSON.parse(await readFile(files.recipes, 'utf8')) as RecipesFile;
+    if (catalog.format !== 2) {
+      throw new Error('Diet catalog refused, the recipe file is not format 2.');
+    }
     const menus = JSON.parse(await readFile(files.menus, 'utf8')) as CatalogMenuRow[];
     return this.#sequelize.transaction((transaction) => (
       this.#write(diets, catalog, menus, transaction)
@@ -81,22 +82,21 @@ export default class DietCatalogImport {
 
   async #write(
     diets: DietPageFile[],
-    catalog: RecipesFile,
+    { recipes }: RecipesFile,
     menus: CatalogMenuRow[],
     transaction: Transaction,
   ): Promise<DietCatalogReport> {
     const foods = await this.#foods(transaction);
-    const recipes = Array.isArray(catalog) ? catalog : catalog.recipes;
     const missing = DietCatalogImport.#missingFoods(recipes, foods);
     const known = DietCatalogImport.#without(recipes, missing);
-    const rules = Array.isArray(catalog) ? null : DietCatalogImport.#rules(diets);
+    const rules = DietCatalogImport.#rules(diets);
     const dishes = known.map((recipe) => DietCatalogImport.#dish(recipe, foods));
-    const refused: Refusal[] = [...missing, ...rules?.refusedDishes(dishes) ?? []];
+    const refused: Refusal[] = [...missing, ...rules.refusedDishes(dishes)];
     const ready = DietCatalogImport.#without(known, refused);
     DietCatalogImport.#refuseEmptyDiet(diets, ready, refused);
 
     const published = new Map(ready.map((recipe) => [recipe.slug, recipe.id]));
-    const refusedMenus = rules === null ? [] : DietCatalogRules.refusedMenus(
+    const refusedMenus = DietCatalogRules.refusedMenus(
       menus,
       dishes.filter((dish) => published.has(dish.slug)),
     );
@@ -266,7 +266,7 @@ export default class DietCatalogImport {
       items: recipe.items.map(({ namePt, grams }) => ({
         ...foods.get(namePt)!, foodName: namePt, grams,
       })),
-      steps: recipe.steps.map((step) => (typeof step === 'string' ? step : step.text)),
+      steps: recipe.steps.map(({ text }) => text),
       reviewedBy: recipe.reviewedBy ?? null,
       reviewedOn: recipe.reviewedOn ?? null,
     };
@@ -288,15 +288,8 @@ export default class DietCatalogImport {
     }
   }
 
-  /** The catalog file names the Atkins phase. The importer does not infer one (XNU-253). */
+  /** The file names the Atkins phase, and the rules refuse a wrong one (XNU-253). */
   static #storedPhase(recipe: RecipeFile): number | null {
-    if (!recipe.diets.includes('atkins')) {
-      return null;
-    }
-    const { phase } = recipe;
-    if (phase === 1 || phase === 2 || phase === 3 || phase === 4) {
-      return phase;
-    }
-    throw new Error(`Atkins recipe ${recipe.slug} has no stored phase`);
+    return recipe.diets.includes('atkins') ? recipe.phase ?? null : null;
   }
 }

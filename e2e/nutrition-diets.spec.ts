@@ -20,18 +20,17 @@ import {
 // Real screen, real API, real Postgres.
 
 type SnapshotRow = { sourceId: string; namePt: string };
-type RecipeRow = { slug: string; items: { namePt: string }[] };
+type RecipeRow = {
+  slug: string; name: string; yieldPortions: number; diets: string[];
+  items: { namePt: string; grams: number }[];
+};
 
 const foods = [
   ...JSON.parse(readFileSync(new URL('../tools/seed/data/foods.json', import.meta.url), 'utf8')),
   ...JSON.parse(readFileSync(new URL('../tools/seed/data/keto-foods.json', import.meta.url), 'utf8')),
 ] as SnapshotRow[];
-const recipes = JSON.parse(readFileSync(
+const { recipes } = JSON.parse(readFileSync(
   new URL('../tools/seed/data/diet-recipes.json', import.meta.url),
-  'utf8',
-)) as RecipeRow[];
-const draft = JSON.parse(readFileSync(
-  new URL('../tools/seed/data/diet-recipes-draft.json', import.meta.url),
   'utf8',
 )) as { recipes: RecipeRow[] };
 
@@ -55,9 +54,35 @@ function importDietCatalog(recipesFile = dataFile('diet-recipes')): string {
   return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
 }
 
-/** Multiplies the portions of one diet's menus while `work` runs, and puts them back after. */
-async function withDietPortions(diet: string, times: number, work: () => Promise<void>) {
+/** Imports the catalog after `change`, from a file that is removed at the end. */
+function importChanged(change: (recipe: RecipeRow) => object): string {
+  const dir = mkdtempSync(join(tmpdir(), 'xn-recipes-'));
+  try {
+    const file = join(dir, 'recipes.json');
+    writeFileSync(file, JSON.stringify({ format: 2, recipes: recipes.map(change) }));
+    return importDietCatalog(file);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Gives one diet a menu while `work` runs: a recipe for each occasion of both kinds of day, with
+ * its portions multiplied. The reviewed menus are T-025; until then the catalog has none.
+ */
+async function withDietMenu(diet: string, times: number, work: () => Promise<void>) {
   await withFoodCatalogWrite(async (client) => {
+    await client.query(
+      `INSERT INTO diet_menus (diet_slug, day_kind, occasion, recipe_id)
+       SELECT $1, k.day_kind, r.occasion, r.id
+         FROM (SELECT DISTINCT ON (c.occasion) c.occasion, c.id
+                 FROM catalog_recipes c
+                 JOIN catalog_recipe_diets d ON d.recipe_id = c.id AND d.diet_slug = $1
+                WHERE c.retired = false
+                ORDER BY c.occasion, c.name) r
+        CROSS JOIN (VALUES ('training'), ('rest')) AS k(day_kind)`,
+      [diet],
+    );
     const saved = await client.query<{ recipe_id: string; position: number; grams: string }>(
       `SELECT recipe_id, position, grams::text AS grams FROM catalog_recipe_items
         WHERE recipe_id IN (SELECT recipe_id FROM diet_menus WHERE diet_slug = $1)`,
@@ -78,6 +103,7 @@ async function withDietPortions(diet: string, times: number, work: () => Promise
       await work();
     } finally {
       await write((row) => Number(row.grams));
+      await client.query('DELETE FROM diet_menus WHERE diet_slug = $1', [diet]);
     }
   });
 }
@@ -118,15 +144,15 @@ test.beforeAll(async () => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(300_000);
   releaseCatalog = await holdRecipeCatalog();
-  const names = new Set([...recipes, ...draft.recipes].flatMap((recipe) => (
+  const names = new Set(recipes.flatMap((recipe) => (
     recipe.items.map((item) => item.namePt)
   )));
   const rows = foods.filter((food) => names.has(food.namePt));
   expect(rows.length).toBe(names.size);
   await withFoodCatalogWrite(() => {
     expect(importFoods(foodSnapshotFile(rows))).toContain(`"upserts":${rows.length}`);
-    expect(importDietCatalog()).toContain('"recipes":300');
-    expect(importDietCatalog()).toContain('"recipes":300');
+    expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
+    expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
   });
 });
 
@@ -219,7 +245,8 @@ test('AC-010.1 copying a catalog recipe and logging one portion writes the diary
     recipes: { id: string; name: string; yieldPortions: number }[];
   };
   const recipe = recipesBody.recipes[0]!;
-  expect(recipe.yieldPortions).toBe(4);
+  const source = recipes.find(({ name }) => name === recipe.name);
+  expect(recipe.yieldPortions).toBe(source?.yieldPortions);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.goto(`/nutricao/receitas/${recipe.id}`);
@@ -285,7 +312,7 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
     );
     expect(stored.rows).toHaveLength(30);
     expect(stored.rows.every((row) => (
-      row.phase === 1 && Number(row.carbohydrate) <= 10
+      Number(row.carbohydrate) <= [10, 20, 30][row.phase - 1]!
     ))).toBe(true);
   } finally {
     await phases.end();
@@ -322,8 +349,7 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await page.getByTestId('diet-window').selectOption('16/8');
   await page.getByTestId('diet-activate').click();
   await expect(page.getByTestId('diet-window-note')).toContainText('12:00');
-  // The committed menus are below the floor of 029/FR-042, so the hour is read on a full menu.
-  await withDietPortions('jejum-intermitente', 3, async () => {
+  await withDietMenu('jejum-intermitente', 3, async () => {
     await page.reload();
     await expect(page.getByTestId('diet-menus')).toContainText('12:00');
     await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
@@ -365,22 +391,23 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
     menus.filter((menu) => menu.dayKind === dayKind)
       .reduce((total, menu) => total + menu.recipe.calories, 0)
   );
-  const low = await read('atkins');
-  expect(low.menus).toEqual([]);
-  expect(low.recipes).toHaveLength(30);
-
   await signInMemberUi(page, a.email);
   await openNutrition(page);
-  await page.goto('/nutricao/dietas/atkins');
-  await expect(page.getByTestId('diet-menus-in-review')).toContainText('em revisão');
-  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
+  await withDietMenu('atkins', 0.5, async () => {
+    const low = await read('atkins');
+    expect(low.menus).toEqual([]);
+    expect(low.recipes).toHaveLength(30);
+    await page.goto('/nutricao/dietas/atkins');
+    await expect(page.getByTestId('diet-menus-in-review')).toContainText('em revisão');
+    await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
+  });
   await expect(page.getByTestId('diet-body')).not.toBeEmpty();
   await expectDrawn(page, 24, 30);
   await page.getByTestId('recipes-more').click();
   await expect(page.getByTestId('recipes-more')).toHaveCount(0);
 
   // The same menu returns, whole, once its portions reach the floor.
-  await withDietPortions('atkins', 4, async () => {
+  await withDietMenu('atkins', 4, async () => {
     const full = await read('atkins');
     expect(full.menus).toHaveLength(12);
     expect(energy(full.menus, 'training')).toBeGreaterThanOrEqual(1200);
@@ -481,7 +508,7 @@ test('029/AC-031.1 at most 24 recipes are drawn until the member asks for more',
   test.setTimeout(180_000);
   const a = await member(request, 'diet-pages');
   const first = await listRecipes(request, a.token, 'limit=24');
-  expect(first).toMatchObject({ total: 300, next: expect.any(String) });
+  expect(first).toMatchObject({ total: recipes.length, next: expect.any(String) });
   expect(first.recipes).toHaveLength(24);
   const second = await listRecipes(request, a.token, `limit=24&after=${first.next}`);
   expect(new Set([...first.recipes, ...second.recipes].map(({ id }) => id)).size).toBe(48);
@@ -490,10 +517,10 @@ test('029/AC-031.1 at most 24 recipes are drawn until the member asks for more',
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-alimentos').click();
   await page.getByRole('tab', { name: 'Receitas' }).click();
-  await expect(page.getByTestId('catalog-recipe-count')).toHaveText('300 receitas do catálogo');
-  await expectDrawn(page, 24, 300);
+  await expect(page.getByTestId('catalog-recipe-count')).toHaveText(`${recipes.length} receitas do catálogo`);
+  await expectDrawn(page, 24, recipes.length);
   await page.getByTestId('recipes-more').click();
-  await expectDrawn(page, 48, 300);
+  await expectDrawn(page, 48, recipes.length);
   await page.getByTestId('recipe-filter-diet').selectOption('vegana');
   await expect(page.getByTestId('catalog-recipe-count')).toHaveText('30 receitas do catálogo');
   await expectDrawn(page, 24, 30);
@@ -505,7 +532,9 @@ test('029/AC-033.1 a draft nobody reviewed is refused whole, and the catalog sta
   test.setTimeout(180_000);
   const a = await member(request, 'diet-draft');
   const before = await listRecipes(request, a.token, 'limit=24');
-  const out = importDietCatalog(dataFile('diet-recipes-draft'));
+  const out = importChanged((recipe) => ({
+    ...recipe, reviewedBy: null, reviewedOn: null,
+  }));
   expect(out).toContain('no recipe left for cetogenica');
   expect(out).toContain('omelete-de-queijo-minas-e-tomate: review (no person reviewed it)');
   expect(out).not.toContain('exit:0');
@@ -516,46 +545,34 @@ test('029/AC-034.1 the seed names the recipe below the minimum, publishes the ot
   test.setTimeout(180_000);
   const a = await member(request, 'diet-reviewed');
   const small = 'frango-grelhado-com-brocolis-no-alho';
-  const old = (await listRecipes(request, a.token, 'limit=1')).recipes[0]!;
+  const old = (await listRecipes(request, a.token, `limit=24&q=${encodeURIComponent('Frango grelhado')}`))
+    .recipes[0]!;
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await withFoodCatalogWrite(async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'xn-recipes-'));
     try {
-      const file = join(dir, 'recipes.json');
-      writeFileSync(file, JSON.stringify({
-        format: 2,
-        recipes: draft.recipes.map((recipe) => ({
-          ...recipe,
-          ...(recipe.slug === small ? { yieldPortions: 4 } : {}),
-          reviewedBy: 'Pessoa do teste',
-          reviewedOn: '2026-12-25',
-        })),
-      }));
-      const report = importDietCatalog(file);
-      expect(report).toContain(`"recipes":${draft.recipes.length - 1},`);
-      expect(report).toContain('"retired":300');
+      const report = importChanged((recipe) => (
+        recipe.slug === small ? { ...recipe, yieldPortions: 4 } : recipe
+      ));
+      expect(report).toContain(`"recipes":${recipes.length - 1},`);
+      expect(report).toContain('"retired":1,');
       expect(report).toContain(`{"slug":"${small}","reason":"energy","detail":"99 of 250 kcal"}`);
 
-      const listed = await listRecipes(request, a.token, 'limit=24');
-      expect(listed.total).toBe(draft.recipes.length - 1);
+      expect((await listRecipes(request, a.token, 'limit=24')).total).toBe(recipes.length - 1);
       const chicken = await listRecipes(request, a.token, `limit=24&q=${encodeURIComponent('Frango grelhado')}`);
       expect(chicken.recipes).toEqual([]);
       await page.getByTestId('nutrition-nav-alimentos').click();
       await page.getByRole('tab', { name: 'Receitas' }).click();
       await expect(page.getByTestId('catalog-recipe-count'))
-        .toHaveText(`${draft.recipes.length - 1} receitas do catálogo`);
-      // A link to a recipe of the earlier catalog still opens it.
+        .toHaveText(`${recipes.length - 1} receitas do catálogo`);
+      // A link to the recipe that left still opens it.
       await page.goto(`/nutricao/receitas/${old.id}`);
       await expect(page.getByTestId('catalog-recipe-items').locator('li').first()).toBeVisible();
     } finally {
-      rmSync(dir, { recursive: true, force: true });
-      expect(importDietCatalog()).toContain('"recipes":300');
+      expect(importDietCatalog()).toContain(`"recipes":${recipes.length}`);
     }
   });
-  expect(await listRecipes(request, a.token, 'limit=1')).toMatchObject({
-    total: 300, recipes: [{ id: old.id }],
-  });
+  expect((await listRecipes(request, a.token, 'limit=1')).total).toBe(recipes.length);
 });
 
 test('029/T-021 a retired recipe leaves the list, opens by its link, and says how long a step takes', async ({ page, request }) => {
@@ -575,7 +592,7 @@ test('029/T-021 a retired recipe leaves the list, opens by its link, and says ho
         [first.id, JSON.stringify([{ text: 'Asse no forno.', minutes: 25 }, 'Sirva.'])],
       );
       const listed = await listRecipes(request, a.token, 'limit=1');
-      expect(listed.total).toBe(299);
+      expect(listed.total).toBe(recipes.length - 1);
       expect(listed.recipes[0]!.id).not.toBe(first.id);
       await page.goto(`/nutricao/receitas/${first.id}`);
       const steps = page.locator('ol > li');
@@ -591,7 +608,7 @@ test('029/T-021 a retired recipe leaves the list, opens by its link, and says ho
       );
     }
   });
-  expect(await listRecipes(request, a.token, 'limit=1')).toMatchObject({ total: 300 });
+  expect(await listRecipes(request, a.token, 'limit=1')).toMatchObject({ total: recipes.length });
 });
 
 test('029/AC-004.1 the drawn food grows with the portion, and its name and grams are text', async ({ page, request }) => {
@@ -606,11 +623,13 @@ test('029/AC-004.1 the drawn food grows with the portion, and its name and grams
     ...nodes.map((node) => (node as SVGGraphicsElement).getBBox().width),
   ));
   const grams = page.getByTestId('catalog-recipe-items').locator('li').first();
-  await expect(grams).toContainText('35 g');
+  const source = recipes.find(({ name }) => name === recipe.name)!;
+  const portion = source.items[0]!.grams / source.yieldPortions;
+  await expect(grams).toContainText(`${portion} g`);
   const small = await width();
   await page.getByTestId('recipe-size').fill('2');
   await expect(page.getByTestId('recipe-portions')).toHaveText('2 porções');
-  await expect(grams).toContainText('70 g');
+  await expect(grams).toContainText(`${portion * 2} g`);
   expect(await width()).toBeGreaterThan(small);
   // The keyboard reaches both ends of the control.
   await page.getByTestId('recipe-size').press('End');
@@ -622,7 +641,10 @@ test('029/AC-004.1 the drawn food grows with the portion, and its name and grams
 test('029/AC-035.1 a diet tag that is not saved returns to its previous state and says so', async ({ page, request }) => {
   test.setTimeout(180_000);
   const a = await member(request, 'diet-tag-fail');
-  const recipe = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes[0]!;
+  // The test marks DASH, so the recipe must not have that tag already.
+  const untagged = new Set(recipes.filter(({ diets }) => !diets.includes('dash')).map(({ name }) => name));
+  const recipe = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes
+    .find(({ name }) => untagged.has(name))!;
   const copied = await request.post(`${api}/v1/app/nutrition/diet-recipes/${recipe.id}/copy`, {
     headers: bearer(a.token), data: {},
   });
@@ -918,7 +940,7 @@ test('AC-014.1 production seed writes recipes and creates no demo account', asyn
     const recipesCount = await client.query<{ n: number }>(
       'SELECT count(*)::int AS n FROM catalog_recipes WHERE retired = false',
     );
-    expect(recipesCount.rows[0]!.n).toBe(300);
+    expect(recipesCount.rows[0]!.n).toBe(recipes.length);
     const diets = await client.query<{ n: number }>('SELECT count(*)::int AS n FROM diet_pages');
     expect(diets.rows[0]!.n).toBe(10);
   } finally {

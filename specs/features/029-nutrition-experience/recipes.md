@@ -1,22 +1,26 @@
-# Rascunho das receitas para revisão (T-024)
+# Receitas do catálogo e sua revisão (T-024)
 
-Um agente escreveu estas 95 receitas. Nenhuma foi revisada e nenhuma aparece no aplicativo.
-A fonte é `tools/seed/data/diet-recipes-draft.json`; esta folha só facilita a leitura.
+Um agente escreveu estas 95 receitas. Eduardo A. aprovou todas em 2026-12-25. A fonte é `tools/seed/data/diet-recipes.json`; esta folha só facilita a leitura.
 
-Para cada prato, confirme: é um prato de verdade, o preparo bate com os alimentos, a porção serve para a ocasião, e as dietas estão certas. Aprove, corrija ou recuse pelo número.
+- **Lida uma a uma (25 pratos):** a pessoa decidiu sobre aquele prato. No arquivo, `review` é `one-by-one`.
+- **Aprovada em conjunto (70 pratos):** entrou pela ordem de publicar tudo e revisar depois. No arquivo, `review` é `bulk`. São as que faltam reler.
 
-## O que olhar com atenção
+## O que olhar na releitura
 
-- **Peso pronto ou cru.** O catálogo não diz o estado de cada alimento. Pelos valores, frango, peru, carne bovina e suína, atum e camarão são de alimento pronto; feijão é do grão cru; tilápia, salmão, batata e batata-doce são crus. O preparo diz isso onde muda a conta. Padrão adotado: vale o que está escrito no preparo.
-- **Sal e temperos secos** não existem no catálogo, então nenhum prato os cita, e o sódio mostrado não inclui sal de cozinha.
-- **Chocolate amargo 70%** pode ter leite. O prato 60 está na Vegana: confirme ou retire a dieta.
-- **Limites das dietas** (alimentos que saem, 10 g de carboidrato por porção na Cetogênica, 40 g na Low carb, 30 g na Atkins, 600 mg de sódio na DASH) estão em `tools/seed/data/diets.json` e também são rascunho.
+- **3, 7 e 22** foram recusadas uma a uma e depois incluídas pela ordem de aprovar todos os pratos.
+- **28** passou de 200 g para 250 g de tofu a pedido; os números novos ainda não foram confirmados.
+- **84** usa salmão, com valores de alimento cru, e o preparo não diz isso. Os pratos 14 e 18 já dizem.
+- **60** leva chocolate amargo, que pode ter leite, e está na Vegana. **7** leva pão integral, que pode ter leite ou mel, e está na Vegana.
+- **46 e 72** usam pão de farinha refinada na Mediterrânea, e o 46 também na DASH.
+- **48** leva chocolate com açúcar na Cetogênica. **67, 70 e 74** são gordos para um pré-treino, e o **76** é quase só fruta batida.
+- **Sal e temperos secos** não existem no catálogo de alimentos, então o sódio mostrado não inclui o sal de cozinha.
+- **Limites das dietas** (10 g de carboidrato por porção na Cetogênica, 40 g na Low carb, 30 g na Atkins, 600 mg de sódio na DASH) estão em `tools/seed/data/diets.json` e foram propostos por um agente.
 
 ## Desjejum
 
 ### 1. Omelete de queijo minas e tomate
 
-290 kcal · 20 g de proteína · 4 g de carboidrato · 22 g de gordura por porção. Rende 1.
+290 kcal · 20 g de proteína · 4 g de carboidrato · 22 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Ovo de Galinha 110 g, Queijo minas frescal 30 g, Tomate 50 g, Azeite de Oliva 5 g.
 
@@ -28,19 +32,19 @@ Dietas: Cetogênica, Atkins, Low carb, IIFYM, Jejum. Fase 1 da Atkins.
 
 ### 2. Ovos mexidos com espinafre e cogumelos
 
-255 kcal · 18 g de proteína · 5 g de carboidrato · 19 g de gordura por porção. Rende 1.
+255 kcal · 18 g de proteína · 5 g de carboidrato · 19 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Ovo de Galinha 110 g, Espinafre 60 g, Cogumelo 60 g, Azeite de Oliva 8 g.
 
 1. Doure os cogumelos fatiados no azeite. (5 min)
 2. Junte o espinafre e mexa até murchar. (1 min)
-3. Acrescente os ovos batidos e mexa em fogo baixo até ficarem cremosos. (2 min)
+3. Acrescente os ovos batidos e mexa em fogo baixo até firmarem. (2 min)
 
 Dietas: Cetogênica, Atkins, Low carb, Paleo, Mediterrânea. Fase 1 da Atkins.
 
 ### 3. Abacate recheado com ovo
 
-240 kcal · 9 g de proteína · 10 g de carboidrato · 21 g de gordura por porção. Rende 2.
+240 kcal · 9 g de proteína · 10 g de carboidrato · 21 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Abacate 100 g, Ovo de Galinha 55 g, Cebolinha 5 g.
 
@@ -52,19 +56,19 @@ Dietas: Cetogênica, Atkins, Paleo. Fase 1 da Atkins.
 
 ### 4. Tapioca recheada com ovo e mussarela
 
-255 kcal · 13 g de proteína · 31 g de carboidrato · 9 g de gordura por porção. Rende 1.
+255 kcal · 13 g de proteína · 31 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Tapioca 80 g, Ovo de Galinha 55 g, Mussarela 20 g.
 
 1. Espalhe a tapioca na frigideira quente até formar um disco. (2 min)
-2. Mexa o ovo em outra frigideira. (2 min)
+2. Mexa o ovo em outra frigideira até firmar. (2 min)
 3. Recheie com o ovo e a mussarela, dobre e aqueça até o queijo derreter. (1 min)
 
 Dietas: IIFYM, Jejum.
 
 ### 5. Mingau de aveia com banana
 
-297 kcal · 14 g de proteína · 55 g de carboidrato · 3 g de gordura por porção. Rende 1.
+297 kcal · 14 g de proteína · 55 g de carboidrato · 3 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Aveia 40 g, Leite Desnatado 200 g, Banana 80 g.
 
@@ -76,7 +80,7 @@ Dietas: DASH, IIFYM, Jejum.
 
 ### 6. Aveia dormida com morango e chia
 
-312 kcal · 14 g de proteína · 46 g de carboidrato · 9 g de gordura por porção. Rende 1.
+312 kcal · 14 g de proteína · 46 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Aveia 40 g, Leite de Soja 150 g, Semente de Chia 10 g, Morango 80 g.
 
@@ -88,7 +92,7 @@ Dietas: Vegana, Detox, Jejum.
 
 ### 7. Torrada integral com abacate e tomate
 
-228 kcal · 8 g de proteína · 28 g de carboidrato · 11 g de gordura por porção. Rende 1.
+228 kcal · 8 g de proteína · 28 g de carboidrato · 11 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Pão Integral 50 g, Abacate 60 g, Tomate 40 g, Limão 5 g.
 
@@ -100,7 +104,7 @@ Dietas: Vegana, Mediterrânea, DASH.
 
 ### 8. Iogurte com mamão, aveia e castanha-do-pará
 
-259 kcal · 11 g de proteína · 33 g de carboidrato · 10 g de gordura por porção. Rende 1.
+259 kcal · 11 g de proteína · 33 g de carboidrato · 10 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Iogurte Natural 170 g, Mamão papaya 100 g, Aveia 20 g, Castanha-do-pará 5 g.
 
@@ -111,19 +115,19 @@ Dietas: Mediterrânea, DASH, Detox.
 
 ### 9. Cuscuz de milho com ovo e tomate
 
-264 kcal · 10 g de proteína · 33 g de carboidrato · 11 g de gordura por porção. Rende 2.
+264 kcal · 10 g de proteína · 33 g de carboidrato · 11 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Cuscuz de milho 120 g, Ovo de Galinha 55 g, Tomate 40 g, Azeite de Oliva 5 g.
 
 1. Cozinhe o cuscuz hidratado no vapor até firmar. Pese depois de pronto. (10 min)
-2. Refogue o tomate no azeite e mexa os ovos junto. (4 min)
+2. Refogue o tomate no azeite e mexa os ovos junto até firmarem. (4 min)
 3. Sirva os ovos sobre o cuscuz.
 
 Dietas: DASH, IIFYM, Jejum.
 
 ### 10. Tofu mexido com tomate e cebola
 
-190 kcal · 13 g de proteína · 8 g de carboidrato · 13 g de gordura por porção. Rende 1.
+190 kcal · 13 g de proteína · 8 g de carboidrato · 13 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Tofu 150 g, Tomate 60 g, Cebola 30 g, Azeite de Oliva 6 g.
 
@@ -135,19 +139,19 @@ Dietas: Cetogênica, Atkins, Low carb, Vegana. Fase 1 da Atkins.
 
 ### 11. Batata-doce com ovos e couve
 
-321 kcal · 18 g de proteína · 28 g de carboidrato · 16 g de gordura por porção. Rende 1.
+321 kcal · 18 g de proteína · 28 g de carboidrato · 16 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Batata Doce 120 g, Ovo de Galinha 110 g, Couve 50 g, Azeite de Oliva 5 g.
 
 1. Cozinhe a batata-doce em cubos até ficar macia. (12 min)
 2. Refogue a couve em tiras no azeite. (2 min)
-3. Cozinhe os ovos em água fervente e sirva tudo junto. (6 min)
+3. Cozinhe os ovos em água fervente e sirva tudo junto. (10 min)
 
 Dietas: Paleo, Detox.
 
 ### 12. Panqueca de banana e ovo
 
-272 kcal · 15 g de proteína · 24 g de carboidrato · 14 g de gordura por porção. Rende 1.
+272 kcal · 15 g de proteína · 24 g de carboidrato · 14 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Banana 100 g, Ovo de Galinha 110 g, Óleo de Coco 3 g.
 
@@ -159,7 +163,7 @@ Dietas: Paleo, IIFYM.
 
 ### 13. Salada de frutas com castanha de caju
 
-229 kcal · 4 g de proteína · 41 g de carboidrato · 7 g de gordura por porção. Rende 2.
+Ocasião: Lanche. 229 kcal · 4 g de proteína · 41 g de carboidrato · 7 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Mamão papaya 100 g, Manga 80 g, Banana 60 g, Castanha de Caju 15 g.
 
@@ -170,19 +174,19 @@ Dietas: Paleo, Vegana, Detox.
 
 ### 14. Frittata de salmão e aspargos
 
-316 kcal · 25 g de proteína · 3 g de carboidrato · 23 g de gordura por porção. Rende 2.
+316 kcal · 25 g de proteína · 3 g de carboidrato · 23 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Ovo de Galinha 110 g, Salmão 50 g, Aspargos 50 g, Azeite de Oliva 5 g.
 
 1. Salteie os aspargos em pedaços no azeite. (4 min)
-2. Junte o salmão em cubos e doure. (3 min)
+2. Junte o salmão em cubos e doure. Pese o salmão cru. (3 min)
 3. Cubra com os ovos batidos, tampe e deixe firmar em fogo baixo. (8 min)
 
 Dietas: Cetogênica, Atkins, Low carb, Mediterrânea. Fase 1 da Atkins.
 
 ### 15. Vitamina de abacate com leite de soja
 
-269 kcal · 9 g de proteína · 21 g de carboidrato · 19 g de gordura por porção. Rende 1.
+269 kcal · 9 g de proteína · 21 g de carboidrato · 19 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Abacate 100 g, Leite de Soja 200 g, Limão 5 g.
 
@@ -193,7 +197,7 @@ Dietas: Low carb, Detox.
 
 ### 16. Mingau de quinoa com maçã e nozes
 
-341 kcal · 12 g de proteína · 50 g de carboidrato · 11 g de gordura por porção. Rende 1.
+341 kcal · 12 g de proteína · 50 g de carboidrato · 11 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Quinoa 150 g, Leite de Soja 100 g, Maçã 80 g, Nozes 10 g.
 
@@ -207,7 +211,7 @@ Dietas: Vegana, Mediterrânea, DASH.
 
 ### 17. Frango grelhado com brócolis no alho
 
-399 kcal · 50 g de proteína · 9 g de carboidrato · 18 g de gordura por porção. Rende 1.
+399 kcal · 50 g de proteína · 9 g de carboidrato · 18 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Peito de Frango 150 g, Brócolis 120 g, Azeite de Oliva 12 g, Alho 3 g.
 
@@ -219,11 +223,11 @@ Dietas: Cetogênica, Atkins, Detox. Fase 1 da Atkins.
 
 ### 18. Salmão assado com aspargos e limão
 
-417 kcal · 33 g de proteína · 7 g de carboidrato · 28 g de gordura por porção. Rende 2.
+417 kcal · 33 g de proteína · 7 g de carboidrato · 28 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Salmão 150 g, Aspargos 150 g, Azeite de Oliva 8 g, Limão 15 g.
 
-1. Disponha o salmão e os aspargos em uma assadeira e regue com o azeite.
+1. Disponha o salmão e os aspargos em uma assadeira e regue com o azeite. Pese o salmão cru.
 2. Asse a 200 °C até o peixe lascar. (15 min)
 3. Finalize com o limão espremido.
 
@@ -231,7 +235,7 @@ Dietas: Cetogênica, Low carb, Mediterrânea, Detox.
 
 ### 19. Peixada de tilápia com tomate e pimentão
 
-330 kcal · 38 g de proteína · 11 g de carboidrato · 16 g de gordura por porção. Rende 2.
+330 kcal · 38 g de proteína · 11 g de carboidrato · 16 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Tilápia crua 180 g, Tomate 100 g, Pimentão vermelho 60 g, Cebola 40 g, Azeite de Oliva 12 g, Coentro 5 g.
 
@@ -243,7 +247,7 @@ Dietas: Paleo, DASH, Jejum.
 
 ### 20. Bife acebolado com couve refogada
 
-383 kcal · 39 g de proteína · 9 g de carboidrato · 20 g de gordura por porção. Rende 1.
+383 kcal · 39 g de proteína · 9 g de carboidrato · 20 g de gordura por porção. Rende 1. Revisão: lida uma a uma.
 
 Uma porção: Coxão Mole 130 g, Couve 100 g, Cebola 40 g, Azeite de Oliva 10 g.
 
@@ -255,7 +259,7 @@ Dietas: Cetogênica, Atkins, Paleo, Jejum. Fase 1 da Atkins.
 
 ### 21. Arroz, feijão, frango e salada
 
-534 kcal · 47 g de proteína · 62 g de carboidrato · 10 g de gordura por porção. Rende 2.
+534 kcal · 47 g de proteína · 62 g de carboidrato · 10 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Arroz Branco 120 g, Feijão Carioca 40 g, Filé de Frango 110 g, Alface 30 g, Tomate 50 g, Azeite de Oliva 5 g.
 
@@ -267,7 +271,7 @@ Dietas: DASH, IIFYM, Jejum.
 
 ### 22. Feijão-preto com arroz, couve e laranja
 
-478 kcal · 17 g de proteína · 82 g de carboidrato · 10 g de gordura por porção. Rende 2.
+478 kcal · 17 g de proteína · 82 g de carboidrato · 10 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Feijão Preto 50 g, Arroz Branco 130 g, Couve 80 g, Laranja 80 g, Alho 3 g, Azeite de Oliva 8 g.
 
@@ -279,7 +283,7 @@ Dietas: Vegana, Jejum.
 
 ### 23. Grão-de-bico com espinafre e tomate
 
-441 kcal · 21 g de proteína · 60 g de carboidrato · 15 g de gordura por porção. Rende 2.
+441 kcal · 21 g de proteína · 60 g de carboidrato · 15 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Grão-de-bico 180 g, Espinafre 100 g, Tomate 100 g, Cebola 30 g, Azeite de Oliva 10 g, Alho 3 g.
 
@@ -291,19 +295,19 @@ Dietas: Vegana, Mediterrânea, Detox.
 
 ### 24. Macarrão com sardinha e tomate
 
-476 kcal · 28 g de proteína · 50 g de carboidrato · 18 g de gordura por porção. Rende 2.
+476 kcal · 28 g de proteína · 50 g de carboidrato · 18 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Macarrão Cozido 180 g, Sardinha 70 g, Tomate 100 g, Alho 3 g, Salsa 3 g, Azeite de Oliva 8 g.
 
 1. Cozinhe o macarrão até ficar al dente. Pese depois de cozido. (9 min)
 2. Doure o alho no azeite, junte o tomate e deixe apurar. (8 min)
-3. Misture a sardinha em pedaços e o macarrão e cubra com a salsa. (2 min)
+3. Escorra a sardinha em conserva e pese sem o óleo. Misture com o macarrão e cubra com a salsa. (2 min)
 
 Dietas: Mediterrânea, IIFYM, Jejum.
 
 ### 25. Berinjela recheada com carne moída
 
-332 kcal · 35 g de proteína · 18 g de carboidrato · 15 g de gordura por porção. Rende 2.
+332 kcal · 35 g de proteína · 18 g de carboidrato · 15 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Berinjela 200 g, Carne Moída Bovina 10% Gordura 120 g, Tomate 80 g, Cebola 30 g, Azeite de Oliva 5 g.
 
@@ -315,7 +319,7 @@ Dietas: Atkins, Low carb, Paleo. Fase 2 da Atkins.
 
 ### 26. Escondidinho de batata-doce com frango
 
-444 kcal · 41 g de proteína · 45 g de carboidrato · 11 g de gordura por porção. Rende 2.
+444 kcal · 41 g de proteína · 45 g de carboidrato · 11 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Batata Doce 200 g, Peito de Frango 120 g, Cebola 30 g, Tomate 50 g, Azeite de Oliva 6 g.
 
@@ -327,7 +331,7 @@ Dietas: Paleo, DASH, IIFYM.
 
 ### 27. Lentilha com quinoa, cenoura e abobrinha
 
-416 kcal · 19 g de proteína · 58 g de carboidrato · 13 g de gordura por porção. Rende 2.
+416 kcal · 19 g de proteína · 58 g de carboidrato · 13 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Lentilha 150 g, Quinoa 100 g, Cenoura 50 g, Abobrinha 80 g, Azeite de Oliva 10 g.
 
@@ -339,9 +343,9 @@ Dietas: Vegana, DASH, Detox.
 
 ### 28. Tofu com pak choi e shiitake
 
-279 kcal · 20 g de proteína · 15 g de carboidrato · 18 g de gordura por porção. Rende 1.
+317 kcal · 24 g de proteína · 16 g de carboidrato · 21 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
-Uma porção: Tofu 200 g, Pak choi 100 g, Shiitake 80 g, Cenoura 40 g, Óleo de gergelim 8 g.
+Uma porção: Tofu 250 g, Pak choi 100 g, Shiitake 80 g, Cenoura 40 g, Óleo de gergelim 8 g.
 
 1. Doure o tofu em cubos em metade do óleo de gergelim. (8 min)
 2. Salteie o shiitake e a cenoura em tiras no resto do óleo. (4 min)
@@ -351,11 +355,11 @@ Dietas: Low carb, Vegana, Detox.
 
 ### 29. Lombo suíno com repolho refogado
 
-357 kcal · 37 g de proteína · 9 g de carboidrato · 17 g de gordura por porção. Rende 2.
+357 kcal · 37 g de proteína · 9 g de carboidrato · 17 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Lombo Suíno 130 g, Repolho 140 g, Azeite de Oliva 8 g, Alho 3 g.
 
-1. Asse o lombo em fatias a 200 °C. Pese depois de pronto. (25 min)
+1. Asse o lombo em fatias a 200 °C, até não haver parte crua no centro. Pese depois de pronto. (25 min)
 2. Doure o alho no azeite. (1 min)
 3. Junte o repolho fatiado, refogue até ficar macio e sirva com o lombo. (7 min)
 
@@ -363,7 +367,7 @@ Dietas: Cetogênica, Atkins, Low carb. Fase 1 da Atkins.
 
 ### 30. Frango com quiabo
 
-366 kcal · 34 g de proteína · 9 g de carboidrato · 21 g de gordura por porção. Rende 2.
+366 kcal · 34 g de proteína · 9 g de carboidrato · 21 g de gordura por porção. Rende 2. Revisão: lida uma a uma.
 
 Uma porção: Sobrecoxa de Frango 140 g, Quiabo 90 g, Cebola 30 g, Azeite de Oliva 5 g.
 
@@ -375,7 +379,7 @@ Dietas: Atkins, Paleo, IIFYM. Fase 1 da Atkins.
 
 ### 31. Bacalhau ao forno com batata e azeitona
 
-428 kcal · 34 g de proteína · 37 g de carboidrato · 16 g de gordura por porção. Rende 2.
+428 kcal · 34 g de proteína · 37 g de carboidrato · 16 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Bacalhau 130 g, Batata Inglesa 180 g, Azeitona preta 20 g, Pimentão verde 40 g, Cebola 40 g, Azeite de Oliva 12 g.
 
@@ -387,7 +391,7 @@ Dietas: Mediterrânea, IIFYM.
 
 ### 32. Espaguete de abobrinha com camarão
 
-311 kcal · 39 g de proteína · 9 g de carboidrato · 14 g de gordura por porção. Rende 1.
+311 kcal · 39 g de proteína · 9 g de carboidrato · 14 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Abobrinha 200 g, Camarão 150 g, Tomate 40 g, Alho 4 g, Azeite de Oliva 13 g.
 
@@ -399,7 +403,7 @@ Dietas: Cetogênica, Low carb, Mediterrânea.
 
 ### 33. Ensopado de feijão-branco com legumes
 
-339 kcal · 16 g de proteína · 49 g de carboidrato · 10 g de gordura por porção. Rende 2.
+339 kcal · 16 g de proteína · 49 g de carboidrato · 10 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Feijão Branco 60 g, Cenoura 60 g, Tomate 80 g, Couve 50 g, Alho 3 g, Azeite de Oliva 9 g.
 
@@ -413,7 +417,7 @@ Dietas: Vegana, DASH.
 
 ### 34. Homus com palitos de cenoura e pepino
 
-180 kcal · 6 g de proteína · 25 g de carboidrato · 7 g de gordura por porção. Rende 2.
+180 kcal · 6 g de proteína · 25 g de carboidrato · 7 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Grão-de-bico 60 g, Cenoura 60 g, Pepino 60 g, Limão 5 g, Alho 1 g, Azeite de Oliva 5 g.
 
@@ -424,7 +428,7 @@ Dietas: Vegana, Mediterrânea, DASH, Detox.
 
 ### 35. Espetinho de queijo minas, tomate e manjericão
 
-147 kcal · 8 g de proteína · 4 g de carboidrato · 11 g de gordura por porção. Rende 1.
+147 kcal · 8 g de proteína · 4 g de carboidrato · 11 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Queijo minas frescal 40 g, Tomate 80 g, Manjericão 3 g, Azeite de Oliva 3 g.
 
@@ -435,7 +439,7 @@ Dietas: Cetogênica, Atkins, Low carb, IIFYM. Fase 1 da Atkins.
 
 ### 36. Maçã com pasta de amêndoa
 
-160 kcal · 4 g de proteína · 21 g de carboidrato · 9 g de gordura por porção. Rende 1.
+160 kcal · 4 g de proteína · 21 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Maçã 130 g, Pasta de amêndoa 15 g.
 
@@ -446,7 +450,7 @@ Dietas: Paleo, Vegana, DASH, Detox.
 
 ### 37. Ovos de codorna com azeitona e tomate
 
-124 kcal · 8 g de proteína · 2 g de carboidrato · 9 g de gordura por porção. Rende 1.
+124 kcal · 8 g de proteína · 2 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Ovo de codorna 60 g, Azeitona verde 15 g, Tomate 40 g.
 
@@ -457,7 +461,7 @@ Dietas: Cetogênica, Atkins, Mediterrânea. Fase 1 da Atkins.
 
 ### 38. Guacamole com talos de aipo
 
-115 kcal · 2 g de proteína · 10 g de carboidrato · 9 g de gordura por porção. Rende 1.
+115 kcal · 2 g de proteína · 10 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Abacate 60 g, Tomate 30 g, Cebola 10 g, Coentro 3 g, Limão 8 g, Aipo 50 g.
 
@@ -469,7 +473,7 @@ Dietas: Cetogênica, Low carb, Paleo, Vegana, Detox.
 
 ### 39. Iogurte com morango e linhaça
 
-179 kcal · 8 g de proteína · 18 g de carboidrato · 9 g de gordura por porção. Rende 1.
+179 kcal · 8 g de proteína · 18 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Iogurte Natural 170 g, Morango 100 g, Semente de Linhaça 8 g.
 
@@ -480,7 +484,7 @@ Dietas: Low carb, Mediterrânea, DASH, Detox, Jejum.
 
 ### 40. Mix de castanha-do-pará, nozes e amêndoas
 
-201 kcal · 5 g de proteína · 5 g de carboidrato · 19 g de gordura por porção. Rende 1.
+201 kcal · 5 g de proteína · 5 g de carboidrato · 19 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Castanha-do-pará 8 g, Nozes 12 g, Amêndoas 12 g.
 
@@ -491,7 +495,7 @@ Dietas: Atkins, Low carb, Paleo, Mediterrânea, Jejum. Fase 1 da Atkins.
 
 ### 41. Pipoca de panela
 
-127 kcal · 2 g de proteína · 18 g de carboidrato · 5 g de gordura por porção. Rende 1.
+127 kcal · 2 g de proteína · 18 g de carboidrato · 5 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Milho 25 g, Óleo de Girassol 4 g.
 
@@ -502,7 +506,7 @@ Dietas: Vegana, DASH, IIFYM, Jejum.
 
 ### 42. Sanduíche integral de atum
 
-196 kcal · 21 g de proteína · 22 g de carboidrato · 3 g de gordura por porção. Rende 1.
+196 kcal · 21 g de proteína · 22 g de carboidrato · 3 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Pão Integral 50 g, Atum 50 g, Tomate 30 g, Alface 10 g.
 
@@ -513,7 +517,7 @@ Dietas: IIFYM, Jejum.
 
 ### 43. Chips de couve no forno
 
-103 kcal · 3 g de proteína · 5 g de carboidrato · 9 g de gordura por porção. Rende 1.
+103 kcal · 3 g de proteína · 5 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Couve 100 g, Azeite de Oliva 8 g.
 
@@ -524,7 +528,7 @@ Dietas: Cetogênica, Atkins, Detox. Fase 1 da Atkins.
 
 ### 44. Rolinhos de peru com abacate
 
-147 kcal · 18 g de proteína · 4 g de carboidrato · 7 g de gordura por porção. Rende 1.
+147 kcal · 18 g de proteína · 4 g de carboidrato · 7 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Peito de Peru 60 g, Abacate 40 g, Alface 15 g.
 
@@ -536,7 +540,7 @@ Dietas: Cetogênica, Atkins, Low carb, Paleo. Fase 1 da Atkins.
 
 ### 45. Milho cozido com manteiga
 
-139 kcal · 4 g de proteína · 23 g de carboidrato · 5 g de gordura por porção. Rende 1.
+139 kcal · 4 g de proteína · 23 g de carboidrato · 5 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Milho Verde 120 g, Manteiga 5 g.
 
@@ -547,7 +551,7 @@ Dietas: IIFYM, Jejum.
 
 ### 46. Pão sírio com ricota, pepino e hortelã
 
-187 kcal · 8 g de proteína · 25 g de carboidrato · 6 g de gordura por porção. Rende 1.
+187 kcal · 8 g de proteína · 25 g de carboidrato · 6 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Pão sírio / pita 40 g, Ricota 40 g, Pepino 40 g, Hortelã 2 g.
 
@@ -559,7 +563,7 @@ Dietas: Mediterrânea, DASH, IIFYM.
 
 ### 47. Palitos de batata-doce assados
 
-173 kcal · 2 g de proteína · 30 g de carboidrato · 5 g de gordura por porção. Rende 2.
+173 kcal · 2 g de proteína · 30 g de carboidrato · 5 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Batata Doce 150 g, Azeite de Oliva 5 g.
 
@@ -572,7 +576,7 @@ Dietas: Paleo, Vegana.
 
 ### 48. Mousse de abacate com chocolate amargo
 
-144 kcal · 2 g de proteína · 9 g de carboidrato · 12 g de gordura por porção. Rende 2.
+144 kcal · 2 g de proteína · 9 g de carboidrato · 12 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Abacate 60 g, Chocolate Amargo 70% 8 g.
 
@@ -584,7 +588,7 @@ Dietas: Cetogênica, Atkins, Low carb, IIFYM. Fase 1 da Atkins.
 
 ### 49. Morangos com creme de leite
 
-128 kcal · 1 g de proteína · 7 g de carboidrato · 11 g de gordura por porção. Rende 1.
+128 kcal · 1 g de proteína · 7 g de carboidrato · 11 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Morango 80 g, Creme de Leite 30 g.
 
@@ -595,7 +599,7 @@ Dietas: Cetogênica, Atkins, IIFYM. Fase 1 da Atkins.
 
 ### 50. Maçã assada com nozes
 
-143 kcal · 2 g de proteína · 22 g de carboidrato · 7 g de gordura por porção. Rende 1.
+143 kcal · 2 g de proteína · 22 g de carboidrato · 7 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Maçã 150 g, Nozes 10 g.
 
@@ -606,7 +610,7 @@ Dietas: Low carb, Paleo, Mediterrânea, DASH, Detox.
 
 ### 51. Banana assada com amendoim
 
-157 kcal · 4 g de proteína · 25 g de carboidrato · 6 g de gordura por porção. Rende 1.
+157 kcal · 4 g de proteína · 25 g de carboidrato · 6 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Banana 100 g, Amendoim 12 g.
 
@@ -617,7 +621,7 @@ Dietas: Vegana, DASH, IIFYM, Jejum.
 
 ### 52. Creme gelado de iogurte grego com morango
 
-101 kcal · 15 g de proteína · 9 g de carboidrato · 1 g de gordura por porção. Rende 2.
+101 kcal · 15 g de proteína · 9 g de carboidrato · 1 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Iogurte Grego 120 g, Morango 60 g, Gelatina sem sabor 3 g.
 
@@ -629,7 +633,7 @@ Dietas: Cetogênica, Atkins, Low carb, DASH. Fase 1 da Atkins.
 
 ### 53. Pera cozida no suco de uva
 
-134 kcal · 1 g de proteína · 34 g de carboidrato · 0 g de gordura por porção. Rende 2.
+134 kcal · 1 g de proteína · 34 g de carboidrato · 0 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Pera 150 g, Suco de Uva 80 g.
 
@@ -641,7 +645,7 @@ Dietas: Vegana, Mediterrânea, DASH, Detox.
 
 ### 54. Arroz-doce com mel
 
-208 kcal · 6 g de proteína · 37 g de carboidrato · 4 g de gordura por porção. Rende 2.
+208 kcal · 6 g de proteína · 37 g de carboidrato · 4 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Arroz Branco 80 g, Leite Integral 120 g, Mel 10 g.
 
@@ -652,7 +656,7 @@ Dietas: IIFYM, Jejum.
 
 ### 55. Figo com ricota e mel
 
-161 kcal · 6 g de proteína · 21 g de carboidrato · 7 g de gordura por porção. Rende 1.
+161 kcal · 6 g de proteína · 21 g de carboidrato · 7 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Figo 80 g, Ricota 50 g, Mel 5 g.
 
@@ -663,7 +667,7 @@ Dietas: Mediterrânea, IIFYM, Jejum.
 
 ### 56. Sorvete de banana e manga
 
-119 kcal · 2 g de proteína · 30 g de carboidrato · 1 g de gordura por porção. Rende 2.
+119 kcal · 2 g de proteína · 30 g de carboidrato · 1 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Banana 80 g, Manga 80 g.
 
@@ -674,7 +678,7 @@ Dietas: Paleo, Vegana, Detox, Jejum.
 
 ### 57. Creme de ricota com morango e amêndoas
 
-164 kcal · 9 g de proteína · 7 g de carboidrato · 12 g de gordura por porção. Rende 1.
+164 kcal · 9 g de proteína · 7 g de carboidrato · 12 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Ricota 60 g, Morango 40 g, Amêndoas 8 g.
 
@@ -685,7 +689,7 @@ Dietas: Cetogênica, Atkins, Low carb, Mediterrânea. Fase 1 da Atkins.
 
 ### 58. Pudim de chia com manga
 
-214 kcal · 9 g de proteína · 26 g de carboidrato · 9 g de gordura por porção. Rende 1.
+214 kcal · 9 g de proteína · 26 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Semente de Chia 20 g, Leite de Soja 150 g, Manga 60 g.
 
@@ -697,7 +701,7 @@ Dietas: Low carb, Vegana, DASH.
 
 ### 59. Abacaxi grelhado com castanha de caju
 
-141 kcal · 3 g de proteína · 23 g de carboidrato · 5 g de gordura por porção. Rende 1.
+141 kcal · 3 g de proteína · 23 g de carboidrato · 5 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Abacaxi 150 g, Castanha de Caju 12 g.
 
@@ -708,7 +712,7 @@ Dietas: Paleo, Detox.
 
 ### 60. Amêndoas cobertas com chocolate amargo
 
-141 kcal · 3 g de proteína · 8 g de carboidrato · 11 g de gordura por porção. Rende 2.
+141 kcal · 3 g de proteína · 8 g de carboidrato · 11 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Chocolate Amargo 70% 12 g, Amêndoas 12 g.
 
@@ -720,7 +724,7 @@ Dietas: Cetogênica, Atkins, Vegana, Jejum. Fase 1 da Atkins.
 
 ### 61. Figo assado com amêndoas
 
-132 kcal · 3 g de proteína · 21 g de carboidrato · 5 g de gordura por porção. Rende 2.
+132 kcal · 3 g de proteína · 21 g de carboidrato · 5 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Figo 100 g, Amêndoas 10 g.
 
@@ -731,7 +735,7 @@ Dietas: Paleo, Mediterrânea.
 
 ### 62. Creme de abacate, banana e limão
 
-182 kcal · 2 g de proteína · 18 g de carboidrato · 14 g de gordura por porção. Rende 1.
+182 kcal · 2 g de proteína · 18 g de carboidrato · 14 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Abacate 90 g, Banana 40 g, Limão 10 g.
 
@@ -744,7 +748,7 @@ Dietas: Paleo, Detox.
 
 ### 63. Banana com aveia e mel
 
-191 kcal · 5 g de proteína · 43 g de carboidrato · 2 g de gordura por porção. Rende 1.
+191 kcal · 5 g de proteína · 43 g de carboidrato · 2 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Banana 100 g, Aveia 20 g, Mel 8 g.
 
@@ -755,7 +759,7 @@ Dietas: DASH, IIFYM, Jejum.
 
 ### 64. Tapioca com banana
 
-203 kcal · 1 g de proteína · 51 g de carboidrato · 0 g de gordura por porção. Rende 1.
+203 kcal · 1 g de proteína · 51 g de carboidrato · 0 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Tapioca 100 g, Banana 60 g.
 
@@ -766,7 +770,7 @@ Dietas: Vegana, IIFYM, Jejum.
 
 ### 65. Batata-doce com ovo cozido
 
-208 kcal · 10 g de proteína · 31 g de carboidrato · 6 g de gordura por porção. Rende 1.
+208 kcal · 10 g de proteína · 31 g de carboidrato · 6 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Batata Doce 150 g, Ovo de Galinha 55 g.
 
@@ -777,7 +781,7 @@ Dietas: Paleo, DASH, IIFYM, Jejum.
 
 ### 66. Pão integral com pasta de amêndoa e banana
 
-217 kcal · 8 g de proteína · 30 g de carboidrato · 8 g de gordura por porção. Rende 1.
+217 kcal · 8 g de proteína · 30 g de carboidrato · 8 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Pão Integral 40 g, Pasta de amêndoa 12 g, Banana 50 g.
 
@@ -788,7 +792,7 @@ Dietas: Vegana, Mediterrânea, DASH.
 
 ### 67. Café com creme de leite
 
-86 kcal · 1 g de proteína · 1 g de carboidrato · 9 g de gordura por porção. Rende 1.
+86 kcal · 1 g de proteína · 1 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Café Preto 150 g, Creme de Leite 25 g.
 
@@ -799,7 +803,7 @@ Dietas: Cetogênica, Atkins. Fase 1 da Atkins.
 
 ### 68. Vitamina de banana, soja e aveia
 
-238 kcal · 10 g de proteína · 40 g de carboidrato · 5 g de gordura por porção. Rende 1.
+238 kcal · 10 g de proteína · 40 g de carboidrato · 5 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Banana 80 g, Leite de Soja 200 g, Aveia 15 g.
 
@@ -810,7 +814,7 @@ Dietas: Vegana, DASH, Detox, Jejum.
 
 ### 69. Vitamina de manga, laranja e cenoura
 
-147 kcal · 3 g de proteína · 37 g de carboidrato · 1 g de gordura por porção. Rende 1.
+147 kcal · 3 g de proteína · 37 g de carboidrato · 1 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Manga 100 g, Laranja 150 g, Cenoura 40 g.
 
@@ -821,7 +825,7 @@ Dietas: Paleo, Vegana, Detox.
 
 ### 70. Mussarela com abacate e tomate
 
-180 kcal · 12 g de proteína · 6 g de carboidrato · 13 g de gordura por porção. Rende 1.
+180 kcal · 12 g de proteína · 6 g de carboidrato · 13 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Mussarela 40 g, Abacate 40 g, Tomate 20 g.
 
@@ -832,7 +836,7 @@ Dietas: Cetogênica, Atkins, Low carb, IIFYM. Fase 1 da Atkins.
 
 ### 71. Morangos com macadâmia
 
-134 kcal · 2 g de proteína · 8 g de carboidrato · 12 g de gordura por porção. Rende 1.
+134 kcal · 2 g de proteína · 8 g de carboidrato · 12 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Morango 80 g, Macadâmia 15 g.
 
@@ -843,7 +847,7 @@ Dietas: Cetogênica, Atkins, Low carb, Paleo. Fase 1 da Atkins.
 
 ### 72. Pão francês com ricota e mel
 
-197 kcal · 7 g de proteína · 30 g de carboidrato · 5 g de gordura por porção. Rende 1.
+197 kcal · 7 g de proteína · 30 g de carboidrato · 5 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Pão francês 40 g, Ricota 30 g, Mel 8 g.
 
@@ -854,7 +858,7 @@ Dietas: Mediterrânea, IIFYM, Jejum.
 
 ### 73. Iogurte com uva e aveia
 
-195 kcal · 8 g de proteína · 30 g de carboidrato · 6 g de gordura por porção. Rende 1.
+195 kcal · 8 g de proteína · 30 g de carboidrato · 6 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Iogurte Natural 150 g, Uva rubi 80 g, Aveia 15 g.
 
@@ -865,7 +869,7 @@ Dietas: Low carb, Mediterrânea, DASH, Detox.
 
 ### 74. Queijo coalho grelhado com abobrinha
 
-139 kcal · 9 g de proteína · 3 g de carboidrato · 10 g de gordura por porção. Rende 1.
+139 kcal · 9 g de proteína · 3 g de carboidrato · 10 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Queijo coalho 40 g, Abobrinha 60 g.
 
@@ -876,7 +880,7 @@ Dietas: Cetogênica, Atkins. Fase 1 da Atkins.
 
 ### 75. Maçã com castanha-do-pará
 
-120 kcal · 2 g de proteína · 19 g de carboidrato · 6 g de gordura por porção. Rende 1.
+120 kcal · 2 g de proteína · 19 g de carboidrato · 6 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Maçã 130 g, Castanha-do-pará 8 g.
 
@@ -887,7 +891,7 @@ Dietas: Low carb, Paleo, Vegana, Mediterrânea, Detox.
 
 ### 76. Suco verde de couve, laranja e maçã
 
-145 kcal · 3 g de proteína · 37 g de carboidrato · 1 g de gordura por porção. Rende 1.
+145 kcal · 3 g de proteína · 37 g de carboidrato · 1 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Couve 30 g, Laranja 200 g, Maçã 80 g.
 
@@ -898,7 +902,7 @@ Dietas: Paleo, Detox.
 
 ### 77. Barquinhas de pepino com atum
 
-126 kcal · 15 g de proteína · 4 g de carboidrato · 6 g de gordura por porção. Rende 1.
+126 kcal · 15 g de proteína · 4 g de carboidrato · 6 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Pepino 100 g, Atum 50 g, Azeite de Oliva 5 g.
 
@@ -912,7 +916,7 @@ Dietas: Cetogênica, Atkins, Low carb, Mediterrânea. Fase 1 da Atkins.
 
 ### 78. Shake de whey com banana e leite
 
-296 kcal · 34 g de proteína · 38 g de carboidrato · 2 g de gordura por porção. Rende 1.
+296 kcal · 34 g de proteína · 38 g de carboidrato · 2 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Whey Protein Concentrado 30 g, Banana 100 g, Leite Desnatado 250 g.
 
@@ -923,7 +927,7 @@ Dietas: IIFYM, Jejum.
 
 ### 79. Frango com batata-doce e brócolis
 
-424 kcal · 42 g de proteína · 42 g de carboidrato · 10 g de gordura por porção. Rende 1.
+424 kcal · 42 g de proteína · 42 g de carboidrato · 10 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Filé de Frango 120 g, Batata Doce 180 g, Brócolis 80 g, Azeite de Oliva 5 g.
 
@@ -935,7 +939,7 @@ Dietas: Paleo, DASH, Detox, IIFYM.
 
 ### 80. Omelete de claras com cottage e espinafre
 
-259 kcal · 30 g de proteína · 5 g de carboidrato · 13 g de gordura por porção. Rende 1.
+259 kcal · 30 g de proteína · 5 g de carboidrato · 13 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Clara de ovo 150 g, Ovo de Galinha 55 g, Queijo cottage 50 g, Espinafre 40 g, Azeite de Oliva 5 g.
 
@@ -947,7 +951,7 @@ Dietas: Cetogênica, Atkins, Low carb. Fase 1 da Atkins.
 
 ### 81. Atum com arroz e ervilha
 
-420 kcal · 35 g de proteína · 50 g de carboidrato · 7 g de gordura por porção. Rende 1.
+420 kcal · 35 g de proteína · 50 g de carboidrato · 7 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Atum 100 g, Arroz Branco 150 g, Ervilha 60 g, Azeite de Oliva 5 g.
 
@@ -959,7 +963,7 @@ Dietas: Mediterrânea, IIFYM, Jejum.
 
 ### 82. Tofu com arroz, cenoura e ervilha-torta
 
-418 kcal · 20 g de proteína · 54 g de carboidrato · 14 g de gordura por porção. Rende 1.
+418 kcal · 20 g de proteína · 54 g de carboidrato · 14 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Tofu 180 g, Arroz Branco 150 g, Cenoura 40 g, Ervilha Torta 60 g, Óleo de gergelim 5 g.
 
@@ -971,7 +975,7 @@ Dietas: Vegana, DASH.
 
 ### 83. Iogurte grego batido com whey e morango
 
-218 kcal · 39 g de proteína · 14 g de carboidrato · 1 g de gordura por porção. Rende 1.
+218 kcal · 39 g de proteína · 14 g de carboidrato · 1 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Iogurte Grego 200 g, Whey Protein Isolado 20 g, Morango 80 g.
 
@@ -982,7 +986,7 @@ Dietas: Low carb, IIFYM.
 
 ### 84. Salmão com quinoa e espinafre
 
-479 kcal · 32 g de proteína · 34 g de carboidrato · 23 g de gordura por porção. Rende 1.
+479 kcal · 32 g de proteína · 34 g de carboidrato · 23 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Salmão 120 g, Quinoa 150 g, Espinafre 60 g, Azeite de Oliva 4 g.
 
@@ -994,7 +998,7 @@ Dietas: Mediterrânea, DASH, Detox, Jejum.
 
 ### 85. Salada morna de lentilha com ovo
 
-403 kcal · 29 g de proteína · 35 g de carboidrato · 18 g de gordura por porção. Rende 1.
+403 kcal · 29 g de proteína · 35 g de carboidrato · 18 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Lentilha 150 g, Ovo de Galinha 110 g, Tomate 60 g, Cebola 20 g, Azeite de Oliva 6 g.
 
@@ -1006,7 +1010,7 @@ Dietas: Mediterrânea, DASH.
 
 ### 86. Carne moída com abobrinha e tomate
 
-309 kcal · 37 g de proteína · 7 g de carboidrato · 16 g de gordura por porção. Rende 1.
+309 kcal · 37 g de proteína · 7 g de carboidrato · 16 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Carne Moída Bovina 10% Gordura 130 g, Abobrinha 150 g, Tomate 60 g, Azeite de Oliva 5 g.
 
@@ -1018,7 +1022,7 @@ Dietas: Cetogênica, Atkins, Paleo. Fase 1 da Atkins.
 
 ### 87. Shake de tofu, banana e amendoim
 
-342 kcal · 18 g de proteína · 41 g de carboidrato · 14 g de gordura por porção. Rende 1.
+342 kcal · 18 g de proteína · 41 g de carboidrato · 14 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Tofu 80 g, Leite de Soja 250 g, Banana 100 g, Amendoim 10 g.
 
@@ -1029,7 +1033,7 @@ Dietas: Vegana.
 
 ### 88. Salada de quinoa com grão-de-bico e pepino
 
-419 kcal · 17 g de proteína · 64 g de carboidrato · 12 g de gordura por porção. Rende 1.
+419 kcal · 17 g de proteína · 64 g de carboidrato · 12 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Quinoa 120 g, Grão-de-bico 120 g, Pimentão vermelho 50 g, Pepino 60 g, Limão 10 g, Azeite de Oliva 6 g.
 
@@ -1041,7 +1045,7 @@ Dietas: Vegana, Mediterrânea, Detox.
 
 ### 89. Baião de feijão-fradinho com coentro
 
-361 kcal · 15 g de proteína · 61 g de carboidrato · 7 g de gordura por porção. Rende 2.
+361 kcal · 15 g de proteína · 61 g de carboidrato · 7 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Feijão Fradinho 50 g, Arroz Branco 100 g, Tomate 50 g, Coentro 3 g, Azeite de Oliva 6 g.
 
@@ -1053,7 +1057,7 @@ Dietas: Vegana, DASH, Jejum.
 
 ### 90. Peru com purê de couve-flor
 
-305 kcal · 47 g de proteína · 9 g de carboidrato · 9 g de gordura por porção. Rende 1.
+305 kcal · 47 g de proteína · 9 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Peito de Peru 150 g, Couve-flor 180 g, Manteiga 8 g.
 
@@ -1065,7 +1069,7 @@ Dietas: Cetogênica, Atkins, Low carb. Fase 1 da Atkins.
 
 ### 91. Tilápia com mandioca e vinagrete
 
-412 kcal · 34 g de proteína · 49 g de carboidrato · 9 g de gordura por porção. Rende 1.
+412 kcal · 34 g de proteína · 49 g de carboidrato · 9 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Tilápia crua 160 g, Mandioca cozida 150 g, Tomate 50 g, Cebola 20 g, Vinagre 5 g, Azeite de Oliva 6 g.
 
@@ -1077,7 +1081,7 @@ Dietas: Paleo, Detox, Jejum.
 
 ### 92. Salada de camarão com abacate
 
-263 kcal · 36 g de proteína · 10 g de carboidrato · 11 g de gordura por porção. Rende 1.
+263 kcal · 36 g de proteína · 10 g de carboidrato · 11 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Camarão 140 g, Abacate 70 g, Pepino 60 g, Limão 10 g.
 
@@ -1089,7 +1093,7 @@ Dietas: Cetogênica, Atkins, Low carb, Paleo, Detox. Fase 1 da Atkins.
 
 ### 93. Macarrão com ragu de lentilha
 
-447 kcal · 21 g de proteína · 73 g de carboidrato · 9 g de gordura por porção. Rende 2.
+447 kcal · 21 g de proteína · 73 g de carboidrato · 9 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Macarrão Cozido 160 g, Lentilha 130 g, Tomate 120 g, Cebola 30 g, Azeite de Oliva 6 g.
 
@@ -1101,7 +1105,7 @@ Dietas: Vegana.
 
 ### 94. Músculo cozido com cenoura e batata-doce
 
-391 kcal · 38 g de proteína · 35 g de carboidrato · 10 g de gordura por porção. Rende 2.
+391 kcal · 38 g de proteína · 35 g de carboidrato · 10 g de gordura por porção. Rende 2. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Músculo 130 g, Batata Doce 120 g, Cenoura 80 g, Cebola 30 g, Azeite de Oliva 4 g.
 
@@ -1113,7 +1117,7 @@ Dietas: Paleo, IIFYM.
 
 ### 95. Salada de sardinha com ovo
 
-324 kcal · 31 g de proteína · 4 g de carboidrato · 21 g de gordura por porção. Rende 1.
+324 kcal · 31 g de proteína · 4 g de carboidrato · 21 g de gordura por porção. Rende 1. Revisão: aprovada em conjunto, falta reler.
 
 Uma porção: Sardinha 90 g, Ovo de Galinha 55 g, Alface 40 g, Pepino 50 g, Azeite de Oliva 5 g.
 

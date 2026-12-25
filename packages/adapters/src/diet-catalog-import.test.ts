@@ -157,7 +157,7 @@ describe('diet catalog import (029/T-022)', () => {
       'no recipe left for vegana, dash.\nprato-1: review (no person reviewed it)',
     );
     await expect(run(reviewed(dish('2', { diets: ['dash'] })))).rejects.toThrow('vegana');
-    await expect(run([])).rejects.toThrow('vegana, dash');
+    await expect(run(reviewed())).rejects.toThrow('vegana, dash');
     await expect(run(reviewed(dish('1')), [], [{ ...page('vegana', 1), limits: undefined }]))
       .rejects.toThrow('vegana: no limits');
     expect(await stored()).toEqual(before);
@@ -167,10 +167,15 @@ describe('diet catalog import (029/T-022)', () => {
     await run(reviewed(dish('1')));
     const before = await stored();
     // The day kind is refused by the last table, after every other write.
-    const late = { ...menu('prato-2'), dayKind: 'rest', occasion: 'meal' };
+    const day = ['breakfast', 'meal', 'snack'].map((occasion, index) => dish(`${index + 1}`, {
+      occasion, slug: `prato-${occasion}`,
+    }));
+    const late = day.map(({ slug, occasion }) => ({
+      ...menu(slug, occasion as string), dayKind: 'feriado',
+    }));
     await expect(run(
-      [dish('2')],
-      [late, { ...late, dayKind: 'feriado' }],
+      reviewed(...day),
+      late,
       [{ ...page('vegana', 1), name: 'Outro nome' }, page('dash', 2)],
     )).rejects.toThrow();
     expect(await stored()).toEqual(before);
@@ -189,15 +194,16 @@ describe('diet catalog import (029/T-022)', () => {
     expect(kinds).toEqual([{ day_kind: 'rest' }]);
   });
 
-  it('still reads the first catalog, whose recipes have no review', async () => {
-    const first = {
-      ...dish('1'), steps: ['Grelhe.'], reviewedBy: undefined, reviewedOn: undefined,
-    };
-    expect(await run([first, dish('2', { items: [] })], [menu('prato-1')])).toMatchObject({
-      recipes: 1, menus: 1, skipped: 1, refused: [{ slug: 'prato-2', reason: 'food' }],
+  it('refuses a plain list, which carries no review', async () => {
+    await run(reviewed(dish('1')));
+    const before = await stored();
+    await expect(run([dish('1')])).rejects.toThrow('not format 2');
+    expect(await stored()).toEqual(before);
+  });
+
+  it('does not publish a recipe without food, and names it', async () => {
+    expect(await run(reviewed(dish('1'), dish('2', { items: [] })))).toMatchObject({
+      recipes: 1, skipped: 1, refused: [{ slug: 'prato-2', reason: 'food' }],
     });
-    await expect(run([{ ...first, diets: ['vegana', 'dash', 'atkins'] }], [], [
-      ...diets, page('atkins', 3),
-    ])).rejects.toThrow('Atkins recipe prato-1 has no stored phase');
   });
 });
