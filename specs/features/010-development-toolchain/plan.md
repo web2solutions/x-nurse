@@ -1,9 +1,14 @@
 # Plan 010: Faster development and verification
 
+> XNU-361 supersedes the original Node host, launch and verification requirements below.
+> The current production contract is 010/FR-006, decision 0049 and the XNU-361 section
+> at the end of this document. Earlier entries describe the original toolchain migration.
+
+
 - **Spec:** [spec.md](spec.md), Approved by Eduardo Almeida on 2026-12-12
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Linear:** [XNU-160](https://linear.app/jumentix/issue/XNU-160), [XNU-161](https://linear.app/jumentix/issue/XNU-161)
 
 ## 1. Constitution check
@@ -277,3 +282,7 @@ The earlier no-coverage pair and focused samples are exploratory because the nat
 checkout still had a local `.env`; they are not final acceptance medians. The refinement
 removes duplicate full-suite runs and does not change AC-007.2, the focused 20% target,
 the complete-check 5% limit, test scope, coverage policy or any security gate.
+
+## XNU-361 · Bun production and Actions priority
+
+Validate launch contracts and CI history transport first. Migrate the runtime guard, production launchers and hosted bundle together. Verify both providers, the complete browser matrix with Postgres, and hosted runtime evidence after promotion. Roll back the deployment if runtime verification fails.

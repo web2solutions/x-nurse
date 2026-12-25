@@ -18,7 +18,8 @@ import {
 } from 'bun:test';
 
 // 019/T-001: the hosted catalog seed script skips, retries, and refuses missing
-// credentials without printing them. Tests drive the real script with a stub `bun`.
+// credentials without printing them. Only migration and seed writes are stubbed.
+// URL checks and signing run on the pinned Bun executable without a Node fallback.
 // Skip and refresh after a recorded success use a real git checkout (019/AC-003.1).
 
 const script = path.resolve('.circleci/hosted-catalog-seed.sh');
@@ -129,7 +130,12 @@ function fixture(): {
   const log = path.join(dir, 'bun.log');
   const curlLog = path.join(dir, 'curl.log');
   const caFile = path.resolve('.circleci/prod-ca-2021.crt');
+  writeFileSync(path.join(bin, 'node'), '#!/bin/sh\nexit 127\n', { mode: 0o700 });
   writeFileSync(path.join(bin, 'bun'), `#!/bin/sh
+if [ "$1" != run ]; then
+  if [ "\${HOSTED_CATALOG_FAIL-}" = runtime ]; then exit 1; fi
+  exec "$TEST_BUN" "$@"
+fi
 printf '%s\\n' "$*" >> '${log}'
 printf 'APP_ENV=%s GUIDE_SEED=%s\\n' "\${APP_ENV-}" "\${GUIDE_SEED-unset}" >> '${log}'
 if [ -n "\${MIGRATION_DATABASE_URL-}" ]; then
@@ -196,6 +202,10 @@ printf '204'
 function gitFixture(): ReturnType<typeof fixture> & { commit: string } {
   const box = fixture();
   mkdirSync(path.join(box.dir, '.circleci'));
+  mkdirSync(path.join(box.dir, 'tools/toolchain'), { recursive: true });
+  ['.bun-version', 'tools/toolchain/runtime.cjs'].forEach((file) => {
+    copyFileSync(file, path.join(box.dir, file));
+  });
   copyFileSync(script, path.join(box.dir, '.circleci/hosted-catalog-seed.sh'));
   writeSeedTree(box.dir);
   git(box.dir, ['init']);
@@ -229,6 +239,8 @@ function runSeed(
     encoding: 'utf8',
     env: {
       ...isolatedGitEnv(),
+      TEST_BUN: process.execPath,
+      XNU_NODE_EXECUTABLE: path.join(box.bin, 'node'),
       PATH: extra.PATH ?? `${box.bin}${path.delimiter}${process.env.PATH ?? ''}`,
       XNU_CI_BRANCH: 'main',
       XNU_CI_SHA: extra.XNU_CI_SHA ?? 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
@@ -325,7 +337,7 @@ describe('hosted catalog seed script (019)', () => {
   it('019/AC-007.1 fails closed when the loopback check cannot run', () => {
     const box = fixture();
     const refused = runSeed(box, {
-      XNU_NODE_EXECUTABLE: path.join(box.dir, 'missing-node'),
+      HOSTED_CATALOG_FAIL: 'runtime',
       DATABASE_URL: 'postgres://api:secret-api@127.0.0.1:5432/xnurse',
       MIGRATION_DATABASE_URL: 'postgres://owner:secret-owner@localhost:5432/xnurse',
     });
@@ -337,6 +349,25 @@ describe('hosted catalog seed script (019)', () => {
     expect(output).not.toContain('secret-api');
     expect(output).not.toContain('127.0.0.1');
     expect(output).not.toContain('localhost');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('019/AC-007.1 rejects an empty host before a seed can use local defaults', () => {
+    const box = fixture();
+    const result = runSeed(box, { DATABASE_URL: 'postgres:///secret-api' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('remote database credential is not usable');
+    expect(result.stderr + result.stdout).not.toContain('secret-api');
+    expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it('010/AC-006.2 T-361b fails before writing if the Bun pin is wrong', () => {
+    const box = gitFixture();
+    writeFileSync(path.join(box.dir, '.bun-version'), '0.0.0');
+    const result = runSeed(box, { XNU_CI_SHA: box.commit });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('remote database credential is not usable');
+    expect(result.stderr + result.stdout).not.toContain('secret-owner');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
   });
 

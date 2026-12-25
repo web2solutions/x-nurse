@@ -97,7 +97,7 @@ export async function readEcorche(file: string, bytes: Uint8Array): Promise<Ecor
 /**
  * What the figure leaves out: the thin sheet over the neck and the one over the temple, as in a
  * plate that shows the muscles, and the small bones of the ear, whose source forbids commercial
- * use (decision 0049).
+ * use (decision 0051).
  */
 const left = /^(platysma|temporoparietalis|incus|malleus|stapes|sinus of|nucleus pulposus|levator palpebrae)/u;
 

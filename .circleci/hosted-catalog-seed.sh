@@ -36,44 +36,26 @@ if [ -z "$migration_url" ] || [ -z "$database_url" ]; then
   fail 'remote database credential is missing.'
 fi
 
-# Node is the production URL host. The URL stays in the environment, never on argv.
-loopback_url() {
-  local url=$1
-  local node_bin=${XNU_NODE_EXECUTABLE:-node}
+# 010/AC-006.2. Keep the URL out of argv. Only a successful guarded Bun process
+# can authorize the connection. Exit 1 also occurs when Bun fails during startup.
+refuse_loopback() {
   local code=0
-  set +e
-  LOOPBACK_DATABASE_URL="$url" \
-  NODE_OPTIONS= \
-  XNU_TOOLING_RUNTIME= \
-  "$node_bin" --input-type=commonjs -e '
-    const raw = process.env.LOOPBACK_DATABASE_URL ?? "";
-    let host = "";
+  LOOPBACK_DATABASE_URL="$1" bun --no-env-file --preload ./tools/toolchain/runtime.cjs -e '
+    let host;
     try {
-      host = new URL(raw).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+      host = new URL(process.env.LOOPBACK_DATABASE_URL).hostname.replace(/^\[|\]$/g, "").toLowerCase();
     } catch {
       process.exit(2);
     }
+    if (!host) process.exit(2);
     if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
-      process.exit(0);
+      process.exit(3);
     }
-    process.exit(1);
-  '
-  code=$?
-  set -e
-  unset node_bin
-  return "$code"
-}
-
-refuse_loopback() {
-  local url=$1
-  local code=0
-  loopback_url "$url" || code=$?
-  # Only exit 1 means the host is not loopback. A missing Node binary or any
-  # other unexpected code must fail closed (019/FR-007).
-  if [ "$code" -eq 1 ]; then
+  ' || code=$?
+  if [ "$code" -eq 0 ]; then
     return 0
   fi
-  if [ "$code" -eq 0 ]; then
+  if [ "$code" -eq 3 ]; then
     fail 'remote database credential is not the hosted database.'
   fi
   fail 'remote database credential is not usable.'
@@ -246,22 +228,17 @@ if [ -n "$site_url" ] && [ -n "$site_secret" ]; then
   sign_secret=${site_secret%%,*}
   sign_secret=${sign_secret#"${sign_secret%%[![:space:]]*}"}
   sign_secret=${sign_secret%"${sign_secret##*[![:space:]]}"}
-  # Node reads the secret from the environment so it never appears on argv (NFR-001).
-  # Clear the engineering Node preload: this child is the production HMAC host, not a Bun command.
-  node_bin=${XNU_NODE_EXECUTABLE:-node}
+  # Bun reads the secret from the environment so it never appears on argv (NFR-001).
   signature=$(
-    NODE_OPTIONS= \
-    XNU_TOOLING_RUNTIME= \
     SITE_REFRESH_HMAC_SECRET="$sign_secret" \
     SITE_REFRESH_HMAC_PAYLOAD="${timestamp}${body}" \
-    "$node_bin" --input-type=commonjs -e '
+    bun --no-env-file --preload ./tools/toolchain/runtime.cjs -e '
       const { createHmac } = require("node:crypto");
       const secret = process.env.SITE_REFRESH_HMAC_SECRET ?? "";
       const payload = process.env.SITE_REFRESH_HMAC_PAYLOAD ?? "";
       process.stdout.write(createHmac("sha256", secret).update(payload).digest("hex"));
     '
   )
-  unset node_bin
   unset sign_secret SITE_REFRESH_HMAC_SECRET SITE_REFRESH_HMAC_PAYLOAD
   refresh_code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${site_url%/}/internal/refresh" \
     -H 'content-type: application/json' \

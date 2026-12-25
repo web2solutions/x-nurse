@@ -7777,6 +7777,62 @@
     "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Erythrina%20indica%22%5BTitle/Abstract%5D"
   },
   {
+    "productSlug": "espinheira-santa",
+    "field": "caution",
+    "value": "Contraindicada na gravidez, na amamentação e antes dos 12 anos.",
+    "sourceTitle": "Monografia Monteverdia ilicifolia, folium (Anvisa, 17/12/2025)",
+    "sourceUrl": "https://www.gov.br/anvisa/pt-br/setorregulado/regularizacao/medicamentos/fitoterapicos-dinamizados-e-especificos/registro-simplificado-de-fitoterapicos/monografias-para-o-registro-simplificado/monografia_monteverdia_ilicifolia_folium.pdf"
+  },
+  {
+    "productSlug": "espinheira-santa",
+    "field": "plant",
+    "value": "Parte usada: folha. Família Celastraceae. Nome atual: Monteverdia ilicifolia.",
+    "sourceTitle": "Monografia Monteverdia ilicifolia, folium (Anvisa, 17/12/2025)",
+    "sourceUrl": "https://www.gov.br/anvisa/pt-br/setorregulado/regularizacao/medicamentos/fitoterapicos-dinamizados-e-especificos/registro-simplificado-de-fitoterapicos/monografias-para-o-registro-simplificado/monografia_monteverdia_ilicifolia_folium.pdf"
+  },
+  {
+    "productSlug": "espinheira-santa",
+    "field": "tradition",
+    "value": "azia, má digestão e outros sintomas digestivos. Uso tradicional, não prova de efeito.",
+    "sourceTitle": "Monografia Monteverdia ilicifolia, folium (Anvisa, 17/12/2025)",
+    "sourceUrl": "https://www.gov.br/anvisa/pt-br/setorregulado/regularizacao/medicamentos/fitoterapicos-dinamizados-e-especificos/registro-simplificado-de-fitoterapicos/monografias-para-o-registro-simplificado/monografia_monteverdia_ilicifolia_folium.pdf"
+  },
+  {
+    "productSlug": "espinheira-santa",
+    "field": "halfLife",
+    "value": "Não achamos medida em pessoas. A planta tem muitas moléculas, e cada uma sai do corpo em um tempo.",
+    "sourceTitle": "Busca no PubMed em 25/12/2026 (0 artigos)",
+    "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Maytenus%20ilicifolia%22%5BTitle/Abstract%5D%20AND%20half-life%5BTitle/Abstract%5D%20AND%20%28human%20OR%20volunteers%20OR%20subjects%29"
+  },
+  {
+    "productSlug": "espinheira-santa",
+    "field": "route",
+    "value": "Via oral, em adultos, como a monografia descreve.",
+    "sourceTitle": "Monografia Monteverdia ilicifolia, folium (Anvisa, 17/12/2025)",
+    "sourceUrl": "https://www.gov.br/anvisa/pt-br/setorregulado/regularizacao/medicamentos/fitoterapicos-dinamizados-e-especificos/registro-simplificado-de-fitoterapicos/monografias-para-o-registro-simplificado/monografia_monteverdia_ilicifolia_folium.pdf"
+  },
+  {
+    "productSlug": "espinheira-santa",
+    "field": "regulatory",
+    "value": "Tem monografia da Anvisa, como produto tradicional fitoterápico.",
+    "sourceTitle": "Monografia Monteverdia ilicifolia, folium (Anvisa, 17/12/2025)",
+    "sourceUrl": "https://www.gov.br/anvisa/pt-br/setorregulado/regularizacao/medicamentos/fitoterapicos-dinamizados-e-especificos/registro-simplificado-de-fitoterapicos/monografias-para-o-registro-simplificado/monografia_monteverdia_ilicifolia_folium.pdf"
+  },
+  {
+    "productSlug": "espinheira-santa",
+    "field": "storage",
+    "value": "Siga o rótulo. Sem instrução, vale temperatura ambiente controlada, longe da umidade.",
+    "sourceTitle": "USP General Notices, §10.10: Storage Under Nonspecific Conditions",
+    "sourceUrl": "https://www.drugfuture.com/pharmacopoeia/usp32/pub/data/v32270/usp32nf27s0_uspgens11.html"
+  },
+  {
+    "productSlug": "espinheira-santa",
+    "field": "studies",
+    "value": "102 artigos no PubMed, 0 com sorteio e 0 meta-análises.",
+    "sourceTitle": "Contagem no PubMed em 25/12/2026",
+    "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Maytenus%20ilicifolia%22%5BTitle/Abstract%5D"
+  },
+  {
     "productSlug": "eucalyptus-globulus",
     "field": "plant",
     "value": "Parte usada: folha. Família Myrtaceae.",
@@ -13389,6 +13445,69 @@
     "value": "57 artigos no PubMed, 1 com sorteio e 0 meta-análises.",
     "sourceTitle": "Contagem no PubMed em 24/12/2026",
     "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Paederia%20foetida%22%5BTitle/Abstract%5D"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "caution",
+    "value": "Não use na gravidez, na amamentação e antes dos 18 anos: faltam dados.",
+    "sourceTitle": "European Union herbal monograph: Ginseng radix (EMA, revisão 1)",
+    "sourceUrl": "https://www.ema.europa.eu/en/medicines/herbal/ginseng-radix"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "plant",
+    "value": "Parte usada: raiz, seca (ginseng branco) ou cozida no vapor e seca (ginseng vermelho).",
+    "sourceTitle": "European Union herbal monograph: Ginseng radix (EMA, revisão 1)",
+    "sourceUrl": "https://www.ema.europa.eu/en/medicines/herbal/ginseng-radix"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "constituents",
+    "value": "Ginsenosídeos, como o Rb1.",
+    "sourceTitle": "Pharmacokinetics of ginsenoside Rb1 and its metabolite compound K after oral administration of Korean Red Ginseng extract (J Ginseng Res, 2013)",
+    "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/24235859/"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "tradition",
+    "value": "cansaço e fraqueza. Uso tradicional, não prova de efeito.",
+    "sourceTitle": "European Union herbal monograph: Ginseng radix (EMA, revisão 1)",
+    "sourceUrl": "https://www.ema.europa.eu/en/medicines/herbal/ginseng-radix"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "halfLife",
+    "value": "~40 h (ginsenosídeo Rb1)",
+    "sourceTitle": "Pharmacokinetics of daikenchuto, a traditional Japanese medicine (kampo) after single oral administration to healthy Japanese volunteers (Drug Metab Dispos, 2011)",
+    "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/21724872/"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "route",
+    "value": "Via oral, em adultos, como a monografia descreve.",
+    "sourceTitle": "European Union herbal monograph: Ginseng radix (EMA, revisão 1)",
+    "sourceUrl": "https://www.ema.europa.eu/en/medicines/herbal/ginseng-radix"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "regulatory",
+    "value": "Tem monografia da União Europeia (EMA), por uso tradicional.",
+    "sourceTitle": "European Union herbal monograph: Ginseng radix (EMA, revisão 1)",
+    "sourceUrl": "https://www.ema.europa.eu/en/medicines/herbal/ginseng-radix"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "storage",
+    "value": "Siga o rótulo. Sem instrução, vale temperatura ambiente controlada, longe da umidade.",
+    "sourceTitle": "USP General Notices, §10.10: Storage Under Nonspecific Conditions",
+    "sourceUrl": "https://www.drugfuture.com/pharmacopoeia/usp32/pub/data/v32270/usp32nf27s0_uspgens11.html"
+  },
+  {
+    "productSlug": "panax-ginseng",
+    "field": "studies",
+    "value": "4.735 artigos no PubMed, 95 com sorteio e 16 meta-análises.",
+    "sourceTitle": "Contagem no PubMed em 25/12/2026",
+    "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/?term=%22Panax%20ginseng%22%5BTitle/Abstract%5D"
   },
   {
     "productSlug": "pancragen",

@@ -103,7 +103,7 @@ function womanOf(
   };
 }
 
-/** Reads the open mesh and poses a man and a woman to the atlas (decision 0049). */
+/** Reads the open mesh and poses a man and a woman to the atlas (decision 0051). */
 export async function readBodies(
   parts: readonly AtlasPart[],
   base: string,

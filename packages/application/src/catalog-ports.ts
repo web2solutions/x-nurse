@@ -6,6 +6,18 @@ export type ProductType = 'peptide' | 'steroid' | 'SARM' | 'supplement' | 'suppl
 
 export type Lifecycle = 'draft' | 'published' | 'archived';
 
+/** The signed-in operator behind a catalog call. */
+export type OperatorContext = {
+  operatorId: string;
+  roles: string[];
+  origin: string;
+};
+
+/** Publishing must identify the approved version and the operator who made it live. */
+export type ProductTransition =
+| { lifecycle: 'draft' | 'archived' }
+| { lifecycle: 'published'; version: number; operator: OperatorContext };
+
 export type CategoryRecord = {
   id: string;
   slug: string;
@@ -223,7 +235,7 @@ export interface CatalogStore {
     editedAt: Date,
     create: boolean,
   ): Promise<SaveOutcome>;
-  setLifecycle(id: string, lifecycle: Lifecycle, at: Date): Promise<void>;
+  setLifecycle(id: string, change: ProductTransition, at: Date): Promise<void>;
   /**
    * The source ids of the blend's component links still open, empty for a non-blend or a
    * complete one (0019 item 12). Publishing refuses while the list is not empty.
@@ -236,7 +248,7 @@ export interface CatalogStore {
     publishedBy: string,
     at: Date,
   ): Promise<number>;
-  /** Drops a publication that never captured its recommendation set (005/FR-026). */
+  /** Drops a version when recommendation capture or audited activation fails. */
   discardPublication(id: string, version: number): Promise<void>;
   /** Every publication of a product, newest first. */
   publicationHistory(id: string): Promise<ProductPublication[]>;

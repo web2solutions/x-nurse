@@ -334,7 +334,7 @@ publishes few catalogs, so the case passed while the published site was broken.
 The domain is a relation: a compound causes a collateral, and an item of any catalog acts on
 it, sometimes through another collateral. The opening draws that relation over a body.
 
-- `tools/anatomy` builds one glTF file for each system from the sources of decision 0049. The
+- `tools/anatomy` builds one glTF file for each system from the sources of decision 0051. The
   files are in `apps/site/public/anatomia` and load only when a scene needs them.
 - Each system has a file for a man and one for a woman (`women-…`). `bodies.ts` poses both skins of
   MakeHuman to the atlas; `woman.ts` seats the organs of the Human Reference Atlas and moves the

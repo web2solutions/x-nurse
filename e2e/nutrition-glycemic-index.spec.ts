@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  db, foodSnapshotFile, importFoods, site,
-  withFoodCatalogWrite,
+  api, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
+  seedFood, signInCatalogEditorUi, site, withFoodCatalogWrite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -49,6 +50,8 @@ function runCommittedFoodSeed(): void {
   expect(seeded.status, `${seeded.stdout}\n${seeded.stderr}`).toBe(0);
 }
 
+// 024/AC-001.1 preserves the original title. Current acceptance follows.
+// 023/FR-003 and T-022 show the published banana index and keep supplements separate.
 test('023/FR-003 the public banana sheet shows the published glycemic index', async ({
   page, request,
 }) => {
@@ -58,6 +61,22 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
   }
   expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile([banana])))).toContain('"upserts":1');
   await withFoodCatalogWrite(runCommittedFoodSeed);
+  // 023/AC-011.3, AC-012.2. This Chinese entry has a GCMTI identifier.
+  await page.goto(`${site}/suplementos?q=Ginseng`);
+  await expect(page.locator('a[href*="/suplementos/panax-ginseng"]').first()).toBeVisible();
+  await page.goto(`${site}/suplementos/espinheira-santa`);
+  await expect(page.getByText('Maytenus ilicifolia', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('product-summary')).toContainText('Comunidade');
+  await expect(page.locator('main')).not.toContainText('Farmacopeia Brasileira');
+  await withLaunchState(false, async () => {
+    const search = await request.get(`${api}/v1/public/alimentos?q=Ginseng`);
+    expect(search.status()).toBe(200);
+    expect(await search.text()).not.toContain('Ginseng (raiz)');
+    await page.goto(`${site}/alimentos?q=Ginseng`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const cards = page.locator('[data-design="food-card"]');
+    await expect(cards.filter({ hasText: 'Ginseng (raiz)' })).toHaveCount(0);
+  });
   const client = await db();
   let foodId = '';
   try {
@@ -68,10 +87,10 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     foodId = found.rows[0]?.food_id ?? '';
     await client.query(
       `INSERT INTO food_confirmations (food_id, field)
-       SELECT $1, 'calories'
+       SELECT $1, 'glycemicIndex'
        WHERE NOT EXISTS (
          SELECT 1 FROM food_confirmations
-         WHERE food_id = $1 AND field = 'calories'
+         WHERE food_id = $1 AND field = 'glycemicIndex'
        )`,
       [foodId],
     );
@@ -86,7 +105,7 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     const html = await response.text();
     expect(html).toContain('data-testid="food-glycemic"');
     expect(html).toContain('Índice glicêmico');
-    expect(html).toContain('>51<');
+    expect(html.replace(/<[^>]+>/gu, '')).toContain('Índice glicêmico 51');
     expect(html).not.toContain(bananaIndex.source);
     expect(html).not.toContain('PMC2584181');
     expect(html).not.toContain('Atkinson');
@@ -127,6 +146,174 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
             [row.glycemic_index, row.glycemic_source, row.id],
           );
         }, Promise.resolve());
+      }
+    });
+  });
+});
+
+test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical values across replay', async ({
+  page, request,
+}) => {
+  test.setTimeout(120_000);
+  const sourceId = randomUUID();
+  const name = `Índice de teste ${sourceId.slice(0, 8)}`;
+  await withLaunchState(true, async () => {
+    await withFoodCatalogWrite(async (client) => {
+      await resetAttempts(client);
+      const file = foodSnapshotFile([{ ...banana, sourceId, namePt: name }]);
+      expect(importFoods(file)).toContain('"upserts":1');
+      const found = await client.query<{ food_id: string }>(
+        'SELECT food_id FROM food_source_ids WHERE source_id = $1',
+        [sourceId],
+      );
+      const id = found.rows[0]!.food_id;
+      const reports = [
+        { val: 47, rank: 'community', source: 'test-source-A' },
+        { val: 47, rank: 'community', source: 'test-source-B' },
+        { val: 52, rank: 'community', source: 'test-source-C' },
+      ];
+      const importIndices = (rows: typeof reports) => client.query(
+        'SELECT resolve_food_index($1::uuid, ARRAY[$1::uuid], $2::jsonb)',
+        [id, JSON.stringify(rows)],
+      );
+      try {
+        await client.query(
+          "INSERT INTO food_confirmations (food_id, field) VALUES ($1, 'calories')",
+          [id],
+        );
+        await importIndices(reports);
+        await page.goto(`${site}/alimentos/${id}`);
+        await expect(page.getByTestId('food-glycemic')).toHaveCount(0);
+        await importIndices([{ val: 88, rank: 'table', source: 'test-source-D' }]);
+        await signInCatalogEditorUi(page, createOperator('catalog editor'));
+        await page.getByRole('searchbox').fill(name);
+        const toggle = page.getByTestId(`provenance-${id}`);
+        await toggle.click();
+        const choices = page.getByTestId('glycemic-options');
+        const row = (letter: string) => choices.getByRole('listitem').filter({
+          hasText: `test-source-${letter}`,
+        });
+        await expect(choices).toContainText('As fontes divergem');
+        await expect(choices.getByRole('button')).toHaveCount(3);
+        await expect(row('D')).toContainText('Tabela publicada');
+        await expect(row('D').getByRole('button')).toHaveCount(0);
+        const keys = await Promise.all(reports.map(async (report) => {
+          const item = choices.getByRole('listitem').filter({ hasText: report.source });
+          await expect(item).toContainText('Comunidade');
+          await expect(item.getByRole('button')).toHaveAccessibleName(
+            new RegExp(`Confirmar ${report.val}.*${report.source}`, 'u'),
+          );
+          await expect(item.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/u);
+          const key = await item.locator('code').innerText();
+          expect(key).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu);
+          return key;
+        }));
+        expect(new Set(keys).size).toBe(3);
+        const response = page.waitForResponse((res) => res.url().endsWith(`/foods/${id}/confirm`));
+        await row('B').getByRole('button').click();
+        const confirmed = await response;
+        expect(confirmed.ok()).toBe(true);
+        expect(confirmed.request().postDataJSON()).toMatchObject({
+          glycemic: { rank: 'community', value: 47, sourceKey: keys[1] },
+        });
+        await expect(row('B')).toContainText('confirmado');
+        await expect(choices.getByRole('button')).toHaveCount(0);
+        await toggle.click();
+        await expect(choices).toHaveCount(0);
+        await importIndices(reports);
+        await importIndices([{ val: 92, rank: 'table', source: 'test-source-E' }]);
+        await toggle.click();
+        await expect(choices.getByRole('listitem')).toHaveCount(5);
+        await expect(choices.getByRole('button')).toHaveCount(0);
+        await expect(choices.getByText('confirmado', { exact: true })).toHaveCount(1);
+        await expect(row('B')).toContainText('confirmado');
+        await Promise.all(['A', 'C', 'D', 'E'].map((letter) => expect(row(letter)).toContainText('não escolhida')));
+        await Promise.all(keys.map((key, index) => expect(
+          choices.getByTestId(`glycemic-source-${key}`),
+        ).toContainText(reports[index]!.source)));
+        const persisted = await client.query<{ glycemic_source: string }>('SELECT glycemic_source FROM foods WHERE id = $1', [id]);
+        expect(persisted.rows[0]?.glycemic_source).toBe('test-source-B');
+        await page.goto(`${site}/alimentos/${id}`);
+        await expect(page.getByTestId('food-glycemic')).toContainText('47');
+        await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
+        const detail = await request.get(`${api}/v1/public/alimentos/${id}`);
+        expect(await detail.json()).toMatchObject({ glycemicIndex: 47, glycemicCommunity: true });
+        const listing = await request.get(`${api}/v1/public/alimentos?q=${encodeURIComponent(name)}`);
+        expect(listing.ok()).toBe(true);
+        const html = await page.content();
+        await page.goto(`${site}/alimentos?q=${encodeURIComponent(name)}`);
+        await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
+        [html, await page.content(), await detail.text(), await listing.text()].forEach((body) => {
+          expect(body).not.toContain('test-source-');
+          expect(body).not.toContain('glycemicOptions');
+          keys.forEach((key) => expect(body).not.toContain(key));
+        });
+        await page.getByRole('link', { name: 'Baixo índice glicêmico' }).click();
+        await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+      } finally {
+        await client.query('DELETE FROM foods WHERE id = $1', [id]);
+      }
+    });
+  });
+});
+
+test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirmed indices', async ({
+  page, request,
+}) => {
+  test.setTimeout(120_000);
+  const query = `TesteIg${randomUUID().slice(0, 8)}`;
+  const variants = [
+    { rank: 'community', value: 49 },
+    { rank: 'table', value: 77 },
+    { rank: 'study', value: 52 },
+  ].flatMap((row) => [false, true].map((confirmed) => ({
+    ...row, confirmed, name: `${query} ${row.rank} ${confirmed ? 'aceito' : 'pendente'}`,
+  })));
+  await withLaunchState(true, async () => {
+    await withFoodCatalogWrite(async (client) => {
+      const ids = new Map<string, string>();
+      try {
+        await variants.reduce(async (previous, variant) => {
+          await previous;
+          const id = await seedFood(client, {
+            namePt: variant.name,
+            nutrients: { calories: 156 },
+            confirmedFields: variant.confirmed ? ['calories', 'glycemicIndex'] : ['calories'],
+          });
+          ids.set(variant.name, id);
+          await client.query(
+            'UPDATE foods SET glycemic_index = $2, glycemic_rank = $3, glycemic_source = $4 WHERE id = $1',
+            [id, variant.value, variant.rank, 'private-gi-source'],
+          );
+        }, Promise.resolve());
+        const url = `${site}/alimentos?q=${query}`;
+        const cards = page.locator('[data-design="food-card"]');
+        await page.goto(url);
+        await expect(cards).toHaveCount(6);
+        await expect(cards.getByTestId('food-glycemic')).toHaveCount(3);
+        await expect(cards.getByText('Comunidade', { exact: true })).toHaveCount(1);
+        await page.getByRole('link', { name: 'Baixo índice glicêmico' }).click();
+        await expect(cards).toHaveCount(2);
+        await expect(cards.filter({ hasText: 'pendente' })).toHaveCount(0);
+        await page.getByRole('link', { name: 'Alto índice glicêmico' }).click();
+        await expect(cards).toHaveCount(1);
+        await expect(cards.first()).toContainText('table aceito');
+        const response = await request.get(`${api}/v1/public/alimentos?q=${query}`);
+        expect(await response.text()).not.toContain('private-gi-source');
+        await variants.reduce(async (previous, variant) => {
+          await previous;
+          await page.goto(`${site}/alimentos/${ids.get(variant.name)}`);
+          await expect(page.getByRole('heading', { level: 1 })).toContainText(variant.name);
+          const fact = page.getByTestId('food-glycemic');
+          if (!variant.confirmed) {
+            await expect(fact).toHaveCount(0);
+          } else {
+            await expect(fact).toContainText(String(variant.value));
+            await expect(fact.getByText('Comunidade')).toHaveCount(variant.rank === 'community' ? 1 : 0);
+          }
+        }, Promise.resolve());
+      } finally {
+        await client.query('DELETE FROM foods WHERE id = ANY($1)', [[...ids.values()]]);
       }
     });
   });

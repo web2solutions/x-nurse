@@ -38,6 +38,9 @@ describe('exclusive catalog seed (023/FR-012, 008/FR-014)', () => {
       }
       const supplement = await catalog.publishedProduct(first.slug);
       expect(supplement?.type).toBe('supplement');
+      expect(await catalog.publishedProduct('panax-ginseng')).toMatchObject({
+        type: 'supplement', scientificName: 'Panax ginseng',
+      });
       expect(supplement?.scientificName).toBe(first.scientificName);
 
       const listed = await new PostgresFoodStore(database).listPublic();
@@ -96,7 +99,12 @@ describe('exclusive catalog seed (023/FR-012, 008/FR-014)', () => {
         servingSizeGrams: null,
         nutrients: {},
       };
-      await new PostgresFoodImportStore(database).apply([leftover], FoodImporter.plan);
+      // A non-Indian ID is not identified by either its name or an API-I prefix.
+      const chinese = items.find((item) => item.slug === 'panax-ginseng')!;
+      const oldChinese = {
+        ...leftover, sourceId: chinese.sourceId, namePt: 'Antigo ginseng', nameEn: null,
+      };
+      await new PostgresFoodImportStore(database).apply([leftover, oldChinese], FoodImporter.plan);
       const [before] = await database.query(
         'SELECT food_id FROM food_source_ids WHERE source_id = :sourceId',
         { replacements: { sourceId: first.sourceId } },
@@ -112,6 +120,15 @@ describe('exclusive catalog seed (023/FR-012, 008/FR-014)', () => {
       const store = new PostgresFoodStore(database);
       const listed = await store.listPublic();
       expect(listed.map((food) => food.id)).not.toContain(leftoverId);
+      expect(listed.map((food) => food.namePt)).not.toContain('Antigo ginseng');
+      const [chineseFood] = await database.query(
+        'SELECT food_id FROM food_source_ids WHERE source_id = :sourceId',
+        { replacements: { sourceId: chinese.sourceId } },
+      ) as [{ food_id: string }[], unknown];
+      const chineseId = chineseFood[0]!.food_id;
+      expect(await store.publicReader().findById(chineseId)).toBeNull();
+      const [saved] = await store.memberReader().findByIds([chineseId]);
+      expect(saved?.leftoverPharmacopoeia).toBe(true);
       await expect(store.publicReader().findById(leftoverId ?? '')).resolves.toBeNull();
       expect((await store.memberReader().findByIds([leftoverId ?? '']))[0]?.id).toBe(leftoverId);
       const catalog = new PostgresCatalogStore(database).publicView();

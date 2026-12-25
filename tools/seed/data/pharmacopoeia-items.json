@@ -6073,5 +6073,27 @@
       "doenças do coração",
       "dor de barriga"
     ]
+  },
+  {
+    "sourceId": "gcmti-fs-2020-1-panax-ginseng",
+    "namePt": "Ginseng (raiz)",
+    "nameEn": "Ginseng (root)",
+    "scientificName": "Panax ginseng",
+    "identifier": "GCMTI FS:2020-1",
+    "source": "Government Chinese Medicines Testing Institute, Hong Kong, Radix Ginseng, 2020",
+    "slug": "panax-ginseng",
+    "category": "Suplementos",
+    "origin": "chinese"
+  },
+  {
+    "sourceId": "br-fb6-pm039-00-espinheira-santa",
+    "namePt": "Espinheira-santa (folha)",
+    "nameEn": "Espinheira-santa (leaf)",
+    "scientificName": "Maytenus ilicifolia",
+    "identifier": "PM039-00",
+    "source": "Anvisa, Farmacopeia Brasileira, 6ª edição, 2019",
+    "slug": "espinheira-santa",
+    "category": "Suplementos",
+    "origin": "classical"
   }
 ]

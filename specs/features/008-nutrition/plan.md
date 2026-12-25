@@ -5,13 +5,13 @@
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-25
 
-This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06, the exclusive-list amendment on 2026-12-24, and the 2026-12-25 amendment. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment landed in pull request 305. Product implementation of the 2026-12-25 amendment has not started.
+This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06, the exclusive-list amendment on 2026-12-24, and the 2026-12-25 amendment. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment landed in pull request 305. XNU-358 implements the approved amendment.
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305. The owner approved the amendment of 2026-12-25. XNU-358 implements the approved amendment. |
 | II. Spec is source of truth | Pass | Every design element cites a requirement. |
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
@@ -134,3 +134,50 @@ Decision 0007. Decision 0005 for the three web apps and the hexagonal core.
 Migrations add the food and diary tables empty. The first food file is an operator action, not a production startup hook. Rollback drops the new tables. Meals logged after rollout are removed with those tables. The spec 001 weight record stays.
 
 Spec 006 is edited in the same change that marks this spec Approved, and not before.
+
+### Source selection during confirmation (003/FR-031, 008/FR-016, 023/FR-003)
+
+Use a separate migration, `20270104120000-food-index-sources.cjs`, for databases
+that already applied food identity. Backfill active and disputed values.
+Retain glycemic contributions in a private operator-only table. Assign an opaque
+key and the first observation time at import. Leave the import time unknown for
+older records without a timestamp. Retain keys on replay. The resolver decides
+which options are eligible under the existing rank, publication and hold rules.
+Lock the food before confirming a choice. A client without a key can confirm
+only an unambiguous eligible value. Preserve the other contributions as history.
+
+### 2026-12-25 implementation of T-123 and T-124 (XNU-358)
+
+The upgrade and later imports call the same PostgreSQL functions in
+`20270104100000-food-identity.cjs`. Imports lock source IDs and normalized names in a
+stable order. The oldest matching row survives. All source IDs, secondary English
+names and compatible confirmations follow it. The superseded food is retired so
+existing diary addresses still resolve. GI is excluded from the nutrient comparison.
+
+The migration clears exact nearest-row copies, including their invalid confirmations.
+The historical mappings remain the evidence that a field cannot fall back to a snapshot.
+Verified replacements come from the same food and preparation in
+`sourced-nutrient-fills-3.json`. An absent nutrient stays empty. A measured zero stays
+zero. The import excludes rejected keto IDs on replay. The migration detaches them
+before collapsing twins so another leaving ID cannot keep a food active.
+
+Review `food-catalog-corrections.test.ts` for the upgrade and replay, and
+`postgres-glycemic-index-store.test.ts` for retained source ranks and conflicts.
+The public browser proof runs in the catalog acceptance suite and in
+`e2e/nutrition-glycemic-index.spec.ts`. The latter also resolves a conflict through
+the authenticated editor and verifies the next table leaves the chosen value intact.
+
+### XNU-358 rechecking merged sources (FR-011, AC-014.10)
+
+On refresh the planner rechecks all members of each shared identity before writing
+it. Missing members in a partial file retain their prior snapshot. Stable source
+ordering and the stored primary name keep unchanged replays deterministic. If a
+member diverges, the unchanged group keeps the food ID and confirmations. A split
+group receives a separate identity before the final catalog reconciliation.
+An omitted sibling previously matched the accepted numbers. If a published
+correction belongs to the departing source, preserve the sibling's equivalent
+number. Retain the original snapshot under an omitted source's own correction.
+Manual confirmations remain on the existing food and never become split snapshots.
+When the confirmed field itself has a published correction, reconstruct the
+pre-edit value for grouping from that correction. Keep the manual value only
+on the retained working row. Test the stored snapshot again after replay.

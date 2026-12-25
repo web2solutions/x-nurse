@@ -167,6 +167,6 @@ jobs:
             exit 1
           fi
           for project in x-coach-api x-coach-app x-coach-backoffice; do
-            bunx vercel link --project "$project" --scope web2solutions-projects --yes --token "$VERCEL_TOKEN"
-            bunx vercel deploy --prod --yes --scope web2solutions-projects --token "$VERCEL_TOKEN"
+            bunx --bun vercel link --project "$project" --scope web2solutions-projects --yes --token "$VERCEL_TOKEN"
+            bunx --bun vercel deploy --prod --yes --scope web2solutions-projects --token "$VERCEL_TOKEN"
           done

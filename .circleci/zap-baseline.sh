@@ -9,6 +9,7 @@
 #   pull       fetch the scanner image before either scan starts
 #   build      production-build the site (Next, webpack) and the two Vite apps
 #   serve      boot the API and the three front ends in the background (idempotent)
+#   verify     keep the Bun parent alive while all three targets are scanned
 #   scan NAME  ZAP baseline against site | web | backoffice | all; fails on FAIL alerts
 #   stop       stop the booted processes and remove the job containers
 #
@@ -139,20 +140,16 @@ background() {
 
 serve() {
   require_env
-  # Production servers: the engineering NODE_OPTIONS guard must not leak into them. In CI
-  # bootstrap.sh appends a source of tools/toolchain/environment.sh to BASH_ENV, so every
-  # non-interactive bash re-adds the guard preload and the XNU_TOOLING_RUNTIME=required tripwire.
-  # `unset` inside the child shell raced that in the zap job (workflow c7ed934e: the API node
-  # still started with the preload), so the child is launched with a scrubbed environment
-  # instead: no NODE_OPTIONS, no XNU_TOOLING_RUNTIME, and BASH_ENV pointed at /dev/null so the
-  # child bash cannot re-source the guard before exec.
+  # CI shells inherit the engineering preload via BASH_ENV. Production launches
+  # use the application guard in a clean environment and preserve each server PID.
+  local guard="$ROOT/tools/tooling/application-runtime.cjs"
   # The three front ends bind 0.0.0.0 because the ZAP container reaches the host through
   # host.docker.internal (docker desktop proxy locally, host-gateway in CI). The Vite apps
   # are served as plain static files — the same shape the host serves in production; a
   # preview server would also refuse the scanner's Host header with a 403.
-  background api env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null bash -c \
-    "cd '$ROOT/apps/api' && exec node --env-file-if-exists=../../.env \
-    --experimental-strip-types --import '$ROOT/tools/node-ts/register.mjs' src/serve.ts"
+  background api env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null XNU_APPLICATION_RUNTIME=bun \
+    bun --cwd "$ROOT/apps/api" --no-env-file --preload "$guard" \
+    --preload "$ROOT/tools/tooling/optional-env.mjs" src/serve.ts
   wait_http api "$API_ORIGIN/v1/health" 60
   background web env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null python3 -m http.server \
     "$WEB_PORT" --bind 0.0.0.0 --directory "$ROOT/apps/web/dist"
@@ -160,9 +157,9 @@ serve() {
   background backoffice env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null python3 -m http.server \
     "$BACKOFFICE_PORT" --bind 0.0.0.0 --directory "$ROOT/apps/backoffice-web/dist"
   wait_http backoffice "http://127.0.0.1:${BACKOFFICE_PORT}/" 60
-  background site env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null bash -c \
-    "cd '$ROOT/apps/site' && exec env API_ORIGIN='$API_ORIGIN' NODE_ENV=production \
-    node '$ROOT/apps/site/node_modules/next/dist/bin/next' start --hostname 0.0.0.0 --port $SITE_PORT"
+  background site env -u NODE_OPTIONS -u XNU_TOOLING_RUNTIME BASH_ENV=/dev/null XNU_APPLICATION_RUNTIME=bun \
+    API_ORIGIN="$API_ORIGIN" NODE_ENV=production bun --cwd "$ROOT/apps/site" --no-env-file --preload "$guard" \
+    --bun ./node_modules/next/dist/bin/next start --hostname 0.0.0.0 --port "$SITE_PORT"
   # A cold Next boot can take more than two minutes on a busy machine (same budget as e2e).
   wait_http site "http://127.0.0.1:${SITE_PORT}/calculadoras" 180
 }
@@ -261,12 +258,14 @@ stop() {
   docker rm --force xnu-zap-postgres xnu-zap-mailpit > /dev/null 2>&1 || true
 }
 
-case "${1:?subcommand services|migrate|pull|build|serve|scan|stop}" in
+case "${1:?subcommand services|migrate|pull|build|serve|verify|scan|stop}" in
   services) services ;;
   migrate) migrate ;;
   pull) docker pull "$ZAP_IMAGE" ;;
   build) shift; build "${1:-all}" ;;
   serve) serve ;;
+  # Bun terminates child processes when their launching shell exits.
+  verify) serve; scan all ;;
   scan) shift; scan "$@" ;;
   stop) stop ;;
   *) echo "unknown subcommand: $1" >&2; exit 2 ;;

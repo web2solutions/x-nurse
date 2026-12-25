@@ -10,7 +10,6 @@ class RuntimeGuard {
   }
 
   verify(runtime) {
-    if (!runtime.versions.bun && runtime.env.XNU_TOOLING_RUNTIME !== 'required') return;
     const expected = this.fileSystem.readFileSync(
       this.filePath.resolve(__dirname, '../../.bun-version'), 'utf8',
     ).trim();

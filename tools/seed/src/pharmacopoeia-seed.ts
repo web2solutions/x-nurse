@@ -8,7 +8,8 @@ export type PharmacopoeiaItem = {
   servingUnit: string | null;
   servingSizeGrams: number | null;
   nutrients: Record<string, number | null>;
-  scientificName: string;
+  scientificName: string | null;
+  community: boolean;
   identifier: string;
   source: string;
   slug: string;
@@ -27,13 +28,18 @@ export default class PharmacopoeiaSeed {
     if (!Array.isArray(payload)) {
       throw new Error('the pharmacopoeia file is not a list');
     }
-    return payload.map((row, index) => PharmacopoeiaSeed.#item(row, index));
+    const items = payload.map((row, index) => PharmacopoeiaSeed.#item(row, index));
+    if (new Set(items.map((item) => item.slug)).size !== items.length
+      || new Set(items.map((item) => item.sourceId)).size !== items.length) {
+      throw new Error('pharmacopoeia file has a repeated slug or source ID');
+    }
+    return items;
   }
 
   static drafts(items: readonly PharmacopoeiaItem[]): CatalogSnapshotDraft[] {
     return items.map((item) => ({
       slug: item.slug,
-      name: item.namePt ?? item.scientificName,
+      name: item.namePt ?? item.scientificName ?? item.nameEn!,
       type: 'supplement',
       categorySlug: 'su-pharmacopoeia',
       categoryNameEn: 'Pharmacopoeia',
@@ -54,19 +60,43 @@ export default class PharmacopoeiaSeed {
       profile: {
         ...CatalogProfile.blank(),
         synonyms: PharmacopoeiaSeed.#synonyms(item),
-        productClass: 'Botanical',
+        productClass: PharmacopoeiaSeed.#ayurvedic(item) ? 'Botanical' : null,
         externalId: item.identifier,
       },
     }));
   }
 
-  /** The scientific name and the Sanskrit one, which the monograph uses as its title. */
-  static #synonyms({ scientificName, nameEn }: PharmacopoeiaItem): string[] {
-    const title = nameEn?.replace(/\(.*$/u, '').trim() ?? '';
-    return title ? [scientificName, title[0]! + title.slice(1).toLowerCase()] : [scientificName];
+  /** Only the Ayurvedic rows carry the part, the family, and the uses of a monograph. */
+  static #ayurvedic(item: PharmacopoeiaItem): boolean {
+    return item.scientificName !== null && item.identifier.startsWith('API-I-');
+  }
+
+  /** The scientific name and, for an Ayurvedic row, the Sanskrit title of its monograph. */
+  static #synonyms(item: PharmacopoeiaItem): string[] {
+    if (!item.scientificName) return [];
+    const title = PharmacopoeiaSeed.#ayurvedic(item)
+      ? item.nameEn?.replace(/\(.*$/u, '').trim() ?? '' : '';
+    return title
+      ? [item.scientificName, title[0]! + title.slice(1).toLowerCase()] : [item.scientificName];
+  }
+
+  /** The text of a row from another origin: its name, and never the source (023/T-022). */
+  static #named(item: PharmacopoeiaItem, language: 'pt' | 'en'): string {
+    const name = language === 'pt'
+      ? (item.namePt ?? item.scientificName)
+      : (item.nameEn ?? item.scientificName);
+    if (item.community || !item.scientificName) {
+      const label = language === 'pt' ? 'Comunidade' : 'Community';
+      const fact = name ?? item.namePt ?? item.nameEn;
+      return item.community ? `${fact} · ${label}` : `${fact}`;
+    }
+    return language === 'pt'
+      ? `${name} é ${item.scientificName}. O identificador gravado é ${item.identifier}.`
+      : `${name} is ${item.scientificName}. The stored identifier is ${item.identifier}.`;
   }
 
   static #summary(item: PharmacopoeiaItem, language: 'pt' | 'en'): string {
+    if (!PharmacopoeiaSeed.#ayurvedic(item)) return PharmacopoeiaSeed.#named(item, language);
     const { part, family, traditionalUses: uses } = item;
     if (language === 'en') {
       return [
@@ -96,7 +126,18 @@ export default class PharmacopoeiaSeed {
     if (typeof slug !== 'string' || !slugPattern.test(slug)) {
       throw new Error(`pharmacopoeia row ${index} has no usable slug`);
     }
-    if (typeof scientificName !== 'string' || scientificName.trim() === '') {
+    if (record.origin !== undefined && record.origin !== 'chinese'
+      && record.origin !== 'classical' && record.origin !== 'biohacker') {
+      throw new Error(`pharmacopoeia row ${index} has an unknown origin`);
+    }
+    const community = record.origin === 'classical' || record.origin === 'biohacker';
+    const namePt = typeof record.namePt === 'string' ? record.namePt.trim() || null : null;
+    const nameEn = typeof record.nameEn === 'string' ? record.nameEn.trim() || null : null;
+    const binomial = typeof scientificName === 'string' ? scientificName.trim() || null : null;
+    if ((community || record.origin === 'chinese') && !namePt && !nameEn) {
+      throw new Error(`pharmacopoeia row ${index} has no name`);
+    }
+    if (!community && record.origin !== 'chinese' && !binomial) {
       throw new Error(`pharmacopoeia row ${index} has no scientific name`);
     }
     if (typeof identifier !== 'string' || identifier.trim() === '') {
@@ -110,13 +151,14 @@ export default class PharmacopoeiaSeed {
     }
     return {
       sourceId,
-      namePt: typeof record.namePt === 'string' ? record.namePt : null,
-      nameEn: typeof record.nameEn === 'string' ? record.nameEn : null,
+      namePt,
+      nameEn,
+      community,
       category: typeof record.category === 'string' ? record.category : '',
       servingUnit: typeof record.servingUnit === 'string' ? record.servingUnit : null,
       servingSizeGrams: typeof record.servingSizeGrams === 'number' ? record.servingSizeGrams : null,
       nutrients: {},
-      scientificName,
+      scientificName: binomial,
       identifier,
       source,
       slug,

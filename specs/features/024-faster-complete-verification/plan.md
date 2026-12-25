@@ -213,3 +213,12 @@ concurrent E2E resets on an isolated database and rerun the social budget proofs
 
 The backoffice reports some writes before the follow-up read enables the next action.
 Exercise the existing assertions after both conditions hold within the original timeout.
+
+## Release acceptance follow-up (XNU-357)
+
+For FR-003 and FR-012, run the full production seed and its catalog assertions on the
+single-worker catalog-ac database. Serve the member UI on that suite's assigned web origin.
+Retain the real diary, API, seed and exact public counts. Test discovery must find the case
+once and only in the isolated lane. Keep AC-015.4 on the main database with a unique food
+name and separate write, storage, sign-in, screen and API assertions. On failure report
+only a predefined stage code. Do not serialize errors, step titles or account data.

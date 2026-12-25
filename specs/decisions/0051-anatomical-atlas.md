@@ -1,4 +1,4 @@
-# Decision 0049: Anatomical atlas from openly licensed models
+# Decision 0051: Anatomical atlas from openly licensed models
 
 - **Status:** Accepted
 - **Date:** 2026-12-24

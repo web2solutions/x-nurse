@@ -58,12 +58,15 @@ export type ImportReport = {
  * Values of a published table by catalog source id (015/FR-007). A field that no operator
  * confirmed takes the published value over the snapshot, so a later import keeps it.
  */
-export type PublishedValues = ReadonlyMap<string, Readonly<Partial<Record<NutrientKey, number>>>>;
+export type PublishedValues = ReadonlyMap<string, NutrientValues>;
 
 export type ImportPlan = {
   readonly upserts: readonly ImportedFoodDraft[];
   readonly report: ImportReport;
 };
+
+type TwinClass = [SnapshotFoodRow, ...SnapshotFoodRow[]];
+type Namesakes = [TwinClass, ...TwinClass[]];
 
 type MutableReport = {
   negativeGaps: { sourceId: string; nutrient: NutrientKey; value: number }[];
@@ -107,14 +110,20 @@ export default class FoodImporter {
     existing.forEach((food) => {
       food.sourceIds.forEach((sourceId) => bySourceId.set(sourceId, food));
     });
-    const matched = rows.filter((rowData) => bySourceId.has(rowData.sourceId));
-    const unmatched = rows.filter((rowData) => !bySourceId.has(rowData.sourceId));
-    const refreshed = matched.map((rowData) => FoodImporter.refresh(
-      rowData,
-      bySourceId.get(rowData.sourceId) as ExistingFoodState,
-      report,
+    const matched = new Map<ExistingFoodState, SnapshotFoodRow[]>();
+    const unmatched: SnapshotFoodRow[] = [];
+    rows.forEach((row) => {
+      const owner = bySourceId.get(row.sourceId);
+      if (owner) {
+        matched.set(owner, [...(matched.get(owner) ?? []), row]);
+      } else {
+        unmatched.push(row);
+      }
+    });
+    const refreshed = [...matched].flatMap(([owner, members]) => (
+      FoodImporter.refreshMembers(owner, members, report, published)
     ));
-    const created = FoodImporter.createFromUnmatched(unmatched, report);
+    const created = FoodImporter.createFromUnmatched(unmatched, report, published);
     const upserts = [...refreshed, ...created].map((draft) => FoodImporter.withPublished(
       draft,
       published,
@@ -129,10 +138,10 @@ export default class FoodImporter {
     published: PublishedValues,
     confirmed: ReadonlySet<string>,
   ): ImportedFoodDraft {
-    const values: Partial<Record<NutrientKey, number>> = {};
+    const values: Partial<Record<NutrientKey, number | null>> = {};
     draft.sourceIds.forEach((sourceId) => {
       Object.entries(published.get(sourceId) ?? {}).forEach(([key, value]) => {
-        if (!confirmed.has(key) && !(key in values)) {
+        if (!confirmed.has(key) && values[key as NutrientKey] == null) {
           values[key as NutrientKey] = value;
         }
       });
@@ -145,6 +154,100 @@ export default class FoodImporter {
       working: { ...draft.working, ...values },
       gaps: draft.gaps.filter((key) => !(key in values)),
     };
+  }
+
+  /** Recheck a previously collapsed identity once, even on a partial snapshot (008/FR-011). */
+  private static refreshMembers(
+    food: ExistingFoodState,
+    rows: readonly SnapshotFoodRow[],
+    report: MutableReport,
+    published: PublishedValues,
+  ): ImportedFoodDraft[] {
+    if (food.sourceIds.length === 1) {
+      return [FoodImporter.refresh(rows[0]!, food, report)];
+    }
+    const incoming = new Map(rows.map((row) => [row.sourceId, row]));
+    const names = [food.nameEn, ...food.aliases].filter((name): name is string => (
+      name !== null && !rows.some((row) => row.nameEn === name)
+    ));
+    // A shared snapshot belongs to the old primary. An omitted sibling matched
+    // the accepted numbers, not necessarily that raw snapshot. Operator edits
+    // stay with the original identity, and unresolved gaps keep their raw value.
+    const comparable = { ...food.working };
+    // A confirmation can mask the very correction that made these rows twins.
+    // Reconstruct the catalog value without copying the editor's value to a sibling.
+    const beforeConfirmation = food.confirmedFields.length === 0 ? food.snapshot
+      : FoodImporter.withPublished(
+        { ...food, working: food.snapshot },
+        published,
+        new Set(),
+      ).working;
+    nutrientKeys.forEach((key) => {
+      if (food.confirmedFields.includes(key)) {
+        comparable[key] = beforeConfirmation[key] ?? null;
+      } else if (food.gaps.includes(key) && food.working[key] == null) {
+        comparable[key] = food.snapshot[key] ?? null;
+      }
+    });
+    const members = [...food.sourceIds].sort().map((sourceId) => {
+      const row = incoming.get(sourceId);
+      if (row) return row;
+      // Retain the raw snapshot under this source's own corrections. Without
+      // one, the accepted number was already the sibling's own value.
+      const nutrients = { ...comparable };
+      const corrections = published.get(sourceId);
+      if (corrections) {
+        nutrientKeys.forEach((key) => {
+          if (key in corrections) nutrients[key] = food.snapshot[key] ?? null;
+        });
+      }
+      return {
+        sourceId,
+        namePt: food.namePt,
+        nameEn: names.shift() ?? food.nameEn,
+        category: food.category,
+        servingUnit: food.snapshotServingUnit,
+        servingSizeGrams: food.snapshotServingSizeGrams,
+        nutrients,
+      };
+    });
+    const corrected = (row: SnapshotFoodRow) => ({
+      ...row.nutrients, ...published.get(row.sourceId),
+    });
+    // Keep the ID and confirmations with the unchanged group. Prefer the
+    // existing English name and then the stable source order on a tie.
+    const priority = (row: SnapshotFoodRow) => {
+      const unchanged = FoodImporter.normalizeName(row.namePt ?? '')
+        === FoodImporter.normalizeName(food.namePt ?? '')
+        && FoodImporter.sameNutrients(corrected(row), comparable);
+      return (unchanged ? 2 : 0) + Number(row.nameEn === food.nameEn);
+    };
+    members.sort((a, b) => priority(b) - priority(a));
+    const groups = FoodImporter.partition(members, corrected);
+    const primary = groups[0]![0];
+    const detached = groups.flat().slice(1);
+    const otherNames = new Set(detached.flat().map((row) => row.nameEn));
+    const kept = [food.nameEn, ...food.aliases].filter((name): name is string => (
+      name !== null && name !== primary[0].nameEn && !otherNames.has(name)
+    ));
+    // The existing draft must release the detached IDs before their inserts.
+    // A source ID can itself be the retained UUID, so a split always gets a new key.
+    const refreshed = FoodImporter.refresh(primary[0], food, report);
+    const flags = new Set(refreshed.flags);
+    if (groups[0]!.length > 1) flags.add('duplicate-name');
+    return groups.flatMap((group) => {
+      const keys = group.map((twin) => (twin === primary ? food.key : `split:${twin[0].sourceId}`));
+      FoodImporter.recordClasses(group, keys, report);
+      return group.map((twin, index) => (twin === primary ? {
+        ...refreshed,
+        flags: [...flags],
+        sourceIds: primary.map((row) => row.sourceId).sort(),
+        aliases: FoodImporter.aliasesOf(primary, kept),
+      } : {
+        ...FoodImporter.createFood(twin, group.length > 1, report),
+        key: keys[index]!,
+      }));
+    });
   }
 
   private static refresh(
@@ -212,39 +315,55 @@ export default class FoodImporter {
   private static createFromUnmatched(
     rows: readonly SnapshotFoodRow[],
     report: MutableReport,
+    published: PublishedValues,
   ): ImportedFoodDraft[] {
-    const groups = new Map<string, SnapshotFoodRow[]>();
-    rows.forEach((rowData) => {
-      const name = rowData.namePt === null ? `·${rowData.sourceId}` : FoodImporter.normalizeName(rowData.namePt);
-      groups.set(name, [...(groups.get(name) ?? []), rowData]);
+    // A source ID selects the primary name, independent of file order.
+    const ordered = [...rows].sort((a, b) => a.sourceId.localeCompare(b.sourceId, 'en'));
+    const groups = FoodImporter.partition(ordered, (row) => ({
+      ...row.nutrients, ...published.get(row.sourceId),
+    }));
+    return groups.flatMap((group) => {
+      FoodImporter.recordClasses(group, group.map((twin) => twin[0].sourceId), report);
+      return group.map((twin) => FoodImporter.createFood(twin, group.length > 1, report));
     });
-    const created: ImportedFoodDraft[] = [];
-    groups.forEach((groupRows) => {
-      const twinClasses: SnapshotFoodRow[][] = [];
-      groupRows.forEach((rowData) => {
-        const twin = twinClasses.find((candidate) => {
-          const nutrients = candidate[0]?.nutrients ?? {};
-          return FoodImporter.sameNutrients(nutrients, rowData.nutrients);
+  }
+
+  private static recordClasses(
+    group: Namesakes,
+    keys: string[],
+    report: MutableReport,
+  ): void {
+    if (group.length > 1) report.nameConflicts.push({ namePt: group[0][0].namePt, keys });
+    group.forEach((twin, index) => {
+      if (twin.length > 1) {
+        report.collapsedTwins.push({
+          key: keys[index]!,
+          mergedSourceIds: twin.map((row) => row.sourceId),
         });
-        if (twin) {
-          twin.push(rowData);
-        } else {
-          twinClasses.push([rowData]);
-        }
-      });
-      const keys = twinClasses.map((twin) => twin[0]?.sourceId ?? '');
-      if (twinClasses.length > 1) {
-        report.nameConflicts.push({ namePt: groupRows[0]?.namePt ?? null, keys });
       }
-      twinClasses.forEach((twin) => {
-        const flagged = twinClasses.length > 1;
-        if (twin.length > 1) {
-          report.collapsedTwins.push({ key: twin[0]?.sourceId ?? '', mergedSourceIds: twin.map((rowData) => rowData.sourceId) });
-        }
-        created.push(FoodImporter.createFood(twin, flagged, report));
-      });
     });
-    return created;
+  }
+
+  /** Group each normalized name by the nutrient values accepted for each source. */
+  private static partition(
+    rows: readonly SnapshotFoodRow[],
+    corrected: (row: SnapshotFoodRow) => NutrientValues,
+  ): Namesakes[] {
+    const groups = new Map<string, Namesakes>();
+    rows.forEach((row) => {
+      const name = row.namePt === null ? `·${row.sourceId}` : FoodImporter.normalizeName(row.namePt);
+      const classes = groups.get(name);
+      if (!classes) {
+        groups.set(name, [[row]]);
+        return;
+      }
+      const twin = classes.find(([first]) => (
+        FoodImporter.sameNutrients(corrected(first), corrected(row))
+      ));
+      if (twin) twin.push(row);
+      else classes.push([row]);
+    });
+    return [...groups.values()];
   }
 
   private static createFood(

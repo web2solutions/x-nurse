@@ -1,4 +1,4 @@
-import type { OperatorSignIn } from '@x-nurse/application';
+import type { CatalogEditor, OperatorSignIn } from '@x-nurse/application';
 import type {
   PostgresCollateralStore, PostgresHarmControlStore, PostgresProductFactStore,
 } from '@x-nurse/adapters';
@@ -12,6 +12,8 @@ export default class HarmControlController {
 
   readonly #operators: OperatorSignIn;
 
+  readonly #editor: Pick<CatalogEditor, 'canManageHarmControl'>;
+
   readonly #collaterals: PostgresCollateralStore;
 
   readonly #facts: PostgresProductFactStore;
@@ -19,9 +21,11 @@ export default class HarmControlController {
   constructor(
     store: PostgresHarmControlStore,
     operators: OperatorSignIn,
+    editor: Pick<CatalogEditor, 'canManageHarmControl'>,
     collaterals: PostgresCollateralStore,
     facts: PostgresProductFactStore,
   ) {
+    this.#editor = editor;
     this.#facts = facts;
     this.#collaterals = collaterals;
     this.#store = store;
@@ -43,14 +47,15 @@ export default class HarmControlController {
   }
 
   list(request: ApiRequest): Promise<ApiResponse> {
-    return asOperator(this.#operators, request, async () => ({
-      status: 200,
-      body: { contexts: await this.#store.list() },
-    }));
+    return asOperator(this.#operators, request, async (operator) => {
+      if (!await this.#editor.canManageHarmControl(operator, 'list')) return fail(403, 'role_denied');
+      return { status: 200, body: { contexts: await this.#store.list() } };
+    });
   }
 
   add(request: ApiRequest): Promise<ApiResponse> {
-    return asOperator(this.#operators, request, async () => {
+    return asOperator(this.#operators, request, async (operator) => {
+      if (!await this.#editor.canManageHarmControl(operator, 'add')) return fail(403, 'role_denied');
       const input = harmControlContextInputSchema.safeParse(request.body);
       if (!input.success) {
         return fail(400, 'validation_failed', fieldsOf(input.error.issues));

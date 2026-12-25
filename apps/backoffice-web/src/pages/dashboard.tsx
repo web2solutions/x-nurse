@@ -53,20 +53,22 @@ function DayChart({
         <span>{t(`máx. ${max}`, `max ${max}`)}</span>
         <span>{last ? dayLabel(last).slice(0, 5) : ''}</span>
       </div>
-      <table className="sr-only">
-        <caption>{t(`${title} (unidade: ${unit})`, `${title} (unit: ${unit})`)}</caption>
-        <thead>
-          <tr><th scope="col">{t('Data', 'Date')}</th><th scope="col">{t('Quantidade', 'Count')}</th></tr>
-        </thead>
-        <tbody>
-          {series.map((point) => (
-            <tr key={point.day}>
-              <th scope="row">{dayLabel(point.day)}</th>
-              <td>{point.count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>{t(`${title} (unidade: ${unit})`, `${title} (unit: ${unit})`)}</caption>
+          <thead>
+            <tr><th scope="col">{t('Data', 'Date')}</th><th scope="col">{t('Quantidade', 'Count')}</th></tr>
+          </thead>
+          <tbody>
+            {series.map((point) => (
+              <tr key={point.day}>
+                <th scope="row">{dayLabel(point.day)}</th>
+                <td>{point.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   );
 }
@@ -156,7 +158,7 @@ export function DashboardPage() {
           : t('Carregando…', 'Loading…')}
       />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-7">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3 [overflow-wrap:anywhere]">
         <StatCard label={t('Contas', 'Accounts')} value={count(dashboard?.accounts)} icon={<Users />} />
         <StatCard label={t('Ativas em 30 dias', 'Active in 30 days')} value={count(dashboard?.activeAccounts)} icon={<Activity />} tone="success" />
         <StatCard label={t('Grupos', 'Groups')} value={count(dashboard?.groups)} icon={<UserPlus />} />

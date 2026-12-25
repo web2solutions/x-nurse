@@ -26,7 +26,7 @@ const parts3d = 'BodyParts3D, © The Database Center for Life Science licensed u
 const reference = 'Organs of the woman: Human Reference Atlas, NIH HuBMAP, CC BY 4.0. ';
 const skins = 'Skin: MakeHuman, CC0 1.0. ';
 const changed = 'Reduced, regrouped, and shaped.';
-/** The muscles come from another atlas, and their file keeps its license (decision 0049). */
+/** The muscles come from another atlas, and their file keeps its license (decision 0051). */
 const creditOfMuscles = 'Z-Anatomy, the open source atlas of anatomy, CC BY-SA 4.0, derived from BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. Ears, lids, lips, nose, and eyes: MakeHuman, CC0 1.0. Reduced, regrouped, and shaped; this file is licensed under CC BY-SA 4.0.';
 
 /** The training groups of `scene-layout.ts`. */
@@ -109,7 +109,7 @@ type Folders = {
 /** The name of the files of each body. */
 const files: Record<Sex, string> = { men: '', women: 'women-' };
 
-/** Reads the unpacked atlases and writes one file a system (005/FR-036, decision 0049). */
+/** Reads the unpacked atlases and writes one file a system (005/FR-036, decision 0051). */
 async function build(folders: Folders, sex: Sex, target: string, drawing: string): Promise<void> {
   await MeshoptSimplifier.ready;
   await mkdir(target, { recursive: true });
@@ -227,7 +227,7 @@ async function build(folders: Folders, sex: Sex, target: string, drawing: string
     .map(([system, own]) => [system, [...new Set(own.map(({ extras }) => extras.label!))].sort((a, b) => a.localeCompare(b, 'pt-BR'))]));
   const muscular = written.flatMap(([system, own]) => (system === 'muscular' ? own : []));
   await writeFile(path.join(drawing, `atlas-${sex}.ts`), [
-    '/** Written by `tools/anatomy` from the reduced atlas (decision 0049). Do not edit. */',
+    '/** Written by `tools/anatomy` from the reduced atlas (decision 0051). Do not edit. */',
     `import type { BodySystem${woman ? '' : ', Muscle'} } from './scene-layout';`,
     '',
     ...woman ? [] : [

@@ -235,7 +235,7 @@ Corrections inside the approved scope; no new functional requirements.
   023/FR-007, 023/FR-008, 023/AC-008.3, XNU-329). Verified by
   `e2e/harm-control-signals.spec.ts` and `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-058 — Anatomical atlas with a focus on each system (FR-036, AC-036.1 to AC-036.3, decision
-  0049, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.
+  0051, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.
 - [x] T-059 — Models of a man and of a woman, and the body with skin for outer effects (FR-036,
-  AC-036.4, AC-036.5, 023/FR-023, decision 0049, XNU-329). Verified by
+  AC-036.4, AC-036.5, 023/FR-023, decision 0051, XNU-329). Verified by
   `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.

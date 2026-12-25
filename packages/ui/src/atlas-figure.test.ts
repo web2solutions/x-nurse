@@ -19,7 +19,7 @@ const shown = (figure: AtlasFigure): THREE.Mesh[] => {
 const labels = (figure: AtlasFigure) => (
   new Set(shown(figure).map(({ userData }) => userData.label as string)));
 
-describe('the atlas body (005/FR-036, decision 0049)', () => {
+describe('the atlas body (005/FR-036, decision 0051)', () => {
   let server: ReturnType<typeof Bun.serve>;
   beforeAll(() => {
     // The runtime of the tests has no progress events; the browser does.

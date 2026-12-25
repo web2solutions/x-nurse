@@ -87,8 +87,8 @@ export type {
   CatalogContribution, CatalogIdentityPairDraft, CatalogSnapshotDraft, CatalogSnapshotReport,
   CatalogSnapshotStore, CatalogStore, CategoryRecord,
   FormulaComponent, GroupCatalogStore, Lifecycle, ProductDraft, ProductFacts, ProductProfile,
-  ProductPublication, ProductRecord, ProductType, ProductVisibility, PublicCatalogStore,
-  SaveOutcome,
+  ProductPublication, ProductRecord, ProductTransition, ProductType, ProductVisibility,
+  PublicCatalogStore, SaveOutcome,
 } from './catalog-ports';
 export { CatalogProfile } from './catalog-ports';
 export { default as GroupProducts, groupProductSlug } from './group-products';
@@ -188,7 +188,7 @@ export type { LaunchSwitchPort, PublicFoodReader } from './show-public-food';
 export { default as BackofficeFoodEditor } from './backoffice-food-editor';
 export type {
   BackofficeFoodStore, EditorWriteResult, FoodEditorPorts, ProvenanceField, ProvenanceResult,
-  PublishedSource,
+  PublishedSource, GlycemicChoice, GlycemicOption,
 } from './backoffice-food-editor';
 export { default as ImportFoodsFromFile } from './import-foods-from-file';
 export { default as InvalidSnapshotFile } from './invalid-snapshot-file';

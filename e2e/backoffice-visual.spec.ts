@@ -87,6 +87,24 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
 
+  // 003/T-120. Keyboard users can inspect recent activity even without actionable rows.
+  const activity = page.getByTestId('recent-activity').getByRole('region', {
+    name: 'Atividade recente',
+  });
+  await expect(activity).toHaveAttribute('tabindex', '0');
+  await page.getByRole('link', { name: 'Ver auditoria', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(activity).toBeFocused();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const pageFits = () => page.evaluate(() => (
+    document.documentElement.scrollWidth <= document.documentElement.clientWidth
+  ));
+  await expect.poll(pageFits).toBe(true);
+  await restore();
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect.poll(pageFits).toBe(true);
+  await restore();
+
   // Topbar: operator identity and the session countdown.
   await expect(page.getByTestId('operator-chip')).toContainText(email);
   await expect(page.getByTestId('session-countdown')).toContainText(/\d{1,2}:[0-5]\d/u);

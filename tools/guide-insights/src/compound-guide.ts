@@ -139,7 +139,7 @@ class CompoundGuideBuilder {
     const en = CompoundSnapshot.described(row, 'en');
     const scalars = CompoundGuideBuilder.blankScalars();
     scalars.peptideClass = row.productClass;
-    scalars.halfLife = row.halfLife;
+    scalars.halfLife = row.halfLife ?? null;
     scalars.primaryRoute = row.primaryRoute;
     scalars.routeEn = en.route;
     scalars.routePt = pt.route;

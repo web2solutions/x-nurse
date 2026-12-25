@@ -1,6 +1,6 @@
 # Spec 015: Food catalog corrections
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-17
 - **Last updated:** 2026-12-25
@@ -9,8 +9,7 @@
 > Amendment 2026-12-25 (XNU-348). A closest-row value is no longer the working value.
 > The catalog looks up the food's own row in another published table. With no own row,
 > the field stays empty. A value is not copied from another food: chicken is not copied
-> onto alligator. The owner approved this amendment on 2026-12-25. Product
-> implementation has not started.
+> onto alligator. The owner approved this amendment on 2026-12-25. Implementation and acceptance are tracked under XNU-358.
 
 ## 1. Problem
 
@@ -131,3 +130,4 @@ Not applicable. The catalog is shared reference data with no personal data.
 | 2026-12-25 | Re-review of pull request 315: T-006 stays checked only for the 2026-12-17 re-import proof. The new AC-007.1 rules stay on T-007. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | The owner approved the 2026-12-25 amendment. Status stays Done. Amendment Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Independent review of pull request 315: the landed Done delivery stays. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |

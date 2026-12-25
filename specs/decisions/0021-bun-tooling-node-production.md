@@ -1,6 +1,6 @@
 # 0021: Bun tooling with Node.js production
 
-- **Status:** Accepted by Eduardo Almeida on 2026-12-12
+- **Status:** Superseded by 0049 for the production runtime. Originally accepted on 2026-12-12
 - **Date:** 2026-12-12
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 010-development-toolchain; 001/NFR-006; 002/NFR-007

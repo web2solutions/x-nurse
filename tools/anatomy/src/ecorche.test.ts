@@ -6,7 +6,7 @@ const triangle = (...points: number[]): Mesh => ({
   points: Float32Array.from(points), faces: Uint32Array.from([0, 1, 2]),
 });
 
-describe('the figure of muscles (decision 0049)', () => {
+describe('the figure of muscles (decision 0051)', () => {
   it('puts each tissue in its place, and leaves out what the figure does not draw', () => {
     expect(ecorchePlace({ name: 'Sternocleidomastoid muscle', matter: 'muscle' }))
       .toEqual({ label: 'Esternocleidomastóideo', tone: 'muscle', group: 'other' });

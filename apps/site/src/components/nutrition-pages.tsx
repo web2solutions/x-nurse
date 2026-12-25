@@ -11,8 +11,8 @@ import { PropArt } from '@x-nurse/ui/scenes';
 import { catalog } from '../lib/catalog';
 import { initialOf } from '../lib/catalog-query';
 import {
-  dietLabel, foodHref, foodNameGap, foodOtherName, foodSorts, foodTitle, glycemicCutoff,
-  narrowFoods, readFoodQuery, type FoodParams, type FoodQuery, type FoodSort,
+  dietLabel, foodHref, foodNameGap, foodOtherName, foodShortcut, foodSorts, foodTitle,
+  glycemicCutoff, narrowFoods, readFoodQuery, type FoodParams, type FoodQuery, type FoodSort,
 } from '../lib/food-list';
 import {
   dailyReference, detailNames, nutrientNames, unitSuffix,
@@ -113,6 +113,26 @@ function DietMark({ slug }: { slug: string }) {
   );
 }
 
+type FoodDistinctions = Pick<PublicFoodSummary, 'glycemicIndex' | 'glycemicCommunity'>;
+
+function GlycemicValue({ food }: { food: FoodDistinctions }) {
+  if (food.glycemicIndex === null) return null;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-2 text-sm" data-testid="food-glycemic">
+      <span>Índice glicêmico {food.glycemicIndex}</span>
+      {food.glycemicCommunity ? <Badge variant="outline">Comunidade</Badge> : null}
+    </p>
+  );
+}
+
+function NamesakeNotice() {
+  return (
+    <p className="mt-2 border-l-2 border-primary pl-2 text-sm font-medium">
+      Mesmo nome, composição diferente
+    </p>
+  );
+}
+
 /** The public food page, read from the API on every request (008/FR-014). */
 export async function NutritionFoodPage({ id }: { id: string }) {
   const page = await catalog.publicFoodPage(id);
@@ -184,11 +204,8 @@ export async function NutritionFoodPage({ id }: { id: string }) {
             ))}
           </ul>
         ) : null}
-        {page.glycemicIndex === null ? null : (
-          <p className="mt-1 text-sm" data-testid="food-glycemic">
-            Índice glicêmico {page.glycemicIndex}
-          </p>
-        )}
+        {(page.duplicateName ?? listed?.duplicateName) ? <NamesakeNotice /> : null}
+        <GlycemicValue food={page} />
         {listed && listed.diets.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
             {listed.diets.map((diet) => (
@@ -292,6 +309,7 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
         <div className="min-w-0">
           <p className="text-xs text-muted">{food.category}</p>
           <h3 className="public-display mt-1 text-lg font-semibold tracking-tight group-hover:text-primary">{title}</h3>
+          {food.duplicateName ? <NamesakeNotice /> : null}
           {other ? <p className="mt-1 text-sm text-muted">{other}</p> : null}
           {food.scientificName ? <p className="mt-1 text-sm italic text-muted">{food.scientificName}</p> : null}
         </div>
@@ -307,9 +325,7 @@ function FoodCard({ food, rank }: { food: PublicFoodSummary; rank: FoodRank | nu
         </div>
       ) : null}
       <FoodReading food={food} rank={rank} />
-      {food.glycemicIndex === null ? null : (
-        <p className="mt-3 text-sm" data-testid="food-glycemic">Índice glicêmico {food.glycemicIndex}</p>
-      )}
+      <GlycemicValue food={food} />
       {food.diets.length === 0 ? null : (
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Dietas com este alimento">
           {food.diets.slice(0, 3).map((diet) => (
@@ -353,10 +369,10 @@ function FoodTable({ list }: { list: PublicFoodSummary[] }) {
           ))}
         </nav>
       ) : null}
-      <div className="min-w-0 overflow-x-clip rounded-2xl border border-border">
-        <table className="w-full table-fixed text-left text-sm">
+      <div className="min-w-0 rounded-2xl border border-border">
+        <table className="w-full table-fixed text-left text-sm [overflow-wrap:anywhere] max-xl:block">
           <caption className="sr-only">Alimentos publicados neste recorte, com valores para 100 g</caption>
-          <thead className="bg-surface text-xs uppercase tracking-wider text-muted">
+          <thead className="bg-surface text-xs uppercase tracking-wider text-muted max-xl:sr-only">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">Nome</th>
               <th scope="col" className="px-4 py-3 font-medium">Outro nome</th>
@@ -364,20 +380,33 @@ function FoodTable({ list }: { list: PublicFoodSummary[] }) {
               {tableMacros.map(([key, label]) => <th key={key} scope="col" className="px-4 py-3 text-right font-medium">{label}</th>)}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-xl:block">
             {list.map((food) => {
               const letter = initialOf(foodTitle(food));
               const anchor = firstOf.get(letter) === food.id ? letterId(letter) : undefined;
               const gap = foodNameGap(food);
               return (
-                <tr key={food.id} id={anchor} className="scroll-mt-32 border-t border-border hover:bg-elevated/40">
-                  <th scope="row" className="px-4 py-3 font-medium">
+                <tr key={food.id} id={anchor} className="scroll-mt-32 border-t border-border hover:bg-elevated/40 max-xl:grid max-xl:grid-cols-2">
+                  <th scope="row" className="px-4 py-3 font-medium max-xl:col-span-2">
                     <Link href={`/alimentos/${encodeURIComponent(food.id)}`} className="hover:text-primary">{foodTitle(food)}</Link>
+                    {food.duplicateName ? <NamesakeNotice /> : null}
+                    <GlycemicValue food={food} />
                     {gap ? <span className="mt-1 block text-xs font-normal text-muted">nome em {gap} em falta</span> : null}
                   </th>
-                  <td className="px-4 py-3 text-muted">{foodOtherName(food) ?? '—'}</td>
-                  <td className="px-4 py-3 text-muted">{food.category}</td>
-                  {tableMacros.map(([key]) => <td key={key} className="px-4 py-3 text-right font-mono">{food.macros ? decimal.format(food.macros[key]) : '—'}</td>)}
+                  <td className="px-4 py-3 text-muted">
+                    <span aria-hidden className="block text-xs xl:hidden">Outro nome</span>
+                    {foodOtherName(food) ?? '—'}
+                  </td>
+                  <td className="px-4 py-3 text-muted">
+                    <span aria-hidden className="block text-xs xl:hidden">Categoria</span>
+                    {food.category}
+                  </td>
+                  {tableMacros.map(([key, label]) => (
+                    <td key={key} className="px-4 py-3 font-mono xl:text-right">
+                      <span aria-hidden className="block font-sans text-xs text-muted xl:hidden">{label}</span>
+                      {food.macros ? decimal.format(food.macros[key]) : '—'}
+                    </td>
+                  ))}
                 </tr>
               );
             })}
@@ -420,7 +449,7 @@ export async function NutritionFoodList({ params }: { params: FoodParams }) {
           key={`strip|${query.q}|${query.categoria}|${query.dieta}|${query.glicemia}`}
           items={list.map((food) => ({
             id: food.id,
-            label: foodTitle(food),
+            label: foodShortcut(food),
             href: `/alimentos/${encodeURIComponent(food.id)}`,
           }))}
         />

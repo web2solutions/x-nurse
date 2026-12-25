@@ -64,7 +64,13 @@ export default class PostgresFoodImportStore implements FoodImportStore {
     }
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
-      const keys = rows.map((row) => row.sourceId);
+      // Old exported batches may be replayed. A rejected keto ID cannot
+      // reattach to an unrelated survivor or reopen a retired food.
+      const excluded = await this.#query(transaction, 'SELECT source_id FROM ineligible_keto_sources', {}) as { source_id: string }[];
+      const blocked = new Set(excluded.map((row) => row.source_id));
+      const accepted = rows.filter((row) => !blocked.has(row.sourceId));
+      if (accepted.length === 0) return build([], []);
+      const keys = accepted.map((row) => row.sourceId);
       // 008/T-102 XNU-304. New IDs have no row to lock yet. Acquire their transaction
       // locks in the same order for reversed or overlapping batches. A separate read
       // then sees the previous writer's commit under PostgreSQL READ COMMITTED.
@@ -78,12 +84,26 @@ export default class PostgresFoodImportStore implements FoodImportStore {
            ) ordered`,
         { keys },
       );
+      // Different sources can introduce exact twins concurrently. Serialize
+      // their normalized names before reading or changing the corresponding rows.
+      await this.#query(
+        transaction,
+        `SELECT pg_advisory_xact_lock(lock_id)
+           FROM (
+             SELECT DISTINCT hashtextextended('food-name:' ||
+               trim(regexp_replace(lower(replace(name, '-', ' ')), '[[:space:]]+', ' ', 'g')), 0) AS lock_id
+             FROM unnest(ARRAY[:names]::text[]) AS input(name)
+             ORDER BY lock_id
+           ) ordered`,
+        { names: accepted.map((row) => row.namePt ?? '') },
+      );
       const existing = await this.#existingFoods(transaction, keys);
-      const plan = build(rows, existing, await this.#publishedValues(transaction));
+      const plan = build(accepted, existing, await this.#publishedValues(transaction));
       await plan.upserts.reduce(async (previous, draft) => {
         await previous;
         await this.#upsert(transaction, draft);
       }, Promise.resolve());
+      await this.#query(transaction, 'SELECT reconcile_food_twins()', {});
       return plan;
     });
   }
@@ -137,15 +157,15 @@ export default class PostgresFoodImportStore implements FoodImportStore {
 
   async #publishedValues(transaction: Transaction): Promise<PublishedValues> {
     const [found] = await this.#sequelize.query(
-      'SELECT source_id, nutrient, value FROM published_nutrients',
+      'SELECT source_id, nutrient, CASE WHEN NOT closest THEN value END AS value FROM published_nutrients',
       { transaction },
     );
-    const rows = found as { source_id: string; nutrient: NutrientKey; value: string }[];
-    const published = new Map<string, Partial<Record<NutrientKey, number>>>();
+    const rows = found as { source_id: string; nutrient: NutrientKey; value: string | null }[];
+    const published = new Map<string, Partial<Record<NutrientKey, number | null>>>();
     rows.forEach((row) => {
       published.set(row.source_id, {
         ...published.get(row.source_id),
-        [row.nutrient]: Number(row.value),
+        [row.nutrient]: nullableNumber(row.value),
       });
     });
     return published;
@@ -217,20 +237,20 @@ export default class PostgresFoodImportStore implements FoodImportStore {
       { id },
     );
     const keys = Object.keys({ ...draft.snapshot, ...draft.working }) as NutrientKey[];
-    await keys.reduce(async (previous, key) => {
-      await previous;
-      await this.#query(
-        transaction,
-        `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
-         VALUES (:id, :nutrient, :snapshot, :working)`,
-        {
-          id,
-          nutrient: key,
-          snapshot: draft.snapshot[key] ?? null,
-          working: draft.working[key] ?? null,
-        },
-      );
-    }, Promise.resolve());
+    // A full food snapshot contains dozens of fields. Submit them atomically
+    // instead of opening a separate database round trip for each nutrient.
+    const nutrients = keys.map((nutrient) => ({
+      nutrient,
+      snapshot: draft.snapshot[nutrient] ?? null,
+      working: draft.working[nutrient] ?? null,
+    }));
+    await this.#query(
+      transaction,
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       SELECT :id, nutrient, snapshot, working FROM jsonb_to_recordset(CAST(:rows AS jsonb))
+         AS r(nutrient text, snapshot numeric, working numeric)`,
+      { id, rows: JSON.stringify(nutrients) },
+    );
   }
 
   async #query(

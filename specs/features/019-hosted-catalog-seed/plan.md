@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-25. Product implementation has not started. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-25. Implementation is tracked by XNU-358. |
 | II. Spec is source of truth | Pass | Nothing planned beyond spec.md |
 | III. Testable requirements | Pass | Every AC of the 2026-12-19 delivery has a named automated check. AC-006.2 and AC-006.3 wait for T-010. |
 | IV. Traceability | Pass | IDs referenced as 019/FR-* and 019/AC-* |
@@ -133,3 +133,12 @@ The owner approved the spec on 2026-12-19 and the amendment on 2026-12-25. Imple
 first `main` run refreshes the remote catalog even when that commit changes no seed file.
 Rollback is to stop the job; the seed itself is idempotent and does not delete the previous
 catalog.
+
+## T-010 verification on an isolated catalog (XNU-357, XNU-358)
+
+After the second production seed, compare the entire public API ID set with every active
+food outside the pharmacopoeia namespace in Postgres. Import an exact pair and a namesake
+with a different composition. Verify the two public cards, their distinct amounts, and the
+source mapping in Postgres. The public label must not reveal the upstream identifiers.
+Check confirmed glycemic ranks and holds separately at the importer boundary.
+Verify namesakes in the compact shortcuts, list, table and detail view. Use available energy per 100 g to distinguish compact labels. Keep row labels readable at narrow widths.

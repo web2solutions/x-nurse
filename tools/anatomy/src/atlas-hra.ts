@@ -15,7 +15,7 @@ export type Real = { name: string; mesh: Mesh };
 
 /**
  * Reads one file of the Human Reference Atlas: a plain glTF binary in meters, with every organ
- * of the woman in one frame (decision 0049).
+ * of the woman in one frame (decision 0051).
  */
 export function readHra(bytes: Uint8Array): Real[] {
   const head = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

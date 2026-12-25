@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305, merged to `dev` at `433585d2`. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305, merged to `dev` at `433585d2`. The owner approved the amendment of 2026-12-25. XNU-358 implements the approved amendment. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
@@ -48,9 +48,7 @@ identifier from the source used, and the source. An official Chinese
 Pharmacopoeia identifier is not required. Classical medicine from another country
 and a biohacker source follow the community rule. The owner approved the 2026-12-24
 amendment. Product implementation of that amendment landed in pull request 305.
-The owner approved the 2026-12-25 amendment. Product implementation of that amendment has
-not started. When that work starts, the seed stops
-importing pharmacopoeia items as foods and keeps publishing them as supplements.
+The owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment. The seed publishes pharmacopoeia items only as supplements.
 A database that already holds the earlier dual import excludes those earlier food
 rows by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
 That key is not the pharmacopoeia `identifier` stored on the supplement. The public food list, rankings, search,
@@ -144,4 +142,21 @@ None beyond this plan. The owner approved the spec on 2026-12-21, the exclusive-
 
 ## 9. Rollout
 
-The owner approved the amendment on 2026-12-24. Pull request 305 delivered that amendment. The owner approved the 2026-12-25 amendment. Product implementation of that amendment has not started. A later pull request to `dev` carries that code. No hosted seed of invented rows. Rollback is the revert of that pull request.
+The owner approved the amendment on 2026-12-24. Pull request 305 delivered that amendment. The owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment. The integration pull request targets `dev`. No hosted seed of invented rows. Rollback is the revert of that pull request.
+
+### T-021 and T-022 implementation (XNU-358)
+
+The seed accepts explicitly matched food and preparation pairs. Published tables rank
+above single studies, then community reports. The resolver compares date intervals at
+the winning rank only. A tied or incomparable disagreement remains a hold, including
+through later imports. The authenticating operator chooses among stored candidates
+through food provenance. The write locks the food, checks the selected value and rank
+and records the operator. Neither the choices nor their citations reach the public API.
+The list and the sheet expose the same value, subject to the launch switch. The WHO
+cutoff does not change.
+
+The supplement import registers the source IDs for exact exclusions, while retaining
+the historical prefix rule for older Indian rows. The public label for a classical or
+biohacker record is `Comunidade`. No monograph is imported. The additional records
+store only identifying facts from [GCMTI FS:2020-1](https://www.cmro.gov.hk/files/gcmti/research/btc/dna_sequences/Factsheet-Panax_ginseng.pdf)
+and [PM039-00](https://bibliotecadigital.anvisa.gov.br/jspui/bitstream/anvisa/568/1/Espinheira-santa%2C%20folha_PM039-00_6ed_2019.pdf).

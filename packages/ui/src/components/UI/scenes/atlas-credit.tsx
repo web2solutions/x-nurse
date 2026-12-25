@@ -1,6 +1,6 @@
 import { cn } from '../../../cn';
 
-/** The credit the license of the atlas asks for, beside every body it draws (decision 0049). */
+/** The credit the license of the atlas asks for, beside every body it draws (decision 0051). */
 export function AtlasCredit({ className }: { className?: string }) {
   return (
     <p className={cn('text-xs text-muted', className)}>

@@ -14,7 +14,7 @@ export type AccountSearchResult =
   | { status: 'ok'; value: { accounts: AccountSummary[]; total: number } };
 
 /**
- * Account search for support and super admin (003/FR-011): by e-mail or identifier, health
+ * Account search for support and super admin (003/FR-011): by name, e-mail or id, health
  * data absent rather than masked. Every call passes the role gate, which audits the attempt;
  * a wrong role is denied before any account is read.
  */

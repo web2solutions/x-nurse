@@ -51,13 +51,26 @@
 - [x] T-018
 - [x] T-019
 - [x] T-020
-- [ ] T-021
-- [ ] T-022
+- [x] T-021
+- [x] T-022
 - [x] T-023 — Collaterals with evidence, paths, limits, and care; reading from the compound in use (FR-016, FR-017, AC-008.5, AC-016.1 to AC-017.3, decision 0050, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-024 — Sourced product facts (FR-018, AC-018.1, decision 0050, XNU-329). Verified by `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-025 — Places of the body and published classes as stored records, without class rules in the site (FR-019, AC-019.1 to AC-019.3, decision 0050, XNU-329). Verified by `collateral-seed.test.ts`, `compound-scenes.test.ts`, and `e2e/harm-control-signals.spec.ts`.
 - [x] T-026 — Where and how each collateral acts, in men and in women, as sourced records, shown on the body (FR-022, AC-022.1 to AC-022.3, decision 0050, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, and `e2e/guide-seed/harm-collaterals.spec.ts`.
-- [x] T-027 — A point for each sex, the look of outer effects, and both shown on the right body (FR-019, FR-022, FR-023, AC-022.4, AC-023.1, decisions 0049 and 0050, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+- [x] T-027 — A point for each sex, the look of outer effects, and both shown on the right body (FR-019, FR-022, FR-023, AC-022.4, AC-023.1, decisions 0051 and 0050, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+
+## Acceptance evidence for XNU-358
+
+- T-021 uses `glycemic-index-seed.test.ts` for identity and preparation checks and
+  `postgres-glycemic-index-store.test.ts` for precedence, publication dates and holds.
+  `e2e/nutrition-glycemic-index.spec.ts` covers the real editor, filters and public
+  detail after launch. The separate public catalog test covers the switch-off state.
+- T-022 uses `pharmacopoeia-seed.test.ts` and `exclusive-catalog-seed.test.ts` for
+  provenance, stable IDs, privacy and replay. The committed seed in the browser test
+  above exposes the Chinese entry under supplements, the community label on the
+  classical entry, and no borrowed source name.
+- The local evidence uses Chromium, the API and PostgreSQL. Integrated CI and review
+  remain required before closing XNU-358.
 
 ## Done when
 
@@ -65,4 +78,4 @@
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Owner approved the 2026-12-24 amendment. Product implementation landed in pull request 305.
-- [x] Owner approved the 2026-12-25 amendment. Product implementation has not started.
+- [x] Owner approved the 2026-12-25 amendment. XNU-358 implements the approved amendment.

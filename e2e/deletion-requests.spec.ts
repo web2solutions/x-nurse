@@ -62,6 +62,10 @@ test('XNU-67 support requests, the account confirms, support completes a deletio
   await detail.getByRole('button', { name: 'Concluir exclusão' }).click();
   const confirm = office.getByRole('dialog', { name: 'Excluir esta conta?' });
   await expect(confirm.getByRole('button', { name: 'Excluir conta' })).toBeDisabled();
+  await confirm.getByLabel(/Digite para confirmar/u).fill(`other-${email}`);
+  await expect(confirm.getByRole('button', { name: 'Excluir conta' })).toBeDisabled();
+  await confirm.getByLabel(/Digite para confirmar/u).fill(` ${email} `);
+  await expect(confirm.getByRole('button', { name: 'Excluir conta' })).toBeDisabled();
   await confirm.getByLabel(/Digite para confirmar/u).fill(email);
   await confirm.getByRole('button', { name: 'Excluir conta' }).click();
   await expect(office.getByTestId('deletions-notice')).toContainText('Exclusão concluída.');
@@ -141,6 +145,8 @@ test('XNU-153 support requests, the account confirms, support completes a member
   await expect(detail.getByTestId('deletion-state')).toHaveText('Confirmado pela conta');
   await detail.getByRole('button', { name: 'Concluir exclusão' }).click();
   const confirm = office.getByRole('dialog', { name: 'Excluir este membro?' });
+  await expect(confirm.getByRole('button', { name: 'Excluir membro' })).toBeDisabled();
+  await confirm.getByLabel(/Digite para confirmar/u).fill('Theodore');
   await expect(confirm.getByRole('button', { name: 'Excluir membro' })).toBeDisabled();
   await confirm.getByLabel(/Digite para confirmar/u).fill('Theo');
   await confirm.getByRole('button', { name: 'Excluir membro' }).click();

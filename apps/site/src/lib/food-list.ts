@@ -103,6 +103,15 @@ export function foodTitle(food: PublicFoodSummary): string {
   return food.namePt ?? food.nameEn ?? 'Alimento';
 }
 
+export function foodShortcut(food: PublicFoodSummary): string {
+  const title = foodTitle(food);
+  if (!food.duplicateName) return title;
+  const detail = food.macros
+    ? `${food.macros.calories.toLocaleString('pt-BR')} kcal/100 g`
+    : 'composição diferente';
+  return `${title} · ${detail}`;
+}
+
 /** The English name when both names exist and differ. */
 export function foodOtherName(food: PublicFoodSummary): string | null {
   if (food.namePt && food.nameEn && food.namePt !== food.nameEn) return food.nameEn;

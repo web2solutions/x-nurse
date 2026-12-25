@@ -1,4 +1,4 @@
-/** Written by `tools/anatomy` from the reduced atlas (decision 0049). Do not edit. */
+/** Written by `tools/anatomy` from the reduced atlas (decision 0051). Do not edit. */
 import type { BodySystem } from './scene-layout';
 
 /** The names of what each system of the woman shows. */
