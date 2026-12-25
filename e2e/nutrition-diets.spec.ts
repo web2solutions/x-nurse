@@ -78,7 +78,13 @@ type PlannedWeek = {
 };
 type Listed = { id: string; name: string; yieldPortions: number };
 
-const recipeCards = (page: Page) => page.locator('a[data-testid^="catalog-recipe-"]');
+/** Recipes with the same foods and grams share a card, so the list says how many it has drawn. */
+async function expectDrawn(page: Page, drawn: number, total: number): Promise<void> {
+  await expect(page.getByTestId('recipes-drawn')).toHaveText(`Mostrando ${drawn} de ${total} receitas`);
+  const links = await page.locator('a[data-testid^="catalog-recipe-"]').count();
+  expect(links).toBeGreaterThan(0);
+  expect(links).toBeLessThanOrEqual(drawn);
+}
 
 async function listRecipes(
   request: APIRequestContext,
@@ -120,7 +126,7 @@ test('AC-001.1 and AC-002.1 the ten diets open with the notice', async ({ page, 
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await page.getByTestId('nutrition-nav-dietas').click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Dietas' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'O que cada dieta põe no prato' })).toBeVisible();
   await expect(page.getByTestId('diet-cetogenica')).toBeVisible();
   await expect(page.getByTestId('diet-atkins')).toBeVisible();
   await expect(page.getByText('Não é orientação médica.')).toBeVisible();
@@ -146,7 +152,7 @@ test('AC-007.1 and AC-009.1 the active diet filters recipes and dessert', async 
   await page.getByRole('tab', { name: 'Receitas' }).click();
   await expect(page.getByTestId('recipe-filter-diet')).toHaveValue('vegana');
   await expect(page.getByTestId('catalog-recipe-count')).toHaveText('30 receitas do catálogo');
-  await page.getByTestId('recipe-filter-occasion').selectOption('dessert');
+  await page.getByTestId('recipe-occasion-dessert').click();
   await expect(page.getByTestId('catalog-recipe-count')).toHaveText('5 receitas do catálogo');
   const diary = await readDay(request, a.token);
   expect(diary.entries).toEqual([]);
@@ -345,9 +351,9 @@ test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and rec
   await expect(page.getByTestId('diet-menus-in-review')).toContainText('em revisão');
   await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
   await expect(page.getByTestId('diet-body')).not.toBeEmpty();
-  await expect(recipeCards(page)).toHaveCount(24);
+  await expectDrawn(page, 24, 30);
   await page.getByTestId('recipes-more').click();
-  await expect(recipeCards(page)).toHaveCount(30);
+  await expect(page.getByTestId('recipes-more')).toHaveCount(0);
 
   // The same menu returns, whole, once its portions reach the floor.
   await withDietPortions('atkins', 4, async () => {
@@ -394,7 +400,8 @@ test('029/FR-005 029/FR-032 a recipe is eaten and planned from its own page, and
   await expect(page.getByTestId('recipe-portions')).toHaveText('1,5 porções');
   await expect(page.getByTestId('recipe-day-after')).toContainText('kcal');
   await page.getByTestId('recipe-eat').click();
-  await expect(page.getByText(`${recipe.name} em`)).toBeVisible();
+  // The confirmation names the dish, without the number the catalog adds to it.
+  await expect(page.getByText(`${recipe.name.split(',')[0]} em`)).toBeVisible();
   const day = await readDay(request, a.token);
   expect(day.entries.map(({ foodName, grams }) => [foodName, grams]).sort()).toEqual(portion(1.5));
   await page.getByRole('button', { name: 'Desfazer' }).click();
@@ -460,15 +467,39 @@ test('029/AC-031.1 at most 24 recipes are drawn until the member asks for more',
   await page.getByTestId('nutrition-nav-alimentos').click();
   await page.getByRole('tab', { name: 'Receitas' }).click();
   await expect(page.getByTestId('catalog-recipe-count')).toHaveText('300 receitas do catálogo');
-  await expect(recipeCards(page)).toHaveCount(24);
+  await expectDrawn(page, 24, 300);
   await page.getByTestId('recipes-more').click();
-  await expect(recipeCards(page)).toHaveCount(48);
+  await expectDrawn(page, 48, 300);
   await page.getByTestId('recipe-filter-diet').selectOption('vegana');
   await expect(page.getByTestId('catalog-recipe-count')).toHaveText('30 receitas do catálogo');
-  await expect(recipeCards(page)).toHaveCount(24);
+  await expectDrawn(page, 24, 30);
   await page.getByTestId('recipes-more').click();
-  await expect(recipeCards(page)).toHaveCount(30);
   await expect(page.getByTestId('recipes-more')).toHaveCount(0);
+});
+
+test('029/AC-004.1 the drawn food grows with the portion, and its name and grams are text', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'diet-plate');
+  const recipe = (await listRecipes(request, a.token, 'diet=mediterranea&occasion=meal')).recipes[0]!;
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto(`/nutricao/receitas/${recipe.id}`);
+  // The widest drawing is the main food. The drops of oil keep their size.
+  const width = () => page.getByTestId('dish-food').evaluateAll((nodes) => Math.max(
+    ...nodes.map((node) => (node as SVGGraphicsElement).getBBox().width),
+  ));
+  const grams = page.getByTestId('catalog-recipe-items').locator('li').first();
+  await expect(grams).toContainText('35 g');
+  const small = await width();
+  await page.getByTestId('recipe-size').fill('2');
+  await expect(page.getByTestId('recipe-portions')).toHaveText('2 porções');
+  await expect(grams).toContainText('70 g');
+  expect(await width()).toBeGreaterThan(small);
+  // The keyboard reaches both ends of the control.
+  await page.getByTestId('recipe-size').press('End');
+  await expect(page.getByTestId('recipe-portions')).toHaveText('10 porções');
+  await page.getByTestId('recipe-size').press('Home');
+  await expect(page.getByTestId('recipe-portions')).toHaveText('0,5 porção');
 });
 
 test('029/AC-035.1 a diet tag that is not saved returns to its previous state and says so', async ({ page, request }) => {
@@ -720,10 +751,12 @@ test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules'
   await page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Low carb').click();
   await expect(page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Low carb')).toBeChecked();
   await expect(page.getByTestId(`recipe-tag-${saved.id}`).getByLabel('Cetogênica')).toBeChecked();
-  const exported = await request.get(`${api}/v1/app/nutrition/export`, { headers: bearer(a.token) });
-  const exportBody = await exported.json() as { recipeDiets: { id: string; diets: string[] }[] };
-  expect(exportBody.recipeDiets.find((row) => row.id === saved.id)?.diets)
-    .toEqual(expect.arrayContaining(['cetogenica', 'low-carb']));
+  // The tag shows at once and is saved after the one before it, so the server is asked again.
+  await expect.poll(async () => {
+    const exported = await request.get(`${api}/v1/app/nutrition/export`, { headers: bearer(a.token) });
+    const book = await exported.json() as { recipeDiets: { id: string; diets: string[] }[] };
+    return book.recipeDiets.find((row) => row.id === saved.id)?.diets;
+  }).toEqual(expect.arrayContaining(['cetogenica', 'low-carb']));
 
   const trainer = await db();
   try {

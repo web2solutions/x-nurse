@@ -1,4 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import {
+  useEffect, useState, type CSSProperties, type FormEvent,
+} from 'react';
+import { ChevronDown } from 'lucide-react';
 import type {
   ProfileInput, ProfileView, SettingsPatchInput, SettingsView, TargetView,
 } from '@x-nurse/contracts';
@@ -43,7 +46,7 @@ function CurrentTarget({ view, target }: { view: TargetView; target: Computed })
     <Section title="Meta atual" testId="nutrition-target">
       <div data-testid="nutrition-target-macros" className="space-y-4">
         <p>
-          <span className="font-mono text-4xl font-semibold tabular-nums">{formatNumber(target.dayCalories, 0)}</span>
+          <span className="text-4xl font-semibold tabular-nums">{formatNumber(target.dayCalories, 0)}</span>
           <span className="text-sm text-muted"> kcal por dia</span>
         </p>
         <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
@@ -57,7 +60,7 @@ function CurrentTarget({ view, target }: { view: TargetView; target: Computed })
               <span className={cn('size-2.5 rounded-full', barColor[macro])} aria-hidden />
               <span>
                 {`${macroNames[macro]} `}
-                <span className="font-mono font-medium tabular-nums">{`${formatNumber(grams)} g`}</span>
+                <span className="font-medium tabular-nums">{`${formatNumber(grams)} g`}</span>
               </span>
               <span className="text-xs tabular-nums text-muted">{`${formatNumber(share * 100, 0)}% · ${formatNumber(grams / weightKg)} g/kg`}</span>
             </li>
@@ -74,7 +77,7 @@ function CurrentTarget({ view, target }: { view: TargetView; target: Computed })
         {steps.map((step) => (
           <div key={step.label} className="flex items-baseline justify-between gap-3">
             <dt className="text-muted">{step.label}</dt>
-            <dd className="font-mono tabular-nums" data-testid={step.testId}>{step.text}</dd>
+            <dd className="tabular-nums" data-testid={step.testId}>{step.text}</dd>
           </div>
         ))}
       </dl>
@@ -145,11 +148,14 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Field label="Sexo biológico" {...asked('biologicalSex')}>
             {(id) => (
-              <Choice id={id} data-testid="data-sex" value={data.sex} onChange={set('sex')}>
-                <option value="">Não informado</option>
-                {Object.entries(assessmentCopy.sexes)
-                  .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Choice>
+              <span className="relative block">
+                <Choice id={id} data-testid="data-sex" value={data.sex} onChange={set('sex')}>
+                  <option value="">Não informado</option>
+                  {Object.entries(assessmentCopy.sexes)
+                    .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </Choice>
+                <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted" aria-hidden />
+              </span>
             )}
           </Field>
           <Field label="Data de nascimento" {...asked('dateOfBirth')}>
@@ -159,15 +165,18 @@ function MemberData({ view, run, busy }: { view: TargetView } & Writer) {
             {(id) => <Input id={id} type="number" inputMode="decimal" min="50" max="300" step="0.1" data-testid="data-height" value={data.height} onChange={set('height')} />}
           </Field>
           <Field label="Peso de hoje (kg)" {...asked('weight')} {...(view.weightKg === null || view.weightDay === null ? {} : { hint: `Último: ${formatKg(view.weightKg)} em ${formatDay(view.weightDay)}` })}>
-            {(id) => <Input id={id} type="number" inputMode="decimal" min="1" max="700" step="0.1" data-testid="data-weight" value={data.weight} onChange={set('weight')} />}
+            {(id) => <Input id={id} type="number" inputMode="decimal" min="1" max="700" step="0.1" data-testid="data-weight" placeholder={view.weightKg === null ? undefined : formatNumber(view.weightKg)} value={data.weight} onChange={set('weight')} />}
           </Field>
           <Field label="Nível de atividade" {...(view.settings.factorEdited ? { hint: 'O fator foi editado e não segue o nível.' } : {})}>
             {(id) => (
-              <Choice id={id} data-testid="settings-activity" value={data.activity} onChange={set('activity')}>
-                <option value="">Não informado</option>
-                {Object.entries(assessmentCopy.levels)
-                  .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Choice>
+              <span className="relative block">
+                <Choice id={id} data-testid="settings-activity" value={data.activity} onChange={set('activity')}>
+                  <option value="">Não informado</option>
+                  {Object.entries(assessmentCopy.levels)
+                    .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </Choice>
+                <ChevronDown className="pointer-events-none absolute right-3 top-3 size-4 text-muted" aria-hidden />
+              </span>
             )}
           </Field>
           <div className="sm:pt-[1.625rem]">
@@ -211,9 +220,9 @@ function Comparison({ current, tried }: { current: Computed; tried: Computed }) 
         {rows.map((row) => (
           <tr key={row.name} className="border-t border-border">
             <th scope="row" className="py-2 text-left font-normal">{`${row.name} (${row.unit})`}</th>
-            <td className="py-2 text-right font-mono text-muted">{formatNumber(row.from, row.places)}</td>
-            <td className="py-2 text-right font-mono font-semibold">{formatNumber(row.to, row.places)}</td>
-            <td className="py-2 text-right font-mono">{signed(row.to - row.from, row.places)}</td>
+            <td className="py-2 text-right text-muted">{formatNumber(row.from, row.places)}</td>
+            <td className="py-2 text-right font-semibold">{formatNumber(row.to, row.places)}</td>
+            <td className="py-2 text-right">{signed(row.to - row.from, row.places)}</td>
           </tr>
         ))}
       </tbody>
@@ -229,22 +238,68 @@ type FineField = {
   min: string;
   max: string;
   step: string;
+  /** The ends of the slider. A number past them can still be typed. */
+  slide: readonly [number, number];
 };
 
 const fine: readonly FineField[] = [
   {
-    field: 'adjustmentKcal', label: 'Energia a mais ou a menos (kcal)', hint: 'Negativo reduz. De −2.000 a 2.000. Trocar o objetivo traz o número dele.', testId: 'settings-adjustment', min: '-2000', max: '2000', step: '1',
+    field: 'adjustmentKcal', label: 'Energia a mais ou a menos (kcal)', hint: 'À esquerda reduz, à direita aumenta. Trocar o objetivo traz o número dele.', testId: 'settings-adjustment', min: '-2000', max: '2000', step: '1', slide: [-1000, 1000],
   },
   {
-    field: 'proteinRatePerKg', label: 'Proteína (g por kg de peso)', hint: 'Até 10.', testId: 'settings-protein-rate', min: '0.1', max: '10', step: '0.1',
+    field: 'proteinRatePerKg', label: 'Proteína (g por kg de peso)', hint: 'Quanto mais, menos sobra para o carboidrato.', testId: 'settings-protein-rate', min: '0.1', max: '10', step: '0.1', slide: [0.8, 3],
   },
   {
-    field: 'fatPercent', label: 'Gordura (% da energia)', hint: 'O que sobra vai para o carboidrato.', testId: 'settings-fat-share', min: '0', max: '100', step: '0.1',
+    field: 'fatPercent', label: 'Gordura (% da energia)', hint: 'O que sobra vai para o carboidrato.', testId: 'settings-fat-share', min: '0', max: '100', step: '0.1', slide: [15, 50],
   },
   {
-    field: 'factor', label: 'Fator de atividade', hint: 'Vem do nível. Ao salvar outro número, ele deixa de seguir o nível.', testId: 'settings-factor', min: '0.01', max: '2.5', step: '0.01',
+    field: 'factor', label: 'Fator de atividade', hint: 'Vem do nível. Ao salvar outro número, ele deixa de seguir o nível.', testId: 'settings-factor', min: '0.01', max: '2.5', step: '0.01', slide: [1.2, 2],
   },
 ];
+
+/**
+ * One number of the target, to slide or to type. The slider repeats the field for the pointer
+ * and for touch, so only the field is read aloud and reached by the keyboard.
+ */
+function FineControl({ item, value, onChange }: {
+  item: FineField; value: string; onChange: (value: string) => void;
+}) {
+  const [from, to] = item.slide;
+  const at = Math.min(to, Math.max(from, Number(value) || 0));
+  return (
+    <Field label={item.label} hint={item.hint}>
+      {(id) => (
+        <span className="flex items-center gap-3">
+          <input
+            type="range"
+            aria-hidden
+            tabIndex={-1}
+            className="size-slider h-10 min-w-0 flex-1 cursor-pointer"
+            data-testid={`${item.testId}-slide`}
+            min={from}
+            max={to}
+            step={item.field === 'adjustmentKcal' ? 25 : item.step}
+            value={at}
+            style={{ '--filled': `${((at - from) / (to - from)) * 100}%` } as CSSProperties}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          <Input
+            id={id}
+            type="number"
+            inputMode="decimal"
+            className="w-20 text-right tabular-nums"
+            min={item.min}
+            max={item.max}
+            step={item.step}
+            data-testid={item.testId}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        </span>
+      )}
+    </Field>
+  );
+}
 
 /** The last value that stayed still for a moment, so typing does not ask at every key. */
 function useSettled<T>(value: T, milliseconds = 250): T {
@@ -311,23 +366,14 @@ function TargetForm({ view, run, busy }: { view: TargetView } & Writer) {
             </label>
           ))}
         </fieldset>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           {fine.map((item) => (
-            <Field key={item.field} label={item.label} hint={item.hint}>
-              {(id) => (
-                <Input
-                  id={id}
-                  type="number"
-                  inputMode="decimal"
-                  min={item.min}
-                  max={item.max}
-                  step={item.step}
-                  data-testid={item.testId}
-                  value={draft[item.field] ?? recordedText(shown, item.field)}
-                  onChange={(event) => setDraft({ ...draft, [item.field]: event.target.value })}
-                />
-              )}
-            </Field>
+            <FineControl
+              key={item.field}
+              item={item}
+              value={draft[item.field] ?? recordedText(shown, item.field)}
+              onChange={(value) => setDraft({ ...draft, [item.field]: value })}
+            />
           ))}
         </div>
         <div aria-live="polite" className="space-y-3">

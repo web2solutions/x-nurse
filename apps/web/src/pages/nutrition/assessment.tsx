@@ -47,7 +47,7 @@ export function NutritionAssessmentPage() {
   return (
     <div className="space-y-6 pb-10">
       <NutritionNav />
-      <h1 className="text-2xl font-semibold tracking-tight">Avaliação</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Avaliação</h1>
       <Tabs tabs={[...parts]} value={part} onChange={(id) => setParams(id === 'meta' ? {} : { parte: id }, { replace: true })} label="Avaliação" />
       {body()}
       <Notice of={part === 'ficha' ? 'record' : 'own'} />

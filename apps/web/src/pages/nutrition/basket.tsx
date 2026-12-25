@@ -30,7 +30,7 @@ export function BasketRow({
   return (
     <li className="space-y-2 rounded-lg border border-border bg-surface p-3" data-testid={`nutrition-item-${keyOf(food)}`}>
       <div className="flex items-start gap-3">
-        <FoodThumb category={food.category} className="size-8" />
+        <FoodThumb name={food.name} category={food.category} className="size-8" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{food.name}</p>
           <p className="text-xs text-muted">
@@ -52,7 +52,7 @@ export function BasketRow({
           inputMode="decimal"
           min="0"
           step="any"
-          className="w-20 shrink-0 text-center font-mono tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-20 shrink-0 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
           aria-label={`Quantidade de ${food.name}`}
           aria-invalid={grams > 0 ? undefined : true}
           data-testid="nutrition-quantity"

@@ -100,7 +100,7 @@ export function CodeReader({
       {found === null ? reader() : (
         <div className="space-y-4" data-testid="barcode-found">
           <div className="flex items-start gap-3">
-            <FoodThumb category={found.category} className="size-12" />
+            <FoodThumb name={found.name} category={found.category} className="size-12" />
             <div className="min-w-0 flex-1 text-sm">
               <p className="text-base font-semibold">{found.name}</p>
               {found.brand === null ? null : <p className="text-muted">{found.brand}</p>}

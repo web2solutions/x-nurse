@@ -53,25 +53,6 @@ export const refOf = (food: ShelfFood) => ({ foodId: food.foodId, ownFoodId: foo
 
 export const keyOf = (food: ShelfFood): string => food.ownFoodId ?? food.foodId ?? food.name;
 
-export const photoOf = (category: string | null): string | null => {
-  const files: Record<string, string> = {
-    Carnes: 'carnes',
-    Laticínios: 'laticinios',
-    Grãos: 'graos',
-    Frutas: 'frutas',
-    Vegetais: 'vegetais',
-    Leguminosas: 'leguminosas',
-    Oleaginosas: 'oleaginosas',
-    'Óleos e Gorduras': 'oleos',
-    Bebidas: 'bebidas',
-    Doces: 'doces',
-    'Frutos do Mar': 'frutos-do-mar',
-    Outros: 'outros',
-  };
-  const file = category === null ? undefined : files[category];
-  return file === undefined ? null : `${import.meta.env.BASE_URL}food/${file}.jpg`;
-};
-
 /** A catalog search result in the shape the logger picks from. */
 export function pickOf(food: FoodView): ShelfFood {
   const { servingUnit: unit, servingSizeGrams: grams } = food;

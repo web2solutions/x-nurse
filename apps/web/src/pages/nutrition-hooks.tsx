@@ -1,4 +1,5 @@
 import type { BodyFatResultView } from '@x-nurse/contracts';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
 import { formatKg, formatNumber } from '../format';
 
@@ -27,8 +28,16 @@ export function NutritionNav() {
     { href: '/nutricao/avaliacao', label: 'Avaliação', id: 'avaliacao' },
     { href: '/nutricao/acessos', label: 'Acessos', id: 'acessos' },
   ];
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = nav.current;
+    const tab = row?.querySelector<HTMLElement>('[aria-current]');
+    if (row && tab) {
+      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+    }
+  }, [pathname]);
   return (
-    <nav aria-label="Nutrição" className="flex flex-wrap gap-2">
+    <nav ref={nav} aria-label="Nutrição" className="slide-row relative -mx-4 flex gap-1 px-4 sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
       {items.map((item) => {
         const here = pathname === item.href;
         const inside = item.inner !== undefined && pathname.startsWith(item.inner);
@@ -39,8 +48,8 @@ export function NutritionNav() {
             data-testid={`nutrition-nav-${item.id ?? item.label.toLowerCase()}`}
             {...(here || inside ? { 'aria-current': here ? 'page' as const : true } : {})}
             className={here || inside
-              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground'
-              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-subtle hover:text-foreground'}
+              ? 'shrink-0 rounded-lg bg-primary px-3 py-2.5 sm:py-2 text-sm font-medium text-primary-foreground'
+              : 'shrink-0 rounded-lg px-3 py-2.5 sm:py-2 text-sm font-medium text-subtle hover:text-foreground'}
           >
             {item.label}
           </Link>

@@ -3,6 +3,7 @@ import { ShoppingBasket } from 'lucide-react';
 import { Card, cn } from '@x-nurse/ui';
 import { api } from '../../api';
 import { planCopy } from './copy';
+import { FoodThumb } from './food-thumb';
 import { massText, shoppingGroups, type ShoppingLine } from './plan-data';
 import type { Run } from './use-nutrition';
 
@@ -51,12 +52,13 @@ export function Shopping({
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-1 text-sm hover:bg-elevated" data-testid={`shopping-${line.key}`}>
                     <input
                       type="checkbox"
-                      className="size-5 shrink-0 accent-primary"
+                      className="tick size-5 shrink-0"
                       checked={ticked(line)}
                       onChange={(event) => tick(line.key, event.target.checked)}
                     />
+                    <FoodThumb name={line.foodName} category={group.name} className="size-8 bg-transparent" />
                     <span className={cn('min-w-0 flex-1', ticked(line) && 'text-muted line-through')}>{line.foodName}</span>
-                    <span className="font-mono tabular-nums text-muted">{massText(line.grams)}</span>
+                    <span className="tabular-nums text-muted">{massText(line.grams)}</span>
                   </label>
                 </li>
               ))}

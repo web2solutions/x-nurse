@@ -8,7 +8,8 @@ import {
 } from './amounts';
 import { macroNames, missingNames } from './copy';
 import { FoodThumb } from './food-thumb';
-import { Plate } from './plate';
+import { DishPlate } from './dish-plate';
+import { plateOf } from './dish-data';
 
 const barColor: Record<Macro, string> = {
   protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success',
@@ -53,7 +54,7 @@ function MacroRow({
           {macroNames[macro]}
         </span>
         {' '}
-        <span className="font-mono tabular-nums">
+        <span className="tabular-nums">
           {`${formatNumber(eaten)} g`}
           {goal === undefined ? null : <span className="text-muted">{` de ${formatNumber(goal)} g`}</span>}
         </span>
@@ -83,10 +84,10 @@ function Sources({ day, macro }: { day: NutritionDayView; macro: Macro }) {
         <ol className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
           {sources.map((source) => (
             <li key={source.id} className="flex items-center gap-3 text-sm">
-              <FoodThumb category={categories.get(source.id) ?? null} className="size-8" />
+              <FoodThumb name={source.name} category={categories.get(source.id) ?? null} className="size-8" />
               <span className="min-w-0 flex-1 truncate">{source.name}</span>
-              <span className="font-mono tabular-nums">{`${formatNumber(source.grams)} g`}</span>
-              <span className="w-10 text-right font-mono text-xs tabular-nums text-muted">
+              <span className="tabular-nums">{`${formatNumber(source.grams)} g`}</span>
+              <span className="w-10 text-right text-xs tabular-nums text-muted">
                 {`${formatNumber((source.grams / total) * 100, 0)}%`}
               </span>
             </li>
@@ -97,18 +98,27 @@ function Sources({ day, macro }: { day: NutritionDayView; macro: Macro }) {
   );
 }
 
-/** The plate and the balance of the open day (014/FR-005). */
+/** What was eaten in the open day, on one plate, inside the ring of its energy (014/FR-005). */
 export function Balance({ day }: { day: NutritionDayView }) {
   const [chosen, setChosen] = useState<Macro | null>(null);
   const choose = (macro: Macro) => setChosen((now) => (now === macro ? null : macro));
   return (
     <Card data-testid="nutrition-totals" className="overflow-hidden">
       <div className="grid items-center gap-6 p-5 sm:grid-cols-[minmax(12rem,20rem)_1fr] sm:p-6">
-        <Plate day={day} chosen={chosen} onChoose={choose} />
+        <div data-testid="nutrition-plate">
+          <DishPlate
+            className="mx-auto max-w-64 sm:max-w-80"
+            foods={plateOf(day.entries)}
+            portions={1}
+            ring={day.target === null ? undefined : {
+              eaten: day.consumed.calories / Math.max(1, day.target.calories), adds: 0,
+            }}
+          />
+        </div>
         <div className="space-y-3">
           <div className="px-3">
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-mono text-4xl font-semibold tabular-nums" data-testid="nutrition-calories">
+              <span className="text-4xl font-semibold tabular-nums" data-testid="nutrition-calories">
                 {formatNumber(day.consumed.calories, 0)}
               </span>
               <span className="text-sm text-muted">

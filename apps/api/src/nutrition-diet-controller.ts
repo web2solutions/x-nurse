@@ -36,6 +36,7 @@ export default class NutritionDietController {
       const store = this.#services.diets;
       // PGlite keeps one connection, so these reads stay sequential (016 plan).
       const pages = await store.listPages(memberId);
+      const dishes = await store.dishesByDiet(memberId);
       const choice = await store.choice(memberId);
       const facts = await store.goalAndPlan(memberId);
       const trainingToday = await store.trainingToday(memberId);
@@ -46,7 +47,9 @@ export default class NutritionDietController {
         )
         : [];
       return ok({
-        diets: pages.map(({ slug, name, summary }) => ({ slug, name, summary })),
+        diets: pages.map(({ slug, name, summary }) => ({
+          slug, name, summary, dishes: dishes.get(slug) ?? [],
+        })),
         choice: {
           dietSlug: choice.dietSlug,
           fastingWindow: choice.fastingWindow,

@@ -32,7 +32,7 @@ function Preview({ day, items }: { day: NutritionDayView; items: readonly Basket
     <div className="space-y-1 text-sm" data-testid="nutrition-preview" aria-live="polite">
       <p>
         <span className="text-muted">Depois de salvar: </span>
-        <span className="font-mono font-semibold tabular-nums">{formatNumber(after, 0)}</span>
+        <span className="font-semibold tabular-nums">{formatNumber(after, 0)}</span>
         {day.target === null ? ' kcal' : ` de ${formatNumber(day.target.calories, 0)} kcal`}
       </p>
       <p className="text-xs text-muted">

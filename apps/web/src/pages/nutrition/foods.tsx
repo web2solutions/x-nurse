@@ -209,10 +209,10 @@ export function NutritionFoodsPage() {
   return (
     <div className="space-y-6 pb-20">
       <NutritionNav />
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="w-full text-2xl sm:w-auto sm:flex-1 font-semibold tracking-tight">Alimentos</h1>
+      <header className="flex flex-wrap items-center gap-2 max-sm:[&_button]:px-2.5 sm:gap-3">
+        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:flex-1 sm:text-3xl">Alimentos</h1>
         <Button variant="outline" data-testid="barcode-open" onClick={() => setOpen({ view: 'scan' })}>
-          <ScanBarcode />
+          <ScanBarcode className="max-sm:hidden" />
           Ler código
         </Button>
         <Button variant="outline" data-testid="own-food-new" onClick={() => setOpen({ view: 'own', food: null })}>
@@ -245,7 +245,7 @@ export function NutritionFoodsPage() {
         ? <NoRecipes onNew={() => setOpen({ view: 'recipe', meal: null })} /> : null}
       {part === 'recipes' ? (
         <>
-          <h2 className="text-lg font-semibold">Suas receitas</h2>
+          {shelf.data?.savedMeals.length ? <h2 className="text-xl font-semibold">Suas receitas</h2> : null}
           <RecipeList
             meals={shelf.data?.savedMeals ?? []}
             run={run}

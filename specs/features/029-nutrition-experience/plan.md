@@ -112,6 +112,8 @@ All under `/v1/app`, with the member's session. Schemas go to `packages/contract
 | --- | --- | --- | --- |
 | `GET /nutrition/day/next` | `day` | Next free meal or none, energy left, up to five dishes with foods, grams, and nutrients, and the reason when there is none | 422 future day |
 | `GET /nutrition/diet-recipes` | Existing filters, `after`, `limit` up to 24 | Page and next cursor | 422 limit |
+| `GET /nutrition/diet-recipes`, `GET /nutrition/diets/:slug` | Existing | Each recipe summary adds `plate`: the name, category, and grams of the foods in one portion | Existing |
+| `GET /nutrition/diets` | Existing | Each diet adds `dishes`: one summary for breakfast, one meal, and one snack | Existing |
 | `POST /nutrition/plan/meals` | Existing, plus an optional dish | Existing | 409 meal already logged |
 | `POST /nutrition/plan/fill` | Week, today | `fillId`, meals filled, meals left free with the reason | 409 nothing free |
 | `DELETE /nutrition/plan/fill/:id` | None | Meals cleared. A meal changed or logged after the fill stays | 404 |

@@ -72,7 +72,7 @@ export function PlanMealEditor({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm" data-testid="plan-meal-total" aria-live="polite">
             <span className="text-muted">O dia fica com </span>
-            <span className="font-mono font-semibold tabular-nums">{formatNumber(total, 0)}</span>
+            <span className="font-semibold tabular-nums">{formatNumber(total, 0)}</span>
             {day.target === null ? ' kcal' : ` de ${formatNumber(day.target.calories, 0)} kcal`}
           </p>
           <Button data-testid="plan-meal-save" disabled={!ready} onClick={save}>

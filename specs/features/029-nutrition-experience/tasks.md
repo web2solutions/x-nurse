@@ -107,6 +107,25 @@ test passes through the real screen, the API, and Postgres.
 - [ ] T-061
 - [ ] T-062
 
+## Visual review of D2
+
+The owner scored the first version of the D2 screens 30 out of 100 on 2026-12-24. The plate of
+T-030 came forward from D4 to answer it.
+
+| Finding | Mitigation |
+| --- | --- |
+| A recipe was a list of text, with no food in sight | The recipe opens with its plate, drawn from its foods and grams, inside the ring of the day (FR-004, FR-032) |
+| The size was two buttons with no visible effect | A slider changes the plate, the grams, the energy, and the macronutrients together |
+| The plan asked for a day without showing the week | Each of the seven days shows the plate it has, or that it is free |
+| The catalog was a wall of equal names | Recipes with the same foods share one card. Those with the same grams share one link until T-022 retires them |
+| A diet opened with four paragraphs | A diet opens with three of its plates, and the text comes after the action |
+
+T-030 stays open: the plates of the plan and of the day record belong to T-034 and T-036.
+T-031 stays open for the test with a delayed network.
+
+The audit of every tab, with what was fixed and the task that closes the rest, is in
+[audit.md](audit.md).
+
 ## Writes that still have no undo
 
 FR-005 asks for an undo on every write that can go back. T-010 gives it to a logged meal, a

@@ -60,8 +60,10 @@ function rangeFrom(params: URLSearchParams): RangeQuery {
 }
 
 function Tile({
-  label, value, hint, before, testId, className,
+  label, value, hint, before, testId, className, empty = false,
 }: {
+  /** Nothing was recorded, so the tile does not speak as loud as a number. */
+  empty?: boolean;
   className?: string;
   label: string;
   value: string;
@@ -72,7 +74,7 @@ function Tile({
   return (
     <Card className={cn('p-4', className)} data-testid={testId}>
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+      <p className={cn('mt-1 tabular-nums', empty ? 'text-base text-subtle' : 'text-2xl font-semibold tracking-tight')}>{value}</p>
       <p className="text-xs text-muted">{hint}</p>
       {before === null ? null : <p className="mt-2 border-t border-border pt-2 text-xs text-muted" data-testid={`${testId}-before`}>{`Período anterior: ${before}`}</p>}
     </Card>
@@ -84,7 +86,7 @@ type Summary = EvolutionView['summary'];
 const weightText = ({ weight }: Summary) => (weight === null ? 'sem peso' : formatKg(weight.last.weightKg));
 const waistText = ({ waistCm }: Summary) => (waistCm === null ? 'sem medida' : `${formatNumber(waistCm.last)} cm`);
 const insideText = ({ adherence }: Summary) => (
-  adherence.compared === 0 ? 'sem meta' : `${adherence.inside} de ${adherence.compared}`
+  adherence.compared === 0 ? 'ainda sem dias' : `${adherence.inside} de ${adherence.compared}`
 );
 const planText = ({ plan }: Summary) => adherenceText(plan);
 const energyText = ({ intake }: Summary) => (intake.mean === null ? 'sem registro' : `${formatNumber(intake.mean.calories, 0)} kcal`);
@@ -92,14 +94,17 @@ const energyText = ({ intake }: Summary) => (intake.mean === null ? 'sem registr
 function Tiles({ view }: { view: EvolutionView }) {
   const { summary, previous } = view;
   const { weight, waistCm, intake } = summary;
+  const only = view.weights.at(-1);
+  const lone = weight === null && only !== undefined;
+  const noChange = lone ? 'Mais um peso mostra a mudança' : 'Registre em Progresso';
   const earlier = (text: (one: Summary) => string) => (previous === null ? null : text(previous));
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
-      <Tile testId="tile-weight" label="Peso" value={weightText(summary)} before={earlier(weightText)} hint={weight === null ? 'Registre em Progresso' : `${signed(weight.changeKg)} kg em ${weight.spanDays} dias`} />
-      <Tile testId="tile-waist" label="Cintura" value={waistText(summary)} before={earlier(waistText)} hint={waistCm === null ? 'Registre em Medidas' : `${signed(waistCm.last - waistCm.first)} cm no período`} />
-      <Tile testId="tile-inside" label="Dentro da faixa" value={insideText(summary)} before={earlier(insideText)} hint="dias com registro e meta" />
-      <Tile testId="tile-energy" label="Energia por dia" value={energyText(summary)} before={earlier(energyText)} hint={`média de ${intake.days} de ${summary.totalDays} dias`} />
-      <Tile className="col-span-2 xl:col-span-1" testId="tile-plan" label="Plano seguido" value={planText(summary)} before={earlier(planText)} hint="refeições planejadas, sem contar hoje" />
+      <Tile testId="tile-weight" label="Peso" value={lone ? formatKg(only.weightKg) : weightText(summary)} empty={weight === null && !lone} before={earlier(weightText)} hint={weight === null ? noChange : `${signed(weight.changeKg)} kg em ${weight.spanDays} dias`} />
+      <Tile testId="tile-waist" label="Cintura" value={waistText(summary)} empty={waistCm === null} before={earlier(waistText)} hint={waistCm === null ? 'Registre em Medidas' : `${signed(waistCm.last - waistCm.first)} cm no período`} />
+      <Tile testId="tile-inside" label="Dentro da faixa" value={insideText(summary)} empty={summary.adherence.compared === 0} before={earlier(insideText)} hint={summary.adherence.compared === 0 ? 'Conta dias completos, com registro e meta' : 'dias com registro e meta'} />
+      <Tile testId="tile-energy" label="Energia por dia" value={energyText(summary)} empty={intake.mean === null} before={earlier(energyText)} hint={`média de ${intake.days} de ${summary.totalDays} dias`} />
+      <Tile className="col-span-2 xl:col-span-1" testId="tile-plan" label="Plano seguido" value={planText(summary)} empty={summary.plan.planned === 0} before={earlier(planText)} hint="refeições planejadas, sem contar hoje" />
     </div>
   );
 }
@@ -323,7 +328,7 @@ export function NutritionEvolutionPage() {
         <NutritionNav />
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Evolução</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Evolução</h1>
             {view === undefined ? null : (
               <p className="text-sm text-muted" data-testid="evolution-range">
                 {`${dayText(view.summary.from, { day: 'numeric', month: 'long', year: 'numeric' })} a ${dayText(view.summary.to, { day: 'numeric', month: 'long', year: 'numeric' })}`}
@@ -352,8 +357,8 @@ export function NutritionEvolutionPage() {
               if (id !== 'dates') put({ dias: id, de: null, ate: null });
             }}
           />
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-primary" data-testid="compare" checked={compare} onChange={(event) => put({ comparar: event.target.checked ? '1' : null })} />
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" className="tick size-5" data-testid="compare" checked={compare} onChange={(event) => put({ comparar: event.target.checked ? '1' : null })} />
             Comparar com o período anterior
           </label>
           {dating && view !== undefined ? (

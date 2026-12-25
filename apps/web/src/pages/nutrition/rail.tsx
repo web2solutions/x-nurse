@@ -70,7 +70,7 @@ function Week({ day, onOpen }: { day: NutritionDayView; onOpen: (day: string) =>
                   {one.calories === null ? (
                     <span className="w-full border-b-2 border-dotted border-input" />
                   ) : (
-                    <span className={cn('w-full rounded-t', open ? 'bg-accent' : 'bg-primary')} style={{ height: `${Math.max(3, (one.calories / top) * 100)}%` }} />
+                    <span className={cn('w-full rounded-t', open ? 'bg-primary-text' : 'bg-primary/60')} style={{ height: `${Math.max(3, (one.calories / top) * 100)}%` }} />
                   )}
                   {one.targetCalories === null ? null : (
                     <span className="absolute -inset-x-1 border-t-2 border-foreground/70" style={{ bottom: `${(one.targetCalories / top) * 100}%` }} />
@@ -116,7 +116,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
     <Block
       title="Água"
       aside={(
-        <button type="button" data-testid="water-goal-open" className="text-xs font-medium text-primary underline-offset-2 hover:underline" onClick={() => setGoal(goal === null ? String(goalMl ?? '') : null)}>
+        <button type="button" data-testid="water-goal-open" className="-my-2 py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline" onClick={() => setGoal(goal === null ? String(goalMl ?? '') : null)}>
           {goalMl === null ? 'Definir meta' : 'Mudar meta'}
         </button>
       )}
@@ -130,7 +130,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
           </svg>
         )}
         <p data-testid="water-total" aria-live="polite" className="whitespace-nowrap">
-          <span className="font-mono text-xl font-semibold tabular-nums">{litres(totalMl)}</span>
+          <span className="text-xl font-semibold tabular-nums">{litres(totalMl)}</span>
           {goalMl === null ? null : <span className="text-sm text-muted">{` de ${litres(goalMl)}`}</span>}
         </p>
         {lastId === null ? null : (
@@ -140,17 +140,17 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
       {goal === null ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {[200, 300, 500].map((size) => (
-            <Button key={size} variant="secondary" size="sm" disabled={act.busy} data-testid={`water-add-${size}`} onClick={() => drink(size)}>{`+ ${size}`}</Button>
+            <Button key={size} variant="secondary" className="px-3" disabled={act.busy} data-testid={`water-add-${size}`} onClick={() => drink(size)}>{`+ ${size} ml`}</Button>
           ))}
           <form
-            className="flex min-w-32 flex-1 gap-1"
+            className="flex w-full gap-1"
             onSubmit={(event) => {
               event.preventDefault();
               drink(Number(amount), () => setAmount(''));
             }}
           >
-            <Input type="number" inputMode="numeric" min="1" max="5000" step="1" required className="h-8 text-xs" aria-label="Outra quantidade de água, em ml" placeholder="ml" value={amount} onChange={(event) => setAmount(event.target.value)} />
-            <Button type="submit" variant="secondary" size="icon" className="size-8" aria-label="Adicionar água" disabled={act.busy || amount === ''}><Plus /></Button>
+            <Input type="number" inputMode="numeric" min="1" max="5000" step="1" required className="h-10 text-sm" aria-label="Outra quantidade de água, em ml" placeholder="Outra, em ml" value={amount} onChange={(event) => setAmount(event.target.value)} />
+            <Button type="submit" variant="secondary" size="icon" className="size-10" aria-label="Adicionar água" disabled={act.busy || amount === ''}><Plus /></Button>
           </form>
         </div>
       ) : (
@@ -168,7 +168,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
           </div>
         </form>
       )}
-      <Link to="/alertas#refeicoes-e-agua" data-testid="reminders-link" className="mt-3 block text-xs font-medium text-primary underline-offset-2 hover:underline">Lembretes de água e de refeição</Link>
+      <Link to="/alertas#refeicoes-e-agua" data-testid="reminders-link" className="mt-1 block py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline">Lembretes de água e de refeição</Link>
     </Block>
   );
 }
@@ -176,10 +176,10 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
 function Weight({ day }: { day: NutritionDayView }) {
   const { weight } = day;
   return (
-    <Block title="Peso" aside={<Link to="/progresso" className="text-xs font-medium text-primary underline-offset-2 hover:underline">Registrar peso</Link>}>
+    <Block title="Peso" aside={<Link to="/progresso" className="-my-2 py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline">Registrar peso</Link>}>
       {weight === null ? <p className="text-sm text-muted">Sem peso até este dia. Ele entra no cálculo da meta.</p> : (
         <p data-testid="nutrition-weight">
-          <span className="font-mono text-2xl font-semibold tabular-nums">{formatKg(weight.weightKg)}</span>
+          <span className="text-2xl font-semibold tabular-nums">{formatKg(weight.weightKg)}</span>
           <span className="block text-xs text-muted">
             {`${weight.localDay === day.localDay ? 'neste dia' : dayReference(weight.localDay, day.localDay)}, em ${weightSources[weight.source]}`}
           </span>
@@ -206,7 +206,7 @@ function Micros({ day }: { day: NutritionDayView }) {
               <li key={line.key} className="flex items-baseline justify-between gap-2">
                 <span>{nutrientName(line.key)}</span>
                 <span className="text-right">
-                  <span className="font-mono tabular-nums">{`${formatNutrient(line.total)} ${line.unit}`}</span>
+                  <span className="tabular-nums">{`${formatNutrient(line.total)} ${line.unit}`}</span>
                   {line.known === line.foods ? null : (
                     <span className="block text-xs text-muted">{`dado de ${line.known} em ${line.foods} alimentos`}</span>
                   )}

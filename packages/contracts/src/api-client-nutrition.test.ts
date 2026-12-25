@@ -582,6 +582,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       carbohydrate: 20,
       fat: 1,
       phase: null,
+      plate: [],
     };
     const detail = {
       ...recipe,
@@ -595,7 +596,9 @@ describe('api client nutrition calls (008/T-103)', () => {
     };
     const { api, calls } = client([
       [200, {
-        diets: [{ slug: 'vegana', name: 'Vegana', summary: 'Sem animal.' }],
+        diets: [{
+          slug: 'vegana', name: 'Vegana', summary: 'Sem animal.', dishes: [],
+        }],
         choice: { dietSlug: null, fastingWindow: null, fastingLowDays: [] },
         suggestion: null,
         trainingToday: false,

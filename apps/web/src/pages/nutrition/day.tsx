@@ -133,7 +133,7 @@ export function NutritionDayPage() {
   });
 
   return (
-    <div className="space-y-6 pb-16 lg:pb-0">
+    <div className="space-y-6 pb-16 sm:pb-0">
       <NutritionNav />
       {day === undefined ? (
         <>
@@ -149,24 +149,22 @@ export function NutritionDayPage() {
       ) : (
         <>
           <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <div className="flex min-w-0 items-center sm:gap-1">
-              <Button variant="ghost" size="icon" aria-label="Dia anterior" data-testid="day-previous" onClick={() => open(shiftDay(day.localDay, -1))}><ChevronLeft /></Button>
-              <div className="relative min-w-0 rounded-lg px-1 text-center focus-within:outline-2 focus-within:outline-focus sm:min-w-56">
-                <h1 className="text-xl font-semibold tracking-tight sm:text-2xl" data-testid="nutrition-day-title">
-                  {day.localDay === day.today ? 'Hoje' : capital(dayText(day.localDay, { weekday: 'long' }))}
-                </h1>
-                <p className="text-sm text-muted">{dayText(day.localDay, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-                <DayField
-                  data-testid="day-pick"
-                  aria-label="Dia"
-                  max={day.today}
-                  value={day.localDay}
-                  onChange={(event) => {
-                    if (event.target.value !== '' && event.target.value <= day.today) open(event.target.value);
-                  }}
-                />
-              </div>
-              <Button variant="ghost" size="icon" aria-label="Próximo dia" data-testid="day-next" disabled={day.localDay >= day.today} onClick={() => open(shiftDay(day.localDay, 1))}><ChevronRight /></Button>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="nutrition-day-title">
+              {day.localDay === day.today ? 'Hoje' : capital(dayText(day.localDay, { weekday: 'long' }))}
+            </h1>
+            <div className="flex items-center">
+              <Button variant="ghost" size="icon" className="size-10" aria-label="Dia anterior" data-testid="day-previous" onClick={() => open(shiftDay(day.localDay, -1))}><ChevronLeft /></Button>
+              <DayField
+                className="w-32 text-center"
+                data-testid="day-pick"
+                aria-label="Dia"
+                max={day.today}
+                value={day.localDay}
+                onChange={(event) => {
+                  if (event.target.value !== '' && event.target.value <= day.today) open(event.target.value);
+                }}
+              />
+              <Button variant="ghost" size="icon" className="size-10" aria-label="Próximo dia" data-testid="day-next" disabled={day.localDay >= day.today} onClick={() => open(shiftDay(day.localDay, 1))}><ChevronRight /></Button>
             </div>
             {day.localDay === day.today ? null : <Button variant="secondary" size="sm" data-testid="day-today" onClick={() => setParams({})}>Ir para hoje</Button>}
             <div className="ml-auto flex gap-2">
@@ -174,7 +172,7 @@ export function NutritionDayPage() {
                 <CopyPlus />
                 <span className="hidden sm:inline">Copiar dia</span>
               </Button>
-              <Button className="hidden lg:inline-flex" data-testid="nutrition-start" aria-keyshortcuts="r" title="Atalho: R" onClick={() => start()}>
+              <Button className="hidden sm:inline-flex" data-testid="nutrition-start" aria-keyshortcuts="r" title="Atalho: R" onClick={() => start()}>
                 <Plus />
                 Registrar
               </Button>
@@ -202,7 +200,7 @@ export function NutritionDayPage() {
           </div>
           <DietShortcut />
           <Notice of="own" />
-          <Button size="lg" className="glow fixed bottom-20 right-4 z-30 rounded-full lg:hidden" data-testid="nutrition-start-mobile" onClick={() => start()}>
+          <Button size="lg" className="glow fixed bottom-20 right-4 z-30 rounded-full sm:hidden" data-testid="nutrition-start-mobile" onClick={() => start()}>
             <Plus />
             Registrar
           </Button>

@@ -171,7 +171,7 @@ describe('024/FR-006 nutrition pages against the live catalog', () => {
     await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, '[data-testid="catalog-recipes"]');
     await foods.act(async () => {
       choose(foods.host.querySelector('[data-testid="recipe-filter-diet"]'), 'cetogenica');
-      choose(foods.host.querySelector('[data-testid="recipe-filter-occasion"]'), 'breakfast');
+      click(foods.host.querySelector('[data-testid="recipe-occasion-breakfast"] input'));
     });
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     const search = foods.host.querySelector('[data-testid="recipe-filter-search"]');

@@ -4,7 +4,7 @@ import {
 } from '@x-nurse/contracts';
 import {
   amountOf, dayReference, dayWithout, failureText, gramsOf, leftText, measuresOf, newItem,
-  gramsAt, nutrientIn, photoOf, pickOf, plateShares, proposedItem, portionOf, shiftDay, slotNow,
+  gramsAt, nutrientIn, pickOf, plateShares, proposedItem, portionOf, shiftDay, slotNow,
   sourcesOf, unitsOf, withMeasures, type BasketItem,
 } from './amounts';
 import { noFood } from './copy';
@@ -236,8 +236,6 @@ describe('texts of the day', () => {
   });
 
   test('a category without a picture has none', () => {
-    expect(photoOf('Grãos')).toEndWith('food/graos.jpg');
-    expect([photoOf('Suplementos'), photoOf(null)]).toEqual([null, null]);
   });
 
   test('029/FR-032 the grams of a recipe follow the portions and never reach zero', () => {

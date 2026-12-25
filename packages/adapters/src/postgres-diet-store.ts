@@ -30,6 +30,8 @@ export type RecipeSummary = {
   carbohydrate: number | null;
   fat: number | null;
   phase: number | null;
+  /** The foods of one portion. No category: the food left the catalog. */
+  plate: { foodName: string; category: string | null; grams: number }[];
 };
 
 type RecipeFilter = { diet?: string | null; occasion?: string | null; q?: string | null };
@@ -71,6 +73,8 @@ export type CopyResult =
 
 type NutrientRow = {
   recipe_id: string;
+  food_name: string;
+  category: string | null;
   grams: string;
   calories: string | null;
   protein: string | null;
@@ -102,6 +106,28 @@ export default class PostgresDietStore {
         { transaction },
       );
       return rows as DietPage[];
+    });
+  }
+
+  /** The first breakfast, meal, and snack of each diet, so a list can show what it eats. */
+  async dishesByDiet(memberId: string): Promise<Map<string, RecipeSummary[]>> {
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT DISTINCT ON (d.diet_slug, r.occasion)
+                d.diet_slug, r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
+         FROM catalog_recipe_diets d
+         JOIN catalog_recipes r ON r.id = d.recipe_id
+         WHERE r.occasion IN ('breakfast', 'meal', 'snack')
+         ORDER BY d.diet_slug, r.occasion, r.name, r.id`,
+        { transaction },
+      );
+      const picked = rows as (RecipeRow & { diet_slug: string })[];
+      const recipes = await this.#summaries(transaction, picked);
+      const dishes = new Map<string, RecipeSummary[]>();
+      picked.forEach((row, index) => {
+        dishes.set(row.diet_slug, [...dishes.get(row.diet_slug) ?? [], recipes[index]!]);
+      });
+      return dishes;
     });
   }
 
@@ -543,15 +569,17 @@ export default class PostgresDietStore {
     }
     const ids = rows.map((row) => row.id);
     const [nutrients] = await this.#sequelize.query(
-      `SELECT i.recipe_id, i.grams,
+      `SELECT i.recipe_id, i.grams, i.food_name, f.category,
               max(n.working) FILTER (WHERE n.nutrient = 'calories') AS calories,
               max(n.working) FILTER (WHERE n.nutrient = 'protein') AS protein,
               max(n.working) FILTER (WHERE n.nutrient = 'carbohydrate') AS carbohydrate,
               max(n.working) FILTER (WHERE n.nutrient = 'fat') AS fat
        FROM catalog_recipe_items i
        LEFT JOIN food_nutrients n ON n.food_id = i.food_id
+       LEFT JOIN foods f ON f.id = i.food_id
        WHERE i.recipe_id IN (:ids)
-       GROUP BY i.recipe_id, i.position, i.grams`,
+       GROUP BY i.recipe_id, i.position, i.grams, i.food_name, f.category
+       ORDER BY i.recipe_id, i.position`,
       { replacements: { ids }, transaction },
     );
     const [tags] = await this.#sequelize.query(
@@ -588,6 +616,11 @@ export default class PostgresDietStore {
         carbohydrate: carbohydrate === null ? null : Math.round(carbohydrate * 10) / 10,
         fat: fat === null ? null : Math.round(fat * 10) / 10,
         phase: row.phase ?? null,
+        plate: parts.map((item) => ({
+          foodName: item.food_name,
+          category: item.category,
+          grams: Math.round((Number(item.grams) / yieldPortions) * 100) / 100,
+        })),
       };
     });
   }

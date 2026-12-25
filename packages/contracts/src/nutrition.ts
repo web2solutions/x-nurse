@@ -698,6 +698,10 @@ export const dietChoiceInputSchema = z.object({
 export const dietTagsInputSchema = z.object({
   diets: z.array(dietSlug).max(10),
 });
+/** One food of a portion, as the plate draws it (029/FR-004). No category: it left the catalog. */
+export const plateFoodSchema = z.object({
+  foodName: z.string(), category: z.string().nullable(), grams: z.number(),
+});
 export const recipeSummarySchema = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -711,10 +715,16 @@ export const recipeSummarySchema = z.object({
   fat: z.number().nullable(),
   phase: z.number().int().min(1).max(4)
     .nullable(),
+  /** The foods of one portion, in the order of the recipe. */
+  plate: z.array(plateFoodSchema),
 });
 export const dietListSchema = z.object({
   diets: z.array(z.object({
-    slug: dietSlug, name: z.string(), summary: z.string(),
+    slug: dietSlug,
+    name: z.string(),
+    summary: z.string(),
+    /** One recipe of the diet for breakfast, one for a meal, and one for a snack. */
+    dishes: z.array(recipeSummarySchema),
   })),
   choice: z.object({
     dietSlug: dietSlug.nullable(),
@@ -985,6 +995,7 @@ export type FoodPage = z.infer<typeof foodPageSchema>;
 export type NutritionExportView = z.infer<typeof nutritionExportSchema>;
 export type DietListView = z.infer<typeof dietListSchema>;
 export type DietPageView = z.infer<typeof dietPageSchema>;
+export type PlateFood = z.infer<typeof plateFoodSchema>;
 export type DietRecipeView = z.infer<typeof dietRecipeSchema>;
 export type DietRecipeListView = z.infer<typeof dietRecipeListSchema>;
 export type RecipeSummaryView = z.infer<typeof recipeSummarySchema>;

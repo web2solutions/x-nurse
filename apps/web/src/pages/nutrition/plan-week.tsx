@@ -4,6 +4,8 @@ import { Card, cn } from '@x-nurse/ui';
 import { formatNumber } from '../../format';
 import { dayText } from './amounts';
 import { mealNames, planCopy, weekdayNames } from './copy';
+import { plateOf } from './dish-data';
+import { DishPlate } from './dish-plate';
 import {
   isOpenDay, mealCount, type PlanDay, type PlanMeal,
 } from './plan-data';
@@ -49,20 +51,17 @@ function DayButton({
         open ? 'border-primary bg-elevated' : 'border-transparent',
       )}
     >
-      <span className={cn('block text-xs', day.localDay === today ? 'font-semibold text-primary' : 'text-muted')}>
+      <span className={cn('block text-xs', day.localDay === today ? 'font-semibold text-primary-text' : 'text-muted')}>
         {day.localDay === today ? 'hoje' : weekdayNames[index]}
       </span>
       <span className="block text-sm font-semibold tabular-nums">
         {Number(day.localDay.slice(8))}
         <span className="hidden sm:inline">{`/${day.localDay.slice(5, 7)}`}</span>
       </span>
-      <span className="hidden truncate font-mono text-xs tabular-nums text-muted sm:block">
+      <span className="hidden truncate text-xs tabular-nums text-muted sm:block">
         {day.meals.length === 0 ? '—' : formatNumber(day.planned.calories, 0)}
         <span className="hidden xl:inline">{day.meals.length === 0 ? '' : ' kcal'}</span>
       </span>
-      {isOpenDay(day.localDay, today) ? null : (
-        <span className="mt-0.5 block text-[10px] text-muted">{planCopy.passed}</span>
-      )}
       <Reach day={day} />
     </button>
   );
@@ -115,22 +114,30 @@ function Cell({
       }}
       className={cn(
         'group flex h-full min-h-16 w-full flex-col rounded-md border p-2 text-left text-xs transition-colors hover:border-primary',
-        meal === undefined ? 'items-center justify-center border-dashed border-border text-subtle' : 'border-border bg-elevated',
+        meal === undefined ? 'items-center justify-center border-border text-primary-text' : 'border-border bg-elevated',
+        meal === undefined && open && 'border-dashed',
+        meal === undefined && !open && 'border-transparent',
         open ? '' : 'opacity-80',
       )}
     >
       {meal === undefined && open ? <Plus className="size-4" aria-hidden /> : null}
-      {meal === undefined && !open ? <span>{planCopy.passed}</span> : null}
+      {meal === undefined && !open ? <span className="h-px w-4 bg-input" aria-hidden /> : null}
       {meal === undefined ? null : (
         <>
-          <span className="line-clamp-2 break-words text-foreground">{foods.join(', ')}</span>
-          <span className="mt-auto flex w-full items-center justify-between gap-1 pt-1 font-mono tabular-nums text-muted">
-            {formatNumber(meal.calories, 0)}
+          <DishPlate
+            foods={plateOf(meal.items.map(({ foodName, food, grams }) => (
+              { foodName, category: food?.category ?? null, grams }
+            )))}
+            className="mx-auto max-w-20"
+          />
+          <span className="mt-1 line-clamp-2 text-center leading-tight text-foreground">{foods[0]}</span>
+          <span className="mt-auto flex w-full items-center justify-center gap-1 pt-1 tabular-nums text-muted">
+            {`${formatNumber(meal.calories, 0)} kcal`}
             <OutcomeIcon outcome={meal.outcome} />
           </span>
-          {dayOpen ? null : <span className="text-[10px] text-muted">{planCopy.passed}</span>}
+          {dayOpen ? null : <span className="text-xs text-muted">{planCopy.passed}</span>}
           {meal.outcome === null ? null : (
-            <span className="text-[10px] text-muted">{planCopy.outcomes[meal.outcome]}</span>
+            <span className="text-xs text-muted">{planCopy.outcomes[meal.outcome]}</span>
           )}
         </>
       )}
