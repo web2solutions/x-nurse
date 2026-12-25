@@ -27,8 +27,7 @@ bun run --filter @x-nurse/site build
 bun run --filter @x-nurse/site start
 ```
 
-Development and builds execute under the pinned Bun runtime. Production `start` selects
-Node explicitly, including the Bun-built Next output.
+Development, builds and production `start` run Next.js under the pinned Bun runtime.
 
 In end-to-end runs the port moves by `E2E_PORT_OFFSET` (see `e2e/origins.ts`); Playwright
 waits on `/calculadoras`. Outside CI the offset is required: a local run that omits

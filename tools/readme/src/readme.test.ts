@@ -30,8 +30,8 @@ it('026/AC-008.1 states the versions of the repository', () => {
   const bun = readFileSync('.bun-version', 'utf8').trim();
   expect(readme).toContain(`badge/bun-${bun}-`);
   expect(readme).toContain(`Requires Bun ${bun}`);
-  const [, node] = /badge\/node-([\d.]+)-/u.exec(readme)!;
-  expect(readFileSync('.circleci/bootstrap.sh', 'utf8')).toContain(node!);
+  expect(readme).not.toContain('badge/node-');
+  expect(readFileSync('.circleci/bootstrap.sh', 'utf8')).not.toContain('nodejs.org');
   const major = (file: string, name: string) => /\d+/u.exec(JSON.stringify(manifest(file)).split(`"${name}":"`)[1]!)![0];
   expect(readme).toContain(`Vite ${major('apps/web/package.json', 'vite')} + React ${major('apps/web/package.json', 'react')}`);
   expect(readme).toContain(`Next.js ${major('apps/site/package.json', 'next')} + React`);

@@ -1,5 +1,5 @@
 import {
-  copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync,
+  copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -102,51 +102,60 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
     const token = `--require="${root}/tools/toolchain/runtime.cjs"`;
     const original = { NODE_OPTIONS: `--trace-warnings ${token} --max-old-space-size=2048`, XNU_TOOLING_RUNTIME: 'required', KEEP: 'yes' };
     const execution = new EngineeringProcess(root, original, process.execPath);
-    const environment = execution.applicationEnvironment('node');
+    const environment = execution.applicationEnvironment('bun');
     expect(environment.NODE_OPTIONS).toBe('--trace-warnings  --max-old-space-size=2048');
     expect(environment.XNU_TOOLING_RUNTIME).toBe('');
-    expect(environment.XNU_APPLICATION_RUNTIME).toBe('node');
+    expect(environment.XNU_APPLICATION_RUNTIME).toBe('bun');
     expect(environment.KEEP).toBe('yes');
     expect(original.XNU_TOOLING_RUNTIME).toBe('required');
   });
 
-  it('refuses an explicitly configured Bun executable as the production Node host', () => {
-    const environment = { XNU_NODE_EXECUTABLE: process.execPath };
-    const execution = new EngineeringProcess(process.cwd(), environment, process.execPath);
-    expect(() => execution.nodeExecutable()).toThrow('Node executable');
+  it('010/AC-006.1 T-361a fails closed when the launcher requests any other runtime', () => {
+    ['node', 'deno', ''].forEach((value) => {
+      const environment = { E2E_APPLICATION_RUNTIME: value };
+      const execution = new EngineeringProcess(process.cwd(), environment);
+      expect(() => execution.api({})).toThrow('E2E_APPLICATION_RUNTIME must be bun');
+      expect(() => execution.site({}, 'start', 3100)).toThrow('E2E_APPLICATION_RUNTIME must be bun');
+      expect(() => new EngineeringProcess().api(environment)).toThrow('E2E_APPLICATION_RUNTIME must be bun');
+    });
   });
 
-  it('010/AC-006.1 starts real Node after a browser launcher overlays application env onto guarded parent env', () => {
-    const node = new EngineeringProcess().nodeExecutable();
+  it('010/AC-006.1 starts Bun with an isolated application environment over the guarded parent', () => {
     const parent = {
       ...process.env,
-      XNU_NODE_EXECUTABLE: node,
+      PATH: temporary(),
       XNU_TOOLING_RUNTIME: 'required',
       NODE_OPTIONS: `--require="${path.resolve('tools/toolchain/runtime.cjs')}"`,
     };
     const launch = new EngineeringProcess(process.cwd(), parent).api(parent);
-    // Playwright's web-server launcher inherits the parent before applying these overrides.
-    const result = spawnSync(node, [
-      '--require', path.resolve('tools/tooling/application-runtime.cjs'),
-      '-e', 'console.log(JSON.stringify({ runtime: process.versions.bun ?? "node", marker: process.env.XNU_TOOLING_RUNTIME }));',
+    const result = spawnSync(process.execPath, [
+      '--no-env-file', '--preload', path.resolve('tools/tooling/application-runtime.cjs'),
+      '-e', 'console.log(JSON.stringify({ runtime: process.versions.bun, marker: process.env.XNU_TOOLING_RUNTIME }));',
     ], { env: { ...parent, ...launch.env }, encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual({ runtime: 'node', marker: '' });
+    expect(JSON.parse(result.stdout)).toEqual({ runtime: process.versions.bun, marker: '' });
     expect(launch.env.NODE_OPTIONS).toBe('');
     expect(parent.XNU_TOOLING_RUNTIME).toBe('required');
     expect(parent.NODE_OPTIONS).toContain('runtime.cjs');
   });
 
-  it('uses the API workspace and explicit Node host, never a Bun shim', () => {
+  it('010/AC-006.1 defaults API and Next production to an absolute Bun executable without Node on PATH', () => {
     const root = temporary();
-    const bin = path.join(root, 'node');
-    writeFileSync(bin, '', { mode: 0o700 });
-    const execution = new EngineeringProcess(root, { XNU_NODE_EXECUTABLE: bin }, process.execPath);
-    const launch = execution.api({ XNU_NODE_EXECUTABLE: bin });
-    expect(launch.command).toStartWith(`'${realpathSync(bin)}'`);
-    expect(launch.command).toContain('--experimental-strip-types');
-    expect(launch.cwd).toBe(path.join(root, 'apps/api'));
-    expect(launch.env.XNU_APPLICATION_RUNTIME).toBe('node');
+    const execution = new EngineeringProcess(root, { PATH: root });
+    const api = execution.api({});
+    const site = execution.site({}, 'start', 3140);
+    [api, site].forEach((launch) => {
+      expect(launch.command).toStartWith(`'${process.execPath}'`);
+      expect(launch.command).toContain('--preload');
+      expect(launch.command).toContain('/tools/tooling/application-runtime.cjs');
+      expect(launch.env.XNU_APPLICATION_RUNTIME).toBe('bun');
+    });
+    expect(api.command).toContain('/tools/tooling/optional-env.mjs');
+    expect(api.command).toContain('/apps/api/src/serve.ts');
+    expect(api.cwd).toBe(path.join(root, 'apps/api'));
+    expect(site.command).toContain('/apps/site/node_modules/next/dist/bin/next');
+    expect(site.command).toContain("'start'");
+    expect(site.cwd).toBe(path.join(root, 'apps/site'));
   });
 
   it('uses Bun for the API development smoke and workspace-local Next and Vite binaries', () => {
@@ -158,73 +167,39 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
     expect(() => execution.vite('../outside', {}, 5216)).toThrow('Unknown Vite workspace');
   });
 
-  it('runs the actual Node host without Bun on its PATH and preserves native tools and the runner environment', () => {
-    const root = temporary();
-    const native = path.join(root, 'native-bin');
-    const shim = path.join(root, 'bun-shim');
-    const evidence = path.join(root, 'node-runtime.jsonl');
-    mkdirSync(native);
-    mkdirSync(shim);
-    symlinkSync(process.execPath, path.join(shim, 'node'));
+  it('010/AC-006.1 executes Next with the pinned runtime, native tools and no Node', () => {
+    const native = temporary();
+    const evidence = path.join(native, 'runtime.jsonl');
     writeFileSync(path.join(native, 'xnu-native-sentinel'), '#!/bin/sh\nprintf "native works"\n', { mode: 0o700 });
-    const node = new EngineeringProcess().nodeExecutable();
-    const bunDirectory = path.dirname(process.execPath);
-    const originalPath = [shim, bunDirectory, path.dirname(node), native].join(path.delimiter);
-    // CircleCI runs the suite under a TTY, so workers export FORCE_COLOR and a child
-    // Node colors primitive console.log output; the probe prints an explicit string.
-    const original = {
-      ...process.env, PATH: originalPath, XNU_NODE_EXECUTABLE: node, FORCE_COLOR: '1',
-    };
-    const execution = new EngineeringProcess(process.cwd(), original, process.execPath);
-    const environment = execution.applicationEnvironment('node', {
-      ...original, XNU_TOOLING_ATTESTATION_FILE: evidence,
+    const original = { PATH: native, XNU_TOOLING_ATTESTATION_FILE: evidence };
+    const launch = new EngineeringProcess().site(original, 'start', 3140);
+    const version = launch.command.replace(/'start'.*$/u, "'--version'");
+    const result = spawnSync('/bin/sh', ['-c', version], {
+      env: launch.env, cwd: launch.cwd, encoding: 'utf8',
     });
-    const result = spawnSync(node, ['--require', path.resolve('tools/tooling/application-runtime.cjs'), '-e', [
-      'const { spawnSync } = require("node:child_process");',
-      'const bun = spawnSync("bun", ["--version"]);',
-      'const native = spawnSync("xnu-native-sentinel", [], { encoding: "utf8" });',
-      'const child = spawnSync("node", ["-e", "console.log(String(Boolean(process.versions.bun)))"], { encoding: "utf8" });',
-      'console.log(JSON.stringify({ bunError: bun.error?.code, native: native.stdout, node: process.execPath, childBun: child.stdout.trim() }));',
-    ].join('\n')], { env: environment, encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout), result.stdout).toEqual({
-      bunError: 'ENOENT', native: 'native works', node, childBun: 'false',
+    expect(result.stdout).toContain('Next.js');
+    expect(JSON.parse(readFileSync(evidence, 'utf8'))).toMatchObject({
+      applicationRuntime: 'bun', bunVersion: process.versions.bun, executable: process.execPath,
     });
-    expect(JSON.parse(readFileSync(evidence, 'utf8')).applicationRuntime).toBe('node');
-    expect(original.PATH).toBe(originalPath);
-    expect(execution.applicationEnvironment('bun', original).PATH).toBe(originalPath);
+    expect(spawnSync('xnu-native-sentinel', [], { env: launch.env, encoding: 'utf8' }).stdout).toBe('native works');
+    expect(launch.env.PATH).toBe(original.PATH);
   });
 
-  it('refuses a Node application environment that still exposes Bun before application code executes', () => {
-    const node = new EngineeringProcess().nodeExecutable();
-    const result = spawnSync(node, ['--require', path.resolve('tools/tooling/application-runtime.cjs'), '-e', 'process.stdout.write("must not run")'], {
-      env: {
-        ...process.env,
-        NODE_OPTIONS: '',
-        XNU_TOOLING_RUNTIME: '',
-        XNU_APPLICATION_RUNTIME: 'node',
-        PATH: [path.dirname(process.execPath), path.dirname(node)].join(path.delimiter),
-      },
-      encoding: 'utf8',
-    });
-    expect(result.status).not.toBe(0);
-    expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('Node application PATH must not expose Bun');
-  });
-
-  it('refuses a Bun node shim even when no bun command is on the Node host PATH', () => {
+  it('010/AC-006.2 rejects a stale pin before entry or runtime attestation', () => {
     const root = temporary();
-    symlinkSync(process.execPath, path.join(root, 'node'));
-    const node = new EngineeringProcess().nodeExecutable();
-    const result = spawnSync(node, ['--require', path.resolve('tools/tooling/application-runtime.cjs'), '-e', 'process.stdout.write("must not run")'], {
-      env: {
-        ...process.env, NODE_OPTIONS: '', XNU_TOOLING_RUNTIME: '', XNU_APPLICATION_RUNTIME: 'node', PATH: root,
-      },
-      encoding: 'utf8',
+    const guard = path.join(root, 'tools/tooling/application-runtime.cjs');
+    const evidence = path.join(root, 'runtime.jsonl');
+    mkdirSync(path.dirname(guard), { recursive: true });
+    copyFileSync(path.resolve('tools/tooling/application-runtime.cjs'), guard);
+    writeFileSync(path.join(root, '.bun-version'), '0.0.0\n');
+    const result = spawnSync(process.execPath, ['--no-env-file', '--preload', guard, '-e', 'console.log("entered")'], {
+      env: { XNU_APPLICATION_RUNTIME: 'bun', XNU_TOOLING_ATTESTATION_FILE: evidence }, encoding: 'utf8',
     });
     expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Application requires Bun 0.0.0');
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('Node application PATH must not expose Bun');
+    expect(() => readFileSync(evidence, 'utf8')).toThrow();
   });
 
   it('propagates a real child exit status and records a validated application engine', () => {
@@ -243,6 +218,42 @@ describe('010/AC-002.1 tooling launches and production application boundary', ()
       env: { ...process.env, XNU_APPLICATION_RUNTIME: 'node' }, encoding: 'utf8',
     });
     expect(wrong.status).not.toBe(0);
-    expect(wrong.stderr).toContain('Application requires node');
+    expect(wrong.stderr).toContain('Application requires Bun');
   });
+});
+
+it('010/AC-006.2 T-361a both actual start scripts reject a different pin before opening ports', () => {
+  const root = temporary();
+  mkdirSync(path.join(root, 'tools/tooling'), { recursive: true });
+  ['application-runtime.cjs', 'optional-env.mjs'].forEach((file) => {
+    copyFileSync(path.resolve('tools/tooling', file), path.join(root, 'tools/tooling', file));
+  });
+  ([['api', 'src/serve.ts'], ['site', 'node_modules/next/dist/bin/next']] as const).forEach(([app, file]) => {
+    const cwd = path.join(root, 'apps', app);
+    mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
+    copyFileSync(path.resolve('apps', app, 'package.json'), path.join(cwd, 'package.json'));
+    writeFileSync(path.join(cwd, file), "console.log('started');");
+    const launch = () => spawnSync(process.execPath, ['run', 'start'], {
+      cwd, encoding: 'utf8', env: { PATH: path.dirname(process.execPath) }, timeout: 5000,
+    });
+    writeFileSync(path.join(root, '.bun-version'), '0.0.0');
+    const wrong = launch();
+    expect(wrong.status).not.toBe(0);
+    expect(wrong.stderr).toContain('Application requires Bun 0.0.0');
+    expect(wrong.stdout).not.toContain('started');
+    writeFileSync(path.join(root, '.bun-version'), Bun.version);
+    const correct = launch();
+    expect(correct.status, correct.stderr).toBe(0);
+    expect(correct.stdout.trim()).toBe('started');
+  });
+});
+
+it('010/AC-006.1 T-361a 008/AC-015.4 only the isolated clock receives the Bun preload', () => {
+  const tooling = new EngineeringProcess();
+  const at = '2026-12-24T02:30:00.000Z';
+  const frozen = tooling.api({}, at);
+  expect(frozen.command).toContain(`'--preload' '${path.resolve('e2e/frozen-clock.mjs')}'`);
+  expect(frozen.env.E2E_FROZEN_NOW).toBe(at);
+  expect(frozen.env.NODE_OPTIONS).not.toContain('--import');
+  expect(tooling.api({ E2E_FROZEN_NOW: at }).command).not.toContain('frozen-clock');
 });

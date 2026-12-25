@@ -2,7 +2,6 @@
 
 [![CircleCI](https://dl.circleci.com/status-badge/img/gh/web2solutions/x-nurse/tree/main.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/gh/web2solutions/x-nurse/tree/main)
 [![Coverage](https://img.shields.io/badge/coverage-99%25_lines-brightgreen)](#quality-gates)
-[![Node](https://img.shields.io/badge/node-22.23.1-339933?logo=node.js&logoColor=white)](package.json)
 [![Bun](https://img.shields.io/badge/bun-1.4.5-000000?logo=bun&logoColor=white)](.bun-version)
 
 ## What it is
@@ -19,7 +18,7 @@ of data; the apps are thin surfaces over it.
 | [`apps/web`](apps/web/README.md) | Customer app (sign-in SPA, installable PWA) | Vite 8 + React 19 |
 | [`apps/site`](apps/site/README.md) | Public website: catalog, guides, calculators (no sign-in) | Next.js 16 + React 19, SSR |
 | [`apps/backoffice-web`](apps/backoffice-web/README.md) | Operator console (internal, role-based) | Vite 8 + React 19 |
-| [`apps/api`](apps/api/README.md) | The backend: single owner of rules and data, `/v1` HTTP | Node 22 on TypeScript sources (Bun in local development), Sequelize 6 |
+| [`apps/api`](apps/api/README.md) | The backend: single owner of rules and data, `/v1` HTTP | Bun on TypeScript sources, Sequelize 6 |
 | [`apps/model`](apps/model/README.md) | Data-model canvas (internal dev tool) | Vite 8 + plain TypeScript |
 
 Retired references kept in the tree: [`apps/client`](apps/client/README.md) (Ionic
@@ -34,7 +33,7 @@ flowchart LR
     site["apps/site — public site (Next.js 16, SSR)"]
     web["apps/web — customer app (Vite + React 19)"]
     office["apps/backoffice-web — operator console (Vite + React 19)"]
-    api["apps/api — HTTP API under /v1 (Node 22, no framework)"]
+    api["apps/api — HTTP API under /v1 (Bun, no framework)"]
     adapters["packages/adapters — Sequelize 6"]
     db[("PostgreSQL 16")]
     shared["packages/* — domain, contracts, ui, i18n"]
@@ -51,7 +50,7 @@ flowchart LR
 
 ## Quickstart
 
-Requires Bun 1.4.5 (`.bun-version`), Node 22.23.1 for the production host, and
+Requires Bun 1.4.5 (`.bun-version`) and
 Docker (for Postgres and the local mailbox).
 
 ```sh
@@ -96,9 +95,10 @@ the working tree and untracked sources with the merge base of `origin/dev`. Fetc
 `origin/dev` first. A stale branch, global changes, unknown paths or an unreliable
 selection trigger the full Bun suite. Use `bun run test:coverage` to measure all sources.
 
-CI always runs the full suite. It can prioritize affected tests using validated
-timings from a successful coverage run on `dev`. On a cold cache it uses Bun’s default
-order. The `coverage-order` job fixes that order once per workflow, so a new cache
+CI always runs the full suite. The pinned `bun-affected` selector prioritizes tests using
+validated timings from `dev`. On GitHub Actions, branch pushes read a timing artifact from
+a successful `dev` run. The revision, Bun build, lockfile and test inventory must match.
+Missing or incompatible timings keep Bun’s default order. The `coverage-order` job fixes that order once per workflow, so a new cache
 or a concurrent merge to `dev` cannot give the workers different inputs.
 Two Bun workers split test files while a third executor runs static checks.
 The required `checks` job verifies that the workers ran the complete inventory exactly
@@ -125,8 +125,7 @@ other stands by.
   both are out of credit, nothing becomes green and nothing retries.
 - While GitHub Actions is active, CircleCI still verifies branches other than `main` when it has
   credit, because only `main` receives the credential that reads the active provider.
-- **The switch is off until the owner configures it.** Until then CircleCI verifies every push. It
-  also needs `ci-provider.yml` on `main`, because GitHub starts a status workflow only from the
+- Automatic switching requires the owner-configured environments and `ci-provider.yml` on `main`, because GitHub starts a status workflow only from the
   default branch.
 
 | File | Purpose |

@@ -6,8 +6,7 @@ site (`apps/site`, server-side) through one versioned HTTP contract under `/v1`.
 
 ## Stack
 
-- Node.js 22+ in production, run directly on TypeScript sources (`--experimental-strip-types`, via
-  `tools/node-ts/register.mjs`) — no build step.
+- Bun runs TypeScript sources directly. Vercel runs the Bun-targeted bundle on Bun 1.4.x.
 - No web framework: routing is the project's own `Router` class (`src/router.ts`); every
   handler is an object-oriented controller wired by constructor injection in
   `src/container.ts` (constitution XI).
@@ -30,8 +29,7 @@ bun run db:migrate
 bun run --filter @x-nurse/api dev    # Bun development host
 ```
 
-Production retains the explicit Node entry point: `bun run --filter @x-nurse/api start`
-(or its `node` command from `package.json` when Bun is absent from the application host).
+Start the production host with `bun run --filter @x-nurse/api start`.
 
 Default listen address: `http://127.0.0.1:8788` (`API_HOST`/`API_PORT`). Liveness:
 `GET /v1/health`. In end-to-end runs every port moves by `E2E_PORT_OFFSET`

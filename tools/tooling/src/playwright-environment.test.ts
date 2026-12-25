@@ -8,10 +8,9 @@ import path from 'node:path';
 import { expect, it } from 'bun:test';
 import EngineeringProcess from '../engineering-process.mjs';
 
-it('010/AC-002.1, AC-006.1 real Playwright webServer overlays exempt only application hosts', async () => {
+it('010/AC-002.1, AC-006.1 Playwright webServer uses Bun for every application host', async () => {
   const root = process.cwd();
   const execution = new EngineeringProcess(root);
-  const node = execution.nodeExecutable();
   const parentWorker = process.env.JEST_WORKER_ID;
   const parentGuard = process.env.XNU_TOOLING_RUNTIME;
   const fixture = mkdtempSync(path.join(tmpdir(), 'xnu playwright env '));
@@ -44,7 +43,7 @@ createServer((request, response) => {
     marker: process.env.XNU_TOOLING_RUNTIME, options: process.env.NODE_OPTIONS,
     applicationRuntime: process.env.XNU_APPLICATION_RUNTIME,
     thirdParty: process.env.XNU_THIRD_PARTY_PRELOAD ?? '',
-    bunOnPath: spawnSync('bun', ['--version']).error?.code ?? 'found',
+    nodeOnPath: spawnSync('node', ['--version']).error?.code ?? 'found',
   }));
 }).listen(Number(process.env.XNU_FIXTURE_PORT), '127.0.0.1');
 `);
@@ -53,14 +52,15 @@ import EngineeringProcess from ${JSON.stringify(path.join(root, 'tools/tooling/e
 const execution = new EngineeringProcess(${JSON.stringify(root)});
 const directory = ${JSON.stringify(fixture)};
 const ports = ${JSON.stringify(ports)};
-const webServer = ['node', 'node', 'bun'].map((runtime, index) => {
-  const environment = { ...process.env, XNU_FIXTURE_PORT: String(ports[index]) };
+const webServer = ports.map((port, index) => {
+  const environment = { ...process.env, PATH: directory, XNU_FIXTURE_PORT: String(port) };
   if (index === 1) environment.NODE_OPTIONS += ' --trace-warnings --require="' + directory + '/third-party.cjs"';
   const command = execution.command([
-    runtime === 'node' ? '--require' : '--preload', execution.applicationGuard,
+    '--no-env-file', '--preload', execution.applicationGuard,
+    ...(index === 1 ? ['--preload', directory + '/third-party.cjs'] : []),
     directory + '/server.mjs',
-  ], runtime === 'node' ? execution.nodeExecutable() : process.execPath);
-  return { command, cwd: directory, env: execution.applicationEnvironment(runtime, environment),
+  ]);
+  return { command, cwd: directory, env: execution.applicationEnvironment('bun', environment),
     url: 'http://127.0.0.1:' + ports[index], reuseExistingServer: false, timeout: 10000 };
 });
 export default { testDir: directory, testMatch: 'boundary.spec.mjs', workers: 1,
@@ -68,27 +68,22 @@ export default { testDir: directory, testMatch: 'boundary.spec.mjs', workers: 1,
 `);
     writeFileSync(path.join(fixture, 'boundary.spec.mjs'), `
 import { test, expect } from ${JSON.stringify(path.join(root, 'node_modules/@playwright/test/index.mjs'))};
-import { spawnSync } from 'node:child_process';
 test('real application boundaries under an inherited engineering guard', async ({ request }) => {
   expect(Boolean(process.versions.bun)).toBe(true);
   expect(process.env.JEST_WORKER_ID).toBeUndefined();
-  const forbidden = spawnSync(${JSON.stringify(node)}, ['-e', 'process.stdout.write("must not run")'],
-    { env: process.env, encoding: 'utf8' });
-  expect(forbidden.status).not.toBe(0);
-  expect(forbidden.stdout).toBe('');
-  expect(forbidden.stderr).toContain('Engineering commands require Bun');
+  expect(process.env.XNU_TOOLING_RUNTIME).toBe('required');
+  expect(process.env.NODE_OPTIONS).toContain('tools/toolchain/runtime.cjs');
   const ports = ${JSON.stringify(ports)};
   for (const [index, port] of ports.entries()) {
     const response = await request.get('http://127.0.0.1:' + port);
     expect(response.ok()).toBe(true);
     const data = await response.json();
-    const runtime = index === 2 ? 'bun' : 'node';
-    expect(data.runtime).toBe(runtime);
-    expect(data.applicationRuntime).toBe(runtime);
-    expect(data.executable).toBe(index === 2 ? ${JSON.stringify(process.execPath)} : ${JSON.stringify(node)});
+    expect(data.runtime).toBe('bun');
+    expect(data.applicationRuntime).toBe('bun');
+    expect(data.executable).toBe(${JSON.stringify(process.execPath)});
     expect(data.marker).toBe('');
     expect(data.options).not.toContain('tools/toolchain/runtime.cjs');
-    expect(data.bunOnPath).toBe('ENOENT');
+    expect(data.nodeOnPath).toBe('ENOENT');
     if (index === 1) {
       expect(data.thirdParty).toBe('kept');
       expect(data.options).toContain('third-party.cjs');
@@ -106,9 +101,7 @@ test('real application boundaries under an inherited engineering guard', async (
     const evidence = path.join(fixture, 'runtime.jsonl');
     const environment: NodeJS.ProcessEnv = {
       ...process.env,
-      PATH: [path.dirname(node), '/usr/bin', '/bin'].join(path.delimiter),
       NODE_OPTIONS: '',
-      XNU_NODE_EXECUTABLE: node,
       XNU_TOOLING_ATTESTATION_FILE: evidence,
     };
     // Bun's isolated unit worker exposes Jest compatibility metadata. The nested
@@ -126,8 +119,8 @@ test('real application boundaries under an inherited engineering guard', async (
     expect(result.stdout).toContain('1 passed');
     const records = readFileSync(evidence, 'utf8').trim().split('\n')
       .map((line) => JSON.parse(line) as { applicationRuntime?: string });
-    expect(records.filter((record) => record.applicationRuntime === 'node')).toHaveLength(2);
-    expect(records.filter((record) => record.applicationRuntime === 'bun')).toHaveLength(1);
+    expect(records.filter((record) => record.applicationRuntime === 'node')).toHaveLength(0);
+    expect(records.filter((record) => record.applicationRuntime === 'bun')).toHaveLength(3);
   } finally {
     rmSync(fixture, { recursive: true, force: true });
   }

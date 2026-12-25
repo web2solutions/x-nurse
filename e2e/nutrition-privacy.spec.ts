@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
@@ -231,7 +230,6 @@ async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>
   const tooling = new EngineeringProcess();
   const port = 3216 + Number(process.env.E2E_PORT_OFFSET ?? '0');
   const origin = `http://127.0.0.1:${port}`;
-  const frozen = fileURLToPath(new URL('./frozen-clock.mjs', import.meta.url));
   const launched = tooling.api({
     ...process.env,
     API_PORT: String(port),
@@ -243,13 +241,11 @@ async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>
     ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
     ATTEMPT_LIMIT_SCALE: '50',
     GUIDE_SEED: 'off',
-    E2E_FROZEN_NOW: at,
-    NODE_OPTIONS: `--import ${frozen}`,
     MAILPIT_URL: mailpit,
     // Playwright injects this default into the main API because CI has no .env.
     // The frozen API is a second process and must receive the same secret, or boot fails.
     SITE_REFRESH_SECRET: e2eSiteRefreshSecret,
-  });
+  }, at);
   const child: ChildProcess = spawn(launched.command, {
     cwd: launched.cwd,
     env: launched.env,

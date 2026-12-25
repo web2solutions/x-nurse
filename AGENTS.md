@@ -34,9 +34,9 @@ This project is spec-driven. Before planning or writing any code:
   (for example a full log requested by the user); say so when you do.
 
 The canonical JavaScript/TypeScript engineering runtime is the Bun version in
-`.bun-version`; invoke project scripts with `rtk proxy bun run <script>`. Node remains the
-explicit production application host. Engineering commands must not silently fall back to
-Node or restore a second package-manager lockfile (spec 010, decision 0021).
+`.bun-version`; invoke project scripts with `rtk proxy bun run <script>`. Production and CI also
+use Bun. Do not fall back to Node or restore a second package-manager lockfile (spec 010,
+decisions 0021 and 0049).
 
 ## 2. Caveman — compress agent prose
 

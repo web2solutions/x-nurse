@@ -33,7 +33,7 @@ const RELEASE_AGE_EXCEPTIONS = [
   '@tanstack/react-query@5.108.6',
 ];
 
-/** Canonical engineering policy; Node remains an explicit application host. */
+/** 010/T-361d requires explicit Bun execution in engineering and production. */
 export default class ToolchainPolicy {
   constructor(
     private readonly root: string,
@@ -61,8 +61,11 @@ export default class ToolchainPolicy {
     manifests.forEach((file) => ToolchainPolicy.checkScripts(file, this.readObject(file)));
     ['apps/api/package.json', 'apps/site/package.json'].forEach((file) => {
       const scripts = ToolchainPolicy.object(this.readObject(file).scripts, `${file} scripts`);
-      if (typeof scripts.start !== 'string' || !/^node\s/u.test(scripts.start)) {
-        throw new Error(`${file} production start must select Node explicitly.`);
+      if (typeof scripts.start !== 'string' || !/^bun\s+\S/u.test(scripts.start)) {
+        throw new Error(`${file} production start must select Bun explicitly.`);
+      }
+      if (file === 'apps/site/package.json' && !/\s--bun\s/u.test(scripts.start)) {
+        throw new Error('Next production start requires --bun to override its shebang.');
       }
     });
     const productionFiles = this.productionFiles();
@@ -87,7 +90,7 @@ export default class ToolchainPolicy {
     }
     const run = ToolchainPolicy.object(config.run, 'bunfig.toml run');
     if (run.bun !== false) {
-      throw new Error('Global Bun shebang remapping must stay off for Node production starts.');
+      throw new Error('Global Bun shebang remapping must stay off. Use explicit Bun commands.');
     }
     if (run.noOrphans !== true) {
       throw new Error('Retain noOrphans so engineering cancellation closes owned descendants.');
@@ -101,9 +104,6 @@ export default class ToolchainPolicy {
     const engines = ToolchainPolicy.object(manifest.engines, 'engines');
     if (engines.bun !== bunVersion) {
       throw new Error('engines.bun must match .bun-version.');
-    }
-    if (typeof engines.node !== 'string' || !/^>=22(?:\.\d+){0,2}$/u.test(engines.node)) {
-      throw new Error('The Node production engine must retain the Node 22 minimum.');
     }
     if (!Array.isArray(manifest.workspaces)
       || JSON.stringify([...manifest.workspaces].sort())
@@ -135,12 +135,15 @@ export default class ToolchainPolicy {
   }
 
   private static checkScripts(file: string, manifest: Record<string, unknown>): void {
+    if (manifest.engines !== undefined
+      && Object.hasOwn(ToolchainPolicy.object(manifest.engines, `${file} engines`), 'node')) {
+      throw new Error(`${file} must not require a Node engine.`);
+    }
     if (manifest.scripts === undefined) return;
     const scripts = ToolchainPolicy.object(manifest.scripts, `${file} scripts`);
     Object.entries(scripts).forEach(([name, command]) => {
       if (typeof command !== 'string') throw new Error(`${file} ${name} must be a command string.`);
-      if (name === 'start' && ['apps/api/package.json', 'apps/site/package.json'].includes(file)) return;
-      command.split(/&&|\|\||;/u).forEach((part) => {
+      command.split(/[&|;\n]/u).forEach((part) => {
         const instruction = part.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*/u, '');
         const executable = instruction.split(/\s/u)[0];
         if (executable && !['bun', 'git', 'docker', 'rm', 'mkdir', 'cp'].includes(executable)) {
@@ -180,12 +183,25 @@ export default class ToolchainPolicy {
       });
   }
 
+  private static launchesNode(call: ts.CallExpression): boolean {
+    const target = call.expression;
+    if (!ts.isIdentifier(target) && !ts.isPropertyAccessExpression(target)) return false;
+    const name = ts.isIdentifier(target) ? target.text : target.name.text;
+    if (!/^(?:spawn|exec|execFile)(?:Sync)?$/u.test(name)) return false;
+    const first = call.arguments[0];
+    const command = first && ts.isArrayLiteralExpression(first) ? first.elements[0] : first;
+    return !!command && ts.isStringLiteralLike(command)
+      && /^(?:[^\s]*[/\\])?node(?:\.exe)?(?:\s|$)/u.test(command.text.trim());
+  }
+
   private checkSource(filename: string): void {
     const source = ts.createSourceFile(filename, readFileSync(filename, 'utf8'), ts.ScriptTarget.Latest, true);
     const visit = (node: ts.Node): void => {
-      if ((ts.isIdentifier(node) && node.text === 'Bun')
-        || (ts.isStringLiteralLike(node) && (node.text === 'bun' || node.text.startsWith('bun:')))) {
-        throw new Error(`Bun production dependency in ${path.relative(this.root, filename)}.`);
+      if (ts.isCallExpression(node) && ToolchainPolicy.launchesNode(node)) {
+        throw new Error(`Explicit Node launch in ${path.relative(this.root, filename)}.`);
+      }
+      if (ts.isStringLiteralLike(node) && node.text === 'bun:test') {
+        throw new Error(`Unexpected bun:test in ${path.relative(this.root, filename)}.`);
       }
       ts.forEachChild(node, visit);
     };

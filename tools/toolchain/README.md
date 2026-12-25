@@ -1,10 +1,10 @@
 # Engineering runtime and production boundary
 
-Specification 010 and decision 0021 select the exact Bun version in `.bun-version` for
-installation, development and JavaScript/TypeScript tooling. `bun.lock` is the sole
-canonical lockfile. The application continues to run on Node.js in production.
+Specification 010 and decision 0049 select the exact Bun version in `.bun-version` for
+installation, tooling and production entry points. Vercel uses the matching Bun minor.
+`bun.lock` is the sole canonical lockfile.
 
-From the repository root:
+Run these commands from the repository root.
 
 ```sh
 bun run install:frozen
@@ -20,8 +20,9 @@ bun run e2e:guide-seed
 E2E_APPLICATION_RUNTIME=bun E2E_SITE_PRODUCTION=0 E2E_SUITE=development bun run e2e --config playwright.development.config.ts
 ```
 
-Focused/watch tests shorten the edit loop. Pre-push and CI still run the complete suite
-with the exhaustive production-source inventory and the global 99% line gate. Database
+Focused/watch tests shorten the edit loop. Use `bun run test:affected` for local
+impact analysis. Pre-push runs static checks. CI prioritizes affected tests when valid
+measurements exist, runs the full suite and enforces the global 99% line gate. Database
 isolation, real API/browser persistence proof and the three catalog contexts are retained.
 
 `environment.sh` is sourced by engineering hooks and CI shell steps. It retains existing
@@ -33,16 +34,14 @@ Preload runtime code on the JavaScript entry itself. Bun 1.4.5 can print usage a
 for `bun --preload <file> run <script>` without executing the script. `bun run <script>`
 invokes the canonical manifest command, whose actual JavaScript entry carries its guard.
 
-Production application hosts use an explicit Node executable captured before Bun's scoped
-`--bun` shim. Test launchers override only their own engineering marker/preload for those
-hosts, preserving unrelated caller options. Empty overrides prevent browser launchers from
-restoring the guarded parent environment. Do not inject an engineering-only guard into
-the standalone production `start` command.
+API and site start scripts select Bun explicitly. The site passes `--bun` to keep Next
+under Bun regardless of its shebang. Browser tests verify the application process through
+`tools/tooling/application-runtime.cjs`. They remove the engineering marker and preload
+while preserving unrelated caller options.
 
 The policy checker rejects floating pins, legacy lockfiles, weakened workspace/security
-settings, hidden Node tooling commands and Bun runtime dependencies in production sources.
-It supplements frozen installation and the real production acceptance tests; it does not
-replace them.
+settings, Node engine declarations, commands that invoke Node, and production imports of
+`bun:test`. Built-ins such as `node:fs` use Bun's compatibility APIs.
 
 The dedicated development browser smoke changes the actual Vite stylesheet temporarily
 to prove hot updates without a reload or lost form input, then restores the exact original
@@ -52,7 +51,7 @@ ports are separate from the three production acceptance contexts.
 `noOrphans` in root configuration, explicit launcher flags and the scoped shell environment
 keep cancellation local to each command's descendants. Regression tests kill real wrapper
 processes, require their children and grandchildren to stop, and verify an unrelated
-process survives. The production Node start commands do not acquire a Bun dependency.
+process survives.
 
 ## Frozen dependency installation
 
@@ -61,8 +60,7 @@ Bun-only wrapper uses built-in modules, invokes the actual native frozen install
 that child a private `node` launcher that executes the pinned Bun with the runtime guard.
 This covers trusted dependency lifecycles, which native `bun --bun install` can otherwise
 run with Node. The launcher exists only in a private temporary directory and is removed
-on success, error and interruption. The actual Node application executable is captured
-before the child PATH changes; the parent shell and production application PATH stay intact.
+on success, error and interruption. It leaves the parent shell and production PATH intact.
 
 Before starting the package manager, the wrapper requires `trustedDependencies` to be
 exactly `["argon2"]`; an expanded or missing list is refused before any lifecycle executes.
@@ -84,18 +82,11 @@ edit reaches the page while preserving the DOM and an unsaved form value.
 
 ## Continuous integration
 
-Decision 0022 selects CircleCI. Its `checks` and `e2e` jobs use the same frozen installer,
-runtime guard and complete verification commands as local development. The browser job
-uses three isolated PostgreSQL databases, Mailpit and Node production hosts, followed by
-the Bun development/HMR smoke. Runtime evidence and failure reports are retained as job
-artifacts; caches contain downloaded packages only.
+GitHub Actions and CircleCI use the same frozen installer, runtime guard and verification
+commands. Browser suites exercise PostgreSQL, Mailpit and Bun application hosts, including
+a separate development/HMR smoke test. Runtime evidence and failure reports stay in CI
+artifacts. Decision 0042 specifies how the active provider is selected.
 
-The main-only `sync-dev` job runs after both verification jobs pass. It checks the tested
-commit against current main and requires a fast-forward before pushing only to dev. Its
-repository-scoped write key is separate from the read-only checkout key and is loaded only
-in that job. A diverged dev branch fails rather than being overwritten. Private guard
-patterns live in CircleCI project settings; never put their values in configuration or logs.
-
-The Actions workflows are retained during replacement validation and removed only after
-the CircleCI jobs pass. The final delivery must prove the CircleCI-only candidate; a setup
-template or configuration-validation result alone does not establish working CI.
+A release requires successful checks, browser tests, ZAP and hosted catalog verification on
+the same provider. The `sync-dev` job verifies the current main commit and fast-forwards
+dev with a separate write credential. Never put credentials or guard patterns in logs.

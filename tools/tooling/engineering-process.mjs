@@ -1,11 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import {
-  accessSync, constants, realpathSync, statSync,
-} from 'node:fs';
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Explicit engineering engines and narrowly scoped production application exemptions. */
+/** Bun process launches with separate tooling and application attestations. */
 export default class EngineeringProcess {
   constructor(root = fileURLToPath(new URL('../../', import.meta.url)), environment = process.env,
     bunExecutable = process.execPath) {
@@ -47,14 +45,8 @@ export default class EngineeringProcess {
     if (result.status !== 0) process.exit(result.status ?? 1);
   }
 
-  toolingEnvironment(environment = this.environment) {
-    return this.runtime() === 'node'
-      ? { ...environment, XNU_NODE_EXECUTABLE: this.nodeExecutable() } : { ...environment };
-  }
-
   playwright(args, environment = this.environment) {
-    this.step([path.join(this.root, 'node_modules/@playwright/test/cli.js'), ...args],
-      this.toolingEnvironment(environment));
+    this.step([path.join(this.root, 'node_modules/@playwright/test/cli.js'), ...args], environment);
   }
 
   docker(args, environment = this.environment) {
@@ -64,10 +56,13 @@ export default class EngineeringProcess {
   }
 
   applicationEnvironment(runtime, environment = this.environment) {
+    const requested = [runtime, this.environment.E2E_APPLICATION_RUNTIME, environment.E2E_APPLICATION_RUNTIME];
+    if (requested.some((value) => value !== undefined && value !== 'bun')) {
+      throw new Error('E2E_APPLICATION_RUNTIME must be bun.');
+    }
     // Browser launchers overlay these values onto their parent environment. Empty strings
     // must override inherited tooling settings; omission would restore the Node tripwire.
     const result = { ...environment, XNU_APPLICATION_RUNTIME: runtime, XNU_TOOLING_RUNTIME: '' };
-    if (runtime === 'node') result.PATH = this.nodeApplicationPath(environment);
     if (result.NODE_OPTIONS) {
       const owned = new Set([this.guard]);
       try { owned.add(realpathSync(this.guard)); } catch { /* A fixture may not have a guard. */ }
@@ -81,71 +76,29 @@ export default class EngineeringProcess {
     return Object.fromEntries(Object.entries(result).filter(([, value]) => typeof value === 'string'));
   }
 
-  nodeApplicationPath(environment = this.environment) {
-    const original = environment.PATH ?? this.environment.PATH ?? process.env.PATH ?? '';
-    return original.split(path.delimiter).map((directory) => path.resolve(this.root, directory))
-      .filter((directory) => !['bun', 'bun.exe', 'bunx', 'bunx.exe', 'node', 'node.exe'].some((name) => {
-        const executable = path.join(directory, name);
-        try {
-          accessSync(executable, constants.X_OK);
-          if (!statSync(executable).isFile()) return false;
-          return !/^node(?:\.exe)?$/u.test(name)
-            || /^bun(?:\.exe)?$/u.test(path.basename(realpathSync(executable)));
-        } catch {
-          return false;
-        }
-      })).join(path.delimiter);
-  }
-
-  nodeExecutable() {
-    const configured = this.environment.XNU_NODE_EXECUTABLE;
-    const candidates = configured ? [configured] : (this.environment.PATH ?? '').split(path.delimiter)
-      .map((directory) => path.join(directory, process.platform === 'win32' ? 'node.exe' : 'node'));
-    const found = candidates.map((candidate) => {
-      try {
-        accessSync(candidate, constants.X_OK);
-        const executable = realpathSync(candidate);
-        return /^node(?:\.exe)?$/u.test(path.basename(executable)) ? executable : undefined;
-      } catch {
-        return undefined;
-      }
-    }).find(Boolean);
-    if (!found) throw new Error('A real Node executable is required for production application acceptance.');
-    return found;
-  }
-
-  runtime() {
-    const runtime = this.environment.E2E_APPLICATION_RUNTIME ?? 'node';
-    if (!['node', 'bun'].includes(runtime)) throw new Error('E2E_APPLICATION_RUNTIME must be node or bun.');
-    return runtime;
-  }
-
-  api(environment) {
-    const runtime = this.runtime();
+  api(environment, frozenAt) {
+    const clock = frozenAt ? ['--preload', path.join(this.root, 'e2e/frozen-clock.mjs')] : [];
+    const env = this.applicationEnvironment('bun', environment);
+    if (frozenAt) env.E2E_FROZEN_NOW = frozenAt;
     const cwd = path.join(this.root, 'apps/api');
-    const entry = path.join(cwd, 'src/serve.ts');
-    const args = runtime === 'node'
-      ? ['--require', this.applicationGuard, `--env-file-if-exists=${path.join(this.root, '.env')}`,
-        '--experimental-strip-types', '--import', path.join(this.root, 'tools/node-ts/register.mjs'), entry]
-      : ['--no-env-file', '--preload', this.applicationGuard, entry];
     return {
-      command: this.command(args, runtime === 'node' ? this.nodeExecutable() : this.bunExecutable),
+      command: this.command(['--no-orphans', '--no-env-file', '--preload', this.applicationGuard,
+        '--preload', path.join(this.root, 'tools/tooling/optional-env.mjs'), ...clock, path.join(cwd, 'src/serve.ts')]),
       cwd,
-      env: this.applicationEnvironment(runtime, environment),
+      env,
     };
   }
 
   site(environment, mode, port) {
     if (!['start', 'dev', 'dev --webpack'].includes(mode)) throw new Error('Unknown Next mode.');
-    const runtime = this.runtime();
     const cwd = path.join(this.root, 'apps/site');
-    const args = [runtime === 'node' ? '--require' : '--preload', this.applicationGuard,
+    const args = ['--no-orphans', '--no-env-file', '--preload', this.applicationGuard, '--bun',
       path.join(cwd, 'node_modules/next/dist/bin/next'), ...mode.split(' '),
       '--hostname', '127.0.0.1', '--port', String(port)];
     return {
-      command: this.command(args, runtime === 'node' ? this.nodeExecutable() : this.bunExecutable),
+      command: this.command(args),
       cwd,
-      env: this.applicationEnvironment(runtime, environment),
+      env: this.applicationEnvironment('bun', environment),
     };
   }
 
