@@ -1,3 +1,4 @@
+@import "./components/UI/appearance/styles.css";
 /* x-nurse design tokens: "Laboratório escuro". Shared by site, web, and backoffice. */
 @theme {
   --color-background: #0b1220;
@@ -5,7 +6,7 @@
   --color-card: #111b30;
   --color-elevated: #172340;
   --color-border: #22304d;
-  --color-input: #2a3a5c;
+  --color-input: #7085a6;
   --color-foreground: #e2e8f0;
   --color-muted: #94a3b8;
   /* 5.4:1 on --color-card: readable for 12 px meta text (AA). */

@@ -99,6 +99,7 @@ Only `Approved` (or later) specs may be implemented.
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Implementing (XNU-328; review rerun receipts) | Eduardo Almeida |
+| 030 | X-Coach color and theme system | Implementing (XNU-330) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -155,6 +156,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |
 | 0045 | Browser failed reruns keep complete receipts | Accepted (XNU-328) |
 | 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |
+
+| 0047 | Separate palette and appearance preferences | Accepted |
 
 ## Security
 

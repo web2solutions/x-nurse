@@ -110,7 +110,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
   // page shows them enabled; disabled-with-a-reason would be a lie here.
   await page.getByRole('link', { name: 'Auditoria' }).click();
   await expect(page).toHaveURL(/\/auditoria$/u);
-  await expect(page.getByLabel('De')).toBeEnabled();
+  await expect(page.getByLabel('De', { exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Aplicar' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Exportar' })).toBeEnabled();
   await expect(page.getByLabel('Só alterações e recusas')).toBeChecked();

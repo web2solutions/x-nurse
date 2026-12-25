@@ -94,6 +94,9 @@
     "apps/model": {
       "name": "@x-nurse/model",
       "version": "0.0.0",
+      "dependencies": {
+        "@x-nurse/ui": "workspace:*",
+      },
       "devDependencies": {
         "vite": "8.4.0",
       },

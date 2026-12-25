@@ -196,6 +196,12 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
+      ...tooling.vite('model', env, ports.model),
+      url: origins.model,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
       ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, siteMode, ports.site),
       url: `${origins.site}/calculadoras`,
       reuseExistingServer: false,

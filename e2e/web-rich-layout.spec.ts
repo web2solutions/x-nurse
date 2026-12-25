@@ -56,7 +56,7 @@ test('mobile: header carries the brand, and the bottom bar holds only working ar
 
   // Brand mark plus screen title in the mobile header.
   const header = page.locator('header');
-  await expect(header.getByText('x-nurse')).toBeVisible();
+  await expect(header.getByText('X-Coach')).toBeVisible();
   await expect(header.getByTestId('topbar-title')).toHaveText('Hoje');
 
   // Bottom bar (011/FR-003): only working destinations; coming-soon Protocolos is out.
