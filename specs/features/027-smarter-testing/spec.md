@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
 - **Last updated:** 2026-12-24
-- **Related:** 010, 024, constitution III and XII, decisions 0022 and 0039, Linear XNU-328
+- **Related:** 010, 024, constitution III and XII, decisions 0022, 0039, 0044, 0045 and 0046, Linear XNU-328
 
 > The owner asked on 2026-12-24 to set up CircleCI Smarter Testing for this project.
 > The owner chose free capabilities only, and asked that both the unit suite and the
@@ -188,3 +188,4 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | 2026-12-24 | Review of pull request 310: a restored cache with a missing slice fails closed; the slice cache is saved only after every required slice file exists; the runner no longer passes `--retries`. Safe default: Playwright configs keep their existing retry counts. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Decision 0044 now matches 0045: a failed browser rerun repeats the full saved slice. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Review of pull request 310: a CircleCI rerun with a missing slice fails closed; a first single-node run refuses a partial inventory; verification JUnit proof uses node total 3 and asserts the suite file. Safe default: `e2e-main` keeps a first-run split because parallelism 4 already assigns a subset. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Decisions 0044 and 0045 restored to the first accepted text. Later cache-miss, cache-save and retry rules recorded in decision 0046. | Cursor for Eduardo Almeida |

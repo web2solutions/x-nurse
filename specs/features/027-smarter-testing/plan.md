@@ -16,7 +16,7 @@
 | V. Explicit uncertainty | Pass | No open questions |
 | VI. Health data is sensitive | Pass | Disposable test records only |
 | VII. Simplicity | Pass | Named suites wrap the current commands |
-| VIII. Decisions are recorded | Pass | Decisions 0044 and 0045 |
+| VIII. Decisions are recorded | Pass | Decisions 0044, 0045 and 0046 |
 | IX. Public artifacts stay neutral | Pass | CircleCI is already the named gate in 010 and 024 |
 
 ## 2. Approach
@@ -111,6 +111,7 @@ timing only. No secrets in `test-suites.yml`.
 
 - [0044 — CircleCI Smarter Testing](../../decisions/0044-smarter-testing.md)
 - [0045 — Browser failed reruns keep complete receipts](../../decisions/0045-smarter-testing-rerun-receipts.md)
+- [0046 — Browser rerun cache misses fail closed](../../decisions/0046-smarter-testing-rerun-cache.md)
 
 ## 9. Rollout
 

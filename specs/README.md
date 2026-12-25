@@ -152,6 +152,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
 | 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |
 | 0045 | Browser failed reruns keep complete receipts | Accepted (XNU-328) |
+| 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |
 
 ## Security
 
