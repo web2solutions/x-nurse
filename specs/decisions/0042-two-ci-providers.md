@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-24
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 026; 010/FR-008, 019/NFR-003, 024/FR-004. Amends decision 0022
+- **Related specs:** 026; 010/FR-008, 019/NFR-003, 024/FR-004. Amends decisions 0022 and 0031
 
 ## Context
 
