@@ -178,3 +178,6 @@ An omitted sibling previously matched the accepted numbers. If a published
 correction belongs to the departing source, preserve the sibling's equivalent
 number. Retain the original snapshot under an omitted source's own correction.
 Manual confirmations remain on the existing food and never become split snapshots.
+When the confirmed field itself has a published correction, reconstruct the
+pre-edit value for grouping from that correction. Keep the manual value only
+on the retained working row. Test the stored snapshot again after replay.

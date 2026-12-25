@@ -174,9 +174,18 @@ export default class FoodImporter {
     // the accepted numbers, not necessarily that raw snapshot. Operator edits
     // stay with the original identity, and unresolved gaps keep their raw value.
     const comparable = { ...food.working };
+    // A confirmation can mask the very correction that made these rows twins.
+    // Reconstruct the catalog value without copying the editor's value to a sibling.
+    const beforeConfirmation = food.confirmedFields.length === 0 ? food.snapshot
+      : FoodImporter.withPublished(
+        { ...food, working: food.snapshot },
+        published,
+        new Set(),
+      ).working;
     nutrientKeys.forEach((key) => {
-      const gap = food.gaps.includes(key) && food.working[key] == null;
-      if (gap || food.confirmedFields.includes(key)) {
+      if (food.confirmedFields.includes(key)) {
+        comparable[key] = beforeConfirmation[key] ?? null;
+      } else if (food.gaps.includes(key) && food.working[key] == null) {
         comparable[key] = food.snapshot[key] ?? null;
       }
     });

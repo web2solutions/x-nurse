@@ -95,6 +95,26 @@ describe('FoodImporter (008/FR-011, T-019)', () => {
     });
   });
 
+  it('008/T-123 separates the measured snapshot from a confirmation on that field', () => {
+    [0, 2].forEach((fiber) => {
+      const a = row({ sourceId: 'a', nutrients: { protein: 2.7, fiber: null } });
+      const b = row({ sourceId: 'b', nutrients: { protein: 2.7, fiber } });
+      const published = new Map([['a', { fiber }]]);
+      const [food] = FoodImporter.plan([a, b], [], published).upserts;
+      const stored = {
+        ...food!, key: 'kept', confirmedFields: ['fiber'], working: { ...food!.working, fiber: 3 },
+      };
+      const changed = { ...a, nutrients: { protein: 4, fiber: null } };
+      const split = FoodImporter.plan([changed], [stored], published);
+      expect(split.upserts[0]).toMatchObject({
+        sourceIds: ['b'], key: 'kept', snapshot: { fiber }, working: { fiber: 3, protein: 2.7 },
+      });
+      expect(split.upserts[1]).toMatchObject({
+        sourceIds: ['a'], snapshot: { fiber: null }, working: { fiber, protein: 4 },
+      });
+    });
+  });
+
   it('008/AC-011.5 an accepted zero retains its value when a negative raw source leaves', () => {
     const a = row({ sourceId: 'a', nutrients: { fiber: -1, iron: -1, protein: 1 } });
     const b = row({ sourceId: 'b', nutrients: { ...a.nutrients, fiber: 0 } });
