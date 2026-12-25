@@ -40,7 +40,7 @@ describe('harm control contexts', () => {
       add: async (input: typeof stored) => ({ ...stored, ...input, id: stored.id }),
     } as unknown as PostgresHarmControlStore;
     const knowledge = {
-      collaterals: [], evidence: [], paths: [], places: [], classes: [],
+      collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
     };
     const collaterals = {
       published: async () => knowledge,

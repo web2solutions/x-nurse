@@ -52,6 +52,7 @@
 - [x] T-021 — Collaterals with evidence, paths, limits, and care; reading from the compound in use (FR-016, FR-017, AC-008.5, AC-016.1 to AC-017.3, decision 0047, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-022 — Sourced product facts (FR-018, AC-018.1, decision 0047, XNU-329). Verified by `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-023 — Places of the body and published classes as stored records, without class rules in the site (FR-019, AC-019.1 to AC-019.3, decision 0047, XNU-329). Verified by `collateral-seed.test.ts`, `compound-scenes.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+- [x] T-024 — Where and how each collateral acts, in men and in women, as sourced records, shown on the body (FR-022, AC-022.1 to AC-022.3, decision 0047, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, and `e2e/guide-seed/harm-collaterals.spec.ts`.
 
 ## Done when
 

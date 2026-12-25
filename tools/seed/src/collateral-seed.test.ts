@@ -75,15 +75,37 @@ describe('collateral evidence (023/FR-017)', () => {
   it('gives every collateral its own measured place on the body (023/AC-019.1)', () => {
     const places = knowledge.collaterals.map(({ place }) => place);
     expect(places).not.toContain(null);
-    expect(new Set(places)).toEqual(new Set(knowledge.places.map(({ slug }) => slug)));
+    expect(new Set([...places, ...knowledge.effects.map(({ placeSlug }) => placeSlug)]))
+      .toEqual(new Set(knowledge.places.map(({ slug }) => slug)));
     expect(new Set(places).size).toBe(places.length);
     expect(() => CollateralSeed.load({ ...file, places: file.places.slice(1) }))
       .toThrow('no place of the body is named couro-cabeludo-frontal');
-    // An opening shows an organ, so a place without a system has none.
     const [skin] = file.places as { system: string | null }[];
     expect(skin!.system).toBeNull();
-    expect(() => CollateralSeed.load({ ...file, places: [{ ...skin, reach: 0.1 }] }))
+    expect(() => CollateralSeed.load({ ...file, places: [{ ...skin, system: 'skin' }] }))
       .toThrow('not valid at places.0');
+  });
+
+  it('says where every collateral acts, in men or women, with a source (023/AC-022.1)', () => {
+    const { collaterals, effects } = knowledge;
+    const acting = new Set(effects.map(({ collateralSlug }) => collateralSlug));
+    expect(collaterals.filter(({ slug }) => !acting.has(slug))).toEqual([]);
+    const of = (sex: string) => effects.filter((own) => (
+      own.collateralSlug === 'dht' && [sex, 'both'].includes(own.sex))).map(({ placeSlug }) => placeSlug);
+    expect(of('men')).toEqual(['couro-cabeludo-frontal', 'rosto', 'prostata', 'peito']);
+    expect(of('women')).toEqual(['topo-da-cabeca', 'rosto', 'abdome', 'peito']);
+    const keys = effects
+      .map(({ collateralSlug, placeSlug, sex }) => `${collateralSlug} ${placeSlug} ${sex}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    const [effect] = effects;
+    const change = (own: object) => () => CollateralSeed.load({
+      ...file, effects: [{ ...effect, ...own }],
+    });
+    expect(change({ sourceUrl: '' })).toThrow('effects.0.sourceUrl');
+    expect(change({ collateralSlug: 'x' })).toThrow('no collateral is named x');
+    expect(change({ placeSlug: 'x' })).toThrow('no place of the body is named x');
+    // The atlas is of a male body, so an organ of men is never shown for a woman.
+    expect(change({ placeSlug: 'prostata', sex: 'both' })).toThrow('prostata is an organ of men');
   });
 
   it('names every class of the committed catalog in Portuguese (023/AC-019.2)', () => {
@@ -100,7 +122,7 @@ describe('collateral evidence (023/FR-017)', () => {
     try {
       const store = new PostgresCollateralStore(database);
       expect(await store.published()).toEqual({
-        collaterals: [], evidence: [], paths: [], places: [], classes: [],
+        collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
       });
       await store.apply(knowledge);
       await store.apply({ ...knowledge, evidence: knowledge.evidence.slice(1) });
@@ -108,6 +130,7 @@ describe('collateral evidence (023/FR-017)', () => {
       expect(stored.collaterals).toEqual(knowledge.collaterals);
       expect(stored.evidence).toHaveLength(knowledge.evidence.length - 1);
       expect(stored.paths).toEqual(knowledge.paths);
+      expect(stored.effects).toEqual(knowledge.effects);
       const order = (rows: { slug?: string; name: string }[]) => (
         [...rows].sort((a, b) => (a.name < b.name ? -1 : 1)));
       expect(order(stored.places)).toEqual(order(knowledge.places));

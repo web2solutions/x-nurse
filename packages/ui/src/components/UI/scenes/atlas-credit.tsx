@@ -12,10 +12,6 @@ export function AtlasCredit({ className }: { className?: string }) {
       <a className="underline underline-offset-2" href="https://www.z-anatomy.com/" rel="noreferrer" target="_blank">Z-Anatomy</a>
       , The open source atlas of anatomy,{' '}
       <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer license" target="_blank">CC BY-SA 4.0</a>
-      . Pele e rosto de{' '}
-      <a className="underline underline-offset-2" href="http://www.makehumancommunity.org/" rel="noreferrer" target="_blank">MakeHuman</a>
-      ,{' '}
-      <a className="underline underline-offset-2" href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer license" target="_blank">CC0</a>
       .
     </p>
   );

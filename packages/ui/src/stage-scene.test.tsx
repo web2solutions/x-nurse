@@ -3,8 +3,8 @@ import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import StageScene from './components/UI/scenes/stage-scene';
 import type { BodyPlace, SceneSpec } from './scene-layout';
 
-const place = (slug: string, reach: number | null = null): BodyPlace => ({
-  slug, name: slug, system: reach ? 'cardiovascular' : null, reach, x: 0.1, y: 0.8, z: 0.2,
+const place = (slug: string, system: BodyPlace['system'] = null): BodyPlace => ({
+  slug, name: slug, system, x: 0.1, y: 0.8, z: 0.2,
 });
 const specs: SceneSpec[] = [
   { kind: 'chain', colors: ['#22d3ee', '#f59e0b', '#a78bfa'] },
@@ -47,7 +47,7 @@ const specs: SceneSpec[] = [
   {
     kind: 'body', color: '#38bdf8', muscles: ['chest', 'arms'], also: ['core'],
   },
-  { kind: 'signals', color: '#2dd4bf', places: [place('heart', 0.15), place('pelvis'), null] },
+  { kind: 'signals', color: '#2dd4bf', places: [place('heart', 'cardiovascular'), place('pelvis'), null] },
   {
     kind: 'signals', color: '#2dd4bf', places: [place('waist')], alone: true,
   },
@@ -134,5 +134,30 @@ describe('024/FR-006 stage scene', () => {
     }, Promise.resolve());
     expect(lost).toEqual(specs.map((spec) => spec.kind));
     expect(opens).toEqual([]);
+  });
+
+  test('the body opens on the side of the chosen place, and turns to the next one (023/AC-022.3)', async () => {
+    const host = hostBox();
+    Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    const sides: number[] = [];
+    const beside = { ...place('front'), x: 0.3 };
+    const scene = new StageScene(host, {
+      kind: 'signals', color: '#2dd4bf', places: [beside, { ...beside, slug: 'back', z: -0.2 }],
+    }, 1, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      // The two places have the same width, so their sides change together when the body turns.
+      onPlaces: ([front]) => { sides.push(Math.sign(front![0] - 400)); },
+    });
+    scene.mark([0, 1]);
+    await FrontEndCoverage.pause(60);
+    const opened = sides.at(-1);
+    scene.select(0);
+    await FrontEndCoverage.pause(1500);
+    expect([opened, sides.at(-1)]).toEqual([-1, 1]);
+    scene.dispose();
+    host.remove();
   });
 });

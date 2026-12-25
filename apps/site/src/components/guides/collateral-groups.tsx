@@ -4,7 +4,7 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
 import type { StackSummary } from '@x-nurse/contracts';
 import type {
-  Cause, Link as Path, Signal, SignalItem,
+  Cause, Effect, Link as Path, Signal, SignalItem,
 } from '../../lib/compound-scenes';
 import { domainGuides } from '../../lib/domain-guides';
 import { stacksWith } from '../../lib/harm-map';
@@ -82,6 +82,37 @@ const Paths = ({ title, paths }: { title: string; paths: readonly Path[] }) => (
   </div>
 ) : null);
 
+const inWhom = { men: 'Em homens', women: 'Em mulheres', both: 'Em homens e mulheres' } as const;
+
+/** Every place where a collateral acts, in whom, and how, with its source (023/FR-022). */
+const Effects = ({ effects }: { effects: readonly Effect[] }) => (effects.length ? (
+  <div className="lg:col-span-2" data-testid="effects">
+    <h3 className="mb-2 text-sm font-semibold">Onde afeta o corpo</h3>
+    <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+      {(['men', 'women', 'both'] as const).filter((sex) => effects.some((own) => own.sex === sex))
+        .map((sex) => (
+          <div key={sex}>
+            <h4 className="text-xs text-muted">{inWhom[sex]}</h4>
+            <ul className="mt-1 space-y-3">
+              {effects.filter((own) => own.sex === sex).map(({
+                place, what, how, sourceTitle, sourceUrl,
+              }) => (
+                <li key={place.slug} className="text-sm leading-snug">
+                  <span className="block font-semibold">{what}</span>
+                  <span className="block text-xs text-muted">{place.name}</span>
+                  <span className="block">{how}</span>
+                  <a href={sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center text-xs text-muted underline decoration-[var(--domain)] underline-offset-4 hover:text-foreground">
+                    Fonte<span className="sr-only">{`: ${sourceTitle} (abre em outra aba)`}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+    </div>
+  </div>
+) : null);
+
 /**
  * The domain read by collateral: what can cause it, what is used for it, and what public sources
  * say (023/FR-008, FR-017). An item stands in every block a record ties it to.
@@ -96,7 +127,7 @@ export function CollateralGroups({ signals, stacks = [] }: {
       data-testid="collateral-groups"
     >
       {signals.map(({
-        key, label, says, items, causes, sources, limits, care, drivers, leads,
+        key, label, says, items, causes, effects, sources, limits, care, drivers, leads,
       }) => {
         const inside = stacksWith(items, stacks);
         const names = new Map([...items, ...causes].map(({ slug, name }) => [slug, name]));
@@ -105,8 +136,9 @@ export function CollateralGroups({ signals, stacks = [] }: {
           <section key={key} id={`colateral-${key}`} aria-labelledby={`titulo-${key}`} className="scroll-mt-28" data-collateral={key}>
             <h2 id={`titulo-${key}`} className="public-display text-2xl sm:text-3xl">{label}</h2>
             {says ? <p className="mt-1 text-sm text-muted">{says}</p> : null}
-            {causes.length || sources.length || limits.length || drivers.length || leads.length ? (
+            {[effects, causes, sources, limits, drivers, leads].some(({ length }) => length) ? (
               <div className="mt-4 grid gap-6 rounded-2xl border border-border bg-background/60 p-4 lg:grid-cols-2">
+                <Effects effects={effects} />
                 {causes.length ? <Causes causes={causes} collateral={key} /> : null}
                 <Paths title="Vem de" paths={drivers} />
                 <Paths title="Leva a" paths={leads} />

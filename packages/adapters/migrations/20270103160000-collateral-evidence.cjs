@@ -2,6 +2,7 @@
 // which compound is tied to it and which item is studied or indicated for it. The rows are curated
 // in the repository; the application only reads them. A path says that one collateral leads to
 // another one, and an evidence row may also say what an item does not reach or must not meet.
+// FR-022: an effect says where a collateral acts on the body, in men or in women, and how.
 // FR-019: the point of a collateral on the drawn body is measured on the anatomical atlas and stored
 // with the concepts of the Foundational Model of Anatomy it was measured on; the published class of a
 // product has its Portuguese name, and whether it names a plant, in a table and not in the site.
@@ -16,12 +17,10 @@ const statements = [
      slug text PRIMARY KEY CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
      name text NOT NULL UNIQUE CHECK (char_length(name) BETWEEN 1 AND 80),
      system text CHECK (system IN (${systems})),
-     reach numeric(4, 3) CHECK (reach > 0 AND reach <= 0.5),
      x numeric(5, 3) NOT NULL CHECK (x BETWEEN -1 AND 1),
      y numeric(5, 3) NOT NULL CHECK (y BETWEEN -2 AND 2),
      z numeric(5, 3) NOT NULL CHECK (z BETWEEN -1 AND 1),
-     concepts text[] NOT NULL CHECK (cardinality(concepts) > 0),
-     CHECK (reach IS NULL OR system IS NOT NULL)
+     concepts text[] NOT NULL CHECK (cardinality(concepts) > 0)
    )`,
   `CREATE TABLE product_classes (
      name text PRIMARY KEY CHECK (char_length(name) BETWEEN 1 AND 160),
@@ -62,11 +61,22 @@ const statements = [
      PRIMARY KEY (cause_slug, effect_slug),
      CHECK (cause_slug <> effect_slug)
    )`,
-  `GRANT SELECT ON collaterals, collateral_evidence, collateral_paths, body_places, product_classes
-     TO app_public`,
+  `CREATE TABLE collateral_effects (
+     collateral_slug text NOT NULL REFERENCES collaterals (slug) ON DELETE CASCADE,
+     place_slug text NOT NULL REFERENCES body_places (slug),
+     sex text NOT NULL CHECK (sex IN ('men', 'women', 'both')),
+     what text NOT NULL CHECK (char_length(what) BETWEEN 1 AND 80),
+     how text NOT NULL CHECK (char_length(how) BETWEEN 1 AND 200),
+     source_title text NOT NULL CHECK (char_length(source_title) BETWEEN 1 AND 300),
+     source_url text NOT NULL CHECK (source_url LIKE 'https://%' AND char_length(source_url) <= 400),
+     position integer NOT NULL,
+     PRIMARY KEY (collateral_slug, place_slug, sex)
+   )`,
+  `GRANT SELECT ON collaterals, collateral_evidence, collateral_paths, collateral_effects,
+     body_places, product_classes TO app_public`,
   `GRANT SELECT, INSERT, UPDATE, DELETE
-     ON collaterals, collateral_evidence, collateral_paths, body_places, product_classes
-     TO app_operator`,
+     ON collaterals, collateral_evidence, collateral_paths, collateral_effects, body_places,
+     product_classes TO app_operator`,
 ];
 
 module.exports = {
@@ -77,6 +87,7 @@ module.exports = {
   },
 
   async down({ context }) {
+    await context.sequelize.query('DROP TABLE collateral_effects');
     await context.sequelize.query('DROP TABLE collateral_paths');
     await context.sequelize.query('DROP TABLE collateral_evidence');
     await context.sequelize.query('DROP TABLE collaterals');

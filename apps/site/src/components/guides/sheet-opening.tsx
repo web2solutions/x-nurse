@@ -92,7 +92,7 @@ async function SignalSheet({ product }: { product: Product }) {
               ))}
             </ul>
           ) : null}
-          {place ? <p className="mt-1 text-xs text-muted">Desenho por colateral. Não indica local de ação.</p> : null}
+          {place ? <p className="mt-1 text-xs text-muted">O ponto marca onde o colateral afeta o corpo.</p> : null}
           {stacks.length ? <p className="mt-4 font-semibold">{`Entra em ${stacks.length} ${stacks.length === 1 ? 'stack' : 'stacks'}`}</p> : null}
           <ul className="mt-2 flex flex-wrap gap-2">
             {stacks.map((stack) => (

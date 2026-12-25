@@ -90,7 +90,7 @@
       "label": "Acne",
       "summary": "Espinhas no rosto, no peito, nos ombros e nas costas.",
       "care": null,
-      "place": "ombro"
+      "place": "peito"
     },
     {
       "slug": "prostata",
@@ -154,7 +154,7 @@
       "label": "Retenção de líquido",
       "summary": "Inchaço por reter sódio e água.",
       "care": null,
-      "place": "tornozelo"
+      "place": "rim"
     },
     {
       "slug": "humor",
@@ -174,7 +174,7 @@
       "label": "Pump doloroso",
       "summary": "Inchaço doloroso nas costas e nas panturrilhas durante o treino.",
       "care": null,
-      "place": "panturrilha"
+      "place": "lombar"
     },
     {
       "slug": "tendoes",
@@ -4253,6 +4253,476 @@
       "statement": "Em homens com disfunção erétil e prolactina acima de 35 ng/ml, baixar a prolactina ajudou 8 de 12.",
       "sourceTitle": "Endocrine screening in 1,022 men with erectile dysfunction: clinical significance and cost-effective strategy (J Urol, 1997)",
       "sourceUrl": "https://doi.org/10.1016/s0022-5347(01)64123-5"
+    }
+  ],
+  "effects": [
+    {
+      "collateralSlug": "dht",
+      "placeSlug": "couro-cabeludo-frontal",
+      "sex": "men",
+      "what": "A linha da testa recua",
+      "how": "O DHT encolhe o folículo e encurta o tempo em que o fio cresce.",
+      "sourceTitle": "Treatment options for androgenetic alopecia: Efficacy, side effects, compliance, financial considerations, and ethics (J Cosmet Dermatol, 2021)",
+      "sourceUrl": "https://doi.org/10.1111/jocd.14537"
+    },
+    {
+      "collateralSlug": "dht",
+      "placeSlug": "topo-da-cabeca",
+      "sex": "women",
+      "what": "O cabelo fica ralo no topo",
+      "how": "O DHT encolhe o folículo. Na mulher o fio afina de forma difusa, e a linha da testa costuma ficar.",
+      "sourceTitle": "Treatment options for androgenetic alopecia: Efficacy, side effects, compliance, financial considerations, and ethics (J Cosmet Dermatol, 2021)",
+      "sourceUrl": "https://doi.org/10.1111/jocd.14537"
+    },
+    {
+      "collateralSlug": "dht",
+      "placeSlug": "rosto",
+      "sex": "men",
+      "what": "A barba cresce",
+      "how": "O mesmo andrógeno estimula o folículo da barba e faz regredir o de algumas áreas da cabeça.",
+      "sourceTitle": "Differences in testosterone metabolism by beard and scalp hair follicle dermal papilla cells (Clin Endocrinol (Oxf), 1993)",
+      "sourceUrl": "https://doi.org/10.1111/j.1365-2265.1993.tb02420.x"
+    },
+    {
+      "collateralSlug": "dht",
+      "placeSlug": "rosto",
+      "sex": "women",
+      "what": "Pelos grossos no queixo e no buço",
+      "how": "Depende dos andrógenos no sangue e da enzima da pele que transforma testosterona em DHT.",
+      "sourceTitle": "Approach to the Patient: Hirsutism (J Clin Endocrinol Metab, 2025)",
+      "sourceUrl": "https://doi.org/10.1210/clinem/dgaf226"
+    },
+    {
+      "collateralSlug": "dht",
+      "placeSlug": "abdome",
+      "sex": "women",
+      "what": "Pelos grossos na barriga",
+      "how": "Barriga, peito, costas e coxas estão entre as nove áreas que o médico avalia.",
+      "sourceTitle": "Approach to the Patient: Hirsutism (J Clin Endocrinol Metab, 2025)",
+      "sourceUrl": "https://doi.org/10.1210/clinem/dgaf226"
+    },
+    {
+      "collateralSlug": "dht",
+      "placeSlug": "prostata",
+      "sex": "men",
+      "what": "A próstata cresce",
+      "how": "O DHT comanda o crescimento da próstata. Com menos DHT, o volume cai e o jato melhora.",
+      "sourceTitle": "The use of 5-alpha reductase inhibitors in the treatment of benign prostatic hyperplasia (Asian J Urol, 2018)",
+      "sourceUrl": "https://doi.org/10.1016/j.ajur.2017.11.005"
+    },
+    {
+      "collateralSlug": "dht",
+      "placeSlug": "peito",
+      "sex": "both",
+      "what": "Espinhas",
+      "how": "A acne está ligada à produção de DHT.",
+      "sourceTitle": "Selective non-steroidal inhibitors of 5 alpha-reductase type 1 (J Steroid Biochem Mol Biol, 2004)",
+      "sourceUrl": "https://doi.org/10.1016/j.jsbmb.2003.10.004"
+    },
+    {
+      "collateralSlug": "estrogenio",
+      "placeSlug": "mama",
+      "sex": "men",
+      "what": "A mama cresce",
+      "how": "O estrogênio estimula a mama e o andrógeno freia. A mama cresce quando o estrogênio pesa mais.",
+      "sourceTitle": "Gynecomastia in Infants, Children, and Adolescents (Recent Pat Endocr Metab Immune Drug Discov, 2017)",
+      "sourceUrl": "https://doi.org/10.2174/1872214811666170301124033"
+    },
+    {
+      "collateralSlug": "estrogenio",
+      "placeSlug": "hipofise",
+      "sex": "men",
+      "what": "O corpo produz menos testosterona",
+      "how": "O estrogênio freia LH e FSH. Quando ele foi reduzido, a testosterona subiu 58%.",
+      "sourceTitle": "Estrogen suppression in males: metabolic effects (J Clin Endocrinol Metab, 2000)",
+      "sourceUrl": "https://doi.org/10.1210/jcem.85.7.6676"
+    },
+    {
+      "collateralSlug": "estrogenio",
+      "placeSlug": "rim",
+      "sex": "women",
+      "what": "Mais líquido retido",
+      "how": "Em mulheres que receberam estrogênio, a retenção de líquido aumentou.",
+      "sourceTitle": "Estrogen effects on osmotic regulation of AVP and fluid balance (Am J Physiol Endocrinol Metab, 2002)",
+      "sourceUrl": "https://doi.org/10.1152/ajpendo.00192.2002"
+    },
+    {
+      "collateralSlug": "prolactina",
+      "placeSlug": "hipofise",
+      "sex": "both",
+      "what": "O eixo hormonal desacelera",
+      "how": "A prolactina alta suprime o eixo que comanda testículos e ovários. A libido cai.",
+      "sourceTitle": "Do nothing but observe microprolactinomas: when and how to replace sex hormones? (Pituitary, 2020)",
+      "sourceUrl": "https://doi.org/10.1007/s11102-020-01039-x"
+    },
+    {
+      "collateralSlug": "prolactina",
+      "placeSlug": "vasos-pudendos",
+      "sex": "men",
+      "what": "Dificuldade de ereção",
+      "how": "Vem com a queda dos hormônios sexuais que a prolactina alta provoca.",
+      "sourceTitle": "Do nothing but observe microprolactinomas: when and how to replace sex hormones? (Pituitary, 2020)",
+      "sourceUrl": "https://doi.org/10.1007/s11102-020-01039-x"
+    },
+    {
+      "collateralSlug": "prolactina",
+      "placeSlug": "mama",
+      "sex": "women",
+      "what": "Sai leite fora da amamentação",
+      "how": "A prolactina alta pode causar galactorreia.",
+      "sourceTitle": "Do nothing but observe microprolactinomas: when and how to replace sex hormones? (Pituitary, 2020)",
+      "sourceUrl": "https://doi.org/10.1007/s11102-020-01039-x"
+    },
+    {
+      "collateralSlug": "prolactina",
+      "placeSlug": "pelve",
+      "sex": "women",
+      "what": "A menstruação falha ou para",
+      "how": "A prolactina alta suprime o eixo que comanda os ovários.",
+      "sourceTitle": "Do nothing but observe microprolactinomas: when and how to replace sex hormones? (Pituitary, 2020)",
+      "sourceUrl": "https://doi.org/10.1007/s11102-020-01039-x"
+    },
+    {
+      "collateralSlug": "eixo-hormonal",
+      "placeSlug": "hipofise",
+      "sex": "men",
+      "what": "LH e FSH caem",
+      "how": "O corpo lê o hormônio de fora como excesso e desliga o próprio comando.",
+      "sourceTitle": "MECHANISMS IN ENDOCRINOLOGY: Medical consequences of doping with anabolic androgenic steroids: effects on reproductive functions (Eur J Endocrinol, 2015)",
+      "sourceUrl": "https://doi.org/10.1530/EJE-15-0080"
+    },
+    {
+      "collateralSlug": "eixo-hormonal",
+      "placeSlug": "testiculo",
+      "sex": "men",
+      "what": "O testículo encolhe",
+      "how": "Sem o comando da hipófise, ele para de produzir testosterona e espermatozoides.",
+      "sourceTitle": "MECHANISMS IN ENDOCRINOLOGY: Medical consequences of doping with anabolic androgenic steroids: effects on reproductive functions (Eur J Endocrinol, 2015)",
+      "sourceUrl": "https://doi.org/10.1530/EJE-15-0080"
+    },
+    {
+      "collateralSlug": "eixo-hormonal",
+      "placeSlug": "pelve",
+      "sex": "women",
+      "what": "O ovário sai do ritmo",
+      "how": "Os anabolizantes podem atrapalhar a função do ovário.",
+      "sourceTitle": "MECHANISMS IN ENDOCRINOLOGY: Medical consequences of doping with anabolic androgenic steroids: effects on reproductive functions (Eur J Endocrinol, 2015)",
+      "sourceUrl": "https://doi.org/10.1530/EJE-15-0080"
+    },
+    {
+      "collateralSlug": "fertilidade",
+      "placeSlug": "epididimo",
+      "sex": "men",
+      "what": "Menos espermatozoides",
+      "how": "A supressão do eixo reduz a produção. Em geral ela volta depois da parada.",
+      "sourceTitle": "MECHANISMS IN ENDOCRINOLOGY: Medical consequences of doping with anabolic androgenic steroids: effects on reproductive functions (Eur J Endocrinol, 2015)",
+      "sourceUrl": "https://doi.org/10.1530/EJE-15-0080"
+    },
+    {
+      "collateralSlug": "fertilidade",
+      "placeSlug": "pelve",
+      "sex": "women",
+      "what": "A ovulação para",
+      "how": "A terapia com andrógeno costuma bloquear a ovulação. O efeito é reversível, e o longo prazo é pouco conhecido.",
+      "sourceTitle": "Fertility preservation for transmen (Gynecol Obstet Fertil Senol, 2022)",
+      "sourceUrl": "https://doi.org/10.1016/j.gofs.2022.09.006"
+    },
+    {
+      "collateralSlug": "libido-e-erecao",
+      "placeSlug": "vasos-pudendos",
+      "sex": "men",
+      "what": "Dificuldade de ereção",
+      "how": "Vem com o hipogonadismo que os anabolizantes provocam.",
+      "sourceTitle": "MECHANISMS IN ENDOCRINOLOGY: Medical consequences of doping with anabolic androgenic steroids: effects on reproductive functions (Eur J Endocrinol, 2015)",
+      "sourceUrl": "https://doi.org/10.1530/EJE-15-0080"
+    },
+    {
+      "collateralSlug": "libido-e-erecao",
+      "placeSlug": "lobo-frontal",
+      "sex": "men",
+      "what": "Menos desejo",
+      "how": "Em um ensaio, o desejo caiu à medida que a testosterona foi reduzida.",
+      "sourceTitle": "Gonadal steroids and body composition, strength, and sexual function in men (N Engl J Med, 2013)",
+      "sourceUrl": "https://doi.org/10.1056/NEJMoa1206168"
+    },
+    {
+      "collateralSlug": "ginecomastia",
+      "placeSlug": "mama",
+      "sex": "men",
+      "what": "Nódulo firme atrás da aréola",
+      "how": "A glândula cresce quando o estrogênio estimula mais do que o andrógeno freia.",
+      "sourceTitle": "Gynecomastia in Infants, Children, and Adolescents (Recent Pat Endocr Metab Immune Drug Discov, 2017)",
+      "sourceUrl": "https://doi.org/10.2174/1872214811666170301124033"
+    },
+    {
+      "collateralSlug": "virilizacao",
+      "placeSlug": "laringe",
+      "sex": "women",
+      "what": "A voz engrossa",
+      "how": "Os anabolizantes engrossam a voz da mulher, e a mudança pode não voltar.",
+      "sourceTitle": "MECHANISMS IN ENDOCRINOLOGY: Medical consequences of doping with anabolic androgenic steroids: effects on reproductive functions (Eur J Endocrinol, 2015)",
+      "sourceUrl": "https://doi.org/10.1530/EJE-15-0080"
+    },
+    {
+      "collateralSlug": "virilizacao",
+      "placeSlug": "rosto",
+      "sex": "women",
+      "what": "Pelos grossos no queixo e no buço",
+      "how": "Depende dos andrógenos no sangue e da enzima da pele que transforma testosterona em DHT.",
+      "sourceTitle": "Approach to the Patient: Hirsutism (J Clin Endocrinol Metab, 2025)",
+      "sourceUrl": "https://doi.org/10.1210/clinem/dgaf226"
+    },
+    {
+      "collateralSlug": "virilizacao",
+      "placeSlug": "couro-cabeludo-frontal",
+      "sex": "women",
+      "what": "A linha da testa recua",
+      "how": "Aparece quando o excesso de andrógeno é mais grave. No mais leve, o topo é que fica ralo.",
+      "sourceTitle": "AMERICAN ASSOCIATION OF CLINICAL ENDOCRINOLOGISTS, AMERICAN COLLEGE OF ENDOCRINOLOGY, AND ANDROGEN EXCESS AND PCOS SOCIETY DISEASE STATE CLINICAL REVIEW: GUIDE TO THE BEST PRACTICES IN THE EVALUATION AND TREATMENT OF POLYCYSTIC OVARY SYNDROME--PART 1 (Endocr Pract, 2015)",
+      "sourceUrl": "https://doi.org/10.4158/EP15748.DSC"
+    },
+    {
+      "collateralSlug": "virilizacao",
+      "placeSlug": "regiao-genital",
+      "sex": "women",
+      "what": "O clitóris aumenta",
+      "how": "Em geral não volta depois da parada.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "collateralSlug": "virilizacao",
+      "placeSlug": "pelve",
+      "sex": "women",
+      "what": "A menstruação falha",
+      "how": "Distúrbios da menstruação estão entre os efeitos descritos em atletas.",
+      "sourceTitle": "Do anabolic-androgenic steroids have performance-enhancing effects in female athletes? (Mol Cell Endocrinol, 2018)",
+      "sourceUrl": "https://doi.org/10.1016/j.mce.2017.07.010"
+    },
+    {
+      "collateralSlug": "queda-de-cabelo",
+      "placeSlug": "couro-cabeludo-frontal",
+      "sex": "men",
+      "what": "A linha da testa recua",
+      "how": "O DHT encolhe o folículo e encurta o tempo em que o fio cresce.",
+      "sourceTitle": "Treatment options for androgenetic alopecia: Efficacy, side effects, compliance, financial considerations, and ethics (J Cosmet Dermatol, 2021)",
+      "sourceUrl": "https://doi.org/10.1111/jocd.14537"
+    },
+    {
+      "collateralSlug": "queda-de-cabelo",
+      "placeSlug": "topo-da-cabeca",
+      "sex": "men",
+      "what": "O topo abre",
+      "how": "O folículo encolhe sob o DHT. Com finasterida, a contagem de fios no topo subiu.",
+      "sourceTitle": "Finasteride in the treatment of men with androgenetic alopecia. Finasteride Male Pattern Hair Loss Study Group (J Am Acad Dermatol, 1998)",
+      "sourceUrl": "https://doi.org/10.1016/s0190-9622(98)70007-6"
+    },
+    {
+      "collateralSlug": "queda-de-cabelo",
+      "placeSlug": "topo-da-cabeca",
+      "sex": "women",
+      "what": "O cabelo fica ralo no topo",
+      "how": "O fio afina de forma difusa, e a linha da testa costuma ficar.",
+      "sourceTitle": "Treatment options for androgenetic alopecia: Efficacy, side effects, compliance, financial considerations, and ethics (J Cosmet Dermatol, 2021)",
+      "sourceUrl": "https://doi.org/10.1111/jocd.14537"
+    },
+    {
+      "collateralSlug": "acne",
+      "placeSlug": "rosto",
+      "sex": "both",
+      "what": "Espinhas no rosto",
+      "how": "Mais sebo e poro fechado inflamam o folículo.",
+      "sourceTitle": "The effect of the ketogenic diet on Acne: Could it be a therapeutic tool? (Crit Rev Food Sci Nutr, 2024)",
+      "sourceUrl": "https://doi.org/10.1080/10408398.2023.2176813"
+    },
+    {
+      "collateralSlug": "acne",
+      "placeSlug": "peito",
+      "sex": "both",
+      "what": "Espinhas no peito",
+      "how": "Mais sebo e poro fechado inflamam o folículo.",
+      "sourceTitle": "The effect of the ketogenic diet on Acne: Could it be a therapeutic tool? (Crit Rev Food Sci Nutr, 2024)",
+      "sourceUrl": "https://doi.org/10.1080/10408398.2023.2176813"
+    },
+    {
+      "collateralSlug": "acne",
+      "placeSlug": "costas",
+      "sex": "both",
+      "what": "Espinhas nas costas",
+      "how": "Mais sebo e poro fechado inflamam o folículo.",
+      "sourceTitle": "The effect of the ketogenic diet on Acne: Could it be a therapeutic tool? (Crit Rev Food Sci Nutr, 2024)",
+      "sourceUrl": "https://doi.org/10.1080/10408398.2023.2176813"
+    },
+    {
+      "collateralSlug": "prostata",
+      "placeSlug": "prostata",
+      "sex": "men",
+      "what": "A próstata aumenta e o jato enfraquece",
+      "how": "O DHT comanda o crescimento. Pode chegar a impedir a saída da urina.",
+      "sourceTitle": "The use of 5-alpha reductase inhibitors in the treatment of benign prostatic hyperplasia (Asian J Urol, 2018)",
+      "sourceUrl": "https://doi.org/10.1016/j.ajur.2017.11.005"
+    },
+    {
+      "collateralSlug": "pressao",
+      "placeSlug": "coracao",
+      "sex": "both",
+      "what": "O coração bombeia pior",
+      "how": "Quanto maior o tempo de uso de anabolizantes, pior a contração, em homens e mulheres.",
+      "sourceTitle": "Illicit Anabolic Steroid Use and Cardiovascular Status in Men and Women (JAMA Netw Open, 2025)",
+      "sourceUrl": "https://doi.org/10.1001/jamanetworkopen.2025.26636"
+    },
+    {
+      "collateralSlug": "pressao",
+      "placeSlug": "rim",
+      "sex": "men",
+      "what": "O filtro do rim cicatriza",
+      "how": "Descrito em 10 fisiculturistas que usaram anabolizantes, com perda de proteína na urina.",
+      "sourceTitle": "Development of focal segmental glomerulosclerosis after anabolic steroid abuse (J Am Soc Nephrol, 2010)",
+      "sourceUrl": "https://doi.org/10.1681/ASN.2009040450"
+    },
+    {
+      "collateralSlug": "colesterol",
+      "placeSlug": "figado",
+      "sex": "both",
+      "what": "O fígado muda o HDL",
+      "how": "Os hormônios sexuais controlam a lipase hepática, que regula o HDL.",
+      "sourceTitle": "Endocrine control of plasma lipoprotein metabolism: effects of gonadal steroids (Baillieres Clin Endocrinol Metab, 1990)",
+      "sourceUrl": "https://doi.org/10.1016/s0950-351x(05)80082-5"
+    },
+    {
+      "collateralSlug": "colesterol",
+      "placeSlug": "coracao",
+      "sex": "both",
+      "what": "Placa nas artérias do coração",
+      "how": "Quanto maior o tempo de uso de anabolizantes, maior a chance de placa e cálcio nas coronárias.",
+      "sourceTitle": "Illicit Anabolic Steroid Use and Cardiovascular Status in Men and Women (JAMA Netw Open, 2025)",
+      "sourceUrl": "https://doi.org/10.1001/jamanetworkopen.2025.26636"
+    },
+    {
+      "collateralSlug": "hematocrito",
+      "placeSlug": "antebraco",
+      "sex": "both",
+      "what": "Mais glóbulos vermelhos no sangue",
+      "how": "A bula descreve policitemia e pede exame periódico em doses altas.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "collateralSlug": "hematocrito",
+      "placeSlug": "perna",
+      "sex": "men",
+      "what": "Mais risco de trombose",
+      "how": "Com hematócrito de 52% ou mais, 5,15% tiveram evento cardiovascular ou trombose em um ano, contra 3,87%.",
+      "sourceTitle": "Secondary Polycythemia in Men Receiving Testosterone Therapy Increases Risk of Major Adverse Cardiovascular Events and Venous Thromboembolism in the First Year of Therapy (J Urol, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/JU.0000000000002437"
+    },
+    {
+      "collateralSlug": "figado",
+      "placeSlug": "figado",
+      "sex": "both",
+      "what": "A bile não escoa e a pele amarela",
+      "how": "Icterícia colestática e exames alterados estão entre as reações da bula.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "collateralSlug": "retencao-de-liquido",
+      "placeSlug": "rim",
+      "sex": "both",
+      "what": "O corpo segura sódio e água",
+      "how": "Está entre as reações descritas na bula.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "collateralSlug": "humor",
+      "placeSlug": "amigdala",
+      "sex": "men",
+      "what": "A amígdala cerebral aumenta",
+      "how": "No uso longo, ela é maior e conversa menos com áreas de controle. Isso pode pesar no humor.",
+      "sourceTitle": "Brain and cognition abnormalities in long-term anabolic-androgenic steroid users (Drug Alcohol Depend, 2015)",
+      "sourceUrl": "https://doi.org/10.1016/j.drugalcdep.2015.04.023"
+    },
+    {
+      "collateralSlug": "humor",
+      "placeSlug": "lobo-frontal",
+      "sex": "men",
+      "what": "O córtex frontal afina",
+      "how": "Em dependentes de anabolizantes, afinam áreas que controlam impulso e emoção.",
+      "sourceTitle": "Structural brain characteristics of anabolic-androgenic steroid dependence in men (Addiction, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/add.14629"
+    },
+    {
+      "collateralSlug": "pump",
+      "placeSlug": "lombar",
+      "sex": "both",
+      "what": "A pressão sobe no músculo da lombar",
+      "how": "Na forma grave e rara, o inchaço corta a circulação. Quase metade dos casos veio da musculação.",
+      "sourceTitle": "Lumbar Paraspinal Compartment Syndrome: Case Report and Critical Evaluation of the Literature (Clin Spine Surg, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/BSD.0000000000001254"
+    },
+    {
+      "collateralSlug": "tendoes",
+      "placeSlug": "biceps",
+      "sex": "both",
+      "what": "Lesão nos tendões do braço e do ombro",
+      "how": "79% dos usuários e ex-usuários relataram lesão na parte de cima do corpo, contra 29% dos demais.",
+      "sourceTitle": "Effect of Current and Former Anabolic-Androgenic Steroid Abuse on the Patellar Tendon (Am J Sports Med, 2025)",
+      "sourceUrl": "https://doi.org/10.1177/03635465251340701"
+    },
+    {
+      "collateralSlug": "tendoes",
+      "placeSlug": "joelho",
+      "sex": "both",
+      "what": "O tendão patelar cede mais",
+      "how": "Em ex-usuários ele esticou mais sob a mesma força, sem dano grave.",
+      "sourceTitle": "Effect of Current and Former Anabolic-Androgenic Steroid Abuse on the Patellar Tendon (Am J Sports Med, 2025)",
+      "sourceUrl": "https://doi.org/10.1177/03635465251340701"
+    },
+    {
+      "collateralSlug": "homocisteina",
+      "placeSlug": "braco",
+      "sex": "both",
+      "what": "A artéria relaxa menos",
+      "how": "Com homocisteína mais alta, a artéria do braço dilatou menos em pessoas saudáveis.",
+      "sourceTitle": "Physiological increments in plasma homocysteine induce vascular endothelial dysfunction in normal human subjects (Arterioscler Thromb Vasc Biol, 1999)",
+      "sourceUrl": "https://doi.org/10.1161/01.atv.19.12.2922"
+    },
+    {
+      "collateralSlug": "glicose",
+      "placeSlug": "coxa",
+      "sex": "both",
+      "what": "O músculo capta menos açúcar",
+      "how": "É o músculo que mais retira glicose do sangue por ação da insulina.",
+      "sourceTitle": "Regulation of Postabsorptive and Postprandial Glucose Metabolism by Insulin-Dependent and Insulin-Independent Mechanisms: An Integrative Approach (Nutrients, 2021)",
+      "sourceUrl": "https://doi.org/10.3390/nu13010159"
+    },
+    {
+      "collateralSlug": "glicose",
+      "placeSlug": "figado",
+      "sex": "both",
+      "what": "O fígado solta mais açúcar",
+      "how": "A insulina freia a produção de glicose no fígado. Com resistência, o freio falha.",
+      "sourceTitle": "Regulation of Postabsorptive and Postprandial Glucose Metabolism by Insulin-Dependent and Insulin-Independent Mechanisms: An Integrative Approach (Nutrients, 2021)",
+      "sourceUrl": "https://doi.org/10.3390/nu13010159"
+    },
+    {
+      "collateralSlug": "glicose",
+      "placeSlug": "abdome",
+      "sex": "men",
+      "what": "Mais gordura entre os órgãos",
+      "how": "Em usuários de anabolizantes, ela veio junto com a menor sensibilidade à insulina.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol (Oxf), 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "collateralSlug": "glicose",
+      "placeSlug": "pancreas",
+      "sex": "both",
+      "what": "O pâncreas libera mais insulina",
+      "how": "No excesso prolongado de GH, a insulina no sangue fica alta.",
+      "sourceTitle": "Growth hormone-induced alterations in the insulin-signaling system (Exp Biol Med (Maywood), 2002)",
+      "sourceUrl": "https://doi.org/10.1177/153537020222700301"
     }
   ]
 }

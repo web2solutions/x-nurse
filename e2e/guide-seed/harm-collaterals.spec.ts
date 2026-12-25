@@ -51,6 +51,15 @@ test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the 
   await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toHaveAttribute('href', '/suplementos/serenoa');
   await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toContainText('age no DHT');
   await expect(board.locator('[data-pin]').filter({ hasText: 'DHT' })).toBeVisible();
+  // 023/AC-022.1, AC-022.2: DHT acts in other places in men than in women, and says so.
+  await at('faixa=dht');
+  const effects = page.getByTestId('signal-effects');
+  await expect(effects).toContainText('A linha da testa recua');
+  await expect(effects).toContainText('A próstata cresce');
+  await effects.getByRole('button', { name: 'Mulher' }).click();
+  await expect(effects).toContainText('O cabelo fica ralo no topo');
+  await expect(effects).toContainText('Pelos grossos no queixo e no buço');
+  await expect(effects).not.toContainText('próstata');
   // Primobolan does not turn into DHT, so nothing that lowers DHT is offered for it.
   await at('faixa=virilizacao&uso=primobolan');
   await expect(items).toContainText('Spironolactone');

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-24
 - **Decided by:** Eduardo Almeida (requests of 2026-12-24), recorded by Claude Code
-- **Related:** spec 023 (FR-007, FR-008, FR-016 to FR-019), spec 005 (FR-037)
+- **Related:** spec 023 (FR-007, FR-008, FR-016 to FR-019, FR-022), spec 005 (FR-037)
 
 ## Context
 
@@ -14,8 +14,8 @@ source can fill.
 
 ## Decision
 
-- `collaterals`, `collateral_evidence`, `collateral_paths`, and `product_facts` are tables of public
-  knowledge. They hold no personal data.
+- `collaterals`, `collateral_evidence`, `collateral_paths`, `collateral_effects`, and
+  `product_facts` are tables of public knowledge. They hold no personal data.
 - Each row of evidence, each path, and each fact stores the title and the address of a public source.
   The database refuses a row without them.
 - The records are curated in `seed/` and reviewed as code. The seed replaces them as a whole. The API
@@ -25,6 +25,8 @@ source can fill.
 - `body_places` and `product_classes` hold what the site had in its code until 2026-12-25: the point of
   each collateral on the body and the Portuguese name of each published class. No rule over the text
   of a class ties an item to a collateral.
+- `collateral_effects` says where a collateral acts on the body, in men, in women, or in both, and how.
+  The atlas is of a male body; the seed refuses an effect in women over an organ of men.
 - A value that no source states is not stored. The sentences are short paraphrases in Portuguese.
 
 ## Consequences

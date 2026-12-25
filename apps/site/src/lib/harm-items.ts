@@ -1,6 +1,6 @@
 import type {
-  BodyPlace, Collateral, CollateralEvidence, CollateralPath, HarmControlContext, Product,
-  ProductClass,
+  BodyPlace, Collateral, CollateralEffect, CollateralEvidence, CollateralPath,
+  HarmControlContext, Product, ProductClass,
 } from '@x-nurse/contracts';
 import { slugOf } from './slug';
 
@@ -79,6 +79,8 @@ export type HarmDomain = {
   evidence: CollateralEvidence[];
   /** The collaterals that lead to other ones: DHT to hair loss, for example. */
   paths: CollateralPath[];
+  /** Where a collateral acts on the body, in men and in women (023/FR-022). */
+  effects: CollateralEffect[];
   /** The points of the drawn body, and the published classes in Portuguese (023/FR-019). */
   places: BodyPlace[];
   classes: ProductClass[];

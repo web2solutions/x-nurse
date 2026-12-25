@@ -102,8 +102,8 @@ test.describe('Controle de danos', () => {
       );
       // The point of a collateral, the name of a class, and the tie of an item are all stored.
       await client.query(
-        `INSERT INTO body_places (slug, name, system, reach, x, y, z, concepts)
-         VALUES ('coracao', 'Coração', 'cardiovascular', 0.145, 0.052, 0.851, 0.248, '{FMA13884}')
+        `INSERT INTO body_places (slug, name, system, x, y, z, concepts)
+         VALUES ('coracao', 'Coração', 'cardiovascular', 0.052, 0.851, 0.248, '{FMA13884}')
          ON CONFLICT (slug) DO NOTHING`,
       );
       await client.query(
@@ -115,6 +115,25 @@ test.describe('Controle de danos', () => {
          VALUES ('pressao', 'Pressão', 'Pressão alta', 'Pressão arterial acima do normal.',
                  'coracao', 98)
          ON CONFLICT (slug) DO NOTHING`,
+      );
+      // It acts on one organ in both sexes, on another in men, and on a region in women.
+      await client.query(
+        `INSERT INTO body_places (slug, name, system, x, y, z, concepts)
+         VALUES ('rim', 'Rim', 'urinary', 0.114, 0.513, 0.215, '{FMA7205}'),
+                ('pelve', 'Pelve, na altura do ovário', NULL, 0, 0.176, 0.192, '{FMA16586}')
+         ON CONFLICT (slug) DO NOTHING`,
+      );
+      await client.query(
+        `INSERT INTO collateral_effects
+           (collateral_slug, place_slug, sex, what, how, source_title, source_url, position)
+         SELECT 'pressao', v.place, v.sex, v.what, v.how, 'Estudo do teste',
+                'https://example.test/efeito', v.position
+           FROM (VALUES
+             ('coracao', 'both', 'O coração bombeia pior', 'Como o coração muda.', 1),
+             ('rim', 'men', 'O filtro do rim cicatriza', 'Como o rim muda.', 2),
+             ('pelve', 'women', 'Efeito só na mulher', 'Como a pelve muda.', 3)
+           ) AS v(place, sex, what, how, position)
+         ON CONFLICT DO NOTHING`,
       );
       await client.query(
         `INSERT INTO collateral_evidence
@@ -263,7 +282,7 @@ test.describe('Controle de danos', () => {
     await expect(page.locator('[data-sheet-opening="supply"]')).toContainText('Pressão');
   });
 
-  test('AC-036.1 to AC-036.3, 023/AC-019.1 a system in focus, and a collateral opens over its organ', async ({ page }) => {
+  test('AC-036.1 to AC-036.3 a system in focus, and a collateral shows its organ in the atlas', async ({ page }) => {
     await open(page, '/controle-de-danos');
     const focus = page.getByLabel('Sistema em foco');
     await expect(board(page).getByRole('link', { name: /BodyParts3D/u })).toBeVisible();
@@ -271,15 +290,52 @@ test.describe('Controle de danos', () => {
     await focus.selectOption({ label: 'Digestivo' });
     await expect(board(page)).toHaveAttribute('data-system', 'digestive');
     await expect(page.getByTestId('system-organs')).toContainText('Estômago');
-    await expect(board(page)).toHaveAttribute('data-opening', '');
     await focus.selectOption('');
     await expect(board(page)).toHaveAttribute('data-system', '');
     await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
+    // The whole model shows every place where it acts; one of them in focus shows its system.
+    await expect(board(page)).toHaveAttribute('data-system', '');
+    await page.getByTestId('signal-effects').getByRole('button', { name: /^O coração/u }).click();
     await expect(board(page)).toHaveAttribute('data-system', 'cardiovascular');
-    await expect(board(page)).toHaveAttribute('data-opening', 'coracao');
-    // The way back closes the skin.
+    // The way back brings the whole model again.
     await back(page).click();
-    await expect(board(page)).toHaveAttribute('data-opening', '');
+    await expect(board(page)).toHaveAttribute('data-system', '');
+  });
+
+  test('023/AC-022.1 to AC-022.3 a chosen collateral shows where and how it acts, in men and in women', async ({ page }) => {
+    await open(page, '/controle-de-danos?faixa=pressao');
+    const effects = page.getByTestId('signal-effects');
+    const how = page.getByTestId('effect-how');
+    const line = (place: string) => board(page).locator(`path[data-id="efeito-${place}"]`);
+    await expect(effects.getByRole('button', { name: 'Homem' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(effects.getByRole('listitem')).toHaveCount(2);
+    await expect(line('coracao')).toHaveAttribute('d', /^M/u);
+    await expect(line('rim')).toHaveAttribute('d', /^M/u);
+    // How it happens is in view from the start, and follows the place in focus.
+    await expect(how).toContainText('Como o coração muda.');
+    await effects.getByRole('button', { name: /^O filtro do rim cicatriza/u }).click();
+    await expect(how).toContainText('Como o rim muda.');
+    await expect(how.getByRole('link', { name: /^Fonte\s?: Estudo do teste/u })).toHaveAttribute('href', 'https://example.test/efeito');
+    await expect(board(page)).toHaveAttribute('data-system', 'urinary');
+    await expect(board(page).locator('[data-pin]')).toHaveText(['Rim']);
+    await effects.getByRole('button', { name: 'Mulher' }).click();
+    await expect(effects).toContainText('Efeito só na mulher');
+    await expect(effects).not.toContainText('O filtro do rim cicatriza');
+    await expect(effects).toContainText('O modelo é de um corpo masculino.');
+    // The keys walk the places in view, and Escape goes back one step at a time.
+    await stage(page).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(effects.locator('[aria-pressed="true"]')).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(effects.locator('[aria-pressed="true"]')).toHaveCount(1);
+    await expect(page).toHaveURL(/faixa=pressao/u);
+    await page.keyboard.press('Escape');
+    await expect(page).not.toHaveURL(/faixa=/u);
+    // The block below holds both sexes, with the source of each one.
+    await page.goto(`${site}/controle-de-danos?faixa=pressao`);
+    const all = block(page, 'pressao').getByTestId('effects');
+    await expect(all).toContainText('Em homens e mulheres');
+    await expect(all.getByRole('link', { name: /^Fonte/u })).toHaveCount(3);
   });
 
   test('AC-037.5 a chosen collateral answers before its page arrives', async ({ page }) => {
@@ -307,10 +363,9 @@ test.describe('Controle de danos', () => {
       await page.getByTestId('signal-items').getByRole('link', { name: diuretic.name }).count(),
     );
     await expect(lines.first()).toHaveAttribute('d', /^M/u);
-    await expect(board(page).locator('[data-pin]').first()).toHaveText('Pressão alta');
     // A collateral of the operator has no place on the body, and its causes are named all the same.
     await open(page, `/controle-de-danos?faixa=${sourced.slug}`);
-    await expect(lines.first()).not.toHaveAttribute('d');
+    await expect(lines).toHaveCount(0);
     await page.getByTestId('signal-causes').getByRole('link', { name: steroid.name }).click();
     await expect(page).toHaveURL(new RegExp(`uso=${steroid.slug}`, 'u'));
   });
@@ -318,7 +373,7 @@ test.describe('Controle de danos', () => {
   test('AC-028.10, AC-028.11 the guide shows collaterals, half-lives, weeks, and no dose', async ({ page }) => {
     await open(page, '/guia/controle-de-danos');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leia os sinais.');
-    await expect(page.getByText('Desenho por colateral. Não indica local de ação.')).toBeVisible();
+    await expect(page.getByText('O ponto marca onde o colateral afeta o corpo.')).toBeVisible();
     await collaterals(page).getByRole('button', { name: new RegExp(`^${collateral}`, 'u') }).click();
     await expect(page.getByTestId('signal-items')).toContainText(serm.name);
     const stack = page.getByTestId('supply-weeks').locator('ul > li').filter({ hasText: `Sinais ${mark}` }).first();
@@ -354,6 +409,8 @@ test.describe('Controle de danos', () => {
     await open(page, '/guia/controle-de-danos');
     await expect(stage(page)).toHaveAttribute('data-live', 'false');
     await collaterals(page).getByRole('button', { name: /^Pressão/u }).click();
+    await expect(stage(page).locator('[data-signal]')).toHaveCount(2);
+    await page.getByTestId('signal-effects').getByRole('button', { name: /^O coração/u }).click();
     await expect(stage(page).locator('[data-signal="coracao"]')).toHaveAttribute('data-lit', 'true');
     await expect(page.getByTestId('signal-items')).toBeInViewport();
     const paths = ['/guia/controle-de-danos', '/controle-de-danos', `/controle-de-danos?uso=${steroid.slug}`, `/controle-de-danos/${serm.slug}`];

@@ -10,10 +10,6 @@ export type Organ = {
   open: Float32Array;
   /** The place in the grain of the muscle, and the share of tendon; muscles only. */
   fibers?: Float32Array;
-  /** The point of the photograph for each corner; the body with skin only. */
-  photo?: Float32Array;
-  /** 1 where the body wears its shorts; the body with skin only. */
-  cloth?: Float32Array;
   faces: Uint32Array;
 };
 
@@ -93,7 +89,6 @@ export async function writeGlb(organs: readonly Organ[], copyright: string): Pro
     const places = new Int16Array(count * 4);
     const ways = new Int8Array(count * 4);
     const fibers = new Int16Array(count * 4);
-    const photo = new Uint16Array(count * 2);
     const light = new Uint8Array(count * 4).fill(255);
     const [low, high] = [[32767, 32767, 32767], [-32767, -32767, -32767]];
     remap.forEach((to, from) => {
@@ -106,14 +101,6 @@ export async function writeGlb(organs: readonly Organ[], copyright: string): Pro
         ways[to * 4 + axis] = round(organ.normals[from * 3 + axis]!, 127);
       });
       light.fill(Math.round(organ.open[from]! * 255), to * 4, to * 4 + 3);
-      if (organ.cloth) light[to * 4 + 3] = Math.round(organ.cloth[from]! * 255);
-      if (organ.photo) {
-        [0, 1].forEach((axis) => {
-          photo[to * 2 + axis] = Math.round(
-            Math.max(0, Math.min(1, organ.photo![from * 2 + axis]!)) * 65535,
-          );
-        });
-      }
       if (organ.fibers) {
         [0, 1, 2, 3].forEach((axis) => {
           fibers[to * 4 + axis] = round(organ.fibers![from * 4 + axis]!, 32767);
@@ -126,7 +113,6 @@ export async function writeGlb(organs: readonly Organ[], copyright: string): Pro
       POSITION,
       NORMAL,
       COLOR_0: attribute(light, count, 'VEC4'),
-      ...(organ.photo ? { TEXCOORD_0: attribute(photo, count, 'VEC2') } : {}),
       ...(organ.fibers ? { _FIBER: attribute(fibers, count, 'VEC4') } : {}),
     };
     const small = count < 65536;

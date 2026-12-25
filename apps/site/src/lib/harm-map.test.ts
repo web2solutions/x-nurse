@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { Signal } from './compound-scenes';
-import { chainOf, sidesOf, stacksWith } from './harm-map';
+import {
+  chainOf, effectsIn, pointsOf, sidesOf, stacksWith,
+} from './harm-map';
 
 const signal = (key: string, change: Partial<Signal> = {}): Signal => ({
   key,
@@ -9,6 +11,7 @@ const signal = (key: string, change: Partial<Signal> = {}): Signal => ({
   place: null,
   items: [],
   causes: [],
+  effects: [],
   sources: [],
   limits: [],
   care: null,
@@ -18,7 +21,7 @@ const signal = (key: string, change: Partial<Signal> = {}): Signal => ({
   ...change,
 } as Signal);
 const place = (x: number, y: number): Signal['place'] => ({
-  slug: `p${y}`, name: 'Lugar', system: null, reach: null, x, y, z: 0, concepts: ['FMA1'],
+  slug: `p${y}`, name: 'Lugar', system: null, x, y, z: 0, concepts: ['FMA1'],
 }) as Signal['place'];
 const entry = (slug: string, via = '') => ({ slug, name: slug, via } as Signal['items'][number]);
 const link = (key: string) => ({
@@ -53,6 +56,31 @@ describe('the map of harm control (005/FR-037)', () => {
     ]);
     expect(drivers.map(({ id, to }) => [id, to])).toEqual([['via-dht', 0]]);
     expect(causes.map(({ id, to }) => [id, to])).toEqual([['causa-testosterone', 1]]);
+  });
+
+  it('shows where a collateral acts in men or in women (023/AC-022.1, AC-022.2)', () => {
+    const effect = (sex: 'men' | 'women' | 'both', y: number) => ({
+      sex, place: place(0, y)!, what: `${sex} ${y}`, how: 'x', sourceTitle: 'x', sourceUrl: 'https://example.test',
+    });
+    const read = (effects: Signal['effects'], sex: 'men' | 'women' | null = null) => {
+      const found = effectsIn({ effects }, sex);
+      return [found.sex, found.only, found.effects.map(({ what }) => what)];
+    };
+    const dht = [effect('men', 1), effect('women', 2), effect('both', 3)];
+    expect(read(dht)).toEqual(['men', null, ['men 1', 'both 3']]);
+    expect(read(dht, 'women')).toEqual(['women', null, ['women 2', 'both 3']]);
+    // A collateral of one sex has no choice, and one that acts the same in both has none either.
+    expect(read([effect('women', 1)], 'men')).toEqual(['women', 'women', ['women 1']]);
+    expect(read([effect('men', 1)])).toEqual(['men', 'men', ['men 1']]);
+    expect(read([effect('both', 1)])).toEqual(['men', 'both', ['both 1']]);
+    // What acts in women and in both still has a choice, and opens with women.
+    expect(read([effect('women', 1), effect('both', 2)])).toEqual(['women', null, ['women 1', 'both 2']]);
+    expect(read([])).toEqual(['men', 'both', []]);
+    // A place of an effect that is no collateral of its own comes after all of them, once.
+    const points = pointsOf([
+      signal('a', { place: place(0, 1), effects: dht }), signal('b', { effects: [effect('men', 2)] }),
+    ]);
+    expect(points.map((point) => point?.slug)).toEqual(['p1', undefined, 'p2', 'p3']);
   });
 
   it('finds the stacks that hold an item', () => {

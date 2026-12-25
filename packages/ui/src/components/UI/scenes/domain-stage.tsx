@@ -31,12 +31,14 @@ const itemCount = (spec: SceneSpec): number => {
  * there is nothing to pick), up and down move the camera, Enter opens, Escape steps back.
  */
 export function DomainStage({
-  spec, label, selected = null, system = null, framed = false, onPick, onOpen, onPlaces, nameOf, poster, className,
+  spec, label, selected = null, shown = null, system = null, framed = false, onPick, onOpen, onPlaces, nameOf, poster, className,
 }: {
   spec: SceneSpec;
   /** What the scene is, for a screen reader. */
   label: string;
   selected?: number | null;
+  /** The only signals of a body to show and to walk by key; null for all. Keep its identity. */
+  shown?: readonly number[] | null;
   /** The system of a body in focus; `framed` when the visitor chose it, and not a signal. */
   system?: BodySystem | null;
   framed?: boolean;
@@ -121,6 +123,7 @@ export function DomainStage({
 
   useEffect(() => { scene.current?.show(spec); }, [spec]);
   useEffect(() => { scene.current?.select(selected); }, [selected, spec, live]);
+  useEffect(() => { scene.current?.mark(shown); }, [shown, spec, live]);
   useEffect(() => { scene.current?.focus(system, framed); }, [system, framed, live]);
 
   const count = itemCount(spec);
@@ -130,8 +133,11 @@ export function DomainStage({
       return;
     }
     if (count === 0) return;
-    const from = selected ?? (by === 1 ? -1 : count);
-    onPick((from + by + count) % count);
+    const walk = shown ?? Array.from({ length: count }, (_, index) => index);
+    if (walk.length === 0) return;
+    const from = selected === null ? -1 : walk.indexOf(selected);
+    const start = from < 0 && by === -1 ? 0 : from;
+    onPick(walk[(start + by + walk.length) % walk.length]!);
   };
   const keys: Record<string, () => void> = {
     ArrowRight: () => go(1),
@@ -145,7 +151,7 @@ export function DomainStage({
       scene.current?.reset();
       if (spec.kind !== 'domains') onPick?.(null);
     },
-    ...(onPick && count > 0 ? { Home: () => onPick(0), End: () => onPick(count - 1) } : {}),
+    ...(onPick && count > 0 ? { Home: () => onPick(shown?.[0] ?? 0), End: () => onPick(shown?.at(-1) ?? count - 1) } : {}),
     ...(onOpen && selected !== null ? { Enter: () => onOpen(selected) } : {}),
   };
   const press = (event: KeyboardEvent<HTMLDivElement>) => {

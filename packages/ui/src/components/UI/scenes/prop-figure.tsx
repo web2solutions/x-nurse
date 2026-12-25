@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  macroColors, PLATE_LIMIT, platePlace, type BodyPlace, type BodySystem, type Muscle, type Prop,
+  macroColors, PLATE_LIMIT, platePlace, type BodySystem, type Muscle, type Prop,
 } from '../../../scene-layout';
 import AtlasFigure from './atlas-figure';
 import {
@@ -19,6 +19,8 @@ export default class PropFigure {
 
   /** Settles when the drawing can be shown; a body waits for its files. */
   ready: Promise<void> = Promise.resolve();
+
+  #shown: readonly number[] | null = null;
 
   #atlas: AtlasFigure | null = null;
 
@@ -67,15 +69,12 @@ export default class PropFigure {
     this.#near = share;
   }
 
-  /**
-   * Puts one system of a body in focus; null shows the whole body. A place opens the skin over it
-   * and keeps the rest of the body closed.
-   */
-  focus(system: BodySystem | null, place: BodyPlace | null = null): Promise<void> {
-    const opening = place?.reach ? {
-      at: new THREE.Vector3(place.x, place.y, place.z), reach: place.reach,
-    } : null;
-    return this.#atlas?.focus(system, opening) ?? Promise.resolve();
+  /** Leaves only these signals of a body on it; null leaves all of them. */
+  mark(shown: readonly number[] | null): void { this.#shown = shown; }
+
+  /** Puts one system of a body in focus; null shows the whole body. */
+  focus(system: BodySystem | null): Promise<void> {
+    return this.#atlas?.focus(system) ?? Promise.resolve();
   }
 
   dispose(): void {
@@ -277,8 +276,8 @@ export default class PropFigure {
   }
 
   /** The body of the atlas, at the size of the other figures. */
-  #human(color: string, dressed = false): THREE.Group {
-    const atlas = new AtlasFigure(color, dressed);
+  #human(color: string): THREE.Group {
+    const atlas = new AtlasFigure(color);
     this.#atlas = atlas;
     this.ready = atlas.focus(null);
     // Who draws the stage reads the failure from `ready`; nobody else has to.
@@ -300,7 +299,7 @@ export default class PropFigure {
 
   /** The body with one beating signal for each class group, drawn over whatever is before it. */
   #signals({ color, places }: Kind<'signals'>): void {
-    const figure = this.#human(color, true);
+    const figure = this.#human(color);
     const light = (opacity: number) => new THREE.MeshBasicMaterial({
       color, transparent: true, opacity, depthWrite: false, depthTest: false,
     });
@@ -311,7 +310,7 @@ export default class PropFigure {
       const halo = part(new THREE.SphereGeometry(0.055, 24, 16), light(0.3), { at });
       [core, halo].forEach((mesh, order) => { Object.assign(mesh, { renderOrder: 11 - order }); mesh.userData.index = index; });
       figure.add(core, halo);
-      return [{ index, core, halo, glow: 0, open: place.reach !== null }];
+      return [{ index, core, halo, glow: 0 }];
     });
     this.#follow = (rate) => {
       const now = performance.now() / 1000;
@@ -320,12 +319,12 @@ export default class PropFigure {
       points.forEach((point, order) => {
         point.glow += ((point.index === lit ? 1 : 0) - point.glow) * rate;
         // The others step back while one is chosen, and never disappear.
+        const there = this.#shown === null || this.#shown.includes(point.index);
+        [point.core, point.halo].forEach((mesh) => { Object.assign(mesh, { visible: there }); });
         const rest = this.#near * (lit === null ? 1 : 0.55 + point.glow * 0.45);
         const beat = (now * 0.8 + order * 0.37) % 1;
-        // An open place shows its organ; the point would stand in front of it.
-        const seen = point.open ? 1 - point.glow : 1;
-        point.core.scale.setScalar(Math.max(0.001, seen * rest * (1 + point.glow * 0.5)));
-        point.halo.scale.setScalar(Math.max(0.001, seen * rest * (0.7 + beat * 0.9 + point.glow * 0.5)));
+        point.core.scale.setScalar(rest * (1 + point.glow * 0.5));
+        point.halo.scale.setScalar(rest * (0.7 + beat * 0.9 + point.glow * 0.5));
         Object.assign(point.halo.material, { opacity: (1 - beat) * (0.3 + point.glow * 0.3) + 0.06 });
       });
     };

@@ -8,10 +8,10 @@ import { cn } from '@x-nurse/ui';
 /** Where each point of the body is now, in the stage; null for a name without a point. */
 export type Spots = readonly (readonly [x: number, y: number] | null)[];
 export type ThreadsHandle = { move: (spots: Spots) => void };
-export type Line = { id: string; tone: 'name' | 'cause' | 'item'; to: number };
+export type Line = { id: string; tone: 'name' | 'effect' | 'item'; to: number };
 
 const tones = {
-  name: 'stroke-[var(--domain)]', cause: 'stroke-danger', item: 'stroke-[var(--domain)]',
+  name: 'stroke-[var(--domain)]', effect: 'stroke-danger', item: 'stroke-[var(--domain)]',
 };
 
 /** A line stands out when its name is looked at, and the others of the case step back. */
@@ -143,7 +143,7 @@ export function SignalThreads({
           className={cn(
             'transition-opacity motion-reduce:transition-none',
             tones[tone],
-            tone !== 'name' && 'signal-flow',
+            tone === 'item' && 'signal-flow',
             strength(tone, hot, id),
           )}
         />

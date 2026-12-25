@@ -1,5 +1,7 @@
 import type { StackSummary } from '@x-nurse/contracts';
-import type { Cause, Signal, SignalItem } from './compound-scenes';
+import type {
+  Cause, Effect, Signal, SignalItem,
+} from './compound-scenes';
 
 export type StackLink = Pick<StackSummary, 'slug' | 'name'>;
 
@@ -38,6 +40,38 @@ export function sidesOf(signals: readonly Pick<Signal, 'place'>[]): Sides {
     sides[side].push(index);
   });
   return sides;
+}
+
+export type Sex = 'men' | 'women';
+
+/** What a collateral does in one sex, and whether the other one differs (023/FR-022). */
+export function effectsIn(
+  { effects }: Pick<Signal, 'effects'>,
+  asked: Sex | null,
+): { sex: Sex; effects: Effect[]; only: 'both' | Sex | null } {
+  const has = (sex: Sex) => effects.some((own) => own.sex === sex);
+  const sex = asked ?? (has('women') && !has('men') ? 'women' : 'men');
+  const shared = effects.some((own) => own.sex === 'both');
+  let only: 'both' | Sex | null = null;
+  if (!has('men') && !has('women')) only = 'both';
+  else if (!shared && !has('men')) only = 'women';
+  else if (!shared && !has('women')) only = 'men';
+  return {
+    sex: only === 'men' || only === 'women' ? only : sex,
+    only,
+    effects: effects.filter((own) => own.sex === 'both' || own.sex === (only === 'men' || only === 'women' ? only : sex)),
+  };
+}
+
+/** Every point of the scene: one for each signal, and then the other places of the effects. */
+export function pointsOf(
+  signals: readonly Pick<Signal, 'place' | 'effects'>[],
+): (Effect['place'] | null)[] {
+  const own = signals.map(({ place }) => place);
+  const known = new Set(own.map((place) => place?.slug));
+  const more = new Map(signals.flatMap(({ effects }) => effects)
+    .filter(({ place }) => !known.has(place.slug)).map(({ place }) => [place.slug, place]));
+  return [...own, ...more.values()];
 }
 
 /** One line of the map: from a name to a point of the body. */

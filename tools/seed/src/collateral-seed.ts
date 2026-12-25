@@ -15,12 +15,20 @@ export default class CollateralSeed {
     const known = new Set(read.data.collaterals.map(({ slug }) => slug));
     const lost = [
       ...read.data.evidence.map(({ collateralSlug }) => collateralSlug),
+      ...read.data.effects.map(({ collateralSlug }) => collateralSlug),
       ...read.data.paths.flatMap(({ causeSlug, effectSlug }) => [causeSlug, effectSlug]),
     ].find((slug) => !known.has(slug));
     if (lost) throw new Error(`no collateral is named ${lost}`);
-    const places = new Set(read.data.places.map(({ slug }) => slug));
-    const nowhere = read.data.collaterals.find(({ place }) => place !== null && !places.has(place));
-    if (nowhere) throw new Error(`no place of the body is named ${nowhere.place}`);
+    const places = new Map(read.data.places.map((place) => [place.slug, place]));
+    const nowhere = [
+      ...read.data.collaterals.flatMap(({ place }) => place ?? []),
+      ...read.data.effects.map(({ placeSlug }) => placeSlug),
+    ].find((slug) => !places.has(slug));
+    if (nowhere) throw new Error(`no place of the body is named ${nowhere}`);
+    // The atlas is of a male body: an effect in women may not point to an organ of men.
+    const wrong = read.data.effects.find(({ sex, placeSlug }) => (
+      sex !== 'men' && places.get(placeSlug)?.system === 'reproductive'));
+    if (wrong) throw new Error(`${wrong.placeSlug} is an organ of men in ${wrong.collateralSlug}`);
     return read.data;
   }
 }

@@ -101,8 +101,8 @@ export const collateralSchema = z.object({
 
 /**
  * A point on the skin of the drawn body, measured in front of an organ of the atlas (023/FR-019).
- * `system` shows that organ, `reach` is how far the skin opens over it, and `concepts` are the ones
- * of the Foundational Model of Anatomy the point was measured on.
+ * `system` shows that organ, and `concepts` are the ones of the Foundational Model of Anatomy the
+ * point was measured on.
  */
 export const bodyPlaceSchema = z.object({
   slug,
@@ -111,12 +111,11 @@ export const bodyPlaceSchema = z.object({
     'muscular', 'skeletal', 'cardiovascular', 'respiratory', 'digestive', 'urinary', 'nervous',
     'endocrine', 'reproductive',
   ]).nullable(),
-  reach: z.number().positive().max(0.5).nullable(),
   x: z.number().min(-1).max(1),
   y: z.number().min(-2).max(2),
   z: z.number().min(-1).max(1),
   concepts: z.array(z.string().regex(/^FMA\d+$/u)).min(1),
-}).refine(({ system, reach }) => system !== null || reach === null);
+});
 
 /** A published class of products with its Portuguese name, and whether it names a plant. */
 export const productClassSchema = z.object({
@@ -149,10 +148,21 @@ export const collateralPathSchema = z.object({
   ...sourced,
 });
 
+/** Where a collateral acts on the body, in whom, and how, as a source says it (023/FR-022). */
+export const collateralEffectSchema = z.object({
+  collateralSlug: slug,
+  placeSlug: slug,
+  sex: z.enum(['men', 'women', 'both']),
+  what: z.string().min(1).max(80),
+  how: z.string().min(1).max(200),
+  ...sourced,
+});
+
 export const collateralKnowledgeSchema = z.object({
   collaterals: z.array(collateralSchema),
   evidence: z.array(collateralEvidenceSchema),
   paths: z.array(collateralPathSchema),
+  effects: z.array(collateralEffectSchema),
   places: z.array(bodyPlaceSchema),
   classes: z.array(productClassSchema),
 });
@@ -174,6 +184,7 @@ export type ProductClass = z.infer<typeof productClassSchema>;
 export type Collateral = z.infer<typeof collateralSchema>;
 export type CollateralEvidence = z.infer<typeof collateralEvidenceSchema>;
 export type CollateralPath = z.infer<typeof collateralPathSchema>;
+export type CollateralEffect = z.infer<typeof collateralEffectSchema>;
 export type ProductFact = z.infer<typeof productFactSchema>;
 export type CollateralKnowledge = z.infer<typeof collateralKnowledgeSchema>;
 export type Stack = z.infer<typeof stackSchema>;

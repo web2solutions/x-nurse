@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, isBehind, muscles, pourPlaces,
-  systemViews, turnTo, wallCell, wallColumns, wallPlaces, type BodyPlace, type BodySystem, type Figure, type FigureKind, type Point, type SceneSpec,
+  systemViews, turnTo, wallCell, wallColumns, wallPlaces, type BodySystem, type Figure, type FigureKind, type Point, type SceneSpec,
 } from '../../../scene-layout';
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
 import PropFigure from './prop-figure';
@@ -82,6 +82,8 @@ export default class StageScene {
 
   #selected: number | null;
 
+  #marked: readonly number[] | null = null;
+
   #hovered: number | null = null;
 
   #pointer: { x: number; y: number } | null = null;
@@ -97,8 +99,6 @@ export default class StageScene {
   #framed = false;
 
   /** What the body shows now: its system, and the place whose skin is open. */
-  #shown = 'null undefined';
-
   #angle = 0;
 
   #target: number | null = null;
@@ -231,9 +231,9 @@ export default class StageScene {
       const turned = isBehind(this.#spec.muscles[index]!) ? 1 : 0;
       this.#target = turnTo(this.#angle, turned, 2);
     }
-    // Every signal is on the front of the body.
-    if (this.#spec.kind === 'signals' && changed && index !== null) {
-      this.#target = turnTo(this.#angle, 0, 1);
+    // The body turns its back when the chosen signal is there.
+    if (this.#spec.kind === 'signals' && changed) {
+      if (index !== null || !this.#touched) this.#target = turnTo(this.#angle, this.#behind ? 1 : 0, 2);
     }
     this.#tint();
   }
@@ -243,22 +243,20 @@ export default class StageScene {
     return Promise.all(this.#props.map((prop) => prop?.ready));
   }
 
+  /** Leaves only these signals on the body; null leaves all of them. */
+  mark(shown: readonly number[] | null): void {
+    this.#marked = shown;
+    this.#props[0]?.mark(shown);
+  }
+
   /** Puts one system of the body in focus, and the camera around it (005/FR-036). */
   focus(system: BodySystem | null, framed: boolean): void {
     this.#framed = framed;
     if (framed) this.#zoomGoal = 1;
-    const seen = `${system} ${this.#opened()?.slug}`;
-    if (seen === this.#shown) return;
-    this.#shown = seen;
+    if (system === this.#system) return;
     this.#system = system;
     // A file that does not arrive leaves the system before it in the picture.
-    this.#props[0]?.focus(system, this.#opened()).catch(() => {});
-  }
-
-  /** The place whose skin opens: the chosen one, unless the visitor asked for a whole system. */
-  #opened(): BodyPlace | null {
-    if (this.#framed || this.#selected === null || this.#spec.kind !== 'signals') return null;
-    return this.#spec.places[this.#selected] ?? null;
+    this.#props[0]?.focus(system).catch(() => {});
   }
 
   /** Moves the camera closer (above 1) or away (below 1). */
@@ -290,6 +288,12 @@ export default class StageScene {
     this.#environment.dispose();
     this.#renderer.dispose();
     this.#renderer.domElement.remove();
+  }
+
+  /** Whether the chosen signal is on the back of the body. */
+  get #behind(): boolean {
+    if (this.#spec.kind !== 'signals' || this.#selected === null) return false;
+    return (this.#spec.places[this.#selected]?.z ?? 0) < 0;
   }
 
   /** How many places the turntable has. A chain has none: its camera goes around it. */
@@ -537,8 +541,10 @@ export default class StageScene {
       kind: 'signals', color, places, lit: this.#selected,
     });
     this.#props = [body];
+    body.mark(this.#marked);
+    if (this.#behind) this.#angle = Math.PI;
     this.#root.add(body.object);
-    if (this.#system) body.ready.then(() => body.focus(this.#system, this.#opened())).catch(() => {});
+    if (this.#system) body.ready.then(() => body.focus(this.#system)).catch(() => {});
   }
 
   /** The camera of a body: all of it, the system in focus, or closer to the chosen signal. */
@@ -553,8 +559,8 @@ export default class StageScene {
       return { look: new THREE.Vector3(0, view[0] * 0.72, 0), distance: Math.max(half / HALF, (half * 0.62) / wide) + 0.15 };
     }
     if (!place || this.#framed) return { look: new THREE.Vector3(0, -0.03, 0), distance };
-    const { x, y } = place;
-    return { look: new THREE.Vector3(x * 0.36, THREE.MathUtils.clamp(y * 0.72, -0.5, 0.72), 0), distance: distance * 0.6 };
+    const { x, y, z } = place;
+    return { look: new THREE.Vector3(x * (z < 0 ? -0.36 : 0.36), THREE.MathUtils.clamp(y * 0.72, -0.5, 0.72), 0), distance: distance * 0.6 };
   }
 
   #buildWall(figures: Extract<SceneSpec, { kind: 'wall' }>['figures']): void {
@@ -961,9 +967,7 @@ export default class StageScene {
     const { clientWidth: width, clientHeight: height } = this.host;
     this.handlers.onPlaces(places.map((place) => {
       if (!place) return null;
-      // The name of an open place stands on the edge of its opening, beside the organ.
-      const aside = place === this.#opened() ? place.reach ?? 0 : 0;
-      const spot = this.#root.localToWorld(new THREE.Vector3(place.x + aside, place.y, place.z)
+      const spot = this.#root.localToWorld(new THREE.Vector3(place.x, place.y, place.z)
         .multiplyScalar(0.72)).project(this.#camera);
       return [((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height];
     }));

@@ -128,7 +128,8 @@ export {
 export type { Stack, StackSummary } from './stacks';
 export type {
   BodyPlace, ProductClass,
-  Collateral, CollateralEvidence, CollateralKnowledge, CollateralPath, HarmControlContext,
+  Collateral, CollateralEffect, CollateralEvidence, CollateralKnowledge, CollateralPath,
+  HarmControlContext,
   ProductFact,
 } from './stacks';
 export {

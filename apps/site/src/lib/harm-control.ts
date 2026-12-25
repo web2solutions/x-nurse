@@ -15,6 +15,7 @@ export const noHarm: HarmCatalog = {
   collaterals: [],
   evidence: [],
   paths: [],
+  effects: [],
   places: [],
   classes: [],
 };
@@ -36,6 +37,7 @@ export const harmCatalog = cache(async (): Promise<HarmCatalog> => {
     collaterals: knowledge.collaterals,
     evidence: knowledge.evidence,
     paths: knowledge.paths,
+    effects: knowledge.effects,
     places: knowledge.places,
     classes: knowledge.classes,
   };

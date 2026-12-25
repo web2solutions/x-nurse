@@ -12,10 +12,12 @@ import {
   AtlasCredit, atlasOrgans, bodySystems, DomainStage, PropArt, systemLabels,
   type BodyPlace, type BodySystem, type SceneSpec,
 } from '@x-nurse/ui/scenes';
-import type { Signal, SignalItem, Source } from '../../lib/compound-scenes';
+import type {
+  Effect, Signal, SignalItem, Source,
+} from '../../lib/compound-scenes';
 import type { Compound } from '../../lib/harm-items';
 import {
-  chainOf, sidesOf, type Chain, type StackLink,
+  chainOf, effectsIn, pointsOf, sidesOf, type Chain, type Sex, type StackLink,
 } from '../../lib/harm-map';
 import { EvidenceList } from './evidence-list';
 import { SignalThreads, type Line, type ThreadsHandle } from './signal-threads';
@@ -141,31 +143,56 @@ function ItemLink({ id, item, ...hot }: {
   );
 }
 
-/** Who causes the chosen collateral, and what acts on it, on both sides of the body. */
+const sexes = { men: 'Homem', women: 'Mulher' } as const;
+const described = {
+  both: 'Em homens e mulheres', men: 'As fontes descrevem em homens', women: 'As fontes descrevem em mulheres',
+} as const;
+
+const more = (all: readonly unknown[]) => (all.length > SHOWN ? `mais ${all.length - SHOWN}` : '');
+
+/** Where the chosen collateral acts, in whom, and what acts on it, beside the body (023/FR-022). */
 function Sides({
-  signal, chain, compound, onHot,
+  signal, chain, compound, acts, chosen, onSex, onEffect, onHot,
 }: {
-  signal: Signal; chain: Chain; compound: Compound | null; onHot: (slug: string) => void;
+  signal: Signal; chain: Chain; compound: Compound | null;
+  acts: ReturnType<typeof effectsIn>;
+  /** The place of the effect in focus. */
+  chosen: string;
+  onSex: (sex: Sex) => void; onEffect: (place: string) => void; onHot: (id: string) => void;
 }) {
-  const more = (all: readonly unknown[]) => (all.length > SHOWN ? `mais ${all.length - SHOWN}` : '');
-  const see = (slug: string) => ({
-    onPointerEnter: () => onHot(slug), onFocus: () => onHot(slug),
-  });
   return (
     <>
-      <div className={cn(column, far.left, 'lg:top-56 lg:items-end lg:text-right')} data-testid="signal-causes">
-        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-danger"><Loose id="causas" danger /> {chain.causes.length ? 'Quem causa' : 'Sem causa com fonte'}</h2>
+      <div className={cn(column, far.left, 'lg:top-56 lg:w-72 lg:items-end lg:text-right')} data-testid="signal-effects">
+        <h2 className="mb-1 text-sm font-semibold text-danger">{acts.effects.length ? 'Onde afeta o corpo' : 'Sem local descrito com fonte'}</h2>
+        {acts.effects.length && acts.only ? <p className="mb-1 text-xs text-muted">{described[acts.only]}</p> : null}
+        {acts.only ? null : (
+          <div role="group" aria-label="Em quem" className="pointer-events-auto mb-1 inline-flex rounded-full border border-border bg-background p-0.5">
+            {(['men', 'women'] as const).map((sex) => (
+              <button key={sex} type="button" aria-pressed={acts.sex === sex} onClick={() => onSex(sex)} className={cn('min-h-9 whitespace-nowrap rounded-full px-3 text-sm lg:px-4 font-semibold', acts.sex === sex ? 'bg-foreground text-background' : 'text-muted hover:text-foreground')}>{sexes[sex]}</button>
+            ))}
+          </div>
+        )}
         <ul className="w-full">
-          {chain.causes.slice(0, SHOWN).map(({ id, own }) => (
-            <li key={id} className="lg:flex lg:justify-end">
-              <Link href={`/controle-de-danos?faixa=${signal.key}&uso=${own.slug}`} scroll={false} className={cn(row, 'lg:min-h-9')} {...see(own.slug)}>
-                <span className="font-semibold group-hover:text-danger">{own.name}</span>
-                <span className="hidden lg:contents"><Loose id={id} danger /></span>
-              </Link>
+          {[...acts.effects].sort((a, b) => b.place.y - a.place.y).map(({ place, what }) => (
+            <li key={place.slug} className="lg:flex lg:justify-end">
+              <button
+                type="button"
+                aria-pressed={chosen === place.slug}
+                onClick={() => onEffect(place.slug)}
+                onPointerEnter={() => onHot(`efeito-${place.slug}`)}
+                onPointerLeave={() => onHot('')}
+                className={cn(row, 'text-left lg:text-right')}
+              >
+                <span className="min-w-0">
+                  <span className={cn('block font-semibold group-hover:text-danger', chosen === place.slug && 'text-danger underline underline-offset-4')}>{what}</span>
+                  <span className="block text-xs text-muted">{place.name}</span>
+                </span>
+                <span className="hidden lg:contents"><Loose id={`efeito-${place.slug}`} danger /></span>
+              </button>
             </li>
           ))}
         </ul>
-        {more(chain.causes) ? <a href={`#colateral-${signal.key}`} className={cn(row, 'text-sm text-muted hover:text-foreground')}>{more(chain.causes)}</a> : null}
+        {acts.sex === 'women' && acts.effects.length ? <p className="mt-1 text-xs leading-snug text-muted lg:max-w-56">O modelo é de um corpo masculino. O ponto marca a região.</p> : null}
       </div>
       <div className={cn(column, far.right, 'lg:top-16')} data-testid="signal-items">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-[var(--domain)]"><Loose id="itens" /> {chain.items.length ? 'O que age' : 'Sem um item que aja aqui'}</h2>
@@ -174,7 +201,14 @@ function Sides({
         ) : null}
         <ul>
           {chain.items.slice(0, SHOWN).map(({ id, own }) => (
-            <li key={id}><ItemLink id={id} item={own} {...see(own.slug)} /></li>
+            <li key={id}>
+              <ItemLink
+                id={id}
+                item={own}
+                onPointerEnter={() => onHot(id)}
+                onFocus={() => onHot(id)}
+              />
+            </li>
           ))}
         </ul>
         {more(chain.items) ? <a href={`#colateral-${signal.key}`} className={cn(row, 'text-sm text-muted hover:text-foreground')}>{more(chain.items)}</a> : null}
@@ -183,6 +217,19 @@ function Sides({
     </>
   );
 }
+
+/** Who causes the chosen collateral, each a link to its own case (005/AC-037.2). */
+const Causes = ({ signal, chain, onHot }: {
+  signal: Signal; chain: Chain; onHot: (id: string) => void;
+}) => (
+  <div className="flex flex-wrap items-baseline gap-x-5 border-b border-border px-4 py-1 lg:px-8" data-testid="signal-causes">
+    <h2 className="text-sm font-semibold">{chain.causes.length ? 'Quem causa' : 'Sem causa com fonte'}</h2>
+    {chain.causes.slice(0, SHOWN).map(({ id, own }) => (
+      <Link key={id} href={`/controle-de-danos?faixa=${signal.key}&uso=${own.slug}`} scroll={false} className="inline-flex min-h-9 items-center text-sm hover:text-danger hover:underline" onPointerEnter={() => onHot(id)} onFocus={() => onHot(id)}>{own.name}</Link>
+    ))}
+    {more(chain.causes) ? <a href={`#colateral-${signal.key}`} className="inline-flex min-h-9 items-center text-sm text-muted hover:text-foreground">{more(chain.causes)}</a> : null}
+  </div>
+);
 
 const Block = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="min-w-0 text-sm leading-snug">
@@ -193,16 +240,29 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => (
 
 /** What the sources say about the line the visitor looks at, and what to do (023/FR-017). */
 function Foot({
-  signal, source, about, stacks,
+  signal, effect, source, about, stacks,
 }: {
-  signal: Signal; source: Source | undefined; about: string; stacks: readonly StackLink[];
+  signal: Signal;
+  /** The effect in focus says how it happens, before any other source. */
+  effect: Effect | undefined;
+  source: Source | undefined; about: string; stacks: readonly StackLink[];
 }) {
   return (
     <div className="grid gap-x-8 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_auto] lg:px-8 lg:py-3">
       {signal.care && signal.items.length
         ? <Care care={signal.care} />
         : <Block title={signal.label}>{signal.says}</Block>}
-      {source ? <Block title={source.role === 'limit' ? `Cuidado: ${about}` : about}><EvidenceList sources={[source]} /></Block> : <span />}
+      {effect ? (
+        <div data-testid="effect-how">
+          <Block title={`${effect.what}: ${effect.place.name}`}>
+            {effect.how}{' '}
+            <a href={effect.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center text-xs text-muted underline decoration-[var(--domain)] underline-offset-4 hover:text-foreground">
+              Fonte<span className="sr-only">{`: ${effect.sourceTitle} (abre em outra aba)`}</span>
+            </a>
+          </Block>
+        </div>
+      ) : null}
+      {effect ? null : (source && <Block title={source.role === 'limit' ? `Cuidado: ${about}` : about}><EvidenceList sources={[source]} /></Block>) ?? <span />}
       <div className="flex flex-wrap items-center gap-x-5 lg:flex-col lg:items-start">
         <a href={`#colateral-${signal.key}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-[var(--domain)] hover:underline">
           Todas as fontes<ArrowDown className="size-4" aria-hidden />
@@ -260,7 +320,7 @@ function SignalBoard({
   onPick: (index: number | null) => void;
 }) {
   // The list sends new objects on every navigation; the scene changes only with its places.
-  const key = JSON.stringify(signals.map(({ place }) => place));
+  const key = JSON.stringify(pointsOf(signals));
   const spec = useMemo<SceneSpec>(() => ({
     kind: 'signals', color, places: JSON.parse(key) as (BodyPlace | null)[],
   }), [color, key]);
@@ -270,7 +330,30 @@ function SignalBoard({
     at: number | null; system: BodySystem | null;
   } | null>(null);
   const framed = choice !== null && choice.at === at;
-  const system = framed ? choice.system : signal?.place?.system ?? null;
+  // Where it acts, in men or in women; the visitor may look at one place at a time.
+  const [look, setLook] = useState<{
+    of: string; sex: Sex | null; place: string | null;
+  }>({ of: '', sex: null, place: null });
+  const view = signal && look.of === signal.key ? look : { of: '', sex: null, place: null };
+  const acts = signal ? effectsIn(signal, view.sex) : null;
+  const seen = acts?.effects ?? [];
+  const placed = seen.find(({ place }) => place.slug === view.place)
+    ?? (seen.length === 1 ? seen[0] : undefined);
+  const spots = new Map((spec as Extract<SceneSpec, { kind: 'signals' }>).places
+    .flatMap((place, index) => (place ? [[place.slug, index] as const] : [])).reverse());
+  const home = seen.find(({ place }) => place.slug === signal?.place?.slug) ?? seen[0];
+  // What acts on the collateral joins its own place, or the first one where it acts.
+  const target = home ? spots.get(home.place.slug)! : at;
+  const lit = placed ? spots.get(placed.place.slug)! : null;
+  const drawn = JSON.stringify(signal && at !== null
+    ? [...new Set([
+      ...seen.map(({ place }) => spots.get(place.slug)!),
+      ...(seen.length ? [] : [at]),
+    ])] : signals.map((_, index) => index));
+  const only = useMemo(() => JSON.parse(drawn) as number[], [drawn]);
+  // The whole body shows every place; one place in focus shows its own system.
+  const organ = seen.length ? placed?.place.system : signal?.place?.system;
+  const system = framed ? choice.system : organ ?? null;
   const [hover, setHover] = useState({ of: '', id: '' });
   const hot = hover.of === (signal?.key ?? '') ? hover.id : '';
   const setHot = (id: string) => setHover({ of: signal?.key ?? '', id });
@@ -284,12 +367,18 @@ function SignalBoard({
       return signals.map((own, index) => ({ id: `nome-${own.key}`, tone: 'name', to: index }));
     }
     return [
-      ...chain.causes.slice(0, SHOWN).map(({ id, to }) => ({ id, to, tone: 'cause' as const })),
-      ...chain.items.slice(0, SHOWN).map(({ id, to }) => ({ id, to, tone: 'item' as const })),
+      ...only.flatMap((to) => {
+        const slug = (spec as Extract<SceneSpec, { kind: 'signals' }>).places[to]?.slug;
+        return slug ? [{ id: `efeito-${slug}`, to, tone: 'effect' as const }] : [];
+      }),
+      ...chain.items.slice(0, SHOWN).map(({ id, to }) => ({
+        id, to: to === at ? target ?? to : to, tone: 'item' as const,
+      })),
     ];
-  }, [signals, chain, at]);
+  }, [signals, chain, at, only, spec, target]);
   const joins = useMemo(() => (chain && at !== null
-    ? chain.drivers.map(({ id, to }) => ({ id, from: to, to: at })) : []), [chain, at]);
+    ? chain.drivers.map(({ id, to }) => ({ id, from: to, to: target ?? at }))
+    : []), [chain, at, target]);
   // The name a visitor pressed leaves the screen; the focus goes to what replaced it.
   const shown = signal?.key ?? '';
   const last = useRef(shown);
@@ -304,18 +393,37 @@ function SignalBoard({
     setChoice(null);
     onPick(index);
   };
+  const show = (sex: Sex | null, place: string | null) => {
+    setChoice(null);
+    setLook({ of: shown, sex, place });
+  };
+  // On the body, a point is a collateral before a choice, and an effect after it.
+  const touch = (index: number | null) => {
+    if (!signal || !seen.length) {
+      if (index === null || index < signals.length) pick(index);
+      return;
+    }
+    if (index === null) {
+      if (view.place) show(view.sex, null);
+      else pick(null);
+      return;
+    }
+    const slug = (spec as Extract<SceneSpec, { kind: 'signals' }>).places[index]?.slug;
+    if (seen.some(({ place }) => place.slug === slug)) show(view.sex, slug!);
+  };
   // The source of the name the visitor looks at; before that, what matters most in the case.
   const every = signal ? [...signal.limits, ...signal.sources] : [];
   const driven = signal ? signals.flatMap(({ sources }) => sources) : [];
-  const source = every.find(({ productSlug }) => productSlug === hot)
-    ?? driven.find(({ productSlug, role }) => productSlug === hot && role === 'control')
-    ?? every.find(({ productSlug, role }) => compound?.slug === productSlug && role === 'limit')
+  const looked = hot.replace(/^(?:item|causa)-/u, '');
+  const asked = every.find(({ productSlug }) => productSlug === looked)
+    ?? driven.find(({ productSlug, role }) => productSlug === looked && role === 'control');
+  const source = asked ?? every.find(({ productSlug, role }) => compound?.slug === productSlug && role === 'limit')
     ?? every.find(({ role }) => role === 'cause') ?? every[0];
   const named = signal ? [...signal.causes, ...signal.items] : [];
   const names = new Map(named.map((own) => [own.slug, own.name]));
-  // At rest the line has the name of the collateral; in a case, that of a cause or an item.
-  const thread = chain?.causes.some(({ own }) => own.slug === hot) ? `causa-${hot}` : `item-${hot}`;
-  const active = signal && hot ? thread : hot;
+  // The place under the pointer, the one in focus, or the first: how it happens is always in view.
+  const hovered = seen.find(({ place }) => hot === `efeito-${place.slug}`);
+  const effect = hovered ?? (asked ? undefined : placed ?? home);
   const back = (
     <>
       <ArrowLeft className="size-4" aria-hidden />Todos os colaterais
@@ -328,7 +436,6 @@ function SignalBoard({
       data-testid="signal-stage"
       data-signals={signals.length}
       data-system={system ?? ''}
-      data-opening={(!framed && signal?.place?.reach && signal.place.slug) || ''}
       aria-busy={busy}
       className={cn('relative isolate flex flex-col overflow-hidden', className)}
     >
@@ -343,19 +450,31 @@ function SignalBoard({
           <DomainStage
             spec={spec}
             label={`Corpo com ${signals.length} ${signals.length === 1 ? 'colateral' : 'colaterais'} em 3D`}
-            selected={at}
+            selected={signal && seen.length ? lit : at}
+            shown={only}
             system={system}
             framed={framed}
-            onPick={pick}
+            onPick={touch}
             onPlaces={(places) => threads.current?.move(places)}
-            nameOf={(index) => signals[index]?.label}
+            nameOf={(index) => (signal
+              ? seen.find(({ place }) => spots.get(place.slug) === index)?.what
+              : signals[index]?.label)}
             className="h-full"
-            poster={<PropArt prop={{ ...spec as Extract<SceneSpec, { kind: 'signals' }>, lit: at }} system={system} className="h-full" />}
+            poster={<PropArt prop={{ ...spec as Extract<SceneSpec, { kind: 'signals' }>, lit: signal && seen.length ? lit : at, shown: only }} system={system} className="h-full" />}
           />
         </div>
         {signal && chain ? (
           <div className="grid grid-cols-2 gap-6 px-4 pb-2 lg:contents">
-            <Sides signal={signal} chain={chain} compound={compound} onHot={setHot} />
+            <Sides
+              signal={signal}
+              chain={chain}
+              compound={compound}
+              acts={acts!}
+              chosen={placed?.place.slug ?? ''}
+              onSex={(sex) => show(sex, null)}
+              onEffect={(place) => show(view.sex, view.place === place ? null : place)}
+              onHot={setHot}
+            />
           </div>
         ) : (
           <Names
@@ -373,11 +492,11 @@ function SignalBoard({
         stage={stage}
         lines={lines}
         joins={joins}
-        hot={active}
+        hot={hot || (placed ? `efeito-${placed.place.slug}` : '')}
       />
       {signal && at !== null && chain ? (
         <>
-          {signal.place ? <span data-pin={at} className="invisible absolute left-0 top-0 z-20 rounded-full bg-[var(--domain)] px-3 py-1 text-sm font-semibold text-background">{signal.label}</span> : null}
+          {placed || (signal.place && !seen.length) ? <span data-pin={lit ?? at} className="invisible absolute left-0 top-0 z-20 rounded-full bg-[var(--domain)] px-3 py-1 text-sm font-semibold text-background">{placed?.place.name ?? signal.label}</span> : null}
           {chain.drivers.map(({ id, to, own }) => (
             hrefs?.[own.key]
               ? <Link key={id} data-pin={to} href={hrefs[own.key]!} scroll={false} onClick={here(() => pick(to))} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground hover:underline">{own.label}</Link>
@@ -386,9 +505,11 @@ function SignalBoard({
         </>
       ) : null}
       <div className="relative z-30 min-h-24 border-t border-border bg-background">
+        {signal && chain ? <Causes signal={signal} chain={chain} onHot={setHot} /> : null}
         {signal ? (
           <Foot
             signal={signal}
+            effect={effect}
             source={source}
             about={(source && names.get(source.productSlug)) ?? 'O que as fontes dizem'}
             stacks={stacksOf?.[signal.key] ?? []}
@@ -403,7 +524,7 @@ function SignalBoard({
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <SystemFocus system={system} onFocus={(own) => setChoice({ at, system: own })} />
               <div className="max-w-sm">
-                <p className="text-xs text-muted">Desenho por colateral. Não indica local de ação.</p>
+                <p className="text-xs text-muted">O ponto marca onde o colateral afeta o corpo.</p>
                 <AtlasCredit />
               </div>
             </div>

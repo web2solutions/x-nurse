@@ -28,12 +28,8 @@ edge.position.set(-4, 2, -4);
 scene.add(new THREE.HemisphereLight('#dfe9ff', '#1a2340', 0.9), key, edge);
 
 /** One picture of the body, as a WebP data address. */
-async function picture(
-  system: BodySystem | null,
-  turn: number,
-  dressed = false,
-): Promise<string> {
-  const figure = new AtlasFigure('#34d399', dressed);
+async function picture(system: BodySystem | null, turn: number): Promise<string> {
+  const figure = new AtlasFigure('#34d399');
   await figure.focus(system);
   // The glass settles after its flare.
   for (let step = 0; step < 20; step += 1) figure.step(1);
@@ -44,16 +40,15 @@ async function picture(
   return renderer.domElement.toDataURL('image/webp', 0.82);
 }
 
-const shots: [string, BodySystem | null, number, boolean?][] = [
-  ['pessoa', null, 0, true],
+const shots: [string, BodySystem | null, number][] = [
   ['frente', null, 0], ['costas', null, Math.PI],
   ...bodySystems.map((system): [string, BodySystem, number] => [system, system, 0]),
 ];
 // One after the other: they share the renderer.
 Object.assign(window, {
   pictures: () => shots.reduce<Promise<[string, string][]>>(
-    async (before, [name, system, turn, dressed]) => [
-      ...await before, [name, await picture(system, turn, dressed)],
+    async (before, [name, system, turn]) => [
+      ...await before, [name, await picture(system, turn)],
     ],
     Promise.resolve([]),
   ),

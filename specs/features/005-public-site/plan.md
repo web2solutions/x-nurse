@@ -332,13 +332,13 @@ it, sometimes through another collateral. The opening draws that relation over a
 
 - `tools/anatomy` builds one glTF file for each system from the sources of decision 0043. The
   files are in `apps/site/public/anatomia` and load only when a scene needs them.
-- `compound-scenes.ts` turns contexts, evidence, and paths (023/FR-017) into signals. It holds the
-  fixed place of each known collateral. An unknown one keeps its name and gets no place.
+- `compound-scenes.ts` turns contexts, evidence, and paths (023/FR-017) into signals. The place of
+  a collateral is stored (023/FR-019). An unknown one keeps its name and gets no place.
 - `harm-map.ts` puts each collateral on the side of its place and builds the case of a chosen one:
   causes, items, and drivers. `signal-threads.tsx` draws the lines. The scene reports where each
   place is on the screen on every frame, so the lines follow the body without a React render.
-- `signal-stage.tsx` holds the sentence with two native selects, the names, both sides of a case,
-  and the foot with the source of the name in view. `catalog-opening.tsx` gives it the whole width.
+- `signal-stage.tsx` holds the sentence with two native selects, the names, the places where a
+  collateral acts beside what acts on it, and the foot with its causes and with how it happens. `catalog-opening.tsx` gives it the whole width.
 - Without a chosen collateral the list is one row for each one (`CollateralIndex`). The sources
   open with the collateral (`CollateralGroups`).
 - `stack-scenes.ts` gives the weeks of each item beside those of the other compounds. It carries
@@ -349,7 +349,7 @@ it, sometimes through another collateral. The opening draws that relation over a
 | AC-028.10, AC-029.5 | `ListSignals`, `GuideSignals` | `e2e/harm-control-signals.spec.ts`, `compound-scenes.test.ts` |
 | AC-028.11 | `entryPlans`, `SupplyWeeks` | `e2e/harm-control-signals.spec.ts`, `wave-scenes.test.ts` |
 | AC-036.1, AC-036.2 | `SystemFocus`, `AtlasCredit`, `tools/anatomy` | `e2e/harm-control-signals.spec.ts`, `atlas-figure.test.ts` |
-| AC-036.3 | `AtlasFigure`, `atlas-person.ts`, `tools/anatomy` (`person-cli.ts`) | `e2e/harm-control-signals.spec.ts` |
+| AC-036.3 | `AtlasFigure`, `tools/anatomy` | `atlas-figure.test.ts`, `e2e/harm-control-signals.spec.ts` |
 | AC-037.1 to AC-037.5 | `harm-map.ts`, `SignalThreads` | `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, `e2e/guide-seed/harm-collaterals.spec.ts` |
 
 | Risk | Mitigation |

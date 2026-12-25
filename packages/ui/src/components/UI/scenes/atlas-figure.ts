@@ -2,12 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { atlasFile } from '../../../atlas-files';
-import {
-  dressPerson, openingEdge, openingUniforms, type Opening, type OpeningUniforms,
-} from './atlas-person';
 import { muscles, type BodySystem, type Muscle } from '../../../scene-layout';
 
-type File = BodySystem | 'skin' | 'person';
+type File = BodySystem | 'skin';
 
 /** The natural color of each tissue: color, roughness, and the light that seems to pass it. */
 const tones: Record<string, [string, number, number]> = {
@@ -40,25 +37,23 @@ vec3 atlasBump(vec3 view, vec3 normal, float height, float strength) {
 }`;
 
 /** Light at the edge, as on wet tissue, and the grain of the tissue itself. */
-const tissue = (tone: string, opening: OpeningUniforms): THREE.MeshPhysicalMaterial => {
+const tissue = (tone: string): THREE.MeshPhysicalMaterial => {
   const [color, roughness, glow] = tones[tone] ?? tones.muscle!;
   const fibrous = tone === 'muscle' || tone === 'diaphragm';
   const plain = ['eye', 'iris'].includes(tone);
   const material = new THREE.MeshPhysicalMaterial({
     side: plain ? THREE.DoubleSide : THREE.FrontSide,
-    color, roughness, vertexColors: true, clearcoat: ({ bone: 0.04, face: 0.06, hair: 0 } as Record<string, number>)[tone] ?? 0.3, clearcoatRoughness: 0.42,
+    color, roughness, vertexColors: true, clearcoat: tone === 'bone' ? 0.04 : 0.3, clearcoatRoughness: 0.42,
     sheen: glow, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#ffd9c4'), 0.6), sheenRoughness: 0.5,
   });
   const grain = tone === 'bone' ? 26 : 38;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, opening);
     Object.assign(shader, {
       vertexShader: shader.vertexShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vOwn;${fibrous ? '\nattribute vec4 _fiber;\nvarying vec4 vFiber;' : ''}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\nvOwn = position * 2.0;${fibrous ? '\nvFiber = _fiber;' : ''}`),
       fragmentShader: shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vOwn;${fibrous ? '\nvarying vec4 vFiber;' : ''}${noise}${openingEdge}`)
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uReach > 0.001 && openingEdge(vOwn) > 0.006) discard;')
+        .replace('#include <common>', `#include <common>\nvarying vec3 vOwn;${fibrous ? '\nvarying vec4 vFiber;' : ''}${noise}`)
         .replace('#include <color_fragment>', fibrous ? `#include <color_fragment>
 vec3 grainAt = vFiber.xyz * 2.0;
 float turn = length(fwidth(grainAt.xy));
@@ -119,15 +114,6 @@ export default class AtlasFigure {
 
   #skin: THREE.Group | null = null;
 
-  #person: THREE.Group | null = null;
-
-  readonly #opening = openingUniforms();
-
-  /** How far the skin opens at the end; the opening grows to it. */
-  #reach = 0;
-
-  readonly #photos: THREE.Material[] = [];
-
   #lit: Lit[] = [];
 
   /** The last choice, by identity: an older one that arrives late does nothing. */
@@ -137,35 +123,19 @@ export default class AtlasFigure {
 
   #gone = false;
 
-  /** `dressed` gives the body its skin, its face, and its clothes; a training body has muscles. */
-  constructor(accent: string, private readonly dressed = false) {
+  constructor(accent: string) {
     this.#accent = new THREE.Color(accent);
   }
 
-  /**
-   * Shows one system inside the glass body. With an opening, the body keeps its skin and shows the
-   * system only through it. Null shows the whole body: the person, or its muscles.
-   */
-  async focus(system: BodySystem | null, opening: Opening | null = null): Promise<void> {
+  /** Shows one system inside the glass body. Null shows the whole model: its muscles and bones. */
+  async focus(system: BodySystem | null): Promise<void> {
     const turn = {};
     this.#focus = turn;
-    const skinned = this.dressed && (system === null || opening !== null);
-    const shown = system ?? (skinned ? null : 'muscular');
-    await Promise.all([
-      skinned ? this.#loadPerson() : this.#loadSkin(), shown ? this.#load(shown) : null,
-    ]);
+    const shown = system ?? 'muscular';
+    await Promise.all([this.#loadSkin(), this.#load(shown)]);
     // A later choice may have arrived while the files were on their way.
     if (this.#gone || this.#focus !== turn) return;
-    this.#systems.forEach((group, own) => {
-      Object.assign(group, { visible: own === shown });
-      // The closed skin still casts its shadow, and would put the organs in the dark.
-      group.traverse((object) => { Object.assign(object, { receiveShadow: !skinned }); });
-    });
-    if (this.#person) this.#person.visible = skinned;
-    if (this.#skin) this.#skin.visible = !skinned;
-    this.#reach = skinned && opening ? opening.reach : 0;
-    this.#opening.uReach.value = 0;
-    if (opening) this.#opening.uAt.value.copy(opening.at);
+    this.#systems.forEach((group, own) => { Object.assign(group, { visible: own === shown }); });
     this.#power = shown === 'muscular' ? 0 : 1;
     // The glass flares and settles, so a change of system is seen.
     this.#shell.uniforms.uPower!.value = this.#power + 0.9;
@@ -175,7 +145,6 @@ export default class AtlasFigure {
   step(rate: number, lit: Muscle | null = null, also: readonly Muscle[] = []): void {
     const power = this.#shell.uniforms.uPower!;
     power.value += (this.#power - power.value) * rate * 0.6;
-    this.#opening.uReach.value += (this.#reach - this.#opening.uReach.value) * rate * 0.6;
     const some = lit !== null || also.length > 0;
     this.#lit.forEach((group) => {
       const goal = group.muscle === lit ? 1 : also.includes(group.muscle) ? 0.5 : 0;
@@ -190,7 +159,6 @@ export default class AtlasFigure {
   dispose(): void {
     this.#gone = true;
     this.#materials.forEach((material) => material.dispose());
-    this.#photos.forEach((material) => material.dispose());
     this.#shell.dispose();
     this.object.clear();
   }
@@ -199,7 +167,7 @@ export default class AtlasFigure {
     const key = `${tone}|${group}`;
     const known = this.#materials.get(key);
     if (known) return known;
-    const material = tissue(tone, this.#opening);
+    const material = tissue(tone);
     this.#materials.set(key, material);
     const muscle = muscles.find((own) => own === group);
     if (muscle) {
@@ -218,19 +186,6 @@ export default class AtlasFigure {
       if (object instanceof THREE.Mesh) Object.assign(object, { material: this.#shell, renderOrder: 5, raycast: () => {} });
     });
     this.object.add(skin);
-  }
-
-  async #loadPerson(): Promise<void> {
-    if (this.#person) return;
-    const person = (await fileOf('person')).clone();
-    const photos = await dressPerson(person, this.#opening);
-    if (this.#gone || this.#person) {
-      photos.forEach((material) => material.dispose());
-      return;
-    }
-    this.#person = person;
-    this.#photos.push(...photos);
-    this.object.add(person);
   }
 
   async #load(system: BodySystem): Promise<void> {

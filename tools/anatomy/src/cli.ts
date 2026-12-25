@@ -3,6 +3,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import bodyPlaces from './body-places.ts';
 import { writeGlb, type Organ } from './glb.ts';
 import { spinalCord, thyroid } from './drawn.ts';
 import {
@@ -84,22 +85,26 @@ const joined = (
   };
 };
 
-/** Reads the unpacked atlas and writes one file a system (005/FR-036, decision 0043). */
 /** The value as the source of a TypeScript constant. */
 const literal = (value: unknown): string => JSON.stringify(value, null, 2)
   .replaceAll('"', "'").replace(/'(\w+)':/gu, '$1:').replace(/(['\]}])\n/gu, '$1,\n');
 
+/** Reads the unpacked atlas and writes one file a system (005/FR-036, decision 0043). */
 async function build(
   source: string,
   muscles: string,
   target: string,
   drawing: string,
+  bodyPoints: string,
 ): Promise<void> {
   await MeshoptSimplifier.ready;
   await mkdir(target, { recursive: true });
   const files = (await readdir(source)).filter((file) => file.endsWith('.obj')).sort();
   const parts = await Promise.all(files
-    .map(async (file) => readPart(file, await readFile(path.join(source, file), 'utf8'))));
+    .map(async (file) => {
+      const text = await readFile(path.join(source, file), 'utf8');
+      return { ...readPart(file, text), concept: /Concept ID : (\w+)/u.exec(text)?.[1] ?? '' };
+    }));
   const wholes = new Map<string, Map<string, Whole>>(systems.map((system) => [system, new Map()]));
   const put = ({ system, ...named }: Place, mesh: Mesh) => {
     const own = wholes.get(system)!;
@@ -141,6 +146,9 @@ async function build(
   });
   const skin = parts.find(({ name }) => name === 'Skin');
   if (!skin) throw new Error('The atlas has no skin.');
+  const list = bodyPlaces(parts, skin.mesh);
+  await writeFile(bodyPoints, `${JSON.stringify(list, null, 2)}\n`);
+  process.stdout.write(`${list.length} places\n`);
   const figure = (await Promise.all(['muscles', 'skeleton', 'organs'].map(async (file) => (
     readEcorche(file, await readFile(path.join(muscles, `${file}.glb`)))
   )))).flat();
@@ -210,4 +218,5 @@ await build(
   muscles,
   path.join(root, 'apps/site/public/anatomia'),
   path.join(root, 'packages/ui/src/atlas-outline.ts'),
+  path.join(root, 'seed/body-places.json'),
 );

@@ -11,11 +11,10 @@ export type BodySystem = (typeof bodySystems)[number];
 
 /**
  * A place of the drawn body, as it is stored: a point on the skin, measured in front of an organ of
- * the atlas (023/FR-019). `system` shows that organ, and `reach` is how far the skin opens over it;
- * a place of the skin itself has neither.
+ * the atlas (023/FR-019). `system` shows that organ; a place of the skin itself has none.
  */
 export type BodyPlace = {
-  slug: string; name: string; system: BodySystem | null; reach: number | null;
+  slug: string; name: string; system: BodySystem | null;
   x: number; y: number; z: number;
 };
 
@@ -47,7 +46,11 @@ export type Prop =
   /** A body with one muscle group lit; `also` glows softer (016/FR-003). */
   | { kind: 'body'; color: string; lit: Muscle | null; also?: readonly Muscle[] }
   /** A body with a signal for each class group; `lit` is the position of the chosen one. */
-  | { kind: 'signals'; color: string; places: readonly (BodyPlace | null)[]; lit: number | null };
+  | {
+    kind: 'signals'; color: string; places: readonly (BodyPlace | null)[]; lit: number | null;
+    /** The only points to draw; absent for all of them. */
+    shown?: readonly number[] | null;
+  };
 export type Figure = { kind: FigureKind; color: string } | Prop;
 
 /** What a stage draws. Every value comes from published data; the scene invents none. */

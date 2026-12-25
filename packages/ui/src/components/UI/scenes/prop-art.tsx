@@ -178,15 +178,15 @@ function Body({
 
 /** The body with its signals: the chosen one large, with a ring; the others small. */
 function Signals({
-  color, places, lit, system,
+  color, places, lit, shown = null, system,
 }: Extract<Prop, { kind: 'signals' }> & { system?: BodySystem | null }) {
   const place = lit === null ? null : places[lit];
   const own = system === undefined ? place?.system : system;
   return (
     <>
-      <Picture name={own ?? 'pessoa'} />
+      <Picture name={own ?? 'frente'} />
       {places.map((place, index) => {
-        if (!place) return null;
+        if (!place || (shown && !shown.includes(index))) return null;
         const { slug, x, y } = place;
         const chosen = index === lit;
         return (

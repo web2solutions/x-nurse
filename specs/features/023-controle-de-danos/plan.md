@@ -62,6 +62,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | FR-016 | `uso` filter: `harmOf` keeps the collaterals of the compound and drops what a limit leaves out | Unit and Playwright |
 | FR-017 | `collaterals`, `collateral_evidence`, `collateral_paths`; read by `/v1/public/collaterals` | Unit and Playwright |
 | FR-019 | `body_places`, `product_classes`, `collaterals.place`; read by `/v1/public/collaterals`; the points are written by `tools/anatomy` into `seed/body-places.json` | Unit and Playwright |
+| FR-022 | `collateral_effects`; read by `/v1/public/collaterals`; `effectsIn` and `pointsOf` in `harm-map.ts`; `SignalBoard` and `CollateralGroups` | Unit and Playwright |
 | FR-018 | `product_facts`; read by `/v1/public/product-facts` | Unit and Playwright |
 | FR-009 | No invented post-cycle link | Unit |
 | FR-010 | Serenoa repens as a supplement only, with a source | Seed test and Playwright |

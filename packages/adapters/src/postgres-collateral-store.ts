@@ -21,8 +21,6 @@ export type BodyPlace = {
   /** The system that shows the organ; null for a place of the skin itself. */
   system: 'muscular' | 'skeletal' | 'cardiovascular' | 'respiratory' | 'digestive' | 'urinary'
   | 'nervous' | 'endocrine' | 'reproductive' | null;
-  /** How far the skin opens over the organ; null when it stays closed. */
-  reach: number | null;
   x: number;
   y: number;
   z: number;
@@ -38,6 +36,15 @@ export type CollateralPath = Sourced & {
   causeSlug: string;
   effectSlug: string;
   statement: string;
+};
+
+/** Where a collateral acts on the body, in whom, and how. */
+export type CollateralEffect = Sourced & {
+  collateralSlug: string;
+  placeSlug: string;
+  sex: 'men' | 'women' | 'both';
+  what: string;
+  how: string;
 };
 
 /** What one public source says about one product and one collateral. */
@@ -58,6 +65,7 @@ export type CollateralKnowledge = {
   collaterals: Collateral[];
   evidence: CollateralEvidence[];
   paths: CollateralPath[];
+  effects: CollateralEffect[];
   places: BodyPlace[];
   classes: ProductClass[];
 };
@@ -93,8 +101,14 @@ export default class PostgresCollateralStore {
            FROM collateral_paths ORDER BY position`,
         { transaction },
       );
+      const [effects] = await this.#sequelize.query(
+        `SELECT collateral_slug AS "collateralSlug", place_slug AS "placeSlug", sex, what, how,
+                source_title AS "sourceTitle", source_url AS "sourceUrl"
+           FROM collateral_effects ORDER BY position`,
+        { transaction },
+      );
       const [places] = await this.#sequelize.query(
-        `SELECT slug, name, system, reach::float8 AS reach, x::float8 AS x, y::float8 AS y,
+        `SELECT slug, name, system, x::float8 AS x, y::float8 AS y,
                 z::float8 AS z, concepts
            FROM body_places ORDER BY y DESC, slug`,
         { transaction },
@@ -111,13 +125,14 @@ export default class PostgresCollateralStore {
         collaterals: collaterals as Collateral[],
         evidence: evidence as CollateralEvidence[],
         paths: paths as CollateralPath[],
+        effects: effects as CollateralEffect[],
       };
     });
   }
 
   /** Makes the stored rows equal to the committed ones, in one transaction. */
   async apply({
-    collaterals, evidence, paths, places, classes,
+    collaterals, evidence, paths, effects, places, classes,
   }: CollateralKnowledge): Promise<void> {
     await this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_operator', { transaction });
@@ -126,11 +141,11 @@ export default class PostgresCollateralStore {
       await this.#sequelize.query('DELETE FROM body_places', { transaction });
       await this.#sequelize.query('DELETE FROM product_classes', { transaction });
       await this.#sequelize.query(
-        `INSERT INTO body_places (slug, name, system, reach, x, y, z, concepts)
-         SELECT v.slug, v.name, v.system, v.reach, v.x, v.y, v.z,
+        `INSERT INTO body_places (slug, name, system, x, y, z, concepts)
+         SELECT v.slug, v.name, v.system, v.x, v.y, v.z,
                 ARRAY(SELECT jsonb_array_elements_text(v.concepts))
            FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
-             slug text, name text, system text, reach numeric, x numeric, y numeric, z numeric,
+             slug text, name text, system text, x numeric, y numeric, z numeric,
              concepts jsonb)`,
         { replacements: { rows: JSON.stringify(places) }, transaction },
       );
@@ -176,6 +191,21 @@ export default class PostgresCollateralStore {
         {
           replacements: {
             rows: JSON.stringify(paths.map((row, position) => ({ ...row, position }))),
+          },
+          transaction,
+        },
+      );
+      await this.#sequelize.query(
+        `INSERT INTO collateral_effects
+           (collateral_slug, place_slug, sex, what, how, source_title, source_url, position)
+         SELECT v."collateralSlug", v."placeSlug", v.sex, v.what, v.how, v."sourceTitle",
+                v."sourceUrl", v.position
+           FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
+             "collateralSlug" text, "placeSlug" text, sex text, what text, how text,
+             "sourceTitle" text, "sourceUrl" text, position integer)`,
+        {
+          replacements: {
+            rows: JSON.stringify(effects.map((row, position) => ({ ...row, position }))),
           },
           transaction,
         },

@@ -37,6 +37,14 @@ describe('the atlas body (005/FR-036, decision 0043)', () => {
     await server.stop(true);
   });
 
+  it('is an anatomical model at rest: muscles and bones, and no person (005/AC-036.3)', async () => {
+    serveAtlasFrom(server.url.href);
+    const figure = new AtlasFigure('#2dd4bf');
+    await figure.focus(null);
+    expect([...labels(figure)].sort()).toEqual([...atlasOrgans.muscular].sort());
+    figure.dispose();
+  });
+
   it('leaves nothing behind when a file does not arrive, and asks for it again', async () => {
     serveAtlasFrom('http://127.0.0.1:1/');
     const figure = new AtlasFigure('#34d399');
@@ -84,7 +92,7 @@ describe('the atlas body (005/FR-036, decision 0043)', () => {
 
   it('keeps each file small enough for a phone', () => {
     // The muscles open first and hold the whole figure; the other systems arrive when asked for.
-    [...bodySystems, 'skin', 'person'].forEach((name) => {
+    [...bodySystems, 'skin'].forEach((name) => {
       expect(statSync(`${folder}/${name}.glb`).size)
         .toBeLessThan(name === 'muscular' ? 2_800_000 : 700_000);
     });

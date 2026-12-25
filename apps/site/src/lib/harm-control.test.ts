@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Product } from '@x-nurse/contracts';
 import { harmSignals } from './compound-scenes';
-import { harmOf } from './harm-control';
+import { harmOf, noHarm } from './harm-control';
 import {
   circumstances, harmCompounds, harmItems, substanceKind,
 } from './harm-items';
@@ -118,7 +118,7 @@ describe('harm control', () => {
       { slug: 'trenbolone', name: 'trenbolone', type: 'steroid' },
     ]);
     const domain = {
-      items, contexts, compounds, collaterals: [], evidence: [], paths: [], places: [], classes: [],
+      ...noHarm, items, contexts, compounds,
     };
     const own = harmOf(domain, compounds[1]!);
     expect(own.items.map(({ slug }) => slug)).toEqual(['cabergoline', 'hcg']);
@@ -149,7 +149,7 @@ describe('harm control', () => {
     ];
     const compounds = harmCompounds([product('ostarine', 'SARM')], contexts, evidence);
     const domain = {
-      items, contexts, compounds, collaterals: stored('acne', 'figado'), evidence, paths: [], places: [], classes: [],
+      items, contexts, compounds, collaterals: stored('acne', 'figado'), evidence, paths: [], effects: [], places: [], classes: [],
     };
     const own = harmOf(domain, compounds[0]!);
     // No record names Ostarine, so the liver keeps its item and the acne has none.
@@ -184,6 +184,7 @@ describe('harm control', () => {
       compounds,
       collaterals: stored('dht', 'virilizacao'),
       evidence,
+      effects: [],
       paths: [{
         causeSlug: 'dht', effectSlug: 'virilizacao', statement: 'Leva.', sourceTitle: 'Fonte', sourceUrl: 'https://example.test',
       }],

@@ -6,7 +6,6 @@
   "scripts": {
     "test": "bun test --no-orphans --preload ../../tools/toolchain/runtime.cjs --isolate --timeout=120000",
     "build": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs src/cli.ts",
-    "person": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs src/person-cli.ts",
     "pictures": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs src/pictures.ts"
   },
   "devDependencies": {

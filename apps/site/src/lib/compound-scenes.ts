@@ -1,4 +1,6 @@
-import type { Collateral, CollateralEvidence, CollateralPath } from '@x-nurse/contracts';
+import type {
+  Collateral, CollateralEffect, CollateralEvidence, CollateralPath,
+} from '@x-nurse/contracts';
 import type { BodyPlace, Prop } from '@x-nurse/ui/scene-layout';
 import { productHref, type Product } from './catalog';
 import { frequencyLabel } from './catalog-query';
@@ -105,12 +107,17 @@ CollateralEvidence,
 export type Link = Pick<CollateralPath, 'statement' | 'sourceTitle' | 'sourceUrl'>
 & { key: string; label: string };
 
+/** What a collateral does in one place of the body, in whom, and how (023/FR-022). */
+export type Effect = Pick<CollateralEffect, 'sex' | 'what' | 'how' | 'sourceTitle' | 'sourceUrl'>
+& { place: BodyPlace };
+
 /** A compound tied to a collateral: by itself, or only through its class. */
 export type Cause = Compound & { href: string; own: boolean };
 
 export type Signal = {
   key: string; label: string; says: string; place: BodyPlace | null; items: SignalItem[];
   causes: Cause[];
+  effects: Effect[];
   sources: Source[];
   /** What the sources warn about: a risk of an item, or what it does not reach. */
   limits: Source[];
@@ -188,12 +195,13 @@ export function harmSignals(
     collaterals: [],
     evidence: [],
     paths: [],
+    effects: [],
     places: [],
     classes: [],
     ...known,
   };
   const {
-    contexts, collaterals, evidence, paths, places, classes, only,
+    contexts, collaterals, evidence, paths, effects, places, classes, only,
   } = domain;
   const ties = products.flatMap((product) => tiesOf(product, domain));
   const names = new Map(contexts.map(({ collateral }) => [slugOf(collateral), collateral]));
@@ -249,6 +257,11 @@ export function harmSignals(
       place: places.find(({ slug }) => slug === stored?.place) ?? null,
       items,
       causes,
+      effects: effects.filter(({ collateralSlug }) => collateralSlug === key)
+        .flatMap(({ collateralSlug: _, placeSlug, ...effect }) => {
+          const place = places.find(({ slug }) => slug === placeSlug);
+          return place ? [{ ...effect, place }] : [];
+        }),
       sources: sourcesOf(key, slugs, evidence, false),
       limits: sourcesOf(key, slugs, evidence, true),
       care: stored?.care ?? null,

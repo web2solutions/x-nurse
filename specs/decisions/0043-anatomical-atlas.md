@@ -8,8 +8,7 @@
 ## Context
 
 Decision 0026 draws every scene in code and downloads no model. A body drawn that way did not look
-human. The owner asked for a realistic 3D body and for a focus on each system. On 2026-12-25 the owner
-judged that the open atlas alone, a body without skin, was still not a realistic person.
+human. The owner asked for a realistic 3D body and for a focus on each system.
 
 ## Decision
 
@@ -22,11 +21,9 @@ judged that the open atlas alone, a body without skin, was still not a realistic
   word "adapted" are in view with the scene. The licence covers the model files, not the code.
 - Parts with a non-commercial licence are left out: the kidney (CC BY-NC 4.0) and the inner ear
   (CC BY-NC-SA) of Z-Anatomy. The kidneys come from BodyParts3D.
-- The person over the atlas, with skin, eyes, brows, lashes, and hair, comes from MakeHuman, whose
-  mesh, targets, and system assets are CC0 1.0. `tools/anatomy/src/person-cli.ts` poses it to the
-  joints of the atlas, so an organ of the atlas lies where the skin opens. CC0 asks for no credit;
-  the scene gives it anyway.
-- The person always wears shorts. The model has no genitals, and none are drawn on it.
+- The body is a model of muscles and bones, as in an anatomy class. On 2026-12-25 a person with skin
+  from MakeHuman stood over the atlas for some hours. The owner reversed it on the same day: the body
+  must look like a 3D anatomical model, and not like a real person. Its files and code are gone.
 - The same command measures the point of every collateral on the atlas and writes it with the
   concepts of the Foundational Model of Anatomy into `seed/body-places.json` (023/FR-019).
 - The thyroid and the spinal cord are drawn in code, because no source has them in usable form.
@@ -42,5 +39,6 @@ judged that the open atlas alone, a body without skin, was still not a realistic
 | Option | Why not chosen |
 | --- | --- |
 | Body drawn in code | The owner rejected its look twice |
+| A person with skin (MakeHuman) | Tried on 2026-12-25. The owner wants an anatomical model |
 | A paid model | Adds a cost and a licence that forbids serving the file |
 | A model from a third-party host | Breaks the rule that the site calls no other host |

@@ -12,7 +12,7 @@ const reads = (over: Partial<Reads> = {}): Reads => ({
   publicStacks: async () => [],
   publicHarmControl: async () => [],
   publicCollaterals: async () => ({
-    collaterals: [], evidence: [], paths: [], places: [], classes: [],
+    collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
   }),
   publicExerciseCatalog: async () => ({ robots: 'noindex' as const, exercises: [] }),
   publicProgramCatalog: async () => ({ robots: 'noindex' as const, programs: [] }),
