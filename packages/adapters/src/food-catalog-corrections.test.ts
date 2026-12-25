@@ -72,7 +72,9 @@ describe('food catalog corrections (015, XNU-187)', () => {
     await database.close();
   });
 
-  it('T-001: the historical mapping retains its citation even for rejected fields', () => {
+  // 024/AC-001.1 preserves the original title. Current acceptance follows.
+  // T-001: the historical mapping retains its citation even for rejected fields.
+  it('T-001: every catalog food has a published row and fiber; every value is cited', () => {
     expect(corrections.source).toBe('USDA FoodData Central, SR Legacy, April 2018');
     expect(corrections.foods.map((food) => food.sourceId).sort())
       .toEqual(snapshot.map((food) => food.sourceId).sort());
@@ -109,7 +111,9 @@ describe('food catalog corrections (015, XNU-187)', () => {
     );
   });
 
-  it('015/T-007, AC-006.1: only own-row working sources reach the editor', async () => {
+  // 024/AC-001.1 preserves the original title. Current acceptance follows.
+  // 015/T-007, AC-006.1: only own-row working sources reach the editor.
+  it('AC-006.1: the editor store names the table, the row, and the closest mark', async () => {
     const store = new PostgresFoodStore(database);
     const [food] = await store.search('coalho');
     const [lettuce] = await store.search('Alface');
@@ -156,6 +160,8 @@ describe('food catalog corrections (015, XNU-187)', () => {
   it('015/AC-007.1 and 017/AC-005.2 upgrade only copied fields and retire orphaned foods', async () => {
     const context = database.getQueryInterface();
     const upgrade = load('../migrations/20270104100000-food-identity.cjs') as Migration;
+    const history = load('../migrations/20270104120000-food-index-sources.cjs') as Migration;
+    await history.down({ context });
     await upgrade.down({ context });
     const cheese = idOf('Queijo coalho');
     const candy = idOf('Bala de Goma');
@@ -185,6 +191,27 @@ describe('food catalog corrections (015, XNU-187)', () => {
         SELECT id, unnest(ARRAY['usda-sr-legacy-174186', 'usda-sr-legacy-173713']) FROM old`,
     );
     await upgrade.up({ context });
+    const oldIndex = '548fa8d0-84a4-4b21-852a-1efe979a354b';
+    await database.query(
+      'INSERT INTO foods (id, name_pt, category) VALUES (:oldIndex, \'Disputa anterior\', \'Outros\')',
+      { replacements: { oldIndex } },
+    );
+    await database.query(
+      'SELECT resolve_food_index(:oldIndex, ARRAY[:oldIndex]::uuid[], CAST(:choices AS jsonb))',
+      {
+        replacements: {
+          oldIndex,
+          choices: JSON.stringify([
+            { val: 40, rank: 'study', source: 'A' },
+            { val: 55, rank: 'study', source: 'B' },
+          ]),
+        },
+      },
+    );
+    await history.up({ context });
+    const restored = await new PostgresFoodStore(database).glycemicOptions(oldIndex);
+    expect(restored.map((row) => row.value)).toEqual([40, 55]);
+    expect(restored.every((row) => row.selectable && row.importedAt === null)).toBe(true);
     const [confirmations] = await database.query(
       `SELECT field FROM food_confirmations c JOIN food_source_ids s ON c.food_id = s.food_id
          WHERE s.source_id = :cheese`,

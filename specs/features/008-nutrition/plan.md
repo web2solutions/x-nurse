@@ -137,6 +137,8 @@ Spec 006 is edited in the same change that marks this spec Approved, and not bef
 
 ### Source selection during confirmation (003/FR-031, 008/FR-016, 023/FR-003)
 
+Use a separate migration, `20270104120000-food-index-sources.cjs`, for databases
+that already applied food identity. Backfill active and disputed values.
 Retain glycemic contributions in a private operator-only table. Assign an opaque
 key and the first observation time at import. Leave the import time unknown for
 older records without a timestamp. Retain keys on replay. The resolver decides

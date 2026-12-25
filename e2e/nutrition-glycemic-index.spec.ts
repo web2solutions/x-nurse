@@ -50,7 +50,9 @@ function runCommittedFoodSeed(): void {
   expect(seeded.status, `${seeded.stdout}\n${seeded.stderr}`).toBe(0);
 }
 
-test('023/FR-003 and T-022 show the published banana index and keep supplements separate', async ({
+// 024/AC-001.1 preserves the original title. Current acceptance follows.
+// 023/FR-003 and T-022 show the published banana index and keep supplements separate.
+test('023/FR-003 the public banana sheet shows the published glycemic index', async ({
   page, request,
 }) => {
   test.setTimeout(120_000);

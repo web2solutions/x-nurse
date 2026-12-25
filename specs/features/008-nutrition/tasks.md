@@ -164,6 +164,7 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
   same rank, replay the import, verify the other contributions remain visible
   to the editor and check the public response for leaks. The store tests
   reject ambiguous and stale selections and verify the private role boundary.
+  Run the upgrade over an existing dispute as well as a clean schema.
 - Local browser runs used Chromium, the API, and PostgreSQL. Integrated CI and review
   remain required before closing XNU-358.
 

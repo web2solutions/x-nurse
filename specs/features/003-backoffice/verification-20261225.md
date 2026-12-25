@@ -66,3 +66,12 @@ occupy separate lines, and the statistics use two columns with room for labels.
 
 The review covers these states. Axe flags for manual contrast and visible-label
 inspection cannot establish full conformance of all dialogs or editor states.
+
+## T-121 coverage measurement
+
+The [CI checks job](https://github.com/web2solutions/x-nurse/actions/runs/51765759656/job/160035911633)
+on `b11d9097` produced the merged LCOV report. Counting executable lines in
+`apps/backoffice` and `apps/backoffice-web` with the repository's source inventory
+and LCOV reader gave 7,978 of 8,040 lines (99.23%). The web app alone covered
+7,341 of 7,403 (99.16%). The later source-selection changes in the editor
+require a fresh measurement before closing T-121. The browser gate is separate.

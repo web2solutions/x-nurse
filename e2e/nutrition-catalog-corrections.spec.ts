@@ -90,7 +90,9 @@ test('AC-001.1 and AC-004.1 lettuce adds published vitamin A and fiber to the da
   await expect(page.getByTestId('nutrient-fiber')).toContainText('1,3 g');
 });
 
-test('AC-002.1 and AC-003.1 the sheets show own-row liver values and no borrowed cheese values', async ({ page, request }) => {
+// 024/AC-001.1 preserves the original title. Current acceptance follows.
+// AC-002.1 and AC-003.1 the sheets show own-row liver values and no borrowed cheese values.
+test('AC-002.1 and AC-003.1 the sheets show published liver and cheese values', async ({ page, request }) => {
   test.setTimeout(150_000);
   const a = await member(request, 'sheets');
   await signInMemberUi(page, a.email);
@@ -123,7 +125,9 @@ test('AC-005.1 an egg is logged by its USDA household measure', async ({ page, r
   await expect(page.getByTestId('measure-source')).toContainText('USDA FoodData Central');
 });
 
-test('AC-006.1 the editor sees only the own-row source', async ({ page }) => {
+// 024/AC-001.1 preserves the original title. Current acceptance follows.
+// AC-006.1 the editor sees only the own-row source.
+test('AC-006.1 the catalog editor sees the table, the row, and the closest mark', async ({ page }) => {
   test.setTimeout(150_000);
   await signInCatalogEditorUi(page, createOperator('catalog editor'));
   await page.getByRole('searchbox').fill('Queijo coalho');
