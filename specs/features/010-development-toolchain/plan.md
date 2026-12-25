@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md), Approved by Eduardo Almeida on 2026-12-12
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-12
+- **Last updated:** 2026-12-24
 - **Linear:** [XNU-160](https://linear.app/jumentix/issue/XNU-160), [XNU-161](https://linear.app/jumentix/issue/XNU-161)
 
 ## 1. Constitution check
@@ -150,8 +150,11 @@ production typing/architecture must still detect accidental runtime use of Bun g
 
 - The owner selected CircleCI on 2026-12-12 (ADR0022, XNU-161), under approved FR-008.
   Finish Bun implementation, then migrate the provider in this same atomic PR. Validate
-  configuration and gate parity before running the real connected project. CircleCI is
-  the required quality gate. Auxiliary GitHub Actions may remain, including the required
+  configuration and gate parity before running the real connected project. Since
+  2026-12-24 the required quality gate runs on the active provider of
+  [spec 026](../026-two-ci-providers/spec.md), CircleCI or GitHub Actions
+  ([ADR0042](../../decisions/0042-two-ci-providers.md)). Auxiliary GitHub Actions may also
+  remain, including the required
   `only-dev` source-branch guard on pull requests into `main`. Do not remove that guard.
 - Install the exact `.bun-version` with checksum verification in a pinned execution image;
   use frozen installation in both jobs. Retain Node 22 for production acceptance.

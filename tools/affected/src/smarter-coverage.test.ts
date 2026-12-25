@@ -38,8 +38,8 @@ test('027/AC-002.1 applies the 99% checker only to a complete inventory', () => 
 test('027 review: verification writes the suite JUnit path', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'xnu-smarter-coverage-ci-'));
   const previous = {
-    CIRCLE_NODE_INDEX: process.env.CIRCLE_NODE_INDEX,
-    CIRCLE_NODE_TOTAL: process.env.CIRCLE_NODE_TOTAL,
+    XNU_CI_NODE_INDEX: process.env.XNU_CI_NODE_INDEX,
+    XNU_CI_NODE_TOTAL: process.env.XNU_CI_NODE_TOTAL,
     XNU_BUN_JUNIT: process.env.XNU_BUN_JUNIT,
   };
   try {
@@ -61,21 +61,21 @@ test('027 review: verification writes the suite JUnit path', () => {
       cwd: root, encoding: 'utf8',
     }).trim();
     const workflow = {
-      CIRCLECI: 'true',
-      CIRCLE_WORKFLOW_ID: 'workflow-027',
-      CIRCLE_SHA1: revision,
+      XNU_CI: 'true',
+      XNU_CI_WORKFLOW_ID: 'workflow-027',
+      XNU_CI_SHA: revision,
     };
     expect(new TestCommand(root, {
       ...workflow,
-      CIRCLE_JOB: 'coverage-order',
-      CIRCLE_NODE_INDEX: '0',
-      CIRCLE_NODE_TOTAL: '1',
+      XNU_CI_JOB: 'coverage-order',
+      XNU_CI_NODE_INDEX: '0',
+      XNU_CI_NODE_TOTAL: '1',
     }, 'ignore').execute('order')).toBe(0);
     const env: NodeJS.ProcessEnv = {
       ...workflow,
-      CIRCLE_JOB: 'verification',
-      CIRCLE_NODE_INDEX: '0',
-      CIRCLE_NODE_TOTAL: '3',
+      XNU_CI_JOB: 'verification',
+      XNU_CI_NODE_INDEX: '0',
+      XNU_CI_NODE_TOTAL: '3',
       XNU_COVERAGE_NODE_INDEX: '0',
       XNU_COVERAGE_NODE_TOTAL: '3',
       XNU_BUN_JUNIT: 'test-results/bun-coverage-0.xml',

@@ -82,7 +82,9 @@ No product data. Suite files, JUnit output, and coverage receipts are CI evidenc
 
 - Suite names: `bun-coverage`, `e2e-main`, `e2e-site-cache`, `e2e-guide-seed`,
   `e2e-empty-catalog`, `e2e-catalog-ac`, `e2e-development`, `e2e-legal`.
-- CI invokes `circleci testsuite run "<suite>"`.
+- CI invokes `.circleci/test-suite.sh "<suite>"`. On CircleCI it runs
+  `circleci testsuite run "<suite>"` and nothing else. On GitHub Actions, the second provider of
+  spec 026, it calls the same discover and run programs directly.
 - Local complete commands stay `bun run test:coverage` and `bun run e2e`.
 
 ## 6. Security and privacy

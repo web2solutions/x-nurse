@@ -28,7 +28,7 @@ it('010/T-016 XNU-286 fast-forwards a promotion even when the trees already matc
   const start = script.indexOf('git fetch origin main dev');
   expect(start).toBeGreaterThan(0);
   const sync = (commit: string) => spawnSync('bash', ['-euc', script.slice(start)], {
-    cwd, env: { ...env, CIRCLE_SHA1: commit }, encoding: 'utf8',
+    cwd, env: { ...env, XNU_CI_SHA: commit }, encoding: 'utf8',
   }).status;
   const remoteDev = () => git('--git-dir=server.git', 'rev-parse', 'refs/heads/dev');
   try {

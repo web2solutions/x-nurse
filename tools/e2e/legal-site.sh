@@ -2,9 +2,9 @@
 # 024/AC-012.1: publishing terms waits for the site's signed refresh confirmation.
 # Capture the matching production server before any browser case can populate caches.
 set -euo pipefail
-[[ "$CIRCLE_WORKFLOW_ID" =~ ^[a-zA-Z0-9_-]+$ && "$CIRCLE_SHA1" =~ ^[a-f0-9]{40}$ ]] || exit 1
+[[ "$XNU_CI_WORKFLOW_ID" =~ ^[a-zA-Z0-9_-]+$ && "$XNU_CI_SHA" =~ ^[a-f0-9]{40}$ ]] || exit 1
 folder=tools/e2e/.legal-site
-archive="$folder/$CIRCLE_WORKFLOW_ID-$CIRCLE_SHA1.tar"
+archive="$folder/$XNU_CI_WORKFLOW_ID-$XNU_CI_SHA.tar"
 
 require_build() {
   for file in BUILD_ID xnu-build-origins.json routes-manifest.json required-server-files.json; do
@@ -14,11 +14,11 @@ require_build() {
   test -d apps/site/.next/static
 }
 
-case "$CIRCLE_JOB" in
+case "$XNU_CI_JOB" in
   e2e-main)
-    [[ "$CIRCLE_NODE_TOTAL" = 4 && "$CIRCLE_NODE_INDEX" =~ ^[0-3]$ ]] || exit 1
+    [[ "$XNU_CI_NODE_TOTAL" = 4 && "$XNU_CI_NODE_INDEX" =~ ^[0-3]$ ]] || exit 1
     mkdir -p "$folder"
-    if [ "$CIRCLE_NODE_INDEX" != 0 ]; then exit 0; fi
+    if [ "$XNU_CI_NODE_INDEX" != 0 ]; then exit 0; fi
     require_build
     tar --exclude=.next/cache --exclude=.next/dev --exclude=.next/diagnostics --exclude=.next/trace \
       -cf "$archive" -C apps/site .next

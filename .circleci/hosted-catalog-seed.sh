@@ -18,12 +18,12 @@ fail() {
   exit 1
 }
 
-if [ "${CIRCLE_BRANCH:-}" != main ]; then
+if [ "${XNU_CI_BRANCH:-}" != main ]; then
   fail 'runs only on main.'
 fi
 
-: "${CIRCLE_SHA1:?Tested commit is required}"
-[[ "$CIRCLE_SHA1" =~ ^[a-f0-9]{40}$ ]] || fail 'tested commit is not a full SHA.'
+: "${XNU_CI_SHA:?Tested commit is required}"
+[[ "$XNU_CI_SHA" =~ ^[a-f0-9]{40}$ ]] || fail 'tested commit is not a full SHA.'
 
 migration_url=${MIGRATION_DATABASE_URL:-}
 database_url=${DATABASE_URL:-}
@@ -87,7 +87,7 @@ mkdir -p "$(dirname "$state_file")"
 
 if [ "${HOSTED_CATALOG_SKIP_FETCH:-}" != 1 ]; then
   git fetch origin main
-  if [ "$(git rev-parse origin/main)" != "$CIRCLE_SHA1" ]; then
+  if [ "$(git rev-parse origin/main)" != "$XNU_CI_SHA" ]; then
     printf 'hosted-catalog-seed: a newer main commit exists; skipping the stale tested pipeline.\n'
     exit 0
   fi
@@ -135,8 +135,8 @@ digest() {
 }
 
 inputs_hash() {
-  if git cat-file -e "${CIRCLE_SHA1}^{commit}" 2>/dev/null; then
-    git ls-tree -r "$CIRCLE_SHA1" -- "${seed_inputs[@]}" | digest
+  if git cat-file -e "${XNU_CI_SHA}^{commit}" 2>/dev/null; then
+    git ls-tree -r "$XNU_CI_SHA" -- "${seed_inputs[@]}" | digest
   else
     printf '%s\n' "${seed_inputs[@]}" | digest
   fi
@@ -161,7 +161,7 @@ inputs_match() {
     return 1
   fi
   local changed
-  changed=$(git diff --name-only "$last_commit" "$CIRCLE_SHA1" -- "${seed_inputs[@]}")
+  changed=$(git diff --name-only "$last_commit" "$XNU_CI_SHA" -- "${seed_inputs[@]}")
   [ -z "$changed" ]
 }
 
@@ -171,7 +171,7 @@ write_state() {
   umask 077
   {
     printf 'status=%s\n' "$status_value"
-    printf 'commit=%s\n' "$CIRCLE_SHA1"
+    printf 'commit=%s\n' "$XNU_CI_SHA"
     if [ -n "$hash_value" ]; then
       printf 'inputs=%s\n' "$hash_value"
     fi

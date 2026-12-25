@@ -38,7 +38,7 @@ change would repeat that gap.
 - Deploying the site, the apps, or the API. That remains a separate publish step.
 - Running the remote seed from a pull request, from `dev`, or from a laptop as the
   standing path.
-- GitHub Actions. CircleCI is the only runner for this job.
+- Running this job on two providers for one commit. The active provider of spec 026 runs it.
 
 ## 4. Users and roles
 
@@ -183,7 +183,7 @@ when the job exits.
 | --- | --- | --- |
 | NFR-001 | The remote database owner credential and the API credential live only in the CI secret store. They are not written to the repository, the job log, or a build artifact. | Review of the job script and a log scan |
 | NFR-002 | The remote refresh is idempotent: a second run with the same seed inputs creates and changes nothing the seed itself would not change. | Second run report |
-| NFR-003 | CircleCI is the runner. No new GitHub Actions workflow is added. | Diff review |
+| NFR-003 | The active provider of spec 026, CircleCI or GitHub Actions, is the runner. Both use the same script. | Parity test of 026/AC-001.1 |
 | NFR-004 | The hosted CA download is pinned by SHA-256, must be PEM, and the temporary file is deleted when the job exits. | Script test |
 
 ## 8. Domain terms and data
@@ -249,3 +249,4 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-24 | XNU-313 follow-up: T-001 cites skip, retry, and `APP_ENV=production`; T-002 records the job 1862 log scan; AC-002.1 counts every 006/FR-023 demo health table; T-009 asserts second-run diet, recipe, guide, and glossary counts. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | XNU-313 follow-up: AC-002.1 also counts `scheduled_doses`; T-009 keeps diet and recipe counts on the seed CLI and cites the guide and glossary second-run import tests. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Public list length follows the 023 exclusion. A leftover dual-import pharmacopoeia food row stays for diary history and does not count. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Owner amended NFR-003 and the runner line of section 3: the active provider of spec 026 runs the refresh (XNU-325, decision 0042). | Claude Code for Eduardo Almeida |

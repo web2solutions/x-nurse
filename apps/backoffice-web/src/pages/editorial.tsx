@@ -1,5 +1,5 @@
 import {
-  type FormEvent, type ReactNode, useCallback, useEffect, useState,
+  type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useState,
 } from 'react';
 import { BookOpen, Newspaper, ScrollText } from 'lucide-react';
 import {
@@ -209,7 +209,8 @@ type Asking = 'publish' | 'withdraw' | { restore: number } | null;
  */
 export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
   const { language, t } = useLanguage();
-  const spec = editorialKinds(kind, t);
+  // A new object on every render would repeat the requests of the option lists without end.
+  const spec = useMemo(() => editorialKinds(kind, t), [kind, t]);
   const { session } = useOfficeSession();
   const writer = session?.roles.some((role) => role === 'super admin' || role === 'catalog editor') ?? false;
   const [rows, setRows] = useState<EditorialEntryView[] | null>(null);

@@ -11,11 +11,11 @@ import BrowserReporter from './browser-reporter.ts';
 
 const roots: string[] = [];
 const env = {
-  CIRCLE_WORKFLOW_ID: 'flow',
-  CIRCLE_SHA1: 'a'.repeat(40),
-  CIRCLE_JOB: 'e2e-main',
-  CIRCLE_NODE_INDEX: '2',
-  CIRCLE_NODE_TOTAL: '4',
+  XNU_CI_WORKFLOW_ID: 'flow',
+  XNU_CI_SHA: 'a'.repeat(40),
+  XNU_CI_JOB: 'e2e-main',
+  XNU_CI_NODE_INDEX: '2',
+  XNU_CI_NODE_TOTAL: '4',
   CI: 'true',
 };
 
@@ -43,9 +43,9 @@ test('024/AC-012.1 keeps file durations, attempts and identifiers without stdout
       file: 'e2e/customer.spec.ts', id: item.id, attempts: ['failed', 'passed'], duration: 554,
     }],
   });
-  expect(() => BrowserReporter.publish(root, { ...env, CIRCLE_NODE_TOTAL: '3' }, [item])).toThrow();
-  expect(() => BrowserReporter.publish(root, { ...env, CIRCLE_NODE_INDEX: '4' }, [item])).toThrow();
-  expect(() => BrowserReporter.publish(root, { ...env, CIRCLE_JOB: 'unknown' }, [item])).toThrow();
+  expect(() => BrowserReporter.publish(root, { ...env, XNU_CI_NODE_TOTAL: '3' }, [item])).toThrow();
+  expect(() => BrowserReporter.publish(root, { ...env, XNU_CI_NODE_INDEX: '4' }, [item])).toThrow();
+  expect(() => BrowserReporter.publish(root, { ...env, XNU_CI_JOB: 'unknown' }, [item])).toThrow();
 });
 
 test('024/AC-012.1 discovery is independent from actual browser execution', () => {
@@ -53,8 +53,8 @@ test('024/AC-012.1 discovery is independent from actual browser execution', () =
   BrowserReporter.publish(root, { ...env, XNU_BROWSER_DISCOVERY: '1' }, [{ ...item, results: [] }]);
   expect(existsSync(path.join(root, 'tools/e2e/.e2e-receipts/flow/inventory-main.json'))).toBe(true);
   expect(existsSync(path.join(root, 'tools/e2e/.e2e-receipts/flow/main-2.json'))).toBe(false);
-  expect(BrowserReporter.lane({ ...env, CIRCLE_JOB: 'e2e' })).toBe('legal');
-  expect(BrowserReporter.lane({ ...env, CIRCLE_JOB: 'e2e-isolated', E2E_SUITE: 'guide-seed' })).toBe('guide-seed');
+  expect(BrowserReporter.lane({ ...env, XNU_CI_JOB: 'e2e' })).toBe('legal');
+  expect(BrowserReporter.lane({ ...env, XNU_CI_JOB: 'e2e-isolated', E2E_SUITE: 'guide-seed' })).toBe('guide-seed');
 });
 
 test('024/AC-004.1 reporter preserves an interrupted run and rejects any write error', async () => {
@@ -113,7 +113,7 @@ test('027/AC-007.1 writes browser JUnit for a local Smarter Testing run', () => 
 });
 
 test('024/FR-013 CI publishes only allowlisted browser diagnostics', () => {
-  const circle = readFileSync('.circleci/config.yml', 'utf8');
+  const circle = readFileSync('.circleci/pipeline.yml', 'utf8');
   const github = readFileSync('.github/workflows/ci.yml', 'utf8');
   expect(circle.match(/path: playwright-report\/diagnostics$/gmu)).toHaveLength(3);
   expect(github).toContain('path: playwright-report/diagnostics/*.json');

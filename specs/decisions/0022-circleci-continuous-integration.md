@@ -1,6 +1,6 @@
 # 0022: CircleCI continuous integration
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0042](0042-two-ci-providers.md)
 - **Date:** 2026-12-12
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 010/FR-005–008, 010/NFR-001–004; Linear XNU-161 and XNU-160

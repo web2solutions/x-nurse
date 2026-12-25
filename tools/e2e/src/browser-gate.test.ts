@@ -9,7 +9,7 @@ import path from 'node:path';
 import BrowserGate, { type BrowserCase } from './browser-gate.ts';
 
 const roots: string[] = [];
-const env = { CIRCLE_SHA1: 'a'.repeat(40), CIRCLE_WORKFLOW_ID: 'workflow-5' };
+const env = { XNU_CI_SHA: 'a'.repeat(40), XNU_CI_WORKFLOW_ID: 'workflow-5' };
 const main = ['first', 'second', 'third', 'public-catalog-isolation'];
 const isolated = ['guide-seed', 'empty-catalog', 'site-cache', 'catalog-ac', 'development'];
 const legal = 'e2e/legal-acceptance.spec.ts';
@@ -80,8 +80,8 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
       duration: 0,
       attempts: ['skipped'],
     }])).toThrow(/Incomplete/u);
-    expect(() => new BrowserGate(root, { ...env, CIRCLE_WORKFLOW_ID: 'stale' }).verify('before-legal')).toThrow();
-    expect(() => new BrowserGate(root, { ...env, CIRCLE_SHA1: 'b'.repeat(40) }).verify('before-legal')).toThrow();
+    expect(() => new BrowserGate(root, { ...env, XNU_CI_WORKFLOW_ID: 'stale' }).verify('before-legal')).toThrow();
+    expect(() => new BrowserGate(root, { ...env, XNU_CI_SHA: 'b'.repeat(40) }).verify('before-legal')).toThrow();
     const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
     const valid = JSON.parse(readFileSync(receipt, 'utf8')) as Record<string, unknown>;
     const replace = (items: unknown) => {
