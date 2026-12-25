@@ -1,9 +1,14 @@
+import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   accountId, api, bearer, db, localDayIn, logMeal, member, memberToken, newEmail,
-  patchSettings, resetAttempts, seedFood, setProfile, shareGroup, signUpMember, type Member,
+  patchSettings, resetAttempts, seedFood, setProfile, shareGroup, signInMemberUi,
+  signUpMember, type Member,
 } from './nutrition-support';
+import { origins } from './origins';
 
 // 008/T-116: privacy — the owner share, refusals, the local day, clean logs, export,
 // and deletion. Real API, real Postgres.
@@ -119,16 +124,122 @@ test('AC-015.3 nobody logs a meal for a member without an account', async ({ req
   expect(entries).toHaveLength(0);
 });
 
-test('AC-015.4 a meal logged near midnight lands on the local day that is ending', async ({ request }) => {
-  test.setTimeout(120_000);
-  const email = newEmail('tz');
-  await signUpMember(request, email, 'America/Sao_Paulo');
-  const token = await memberToken(request, email);
+const memberPassword = 'uma frase longa e segura';
+const mailpit = process.env.MAILPIT_URL ?? 'http://127.0.0.1:8025';
+
+/** Instant at 02:30 UTC that is already in the past, so tokens stay usable on the live API. */
+function pastHalfPastTwoUtc(now = Date.now()): string {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const todayAt = `${today}T02:30:00.000Z`;
+  if (Date.parse(todayAt) <= now) {
+    return todayAt;
+  }
+  const yesterday = new Date(now - 86_400_000).toISOString().slice(0, 10);
+  return `${yesterday}T02:30:00.000Z`;
+}
+
+async function waitForHealth(origin: string): Promise<void> {
+  const deadline = Date.now() + 45_000;
+  /* eslint-disable no-await-in-loop -- poll until the frozen API answers */
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${origin}/v1/health`);
+      if (response.ok) {
+        return;
+      }
+    } catch {
+      // The process is still starting.
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+  }
+  throw new Error(`frozen API did not become healthy at ${origin}`);
+}
+
+async function withFrozenApi<T>(at: string, work: (origin: string) => Promise<T>): Promise<T> {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const tooling = new EngineeringProcess();
+  const port = 3216 + Number(process.env.E2E_PORT_OFFSET ?? '0');
+  const origin = `http://127.0.0.1:${port}`;
+  const frozen = fileURLToPath(new URL('./frozen-clock.mjs', import.meta.url));
+  const launched = tooling.api({
+    ...process.env,
+    API_PORT: String(port),
+    API_ORIGIN: origin,
+    APP_ORIGIN: origins.web,
+    BACKOFFICE_ORIGIN: origins.backoffice,
+    APP_URL: origins.web,
+    SITE_URL: origins.site,
+    ALLOWED_ORIGINS: [origins.web, origins.backoffice, origins.site].join(','),
+    ATTEMPT_LIMIT_SCALE: '50',
+    GUIDE_SEED: 'off',
+    E2E_FROZEN_NOW: at,
+    NODE_OPTIONS: `--import ${frozen}`,
+    MAILPIT_URL: mailpit,
+  });
+  const child: ChildProcess = spawn(launched.command, {
+    cwd: launched.cwd,
+    env: launched.env,
+    shell: true,
+    stdio: 'pipe',
+  });
+  try {
+    await waitForHealth(origin);
+    return await work(origin);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise((resolve) => {
+      child.once('exit', resolve);
+      setTimeout(resolve, 5_000);
+    });
+  }
+}
+
+async function signUpOn(request: APIRequestContext, origin: string, email: string): Promise<void> {
+  const up = await request.post(`${origin}/v1/app/auth/sign-up`, {
+    data: { email, password: memberPassword, timeZone: 'America/Sao_Paulo' },
+  });
+  expect(up.status()).toBe(202);
+  let token = '';
+  await expect.poll(async () => {
+    const search = await request.get(`${mailpit}/api/v1/search`, { params: { query: `to:${email}` } });
+    const { messages } = await search.json() as { messages: { ID: string }[] };
+    if (messages.length === 0) {
+      return '';
+    }
+    const message = await request.get(`${mailpit}/api/v1/message/${messages[0]!.ID}`);
+    const { Text } = await message.json() as { Text: string };
+    token = /\/confirmar#([\w-]+)/u.exec(Text)?.[1] ?? '';
+    return token;
+  }, { timeout: 15_000 }).not.toBe('');
+  const confirm = await request.post(`${origin}/v1/app/auth/confirm`, { data: { token } });
+  expect(confirm.status()).toBe(200);
+}
+
+async function tokenOn(request: APIRequestContext, origin: string, email: string): Promise<string> {
+  const res = await request.post(`${origin}/v1/app/auth/sign-in`, {
+    data: { email, password: memberPassword },
+  });
+  expect(res.status()).toBe(200);
+  return (await res.json() as { accessToken: string }).accessToken;
+}
+
+test('AC-015.4 a meal logged at 02:30 UTC lands on the local day that is ending', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const at = pastHalfPastTwoUtc();
+  const ending = localDayIn('America/Sao_Paulo', new Date(at));
+  const nextLocal = localDayIn('America/Sao_Paulo', new Date(Date.parse(at) + 30 * 60_000));
+  expect(ending).not.toBe(nextLocal);
+  expect(new Date(at).getUTCHours()).toBe(2);
+  expect(new Date(at).getUTCMinutes()).toBe(30);
+
+  const foodName = `Fuso e2e ${Date.now()}`;
   const client = await db();
   let foodId = '';
   try {
     foodId = await seedFood(client, {
-      namePt: 'Fuso e2e',
+      namePt: foodName,
       category: 'Outros',
       nutrients: { calories: 100 },
     });
@@ -136,14 +247,42 @@ test('AC-015.4 a meal logged near midnight lands on the local day that is ending
     await client.end();
   }
 
-  const localDay = localDayIn('America/Sao_Paulo');
-  await logMeal(request, token, foodId, 50, 'g');
-  const diary = await request.get(`${api}/v1/app/nutrition/diary?day=${localDay}`, {
-    headers: bearer(token),
+  const email = newEmail('tz');
+  await withFrozenApi(at, async (origin) => {
+    await signUpOn(request, origin, email);
+    const token = await tokenOn(request, origin, email);
+    const log = await request.post(`${origin}/v1/app/nutrition/diary`, {
+      headers: bearer(token),
+      data: { foodId, quantity: 50, unit: 'g' },
+    });
+    expect(log.status()).toBe(201);
   });
-  const body = await diary.json() as { localDay: string; entries: unknown[] };
-  expect(body.localDay).toBe(localDay);
-  expect(body.entries).toHaveLength(1);
+
+  const stored = await db();
+  try {
+    const account = await accountId(stored, email);
+    const rows = await stored.query<{ local_day: string }>(
+      'SELECT local_day::text FROM diary_entries WHERE account_id = $1',
+      [account],
+    );
+    expect(rows.rows).toHaveLength(1);
+    expect(rows.rows[0]!.local_day.slice(0, 10)).toBe(ending);
+  } finally {
+    await stored.end();
+  }
+
+  await signInMemberUi(page, email);
+  await page.goto(`/nutricao?dia=${ending}`);
+  await expect(page.getByText(foodName)).toBeVisible();
+  const live = await memberToken(request, email);
+  const endingDay = await request.get(`${api}/v1/app/nutrition/diary?day=${ending}`, {
+    headers: bearer(live),
+  });
+  expect((await endingDay.json() as { entries: unknown[] }).entries).toHaveLength(1);
+  const nextDay = await request.get(`${api}/v1/app/nutrition/diary?day=${nextLocal}`, {
+    headers: bearer(live),
+  });
+  expect((await nextDay.json() as { entries: unknown[] }).entries).toHaveLength(0);
 });
 
 test('AC-015.5 the request log of a meal has neither the food name nor a nutrient amount', async ({ request }) => {

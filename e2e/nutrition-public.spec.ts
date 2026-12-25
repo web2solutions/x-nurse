@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import NutrientReference, { referencedNutrients } from '../packages/domain/src/nutrient-reference';
 import {
-  db, resetAttempts, seedFood, site,
+  api, db, resetAttempts, seedFood, site,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -235,5 +236,161 @@ test('after launch a food with no confirmed nutrient opens, stays unlisted, and 
 
     const sitemap = await request.get(`${site}/sitemap.xml`);
     expect(await sitemap.text()).not.toContain(`/alimentos/${foodId}`);
+  });
+});
+
+type PublicList = {
+  foods: {
+    id: string;
+    namePt: string | null;
+    macros: {
+      calories: number; protein: number; carbohydrate: number; fat: number;
+    } | null;
+  }[];
+};
+
+const figureOf = (text: string): number => Number(text.replace(/\./gu, '').replace(',', '.'));
+
+const referenceUnit: Record<string, string> = {
+  vitaminA: 'µg', vitaminC: 'mg', vitaminD: 'µg', vitaminE: 'mg', vitaminK: 'µg',
+  vitaminB1: 'mg', vitaminB2: 'mg', vitaminB3: 'mg', vitaminB5: 'mg', vitaminB6: 'mg',
+  vitaminB9: 'µg', vitaminB12: 'µg', iron: 'mg', zinc: 'mg', manganese: 'mg',
+  magnesium: 'mg', calcium: 'mg', phosphorus: 'mg', potassium: 'mg', sodium: 'mg',
+  selenium: 'µg', copper: 'mg', fiber: 'g',
+};
+
+function recoveredReference(track: string, unit: string): { male: number; female: number } {
+  const both = new RegExp(
+    `Homem faltam ([\\d.,]+) ${unit} · Mulher faltam ([\\d.,]+) ${unit}`,
+    'u',
+  ).exec(track);
+  if (both) {
+    return { male: figureOf(both[1]!), female: figureOf(both[2]!) };
+  }
+  const same = new RegExp(`faltam ([\\d.,]+) ${unit}`, 'u').exec(track);
+  if (!same) {
+    throw new Error(`track does not recover a 19-to-30 reference: ${track}`);
+  }
+  const amount = figureOf(same[1]!);
+  return { male: amount, female: amount };
+}
+
+test('AC-014.6 the public list returns the four macros, or none when one is missing, split, or unconfirmed', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const tag = `ac0146-${Date.now()}`;
+  const complete = {
+    calories: 120, protein: 20, carbohydrate: 10, fat: 4,
+  };
+  const client = await db();
+  let completeId = '';
+  let missingId = '';
+  let splitId = '';
+  let unconfirmedId = '';
+  try {
+    completeId = await seedFood(client, {
+      namePt: `Completo ${tag}`,
+      category: 'Carnes',
+      nutrients: complete,
+      confirmedFields: ['calories', 'protein', 'carbohydrate', 'fat'],
+    });
+    missingId = await seedFood(client, {
+      namePt: `Sem gordura ${tag}`,
+      category: 'Carnes',
+      nutrients: { calories: 120, protein: 20, carbohydrate: 10 },
+    });
+    splitId = await seedFood(client, {
+      namePt: `Duas versoes ${tag}`,
+      category: 'Carnes',
+      nutrients: complete,
+      snapshot: { ...complete, protein: 9 },
+    });
+    unconfirmedId = await seedFood(client, {
+      namePt: `Gordura aberta ${tag}`,
+      category: 'Carnes',
+      nutrients: complete,
+      confirmedFields: ['calories', 'protein', 'carbohydrate'],
+    });
+  } finally {
+    await client.end();
+  }
+
+  await withLaunchState(false, async () => {
+    const listed = await request.get(`${api}/v1/public/alimentos?q=${encodeURIComponent(tag)}`);
+    expect(listed.status()).toBe(200);
+    const body = await listed.json() as PublicList;
+    const byId = Object.fromEntries(body.foods.map((food) => [food.id, food]));
+    expect(byId[completeId]?.macros).toEqual(complete);
+    expect(byId[missingId]?.macros).toBeNull();
+    expect(byId[splitId]?.macros).toBeNull();
+
+    await page.goto(`${site}/alimentos?q=${encodeURIComponent(tag)}`);
+    const cards = page.locator('[data-design="food-card"]');
+    const full = cards.filter({ hasText: `Completo ${tag}` });
+    await expect(full.locator('[data-macro="calories"]')).toHaveText('120');
+    await expect(full.locator('[data-macro="protein"]')).toHaveText('20 g');
+    await expect(full.locator('[data-macro="carbohydrate"]')).toHaveText('10 g');
+    await expect(full.locator('[data-macro="fat"]')).toHaveText('4 g');
+    await expect(cards.filter({ hasText: `Sem gordura ${tag}` }).locator('[data-macro]')).toHaveCount(0);
+    await expect(cards.filter({ hasText: `Duas versoes ${tag}` }).locator('[data-macro]')).toHaveCount(0);
+  });
+
+  await withLaunchState(true, async () => {
+    const listed = await request.get(`${api}/v1/public/alimentos?q=${encodeURIComponent(tag)}`);
+    expect(listed.status()).toBe(200);
+    const body = await listed.json() as PublicList;
+    const row = body.foods.find((food) => food.id === unconfirmedId);
+    expect(row?.macros).toBeNull();
+
+    await page.goto(`${site}/alimentos?q=${encodeURIComponent(`Gordura aberta ${tag}`)}`);
+    const card = page.locator('[data-design="food-card"]').filter({ hasText: `Gordura aberta ${tag}` });
+    await expect(card).toBeVisible();
+    await expect(card.locator('[data-macro]')).toHaveCount(0);
+  });
+});
+
+test('AC-014.8 the public 19-to-30 table matches NutrientReference for every referenced nutrient', async ({ page }) => {
+  test.setTimeout(180_000);
+  const zeros = Object.fromEntries(referencedNutrients.map((key) => [key, 0]));
+  const client = await db();
+  let foodId = '';
+  try {
+    foodId = await seedFood(client, {
+      namePt: `Referencia e2e ${Date.now()}`,
+      category: 'Outros',
+      nutrients: {
+        calories: 100, protein: 10, carbohydrate: 10, fat: 2, ...zeros,
+      },
+    });
+  } finally {
+    await client.end();
+  }
+
+  await withLaunchState(false, async () => {
+    await page.goto(`${site}/alimentos/${foodId}`);
+    const charts = page.getByTestId('nutrient-compare');
+    await expect(charts).toBeVisible();
+    for (const key of referencedNutrients) {
+      const male = NutrientReference.of(key, { sex: 'male', ageYears: 25 });
+      const female = NutrientReference.of(key, { sex: 'female', ageYears: 25 });
+      expect(male, key).not.toBeNull();
+      expect(female, key).not.toBeNull();
+      const unit = referenceUnit[key];
+      if (unit === undefined) {
+        throw new Error(`no unit for ${key}`);
+      }
+      const row = charts.getByTestId(`compare-${key}`);
+      await expect(row).toBeVisible();
+      const recovered = recoveredReference(await row.innerText(), unit);
+      expect(recovered.male, `${key} male`).toBe(male!.amount);
+      expect(recovered.female, `${key} female`).toBe(female!.amount);
+      expect(male!.kind).toBe(female!.kind);
+      if (male!.kind === 'ai') {
+        await expect(row.getByText('IA', { exact: true })).toBeVisible();
+      } else {
+        await expect(row.getByText('IA', { exact: true })).toHaveCount(0);
+      }
+      expect(NutrientReference.of(key, { sex: 'male', ageYears: 19 })?.amount).toBe(male!.amount);
+      expect(NutrientReference.of(key, { sex: 'female', ageYears: 30 })?.amount).toBe(female!.amount);
+    }
   });
 });

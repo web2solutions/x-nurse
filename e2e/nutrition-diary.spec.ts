@@ -53,7 +53,7 @@ test('AC-002.1 two ounces of a food convert to 56.699 g on the diary', async ({ 
   await expect(page.getByTestId(`diary-grams-${entries[0]!.id}`)).toHaveValue('56.699');
 });
 
-test('AC-002.2 one scoop logs the serving grams of the food', async ({ page }) => {
+test('one measured scoop logs the serving grams of the food', async ({ page }) => {
   test.setTimeout(120_000);
   const name = `Whey e2e scoop ${Date.now()}`;
   const client = await db();
@@ -86,6 +86,66 @@ test('AC-002.2 one scoop logs the serving grams of the food', async ({ page }) =
   const { entries } = await diary.json() as { entries: { id: string; grams: number }[] };
   expect(entries).toHaveLength(1);
   expect(entries[0]!.grams).toBe(30);
+});
+
+test('AC-002.2 a default serving refuses 1 scoop and stores 50 g', async ({ page }) => {
+  test.setTimeout(120_000);
+  const name = `Whey padrão e2e ${Date.now()}`;
+  const client = await db();
+  let foodId = '';
+  try {
+    foodId = await seedFood(client, {
+      namePt: name,
+      category: 'Suplementos',
+      servingUnit: 'scoop',
+      servingSizeGrams: 30,
+      servingMarkedDefault: true,
+      nutrients: { calories: 120, protein: 24 },
+    });
+  } finally {
+    await client.end();
+  }
+
+  const a = await member(page.request, 'scoopdef');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await openLogger(page, 'lunch');
+  await pickFood(page, foodId, name);
+  await page.getByTestId('nutrition-unit').click();
+  const units = page.getByRole('listbox').getByRole('option');
+  await expect(units.filter({ hasText: /scoop|medida/iu })).toHaveCount(0);
+  await expect(units.filter({ hasText: /^g$/u })).toHaveCount(1);
+  await page.keyboard.press('Escape');
+
+  const refused = await page.request.post(`${api}/v1/app/nutrition/diary`, {
+    headers: bearer(a.token),
+    data: { foodId, quantity: 1, unit: 'scoop' },
+  });
+  expect(refused.status()).toBe(400);
+  const refusal = await refused.json() as { details?: string[]; message?: string };
+  expect(JSON.stringify(refusal)).toMatch(/serving-default/u);
+
+  await page.getByTestId('nutrition-quantity').fill('50');
+  await page.getByTestId('nutrition-log').click();
+  await expect(page.getByTestId('meal-lunch')).toContainText(name);
+
+  const diary = await page.request.get(`${api}/v1/app/nutrition/diary`, {
+    headers: bearer(a.token),
+  });
+  const { entries } = await diary.json() as { entries: { id: string; grams: number }[] };
+  expect(entries).toHaveLength(1);
+  expect(entries[0]!.grams).toBe(50);
+
+  const stored = await db();
+  try {
+    const row = await stored.query<{ grams: string }>(
+      'SELECT grams::text FROM diary_entries WHERE id = $1',
+      [entries[0]!.id],
+    );
+    expect(Number(row.rows[0]!.grams)).toBe(50);
+  } finally {
+    await stored.end();
+  }
 });
 
 test('AC-003.1 a saved meal keeps its stored nutrients when the food changes later', async ({ page, request }) => {
