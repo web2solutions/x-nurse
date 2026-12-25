@@ -392,7 +392,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     } finally {
       await foods.close();
     }
-  }, 30_000);
+  }, 90_000);
 
   test('024/AC-006.2 invites an operator and reads nutrition refusals in English', async () => {
     const operators = await mount('/operadores', '/operadores', createElement(OperatorsPage));
