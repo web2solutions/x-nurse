@@ -5,13 +5,13 @@
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-25
 
-This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06, the exclusive-list amendment on 2026-12-24, and the 2026-12-25 amendment. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment landed in pull request 305. Product implementation of the 2026-12-25 amendment has not started.
+This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06, the exclusive-list amendment on 2026-12-24, and the 2026-12-25 amendment. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment landed in pull request 305. XNU-358 implements the approved amendment.
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305. The owner approved the amendment of 2026-12-25. XNU-358 implements the approved amendment. |
 | II. Spec is source of truth | Pass | Every design element cites a requirement. |
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
@@ -134,3 +134,24 @@ Decision 0007. Decision 0005 for the three web apps and the hexagonal core.
 Migrations add the food and diary tables empty. The first food file is an operator action, not a production startup hook. Rollback drops the new tables. Meals logged after rollout are removed with those tables. The spec 001 weight record stays.
 
 Spec 006 is edited in the same change that marks this spec Approved, and not before.
+
+### 2026-12-25 implementation of T-123 and T-124 (XNU-358)
+
+The upgrade and later imports call the same PostgreSQL functions in
+`20270104100000-food-identity.cjs`. Imports lock source IDs and normalized names in a
+stable order. The oldest matching row survives. All source IDs, secondary English
+names and compatible confirmations follow it. The superseded food is retired so
+existing diary addresses still resolve. GI is excluded from the nutrient comparison.
+
+The migration clears exact nearest-row copies, including their invalid confirmations.
+The historical mappings remain the evidence that a field cannot fall back to a snapshot.
+Verified replacements come from the same food and preparation in
+`sourced-nutrient-fills-3.json`. An absent nutrient stays empty. A measured zero stays
+zero. The import excludes rejected keto IDs on replay. The migration detaches them
+before collapsing twins so another leaving ID cannot keep a food active.
+
+Review `food-catalog-corrections.test.ts` for the upgrade and replay, and
+`postgres-glycemic-index-store.test.ts` for retained source ranks and conflicts.
+The public browser proof runs in the catalog acceptance suite and in
+`e2e/nutrition-glycemic-index.spec.ts`. The latter also resolves a conflict through
+the authenticated editor and verifies the next table leaves the chosen value intact.

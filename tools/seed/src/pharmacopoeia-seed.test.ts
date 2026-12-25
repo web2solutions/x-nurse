@@ -9,6 +9,9 @@ describe('pharmacopoeia items (023/FR-012)', () => {
     const items = PharmacopoeiaSeed.load(JSON.parse(readFileSync(file, 'utf8')));
     expect(items.length).toBeGreaterThanOrEqual(200);
     expect(items.find((item) => item.slug === 'panax-ginseng')?.identifier).toBe('GCMTI FS:2020-1');
+    expect(items.find((item) => item.slug === 'espinheira-santa')).toMatchObject({
+      community: true, identifier: 'PM039-00', scientificName: 'Maytenus ilicifolia',
+    });
     const indian = items.filter((item) => item.sourceId.startsWith('api-i-'));
     expect(indian.length).toBeGreaterThanOrEqual(200);
     indian.forEach((item) => {
@@ -56,8 +59,16 @@ it('023/T-022 accepts only sourced names and publishes no source name or monogra
     monograph: 'Private description',
   };
   expect(() => PharmacopoeiaSeed.load([{ ...entry, namePt: '' }])).toThrow('name');
+  expect(() => PharmacopoeiaSeed.load([entry, entry])).toThrow('repeated');
+  expect(() => PharmacopoeiaSeed.load([{ ...entry, origin: 'unclassified' }])).toThrow('origin');
   const items = PharmacopoeiaSeed.load([
-    entry, { ...entry, origin: 'classical' }, { ...entry, origin: 'biohacker' },
+    entry,
+    {
+      ...entry, origin: 'classical', sourceId: 'root-2', slug: 'classical',
+    },
+    {
+      ...entry, origin: 'biohacker', sourceId: 'root-3', slug: 'biohacker',
+    },
   ]);
   const drafts = PharmacopoeiaSeed.drafts(items);
   expect(drafts[0]?.name).toBe('Raiz');

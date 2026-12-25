@@ -177,6 +177,21 @@ describe('BackofficeFoodEditor (008/FR-012, FR-016, T-029)', () => {
     }]);
   });
 
+  it('008/T-124 rejects unauthorized, stale and missing glycemic confirmations', async () => {
+    const saved = memoryStore(makeFood({}));
+    const reply = { value: 48, rank: 'community' as const };
+    const support: OperatorContext = { operatorId: 'op-2', roles: ['support'], origin: 'test' };
+    expect(await editor(saved).confirmGlycemic(support, 'food-1', reply))
+      .toEqual({ status: 'denied' });
+    expect(await editor(saved).confirmGlycemic(catalogEditor, 'food-1', reply))
+      .toEqual({ status: 'refused', reason: 'glycemicIndex' });
+    const changed = { ...saved, confirmGlycemic: async () => true };
+    expect((await editor(changed).confirmGlycemic(catalogEditor, 'food-1', reply)).status)
+      .toBe('ok');
+    expect(await editor(changed).confirmGlycemic(catalogEditor, 'gone', reply))
+      .toEqual({ status: 'not_found' });
+  });
+
   it('XNU-172: a role without catalog:write is denied and the audit says rejected', async () => {
     const audit: AuditRow[] = [];
     const store = memoryStore(makeFood({}));

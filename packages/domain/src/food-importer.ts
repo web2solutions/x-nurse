@@ -114,7 +114,7 @@ export default class FoodImporter {
       bySourceId.get(rowData.sourceId) as ExistingFoodState,
       report,
     ));
-    const created = FoodImporter.createFromUnmatched(unmatched, report);
+    const created = FoodImporter.createFromUnmatched(unmatched, report, published);
     const upserts = [...refreshed, ...created].map((draft) => FoodImporter.withPublished(
       draft,
       published,
@@ -212,7 +212,11 @@ export default class FoodImporter {
   private static createFromUnmatched(
     rows: readonly SnapshotFoodRow[],
     report: MutableReport,
+    published: PublishedValues,
   ): ImportedFoodDraft[] {
+    const corrected = (row: SnapshotFoodRow) => ({
+      ...row.nutrients, ...published.get(row.sourceId),
+    });
     const groups = new Map<string, SnapshotFoodRow[]>();
     rows.forEach((rowData) => {
       const name = rowData.namePt === null ? `·${rowData.sourceId}` : FoodImporter.normalizeName(rowData.namePt);
@@ -223,8 +227,8 @@ export default class FoodImporter {
       const twinClasses: SnapshotFoodRow[][] = [];
       groupRows.forEach((rowData) => {
         const twin = twinClasses.find((candidate) => {
-          const nutrients = candidate[0]?.nutrients ?? {};
-          return FoodImporter.sameNutrients(nutrients, rowData.nutrients);
+          const first = candidate[0] as SnapshotFoodRow;
+          return FoodImporter.sameNutrients(corrected(first), corrected(rowData));
         });
         if (twin) {
           twin.push(rowData);

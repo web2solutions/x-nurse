@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import {
   db, foodSnapshotFile, importFoods, member, openLogger, openNutrition, pickFood,
-  readDay, resetAttempts, signInMemberUi,
-  withFoodCatalogWrite,
+  readDay, resetAttempts, seedFood, signInMemberUi,
+  site, withFoodCatalogWrite,
 } from './nutrition-support';
+import { withLaunchState } from './training-support';
 
 // Spec 017 (XNU-207): one Brazilian food and one American food from the ketogenic batch
 // go through the real import. The member sheet and the diary then read the published
@@ -157,4 +159,78 @@ test('AC-009.1: a later import keeps the published fiber of Limão', async ({ pa
   await openSheet(page, 'Limão');
   await expect(page.getByTestId('food-sheet-fiber')).toContainText('2,8 g');
   await expectMacro(page, 'Carboidrato', '9,3 g');
+});
+
+test('017/T-006 AC-005.2 removing both rejected IDs keeps a saved meal readable', async ({
+  page, request,
+}) => {
+  test.setTimeout(150_000);
+  const account = await member(request, 'legacy-keto');
+  const name = 'Robalo do catálogo anterior';
+  await withFoodCatalogWrite(async (client) => {
+    const id = await seedFood(client, {
+      namePt: name,
+      category: 'Outros',
+      nutrients: {
+        calories: 100, protein: 19, carbohydrate: 0, fiber: 0, fat: 2, sodium: 55,
+      },
+    });
+    await client.query(
+      `INSERT INTO food_source_ids (food_id, source_id)
+       VALUES ($1, 'usda-sr-legacy-175142'), ($1, 'usda-sr-legacy-174186')`,
+      [id],
+    );
+    await signInMemberUi(page, account.email);
+    await openNutrition(page);
+    await openLogger(page, 'lunch');
+    await pickFood(page, id, name);
+    await page.getByLabel(`Quantidade de ${name}`).fill('100');
+    await page.getByTestId('nutrition-log').click();
+    const [entry] = (await readDay(request, account.token)).entries;
+    expect(entry?.grams).toBe(100);
+    await client.query('SELECT detach_ineligible_keto_sources()');
+    const state = await client.query('SELECT retired FROM foods WHERE id = $1', [id]);
+    expect(state.rows).toEqual([{ retired: true }]);
+    await page.reload();
+    await page.getByTestId(`diary-open-${entry!.id}`).click();
+    await expect(page.getByTestId(`diary-detail-${entry!.id}`)).toContainText('Sódio 55,0 mg');
+    const [saved] = (await readDay(request, account.token)).entries;
+    expect(saved?.nutrients.fiber).toBe(0);
+  });
+});
+
+test('008/T-123 a later keto import collapses an existing twin, keeping its source', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const oldId = idOf('Truta');
+  const alternate = randomUUID();
+  await withLaunchState(false, async () => {
+    await withFoodCatalogWrite(async (client) => {
+      const duplicate = await seedFood(client, { namePt: ' TRUTA ', sourceId: alternate });
+      try {
+        await client.query(
+          `INSERT INTO food_nutrients (food_id, nutrient, working, snapshot)
+           SELECT $1, nutrient, working, snapshot FROM food_nutrients
+            WHERE food_id = $2 AND working IS NOT NULL`,
+          [duplicate, oldId],
+        );
+        expect(importFoods(foodSnapshotFile([rowOf('Truta')]))).toContain('"upserts":1');
+        const mapped = await client.query(
+          'SELECT food_id FROM food_source_ids WHERE source_id = ANY($1)',
+          [[alternate, rowOf('Truta').sourceId]],
+        );
+        expect(mapped.rows).toEqual([{ food_id: oldId }, { food_id: oldId }]);
+        await page.goto(`${site}/alimentos?q=Truta`);
+        await expect(page.locator(`[href="/alimentos/${oldId}"]`).first()).toBeVisible();
+        await expect(page.locator(`[href="/alimentos/${duplicate}"]`)).toHaveCount(0);
+      } finally {
+        await client.query('DELETE FROM food_source_ids WHERE source_id = $1', [alternate]);
+        await client.query(
+          'DELETE FROM foods WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM food_source_ids WHERE food_id = $1)',
+          [duplicate],
+        );
+      }
+    });
+  });
 });

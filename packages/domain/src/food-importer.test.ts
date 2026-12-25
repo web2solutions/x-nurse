@@ -31,6 +31,20 @@ describe('FoodImporter (008/FR-011, T-019)', () => {
     expect(plan.report.collapsedTwins).toEqual([{ key: 'a', mergedSourceIds: ['a', 'b'] }]);
   });
 
+  it('008/T-123, 015/T-007 applies accepted values before comparing new twins', () => {
+    const pair = [row({ sourceId: 'a' }), row({ sourceId: 'b' })];
+    const distinct = FoodImporter.plan(pair, [], new Map([
+      ['a', { fiber: null }], ['b', { fiber: 0 }],
+    ]));
+    expect(distinct.upserts).toHaveLength(2);
+    expect(distinct.upserts.every((draft) => draft.flags.includes('duplicate-name'))).toBe(true);
+    const aliases = FoodImporter.plan(pair, [], new Map([
+      ['a', { fiber: 0 }], ['b', { fiber: 0 }],
+    ]));
+    expect(aliases.upserts).toHaveLength(1);
+    expect(aliases.upserts[0]?.working.fiber).toBe(0);
+  });
+
   it('normalizes case, whitespace, and hyphens for the twin check', () => {
     expect(FoodImporter.normalizeName('  Arroz-Branco ')).toBe(FoodImporter.normalizeName('arroz  branco'));
     const plan = FoodImporter.plan([

@@ -45,7 +45,12 @@ export default class GlycemicIndexSeed {
     }
     // These two reviewed tables already carry exact food/preparation matches
     // and a publication year in the committed citation.
-    if (sourcePattern.test(source)) {
+    const {
+      rank, published, food, sourceFood, preparation, sourcePreparation,
+    } = record;
+    const legacy = sourcePattern.test(source);
+    const identity = [food, sourceFood, preparation, sourcePreparation];
+    if (legacy && identity.every((part) => part === undefined)) {
       return [{
         sourceId,
         glycemicIndex,
@@ -54,13 +59,10 @@ export default class GlycemicIndexSeed {
         published: source.includes('PMC2584181') ? '2008' : '2021',
       }];
     }
-    const {
-      rank, published, food, sourceFood, preparation, sourcePreparation,
-    } = record;
     if (rank !== 'table' && rank !== 'study' && rank !== 'community') {
       throw new Error(`glycemic-index row ${index} has no usable source rank`);
     }
-    if ([food, sourceFood, preparation, sourcePreparation].some(
+    if (identity.some(
       (part) => typeof part !== 'string' || part.trim() === '',
     )) {
       throw new Error(`glycemic-index row ${index} has no food/preparation match`);
@@ -74,7 +76,11 @@ export default class GlycemicIndexSeed {
       throw new Error(`glycemic-index row ${index} has no usable publication date`);
     }
     return [{
-      sourceId, glycemicIndex, source, rank, ...(published ? { published } : {}),
+      sourceId,
+      glycemicIndex,
+      source,
+      rank: legacy ? 'table' : rank,
+      ...(published ? { published } : {}),
     }];
   }
 }

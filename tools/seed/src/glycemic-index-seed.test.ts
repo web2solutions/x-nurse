@@ -78,6 +78,12 @@ it('023/T-021 matches the declared food and preparation and retains distinct sou
     },
     { ...row, sourcePreparation: 'fried' }, { ...row, sourceFood: 'Other' },
   ])).toHaveLength(3);
+  expect(GlycemicIndexSeed.load([{
+    ...row,
+    source: 'Atkinson et al., Diabetes Care, 2008, PMC2584181, glucose scale, Table 1, Rice',
+    sourcePreparation: 'fried',
+  }])).toEqual([]);
+  expect(() => GlycemicIndexSeed.load([{ ...row, source: ' ' }])).toThrow('source');
   expect(() => GlycemicIndexSeed.load([{ ...row, published: '2021-02-29' }])).toThrow('date');
   expect(() => GlycemicIndexSeed.load([{ ...row, sourceFood: '' }])).toThrow('match');
 });

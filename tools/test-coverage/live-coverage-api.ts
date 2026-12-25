@@ -1371,6 +1371,26 @@ export default class LiveCoverageApi {
     });
   }
 
+  /** A real unresolved 023/FR-003 conflict for the editor's retry path. */
+  async seedGlycemicConflict(): Promise<string> {
+    if (!this.database) throw new Error('The coverage database is unavailable.');
+    const id = '00000000-0000-4000-8000-000000000984';
+    await this.database.query(
+      `INSERT INTO foods (id, name_pt, name_en, category, serving_unit, serving_size_grams)
+       VALUES (:id, 'Arroz em revisão', 'Rice under review', 'Grãos', 'g', 100)`,
+      { replacements: { id } },
+    );
+    const rows = [
+      { val: 47, rank: 'community', source: 'Report 1' },
+      { val: 52, rank: 'community', source: 'Report 2' },
+    ];
+    await this.database.query(
+      'SELECT resolve_food_index(:id, ARRAY[:id]::uuid[], CAST(:rows AS jsonb))',
+      { replacements: { id, rows: JSON.stringify(rows) } },
+    );
+    return id;
+  }
+
   async seedCalorieMismatch(): Promise<string> {
     const id = '00000000-0000-4000-8000-000000000983';
     if (!this.database) throw new Error('The coverage database is unavailable.');

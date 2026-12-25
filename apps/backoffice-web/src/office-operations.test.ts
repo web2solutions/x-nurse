@@ -527,6 +527,37 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     });
   });
 
+  test('008/T-124 an expired session cannot resolve an index dispute, then the editor retries', async () => {
+    const food = await api.seedGlycemicConflict();
+    const options = async () => (
+      (await client.adminFoodProvenance(api.operatorToken, food)).glycemicOptions
+    );
+    await visit('/alimentos', createElement(NutritionAdminPage), async (host) => {
+      const open = id(`provenance-${food}`);
+      await waitFor(host, open);
+      await click(host, open);
+      await waitText(host, /As fontes divergem/u);
+      const before = await options();
+      expect(before).toHaveLength(2);
+      await staleSession(async () => {
+        await press(host, 'Confirmar 52');
+        await waitText(host, /Sua sessão terminou/u);
+      });
+      expect(await options()).toEqual(before);
+      await press(host, 'Confirmar 52');
+      await untilRemoved(host, id('nutrition-admin-error'));
+      await untilRemoved(host, id(`provenance-panel-${food}`));
+      const saved = await options();
+      expect(saved).toEqual([{
+        value: 52, confirmed: true, rank: 'community', source: 'Report 2',
+      }]);
+      await waitFor(host, open);
+      await click(host, open);
+      await waitFor(host, id('glycemic-options'));
+      expect(control(host, id('glycemic-options')).textContent).toContain('confirmado');
+    });
+  });
+
   test('008/FR-016 a stale session leaves no new food and keeps the draft available for retry', async () => {
     const token = api.operatorToken;
     const page = () => createElement(NutritionAdminPage);

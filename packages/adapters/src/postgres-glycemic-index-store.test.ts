@@ -92,6 +92,38 @@ describe('glycemic index store (023/FR-003)', () => {
 });
 
 describe('008/T-123, T-124 and 023/T-021, XNU-358', () => {
+  it('023/AC-003.8, AC-003.9 and AC-003.12 distinguish disjoint and overlapping dates', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const imports = new PostgresFoodImportStore(database);
+      const store = new PostgresGlycemicIndexStore(database);
+      const reads = new PostgresFoodStore(database);
+      const ranks = ['table', 'study', 'community'] as const;
+      await ranks.reduce(async (previous, rank) => {
+        await previous;
+        const sourceId = `date-${rank}`;
+        await imports.apply([{ ...food, sourceId, namePt: sourceId }], FoodImporter.plan);
+        const row = (glycemicIndex: number, published: string) => ({
+          sourceId,
+          rank,
+          glycemicIndex,
+          published,
+          source: `${rank} ${published}`,
+        });
+        await store.apply([row(51, '2015-01-16'), row(48, '2014')]);
+        expect((await reads.listPublic(sourceId))[0]?.glycemicIndex).toBe(51);
+        await store.apply([row(55, '2015-04-02')]);
+        expect((await reads.listPublic(sourceId))[0]?.glycemicIndex).toBe(55);
+        await store.apply([row(60, '2015')]);
+        await store.apply([row(71, '2025')]);
+        expect((await reads.listPublic(sourceId))[0]?.glycemicIndex).toBeNull();
+      }, Promise.resolve());
+    } finally {
+      await database.close();
+    }
+  }, 120_000);
+
   it('protects confirmations and conflicts across later imports, exact twins and source ranks', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

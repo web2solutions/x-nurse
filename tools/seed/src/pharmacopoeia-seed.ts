@@ -23,7 +23,12 @@ export default class PharmacopoeiaSeed {
     if (!Array.isArray(payload)) {
       throw new Error('the pharmacopoeia file is not a list');
     }
-    return payload.map((row, index) => PharmacopoeiaSeed.#item(row, index));
+    const items = payload.map((row, index) => PharmacopoeiaSeed.#item(row, index));
+    if (new Set(items.map((item) => item.slug)).size !== items.length
+      || new Set(items.map((item) => item.sourceId)).size !== items.length) {
+      throw new Error('pharmacopoeia file has a repeated slug or source ID');
+    }
+    return items;
   }
 
   static drafts(items: readonly PharmacopoeiaItem[]): CatalogSnapshotDraft[] {
@@ -79,6 +84,10 @@ export default class PharmacopoeiaSeed {
     } = record;
     if (typeof slug !== 'string' || !slugPattern.test(slug)) {
       throw new Error(`pharmacopoeia row ${index} has no usable slug`);
+    }
+    if (record.origin !== undefined && record.origin !== 'chinese'
+      && record.origin !== 'classical' && record.origin !== 'biohacker') {
+      throw new Error(`pharmacopoeia row ${index} has an unknown origin`);
     }
     const community = record.origin === 'classical' || record.origin === 'biohacker';
     const namePt = typeof record.namePt === 'string' ? record.namePt.trim() || null : null;

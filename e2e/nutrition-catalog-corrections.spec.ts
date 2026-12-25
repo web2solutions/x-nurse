@@ -90,7 +90,7 @@ test('AC-001.1 and AC-004.1 lettuce adds published vitamin A and fiber to the da
   await expect(page.getByTestId('nutrient-fiber')).toContainText('1,3 g');
 });
 
-test('AC-002.1 and AC-003.1 the sheets show published liver and cheese values', async ({ page, request }) => {
+test('AC-002.1 and AC-003.1 the sheets show own-row liver values and no borrowed cheese values', async ({ page, request }) => {
   test.setTimeout(150_000);
   const a = await member(request, 'sheets');
   await signInMemberUi(page, a.email);
@@ -101,10 +101,10 @@ test('AC-002.1 and AC-003.1 the sheets show published liver and cheese values', 
   await page.keyboard.press('Escape');
 
   await openSheet(page, 'Queijo coalho');
-  await expect(page.getByTestId('food-sheet-calcium')).toContainText('690');
-  await expect(page.getByTestId('food-sheet-phosphorus')).toContainText('467');
-  await expect(page.getByTestId('food-sheet-potassium')).toContainText('126');
-  await expect(page.getByTestId('food-sheet-sodium')).toContainText('704');
+  await expect(page.getByTestId('food-sheet-calcium')).toContainText('sem dado');
+  await expect(page.getByTestId('food-sheet-phosphorus')).toContainText('sem dado');
+  await expect(page.getByTestId('food-sheet-potassium')).toContainText('sem dado');
+  await expect(page.getByTestId('food-sheet-sodium')).toContainText('sem dado');
 });
 
 test('AC-005.1 an egg is logged by its USDA household measure', async ({ page, request }) => {
@@ -123,16 +123,16 @@ test('AC-005.1 an egg is logged by its USDA household measure', async ({ page, r
   await expect(page.getByTestId('measure-source')).toContainText('USDA FoodData Central');
 });
 
-test('AC-006.1 the catalog editor sees the table, the row, and the closest mark', async ({ page }) => {
+test('AC-006.1 the editor sees only the own-row source', async ({ page }) => {
   test.setTimeout(150_000);
   await signInCatalogEditorUi(page, createOperator('catalog editor'));
   await page.getByRole('searchbox').fill('Queijo coalho');
   await page.getByTestId(`provenance-${idOf('Queijo coalho')}`).click();
-  const calcium = page.getByTestId('prov-field-calcium');
-  await expect(calcium).toContainText('tabela, linha mais próxima');
-  await expect(page.getByTestId('prov-source-calcium'))
-    .toContainText('USDA FoodData Central, SR Legacy, April 2018 · FDC 172224: Cheese, white, queso blanco');
-  await expect(page.getByTestId('prov-source-calcium')).toContainText('no coalho row');
+  await expect(page.getByTestId('prov-field-calcium')).not.toContainText('linha mais próxima');
+  await expect(page.getByTestId('prov-source-calcium')).toHaveCount(0);
+  await page.getByRole('searchbox').fill('Alface');
+  await page.getByTestId(`provenance-${idOf('Alface')}`).click();
+  await expect(page.getByTestId('prov-source-vitaminA')).toContainText('USDA FoodData Central');
 });
 
 test('AC-007.1 a later import keeps every corrected value', async () => {
@@ -150,4 +150,38 @@ test('AC-007.1 a later import keeps every corrected value', async () => {
   } finally {
     await client.end();
   }
+});
+
+test('015/T-007 AC-003.2 and AC-004.2 alligator has no copied fiber in the diet report', async ({
+  page, request,
+}) => {
+  test.setTimeout(150_000);
+  const account = await member(request, 'missing-fiber');
+  const name = 'Carne de Jacaré';
+  const row = catalog.find((food) => food.namePt === name)!;
+  const id = await withFoodCatalogWrite(async (client) => {
+    expect(importFoods(foodSnapshotFile([row]))).toContain('"upserts":1');
+    const result = await client.query<{ food_id: string }>(
+      'SELECT food_id FROM food_source_ids WHERE source_id = $1',
+      [row.sourceId],
+    );
+    return result.rows[0]!.food_id;
+  });
+  await signInMemberUi(page, account.email);
+  await openNutrition(page);
+  await openLogger(page, 'lunch');
+  await pickFood(page, id, name);
+  await page.getByLabel(`Quantidade de ${name}`).fill('100');
+  await page.getByTestId('nutrition-log').click();
+  await expect(page.getByTestId('nutrition-nav-evolucao')).toBeVisible();
+  await page.getByTestId('nutrition-nav-evolucao').click();
+  await page.getByRole('tab', { name: 'Qualidade da dieta' }).click();
+  // 014 omits fiber if no food in this period provided it. A false zero
+  // would produce a visible line, as a measured zero does for Truta.
+  await expect(page.getByTestId('evolution-nutrients')).toContainText('1 de 1 alimentos com o dado');
+  await expect(page.getByTestId('nutrient-fiber')).toHaveCount(0);
+  await page.getByTestId('nutrition-nav-alimentos').click();
+  await page.getByTestId('foods-search').fill(name);
+  await page.getByTestId(`nutrition-food-${id}`).click();
+  await expect(page.getByTestId('food-sheet-fiber')).toContainText('sem dado');
 });
