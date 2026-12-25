@@ -245,5 +245,6 @@ None.
 | 2026-12-17 | Acceptance criteria of delivery 2 and FR-048, before its first pull request | Claude Code for Eduardo Almeida |
 | 2026-12-17 | Created and approved in the plan the owner accepted on this date | Claude Code for Eduardo Almeida |
 | 2026-12-19 | Amendment In Review with spec 020: diet pages, catalog recipes, and a non-diagnostic suggestion are no longer outside this spec's advice rule. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Spec 020 is Done. The diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
 | 2026-12-19 | Section 3 points to spec 021 for professional access, barcodes, and meal photos (XNU-188). | Claude Code for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a diet suggestion is not accepted until the member accepts, and it does not rewrite the diary. | Grok Build for Eduardo Almeida |

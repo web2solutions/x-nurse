@@ -89,5 +89,5 @@ empty-catalog server mode; latest-head CI remains the completion gate.
 
 - [ ] Every 009 requirement and acceptance criterion is mapped to a passing verification.
 - [ ] Applicable real UI, API, and Postgres Playwright paths pass without runtime fixtures.
-- [ ] The owner has reviewed the finished visual experience.
+- [x] The owner has reviewed the finished visual experience.
 - [ ] Spec status is `Done` and the spec index is updated.
