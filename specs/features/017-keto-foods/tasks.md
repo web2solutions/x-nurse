@@ -11,7 +11,7 @@
 | T-003 | Seed reads the sibling file after the committed catalog | FR-009 | T-001 | Seed test still passes and the second import does not erase a published value |
 | T-004 | Re-import keeps a published value and an operator-confirmed value | FR-009, AC-009.1 | T-002 | `keto import` passes; 015 catalog-corrections test still passes |
 | T-005 | Playwright imports Limão and Truta, then the member sheet and diary show the published carbohydrate and fiber | Scenario 1, AC-009.1, NFR-002 | T-003 | `e2e/nutrition-keto-foods.spec.ts` passes on the real screen, API, and Postgres |
-| T-006 | Nearest-row values leave the working catalog. Look up the food's own row in another published table. With no own row, the field stays empty | FR-005, FR-006, AC-005.1, AC-006.1, AC-007.1 | — | batch-file test and Playwright on the real screen, API, and Postgres in CI |
+| T-006 | Nearest-row values leave the working catalog. Look up the food's own row in another published table. With no own row, the field stays empty. A food whose carbohydrate or fiber is empty does not enter the batch. A later migration clears already-stored nearest-row copies | FR-003, FR-005, FR-006, FR-009, AC-003.1, AC-005.1, AC-006.1, AC-007.1, AC-009.1 | — | batch-file test and Playwright on the real screen, API, and Postgres in CI |
 
 ## Progress
 
@@ -25,6 +25,6 @@
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [x] Every acceptance criterion has a passing automated test
+- [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [ ] Owner approves the 2026-12-25 amendment. Product implementation has not started.

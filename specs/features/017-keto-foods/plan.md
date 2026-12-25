@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | I. Spec first | Pass | The 2026-12-25 amendment is In Review. Product implementation waits for owner approval. |
 | II. Spec is source of truth | Pass | The gate and the source come from the spec. A nearest-row value is no longer the working value. |
-| III. Testable requirements | Pass | AC-001.1 through AC-009.1 have automated checks. |
+| III. Testable requirements | Pass | AC-001.1 through AC-009.1 of the 2026-12-18 delivery have automated checks. The 2026-12-25 criteria wait for T-006. |
 | IV. Traceability | Pass | Tasks name FR and AC ids. |
 | V. Explicit uncertainty | Pass | No open question remains. Coconut meat stays out, as section 8 says. |
 | VI. Health data is sensitive | Pass | Reference composition only. No member record is added. |
@@ -25,7 +25,7 @@
 
 The 233 foods stay in `tools/seed/data/foods.json`. The new foods are a sibling file, `tools/seed/data/keto-foods.json`, with the same row shape the importer already accepts. Provenance is `packages/adapters/data/keto-food-sources.json`, in the same shape as `food-corrections.json`, plus `kitchen` (`br` or `us`) so the batch can be counted. `kitchen` is not a column and not a label.
 
-The 015 migration already ran on any database that has the catalog. Editing `food-corrections.json` would not run again there, and it would make the 015 test expect the new ids inside the original snapshot. A new migration inserts `published_nutrients` and `published_measures` for this batch only, with `ON CONFLICT DO NOTHING`, so a fresh database and an already-migrated one both end with the rows. The seed reads the sibling file after `foods.json` only when it is seeding the committed catalog. A test that passes its own food file does not pick up the batch.
+The 015 migration already ran on any database that has the catalog. Editing `food-corrections.json` would not run again there, and it would make the 015 test expect the new ids inside the original snapshot. A new migration inserts `published_nutrients` and `published_measures` for this batch only, with `ON CONFLICT DO NOTHING`, so a fresh database and an already-migrated one both end with the rows. The keto migration already ran on any database that has the batch. Editing `keto-food-sources.json` does not rerun that migration, and `ON CONFLICT DO NOTHING` leaves an already-stored nearest-row value in place. After owner approval, a later migration rewrites already-stored nearest-row working values, including on the hosted catalog. With no own row, that later migration leaves the field empty. The seed reads the sibling file after `foods.json` only when it is seeding the committed catalog. A test that passes its own food file does not pick up the batch.
 
 Numbers are copied from USDA FoodData Central, SR Legacy, April 2018, and only from the food's own row. When SR Legacy has no own row, the catalog looks up that food's own row in another published table whose reuse the catalog may store. With no own row, the field stays empty. A nearest-row value is not written as the working value. A nutrient the row does not publish is JSON `null`. Collagen and citrulline are `null`. Zero is written only when the row publishes zero. The calorie figure is the published kilocalorie value. The importer's existing mismatch flag is left to do its job. The 2026-12-25 amendment is In Review. Product implementation waits for owner approval.
 
@@ -35,13 +35,13 @@ Numbers are copied from USDA FoodData Central, SR Legacy, April 2018, and only f
 | --- | --- | --- |
 | FR-001 | `kitchen` on each provenance row | Count `br` and `us`, and reject a shared source id |
 | FR-002 | Build compares names and USDA descriptions with the 233 | Test repeats that comparison |
-| FR-003 | Build drops a row over the gate | Test recomputes net carbohydrate and the fat rule |
+| FR-003 | Build drops a row over the gate, and drops a candidate whose carbohydrate or fiber is empty | Test recomputes net carbohydrate and the fat rule, and rejects an empty gate field |
 | FR-004 | Candidate list excludes the banned classes | Test rejects sugar, grain, legume, starch, fruit, dish, garlic, onion, and tomato |
-| FR-005 | Nutrient map from the row; null when absent | Test checks the allowlist, fiber, null collagen, and that a null is not stored as zero in provenance |
+| FR-005 | Nutrient map from the row; null when absent | Test checks the allowlist, fiber when the own row publishes it, empty fiber when it does not, null collagen, and that a null is not stored as zero in provenance |
 | FR-006 | Own-row lookup in another published table; empty field when no own row exists | Test rejects a nearest-row working value and requires an empty field when no own row exists |
 | FR-007 | Measures copied only for an own row, in grams | Test rejects nearest-row measures and ounce, pound, package, yield |
 | FR-008 | `usda-sr-legacy-<fdc id>` and existing categories | Test checks the prefix, collisions, and that import flags a mismatch without changing the calorie |
-| FR-009 | New migration plus the existing importer | Import, re-import, a confirmed field, and the member Playwright proof |
+| FR-009 | New migration plus the existing importer; a later migration rewrites already-stored nearest-row values | Import, re-import, a confirmed own-row field, a cleared confirmed nearest-row copy, and the member Playwright proof |
 
 ## 4. Data model
 
@@ -66,10 +66,11 @@ Reference rows are readable by the same roles that already read `published_nutri
 | Risk | Mitigation |
 | --- | --- |
 | A shipped 015 migration will not pick up a JSON edit | New migration inserts this batch into the same tables |
+| A shipped keto migration will not pick up a JSON edit, and `ON CONFLICT DO NOTHING` keeps a stored nearest-row value | After owner approval, a later migration rewrites already-stored nearest-row working values on an existing database, including the hosted catalog |
 | The historical 233-count test fails if the original file grows | The batch is a sibling file; that count stays 233 |
 | Two foods share one USDA row | The build and the test reject a repeated fdc id |
 | A nearest row's household measure is copied | Measures are empty when the food has no own row |
-| A nearest-row nutrient stays as the working value | FR-006 looks up the food's own row in another published table. With no own row, the field stays empty |
+| A nearest-row nutrient stays as the working value | FR-006 looks up the food's own row in another published table. With no own row, the field stays empty. A confirmed nearest-row copy is cleared |
 | An unpublished nutrient is stored as zero | Provenance omits nulls; the snapshot stores null; the test rejects a zero that the row did not publish |
 
 ## 8. Decisions

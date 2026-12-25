@@ -44,7 +44,7 @@ A member building a low-carbohydrate day finds many everyday foods missing from 
 
 1. The member searches for a food this batch added.
 2. The diary shows the published nutrients for the stated state (raw or cooked), per the edible portion the catalog uses.
-3. Carbohydrate and fiber are both present, so the day can show them as it already does.
+3. Carbohydrate and fiber are shown when the food's own row publishes them. An unpublished fiber stays empty, and the day does not invent a number.
 
 ### Scenario 2: The table has no row for that food
 
@@ -58,25 +58,25 @@ A member building a low-carbohydrate day finds many everyday foods missing from 
 | --- | --- | --- |
 | FR-001 | The catalog gains at least 100 Brazilian-cuisine foods and 100 American-cuisine foods. The two lists do not share a food. A food that could sit in both cuisines is counted once, on the side whose name is the more specific one. | Must |
 | FR-002 | A new food is not already in the catalog of 233. Sameness is the Portuguese name, the English name, or the published description. | Must |
-| FR-003 | A new food enters only when, per 100 g of the edible portion in the state being stored, net carbohydrate is at most 10 g. Net carbohydrate is total carbohydrate minus fiber. A cooking oil or cooking fat enters when carbohydrate is at most 1 g per 100 g. | Must |
+| FR-003 | A new food enters only when, per 100 g of the edible portion in the state being stored, net carbohydrate is at most 10 g. Net carbohydrate is total carbohydrate minus fiber. A cooking oil or cooking fat enters when carbohydrate is at most 1 g per 100 g. A food whose own row does not publish carbohydrate, or whose own row does not publish fiber, does not enter the batch, because net carbohydrate cannot be computed. An empty field is not treated as zero for that gate. | Must |
 | FR-004 | This batch does not include sugar, grains, legumes, starchy roots, sweetened products, or fruit, except avocado, olive, lemon, and lime. Garlic, onion, and tomato are out of this batch even as a condiment, because the catalog stores values per 100 g and those foods are above the gate at that amount. | Must |
 | FR-005 | Each new food points at that food's own row of a published table named in section 8. Nutrients, including fiber and amino acids, are that row's published numbers. A value the row does not publish is empty, not zero. An empty nutrient may later take a value that an accepted composition table declares for the same food and the same preparation. Collagen is empty unless a source declares a proven unit. | Must |
 | FR-006 | A food the first published table does not list is looked up in another published table for that food's own row. With no own row, the field stays empty. A nearest-row value is not the working value. The household measure of another food is not copied. | Must |
 | FR-007 | A household measure in grams is stored only when the row is the same food and the measure is not an ounce, a pound, a package, or a yield. | Must |
 | FR-008 | The stable source id of a new food is new, prefixed with the published-table origin, and does not collide with the ids of the 233. The category is one of the categories the catalog already has. Calories that disagree with 4 kcal/g of protein, 4 kcal/g of carbohydrate, and 9 kcal/g of fat are flagged with the existing calorie mismatch. The number is not edited by hand. | Must |
-| FR-009 | Import stays a file the product already reads. The running product does not fetch the table and does not call a model. Provenance is stored so the published-value rule of 015/FR-007 applies to these foods: a later import does not erase a published value, and an operator-confirmed value still wins. | Must |
+| FR-009 | Import stays a file the product already reads. The running product does not fetch the table and does not call a model. Provenance is stored so the published-value rule of 015/FR-007 applies to these foods: a later import does not erase a published value, and a value an operator confirmed from the food's own row still wins. A nearest-row copy is cleared even when an operator confirmed it. | Must |
 
 ### Acceptance criteria
 
 - **AC-001.1** — Given the committed batch, when it is counted by cuisine, then each cuisine has at least 100 foods and no food is in both.
 - **AC-002.1** — Given the catalog of 233 and the batch, when names and published descriptions are compared, then no batch food matches an existing food.
-- **AC-003.1** — Given a batch food, when net carbohydrate is computed per 100 g, then it is at most 10 g, and a cooking fat has carbohydrate of at most 1 g.
+- **AC-003.1** — Given a batch food, when net carbohydrate is computed per 100 g, then it is at most 10 g, and a cooking fat has carbohydrate of at most 1 g. Given a candidate whose own row does not publish carbohydrate or fiber, when the batch is built, then that food is absent, and the empty field is not treated as zero.
 - **AC-004.1** — Given the batch, when each food is classified, then none is sugar, a grain, a legume, a starchy root, a sweetened product, garlic, onion, tomato, or a fruit other than avocado, olive, lemon, or lime, and none is a ready-made dish.
-- **AC-005.1** — Given a batch food, when its nutrients are read, then every key is one the catalog already allows, fiber is present, collagen is empty, and a missing published value is empty rather than zero.
+- **AC-005.1** — Given a batch food, when its nutrients are read, then every key is one the catalog already allows, fiber is present when the food's own row publishes it, collagen is empty, and a missing published value is empty rather than zero. Given a batch food whose own row does not publish fiber, when its nutrients are read, then fiber stays empty.
 - **AC-006.1** — Given a food with no own row in the first published table, when another published table has that food's own row, then the stored values are that own row. Given no own row in any accepted published table, when the food is read, then the field stays empty and no nearest-row value is stored.
 - **AC-007.1** — Given a food with no own row, when measures are read, then the list is empty. Given a measure on a food's own row, when it is stored, then it is in grams and is not an ounce, a pound, a package, or a yield.
 - **AC-008.1** — Given the batch, when source ids are read, then each is prefixed with the published-table origin and none equals an id of the 233. A calorie mismatch is flagged and the calorie number is the published one.
-- **AC-009.1** — Given a batch food whose published fiber (or other published value) was applied, when the snapshot is imported again, then that published value remains. An operator-confirmed value on that food remains the confirmed value.
+- **AC-009.1** — Given a batch food whose published fiber (or other published value) was applied, when the snapshot is imported again, then that published value remains. A value an operator confirmed from the food's own row remains the confirmed value. A nearest-row copy that an operator confirmed is cleared.
 
 ## 7. Non-functional requirements
 
@@ -107,6 +107,8 @@ Coconut meat, coconut milk, and other sweet-fruit flesh stay out. The fruit exce
 ## 10. Edge cases and errors
 
 - A published zero stays zero and keeps its source. An unpublished nutrient stays empty.
+- A food whose own row does not publish carbohydrate or fiber does not enter the batch.
+- A nearest-row copy is cleared even when an operator confirmed it. A later migration rewrites already-stored nearest-row working values on an existing database.
 - Two batch rows that share a published row are not both imported. One food, one row.
 - A food that fails the gate is left out, not rounded into the gate.
 - A category outside the existing list is not given a new category; the food is not imported under a new name for a category.
@@ -131,3 +133,4 @@ None. The gate and the source were approved when the plan was accepted on 2026-1
 | 2026-12-24 | The owner required empty nutrients to be filled when an accepted table declares the same food and the same preparation. FR-005. Collagen stays empty without a proven unit. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Owner answer in the 2026-12-24 session: spec 020 is Done. The ketogenic diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Amendment (XNU-348): a nearest-row value is no longer the working value. Look up the food's own row in another published table. With no own row, the field stays empty. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Review of pull request 315: fiber is present only when the food's own row publishes it. A food whose carbohydrate or fiber is empty does not enter the batch. A confirmed nearest-row copy is cleared. Status stays In Review. | Grok Build for Eduardo Almeida |

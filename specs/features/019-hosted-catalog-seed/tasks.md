@@ -20,7 +20,7 @@
 | T-007 | Accept a pooler API login name with a tenant suffix and ensure the role without that suffix | 019/FR-008, AC-008.1 | T-002 | ApiLogin test fails before the parser change |
 | T-008 | Preserve the existing session-pooler credential across repeated migrations and recheck grants (XNU-214, XNU-309) | 019/FR-005, FR-008, AC-005.1, AC-008.1 | T-007 | Repeat role setup in Postgres, verify unchanged credential and refusal to authorize an unrelated or unsafe role, check local provisioning and require a green hosted refresh on main |
 | T-009 | Second seed run with the same inputs writes no new catalog rows (XNU-313) | 019/NFR-002 | T-003 | `tools/seed/src/seed-cli.test.ts` second-run report: fixture catalog `compounds.created` 0, `compounds.updated` 0, `compounds.unchanged` 2, food count still 1; committed catalog second run `compounds` `{ created: 0, updated: 0 }` with `unchanged` above 0, `sarms` and `stacks` `{ created: 0, updated: 0 }` with `unchanged` above 0, the food row count equal to the first run, and the `diet_pages` and `catalog_recipes` counts equal to the first run; SARM/stack fixture second run `sarms` `{ created: 0, unchanged: 1 }`, `stacks` `{ created: 0, unchanged: 1 }`. `packages/adapters/src/peptide-guide-seed.test.ts` imports the committed guides twice and keeps a non-zero peptide guide count. `packages/adapters/src/import-glossary-cli.test.ts` keeps glossary drafts on a second run. A skipped hosted job alone does not prove this. |
-| T-010 | After the exact-twin collapse, the public food list shows one row per surviving food. An exact twin appears once. A same-name pair with different nutrients appears twice and is marked. The list length equals the surviving public food row count | 019/FR-006, AC-006.2, 008/FR-011, 008/FR-014 | T-004 | Automated public-list check and Playwright on the real screen, API, and Postgres in CI |
+| T-010 | After the exact-twin collapse, the public food list shows one row per surviving food. An exact twin appears once, including twins already stored and twins from a later keto import. A same-name pair with different nutrients appears twice and is marked. The list length equals the surviving public food row count | 019/FR-006, AC-006.2, 008/FR-011, 008/FR-014 | T-004 | Automated public-list check and Playwright on the real screen, API, and Postgres in CI |
 
 ## Progress
 
@@ -38,6 +38,6 @@
 ## Done when
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [x] Every acceptance criterion has a passing automated test
+- [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [ ] Owner approves the 2026-12-25 amendment. Product implementation has not started.

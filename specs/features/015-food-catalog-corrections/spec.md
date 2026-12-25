@@ -28,7 +28,7 @@ Spec 014 hides these defects on the screens. This spec removes their cause, so m
 
 - Every corrected value comes from a published table, and the catalog says which table and which row. The row is the food's own row.
 - A food with no own row in the first published table is looked up in another published table. With no own row, the field stays empty. A closest-row value is not the working value.
-- Fiber is part of the catalog, for every food.
+- Fiber is a catalog nutrient. The value comes from the food's own published row. With no own row that publishes fiber, the field stays empty.
 - More foods can be logged by household measures.
 
 ## 3. Non-goals
@@ -68,7 +68,7 @@ Spec 014 hides these defects on the screens. This spec removes their cause, so m
 | FR-004 | Fiber must be a catalog nutrient, in grams per 100 g. The value comes from the food's own published row. When that row does not publish fiber, the catalog looks up the food's own row in another published table. With no own row that publishes fiber, the field stays empty. A closest-row fiber value is not the working value. | Must |
 | FR-005 | Household measures from the published table must be added to each food that has no IBGE measure and whose published row is the same food, with the portion text of the table. Ounces, pounds, packages, and yields are not household measures and are left out. | Must |
 | FR-006 | Each corrected value and each added measure must record its source (table, edition, and row identifier) of the food's own row. The catalog editor must show it. A closest-row mark is not a working-value source. | Must |
-| FR-007 | A later snapshot import must not overwrite a corrected value, and must give a new food its corrected values. A value an operator confirmed still wins (008/FR-011). | Must |
+| FR-007 | A later snapshot import must not overwrite a corrected value, and must give a new food its corrected values. A value an operator confirmed from the food's own row still wins (008/FR-011). A closest-row copy is cleared even when an operator confirmed it, because it is a value copied from another food. With no own row, a later import leaves the emptied field empty and does not restore the snapshot number. | Must |
 
 ### Acceptance criteria
 
@@ -76,10 +76,11 @@ Spec 014 hides these defects on the screens. This spec removes their cause, so m
 - **AC-002.1** — Given chicken liver, when the member opens its sheet, then folate is 588 µg and copper is 0.492 mg.
 - **AC-003.1** — Given queijo coalho and a published table that has that food's own row, when the member opens its sheet, then calcium, phosphorus, potassium, and sodium show the published values of that own row, none of them a copied value from another cheese. Given no own row in any accepted published table, when the member opens its sheet, then those minerals stay empty.
 - **AC-004.1** — Given a food with fiber logged, when the member opens the diet quality screen, then the fiber line counts it.
+- **AC-004.2** — Given a food whose own row does not publish fiber and no other accepted published table publishes that food's own fiber, when the member opens the diet quality screen, then the fiber line does not invent a number and the empty field stays empty.
 - **AC-005.1** — Given a food that gained a measure, when the member logs it, then the measure is offered with its grams.
 - **AC-006.1** — Given a corrected value, when the catalog editor opens the food's provenance, then the value shows its table and the food's own row. A closest-row mark is absent as a working-value source.
 - **AC-003.2** — Given alligator with no own published row, when the catalog is corrected, then chicken values are not copied onto alligator, and the field stays empty.
-- **AC-007.1** — Given the snapshot is imported again, when it ends, then every corrected value is unchanged, and a value an operator confirmed is kept.
+- **AC-007.1** — Given the snapshot is imported again, when it ends, then every corrected value is unchanged, and a value an operator confirmed from the food's own row is kept. A closest-row copy that an operator confirmed is cleared. A field left empty because no own row exists stays empty and does not take the snapshot number.
 
 ## 7. Non-functional requirements
 
@@ -108,7 +109,8 @@ Not applicable. The catalog is shared reference data with no personal data.
 - Alligator does not take chicken values. A closest-row copy is cleared.
 - A published zero (oils, tea, coffee) is stored as zero with its source; it is a value, not a missing one.
 - Diary entries already saved keep their snapshot (008/AC-003.1). Only new entries use the corrected values.
-- A value an operator already confirmed is not replaced, by the migration or by a later import.
+- A value an operator confirmed from the food's own row is not replaced, by the migration or by a later import. A closest-row copy is cleared even when an operator confirmed it.
+- A later import does not restore the snapshot number into a field that stays empty because no own row exists. An already-migrated database receives a later migration that clears stored closest-row working values.
 - A measure label that already exists for the food is not added twice.
 
 ## 11. Decisions taken by default
@@ -125,3 +127,4 @@ Not applicable. The catalog is shared reference data with no personal data.
 | 2026-12-17 | Created from XNU-187 | Eduardo Almeida |
 | 2026-12-17 | Approved by the owner, with no value left without data: the closest published row replaces a missing value | Eduardo Almeida |
 | 2026-12-25 | Amendment (XNU-348): a closest-row value is no longer the working value. Look up the food's own row in another published table. With no own row, the field stays empty. Chicken is not copied onto alligator. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Review of pull request 315: the fiber goal matches FR-004. Empty fiber stays empty on the diet-quality screen. A confirmed closest-row copy is cleared. A later import does not restore the snapshot into an emptied field. Status stays In Review. | Grok Build for Eduardo Almeida |

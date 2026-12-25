@@ -12,7 +12,7 @@
 | T-004 | Provenance shows the published source | FR-006 | T-002 | `backoffice-food-editor.test.ts`, `e2e/nutrition-catalog-corrections.spec.ts` |
 | T-005 | Member sees corrected values, fiber, and the new measures | AC-001.1–AC-005.1 | T-003 | `e2e/nutrition-catalog-corrections.spec.ts` |
 | T-006 | Re-import keeps corrections and confirmed values | AC-007.1 | T-003 | `food-importer.test.ts`, `e2e/nutrition-catalog-corrections.spec.ts` |
-| T-007 | Closest-row values leave the working catalog. Look up the food's own row in another published table. With no own row, the field stays empty. Chicken is not copied onto alligator | FR-003, FR-004, FR-006, AC-003.1, AC-003.2, AC-006.1 | — | correction-file test and Playwright on the real screen, API, and Postgres in CI |
+| T-007 | Closest-row values leave the working catalog. Look up the food's own row in another published table. With no own row, the field stays empty. Chicken is not copied onto alligator. Empty fiber stays empty on the diet-quality screen. A later migration clears already-stored closest-row copies. A later import does not restore the snapshot into an emptied field | FR-003, FR-004, FR-006, FR-007, AC-003.1, AC-003.2, AC-004.2, AC-006.1, AC-007.1 | — | correction-file test and Playwright on the real screen, API, and Postgres in CI |
 
 ## Progress
 

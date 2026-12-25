@@ -13,7 +13,7 @@
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
-| V. Explicit uncertainty | Pass | Section 11 is closed by the defaults of 2026-12-25: published table wins; community enters only when no published table declares that food and preparation; WHO cutoff stays; public response has no source key; copyright page stays out |
+| V. Explicit uncertainty | Pass | Section 11 is closed by the defaults of 2026-12-25: published table, then peer-reviewed study, then community; community enters only when neither higher rank declares that food and preparation; two sources of the same rank keep the more recent publication; an incomparable date leaves the field empty; WHO cutoff stays; public response has no source key; copyright page stays out |
 | VI. Health data is sensitive | Pass | Recordings stay sealed. The patient may delete a recording kept while the account exists. |
 | VII. Simplicity | Pass | Existing catalog flags and food list are extended |
 | VIII. Decisions are recorded | Pass | No new architecture decision beyond this plan |
@@ -25,10 +25,13 @@ The food list keeps its current query and adds group-scoped rankings, searchable
 controls, and cards that show a glycemic value or a diet mark only when the public
 record has one. A glycemic index is stored only when a published table, a
 peer-reviewed study, or a community source declares the same food and the same
-preparation. A published table wins when sources disagree. A community value
-enters only when no published table declares that food and that preparation, and
-the card then shows the community label. The WHO cutoff stays. The public
-response has no source key. A Chinese supplement stores a name, a stable
+preparation. A published table wins over a peer-reviewed study and over a
+community source. A peer-reviewed study wins over a community source. A community
+value enters only when neither a published table nor a peer-reviewed study
+declares that food and that preparation, and the card then shows the community
+label. Two sources of the same rank keep the more recent publication. An
+incomparable date leaves the field empty until an operator confirms one value.
+The WHO cutoff stays. The public response has no source key. A Chinese supplement stores a name, a stable
 identifier from the source used, and the source. An official Chinese
 Pharmacopoeia identifier is not required. Classical medicine from another country
 and a biohacker source follow the community rule. The owner approved the 2026-12-24
@@ -62,7 +65,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | --- | --- | --- |
 | FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the leftover food row's stored `sourceId` in `food_source_ids.source_id` | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
-| FR-003 | Glycemic filter hidden without accepted values; card shows a published, peer-reviewed, or community value for the same food and preparation; community label when the value is community; published table wins on disagreement; WHO cutoff stays; public response has no source key | Unit and Playwright |
+| FR-003 | Glycemic filter hidden without accepted values; card shows a published, peer-reviewed, or community value for the same food and preparation; community label when the value is community; published table, then peer-reviewed study, then community; same-rank ties keep the more recent publication; WHO cutoff stays; public response has no source key | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
@@ -103,7 +106,7 @@ key and no community source name.
 
 | Risk | Mitigation |
 | --- | --- |
-| Invented glycemic values | Store a glucose-scale value only when a published table, a peer-reviewed study, or a community source states it for the same food and the same preparation. A published table wins when sources disagree. A community value enters only when no published table declares that food and that preparation. The public page shows the value and, when it is community, the community label. It does not name the source. The public response has no source key. The copyright page stays out. |
+| Invented glycemic values | Store a glucose-scale value only when a published table, a peer-reviewed study, or a community source states it for the same food and the same preparation. A published table wins over a peer-reviewed study and over a community source. A peer-reviewed study wins over a community source. A community value enters only when neither higher rank declares that food and that preparation. Two sources of the same rank keep the more recent publication. An incomparable date leaves the field empty until an operator confirms one value. The public page shows the value and, when it is community, the community label. It does not name the source. The public response has no source key. The copyright page stays out. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only. A Chinese item uses a stable identifier from the source used. An official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule and copy no monograph |
 | Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
@@ -114,7 +117,7 @@ key and no community source name.
 
 ## 8. Decisions
 
-None beyond this plan. The owner approved the spec on 2026-12-21.
+None beyond this plan. The owner approved the spec on 2026-12-21 and the exclusive-list amendment on 2026-12-24. The 2026-12-25 amendment is In Review.
 
 ## 9. Rollout
 
