@@ -53,7 +53,9 @@ function screenTitle(pathname: string): string {
 function Topbar({ pathname }: { pathname: string }) {
   return (
     <>
-      <span className="lg:hidden"><Logo /></span>
+      <span className="lg:hidden @max-[18rem]:order-first @max-[18rem]:basis-full @max-[18rem]:text-center">
+        <Logo />
+      </span>
       <p data-testid="topbar-title" className="truncate text-sm font-semibold text-foreground">{screenTitle(pathname)}</p>
       <AppearanceControl inline />
     </>

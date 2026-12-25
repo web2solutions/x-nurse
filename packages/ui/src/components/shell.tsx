@@ -89,7 +89,7 @@ export function AppShell({
         </div>
       ) : null}
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8 print:hidden">
+        <header className="@container sticky top-0 z-30 flex min-h-16 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-background/80 px-2 backdrop-blur sm:gap-x-3 sm:px-4 lg:px-8 print:hidden">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={InterfaceCopy.text(locale, 'openMenu')} onClick={() => setOpen(true)}><Menu /></Button>
           {topbar}
         </header>

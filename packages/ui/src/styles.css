@@ -108,3 +108,17 @@ html:not([data-guide-mode='profissional']) [data-pro] {
   background-repeat: no-repeat;
   background-size: 0.3rem 0.3rem;
 }
+
+/* 031/FR-002: the Vite apps use the same licensed face as the public site. */
+@font-face {
+  font-family: "Orbitron";
+  src: url("./fonts/orbitron-700.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@media (forced-colors: active) {
+  .coach-mark { color: inherit; }
+  [data-rising-x] path { fill: currentColor; }
+}

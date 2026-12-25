@@ -103,7 +103,7 @@ export function OperatorShell({
           collapsed ? 'w-16' : 'w-60',
         )}
       >
-        <div className={cn('flex h-14 items-center border-b border-border', collapsed ? 'justify-center' : 'px-4')}>
+        <div className={cn('flex min-h-14 shrink-0 items-center border-b border-border', collapsed ? 'justify-center' : 'px-4')}>
           {collapsed ? (trail ?? brand) : brand}
         </div>
         {links(collapsed)}
@@ -131,7 +131,7 @@ export function OperatorShell({
             tabIndex={-1}
             className="flex h-full w-72 max-w-[85vw] flex-col border-r border-border bg-surface outline-none"
           >
-            <div className="flex h-14 items-center justify-between border-b border-border px-4">
+            <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-border px-[12px] py-2">
               {brand}
               <Button variant="ghost" size="icon" aria-label={InterfaceCopy.text(locale, 'closeMenu')} onClick={() => setOpen(false)}><X /></Button>
             </div>
