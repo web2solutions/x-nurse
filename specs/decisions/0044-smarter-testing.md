@@ -1,9 +1,9 @@
-# 0040: CircleCI Smarter Testing
+# 0044: CircleCI Smarter Testing
 
 - **Status:** Accepted
 - **Date:** 2026-12-24
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 026-smarter-testing, 024-faster-complete-verification, 010-development-toolchain
+- **Related specs:** 027-smarter-testing, 024-faster-complete-verification, 010-development-toolchain
 
 ## Context
 

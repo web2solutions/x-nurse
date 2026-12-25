@@ -24,7 +24,7 @@ bun_bin="$tool_dir/bun/bun-linux-x64"
 node_bin="$tool_dir/node-v$node_version-linux-x64/bin"
 test "$("$bun_bin/bun" --version)" = "$bun_version"
 test "$("$node_bin/node" --version)" = "v$node_version"
-# 026: the machine image must provide the test-suite runner. Install the extension when the
+# 027: the machine image must provide the test-suite runner. Install the extension when the
 # baked CLI is present but too old; fail closed when the CLI itself is missing.
 command -v circleci >/dev/null
 if ! circleci testsuite --help >/dev/null 2>&1; then

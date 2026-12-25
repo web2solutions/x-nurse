@@ -11,7 +11,7 @@ const ISOLATED = {
   'e2e-development': /^e2e\/development\/[\w.-]+\.spec\.ts$/u,
 } as const;
 
-/** 026/FR-002–006. Discover prints one test atom per line and never runs tests. */
+/** 027/FR-002–006. Discover prints one test atom per line and never runs tests. */
 export default class SmarterDiscover {
   constructor(private readonly root: string) {}
 

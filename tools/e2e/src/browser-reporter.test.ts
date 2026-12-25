@@ -88,7 +88,7 @@ test('024/AC-004.1 reporter preserves an interrupted run and rejects any write e
   }
 });
 
-test('026/AC-007.1 writes browser JUnit for a local Smarter Testing run', () => {
+test('027/AC-007.1 writes browser JUnit for a local Smarter Testing run', () => {
   const { root, item } = fixture();
   const saved = { ...process.env };
   try {

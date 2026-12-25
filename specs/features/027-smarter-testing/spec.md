@@ -1,4 +1,4 @@
-# Spec 026: CircleCI Smarter Testing
+# Spec 027: CircleCI Smarter Testing
 
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
@@ -161,4 +161,5 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | --- | --- | --- |
 | 2026-12-24 | Draft from the owner's Smarter Testing request. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Owner chose free capabilities only and both unit and browser suites, confirmed the plan, and instructed implementation. | Eduardo Almeida |
-| 2026-12-24 | Review of pull request 310: browser failed reruns repeat the full assigned slice so receipts stay complete; development keeps retries at 0; unit reruns stay full-shard. Safe default recorded in decision 0041. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Review of pull request 310: browser failed reruns repeat the full assigned slice so receipts stay complete; development keeps retries at 0; unit reruns stay full-shard. Safe default recorded in decision 0045. | Grok Build for Eduardo Almeida |
+| 2026-12-24 | Renumbered from 026 to 027, and decisions from 0040/0041 to 0044/0045, because open pull requests already claim those identifiers. | Grok Build for Eduardo Almeida |

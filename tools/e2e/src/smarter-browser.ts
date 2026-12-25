@@ -25,7 +25,7 @@ const TEST_DIR: Record<string, string> = {
   'e2e-legal': 'e2e',
 };
 
-/** 026/FR-004–006. Run the assigned browser atoms through the existing wrappers. */
+/** 027/FR-004–006. Run the assigned browser atoms through the existing wrappers. */
 export default class SmarterBrowser {
   constructor(
     private readonly root: string,
@@ -67,7 +67,7 @@ export default class SmarterBrowser {
   }
 
   /**
-   * 026 review: a failed-only rerun would write an incomplete lane receipt.
+   * 027 review: a failed-only rerun would write an incomplete lane receipt.
    * Restore the first assigned slice and run it in full.
    */
   assigned(suite: string, atoms: string[]): string[] {
@@ -76,7 +76,6 @@ export default class SmarterBrowser {
       return atoms;
     }
     const file = this.sliceFile(suite);
-    mkdirSync(path.dirname(file), { recursive: true });
     const saved = existsSync(file)
       ? readFileSync(file, 'utf8').trim().split(/\n/u).filter(Boolean)
       : [];
@@ -87,6 +86,7 @@ export default class SmarterBrowser {
     // onto another node; keep the saved slice so the lane receipt stays complete.
     if (saved.length) return saved;
     if (!atoms.length) throw new Error(`Empty browser slice for ${suite}.`);
+    mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, `${atoms.join('\n')}\n`);
     return atoms;
   }

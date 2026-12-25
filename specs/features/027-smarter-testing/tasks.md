@@ -1,4 +1,4 @@
-# Tasks 026: CircleCI Smarter Testing
+# Tasks 027: CircleCI Smarter Testing
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)

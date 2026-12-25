@@ -1,26 +1,26 @@
 import { expect, test } from 'bun:test';
 import SmarterCoverage from './smarter-coverage.ts';
 
-test('026/AC-002.1 refuses a missing JUnit path', () => {
+test('027/AC-002.1 refuses a missing JUnit path', () => {
   const coverage = new SmarterCoverage(process.cwd(), {});
   expect(() => coverage.execute('', ['apps/web/src/value.test.tsx']))
     .toThrow('Expected JUnit output path.');
 });
 
-test('026/AC-003.1 refuses a partial coverage shard identity', () => {
+test('027/AC-003.1 refuses a partial coverage shard identity', () => {
   const coverage = new SmarterCoverage(process.cwd(), { XNU_COVERAGE_NODE_INDEX: '0' });
   expect(() => coverage.execute('test-results/bun-coverage.xml', ['apps/web/src/value.test.tsx']))
     .toThrow('Incomplete coverage shard identity.');
 });
 
-test('026/AC-002.1 applies the 99% checker only to a complete inventory', () => {
+test('027/AC-002.1 applies the 99% checker only to a complete inventory', () => {
   const coverage = new SmarterCoverage(process.cwd(), {});
   expect(coverage.execute('test-results/bun-coverage-sample.xml', [
     'tools/affected/src/smarter-discover.test.ts',
   ])).toBe(0);
 });
 
-test('026 review: verification writes the suite JUnit path', () => {
+test('027 review: verification writes the suite JUnit path', () => {
   const env: NodeJS.ProcessEnv = {
     CIRCLECI: 'true',
     CIRCLE_JOB: 'verification',

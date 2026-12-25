@@ -7,7 +7,7 @@ import Selection from './selection.ts';
 
 const coverageArgs = ['--timeout=120000', '--coverage', '--coverage-reporter=lcov'];
 
-/** 026/FR-002–003. Restore the mixed-job shard identity, then run coverage with JUnit. */
+/** 027/FR-002–003. Restore the mixed-job shard identity, then run coverage with JUnit. */
 export default class SmarterCoverage {
   constructor(
     private readonly root: string,

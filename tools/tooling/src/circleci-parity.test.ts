@@ -405,7 +405,7 @@ it('024/T-012 waits for both the ZAP image and all builds before scanning', () =
   });
 });
 
-it('026/AC-004.1 replaces the legacy browser split with named test suites', () => {
+it('027/AC-004.1 replaces the legacy browser split with named test suites', () => {
   const config = readFileSync('.circleci/config.yml', 'utf8');
   expect(config).not.toContain('circleci tests split');
   expect(config).not.toContain('circleci tests glob');
@@ -415,7 +415,7 @@ it('026/AC-004.1 replaces the legacy browser split with named test suites', () =
   });
 });
 
-it('026/AC-007.1 uploads unit results once and keeps one browser store path', () => {
+it('027/AC-007.1 uploads unit results once and keeps one browser store path', () => {
   const suites = readFileSync('.circleci/test-suites.yml', 'utf8');
   expect(suites).toContain('name: bun-coverage');
   expect(suites).toMatch(/name: bun-coverage[\s\S]*store-test-results: true/);
@@ -428,14 +428,14 @@ it('026/AC-007.1 uploads unit results once and keeps one browser store path', ()
   expect(suites).not.toMatch(/name: e2e-[\s\S]*store-test-results: true/);
 });
 
-it('026/AC-008.1 leaves credit-charged Smarter Testing options off', () => {
+it('027/AC-008.1 leaves credit-charged Smarter Testing options off', () => {
   const suites = readFileSync('.circleci/test-suites.yml', 'utf8');
   ['test-impact-analysis', 'dynamic-test-splitting', 'max-auto-rerun', 'auto-rerun-duration']
     .forEach((option) => expect(suites).not.toContain(option));
   expect(readFileSync('.circleci/config.yml', 'utf8')).not.toContain('dynamic-parallelism');
 });
 
-it('026 review: browser jobs restore the assigned slice before a failed rerun', () => {
+it('027 review: browser jobs restore the assigned slice before a failed rerun', () => {
   const main = JSON.stringify(configuration.jobs['e2e-main']!.steps);
   const isolated = JSON.stringify(configuration.jobs['e2e-isolated']!.steps);
   const legal = JSON.stringify(configuration.jobs.e2e!.steps);
@@ -447,7 +447,7 @@ it('026 review: browser jobs restore the assigned slice before a failed rerun', 
   });
 });
 
-it('026/AC-009.1 keeps the required status names and the local complete commands', () => {
+it('027/AC-009.1 keeps the required status names and the local complete commands', () => {
   expect(configuration.jobs.checks).toBeDefined();
   expect(configuration.jobs.e2e).toBeDefined();
   expect(configuration.jobs['zap-baseline']).toBeDefined();

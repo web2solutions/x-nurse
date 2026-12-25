@@ -1,4 +1,4 @@
-# Plan 026: CircleCI Smarter Testing
+# Plan 027: CircleCI Smarter Testing
 
 - **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-24)
 - **Status:** Approved
@@ -9,14 +9,14 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | Owner approved spec 026 on 2026-12-24 |
+| I. Spec first | Pass | Owner approved spec 027 (then numbered 026) on 2026-12-24 |
 | II. Spec is source of truth | Pass | Owner choices recorded in spec section 11 |
 | III. Testable requirements | Pass | Every FR has an AC |
-| IV. Traceability | Pass | Tasks name 026 IDs |
+| IV. Traceability | Pass | Tasks name 027 IDs |
 | V. Explicit uncertainty | Pass | No open questions |
 | VI. Health data is sensitive | Pass | Disposable test records only |
 | VII. Simplicity | Pass | Named suites wrap the current commands |
-| VIII. Decisions are recorded | Pass | Decision 0040 |
+| VIII. Decisions are recorded | Pass | Decisions 0044 and 0045 |
 | IX. Public artifacts stay neutral | Pass | CircleCI is already the named gate in 010 and 024 |
 
 ## 2. Approach
@@ -92,8 +92,8 @@ timing only. No secrets in `test-suites.yml`.
 
 ## 8. Decisions
 
-- [0040 — CircleCI Smarter Testing](../../decisions/0040-smarter-testing.md)
-- [0041 — Browser failed reruns keep complete receipts](../../decisions/0041-smarter-testing-rerun-receipts.md)
+- [0044 — CircleCI Smarter Testing](../../decisions/0044-smarter-testing.md)
+- [0045 — Browser failed reruns keep complete receipts](../../decisions/0045-smarter-testing-rerun-receipts.md)
 
 ## 9. Rollout
 

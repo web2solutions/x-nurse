@@ -136,7 +136,7 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
     expect(() => gate.verify('before-legal')).toThrow(/baseline/u);
   });
 
-  test('026 review: a partial lane receipt fails the browser gate', () => {
+  test('027 review: a partial lane receipt fails the browser gate', () => {
     const { gate, root } = setup();
     const extra: BrowserCase = {
       file: 'e2e/first.spec.ts',
@@ -155,7 +155,7 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
     expect(() => gate.verify('before-legal')).toThrow(/Missing browser cases/u);
   });
 
-  test('026 review: a development case with a retry fails the browser gate', () => {
+  test('027 review: a development case with a retry fails the browser gate', () => {
     const { gate, root } = setup();
     const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/development.json');
     rmSync(receipt);

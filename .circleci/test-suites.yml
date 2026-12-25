@@ -1,4 +1,4 @@
-# 026: named suites wrap the current unit and browser commands. Credit-charged options stay off.
+# 027: named suites wrap the current unit and browser commands. Credit-charged options stay off.
 ---
 name: bun-coverage
 discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts bun-coverage

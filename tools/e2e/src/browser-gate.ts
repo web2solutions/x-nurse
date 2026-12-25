@@ -43,7 +43,7 @@ export default class BrowserGate {
     this.persist(lane, cases);
   }
 
-  /** 026/FR-007. JUnit for Smarter Testing, including failed cases. Receipts stay on record(). */
+  /** 027/FR-007. JUnit for Smarter Testing, including failed cases. Receipts stay on record(). */
   static writeJunit(root: string, lane: string, cases: BrowserCase[], directory?: string): void {
     if (!/^[\w-]+$/u.test(lane) || !cases.length) throw new Error('Invalid or empty browser JUnit.');
     const folder = directory

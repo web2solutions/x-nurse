@@ -1,14 +1,14 @@
-# 0041: Browser failed reruns keep complete receipts
+# 0045: Browser failed reruns keep complete receipts
 
 - **Status:** Accepted
-- **Supersedes:** the failed-only browser rerun consequence of 0040
+- **Supersedes:** the failed-only browser rerun consequence of 0044
 - **Date:** 2026-12-24
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 026-smarter-testing, 024-faster-complete-verification
+- **Related specs:** 027-smarter-testing, 024-faster-complete-verification
 
 ## Context
 
-Spec 026 asked a failed workflow rerun to repeat only failed cases. The browser gate
+Spec 027 asked a failed workflow rerun to repeat only failed cases. The browser gate
 still requires a lane receipt that lists every discovered case of that slice. A
 Smarter Testing rerun that executes only the failed atoms writes a partial receipt,
 and the fan-in stays red. The development Playwright config keeps retries at 0, and
