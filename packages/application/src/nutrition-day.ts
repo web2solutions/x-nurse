@@ -1,6 +1,6 @@
 import {
-  DayBalance, LocalDayMath,
-  type DiaryEntry, type MacroAmounts, type MealSlot, type NutrientTotal,
+  DayBalance, LocalDayMath, OwnFood,
+  type DiaryEntry, type Food, type MacroAmounts, type MealSlot, type NutrientTotal,
 } from '@x-nurse/domain';
 import type LogMeal from './log-meal';
 import type LoggableFoods from './loggable-foods';
@@ -67,7 +67,10 @@ export interface WaterStore {
 
 export type CopyResult =
   | { readonly status: 'ok'; readonly logged: number; readonly skipped: readonly string[] }
-  | { readonly status: 'refused'; readonly reason: 'day-invalid' | 'nothing-to-copy' };
+  | {
+    readonly status: 'refused';
+    readonly reason: 'day-invalid' | 'nothing-to-copy' | 'food-leftover' | 'food-retired';
+  };
 
 const targetKeys = ['calories', 'protein', 'carbohydrate', 'fat'] as const;
 
@@ -202,16 +205,63 @@ export default class NutritionDay {
       return { status: 'refused', reason: 'nothing-to-copy' };
     }
     const found = await this.#foods.find(memberId, source);
-    const kept = source.filter((_entry, index) => found[index] !== null);
-    const skipped = source.filter((_entry, index) => found[index] === null);
-    if (kept.length > 0) {
-      await this.#meals.log({ memberId, localDay: toDay, items: kept.map(NutritionDay.#item) });
+    const kept = source.filter((_entry, index) => NutritionDay.#copyable(found[index] ?? null));
+    const skipped = source.filter((_entry, index) => !NutritionDay.#copyable(found[index] ?? null));
+    return this.#copyKept(
+      memberId,
+      toDay,
+      kept,
+      skipped.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),
+    );
+  }
+
+  /**
+   * Logs the copyable rows. A remaining refusal is a missing food or a portion
+   * the saved grams can no longer use, so that row is skipped and named (014/FR-009).
+   */
+  async #copyKept(
+    memberId: string,
+    toDay: string,
+    remaining: readonly DiaryEntry[],
+    skipped: readonly string[],
+  ): Promise<CopyResult> {
+    if (remaining.length === 0) {
+      return { status: 'ok', logged: 0, skipped };
     }
-    return {
-      status: 'ok',
-      logged: kept.length,
-      skipped: skipped.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),
-    };
+    const written = await this.#meals.log({
+      memberId, localDay: toDay, items: remaining.map(NutritionDay.#item),
+    });
+    if (written.status === 'ok') {
+      return { status: 'ok', logged: written.entries.length, skipped };
+    }
+    const failed = remaining[written.index];
+    if (failed === undefined) {
+      return {
+        status: 'ok',
+        logged: 0,
+        skipped: [
+          ...skipped,
+          ...remaining.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),
+        ],
+      };
+    }
+    return this.#copyKept(
+      memberId,
+      toDay,
+      remaining.filter((_entry, index) => index !== written.index),
+      failed.foodName === null ? skipped : [...skipped, failed.foodName],
+    );
+  }
+
+  /** A leftover pharmacopoeia row still resolves so a saved meal opens; copy cannot log it. */
+  static #copyable(food: Food | OwnFood | null): boolean {
+    if (food === null) {
+      return false;
+    }
+    if (food instanceof OwnFood) {
+      return true;
+    }
+    return !food.retired && !food.leftoverPharmacopoeia;
   }
 
   static #item(entry: DiaryEntry): MealItem {

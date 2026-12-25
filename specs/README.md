@@ -79,7 +79,7 @@ Only `Approved` (or later) specs may be implemented.
 | 005 | Public website | Implementing (XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
-| 008 | Nutrition | Approved (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
+| 008 | Nutrition | Approved (amendment 2026-12-24, XNU-312, FR-019, XNU-314) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
 | 010 | Faster development and verification | Implementing (XNU-223, XNU-224) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
@@ -94,9 +94,10 @@ Only `Approved` (or later) specs may be implemented.
 | 020 | Diet recipes and menus | In Review (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312) | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312, XNU-314) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
+| 027 | CircleCI Smarter Testing | Implementing (XNU-328; review rerun receipts) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -149,6 +150,9 @@ new image-approval round and instructed implementation of the approved public ex
 | 0037 | A consenting client keeps their own records | Accepted (XNU-290) |
 | 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
+| 0044 | CircleCI Smarter Testing | Accepted (XNU-328) |
+| 0045 | Browser failed reruns keep complete receipts | Accepted (XNU-328) |
+| 0046 | Browser rerun cache misses fail closed | Accepted (XNU-328) |
 
 ## Security
 

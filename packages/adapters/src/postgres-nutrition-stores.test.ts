@@ -171,6 +171,57 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await expect(store.listedFoodIds()).resolves.toEqual([id('1')]);
   });
 
+  it('023/FR-012 leftover pharmacopoeia food stays for the diary and leaves public surfaces', async () => {
+    const store = new PostgresFoodStore(database);
+    const leftover = food({
+      id: id('9'),
+      namePt: 'AKARAKARABBHA',
+      nameEn: 'AKARAKARABBHA (Root)',
+      category: 'Suplementos',
+    }).withConfirmedField('calories');
+    const ordinary = food({
+      id: id('8'),
+      namePt: 'Creatina em pó',
+      category: 'Suplementos',
+    }).withConfirmedField('calories');
+    const identifierOnly = food({
+      id: id('7'),
+      namePt: 'Linhaça comum',
+      category: 'Oleaginosas',
+    }).withConfirmedField('calories');
+    await store.save(leftover);
+    await store.save(ordinary);
+    await store.save(identifierOnly);
+    await database.query(
+      `INSERT INTO food_source_ids (source_id, food_id) VALUES
+         (:leftoverSource, :leftoverId),
+         (:ordinarySource, :ordinaryId),
+         (:identifierSource, :identifierId)`,
+      {
+        replacements: {
+          leftoverSource: 'api-i-anacyclus-pyrethrum',
+          leftoverId: id('9'),
+          ordinarySource: 'food-creatina',
+          ordinaryId: id('8'),
+          identifierSource: 'API-I-II-anacyclus-pyrethrum',
+          identifierId: id('7'),
+        },
+      },
+    );
+    const listed = await store.listPublic();
+    expect(listed.map((row) => row.id)).not.toContain(id('9'));
+    expect(listed.map((row) => row.id)).toContain(id('8'));
+    expect(listed.map((row) => row.id)).toContain(id('7'));
+    expect((await store.listPublic('AKARAKARABBHA')).map((row) => row.id)).toEqual([]);
+    await expect(store.listedFoodIds()).resolves.toEqual([id('7'), id('8')].sort());
+    await expect(store.publicReader().findById(id('9'))).resolves.toBeNull();
+    const leftoverFood = (await store.memberReader().findByIds([id('9')]))[0];
+    expect(leftoverFood?.namePt).toBe('AKARAKARABBHA');
+    expect(leftoverFood?.leftoverPharmacopoeia).toBe(true);
+    expect((await store.search('AKARAKARABBHA')).map((row) => row.id)).toEqual([]);
+    expect((await store.search('Creatina')).map((row) => row.id)).toContain(id('8'));
+  });
+
   it('XNU-172: records the confirmer and keeps the first moment across later saves', async () => {
     await database.query(
       `INSERT INTO operators (id, email, password_hash, roles)

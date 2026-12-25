@@ -1369,7 +1369,7 @@ describe('api composition root', () => {
             plain: vault.seal('marca livre'),
             nullText: vault.seal('null'),
             numberText: vault.seal('123'),
-            quotedText: vault.seal('"quoted"'),
+            quotedText: vault.seal('"texto"'),
           },
         },
       );
@@ -1412,12 +1412,13 @@ describe('api composition root', () => {
       expect(payload.records.nutritionAssessments[0]?.answers_sealed).toBeUndefined();
       expect(payload.records.dayCheckIns[0]?.answers_sealed).toBe('');
       expect(payload.records.timelineMarks.map((row) => row.text).sort()).toEqual(
-        ['"quoted"', '123', 'marca livre', 'null'],
+        ['"texto"', '123', 'marca livre', 'null'],
       );
       expect(payload.records.timelineMarks.every((row) => typeof row.text === 'string')).toBe(true);
       expect(payload.records.timelineMarks.every((row) => (
         row.text_sealed === undefined
       ))).toBe(true);
+      expect(typeof payload.records.nutritionAssessments[0]?.answers).toBe('object');
       expect(payload.records.nutritionGrants).toHaveLength(1);
       expect(payload.records.nutritionGrants[0]?.token_hash).toBeUndefined();
       expect(JSON.stringify(payload.records.nutritionGrants)).not.toContain('a'.repeat(64));

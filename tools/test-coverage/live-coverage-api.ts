@@ -564,8 +564,16 @@ export default class LiveCoverageApi {
       { replacements: { guide: JSON.stringify(compound) } },
     );
     await this.database.query(
+      "UPDATE products SET guide = :guide::jsonb WHERE slug = 'cobertura-insumo'",
+      { replacements: { guide: JSON.stringify(compound) } },
+    );
+    await this.database.query(
       `INSERT INTO product_import_profiles (product_id, pct_required, ancillary_required)
        SELECT id, true, true FROM products WHERE slug = 'cobertura-esteroide'`,
+    );
+    await this.database.query(
+      `INSERT INTO product_import_profiles (product_id, pct_required, ancillary_required)
+       SELECT id, true, true FROM products WHERE slug = 'cobertura-insumo'`,
     );
     await this.database.query(
       `INSERT INTO stacks (id, slug, name, categories, risk, summary, control_stack)

@@ -1,0 +1,940 @@
+{
+ "fills": [
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "leucine",
+   "value": 0.93,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "isoleucine",
+   "value": 0.46,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "valine",
+   "value": 0.53,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "threonine",
+   "value": 0.5,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "lysine",
+   "value": 0.95,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "methionine",
+   "value": 0.26,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "phenylalanine",
+   "value": 0.6,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "tryptophan",
+   "value": 0.12,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "histidine",
+   "value": 0.35,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "tyrosine",
+   "value": 0.39,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "glycine",
+   "value": 0.94,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174616",
+   "nutrient": "arginine",
+   "value": 0.83,
+   "source": "USDA FoodData Central, Foundation, October 2026",
+   "reference": "FDC 746779: Sausage, breakfast sausage, beef, pre-cooked, unprepared",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174603",
+   "nutrient": "vitaminE",
+   "value": 0.22,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 5684: Deli-meat, salami, Italian, pork",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171015",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 423: Vegetable oil, palm",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171959",
+   "nutrient": "vitaminD",
+   "value": 1.11,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3002: Fish, dolphinfish (mahimahi), raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174182",
+   "nutrient": "vitaminD",
+   "value": 0.63,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 2984: Fish, anchovy, european, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-175303",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3583: Game meat, goat, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "vitaminD",
+   "value": 0.3,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "leucine",
+   "value": 0.749,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "isoleucine",
+   "value": 0.437,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "valine",
+   "value": 0.507,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "threonine",
+   "value": 0.426,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "lysine",
+   "value": 0.84,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "methionine",
+   "value": 0.247,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "phenylalanine",
+   "value": 0.373,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "tryptophan",
+   "value": 0.119,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "histidine",
+   "value": 0.373,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "tyrosine",
+   "value": 0.325,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "glycine",
+   "value": 0.443,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167812",
+   "nutrient": "arginine",
+   "value": 0.581,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1758: Pork, wholesale cuts, belly, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168622",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 2650: Beef, brain, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168148",
+   "nutrient": "vitaminB5",
+   "value": 0.37,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3642: Game meat, frog legs, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "leucine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "isoleucine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "valine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "threonine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "lysine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "methionine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "phenylalanine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "tryptophan",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "histidine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "tyrosine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "glycine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172237",
+   "nutrient": "arginine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 14: Vinegar, distilled (white)",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168270",
+   "nutrient": "vitaminE",
+   "value": 0.44,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1935: Pork, kidney, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171400",
+   "nutrient": "manganese",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 414: Animal fat, beef tallow",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172968",
+   "nutrient": "vitaminD",
+   "value": 0.323,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 5705: Wiener (frankfurter), regular, mixed meats",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172531",
+   "nutrient": "vitaminE",
+   "value": 0.77,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3614: Lamb, liver, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172531",
+   "nutrient": "vitaminK",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3614: Lamb, liver, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174354",
+   "nutrient": "vitaminE",
+   "value": 0.37,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3610: Lamb, kidney, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172527",
+   "nutrient": "vitaminE",
+   "value": 0.37,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3606: Lamb, heart, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173623",
+   "nutrient": "vitaminE",
+   "value": 0.2,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 620: Chicken, broiler, neck, meat, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173623",
+   "nutrient": "vitaminD",
+   "value": 0.27,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 620: Chicken, broiler, neck, meat, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168664",
+   "nutrient": "vitaminD",
+   "value": 0.121,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 4745: Beef, brisket, whole, lean and fat, 3mm (1/8) trim, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171246",
+   "nutrient": "vitaminD",
+   "value": 0.3,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 38: Cheese, neufchatel",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-170148",
+   "nutrient": "vitaminB12",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 7568: Seeds, hemp seeds, hulled",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171028",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 436: Vegetable oil, grapeseed",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171028",
+   "nutrient": "copper",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 436: Vegetable oil, grapeseed",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171985",
+   "nutrient": "vitaminD",
+   "value": 10.5,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3129: Fish, salmon, chinook (spring), smoked, lox",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174421",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 5715: Game meat, bison, ground, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-175301",
+   "nutrient": "vitaminD",
+   "value": 0.2,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3581: Game meat, elk, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "vitaminE",
+   "value": 0.25,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "vitaminK",
+   "value": 3.4,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "vitaminD",
+   "value": 0.469,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "vitaminB1",
+   "value": 0.361,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "vitaminB5",
+   "value": 0.51,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "vitaminB6",
+   "value": 0.249,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "vitaminB9",
+   "value": 8.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "leucine",
+   "value": 0.997,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "isoleucine",
+   "value": 0.542,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "valine",
+   "value": 0.596,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "threonine",
+   "value": 0.587,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "lysine",
+   "value": 1.129,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "methionine",
+   "value": 0.361,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "phenylalanine",
+   "value": 0.497,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "tryptophan",
+   "value": 0.119,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "histidine",
+   "value": 0.428,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "tyrosine",
+   "value": 0.428,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "glycine",
+   "value": 0.902,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171631",
+   "nutrient": "arginine",
+   "value": 0.878,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 1152: Sausage, Italian, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174219",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3122: Mollusks, oyster, pacific, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171949",
+   "nutrient": "vitaminD",
+   "value": 2.95,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 2988: Fish, bluefish, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172523",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3598: Game meat, squirrel, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173851",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3571: Game meat, bison, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171427",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 443: Vegetable oil, hazelnut",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-170199",
+   "nutrient": "vitaminD",
+   "value": 0.121,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 2789: Beef, cured, corned beef, brisket, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "vitaminE",
+   "value": 10.05,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "leucine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "isoleucine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "valine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "threonine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "lysine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "methionine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "phenylalanine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "tryptophan",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "histidine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "tyrosine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "glycine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-172337",
+   "nutrient": "arginine",
+   "value": 0.0,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 452: Vegetable oil, mustard",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-175164",
+   "nutrient": "vitaminD",
+   "value": 0.05,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3093: Crustaceans, crab, alaska king, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174366",
+   "nutrient": "vitaminE",
+   "value": 0.21,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 3635: Lamb, tongue, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173415",
+   "nutrient": "vitaminE",
+   "value": 0.27,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 23: Cheese, cheshire",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173415",
+   "nutrient": "vitaminD",
+   "value": 0.3,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 23: Cheese, cheshire",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173413",
+   "nutrient": "vitaminD",
+   "value": 0.3,
+   "source": "Canadian Nutrient File, 2026",
+   "reference": "CNF 22: Cheese, caraway",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171962",
+   "nutrient": "vitaminE",
+   "value": 0.5,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 26178: Grouper, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174211",
+   "nutrient": "vitaminE",
+   "value": 1.47,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 10015: Spiny lobster, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171030",
+   "nutrient": "manganese",
+   "value": 0.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 17220: Walnut oil",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171028",
+   "nutrient": "vitaminK",
+   "value": 189.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 17350: Grapeseed oil",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174473",
+   "nutrient": "vitaminK",
+   "value": 0.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 36401: Pheasant, meat, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174219",
+   "nutrient": "vitaminE",
+   "value": 1.21,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 10035: Pacific oyster, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171427",
+   "nutrient": "manganese",
+   "value": 0.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 17210: Hazelnut oil",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171427",
+   "nutrient": "copper",
+   "value": 0.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 17210: Hazelnut oil",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174215",
+   "nutrient": "vitaminE",
+   "value": 2.4,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 10016: Cuttlefish, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174215",
+   "nutrient": "vitaminD",
+   "value": 0.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 10016: Cuttlefish, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171950",
+   "nutrient": "vitaminE",
+   "value": 0.85,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 27023: Burbot, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171950",
+   "nutrient": "vitaminD",
+   "value": 0.5,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 27023: Burbot, raw",
+   "closest": false
+  }
+ ]
+}

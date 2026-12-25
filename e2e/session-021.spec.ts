@@ -237,6 +237,8 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       await marks.end();
     }
     await page.goto(`${site}/controle-de-danos`);
+    await expect(page.getByRole('link', { name: steroid.name })).toHaveCount(0);
+    await page.goto(`${site}/esteroides`);
     await expect(page.getByRole('link', { name: steroid.name })).toBeVisible();
 
     const professional = await member(request, 'prof');

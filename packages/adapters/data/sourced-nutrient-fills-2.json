@@ -1,0 +1,252 @@
+{
+ "fills": [
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "leucine",
+   "value": 0.0124,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "isoleucine",
+   "value": 0.0136,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "valine",
+   "value": 0.018,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "threonine",
+   "value": 0.00688,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "lysine",
+   "value": 0.0248,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "methionine",
+   "value": 0.00688,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "phenylalanine",
+   "value": 0.0176,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "tryptophan",
+   "value": 0.00248,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "histidine",
+   "value": 0.00688,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "tyrosine",
+   "value": 0.01,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "glycine",
+   "value": 0.048,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167746",
+   "nutrient": "arginine",
+   "value": 0.03,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 21: Lemon, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-169096",
+   "nutrient": "manganese",
+   "value": 0.05,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 371: Olives, green, pickled, canned",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-169096",
+   "nutrient": "tryptophan",
+   "value": 0.004896,
+   "source": "Danish Food Composition Database, Frida 6.1",
+   "reference": "Frida 371: Olives, green, pickled, canned",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168275",
+   "nutrient": "vitaminD",
+   "value": 1.15,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 40205: Tongue, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168275",
+   "nutrient": "vitaminK",
+   "value": 0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 40205: Tongue, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168270",
+   "nutrient": "vitaminD",
+   "value": 1,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 40404: Kidney, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-168270",
+   "nutrient": "vitaminK",
+   "value": 0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 40404: Kidney, pork, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167902",
+   "nutrient": "vitaminE",
+   "value": 0.82,
+   "source": "German Nutrient Database, BLS 4.0",
+   "reference": "BLS U020100: Pork mince, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-167902",
+   "nutrient": "vitaminD",
+   "value": 0.4,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 11163: Pork, minced, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174473",
+   "nutrient": "vitaminE",
+   "value": 0.3,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 11209: Pheasant, meat, without skin, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-174473",
+   "nutrient": "vitaminD",
+   "value": 0.5,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 11209: Pheasant, meat, without skin, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171079",
+   "nutrient": "vitaminE",
+   "value": 0.3,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 11238: Pigeon, meat, without skin, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171079",
+   "nutrient": "vitaminD",
+   "value": 0.2,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 11238: Pigeon, meat, without skin, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173676",
+   "nutrient": "vitaminE",
+   "value": 0.7,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 10031: Monkfish, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-173676",
+   "nutrient": "vitaminD",
+   "value": 1,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 10031: Monkfish, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171959",
+   "nutrient": "vitaminE",
+   "value": 0.5,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 10179: Mahi-mahi, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-175134",
+   "nutrient": "vitaminE",
+   "value": 4.6,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 10115: Sablefish, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-175134",
+   "nutrient": "vitaminD",
+   "value": 3.5,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 10115: Sablefish, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-171116",
+   "nutrient": "vitaminD",
+   "value": 0.1,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 11230: Chicken, minced, raw",
+   "closest": false
+  },
+  {
+   "sourceId": "usda-sr-legacy-169210",
+   "nutrient": "tyrosine",
+   "value": 0.18,
+   "source": "Standard Tables of Food Composition in Japan, 2023",
+   "reference": "MEXT 06149: Bamboo shoot, raw",
+   "closest": false
+  }
+ ]
+}
