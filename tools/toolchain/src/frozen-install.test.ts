@@ -85,6 +85,7 @@ it('010/AC-001.1, AC-002.1 runs trusted lifecycle JavaScript with Bun and preser
   // A colored parent (CircleCI runs bun test under a TTY, so workers export FORCE_COLOR)
   // makes `bun pm untrusted` bold the count; trust validation must still read it.
   fixture.environment.FORCE_COLOR = '1';
+  fixture.environment.XNU_NODE_EXECUTABLE = '/should/not/be/inherited';
   const manifest = readFileSync(path.join(fixture.root, 'package.json'));
   const lock = readFileSync(path.join(fixture.root, 'bun.lock'));
   const parentPath = process.env.PATH;
@@ -95,7 +96,7 @@ it('010/AC-001.1, AC-002.1 runs trusted lifecycle JavaScript with Bun and preser
   expect(record).toMatchObject({ executable: process.execPath, bunVersion: process.versions.bun });
   if (!record) throw new Error('Lifecycle did not execute.');
   expect(record.directoryMode).toBe(0o700);
-  expect(record.nodeExecutable).toMatch(/\/node$/u);
+  expect(record.nodeExecutable).toBeUndefined();
   expect(process.env.PATH).toBe(parentPath);
   expect(existsSync(record.shim)).toBe(false);
   expect(readFileSync(path.join(fixture.root, 'runtime.jsonl'), 'utf8')).toContain(process.execPath);

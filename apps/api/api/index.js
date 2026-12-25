@@ -2,6 +2,10 @@
 // eslint-disable-next-line import/no-unresolved -- the bundle exists only in the deploy upload
 import handler from './[...path].js';
 
+if (!process.versions.bun?.startsWith('1.4.')) {
+  throw new Error('The hosted API requires Bun 1.4.x.');
+}
+
 /** Vercel only invokes this function for one path segment, so the rewrite carries the real path. */
 export default function preview(request, response) {
   const incoming = new URL(request.url ?? '/', 'http://preview.local');

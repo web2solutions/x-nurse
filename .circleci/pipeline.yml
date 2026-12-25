@@ -1,4 +1,4 @@
-# 010/FR-005–008, decisions 0022 and 0042: complete Bun tooling and Node production proof.
+# 010/FR-005–008, decisions 0022 and 0042: complete Bun tooling and Bun production proof.
 # The decision job of config.yml continues into this file. .github/workflows/ci.yml carries
 # the same jobs and commands; tools/tooling/src/provider-parity.test.ts compares the two.
 version: '2.1'
@@ -24,10 +24,10 @@ jobs:
             git fetch origin main dev
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
@@ -39,6 +39,9 @@ jobs:
       - restore_cache:
           keys:
             - v1-xnu-bun-timings-dev-0-
+      - run:
+          name: Restore cross-branch timings
+          command: bash .circleci/restore-timings.sh
       - run:
           name: Freeze one Bun test order for both workers
           command: |
@@ -75,10 +78,10 @@ jobs:
             git fetch origin main dev
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
@@ -88,7 +91,7 @@ jobs:
             git diff --exit-code -- package.json bun.lock '**/package.json'
           no_output_timeout: 20m
       - save_cache:
-          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          key: v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
           paths:
             - ~/.cache/xnu-toolchain-downloads
             - ~/.bun/install/cache
@@ -196,10 +199,10 @@ jobs:
             git fetch origin main dev
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
@@ -241,7 +244,7 @@ jobs:
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788
       E2E_SITE_PRODUCTION: '1'
-      E2E_APPLICATION_RUNTIME: node
+      E2E_APPLICATION_RUNTIME: bun
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       BACKOFFICE_ORIGIN: http://127.0.0.1:5177
@@ -262,10 +265,10 @@ jobs:
             git fetch origin main dev
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
@@ -275,7 +278,7 @@ jobs:
             git diff --exit-code -- package.json bun.lock '**/package.json'
           no_output_timeout: 20m
       - save_cache:
-          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          key: v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
           paths:
             - ~/.cache/xnu-toolchain-downloads
             - ~/.bun/install/cache
@@ -376,7 +379,7 @@ jobs:
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788
       E2E_SITE_PRODUCTION: '1'
-      E2E_APPLICATION_RUNTIME: node
+      E2E_APPLICATION_RUNTIME: bun
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       BACKOFFICE_ORIGIN: http://127.0.0.1:5177
@@ -397,10 +400,10 @@ jobs:
             git fetch origin main dev
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
@@ -410,7 +413,7 @@ jobs:
             git diff --exit-code -- package.json bun.lock '**/package.json'
           no_output_timeout: 20m
       - save_cache:
-          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          key: v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
           paths:
             - ~/.cache/xnu-toolchain-downloads
             - ~/.bun/install/cache
@@ -636,7 +639,7 @@ jobs:
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788
       E2E_SITE_PRODUCTION: '1'
-      E2E_APPLICATION_RUNTIME: node
+      E2E_APPLICATION_RUNTIME: bun
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       BACKOFFICE_ORIGIN: http://127.0.0.1:5177
@@ -657,10 +660,10 @@ jobs:
             git fetch origin main dev
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
@@ -670,7 +673,7 @@ jobs:
             git diff --exit-code -- package.json bun.lock '**/package.json'
           no_output_timeout: 20m
       - save_cache:
-          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          key: v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
           paths:
             - ~/.cache/xnu-toolchain-downloads
             - ~/.bun/install/cache
@@ -780,10 +783,10 @@ jobs:
             git fetch origin main dev
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
@@ -793,7 +796,7 @@ jobs:
             git diff --exit-code -- package.json bun.lock '**/package.json'
           no_output_timeout: 20m
       - save_cache:
-          key: v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+          key: v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
           paths:
             - ~/.cache/xnu-toolchain-downloads
             - ~/.bun/install/cache
@@ -843,13 +846,13 @@ jobs:
             git fetch origin main
       - restore_cache:
           keys:
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
-            - v1-xnu-linux-amd64-node22.23.1-bun-{{ checksum ".bun-version" }}-
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-{{ checksum "bun.lock" }}
+            - v1-xnu-linux-amd64-bun-{{ checksum ".bun-version" }}-
       - restore_cache:
           keys:
             - v1-hosted-catalog-seed-main-
       - run:
-          name: Install verified Bun and Node application host
+          name: Install verified Bun
           command: bash .circleci/bootstrap.sh
       - run:
           name: Install
