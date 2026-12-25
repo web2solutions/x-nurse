@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Related:** 008 (nutrition), 014 (nutrition follow-up), 015 (food catalog corrections), 016 (personal trainer), 017 (ketogenic foods), 006 (seed), constitution VI, XNU-219
 
 > The owner asked on 2026-12-19 for recipes divided by diet, a page that explains each
@@ -238,3 +238,4 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-21 | The stored Atkins phases were checked against published portion carbohydrate. All 30 recipes are phase 1, and each portion is at most 2.43 g. The page names the stored phase. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a diet may appear as a prescription suggestion that the member has not accepted. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Owner confirmed spec 020 is Done. Index and Linear XNU-219 follow that confirmation. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Owner confirmed on 2026-12-25: spec 020 is Done. Linear XNU-219 records that confirmation. | Cursor for Eduardo Almeida |

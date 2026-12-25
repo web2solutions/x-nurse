@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-25
 - **Related:** 008 (nutrition catalog), 015 (published USDA values), 020 (diet recipes), XNU-207, XNU-219
 
 > The catalog grows by foods that can sit in a ketogenic meal, taken from the same published table as 015. Accepting the plan on 2026-12-18 approved the gate in section 6. This file does not add a diet label on a food, a ketone tracker, or medical advice. Spec 020 may name a ketogenic pattern on a diet page and on a catalog recipe.
@@ -124,3 +124,4 @@ None. The gate, the source, and the nearest-row rule were approved when the plan
 | 2026-12-19 | Amendment In Review with spec 020: a diet page and catalog recipes may name a ketogenic pattern. Food rows still carry no diet label. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Spec 020 is Done. The ketogenic diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
 | 2026-12-22 | Spec 025: a diet suggestion is not accepted until the member accepts, and the diary still accepts any food. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Owner confirmed on 2026-12-25: spec 020 is Done. The ketogenic diet-page amendment stays in force. | Cursor for Eduardo Almeida |
