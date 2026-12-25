@@ -9,7 +9,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment landed in pull request 305, merged to `dev` at `433585d2`. The owner approved the amendment of 2026-12-25. Product implementation of that amendment has not started. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |

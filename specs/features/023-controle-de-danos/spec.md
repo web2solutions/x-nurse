@@ -18,8 +18,8 @@
 > Pharmacopoeia items are supplements only. The public food list does not show them.
 > Controle de danos lists only supplies. Peptide, steroid, and SARM stay on their own
 > lists. The owner approved this amendment on 2026-12-24. Product implementation
-> of the new rules is on pull request 305. Status stays Approved until that
-> pull request merges.
+> of the new rules landed in pull request 305, merged to `dev` at `433585d2`.
+> Status stays Approved.
 >
 > On 2026-12-25 the owner asked that later catalog work may accept more glycemic-index
 > and pharmacopeia sources, including community sources, and that a copied value from
@@ -293,3 +293,4 @@ None. On 2026-12-21 the owner answered the five questions and approved this spec
 | 2026-12-25 | Bugbot on pull request 315: a confirmed glycemic index stays the working value. A later source does not replace it and does not leave that confirmation on a number the operator never accepted. AC-003.14 covers that case. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: AC-003.5 applies only when no operator has confirmed the glycemic index. A confirmed index keeps its source rank. An incomparable same-rank date leaves a hold that a later source does not fill. Status stays In Review. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | The owner approved the 2026-12-25 amendment. Status Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
+| 2026-12-25 | Independent re-review of pull request 315: pull request 305 merged to `dev` at `433585d2`. The exclusive-list implementation sentence now records that merge. Status stays Approved. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |
