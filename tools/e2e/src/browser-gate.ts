@@ -39,17 +39,29 @@ export default class BrowserGate {
 
   record(lane: string, cases: BrowserCase[]): void {
     BrowserGate.results(cases, lane);
-    const folder = path.join(this.root, 'browser-junit');
+    BrowserGate.writeJunit(this.root, lane, cases, process.env.XNU_BROWSER_JUNIT_DIR);
+    this.persist(lane, cases);
+  }
+
+  /** 027/FR-007. JUnit for Smarter Testing, including failed cases. Receipts stay on record(). */
+  static writeJunit(root: string, lane: string, cases: BrowserCase[], directory?: string): void {
+    if (!/^[\w-]+$/u.test(lane) || !cases.length) throw new Error('Invalid or empty browser JUnit.');
+    const folder = directory
+      ? path.resolve(root, directory)
+      : path.join(root, 'browser-junit');
     mkdirSync(folder, { recursive: true });
     const rows = cases.map(({
       file, id, duration, attempts,
     }) => {
+      BrowserGate.identity({ file, id });
+      if (!Number.isFinite(duration) || duration < 0) throw new Error('Invalid browser duration.');
       const skip = attempts.at(-1) === 'skipped' ? '<skipped/>' : '';
-      return `<testcase file="${file}" classname="${file}" name="${id}" time="${duration / 1000}">${skip}</testcase>`;
+      const failure = ['failed', 'timedOut', 'interrupted'].includes(attempts.at(-1) ?? '')
+        ? '<failure/>' : '';
+      return `<testcase file="${file}" classname="${file}" name="${id}" time="${duration / 1000}">${skip}${failure}</testcase>`;
     });
     const skipped = cases.filter((item) => item.attempts.at(-1) === 'skipped').length;
     const xml = `<testsuite name="${lane}" tests="${rows.length}" skipped="${skipped}">\n${rows.join('\n')}\n</testsuite>\n`;
-    this.persist(lane, cases);
     writeFileSync(path.join(folder, `${lane}.xml`), xml);
   }
 
