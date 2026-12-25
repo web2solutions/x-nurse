@@ -113,6 +113,10 @@ test('030/T-002 AC-001.1 site and operator origins retain independent preference
       await page.reload();
       await expect(root).toHaveAttribute('data-palette', palette);
       await expect(root).toHaveAttribute('data-mode', mode);
+      if (url === origins.backoffice) {
+        const meta = page.locator('meta[name="theme-color"]');
+        await expect(meta).toHaveAttribute('content', mode === 'dark' ? '#0b1220' : '#f8fafc');
+      }
     };
     await verifyCombination('blue', 'light');
     await verifyCombination('blue', 'dark');
@@ -190,11 +194,37 @@ test('030/T-003 AC-002.1 NFR-002 model appearance control stays a circle and cle
   expect(wideTrigger.width).toBe(wideTrigger.height);
   expect(boxesOverlap(wideTrigger, wideDetail)).toBe(false);
 
-  await page.setViewportSize({ width: 320, height: 720 });
-  await expect(trigger).toBeVisible();
-  const narrowTrigger = await trigger.boundingBox();
-  const narrowDetail = await detail.boundingBox();
-  if (!narrowTrigger || !narrowDetail) throw new Error('Missing narrow model appearance or detail box');
-  expect(narrowTrigger.width).toBe(narrowTrigger.height);
-  expect(boxesOverlap(narrowTrigger, narrowDetail)).toBe(false);
+  const verifyWidth = async (width: number) => {
+    await page.setViewportSize({ width, height: 720 });
+    await expect(trigger).toBeInViewport({ ratio: 1 });
+    await trigger.press('Enter');
+    const options = page.locator('.appearance-options');
+    await expect(options).toBeInViewport({ ratio: 1 });
+    const [button, panel, aside] = await Promise.all([
+      trigger.boundingBox(), options.boundingBox(), detail.boundingBox(),
+    ]);
+    if (!button || !panel || !aside) throw new Error('Missing narrow model appearance box');
+    expect(button.width).toBe(button.height);
+    expect(boxesOverlap(button, aside)).toBe(false);
+    expect(boxesOverlap(panel, aside)).toBe(false);
+    await page.keyboard.press('Escape');
+  };
+  await verifyWidth(320);
+  await verifyWidth(390);
+  await verifyWidth(768);
+  await verifyWidth(769);
+});
+
+test('030/AC-001.2 blocked storage keeps the control usable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage unavailable', 'SecurityError'); },
+    });
+  });
+  await page.goto(origins.model);
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-mode', 'dark');
+  await page.getByRole('button', { name: 'Appearance', exact: true }).press('Enter');
+  await page.getByRole('combobox', { name: 'Appearance mode' }).selectOption('light');
+  await expect(root).toHaveAttribute('data-mode', 'light');
 });

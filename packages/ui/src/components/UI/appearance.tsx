@@ -26,9 +26,17 @@ export default class Appearance {
       // Private browsing can block even reading the storage property.
     }
     const root = this.doc.documentElement;
-    root.dataset[key] = select.value;
-    select.onchange = () => {
+    const apply = () => {
       root.dataset[key] = select.value;
+      if (key === 'mode') {
+        const meta = this.doc.querySelector('meta[name="theme-color"]');
+        const background = this.doc.defaultView?.getComputedStyle(root).getPropertyValue('--color-background').trim();
+        if (background) meta?.setAttribute('content', background);
+      }
+    };
+    apply();
+    select.onchange = () => {
+      apply();
       try {
         (this.storage ?? this.doc.defaultView?.localStorage)?.setItem(name, select.value);
       } catch {

@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b1220" />
     <meta name="robots" content="noindex" />
+    <script>
+      try {
+        const palette = localStorage.getItem('x-coach.appearance.palette');
+        const mode = localStorage.getItem('x-coach.appearance.mode');
+        if (['blue', 'mint', 'violet'].includes(palette)) document.documentElement.dataset.palette = palette;
+        if (['dark', 'light'].includes(mode)) document.documentElement.dataset.mode = mode;
+      } catch {
+        // Keep the CSS defaults when storage is unavailable.
+      }
+    </script>
     <title>X-Coach · backoffice</title>
   </head>
   <body>
