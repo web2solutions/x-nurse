@@ -765,7 +765,10 @@ export const dietRecipeListSchema = z.object({
   next: z.uuid().nullable(),
 });
 export const dietRecipeSchema = recipeSummarySchema.extend({
-  steps: z.array(z.string()),
+  /** `minutes` is null when the step has no wait (029/FR-032). */
+  steps: z.array(z.object({
+    text: z.string(), minutes: z.number().positive().nullable(),
+  })),
   items: z.array(z.object({
     foodId: z.uuid(), foodName: z.string(), grams: z.number(), retired: z.boolean(),
   })),

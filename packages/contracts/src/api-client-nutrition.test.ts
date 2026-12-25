@@ -586,7 +586,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     };
     const detail = {
       ...recipe,
-      steps: ['Cozinhe.'],
+      steps: [{ text: 'Cozinhe.', minutes: 10 }],
       items: [{
         foodId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
         foodName: 'Arroz',
@@ -629,7 +629,8 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(await api.nutritionDietRecipes('tok', {
       diet: 'vegana', occasion: 'meal', q: 'Arroz', after: recipe.id, limit: 24,
     })).toMatchObject({ total: 30, next: recipe.id });
-    expect((await api.nutritionDietRecipe('tok', recipe.id)).steps).toEqual(['Cozinhe.']);
+    expect((await api.nutritionDietRecipe('tok', recipe.id)).steps)
+      .toEqual([{ text: 'Cozinhe.', minutes: 10 }]);
     expect((await api.copyDietRecipe('tok', recipe.id)).id)
       .toBe('ffffffff-ffff-4fff-8fff-ffffffffffff');
     await api.saveDietChoice('tok', { dietSlug: 'vegana', fastingWindow: null });

@@ -82,7 +82,7 @@ describe('diet store (020)', () => {
       .toEqual([recipeId]);
     const recipe = await store.readRecipe(memberA, recipeId);
     expect(recipe?.items[0]?.foodName).toBe('Tofu');
-    expect(recipe?.steps).toEqual(['Grelhe.']);
+    expect(recipe?.steps).toEqual([{ text: 'Grelhe.', minutes: null }]);
     expect(await store.readRecipe(memberA, 'ffffffff-ffff-4fff-8fff-ffffffffffff')).toBeNull();
     expect(await store.menus(memberA, 'vegana')).toHaveLength(1);
     expect(await store.choice(memberA)).toMatchObject({ dietSlug: null });
@@ -177,6 +177,29 @@ describe('diet store (020)', () => {
     expect(await store.pageRecipes(memberA, {}, {
       limit: 2, after: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
     })).toBeNull();
+  });
+
+  it('029/T-021 leaves a retired recipe out of every list and still opens it by id', async () => {
+    await database.query(`UPDATE catalog_recipes SET retired = true WHERE id = '${recipeId}'`);
+    expect(await store.listRecipes(memberA, { diet: 'vegana' })).toEqual([]);
+    expect(await store.pageRecipes(memberA, {}, { limit: 24 }))
+      .toEqual({ recipes: [], total: 0, next: null });
+    expect((await store.dishesByDiet(memberA)).size).toBe(0);
+    expect(await store.menus(memberA, 'vegana')).toEqual([]);
+    expect((await store.readRecipe(memberA, recipeId))?.name).toBe('Tofu grelhado');
+  });
+
+  it('029/T-021 reads a timed step, and a step written as text', async () => {
+    await database.query(
+      `UPDATE catalog_recipes
+       SET steps = '[{"text": "Grelhe.", "minutes": 8}, {"text": "Sirva."}, "Prove."]'
+       WHERE id = '${recipeId}'`,
+    );
+    expect((await store.readRecipe(memberA, recipeId))?.steps).toEqual([
+      { text: 'Grelhe.', minutes: 8 },
+      { text: 'Sirva.', minutes: null },
+      { text: 'Prove.', minutes: null },
+    ]);
   });
 
   it('omits an unpublished nutrient, keeps a retired name, and stores 5:2 days', async () => {

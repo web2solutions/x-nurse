@@ -348,6 +348,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            FROM (
              SELECT DISTINCT rd.diet_slug
              FROM catalog_recipe_items i
+             JOIN catalog_recipes r ON r.id = i.recipe_id AND r.retired = false
              JOIN catalog_recipe_diets rd ON rd.recipe_id = i.recipe_id
              WHERE i.food_id = f.id
            ) membership

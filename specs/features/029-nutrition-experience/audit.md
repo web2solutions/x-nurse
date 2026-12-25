@@ -53,3 +53,9 @@ Severity: **high** misleads or hides the answer, **medium** slows the member dow
 
 The photographs in `apps/web/public/food` have no reader in the member area now. T-062 removes
 them after the owner agrees. Until then they are not downloaded by any nutrition screen.
+
+## Found after the audit
+
+| Finding | Mitigation |
+| --- | --- |
+| The four sliders of Avaliação were hidden from a screen reader and had no name. `nutrition-a11y.spec.ts` failed, and it was not among the suites run for the audit | Each slider has its own name and is reached by the keyboard. The suite is part of every run of the area |

@@ -74,10 +74,10 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-014
 - [x] T-015
 - [x] T-016
-- [ ] T-020
-- [ ] T-021
-- [ ] T-022
-- [ ] T-023
+- [x] T-020
+- [x] T-021
+- [x] T-022
+- [x] T-023
 - [ ] T-024
 - [ ] T-025
 - [ ] T-026
@@ -149,3 +149,19 @@ A dismissed diet suggestion has no undo by design: the diet stays in the list, o
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+## Draft of D3
+
+The 95 recipes of T-023 are in `tools/seed/data/diet-recipes-draft.json`, with a sheet to read
+them in `recipes-draft.md`. An agent wrote them and nobody reviewed them, so `reviewedBy` is null
+and the importer refuses them. The members still see the first catalog.
+
+| Finding | Mitigation |
+| --- | --- |
+| The first catalog has no review, so the new rule alone would empty every diet | The recipe file has two forms. The plain list is the first catalog and is written as before. `{ "format": 2 }` publishes only what `DietCatalogRules` accepts. T-024 replaces the first file with the reviewed draft and removes the plain list, `write-diet-catalog.py`, and the draft file |
+| The menus of the first catalog name recipes that T-024 retires | A menu day with a missing dish is not written, and the run names it. T-025 writes the new menus |
+| The food catalog does not say whether a weight is of raw or cooked food | Default: the step says it where it changes the energy. The reviewer confirms it in T-024 |
+| The food catalog has no salt and no dry spice, so the sodium shown leaves cooking salt out | No recipe names a food that is not in its list. The reviewer reads this at the top of the sheet |
+| The category `Carnes` also holds tuna, sardine, and cod, which a limit by category alone refuses | The limits of each diet name their exceptions, and the seed test runs the rules on the seeded values |
+| The limits of each diet were written by an agent | They are in `diets.json` and are reviewed with the recipes in T-024. T-043 reads the same data |
+| The importer now retires a recipe that is not in its file, so a browser suite that writes its own recipe lost it to a parallel import | `holdRecipeCatalog` keeps the recipe catalog to one suite at a time. `session-021.spec.ts` and `nutrition-diets.spec.ts` hold it |

@@ -95,8 +95,9 @@ food has its own drawing or the drawing of its category. The categories are the 
 | Change | Detail | Delivery |
 | --- | --- | --- |
 | `catalog_recipes.retired` | `boolean NOT NULL DEFAULT false`. A retired recipe is not listed, planned, or suggested. Opened by id, it stays readable, so an old link works | D3 |
-| `catalog_recipes.reviewed_by`, `reviewed_on` | Written from the file. Null keeps the recipe out of the catalog once D3 is released | D3 |
+| `catalog_recipes.reviewed_by`, `reviewed_on` | Written from the file. Both or neither. In a file of format 2, null keeps the recipe out of the catalog. The first catalog keeps null until T-024 replaces it | D3 |
 | `catalog_recipes.steps` | Each step becomes `{ text, minutes }`, with `minutes` null when the step has no wait. The reader accepts the old text form | D3 |
+| `limits` in `diets.json` | Categories and foods the diet leaves out, its exceptions, and the most carbohydrate and sodium of one portion. Read by the importer | D3 |
 | `diet_pages.excludes` | `jsonb` with categories and foods the diet leaves out | D5 |
 | `planned_dishes` | Account, day, meal, dish name, recipe or saved meal, scale, and `fill_id`. One row for each planned meal that came from a dish. Forced row-level security | D4 |
 | `home_foods` | Account and food or own food. One row for each food. Forced row-level security | D5 |

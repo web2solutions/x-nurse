@@ -258,8 +258,8 @@ const fine: readonly FineField[] = [
 ];
 
 /**
- * One number of the target, to slide or to type. The slider repeats the field for the pointer
- * and for touch, so only the field is read aloud and reached by the keyboard.
+ * One fine value of the target. The slider and the field write the same value, and each one has
+ * its own name, so both are read aloud and reached by the keyboard (NFR-001).
  */
 function FineControl({ item, value, onChange }: {
   item: FineField; value: string; onChange: (value: string) => void;
@@ -272,8 +272,7 @@ function FineControl({ item, value, onChange }: {
         <span className="flex items-center gap-3">
           <input
             type="range"
-            aria-hidden
-            tabIndex={-1}
+            aria-label={`${item.label}, controle deslizante`}
             className="size-slider h-10 min-w-0 flex-1 cursor-pointer"
             data-testid={`${item.testId}-slide`}
             min={from}

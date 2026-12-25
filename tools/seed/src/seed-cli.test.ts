@@ -1,9 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PostgresCatalogStore, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import {
+  DietCatalogImport, PostgresCatalogStore, migrateUp, migrationsDirectory,
+} from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'bun:test';
 import SeedCli, { runSeedCommand } from './seed-cli.ts';
@@ -298,6 +302,45 @@ describe('seed command (006/FR-021, FR-022)', () => {
         "SELECT count(*)::int AS n FROM accounts WHERE email LIKE '%@x-nurse.test'",
       );
       expect((accounts as { n: number }[])[0]?.n).toBe(0);
+
+      // 029/T-023: on the values the members see, only the review keeps the draft out.
+      const file = (name: string): string => (
+        new URL(`../data/${name}.json`, import.meta.url).pathname
+      );
+      const importer = new DietCatalogImport(database);
+      const draftFiles = {
+        diets: file('diets'), recipes: file('diet-recipes-draft'), menus: file('diet-menus'),
+      };
+      const refusal = await importer.apply(draftFiles).then(() => '', (error: Error) => error.message);
+      const lines = refusal.split('\n').slice(1);
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.filter((line) => !line.includes(': review ('))).toEqual([]);
+      const listed = async (): Promise<unknown> => {
+        const [rows] = await database.query(
+          'SELECT count(*)::int AS n FROM catalog_recipes WHERE retired = false',
+        );
+        return rows[0];
+      };
+      expect(await listed()).toEqual({ n: 300 });
+
+      const dir = mkdtempSync(path.join(tmpdir(), 'diet-draft-'));
+      try {
+        const draft = JSON.parse(readFileSync(draftFiles.recipes, 'utf8')) as { recipes: object[] };
+        const reviewed = path.join(dir, 'recipes.json');
+        writeFileSync(reviewed, JSON.stringify({
+          format: 2,
+          recipes: draft.recipes.map((recipe) => ({
+            ...recipe, reviewedBy: 'Test reviewer', reviewedOn: '2026-12-25',
+          })),
+        }));
+        // The menus of the first catalog name recipes that are gone, so none is published.
+        expect(await importer.apply({ ...draftFiles, recipes: reviewed })).toMatchObject({
+          recipes: draft.recipes.length, refused: [], retired: 300, menus: 0,
+        });
+        expect(await listed()).toEqual({ n: draft.recipes.length });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     } finally {
       await database.close();
     }

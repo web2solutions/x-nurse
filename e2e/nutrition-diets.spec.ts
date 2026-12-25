@@ -1,14 +1,18 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import {
+  mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  api, bearer, db, foodSnapshotFile, importFoods, logWeight, member, openLogger, openNutrition,
-  readDay, resetAttempts, setProfile, shiftDay, signInMemberUi,
+  api, bearer, db, foodSnapshotFile, holdRecipeCatalog, importFoods, logWeight, member,
+  openLogger, openNutrition, readDay, resetAttempts, setProfile, shiftDay, signInMemberUi,
   withFoodCatalogWrite,
 } from './nutrition-support';
 
@@ -16,7 +20,7 @@ import {
 // Real screen, real API, real Postgres.
 
 type SnapshotRow = { sourceId: string; namePt: string };
-type RecipeRow = { items: { namePt: string }[] };
+type RecipeRow = { slug: string; items: { namePt: string }[] };
 
 const foods = [
   ...JSON.parse(readFileSync(new URL('../tools/seed/data/foods.json', import.meta.url), 'utf8')),
@@ -26,15 +30,23 @@ const recipes = JSON.parse(readFileSync(
   new URL('../tools/seed/data/diet-recipes.json', import.meta.url),
   'utf8',
 )) as RecipeRow[];
+const draft = JSON.parse(readFileSync(
+  new URL('../tools/seed/data/diet-recipes-draft.json', import.meta.url),
+  'utf8',
+)) as { recipes: RecipeRow[] };
 
-function importDietCatalog(): string {
+const dataFile = (name: string): string => (
+  fileURLToPath(new URL(`../tools/seed/data/${name}.json`, import.meta.url))
+);
+
+function importDietCatalog(recipesFile = dataFile('diet-recipes')): string {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const result = spawnSync(
     process.execPath,
     new EngineeringProcess().cliArguments('packages/adapters/src/diet-catalog-cli.ts', [
-      `${root}/tools/seed/data/diets.json`,
-      `${root}/tools/seed/data/diet-recipes.json`,
-      `${root}/tools/seed/data/diet-menus.json`,
+      dataFile('diets'),
+      recipesFile,
+      dataFile('diet-menus'),
     ]),
     {
       cwd: root, env: process.env, stdio: 'pipe', encoding: 'utf8',
@@ -100,8 +112,15 @@ async function listRecipes(
 
 test.describe.configure({ mode: 'serial' });
 
+let releaseCatalog: (() => Promise<void>) | null = null;
+
 test.beforeAll(async () => {
-  const names = new Set(recipes.flatMap((recipe) => recipe.items.map((item) => item.namePt)));
+  // Another suite may still have its own recipes in the catalog.
+  test.setTimeout(300_000);
+  releaseCatalog = await holdRecipeCatalog();
+  const names = new Set([...recipes, ...draft.recipes].flatMap((recipe) => (
+    recipe.items.map((item) => item.namePt)
+  )));
   const rows = foods.filter((food) => names.has(food.namePt));
   expect(rows.length).toBe(names.size);
   await withFoodCatalogWrite(() => {
@@ -109,6 +128,10 @@ test.beforeAll(async () => {
     expect(importDietCatalog()).toContain('"recipes":300');
     expect(importDietCatalog()).toContain('"recipes":300');
   });
+});
+
+test.afterAll(async () => {
+  await releaseCatalog?.();
 });
 
 test.beforeEach(async () => {
@@ -257,6 +280,7 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
          JOIN catalog_recipe_diets d ON d.recipe_id = r.id AND d.diet_slug = 'atkins'
          JOIN catalog_recipe_items i ON i.recipe_id = r.id
          JOIN food_nutrients n ON n.food_id = i.food_id AND n.nutrient = 'carbohydrate'
+        WHERE r.retired = false
         GROUP BY r.id, r.phase, r.yield_portions`,
     );
     expect(stored.rows).toHaveLength(30);
@@ -475,6 +499,99 @@ test('029/AC-031.1 at most 24 recipes are drawn until the member asks for more',
   await expectDrawn(page, 24, 30);
   await page.getByTestId('recipes-more').click();
   await expect(page.getByTestId('recipes-more')).toHaveCount(0);
+});
+
+test('029/AC-033.1 a draft nobody reviewed is refused whole, and the catalog stays', async ({ request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-draft');
+  const before = await listRecipes(request, a.token, 'limit=24');
+  const out = importDietCatalog(dataFile('diet-recipes-draft'));
+  expect(out).toContain('no recipe left for cetogenica');
+  expect(out).toContain('omelete-de-queijo-minas-e-tomate: review (no person reviewed it)');
+  expect(out).not.toContain('exit:0');
+  expect(await listRecipes(request, a.token, 'limit=24')).toEqual(before);
+});
+
+test('029/AC-034.1 the seed names the recipe below the minimum, publishes the others, and goes back', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-reviewed');
+  const small = 'frango-grelhado-com-brocolis-no-alho';
+  const old = (await listRecipes(request, a.token, 'limit=1')).recipes[0]!;
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await withFoodCatalogWrite(async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xn-recipes-'));
+    try {
+      const file = join(dir, 'recipes.json');
+      writeFileSync(file, JSON.stringify({
+        format: 2,
+        recipes: draft.recipes.map((recipe) => ({
+          ...recipe,
+          ...(recipe.slug === small ? { yieldPortions: 4 } : {}),
+          reviewedBy: 'Pessoa do teste',
+          reviewedOn: '2026-12-25',
+        })),
+      }));
+      const report = importDietCatalog(file);
+      expect(report).toContain(`"recipes":${draft.recipes.length - 1},`);
+      expect(report).toContain('"retired":300');
+      expect(report).toContain(`{"slug":"${small}","reason":"energy","detail":"99 of 250 kcal"}`);
+
+      const listed = await listRecipes(request, a.token, 'limit=24');
+      expect(listed.total).toBe(draft.recipes.length - 1);
+      const chicken = await listRecipes(request, a.token, `limit=24&q=${encodeURIComponent('Frango grelhado')}`);
+      expect(chicken.recipes).toEqual([]);
+      await page.getByTestId('nutrition-nav-alimentos').click();
+      await page.getByRole('tab', { name: 'Receitas' }).click();
+      await expect(page.getByTestId('catalog-recipe-count'))
+        .toHaveText(`${draft.recipes.length - 1} receitas do catálogo`);
+      // A link to a recipe of the earlier catalog still opens it.
+      await page.goto(`/nutricao/receitas/${old.id}`);
+      await expect(page.getByTestId('catalog-recipe-items').locator('li').first()).toBeVisible();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      expect(importDietCatalog()).toContain('"recipes":300');
+    }
+  });
+  expect(await listRecipes(request, a.token, 'limit=1')).toMatchObject({
+    total: 300, recipes: [{ id: old.id }],
+  });
+});
+
+test('029/T-021 a retired recipe leaves the list, opens by its link, and says how long a step takes', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-retired');
+  const first = (await listRecipes(request, a.token, 'limit=1')).recipes[0]!;
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await withFoodCatalogWrite(async (client) => {
+    const { rows } = await client.query<{ steps: string }>(
+      'SELECT steps::text AS steps FROM catalog_recipes WHERE id = $1',
+      [first.id],
+    );
+    try {
+      await client.query(
+        'UPDATE catalog_recipes SET retired = true, steps = $2::jsonb WHERE id = $1',
+        [first.id, JSON.stringify([{ text: 'Asse no forno.', minutes: 25 }, 'Sirva.'])],
+      );
+      const listed = await listRecipes(request, a.token, 'limit=1');
+      expect(listed.total).toBe(299);
+      expect(listed.recipes[0]!.id).not.toBe(first.id);
+      await page.goto(`/nutricao/receitas/${first.id}`);
+      const steps = page.locator('ol > li');
+      await expect(steps).toHaveCount(2);
+      await expect(steps.nth(0)).toContainText('Asse no forno.');
+      await expect(steps.nth(0)).toContainText('25 min');
+      await expect(steps.nth(1)).toContainText('Sirva.');
+      await expect(steps.nth(1)).not.toContainText('min');
+    } finally {
+      await client.query(
+        'UPDATE catalog_recipes SET retired = false, steps = $2::jsonb WHERE id = $1',
+        [first.id, rows[0]!.steps],
+      );
+    }
+  });
+  expect(await listRecipes(request, a.token, 'limit=1')).toMatchObject({ total: 300 });
 });
 
 test('029/AC-004.1 the drawn food grows with the portion, and its name and grams are text', async ({ page, request }) => {
@@ -797,7 +914,10 @@ test('AC-008.3, AC-010.3, AC-011.1 and AC-012.2 cover the corrective diet rules'
 test('AC-014.1 production seed writes recipes and creates no demo account', async () => {
   const client = await db();
   try {
-    const recipesCount = await client.query<{ n: number }>('SELECT count(*)::int AS n FROM catalog_recipes');
+    // A retired recipe keeps its row, so an old link opens it (029/T-021).
+    const recipesCount = await client.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM catalog_recipes WHERE retired = false',
+    );
     expect(recipesCount.rows[0]!.n).toBe(300);
     const diets = await client.query<{ n: number }>('SELECT count(*)::int AS n FROM diet_pages');
     expect(diets.rows[0]!.n).toBe(10);

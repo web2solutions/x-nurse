@@ -367,10 +367,15 @@ export function NutritionCatalogRecipePage() {
           <section className="space-y-4">
             <h2 className="text-xl font-semibold">Preparo</h2>
             <ol className="grid gap-x-8 gap-y-5 md:grid-cols-3">
-              {recipe.steps.map((text, index) => (
+              {recipe.steps.map(({ text, minutes }, index) => (
                 <li key={text} className="flex gap-4 md:flex-col md:gap-2">
                   <span aria-hidden className="text-4xl font-bold leading-none text-primary-text tabular-nums">{index + 1}</span>
-                  <p className="leading-relaxed">{text}</p>
+                  <div className="space-y-1">
+                    <p className="leading-relaxed">{text}</p>
+                    {minutes === null ? null : (
+                      <p className="text-sm text-muted">{`${formatNumber(minutes, 0)} min`}</p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ol>

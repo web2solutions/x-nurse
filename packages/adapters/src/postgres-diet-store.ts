@@ -43,17 +43,21 @@ type RecipeRow = {
 
 export type RecipePage = { recipes: RecipeSummary[]; total: number; next: string | null };
 
-/** The catalog recipes a filter keeps. */
+/** The catalog recipes a filter keeps. A retired one is read by its id alone (029/T-021). */
 const kept = `catalog_recipes r
-         WHERE (:diet::text IS NULL OR EXISTS (
+         WHERE r.retired = false
+         AND (:diet::text IS NULL OR EXISTS (
            SELECT 1 FROM catalog_recipe_diets d
            WHERE d.recipe_id = r.id AND d.diet_slug = :diet
          ))
          AND (:occasion::text IS NULL OR r.occasion = :occasion)
          AND (:q::text IS NULL OR r.name ILIKE '%' || :q || '%')`;
 
+/** A step of a recipe. `minutes` is null when the step has no wait (029/FR-032). */
+export type RecipeStep = { text: string; minutes: number | null };
+
 export type RecipeDetail = RecipeSummary & {
-  steps: string[];
+  steps: RecipeStep[];
   items: { foodId: string; foodName: string; grams: number; retired: boolean }[];
 };
 
@@ -117,7 +121,7 @@ export default class PostgresDietStore {
                 d.diet_slug, r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
          FROM catalog_recipe_diets d
          JOIN catalog_recipes r ON r.id = d.recipe_id
-         WHERE r.occasion IN ('breakfast', 'meal', 'snack')
+         WHERE r.retired = false AND r.occasion IN ('breakfast', 'meal', 'snack')
          ORDER BY d.diet_slug, r.occasion, r.name, r.id`,
         { transaction },
       );
@@ -196,13 +200,13 @@ export default class PostgresDietStore {
   async readRecipe(memberId: string, id: string): Promise<RecipeDetail | null> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `SELECT id, slug, name, occasion, yield_portions, steps, phase
+        `SELECT id, slug, name, occasion, yield_portions, steps::text AS steps, phase
          FROM catalog_recipes WHERE id = :id`,
         { replacements: { id }, transaction },
       );
       const row = rows[0] as {
         id: string; slug: string; name: string; occasion: string; yield_portions: string;
-        steps: unknown; phase: number | null;
+        steps: string; phase: number | null;
       } | undefined;
       if (row === undefined) {
         return null;
@@ -539,22 +543,19 @@ export default class PostgresDietStore {
     return { diet: filter.diet ?? null, occasion: filter.occasion ?? null, q: q === '' ? null : q };
   }
 
-  static #steps(value: unknown): string[] {
-    if (Array.isArray(value)) {
-      return value.map(String);
+  /** The column is read as text, because drivers differ on a jsonb list. */
+  static #steps(column: string): RecipeStep[] {
+    const value = JSON.parse(column) as unknown;
+    return Array.isArray(value) ? value.map(PostgresDietStore.#step) : [];
+  }
+
+  /** The first catalog wrote each step as text. */
+  static #step(value: unknown): RecipeStep {
+    if (typeof value !== 'object' || value === null) {
+      return { text: String(value), minutes: null };
     }
-    if (typeof value !== 'string') {
-      return [];
-    }
-    if (value.startsWith('[')) {
-      const parsed = JSON.parse(value) as unknown;
-      return Array.isArray(parsed) ? parsed.map(String) : [];
-    }
-    if (value.startsWith('{') && value.endsWith('}')) {
-      const inner = value.slice(1, -1);
-      return inner === '' ? [] : inner.split(',').map((step) => step.replace(/^"|"$/gu, ''));
-    }
-    return [];
+    const { text, minutes } = value as { text?: unknown; minutes?: unknown };
+    return { text: String(text), minutes: typeof minutes === 'number' ? minutes : null };
   }
 
   async #summaries(

@@ -4,69 +4,348 @@
     "name": "Cetogênica",
     "summary": "Muito pouco carboidrato, em geral 20 a 50 g por dia, e a maior parte da energia vem da gordura.",
     "body": "A dieta cetogênica reduz o carboidrato a cerca de 20 a 50 g por dia e deixa a gordura como a principal fonte de energia. Proteína fica em faixa moderada. O corpo passa a usar mais corpos cetônicos, o que muda o combustível, não o registro do diário.\n\nHá formas clínicas, usadas sob supervisão em epilepsia, com regras próprias de proteína, líquido e acompanhamento. Esta página descreve o padrão alimentar publicado. Não é uma recomendação de uso clínico e não substitui o acompanhamento de quem trata essa condição.\n\nNo catálogo, as receitas desta dieta usam alimentos com pouco carboidrato por porção: ovos, peixes, carnes, folhas, abacate, azeite e oleaginosas. Arroz, pão, açúcar e a maior parte das frutas ficam de fora das receitas marcadas como cetogênicas.\n\nDefinições variam entre guias. O número de 20 a 50 g é a faixa mais citada para a forma nutricional comum, não um alvo que o produto calcule para você.",
-    "sort": 1
+    "sort": 1,
+    "limits": {
+      "excludes": {
+        "categories": [
+          "Grãos",
+          "Leguminosas",
+          "Doces"
+        ],
+        "foods": [
+          "Refrigerante Cola"
+        ],
+        "except": [
+          "Chocolate Amargo 70%"
+        ]
+      },
+      "maxCarbohydrate": 10,
+      "maxSodium": null
+    }
   },
   {
     "slug": "low-carb",
     "name": "Low carb",
     "summary": "Carboidrato abaixo da faixa usual de 45 a 65% da energia. O teto de referência desta página é cerca de 150 g por dia.",
     "body": "Low carb não é um único protocolo. Em guias alimentares, o carboidrato costuma ficar entre 45% e 65% da energia. Uma dieta low carb fica abaixo dessa faixa. Esta página usa cerca de 150 g por dia como teto de referência, e deixa claro que outras fontes usam outros cortes, às vezes 100 g, às vezes uma porcentagem.\n\nO prato continua com proteína, vegetais e gordura. O que diminui é a porção de arroz, pão, massa, açúcar e suco. Feijão e fruta podem entrar em quantidade menor, conforme a definição que a pessoa segue.\n\nAs receitas marcadas como low carb ficam abaixo de cerca de 40 g de carboidrato por porção, calculados com os nutrientes publicados do catálogo. Isso organiza o filtro. Não é uma meta individual.\n\nO produto não diagnostica e não pede para mudar a dieta. A página só descreve o padrão e lista refeições que cabem nele.",
-    "sort": 2
+    "sort": 2,
+    "limits": {
+      "excludes": {
+        "categories": [],
+        "foods": [],
+        "except": []
+      },
+      "maxCarbohydrate": 40,
+      "maxSodium": null
+    }
   },
   {
     "slug": "mediterranea",
     "name": "Mediterrânea",
     "summary": "Vegetais, frutas, grãos integrais, azeite e peixe, com menos carne vermelha.",
     "body": "O padrão mediterrâneo descreve o modo de comer observado em países do Mediterrâneo: muitos vegetais e frutas, grãos integrais, leguminosas, azeite de oliva, peixe e oleaginosas, e menos carne vermelha e ultraprocessados. Laticínios entram com moderação.\n\nO estudo PREDIMED associou esse padrão, com azeite ou oleaginosas, a menos eventos cardiovasculares em pessoas de alto risco. Associação não é promessa de resultado para quem usa este catálogo. A página cita o estudo como contexto publicado, não como garantia.\n\nAs receitas desta dieta usam azeite, peixe, folhas, tomate, leguminosas e grãos do catálogo. Uma receita pode também caber em outro padrão quando os ingredientes e os macros da porção respeitam as duas regras.\n\nNada aqui lê exame nem diz que a pessoa tem doença do coração.",
-    "sort": 3
+    "sort": 3,
+    "limits": {
+      "excludes": {
+        "categories": [
+          "Carnes",
+          "Doces"
+        ],
+        "foods": [
+          "Refrigerante Cola",
+          "Banha",
+          "Gordura crua bovina",
+          "Gordura de galinha",
+          "Gordura de peru",
+          "Gordura suína crua",
+          "Manteiga",
+          "Manteiga de garrafa",
+          "Sebo"
+        ],
+        "except": [
+          "Asa de Frango",
+          "Carne de Codorna",
+          "Carne de Codorna sem Pele",
+          "Carne de Coelho",
+          "Coxa de Frango",
+          "Coxa de Peru",
+          "Filé de Frango",
+          "Filé de Peixe",
+          "Frango moído",
+          "Peito de Frango",
+          "Peito de Peru",
+          "Peru",
+          "Peru moído",
+          "Sobrecoxa de Frango",
+          "Atum",
+          "Bacalhau",
+          "Sardinha",
+          "Mel",
+          "Chocolate Amargo 70%"
+        ]
+      },
+      "maxCarbohydrate": null,
+      "maxSodium": null
+    }
   },
   {
     "slug": "jejum-intermitente",
     "name": "Jejum intermitente",
     "summary": "Um horário de comer, não uma lista de alimentos. As formas mais citadas são 16/8 e 5:2.",
     "body": "Jejum intermitente organiza quando se come. Não define um alimento proibido. No 16/8, a janela de alimentação dura cerca de 8 horas e o jejum cerca de 16. No 5:2, cinco dias seguem a alimentação habitual e dois dias reduzem bastante a energia.\n\nAs receitas desta página são refeições que cabem na janela. O cardápio coloca desjejum, refeição, lanche, sobremesa, pré-treino e pós-treino dentro dessa janela. O produto não inventa um jejum que a pessoa não escolheu e não trava o diário fora do horário.\n\nQuem marca esta dieta pode guardar a janela 16/8 ou 5:2. A janela filtra o cardápio. Ela não apaga refeições já registradas.\n\nJejum não serve para todo mundo. A página descreve o horário publicado. Não indica jejum como tratamento.",
-    "sort": 4
+    "sort": 4,
+    "limits": {
+      "excludes": {
+        "categories": [],
+        "foods": [],
+        "except": []
+      },
+      "maxCarbohydrate": null,
+      "maxSodium": null
+    }
   },
   {
     "slug": "paleo",
     "name": "Paleo",
     "summary": "Alimentos pouco processados. Ficam de fora grãos, laticínios, leguminosas e açúcar refinado.",
     "body": "A dieta paleo parte da ideia de comer o que se associa a um padrão anterior à agricultura industrial: carnes, peixes, ovos, vegetais, frutas, oleaginosas e tubérculos. Grãos, laticínios, leguminosas e açúcar refinado ficam de fora nas versões mais citadas.\n\nA evidência histórica desse cardápio é discutida. O que o catálogo usa é a regra de ingredientes publicada hoje, não uma afirmação sobre o que alguém comia há milhares de anos.\n\nAs receitas paleo deste catálogo não levam arroz, aveia, feijão, leite, queijo, pão nem açúcar. Batata-doce, carne, peixe, ovo, folhas e castanhas entram quando estão no catálogo publicado.\n\nA página não diz que esse padrão cura doença.",
-    "sort": 5
+    "sort": 5,
+    "limits": {
+      "excludes": {
+        "categories": [
+          "Grãos",
+          "Leguminosas",
+          "Laticínios",
+          "Doces"
+        ],
+        "foods": [
+          "Amendoim",
+          "Óleo de Amendoim",
+          "Óleo de Soja",
+          "Tofu",
+          "Leite de Soja",
+          "Maionese",
+          "Manteiga",
+          "Refrigerante Cola",
+          "Whey Protein Concentrado",
+          "Whey Protein Hidrolisado",
+          "Whey Protein Isolado",
+          "Bacon",
+          "Bacon canadense",
+          "Bratwurst",
+          "Carne curada",
+          "Carne-seca",
+          "Costela de Porco Defumada",
+          "Kielbasa",
+          "Linguiça",
+          "Linguiça de Frango",
+          "Linguiça de Porco",
+          "Linguiça italiana crua",
+          "Mortadela",
+          "Pancetta",
+          "Pastrami",
+          "Pepperoni",
+          "Presunto",
+          "Salame",
+          "Salsicha",
+          "Salsicha matinal",
+          "Torresmo",
+          "Toucinho salgado"
+        ],
+        "except": [
+          "Clara de ovo",
+          "Gema de ovo",
+          "Ovo de codorna",
+          "Ovo de Galinha",
+          "Ovo de pata",
+          "Mandioca cozida",
+          "Mel"
+        ]
+      },
+      "maxCarbohydrate": null,
+      "maxSodium": null
+    }
   },
   {
     "slug": "vegana",
     "name": "Vegana",
     "summary": "Nenhum produto de origem animal: sem carne, peixe, ovo, leite, queijo ou mel.",
     "body": "A alimentação vegana exclui produtos de origem animal. Entram vegetais, frutas, grãos, leguminosas, oleaginosas, tofu e óleos vegetais. O padrão descreve a escolha alimentar. Não é um diagnóstico e não mede vitamina B12 nem outro exame.\n\nQuem segue esse padrão costuma precisar de atenção a B12, porque a vitamina aparece em alimento animal. Esta página registra o fato publicado. Não prescreve suplemento e não lê exame.\n\nAs receitas veganas do catálogo usam só alimentos sem carne, peixe, ovo, laticínio ou mel. Tofu, feijão, grão-de-bico quando existir, aveia, folhas e azeite são a base.\n\nUma receita vegana pode também ser mediterrânea ou low carb se os ingredientes e a porção couberem nas duas regras.",
-    "sort": 6
+    "sort": 6,
+    "limits": {
+      "excludes": {
+        "categories": [
+          "Carnes",
+          "Frutos do Mar",
+          "Laticínios"
+        ],
+        "foods": [
+          "Mel",
+          "Gelatina",
+          "Gelatina sem sabor",
+          "Maionese",
+          "Bala de Caramelo",
+          "Bala de Goma",
+          "Bolo de Baunilha",
+          "Bolo de Chocolate",
+          "Chocolate ao Leite",
+          "Doce de Leite",
+          "Pudim de Leite",
+          "Pão de milho",
+          "Pão de queijo",
+          "Banha",
+          "Gordura crua bovina",
+          "Gordura de galinha",
+          "Gordura de peru",
+          "Gordura suína crua",
+          "Manteiga",
+          "Manteiga de garrafa",
+          "Sebo",
+          "Whey Protein Concentrado",
+          "Whey Protein Hidrolisado",
+          "Whey Protein Isolado"
+        ],
+        "except": []
+      },
+      "maxCarbohydrate": null,
+      "maxSodium": null
+    }
   },
   {
     "slug": "iifym",
     "name": "IIFYM",
     "summary": "Qualquer alimento cabe, desde que a porção caiba nos macros do dia.",
     "body": "IIFYM, if it fits your macros, trata o dia pelos totais de proteína, carboidrato e gordura. Não há lista de alimento proibido. O que importa é a porção e o total já registrado.\n\nO produto já calcula a meta de macros quando a pessoa completa os dados da avaliação. Esta dieta usa essa ideia só para organizar receitas: qualquer receita do catálogo pode receber a marca IIFYM, porque o encaixe depende do dia, não do nome do prato.\n\nAs 30 receitas desta página cobrem as seis ocasiões com porções calculadas a partir dos alimentos publicados. A pessoa vê kcal e macros da porção e decide se registra.\n\nIIFYM não autoriza o produto a dizer que um alimento é livre nem a mudar o diário sozinho.",
-    "sort": 7
+    "sort": 7,
+    "limits": {
+      "excludes": {
+        "categories": [],
+        "foods": [],
+        "except": []
+      },
+      "maxCarbohydrate": null,
+      "maxSodium": null
+    }
   },
   {
     "slug": "detox",
     "name": "Detox",
     "summary": "A evidência de que um cardápio “desintoxica” é fraca. Fígado e rins já fazem esse trabalho.",
     "body": "Cardápios chamados detox prometem limpar o corpo. A evidência publicada para essa desintoxicação é fraca. Fígado, rins, pulmões e intestino já eliminam e transformam substâncias o tempo todo. Um suco ou um dia de salada não substitui esse trabalho.\n\nO que estes cardápios costumam ter em comum é comida pouco processada por poucos dias: vegetais, frutas, água e refeições simples. O catálogo oferece só isso, em menus curtos de alimentos inteiros. Não há chá milagroso, jejum imposto nem promessa de limpeza.\n\nO produto nunca sugere a dieta Detox. A página existe porque a pessoa pode abrir o nome. Ela lê o limite da evidência antes das receitas.\n\nNenhuma receita desta página inventa nutriente. Os valores saem dos alimentos publicados.",
-    "sort": 8
+    "sort": 8,
+    "limits": {
+      "excludes": {
+        "categories": [
+          "Doces"
+        ],
+        "foods": [
+          "Refrigerante Cola",
+          "Maionese",
+          "Whey Protein Concentrado",
+          "Whey Protein Hidrolisado",
+          "Whey Protein Isolado",
+          "Bacon",
+          "Bacon canadense",
+          "Bratwurst",
+          "Carne curada",
+          "Carne-seca",
+          "Costela de Porco Defumada",
+          "Kielbasa",
+          "Linguiça",
+          "Linguiça de Frango",
+          "Linguiça de Porco",
+          "Linguiça italiana crua",
+          "Mortadela",
+          "Pancetta",
+          "Pastrami",
+          "Pepperoni",
+          "Presunto",
+          "Salame",
+          "Salsicha",
+          "Salsicha matinal",
+          "Torresmo",
+          "Toucinho salgado"
+        ],
+        "except": [
+          "Mel"
+        ]
+      },
+      "maxCarbohydrate": null,
+      "maxSodium": null
+    }
   },
   {
     "slug": "dash",
     "name": "DASH",
     "summary": "Vegetais, frutas, grãos integrais, laticínios com menos gordura e menos sódio.",
     "body": "DASH, Dietary Approaches to Stop Hypertension, é um padrão alimentar estudado para pressão arterial: muitos vegetais e frutas, grãos integrais, laticínios com menos gordura, peixe, aves, oleaginosas e menos sódio, carne vermelha, doce e bebida açucarada.\n\nEsta página não lê pressão arterial e não diz que a pessoa tem hipertensão. Ela descreve o padrão publicado. Quem tem essa condição segue o cuidado de quem a acompanha.\n\nAs receitas DASH do catálogo preferem alimentos com menos sódio por porção e deixam de fora embutidos e molhos muito salgados quando há alternativa no catálogo. O sódio da porção aparece junto dos outros macros, calculado com o valor publicado.\n\nO filtro organiza receitas. Não é uma prescrição de sódio.",
-    "sort": 9
+    "sort": 9,
+    "limits": {
+      "excludes": {
+        "categories": [
+          "Doces"
+        ],
+        "foods": [
+          "Refrigerante Cola",
+          "Creme de Leite",
+          "Banha",
+          "Gordura crua bovina",
+          "Gordura de galinha",
+          "Gordura de peru",
+          "Gordura suína crua",
+          "Manteiga",
+          "Manteiga de garrafa",
+          "Sebo",
+          "Bacon",
+          "Bacon canadense",
+          "Bratwurst",
+          "Carne curada",
+          "Carne-seca",
+          "Costela de Porco Defumada",
+          "Kielbasa",
+          "Linguiça",
+          "Linguiça de Frango",
+          "Linguiça de Porco",
+          "Linguiça italiana crua",
+          "Mortadela",
+          "Pancetta",
+          "Pastrami",
+          "Pepperoni",
+          "Presunto",
+          "Salame",
+          "Salsicha",
+          "Salsicha matinal",
+          "Torresmo",
+          "Toucinho salgado"
+        ],
+        "except": [
+          "Mel"
+        ]
+      },
+      "maxCarbohydrate": null,
+      "maxSodium": 600
+    }
   },
   {
     "slug": "atkins",
     "name": "Atkins",
     "summary": "Restrição de carboidrato em fases. A indução fica em cerca de 20 g de carboidrato líquido por dia.",
     "body": "A dieta Atkins reduz o carboidrato em fases. A indução, a primeira fase, fica em cerca de 20 g de carboidrato líquido por dia. As fases seguintes devolvem carboidrato aos poucos, conforme a tolerância descrita no método publicado.\n\nCarboidrato líquido costuma ser o carboidrato total menos a fibra. O catálogo publica carboidrato total. As receitas marcadas como Atkins ficam baixas em carboidrato por porção, e a página diz que a conta de fibra pode diferir da conta do método.\n\nOs ingredientes se parecem com os da cetogênica na indução: ovos, carnes, peixes, folhas, abacate e azeite. A diferença está nas fases, que esta página descreve e o produto não acompanha como protocolo clínico.\n\nNada aqui inicia uma fase nem diz em qual fase a pessoa está.",
-    "sort": 10
+    "sort": 10,
+    "limits": {
+      "excludes": {
+        "categories": [
+          "Doces"
+        ],
+        "foods": [
+          "Refrigerante Cola"
+        ],
+        "except": [
+          "Chocolate Amargo 70%"
+        ]
+      },
+      "maxCarbohydrate": 30,
+      "maxSodium": null
+    }
   }
 ]
