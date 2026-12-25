@@ -120,7 +120,7 @@ The nutrition feature runs on the real stack, not on a demo (AGENTS.md section 9
 | The food import becomes a live client | No such port. Approval amends spec 006 to read a file only. |
 | A pharmacopoeia supplement still appears on a public food surface | Public list, rankings, search, title count, home count, public food page, and sitemap exclude by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including an upgraded database. AC-014.9. Diary logging of an ordinary Suplementos nutrient row stays. |
 | Logging loses the decision 0014 product-id exception | FR-010 and AC-010.1 keep the catalog link only when the food row already names a product. The diary still does not link the row to a compound. Stock and doses stay unchanged. |
-| An exact twin still appears twice on the public list | FR-011 collapses the twin. FR-014 and AC-014.10 require one public row. Spec 019 counts surviving rows. |
+| An exact twin still appears twice on the public list | FR-011 collapses the twin, including twins already stored and twins from a later keto import. FR-014 and AC-014.10 require one public row. Spec 019 counts surviving rows. |
 | A closest-row nutrient stays as the working value | Specs 015 and 017 look up the food's own row. With no own row, the field stays empty. |
 
 ## 8. Decisions

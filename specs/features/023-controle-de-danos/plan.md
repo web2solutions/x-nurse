@@ -28,9 +28,12 @@ peer-reviewed study, or a community source declares the same food and the same
 preparation. A published table wins over a peer-reviewed study and over a
 community source. A peer-reviewed study wins over a community source. A community
 value enters only when neither a published table nor a peer-reviewed study
-declares that food and that preparation, and the card then shows the community
-label. Two sources of the same rank keep the more recent publication. An
-incomparable date leaves the field empty until an operator confirms one value.
+declares that food and that preparation. The card follows the launch switch of
+008/FR-014. While the switch is off, a community value is shown with the
+community label. After launch, an unconfirmed community glycemic index is
+omitted. Two sources of the same rank, including two community sources, keep
+the more recent publication. An incomparable date leaves the field empty until
+an operator confirms one value.
 The WHO cutoff stays. The public response has no source key. A Chinese supplement stores a name, a stable
 identifier from the source used, and the source. An official Chinese
 Pharmacopoeia identifier is not required. Classical medicine from another country
@@ -65,7 +68,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | --- | --- | --- |
 | FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the leftover food row's stored `sourceId` in `food_source_ids.source_id` | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
-| FR-003 | Glycemic filter hidden without accepted values; card shows a published, peer-reviewed, or community value for the same food and preparation; community label when the value is community; published table, then peer-reviewed study, then community; same-rank ties keep the more recent publication; WHO cutoff stays; public response has no source key | Unit and Playwright |
+| FR-003 | Glycemic filter hidden without accepted values; card shows a published, peer-reviewed, or community value for the same food and preparation; community label when the value is community; published table, then peer-reviewed study, then community; same-rank ties, including two community sources, keep the more recent publication; card follows the launch switch of 008/FR-014; WHO cutoff stays; public response has no source key | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
@@ -106,7 +109,7 @@ key and no community source name.
 
 | Risk | Mitigation |
 | --- | --- |
-| Invented glycemic values | Store a glucose-scale value only when a published table, a peer-reviewed study, or a community source states it for the same food and the same preparation. A published table wins over a peer-reviewed study and over a community source. A peer-reviewed study wins over a community source. A community value enters only when neither higher rank declares that food and that preparation. Two sources of the same rank keep the more recent publication. An incomparable date leaves the field empty until an operator confirms one value. The public page shows the value and, when it is community, the community label. It does not name the source. The public response has no source key. The copyright page stays out. |
+| Invented glycemic values | Store a glucose-scale value only when a published table, a peer-reviewed study, or a community source states it for the same food and the same preparation. A published table wins over a peer-reviewed study and over a community source. A peer-reviewed study wins over a community source. A community value enters only when neither higher rank declares that food and that preparation. Two sources of the same rank, including two community sources, keep the more recent publication. An incomparable date leaves the field empty until an operator confirms one value. The card follows the launch switch of 008/FR-014. After launch, an unconfirmed community glycemic index is omitted. The public page does not name the source. The public response has no source key. The copyright page stays out. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
 | Copied pharmacopoeia text | Store name, identifier, and source only. A Chinese item uses a stable identifier from the source used. An official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule and copy no monograph |
 | Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |

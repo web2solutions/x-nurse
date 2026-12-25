@@ -37,7 +37,7 @@ Numbers are copied from USDA FoodData Central, SR Legacy, April 2018, and only f
 | FR-002 | Build compares names and USDA descriptions with the 233 | Test repeats that comparison |
 | FR-003 | Build drops a row over the gate, and drops a candidate whose carbohydrate or fiber is empty | Test recomputes net carbohydrate and the fat rule, and rejects an empty gate field |
 | FR-004 | Candidate list excludes the banned classes | Test rejects sugar, grain, legume, starch, fruit, dish, garlic, onion, and tomato |
-| FR-005 | Nutrient map from the row; null when absent | Test checks the allowlist, fiber when the own row publishes it, empty fiber when it does not, null collagen, and that a null is not stored as zero in provenance |
+| FR-005 | Nutrient map from the row; null when absent | Test checks the allowlist, carbohydrate and fiber present on a batch food, null collagen, and that a null is not stored as zero in provenance |
 | FR-006 | Own-row lookup in another published table; empty field when no own row exists | Test rejects a nearest-row working value and requires an empty field when no own row exists |
 | FR-007 | Measures copied only for an own row, in grams | Test rejects nearest-row measures and ounce, pound, package, yield |
 | FR-008 | `usda-sr-legacy-<fdc id>` and existing categories | Test checks the prefix, collisions, and that import flags a mismatch without changing the calorie |

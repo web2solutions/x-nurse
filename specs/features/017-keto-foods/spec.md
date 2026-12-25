@@ -44,7 +44,7 @@ A member building a low-carbohydrate day finds many everyday foods missing from 
 
 1. The member searches for a food this batch added.
 2. The diary shows the published nutrients for the stated state (raw or cooked), per the edible portion the catalog uses.
-3. Carbohydrate and fiber are shown when the food's own row publishes them. An unpublished fiber stays empty, and the day does not invent a number.
+3. Carbohydrate and fiber come from the food's own row. A food whose own row does not publish carbohydrate or fiber is absent from the batch.
 
 ### Scenario 2: The table has no row for that food
 
@@ -72,7 +72,7 @@ A member building a low-carbohydrate day finds many everyday foods missing from 
 - **AC-002.1** — Given the catalog of 233 and the batch, when names and published descriptions are compared, then no batch food matches an existing food.
 - **AC-003.1** — Given a batch food, when net carbohydrate is computed per 100 g, then it is at most 10 g, and a cooking fat has carbohydrate of at most 1 g. Given a candidate whose own row does not publish carbohydrate or fiber, when the batch is built, then that food is absent, and the empty field is not treated as zero.
 - **AC-004.1** — Given the batch, when each food is classified, then none is sugar, a grain, a legume, a starchy root, a sweetened product, garlic, onion, tomato, or a fruit other than avocado, olive, lemon, or lime, and none is a ready-made dish.
-- **AC-005.1** — Given a batch food, when its nutrients are read, then every key is one the catalog already allows, fiber is present when the food's own row publishes it, collagen is empty, and a missing published value is empty rather than zero. Given a batch food whose own row does not publish fiber, when its nutrients are read, then fiber stays empty.
+- **AC-005.1** — Given a batch food, when its nutrients are read, then every key is one the catalog already allows, carbohydrate and fiber are present, collagen is empty, and a missing published value other than carbohydrate and fiber is empty rather than zero.
 - **AC-006.1** — Given a food with no own row in the first published table, when another published table has that food's own row, then the stored values are that own row. Given no own row in any accepted published table, when the food is read, then the field stays empty and no nearest-row value is stored.
 - **AC-007.1** — Given a food with no own row, when measures are read, then the list is empty. Given a measure on a food's own row, when it is stored, then it is in grams and is not an ounce, a pound, a package, or a yield.
 - **AC-008.1** — Given the batch, when source ids are read, then each is prefixed with the published-table origin and none equals an id of the 233. A calorie mismatch is flagged and the calorie number is the published one.
@@ -134,3 +134,4 @@ None. The gate and the source were approved when the plan was accepted on 2026-1
 | 2026-12-25 | Owner answer in the 2026-12-24 session: spec 020 is Done. The ketogenic diet-page amendment stays in force. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Amendment (XNU-348): a nearest-row value is no longer the working value. Look up the food's own row in another published table. With no own row, the field stays empty. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Review of pull request 315: fiber is present only when the food's own row publishes it. A food whose carbohydrate or fiber is empty does not enter the batch. A confirmed nearest-row copy is cleared. Status stays In Review. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Re-review of pull request 315: scenario 1 and AC-005.1 no longer describe a batch food with empty fiber. A food whose carbohydrate or fiber is empty stays out of the batch. Status stays In Review. | Grok Build for Eduardo Almeida |
