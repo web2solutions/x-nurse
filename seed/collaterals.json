@@ -1,0 +1,4258 @@
+{
+  "collaterals": [
+    {
+      "slug": "dht",
+      "name": "DHT",
+      "label": "DHT",
+      "summary": "Forma mais potente da testosterona. Age na próstata e no couro cabeludo.",
+      "care": null,
+      "place": "topo-da-cabeca"
+    },
+    {
+      "slug": "estrogenio",
+      "name": "Estrogênio",
+      "label": "Estrogênio alto",
+      "summary": "Sobe quando o composto se converte em estrogênio.",
+      "care": null,
+      "place": "flanco"
+    },
+    {
+      "slug": "prolactina",
+      "name": "Prolactina",
+      "label": "Prolactina alta",
+      "summary": "Hormônio da hipófise que age na mama e na libido.",
+      "care": null,
+      "place": "hipofise"
+    },
+    {
+      "slug": "eixo-hormonal",
+      "name": "Eixo hormonal",
+      "label": "Eixo e pós-ciclo",
+      "summary": "O corpo para de produzir a própria testosterona. É o alvo da terapia pós-ciclo (TPC).",
+      "care": {
+        "text": "Medir LH, FSH e testosterona. A volta sem remédio pode levar de 6 a 12 meses.",
+        "sourceTitle": "Post-cycle therapy after short-term anabolic-androgenic steroid use: comparative outcomes in recreational bodybuilders (BJU Int, 2026)",
+        "sourceUrl": "https://doi.org/10.1111/bju.70059"
+      },
+      "place": "testiculo"
+    },
+    {
+      "slug": "fertilidade",
+      "name": "Fertilidade",
+      "label": "Fertilidade",
+      "summary": "Queda na produção de espermatozoides.",
+      "care": {
+        "text": "Fazer espermograma antes e depois, e avisar o médico se quiser ter filhos.",
+        "sourceTitle": "Post-cycle therapy after short-term anabolic-androgenic steroid use: comparative outcomes in recreational bodybuilders (BJU Int, 2026)",
+        "sourceUrl": "https://doi.org/10.1111/bju.70059"
+      },
+      "place": "epididimo"
+    },
+    {
+      "slug": "libido-e-erecao",
+      "name": "Libido e ereção",
+      "label": "Libido e ereção",
+      "summary": "Mudança no desejo ou dificuldade de ereção.",
+      "care": null,
+      "place": "vasos-pudendos"
+    },
+    {
+      "slug": "ginecomastia",
+      "name": "Ginecomastia",
+      "label": "Ginecomastia",
+      "summary": "Crescimento da mama no homem.",
+      "care": null,
+      "place": "mama"
+    },
+    {
+      "slug": "virilizacao",
+      "name": "Virilização",
+      "label": "Virilização",
+      "summary": "Traços masculinos na mulher, como voz grave. Parte pode não voltar.",
+      "care": {
+        "text": "Parar nos primeiros sinais, como voz grave ou pelos. Parte das mudanças não volta.",
+        "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+        "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+      },
+      "place": "laringe"
+    },
+    {
+      "slug": "queda-de-cabelo",
+      "name": "Queda de cabelo",
+      "label": "Queda de cabelo",
+      "summary": "Calvície de padrão masculino.",
+      "care": null,
+      "place": "couro-cabeludo-frontal"
+    },
+    {
+      "slug": "acne",
+      "name": "Acne",
+      "label": "Acne",
+      "summary": "Espinhas no rosto, no peito, nos ombros e nas costas.",
+      "care": null,
+      "place": "ombro"
+    },
+    {
+      "slug": "prostata",
+      "name": "Próstata",
+      "label": "Próstata",
+      "summary": "Próstata aumentada, com dificuldade para urinar.",
+      "care": null,
+      "place": "prostata"
+    },
+    {
+      "slug": "pressao",
+      "name": "Pressão",
+      "label": "Pressão alta",
+      "summary": "Pressão arterial acima do normal.",
+      "care": {
+        "text": "Medir a pressão com frequência durante e depois do uso.",
+        "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+        "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+      },
+      "place": "coracao"
+    },
+    {
+      "slug": "colesterol",
+      "name": "Colesterol",
+      "label": "Colesterol",
+      "summary": "O HDL cai e o LDL sobe.",
+      "care": {
+        "text": "Medir HDL e LDL periodicamente.",
+        "sourceTitle": "Oxandrolone: FDA label (DailyMed)",
+        "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52bc111a-c4a4-44fc-ac45-82e00d64f65e"
+      },
+      "place": "carotida"
+    },
+    {
+      "slug": "hematocrito",
+      "name": "Hematócrito",
+      "label": "Hematócrito alto",
+      "summary": "Mais glóbulos vermelhos no sangue, vistos no hemograma.",
+      "care": {
+        "text": "Hemograma periódico. Hematócrito alto pede avaliação médica e, em bula, redução ou parada.",
+        "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+        "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+      },
+      "place": "antebraco"
+    },
+    {
+      "slug": "figado",
+      "name": "Fígado",
+      "label": "Fígado",
+      "summary": "Enzimas alteradas, icterícia ou lesão do fígado.",
+      "care": {
+        "text": "Exames do fígado periódicos. Pele ou olhos amarelos pedem parada e médico.",
+        "sourceTitle": "Oxandrolone: FDA label (DailyMed)",
+        "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52bc111a-c4a4-44fc-ac45-82e00d64f65e"
+      },
+      "place": "figado"
+    },
+    {
+      "slug": "retencao-de-liquido",
+      "name": "Retenção de líquido",
+      "label": "Retenção de líquido",
+      "summary": "Inchaço por reter sódio e água.",
+      "care": null,
+      "place": "tornozelo"
+    },
+    {
+      "slug": "humor",
+      "name": "Humor",
+      "label": "Humor",
+      "summary": "Ansiedade, irritação no uso ou depressão na parada.",
+      "care": {
+        "text": "Pensamento de se machucar na parada é emergência: procure ajuda na hora.",
+        "sourceTitle": "Common symptoms associated with usage and cessation of anabolic androgenic steroids in men (Best Pract Res Clin Endocrinol Metab, 2022)",
+        "sourceUrl": "https://doi.org/10.1016/j.beem.2022.101691"
+      },
+      "place": "lobo-frontal"
+    },
+    {
+      "slug": "pump",
+      "name": "Pump",
+      "label": "Pump doloroso",
+      "summary": "Inchaço doloroso nas costas e nas panturrilhas durante o treino.",
+      "care": null,
+      "place": "panturrilha"
+    },
+    {
+      "slug": "tendoes",
+      "name": "Tendões",
+      "label": "Tendões",
+      "summary": "Desgaste dos tendões sob carga.",
+      "care": null,
+      "place": "joelho"
+    },
+    {
+      "slug": "homocisteina",
+      "name": "Homocisteína",
+      "label": "Homocisteína",
+      "summary": "Aminoácido do sangue, medido em exame.",
+      "care": null,
+      "place": "braco"
+    },
+    {
+      "slug": "glicose",
+      "name": "Glicose",
+      "label": "Glicose alta",
+      "summary": "O corpo responde menos à insulina, e o açúcar no sangue sobe.",
+      "care": null,
+      "place": "pancreas"
+    }
+  ],
+  "evidence": [
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, LH, FSH e testosterona própria caem. A testosterona seguia baixa 16 semanas após a parada.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, a revisão descreve aumento do clitóris e menstruação irregular em mulheres.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Atingiu mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Disfunção erétil em mais de 10% dos usuários de anabolizantes, acima do grupo de comparação.",
+      "sourceTitle": "Health consequences of androgenic anabolic steroid use (J Intern Med, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/joim.12850"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo na pressão arterial.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo nos lipídios.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Em usuários de anabolizantes, o acompanhamento mostrou efeito negativo no hematócrito.",
+      "sourceTitle": "Health effects of androgen abuse: a review of the HAARLEM study (Curr Opin Endocrinol Diabetes Obes, 2022)",
+      "sourceUrl": "https://doi.org/10.1097/MED.0000000000000759"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A bula associa hepatotoxicidade aos anabolizantes 17-alfa-alquilados, grupo deste composto.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Ginecomastia está entre as reações descritas em homens.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A testosterona pode aumentar a pressão arterial. A bula pede medição periódica.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Policitemia está entre as reações. A bula pede hemoglobina e hematócrito periódicos em doses altas.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Aumento do colesterol no sangue está entre as reações descritas.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Icterícia colestática e exames do fígado alterados estão entre as reações descritas.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Acne está entre as reações descritas.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Calvície de padrão masculino está entre as reações descritas.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Aumento ou queda da libido está entre as reações descritas.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Em mulheres, voz grave e aumento do clitóris, que em geral não voltam após a parada.",
+      "sourceTitle": "Testosterone enanthate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=82a98132-9d5f-40a5-8c4f-f52f2a5de60e"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Ginecomastia está entre as reações descritas em homens.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A testosterona pode aumentar a pressão arterial. A bula pede medição periódica.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Policitemia está entre as reações descritas.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Aumento do colesterol no sangue está entre as reações descritas.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Icterícia colestática e exames do fígado alterados estão entre as reações descritas.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Acne está entre as reações descritas.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Calvície de padrão masculino está entre as reações descritas.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Aumento ou queda da libido está entre as reações descritas.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Em mulheres, voz grave e aumento do clitóris, que em geral não voltam após a parada.",
+      "sourceTitle": "Methitest (methyltestosterone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Ginecomastia está entre as reações descritas.",
+      "sourceTitle": "Oxandrolone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52bc111a-c4a4-44fc-ac45-82e00d64f65e"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A bula pede hemoglobina e hematócrito periódicos em doses altas, por risco de policitemia.",
+      "sourceTitle": "Oxandrolone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52bc111a-c4a4-44fc-ac45-82e00d64f65e"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Acne está entre as reações, sobretudo em mulheres.",
+      "sourceTitle": "Oxandrolone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52bc111a-c4a4-44fc-ac45-82e00d64f65e"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Em mulheres, voz grave, pelos e aumento do clitóris. Parte não volta, mesmo com parada imediata.",
+      "sourceTitle": "Oxandrolone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52bc111a-c4a4-44fc-ac45-82e00d64f65e"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em 262 homens com HIV, LH, FSH e testosterona caíram com oxandrolona.",
+      "sourceTitle": "Oxandrolone in the treatment of HIV-associated weight loss in men (J Acquir Immune Defic Syndr, 2006)",
+      "sourceUrl": "https://doi.org/10.1097/01.qai.0000197546.56131.40"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em 262 homens com HIV, o LDL subiu e o HDL caiu com oxandrolona.",
+      "sourceTitle": "Oxandrolone in the treatment of HIV-associated weight loss in men (J Acquir Immune Defic Syndr, 2006)",
+      "sourceUrl": "https://doi.org/10.1097/01.qai.0000197546.56131.40"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em 262 homens com HIV, as transaminases subiram com oxandrolona.",
+      "sourceTitle": "Oxandrolone in the treatment of HIV-associated weight loss in men (J Acquir Immune Defic Syndr, 2006)",
+      "sourceUrl": "https://doi.org/10.1097/01.qai.0000197546.56131.40"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Função testicular inibida, atrofia dos testículos e menos espermatozoides estão entre as reações.",
+      "sourceTitle": "Anadrol-50 (oxymetholone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Ginecomastia está entre as reações descritas.",
+      "sourceTitle": "Anadrol-50 (oxymetholone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A bula pede hemoglobina e hematócrito periódicos em doses altas, por risco de policitemia.",
+      "sourceTitle": "Anadrol-50 (oxymetholone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Acne está entre as reações, sobretudo em mulheres.",
+      "sourceTitle": "Anadrol-50 (oxymetholone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Queda de cabelo de padrão masculino está entre as reações em homens.",
+      "sourceTitle": "Anadrol-50 (oxymetholone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Impotência e mudança da libido estão entre as reações descritas.",
+      "sourceTitle": "Anadrol-50 (oxymetholone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Em mulheres, voz grave, pelos e aumento do clitóris. Parte não volta, mesmo com parada imediata.",
+      "sourceTitle": "Anadrol-50 (oxymetholone): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em 31 homens de 65 a 80 anos, o HDL caiu com oximetolona.",
+      "sourceTitle": "Effects of an oral androgen on muscle and metabolism in older, community-dwelling men (Am J Physiol Endocrinol Metab, 2003)",
+      "sourceUrl": "https://doi.org/10.1152/ajpendo.00363.2002"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em 31 homens de 65 a 80 anos, a ALT subiu na maior dose de oximetolona.",
+      "sourceTitle": "Effects of an oral androgen on muscle and metabolism in older, community-dwelling men (Am J Physiol Endocrinol Metab, 2003)",
+      "sourceUrl": "https://doi.org/10.1152/ajpendo.00363.2002"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Função testicular inibida, atrofia dos testículos e menos espermatozoides estão entre as reações.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Ginecomastia está entre as reações descritas.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "LDL mais alto e HDL mais baixo estão entre as reações descritas.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "hematocrito",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A bula pede hemoglobina e hematócrito periódicos em doses altas, por risco de policitemia.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Acne está entre as reações, sobretudo em mulheres.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "libido-e-erecao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Impotência e mudança da libido estão entre as reações descritas.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "virilizacao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Em mulheres, voz grave, pelos e aumento do clitóris. Parte não volta, mesmo com parada imediata.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "ginecomastia",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Ginecomastia em cerca de um terço dos usuários.",
+      "sourceTitle": "Impact of trenbolone on selected organs (Endokrynol Pol, 2024)",
+      "sourceUrl": "https://doi.org/10.5603/ep.99130"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "acne",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Acne grave em cerca de um terço dos usuários.",
+      "sourceTitle": "Impact of trenbolone on selected organs (Endokrynol Pol, 2024)",
+      "sourceUrl": "https://doi.org/10.5603/ep.99130"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "pressao",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "A revisão descreve hipertensão e arritmia entre os efeitos.",
+      "sourceTitle": "Impact of trenbolone on selected organs (Endokrynol Pol, 2024)",
+      "sourceUrl": "https://doi.org/10.5603/ep.99130"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "case-report",
+      "statement": "Relato de um caso de icterícia colestática com lesão nos rins.",
+      "sourceTitle": "Cholestatic jaundice and IgA nephropathy induced by OTC muscle building agent superdrol (Am J Gastroenterol, 2006)",
+      "sourceUrl": "https://doi.org/10.1111/j.1572-0241.2006.00735.x"
+    },
+    {
+      "productSlug": "ac-262",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "acp-105",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "andarine",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "lgd-2226",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "lgd-3303",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "lgd-4033",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "ostarine",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "otr-ac",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "rad-140",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "rad-150",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "s-23",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "yk-11",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão reuniu 20 relatos de efeitos adversos com SARMs, a maioria de lesão do fígado.",
+      "sourceTitle": "Selective androgen receptor modulator use and related adverse events including drug-induced liver injury (Eur J Clin Pharmacol, 2024)",
+      "sourceUrl": "https://doi.org/10.1007/s00228-023-03592-3"
+    },
+    {
+      "productSlug": "lgd-4033",
+      "collateralSlug": "eixo-hormonal",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em 76 homens por 21 dias, a testosterona total caiu conforme a dose e voltou após a parada.",
+      "sourceTitle": "The safety, pharmacokinetics, and effects of LGD-4033 in healthy young men (J Gerontol A, 2013)",
+      "sourceUrl": "https://doi.org/10.1093/gerona/gls078"
+    },
+    {
+      "productSlug": "lgd-4033",
+      "collateralSlug": "colesterol",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em 76 homens por 21 dias, o HDL caiu conforme a dose e voltou após a parada.",
+      "sourceTitle": "The safety, pharmacokinetics, and effects of LGD-4033 in healthy young men (J Gerontol A, 2013)",
+      "sourceUrl": "https://doi.org/10.1093/gerona/gls078"
+    },
+    {
+      "productSlug": "lgd-4033",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "case-report",
+      "statement": "Relato de um homem de 32 anos com lesão grave do fígado, confirmada por biópsia.",
+      "sourceTitle": "Ligandrol (LGD-4033)-Induced Liver Injury (ACG Case Rep J, 2020)",
+      "sourceUrl": "https://doi.org/10.14309/crj.0000000000000370"
+    },
+    {
+      "productSlug": "rad-140",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "case-report",
+      "statement": "Relato de um homem de 24 anos com icterícia após 5 semanas. Melhorou com a parada.",
+      "sourceTitle": "RAD-140 Drug-Induced Liver Injury (Ochsner J, 2022)",
+      "sourceUrl": "https://doi.org/10.31486/toj.22.0005"
+    },
+    {
+      "productSlug": "ostarine",
+      "collateralSlug": "figado",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "case-report",
+      "statement": "Relato de lesão colestática importante do fígado.",
+      "sourceTitle": "Drug-Induced Liver Injury From Enobosarm (Ostarine) (ACG Case Rep J, 2021)",
+      "sourceUrl": "https://doi.org/10.14309/crj.0000000000000518"
+    },
+    {
+      "productSlug": "telmisartan",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão.",
+      "sourceTitle": "Telmisartan: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=09d31eee-cd22-4918-a889-3eb4d2969525"
+    },
+    {
+      "productSlug": "nebivolol",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão.",
+      "sourceTitle": "Nebivolol: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=04a64dad-6922-4737-ab46-98c185782b38"
+    },
+    {
+      "productSlug": "propranolol",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão.",
+      "sourceTitle": "Propranolol hydrochloride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=013a485a-4227-46ae-b19f-c550302fcb96"
+    },
+    {
+      "productSlug": "hydrochlorothiazide",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão.",
+      "sourceTitle": "Hydrochlorothiazide: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=01ad3531-5ed9-434c-b7d5-02d72aa82e46"
+    },
+    {
+      "productSlug": "atorvastatin",
+      "collateralSlug": "colesterol",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para reduzir o LDL.",
+      "sourceTitle": "Atorvastatin calcium: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00afce9b-48c9-487a-a738-e359c005c707"
+    },
+    {
+      "productSlug": "rosuvastatin",
+      "collateralSlug": "colesterol",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para reduzir o LDL.",
+      "sourceTitle": "Rosuvastatin calcium: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02797697-300a-43db-92cf-9b78f08626be"
+    },
+    {
+      "productSlug": "ezetimibe",
+      "collateralSlug": "colesterol",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para reduzir o LDL.",
+      "sourceTitle": "Ezetimibe: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02b00cb2-7253-4fb4-a216-53691a929a28"
+    },
+    {
+      "productSlug": "cabergoline",
+      "collateralSlug": "prolactina",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para prolactina alta.",
+      "sourceTitle": "Cabergoline: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=275a6a25-c3c9-4258-a610-0b00752517f7"
+    },
+    {
+      "productSlug": "hcg",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para casos de hipogonadismo por falha da hipófise.",
+      "sourceTitle": "Chorionic gonadotropin: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=312ee87a-c6c3-6111-e063-6394a90ad8d7"
+    },
+    {
+      "productSlug": "nolvadex",
+      "collateralSlug": "ginecomastia",
+      "role": "control",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Eficaz na maioria dos estudos revistos, em adolescentes. Faltam estudos de alta qualidade.",
+      "sourceTitle": "Gynecomastia: A systematic review of pharmacological treatments (Front Pediatr, 2022)",
+      "sourceUrl": "https://doi.org/10.3389/fped.2022.978311"
+    },
+    {
+      "productSlug": "hcg",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão cita hCG e SERMs no manejo médico da testosterona baixa após anabolizantes.",
+      "sourceTitle": "Anabolic steroid-induced hypogonadism: diagnosis and treatment (Fertil Steril, 2014)",
+      "sourceUrl": "https://doi.org/10.1016/j.fertnstert.2014.02.002"
+    },
+    {
+      "productSlug": "clomid",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão cita hCG e SERMs no manejo médico da testosterona baixa após anabolizantes.",
+      "sourceTitle": "Anabolic steroid-induced hypogonadism: diagnosis and treatment (Fertil Steril, 2014)",
+      "sourceUrl": "https://doi.org/10.1016/j.fertnstert.2014.02.002"
+    },
+    {
+      "productSlug": "nolvadex",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão cita hCG e SERMs no manejo médico da testosterona baixa após anabolizantes.",
+      "sourceTitle": "Anabolic steroid-induced hypogonadism: diagnosis and treatment (Fertil Steril, 2014)",
+      "sourceUrl": "https://doi.org/10.1016/j.fertnstert.2014.02.002"
+    },
+    {
+      "productSlug": "clomid",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em 79 homens após uso curto de anabolizantes, clomifeno acelerou a volta dos hormônios. Sem tratamento, a volta levou de 6 a 12 meses.",
+      "sourceTitle": "Post-cycle therapy after short-term anabolic-androgenic steroid use: comparative outcomes in recreational bodybuilders (BJU Int, 2026)",
+      "sourceUrl": "https://doi.org/10.1111/bju.70059"
+    },
+    {
+      "productSlug": "hcg",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em homens após uso curto de anabolizantes, clomifeno com hCG teve a melhor volta do volume dos testículos e do sêmen.",
+      "sourceTitle": "Post-cycle therapy after short-term anabolic-androgenic steroid use: comparative outcomes in recreational bodybuilders (BJU Int, 2026)",
+      "sourceUrl": "https://doi.org/10.1111/bju.70059"
+    },
+    {
+      "productSlug": "clomid",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Após 12 meses, 69% dos homens tratados com clomifeno tinham sêmen normal, contra 59% sem tratamento.",
+      "sourceTitle": "Post-cycle therapy after short-term anabolic-androgenic steroid use: comparative outcomes in recreational bodybuilders (BJU Int, 2026)",
+      "sourceUrl": "https://doi.org/10.1111/bju.70059"
+    },
+    {
+      "productSlug": "hcg",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Com clomifeno, 88% dos homens tinham sêmen normal após 12 meses, contra 59% sem tratamento.",
+      "sourceTitle": "Post-cycle therapy after short-term anabolic-androgenic steroid use: comparative outcomes in recreational bodybuilders (BJU Int, 2026)",
+      "sourceUrl": "https://doi.org/10.1111/bju.70059"
+    },
+    {
+      "productSlug": "follitropin-alfa",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Os 5 homens que receberam FSH recombinante após anabolizantes chegaram a sêmen normal em 12 meses.",
+      "sourceTitle": "Post-cycle therapy after short-term anabolic-androgenic steroid use: comparative outcomes in recreational bodybuilders (BJU Int, 2026)",
+      "sourceUrl": "https://doi.org/10.1111/bju.70059"
+    },
+    {
+      "productSlug": "follitropin-alfa",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para induzir a produção de espermatozoides no hipogonadismo hipogonadotrófico.",
+      "sourceTitle": "Follitropin alfa: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ae85b9c3-e7eb-4981-a5d9-346050e8f189"
+    },
+    {
+      "productSlug": "hmg",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "class",
+      "kind": "case-report",
+      "statement": "Relato de um caso: hCG com hMG reverteu em 3 meses a falta de espermatozoides após anabolizantes.",
+      "sourceTitle": "Successful treatment of anabolic steroid-induced azoospermia with human chorionic gonadotropin and human menopausal gonadotropin (Fertil Steril, 2003)",
+      "sourceUrl": "https://doi.org/10.1016/s0015-0282(03)00365-0"
+    },
+    {
+      "productSlug": "hcg",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "class",
+      "kind": "case-report",
+      "statement": "Relato de um caso: hCG com hMG reverteu em 3 meses a falta de espermatozoides após anabolizantes.",
+      "sourceTitle": "Successful treatment of anabolic steroid-induced azoospermia with human chorionic gonadotropin and human menopausal gonadotropin (Fertil Steril, 2003)",
+      "sourceUrl": "https://doi.org/10.1016/s0015-0282(03)00365-0"
+    },
+    {
+      "productSlug": "enclomiphene",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em ensaios com homens de testosterona baixa, elevou testosterona, LH e FSH e manteve os espermatozoides.",
+      "sourceTitle": "Enclomiphene citrate stimulates testosterone production while preventing oligospermia: a randomized phase II clinical trial comparing topical testosterone (Fertil Steril, 2014)",
+      "sourceUrl": "https://doi.org/10.1016/j.fertnstert.2014.06.004"
+    },
+    {
+      "productSlug": "enclomiphene",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Ao contrário da testosterona em gel, elevou a testosterona sem derrubar a contagem de espermatozoides.",
+      "sourceTitle": "Oral enclomiphene citrate raises testosterone and preserves sperm counts in obese hypogonadal men, unlike topical testosterone: restoration instead of replacement (BJU Int, 2016)",
+      "sourceUrl": "https://doi.org/10.1111/bju.13337"
+    },
+    {
+      "productSlug": "enclomiphene",
+      "collateralSlug": "eixo-hormonal",
+      "role": "limit",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Faltam estudos que validem o uso na testosterona baixa causada por anabolizantes.",
+      "sourceTitle": "Clomiphene Citrate in off-Label Post-Cycle Therapy: Mechanisms, Efficacy and Diagnostic Challenges in Endocrine Recovery Following Anabolic Steroid Use (Andrology, 2027)",
+      "sourceUrl": "https://doi.org/10.1111/andr.70306"
+    },
+    {
+      "productSlug": "kisspeptin",
+      "collateralSlug": "eixo-hormonal",
+      "role": "limit",
+      "scope": "class",
+      "kind": "review",
+      "statement": "Faltam estudos que validem o uso na testosterona baixa causada por anabolizantes.",
+      "sourceTitle": "Clomiphene Citrate in off-Label Post-Cycle Therapy: Mechanisms, Efficacy and Diagnostic Challenges in Endocrine Recovery Following Anabolic Steroid Use (Andrology, 2027)",
+      "sourceUrl": "https://doi.org/10.1111/andr.70306"
+    },
+    {
+      "productSlug": "nolvadex",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão cita SERMs, hCG, inibidores da aromatase e FSH na volta dos espermatozoides após anabolizantes.",
+      "sourceTitle": "Anabolic steroid misuse and male infertility: management and strategies to improve patient awareness (Expert Rev Endocrinol Metab, 2021)",
+      "sourceUrl": "https://doi.org/10.1080/17446651.2021.1921574"
+    },
+    {
+      "productSlug": "letrozole",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "Pode ajudar na infertilidade masculina, mas o sêmen não melhorou mais do que com SERMs ou hCG.",
+      "sourceTitle": "Efficacy and safety of letrozole or anastrozole in the treatment of male infertility with low testosterone-estradiol ratio: A meta-analysis and systematic review (Andrology, 2022)",
+      "sourceUrl": "https://doi.org/10.1111/andr.13185"
+    },
+    {
+      "productSlug": "anastrozole",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "Pode ajudar na infertilidade masculina, mas o sêmen não melhorou mais do que com SERMs ou hCG.",
+      "sourceTitle": "Efficacy and safety of letrozole or anastrozole in the treatment of male infertility with low testosterone-estradiol ratio: A meta-analysis and systematic review (Andrology, 2022)",
+      "sourceUrl": "https://doi.org/10.1111/andr.13185"
+    },
+    {
+      "productSlug": "clomid",
+      "collateralSlug": "fertilidade",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Outra revisão não achou evidência que baste para uso de rotina na infertilidade masculina.",
+      "sourceTitle": "Pharmacological non-hormonal treatment options for male infertility: a systematic review and network meta-analysis (BMC Urol, 2024)",
+      "sourceUrl": "https://doi.org/10.1186/s12894-024-01545-1"
+    },
+    {
+      "productSlug": "gonadorelin",
+      "collateralSlug": "fertilidade",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "Em pulsos, no hipogonadismo congênito, a produção de espermatozoides começou antes do que com gonadotrofinas.",
+      "sourceTitle": "Spermatogenesis of Male Patients with Congenital Hypogonadotropic Hypogonadism Receiving Pulsatile Gonadotropin-Releasing Hormone Therapy Versus Gonadotropin Therapy: A Systematic Review and Meta-Analysis (World J Mens Health, 2021)",
+      "sourceUrl": "https://doi.org/10.5534/wjmh.200043"
+    },
+    {
+      "productSlug": "triptorelin",
+      "collateralSlug": "eixo-hormonal",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A bula descreve o contrário: o uso contínuo suprime a hipófise e as gônadas. Não achamos estudo em pós-ciclo.",
+      "sourceTitle": "Triptorelin: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f41380e7-b830-432d-a5f5-a872932f107e"
+    },
+    {
+      "productSlug": "tongkat-ali",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou aumento da testosterona total em homens. Não estudou quem usou anabolizantes.",
+      "sourceTitle": "Eurycoma longifolia (Jack) Improves Serum Total Testosterone in Men: A Systematic Review and Meta-Analysis of Clinical Trials (Medicina (Kaunas), 2022)",
+      "sourceUrl": "https://doi.org/10.3390/medicina58081047"
+    },
+    {
+      "productSlug": "ashwagandha",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "A revisão classifica a planta como possivelmente eficaz para testosterona em homens saudáveis.",
+      "sourceTitle": "Do \"testosterone boosters\" really increase serum total testosterone? A systematic review (Int J Impot Res, 2024)",
+      "sourceUrl": "https://doi.org/10.1038/s41443-023-00763-9"
+    },
+    {
+      "productSlug": "trigonella-foenum-graecum",
+      "collateralSlug": "eixo-hormonal",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em ensaio contra placebo, subiu a testosterona na saliva. No sangue, a diferença para o placebo não se confirmou.",
+      "sourceTitle": "Effect of a plant extract of fenugreek (Trigonella foenum-graecum) on testosterone in blood plasma and saliva in a double blind randomized controlled intervention study (PLoS One, 2024)",
+      "sourceUrl": "https://doi.org/10.1371/journal.pone.0310170"
+    },
+    {
+      "productSlug": "tribulus-terrestris",
+      "collateralSlug": "eixo-hormonal",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Oito de dez estudos não viram mudança nos hormônios masculinos.",
+      "sourceTitle": "Effects of Tribulus (Tribulus terrestris L.) Supplementation on Erectile Dysfunction and Testosterone Levels in Men-A Systematic Review of Clinical Trials (Nutrients, 2025)",
+      "sourceUrl": "https://doi.org/10.3390/nu17071275"
+    },
+    {
+      "productSlug": "vitamin-d3",
+      "collateralSlug": "eixo-hormonal",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise não viu efeito da vitamina D na testosterona.",
+      "sourceTitle": "The effect of vitamin D supplementation on the androgenic profile in men: A systematic review and meta-analysis of clinical trials (Andrologia, 2019)",
+      "sourceUrl": "https://doi.org/10.1111/and.13343"
+    },
+    {
+      "productSlug": "tadalafil",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para disfunção erétil. Proibido com nitratos.",
+      "sourceTitle": "Tadalafil: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00cbc656-768d-4995-bb6d-a0d4b32a248c"
+    },
+    {
+      "productSlug": "sildenafil",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para disfunção erétil. Proibido com nitratos.",
+      "sourceTitle": "Sildenafil citrate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00ee09dd-2de0-4dc4-85f6-b51ed6eabd5b"
+    },
+    {
+      "productSlug": "vardenafil",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para disfunção erétil. Proibido com nitratos.",
+      "sourceTitle": "Vardenafil hydrochloride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=083a3282-254f-4042-b0eb-70f76a279f10"
+    },
+    {
+      "productSlug": "alprostadil",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para disfunção erétil, por injeção no pênis.",
+      "sourceTitle": "Alprostadil: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4dec1dbd-c63b-4a1b-81cb-c8d29696cc40"
+    },
+    {
+      "productSlug": "pt-141",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula só para mulheres antes da menopausa com desejo sexual baixo.",
+      "sourceTitle": "Bremelanotide: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f1d0c1b5-2f39-4bad-a6a4-0066e3ad5dcf"
+    },
+    {
+      "productSlug": "pt-141",
+      "collateralSlug": "libido-e-erecao",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A bula não cobre homens e proíbe o uso com pressão sem controle ou doença do coração.",
+      "sourceTitle": "Bremelanotide: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f1d0c1b5-2f39-4bad-a6a4-0066e3ad5dcf"
+    },
+    {
+      "productSlug": "pt-141",
+      "collateralSlug": "libido-e-erecao",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Uma nova análise dos ensaios considera pequeno o efeito.",
+      "sourceTitle": "Small Effects, Questionable Outcomes: Bremelanotide for Hypoactive Sexual Desire Disorder (J Sex Res, 2024)",
+      "sourceUrl": "https://doi.org/10.1080/00224499.2023.2175192"
+    },
+    {
+      "productSlug": "kisspeptin",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em homens com desejo sexual baixo, aumentou a resposta do cérebro e do pênis a estímulos sexuais.",
+      "sourceTitle": "Effects of Kisspeptin on Sexual Brain Processing and Penile Tumescence in Men With Hypoactive Sexual Desire Disorder: A Randomized Clinical Trial (JAMA Netw Open, 2023)",
+      "sourceUrl": "https://doi.org/10.1001/jamanetworkopen.2022.54313"
+    },
+    {
+      "productSlug": "kisspeptin",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em mulheres com desejo sexual baixo, mudou a resposta do cérebro a estímulos sexuais.",
+      "sourceTitle": "Effects of Kisspeptin Administration in Women With Hypoactive Sexual Desire Disorder: A Randomized Clinical Trial (JAMA Netw Open, 2022)",
+      "sourceUrl": "https://doi.org/10.1001/jamanetworkopen.2022.36131"
+    },
+    {
+      "productSlug": "mt-2-melanotan-2",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Causou ereção em 17 de 20 homens com disfunção erétil. Náusea forte em 12,9% na dose do estudo.",
+      "sourceTitle": "Melanocortin receptor agonists, penile erection, and sexual motivation: human studies with Melanotan II (Int J Impot Res, 2000)",
+      "sourceUrl": "https://doi.org/10.1038/sj.ijir.3900582"
+    },
+    {
+      "productSlug": "hcg",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "cohort",
+      "statement": "Em 20 homens com sintomas de testosterona baixa, a maioria por libido, energia ou ereção, metade relatou melhora.",
+      "sourceTitle": "Human Chorionic Gonadotropin monotherapy for the treatment of hypogonadal symptoms in men with total testosterone > 300 ng/dL (Int Braz J Urol, 2019)",
+      "sourceUrl": "https://doi.org/10.1590/S1677-5538.IBJU.2019.0132"
+    },
+    {
+      "productSlug": "yohimbine",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "Na metanálise, foi melhor que placebo na disfunção erétil.",
+      "sourceTitle": "Yohimbine for erectile dysfunction: a systematic review and meta-analysis of randomized clinical trials (J Urol, 1998)",
+      "sourceUrl": "https://doi.org/10.1016/s0022-5347(01)63942-9"
+    },
+    {
+      "productSlug": "l-citrulline",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em um ensaio com 24 homens, melhorou a rigidez na disfunção erétil leve.",
+      "sourceTitle": "Oral L-citrulline supplementation improves erection hardness in men with mild erectile dysfunction (Urology, 2011)",
+      "sourceUrl": "https://doi.org/10.1016/j.urology.2010.08.028"
+    },
+    {
+      "productSlug": "tongkat-ali",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em ensaio de 12 semanas, melhorou a função erétil e a libido contra placebo.",
+      "sourceTitle": "Randomized Clinical Trial on the Use of PHYSTA Freeze-Dried Water Extract of Eurycoma longifolia for the Improvement of Quality of Life and Sexual Well-Being in Men (Evid Based Complement Alternat Med, 2012)",
+      "sourceUrl": "https://doi.org/10.1155/2012/429268"
+    },
+    {
+      "productSlug": "maca",
+      "collateralSlug": "libido-e-erecao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "A revisão achou evidência limitada de melhora da função sexual.",
+      "sourceTitle": "Maca (L. meyenii) for improving sexual function: a systematic review (BMC Complement Altern Med, 2010)",
+      "sourceUrl": "https://doi.org/10.1186/1472-6882-10-44"
+    },
+    {
+      "productSlug": "tribulus-terrestris",
+      "collateralSlug": "libido-e-erecao",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "A revisão achou evidência fraca de efeito na ereção e nenhuma robusta de aumento da testosterona.",
+      "sourceTitle": "Effects of Tribulus (Tribulus terrestris L.) Supplementation on Erectile Dysfunction and Testosterone Levels in Men-A Systematic Review of Clinical Trials (Nutrients, 2025)",
+      "sourceUrl": "https://doi.org/10.3390/nu17071275"
+    },
+    {
+      "productSlug": "finasteride",
+      "collateralSlug": "libido-e-erecao",
+      "role": "limit",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Na metanálise, inibidores da 5α-redutase tiveram 1,57 vez o risco de disfunção sexual do placebo.",
+      "sourceTitle": "Adverse Sexual Effects of Treatment with Finasteride or Dutasteride for Male Androgenetic Alopecia: A Systematic Review and Meta-analysis (Acta Derm Venereol, 2019)",
+      "sourceUrl": "https://doi.org/10.2340/00015555-3035"
+    },
+    {
+      "productSlug": "dutasteride",
+      "collateralSlug": "libido-e-erecao",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A bula lista impotência, queda da libido e alteração da ejaculação.",
+      "sourceTitle": "Dutasteride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=170f01fe-5048-413c-b4cd-8311e1a2728a"
+    },
+    {
+      "productSlug": "tadalafil",
+      "collateralSlug": "prostata",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para os sintomas da próstata aumentada.",
+      "sourceTitle": "Tadalafil: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00cbc656-768d-4995-bb6d-a0d4b32a248c"
+    },
+    {
+      "productSlug": "finasteride",
+      "collateralSlug": "prostata",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para a próstata aumentada.",
+      "sourceTitle": "Finasteride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=13673a09-8a50-5cd0-e063-6294a90a3d5b"
+    },
+    {
+      "productSlug": "dutasteride",
+      "collateralSlug": "prostata",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para a próstata aumentada.",
+      "sourceTitle": "Dutasteride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=170f01fe-5048-413c-b4cd-8311e1a2728a"
+    },
+    {
+      "productSlug": "serenoa",
+      "collateralSlug": "prostata",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A revisão Cochrane achou pouco ou nenhum benefício do Saw Palmetto sozinho nos sintomas urinários.",
+      "sourceTitle": "Serenoa repens for the treatment of lower urinary tract symptoms due to benign prostatic enlargement (Cochrane Database Syst Rev, 2023)",
+      "sourceUrl": "https://doi.org/10.1002/14651858.CD001423.pub4"
+    },
+    {
+      "productSlug": "finasteride",
+      "collateralSlug": "dht",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Bloqueia a 5α-redutase, a enzima que transforma testosterona em DHT.",
+      "sourceTitle": "Finasteride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00e934bb-c15b-490a-a852-839689a1231a"
+    },
+    {
+      "productSlug": "dutasteride",
+      "collateralSlug": "dht",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Bloqueia os dois tipos da 5α-redutase, a enzima que transforma testosterona em DHT.",
+      "sourceTitle": "Dutasteride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=170f01fe-5048-413c-b4cd-8311e1a2728a"
+    },
+    {
+      "productSlug": "serenoa",
+      "collateralSlug": "dht",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em ensaio contra placebo, o óleo de Saw Palmetto reduziu o DHT no sangue.",
+      "sourceTitle": "Oral and Topical Administration of a Standardized Saw Palmetto Oil Reduces Hair Fall and Improves the Hair Growth in Androgenetic Alopecia Subjects - A 16-Week Randomized, Placebo-Controlled Study (Clin Cosmet Investig Dermatol, 2023)",
+      "sourceUrl": "https://doi.org/10.2147/CCID.S435795"
+    },
+    {
+      "productSlug": "dutasteride",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Com testosterona injetada, baixou o DHT, mas próstata e oleosidade da pele não mudaram contra placebo.",
+      "sourceTitle": "Effect of testosterone supplementation with and without a dual 5α-reductase inhibitor on fat-free mass in men with suppressed testosterone production: a randomized controlled trial (JAMA, 2012)",
+      "sourceUrl": "https://doi.org/10.1001/jama.2012.227"
+    },
+    {
+      "productSlug": "finasteride",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para a calvície masculina. Só para homens.",
+      "sourceTitle": "Finasteride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00e934bb-c15b-490a-a852-839689a1231a"
+    },
+    {
+      "productSlug": "dutasteride",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "Na comparação de 23 estudos, teve o maior ganho de fios em 24 semanas.",
+      "sourceTitle": "Relative Efficacy of Minoxidil and the 5-α Reductase Inhibitors in Androgenetic Alopecia Treatment of Male Patients: A Network Meta-analysis (JAMA Dermatol, 2022)",
+      "sourceUrl": "https://doi.org/10.1001/jamadermatol.2021.5743"
+    },
+    {
+      "productSlug": "minoxidil",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula, na pele, para a calvície no topo da cabeça.",
+      "sourceTitle": "Minoxidil: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00c83180-0e13-4a07-9ce8-a9cae19a79a3"
+    },
+    {
+      "productSlug": "serenoa",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em ensaio contra placebo, o óleo de Saw Palmetto reduziu a queda de fios.",
+      "sourceTitle": "Oral and Topical Administration of a Standardized Saw Palmetto Oil Reduces Hair Fall and Improves the Hair Growth in Androgenetic Alopecia Subjects - A 16-Week Randomized, Placebo-Controlled Study (Clin Cosmet Investig Dermatol, 2023)",
+      "sourceUrl": "https://doi.org/10.2147/CCID.S435795"
+    },
+    {
+      "productSlug": "ahk-cu",
+      "collateralSlug": "queda-de-cabelo",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Só há estudo em folículos fora do corpo. Não achamos ensaio em pessoas.",
+      "sourceTitle": "The effect of tripeptide-copper complex on human hair growth in vitro (Arch Pharm Res, 2007)",
+      "sourceUrl": "https://doi.org/10.1007/BF02978833"
+    },
+    {
+      "productSlug": "isotretinoin",
+      "collateralSlug": "acne",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para acne nodular grave. Proibido na gravidez.",
+      "sourceTitle": "Isotretinoin: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0114567b-3bac-490d-b9eb-03a6c5d90935"
+    },
+    {
+      "productSlug": "clascoterone",
+      "collateralSlug": "acne",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para acne. Bloqueia na pele o receptor dos hormônios masculinos.",
+      "sourceTitle": "Clascoterone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1673a84b-7f5c-47ab-a99c-1e3db21a6a09"
+    },
+    {
+      "productSlug": "spironolactone",
+      "collateralSlug": "acne",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em mulheres adultas com acne persistente, foi melhor que placebo.",
+      "sourceTitle": "Effectiveness of spironolactone for women with acne vulgaris (SAFA) in England and Wales: pragmatic, multicentre, phase 3, double blind, randomised controlled trial (BMJ, 2023)",
+      "sourceUrl": "https://doi.org/10.1136/bmj-2022-074349"
+    },
+    {
+      "productSlug": "zinc-picolinate",
+      "collateralSlug": "acne",
+      "role": "control",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou menos lesões inflamadas com zinco. A fonte trata de zinco, não deste sal.",
+      "sourceTitle": "Serum zinc levels and efficacy of zinc treatment in acne vulgaris: A systematic review and meta-analysis (Dermatol Ther, 2020)",
+      "sourceUrl": "https://doi.org/10.1111/dth.14252"
+    },
+    {
+      "productSlug": "finasteride",
+      "collateralSlug": "virilizacao",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Bula só para homens. Proibido na gravidez pelo risco ao feto masculino.",
+      "sourceTitle": "Finasteride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00e934bb-c15b-490a-a852-839689a1231a"
+    },
+    {
+      "productSlug": "spironolactone",
+      "collateralSlug": "virilizacao",
+      "role": "control",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Estudado em mulheres com excesso de pelos por hormônio masculino. Não estudou esteroides.",
+      "sourceTitle": "Interventions for hirsutism (excluding laser and photoepilation therapy alone) (Cochrane Database Syst Rev, 2015)",
+      "sourceUrl": "https://doi.org/10.1002/14651858.CD010334.pub2"
+    },
+    {
+      "productSlug": "losartan",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão.",
+      "sourceTitle": "Losartan potassium: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=021cd76a-b093-4704-8410-5e7d01e20a54"
+    },
+    {
+      "productSlug": "lisinopril",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão.",
+      "sourceTitle": "Lisinopril: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=021831ab-dfeb-40fc-aede-4aa1fbb8d918"
+    },
+    {
+      "productSlug": "amlodipine",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão.",
+      "sourceTitle": "Amlodipine besylate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=003dd1ec-16f8-4f96-b6a8-c4689d35892a"
+    },
+    {
+      "productSlug": "spironolactone",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para hipertensão, somado a outro remédio.",
+      "sourceTitle": "Spironolactone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0347c155-4164-46bb-a554-2d5b96489b6f"
+    },
+    {
+      "productSlug": "minoxidil",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "O comprimido é indicado em bula só para hipertensão grave.",
+      "sourceTitle": "Minoxidil: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02d7399f-94cc-f718-f214-587301edd138"
+    },
+    {
+      "productSlug": "tadalafil",
+      "collateralSlug": "pressao",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Baixa um pouco a pressão. Não é indicado para hipertensão, e com nitratos a queda é perigosa.",
+      "sourceTitle": "Tadalafil: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=00cbc656-768d-4995-bb6d-a0d4b32a248c"
+    },
+    {
+      "productSlug": "hibiscus-sabdariffa",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou queda da pressão com hibisco.",
+      "sourceTitle": "A systematic review and meta-analysis of the effects of Hibiscus sabdariffa on blood pressure and cardiometabolic markers (Nutr Rev, 2022)",
+      "sourceUrl": "https://doi.org/10.1093/nutrit/nuab104"
+    },
+    {
+      "productSlug": "allium-sativum",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou queda da pressão com alho em pessoas com hipertensão.",
+      "sourceTitle": "Effect of garlic on blood pressure: a meta-analysis (J Clin Hypertens (Greenwich), 2015)",
+      "sourceUrl": "https://doi.org/10.1111/jch.12473"
+    },
+    {
+      "productSlug": "magnesium-glycinate",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou pequena queda da pressão com magnésio. A fonte trata de magnésio, não deste sal.",
+      "sourceTitle": "Effects of Magnesium Supplementation on Blood Pressure: A Meta-Analysis of Randomized Double-Blind Placebo-Controlled Trials (Hypertension, 2016)",
+      "sourceUrl": "https://doi.org/10.1161/HYPERTENSIONAHA.116.07664"
+    },
+    {
+      "productSlug": "taurine",
+      "collateralSlug": "pressao",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou queda da pressão com taurina.",
+      "sourceTitle": "Insights into the cardiovascular benefits of taurine: a systematic review and meta-analysis (Nutr J, 2024)",
+      "sourceUrl": "https://doi.org/10.1186/s12937-024-00995-5"
+    },
+    {
+      "productSlug": "omega-3",
+      "collateralSlug": "colesterol",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou queda de triglicerídeos e do colesterol não HDL.",
+      "sourceTitle": "Association Between Omega-3 Fatty Acid Intake and Dyslipidemia: A Continuous Dose-Response Meta-Analysis of Randomized Controlled Trials (J Am Heart Assoc, 2023)",
+      "sourceUrl": "https://doi.org/10.1161/JAHA.123.029512"
+    },
+    {
+      "productSlug": "berberine",
+      "collateralSlug": "colesterol",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou queda de LDL, colesterol total e triglicerídeos.",
+      "sourceTitle": "The Effect of Berberine on Metabolic Profiles in Type 2 Diabetic Patients: A Systematic Review and Meta-Analysis of Randomized Controlled Trials (Oxid Med Cell Longev, 2021)",
+      "sourceUrl": "https://doi.org/10.1155/2021/2074610"
+    },
+    {
+      "productSlug": "isotretinoin",
+      "collateralSlug": "colesterol",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Triglicerídeos subiram muito em cerca de 25% dos pacientes.",
+      "sourceTitle": "Isotretinoin: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0114567b-3bac-490d-b9eb-03a6c5d90935"
+    },
+    {
+      "productSlug": "bromocriptine",
+      "collateralSlug": "prolactina",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para prolactina alta.",
+      "sourceTitle": "Bromocriptine mesylate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0ee2da00-faf8-4c51-a696-9462fa4f6050"
+    },
+    {
+      "productSlug": "spironolactone",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para o inchaço da cirrose e da síndrome nefrótica.",
+      "sourceTitle": "Spironolactone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0347c155-4164-46bb-a554-2d5b96489b6f"
+    },
+    {
+      "productSlug": "hydrochlorothiazide",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para inchaço, inclusive o causado por corticoide e estrogênio.",
+      "sourceTitle": "Hydrochlorothiazide: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=01ad3531-5ed9-434c-b7d5-02d72aa82e46"
+    },
+    {
+      "productSlug": "spironolactone",
+      "collateralSlug": "ginecomastia",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A própria espironolactona pode causar ginecomastia.",
+      "sourceTitle": "Spironolactone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0347c155-4164-46bb-a554-2d5b96489b6f"
+    },
+    {
+      "productSlug": "minoxidil",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "O comprimido retém líquido e costuma exigir diurético.",
+      "sourceTitle": "Minoxidil: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02d7399f-94cc-f718-f214-587301edd138"
+    },
+    {
+      "productSlug": "ashwagandha",
+      "collateralSlug": "humor",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou menos estresse e ansiedade.",
+      "sourceTitle": "Does Ashwagandha supplementation have a beneficial effect on the management of anxiety and stress? A systematic review and meta-analysis of randomized controlled trials (Phytother Res, 2022)",
+      "sourceUrl": "https://doi.org/10.1002/ptr.7598"
+    },
+    {
+      "productSlug": "crocus-sativus",
+      "collateralSlug": "humor",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "Na metanálise, não ficou atrás de antidepressivos comuns em sintomas de depressão e ansiedade.",
+      "sourceTitle": "Effect of Saffron Versus Selective Serotonin Reuptake Inhibitors (SSRIs) in Treatment of Depression and Anxiety: A Meta-analysis of Randomized Controlled Trials (Nutr Rev, 2025)",
+      "sourceUrl": "https://doi.org/10.1093/nutrit/nuae076"
+    },
+    {
+      "productSlug": "omega-3",
+      "collateralSlug": "humor",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise achou menos sintomas de depressão, com fórmulas ricas em EPA.",
+      "sourceTitle": "Efficacy of omega-3 PUFAs in depression: A meta-analysis (Transl Psychiatry, 2019)",
+      "sourceUrl": "https://doi.org/10.1038/s41398-019-0515-5"
+    },
+    {
+      "productSlug": "bpc-157",
+      "collateralSlug": "tendoes",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "review",
+      "statement": "Os resultados vêm de animais. Em pessoas, só um estudo pequeno, com dor no joelho, e sem dados de segurança.",
+      "sourceTitle": "Emerging Use of BPC-157 in Orthopaedic Sports Medicine: A Systematic Review (HSS J, 2025)",
+      "sourceUrl": "https://doi.org/10.1177/15563316251355551"
+    },
+    {
+      "productSlug": "vitamin-c",
+      "collateralSlug": "tendoes",
+      "role": "control",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Com gelatina, antes do treino, aumentou a síntese de colágeno em 8 homens.",
+      "sourceTitle": "Vitamin C-enriched gelatin supplementation before intermittent activity augments collagen synthesis (Am J Clin Nutr, 2017)",
+      "sourceUrl": "https://doi.org/10.3945/ajcn.116.138594"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Falta de espermatozoides está entre as reações descritas em doses altas.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Depressão e ansiedade estão entre as reações descritas.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Retenção de sódio e água está entre as reações descritas.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "prostata",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Homens mais velhos podem ter mais risco de aumento da próstata.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "Falta de espermatozoides está entre as reações descritas em doses altas.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "Depressão e ansiedade estão entre as reações descritas.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "Retenção de sódio e água está entre as reações descritas.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "prostata",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "Homens mais velhos podem ter mais risco de aumento da próstata.",
+      "sourceTitle": "Testosterone cypionate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1e2f2ed8-7a1c-4d89-aa00-d8a422c8e70b"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "prostata",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Homens mais velhos podem ter mais risco de aumento da próstata.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "prostata",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Homens mais velhos podem ter mais risco de aumento da próstata.",
+      "sourceTitle": "Oxandrolone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52bc111a-c4a4-44fc-ac45-82e00d64f65e"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "prostata",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Homens mais velhos podem ter mais risco de aumento da próstata.",
+      "sourceTitle": "Oxymetholone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "prostata",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Homens mais velhos podem ter mais risco de aumento da próstata.",
+      "sourceTitle": "Methyltestosterone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=77bb4ef4-c10e-4acc-8225-651d003f4561"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "prostata",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Homens mais velhos podem ter mais risco de aumento da próstata.",
+      "sourceTitle": "Fluoxymesterone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=06ed7534-6296-409b-ac65-e3e8798baa0f"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Inchaço está entre os riscos descritos.",
+      "sourceTitle": "Nandrolone decanoate: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f059e04-1ebc-40bb-a49c-f9d90d41b1cb"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Inchaço está entre os riscos descritos.",
+      "sourceTitle": "Oxymetholone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b9c6c34-9cb2-4d70-b70e-c7ce2fda4212"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "retencao-de-liquido",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Inchaço está entre os riscos descritos.",
+      "sourceTitle": "Fluoxymesterone: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=06ed7534-6296-409b-ac65-e3e8798baa0f"
+    },
+    {
+      "productSlug": "1-andro",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "1-andro",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "epi-andro",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "epi-andro",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "fertilidade",
+      "role": "cause",
+      "scope": "class",
+      "kind": "meta-analysis",
+      "statement": "Com esteroides anabolizantes, caem a produção e a qualidade dos espermatozoides.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "humor",
+      "role": "cause",
+      "scope": "class",
+      "kind": "review",
+      "statement": "A revisão liga anabolizantes a depressão no uso longo, euforia no curto e depressão na parada.",
+      "sourceTitle": "Anabolic-androgenic steroid use and psychopathology in athletes. A systematic review (Curr Neuropharmacol, 2015)",
+      "sourceUrl": "https://doi.org/10.2174/1570159X13666141210222725"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "dht",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "A testosterona vira DHT no corpo. O DHT é um dos seus principais metabólitos ativos.",
+      "sourceTitle": "Xyosted (testosterone enanthate): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8a3d204c-be26-49e0-8599-0ac12a272e81"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "dht",
+      "role": "cause",
+      "scope": "class",
+      "kind": "label",
+      "statement": "A testosterona vira DHT no corpo. O DHT é um dos seus principais metabólitos ativos.",
+      "sourceTitle": "Xyosted (testosterone enanthate): FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8a3d204c-be26-49e0-8599-0ac12a272e81"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 5878: Oxandrolone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/5878"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 3037705: Methenolone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/3037705"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 6011: Dromostanolone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/6011"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 25249: Stanozolol",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/25249"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 237186: Methasterone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/237186"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 5281034: Oxymetholone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/5281034"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 15020: Mesterolone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/15020"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 236666: 1-Testosterone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/236666"
+    },
+    {
+      "productSlug": "epi-andro",
+      "collateralSlug": "dht",
+      "role": "limit",
+      "scope": "compound",
+      "kind": "record",
+      "statement": "A molécula já nasce 5α-reduzida, como o DHT. Bloquear a 5α-redutase não corta a ação dela.",
+      "sourceTitle": "PubChem CID 441302: Epiandrosterone",
+      "sourceUrl": "https://pubchem.ncbi.nlm.nih.gov/compound/441302"
+    },
+    {
+      "productSlug": "dianabol",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "compound",
+      "kind": "trial",
+      "statement": "Em nove pacientes, piorou a tolerância à glicose e reduziu a sensibilidade à insulina.",
+      "sourceTitle": "Insulin action and dynamics modelled in patients taking the anabolic steroid methandienone (Dianabol) (Clin Sci, 1986)",
+      "sourceUrl": "https://doi.org/10.1042/cs0710665"
+    },
+    {
+      "productSlug": "anadrol",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "anavar",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "dhb",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "equipoise",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "halotestin",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "masteron",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "methyltestosterone",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "nandrolone",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "primobolan",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "proviron",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "superdrol",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "sustanon-250",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "testosterone",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "trenbolone",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "trestolone",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "turinabol",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "winstrol",
+      "collateralSlug": "glicose",
+      "role": "cause",
+      "scope": "class",
+      "kind": "cohort",
+      "statement": "Em estudo transversal, usuários e ex-usuários de anabolizantes tiveram menor sensibilidade à insulina que o grupo de comparação.",
+      "sourceTitle": "Insulin sensitivity in relation to fat distribution and plasma adipocytokines among abusers of anabolic androgenic steroids (Clin Endocrinol, 2017)",
+      "sourceUrl": "https://doi.org/10.1111/cen.13372"
+    },
+    {
+      "productSlug": "metformin",
+      "collateralSlug": "glicose",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para controlar a glicose no diabetes tipo 2.",
+      "sourceTitle": "Metformin hydrochloride: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=011de1a5-1ac0-4831-9e8d-26ec79ba2205"
+    },
+    {
+      "productSlug": "berberine",
+      "collateralSlug": "glicose",
+      "role": "control",
+      "scope": "compound",
+      "kind": "meta-analysis",
+      "statement": "A metanálise em diabetes tipo 2 achou queda da glicose em jejum e da hemoglobina glicada.",
+      "sourceTitle": "The Effect of Berberine on Metabolic Profiles in Type 2 Diabetic Patients: A Systematic Review and Meta-Analysis of Randomized Controlled Trials (Oxid Med Cell Longev, 2021)",
+      "sourceUrl": "https://doi.org/10.1155/2021/2074610"
+    },
+    {
+      "productSlug": "semaglutide",
+      "collateralSlug": "glicose",
+      "role": "control",
+      "scope": "compound",
+      "kind": "label",
+      "statement": "Indicado em bula para controlar a glicose no diabetes tipo 2.",
+      "sourceTitle": "Ozempic: FDA label (DailyMed)",
+      "sourceUrl": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=42bdd912-2393-44c4-b7e0-47672ca28991"
+    }
+  ],
+  "paths": [
+    {
+      "causeSlug": "dht",
+      "effectSlug": "queda-de-cabelo",
+      "statement": "A calvície masculina está ligada à produção de DHT.",
+      "sourceTitle": "Selective non-steroidal inhibitors of 5 alpha-reductase type 1 (J Steroid Biochem Mol Biol, 2004)",
+      "sourceUrl": "https://doi.org/10.1016/j.jsbmb.2003.10.004"
+    },
+    {
+      "causeSlug": "dht",
+      "effectSlug": "acne",
+      "statement": "A acne está ligada à produção de DHT.",
+      "sourceTitle": "Selective non-steroidal inhibitors of 5 alpha-reductase type 1 (J Steroid Biochem Mol Biol, 2004)",
+      "sourceUrl": "https://doi.org/10.1016/j.jsbmb.2003.10.004"
+    },
+    {
+      "causeSlug": "dht",
+      "effectSlug": "prostata",
+      "statement": "A próstata aumentada está ligada à produção de DHT.",
+      "sourceTitle": "Selective non-steroidal inhibitors of 5 alpha-reductase type 1 (J Steroid Biochem Mol Biol, 2004)",
+      "sourceUrl": "https://doi.org/10.1016/j.jsbmb.2003.10.004"
+    },
+    {
+      "causeSlug": "dht",
+      "effectSlug": "virilizacao",
+      "statement": "Os pelos de padrão masculino na mulher estão ligados à produção de DHT.",
+      "sourceTitle": "Selective non-steroidal inhibitors of 5 alpha-reductase type 1 (J Steroid Biochem Mol Biol, 2004)",
+      "sourceUrl": "https://doi.org/10.1016/j.jsbmb.2003.10.004"
+    },
+    {
+      "causeSlug": "estrogenio",
+      "effectSlug": "ginecomastia",
+      "statement": "A ginecomastia costuma vir de estrogênio demais ou hormônio masculino de menos.",
+      "sourceTitle": "Gynecomastia and hormones (Endocrine, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s12020-016-0975-9"
+    },
+    {
+      "causeSlug": "eixo-hormonal",
+      "effectSlug": "ginecomastia",
+      "statement": "A ginecomastia costuma vir de estrogênio demais ou hormônio masculino de menos.",
+      "sourceTitle": "Gynecomastia and hormones (Endocrine, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s12020-016-0975-9"
+    },
+    {
+      "causeSlug": "eixo-hormonal",
+      "effectSlug": "libido-e-erecao",
+      "statement": "Libido baixa está entre os sintomas da parada dos anabolizantes.",
+      "sourceTitle": "Common symptoms associated with usage and cessation of anabolic androgenic steroids in men (Best Pract Res Clin Endocrinol Metab, 2022)",
+      "sourceUrl": "https://doi.org/10.1016/j.beem.2022.101691"
+    },
+    {
+      "causeSlug": "eixo-hormonal",
+      "effectSlug": "humor",
+      "statement": "Humor baixo está entre os sintomas da parada dos anabolizantes.",
+      "sourceTitle": "Common symptoms associated with usage and cessation of anabolic androgenic steroids in men (Best Pract Res Clin Endocrinol Metab, 2022)",
+      "sourceUrl": "https://doi.org/10.1016/j.beem.2022.101691"
+    },
+    {
+      "causeSlug": "eixo-hormonal",
+      "effectSlug": "fertilidade",
+      "statement": "Com LH e FSH baixos, a produção de espermatozoides cai.",
+      "sourceTitle": "Effects of Anabolic Androgenic Steroids on the Reproductive System of Athletes and Recreational Users: A Systematic Review and Meta-Analysis (Sports Med, 2017)",
+      "sourceUrl": "https://doi.org/10.1007/s40279-017-0709-z"
+    },
+    {
+      "causeSlug": "prolactina",
+      "effectSlug": "libido-e-erecao",
+      "statement": "Em homens com disfunção erétil e prolactina acima de 35 ng/ml, baixar a prolactina ajudou 8 de 12.",
+      "sourceTitle": "Endocrine screening in 1,022 men with erectile dysfunction: clinical significance and cost-effective strategy (J Urol, 1997)",
+      "sourceUrl": "https://doi.org/10.1016/s0022-5347(01)64123-5"
+    }
+  ]
+}

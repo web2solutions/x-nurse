@@ -57,6 +57,18 @@ const number = (value: number) => value.toLocaleString('pt-BR');
 /** Six cells around the center, clockwise from the top left. */
 const cells = [[162, 95], [318, 95], [396, 230], [318, 365], [162, 365], [84, 230]] as const;
 
+/** A name too wide for its cell breaks once, at the space that leaves the two lines most even. */
+function labelLines(label: string): string[] {
+  if (label.length <= 14) return [label];
+  const words = label.split(' ');
+  const cuts = words.slice(1).map((_, at) => [
+    words.slice(0, at + 1).join(' '), words.slice(at + 1).join(' '),
+  ]);
+  return cuts.sort((a, b) => (
+    Math.max(...a.map((line) => line.length)) - Math.max(...b.map((line) => line.length))
+  ))[0] ?? [label];
+}
+
 /** The compound catalogs as a honeycomb, each cell a link with its real count (AC-027.2). */
 export function CatalogMap({ domains }: { domains: HomeDomain[] }) {
   const compounds = compoundsOf(domains);
@@ -75,13 +87,26 @@ export function CatalogMap({ domains }: { domains: HomeDomain[] }) {
           kind, href, label, count, unit,
         }, index) => {
           const [x, y] = cells[index]!;
+          const lines = labelLines(label);
+          const drop = (lines.length - 1) * 18;
+          // A second line of text takes its room from the drawing.
+          const [wide, tall] = drop ? [74, 47] : [92, 58];
           return (
             <a key={kind} href={href} data-live-section={kind} aria-label={`${label}: ${number(count)} ${unit}`} className={cn('group', pitches[kind].tone)}>
               <path d={hexagon(x, y, 84)} className="fill-card transition-colors group-hover:fill-elevated" stroke="currentColor" strokeWidth="2" strokeOpacity=".7" />
               <path d={hexagon(x, y, 84)} fill="currentColor" fillOpacity=".08" />
-              <CompoundArt kind={kind} weight={6} x={x - 46} y={y - 62} width="92" height="58" />
-              <text x={x} y={y + 24} textAnchor="middle" className="fill-foreground" fontSize="17" fontWeight="700">{label}</text>
-              <text x={x} y={y + 44} textAnchor="middle" className="fill-muted" fontSize="14" data-live-count={kind}>{`${number(count)} ${unit}`}</text>
+              <CompoundArt
+                kind={kind}
+                weight={6}
+                x={x - wide / 2}
+                y={y - (drop ? 56 : 62)}
+                width={wide}
+                height={tall}
+              />
+              <text x={x} y={y + 24 - drop / 2} textAnchor="middle" className="fill-foreground" fontSize="17" fontWeight="700">
+                {lines.map((line, at) => <tspan key={line} x={x} dy={at ? 18 : 0}>{line}</tspan>)}
+              </text>
+              <text x={x} y={y + 44 + drop / 2} textAnchor="middle" className="fill-muted" fontSize="14" data-live-count={kind}>{`${number(count)} ${unit}`}</text>
             </a>
           );
         })}

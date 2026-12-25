@@ -56,9 +56,11 @@ export function GuideFrame({
 
 /** The frame that opens a list: the color of its domain, its count, and its scene (005/FR-029). */
 export function OpeningFrame({
-  kind, title, total, guide = true, overlap = true, tools = null, children,
+  kind, title, total, lead = '', guide = true, overlap = true, tools = null, children,
 }: {
   kind: DomainKind; title: string; total: number;
+  /** What to do here; it holds the count, so the title goes without it. */
+  lead?: string;
   /** False while the guide of the domain has nothing to show. */
   guide?: boolean;
   /** The title sits over the empty top of a 3D scene. */
@@ -75,7 +77,10 @@ export function OpeningFrame({
       data-list-opening={kind}
     >
       <header className={cn('pointer-events-none relative z-10 flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5', children && overlap && 'sm:-mb-32')}>
-        <h1 className="public-display text-3xl sm:text-5xl"><span className="text-[var(--domain)]">{total}</span> {title}</h1>
+        <div className="min-w-0">
+          <h1 className="public-display text-3xl sm:text-5xl">{lead ? null : <><span className="text-[var(--domain)]">{total}</span>{' '}</>}{title}</h1>
+          {lead ? <p className="mt-1 text-sm text-muted sm:text-base">{lead}</p> : null}
+        </div>
         {guide ? <Link href={`/guia/${slug}`} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--domain)] px-5 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]">Abrir o guia<ArrowRight className="size-4" aria-hidden /></Link> : null}
         {tools ? <div className="pointer-events-auto basis-full">{tools}</div> : null}
       </header>

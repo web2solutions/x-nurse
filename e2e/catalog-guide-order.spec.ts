@@ -71,7 +71,7 @@ test('XNU-303 shared guides keep the snapshot type and product identity in eithe
       await combined.reduce(async (previous, product) => {
         await previous;
         const supplement = product.slug.endsWith('-lipo-c');
-        const type = supplement ? 'supplement' : 'supply';
+        const type = supplement ? 'supplement' : 'peptide';
         expect(product.type).toBe(type);
         const url = `${origins.api}/v1/public/catalog/products`;
         const listing = await request.get(`${url}?type=${type}`);
@@ -84,7 +84,7 @@ test('XNU-303 shared guides keep the snapshot type and product identity in eithe
         expect(detail.type).toBe(type);
         const source = rows.find((row) => row.slug === product.slug);
         expect(detail.guide.scalars.routePt).toBe(source?.scalars.routePt);
-        const section = supplement ? 'suplementos' : 'controle-de-danos';
+        const section = supplement ? 'suplementos' : 'peptideos';
         await page.goto(`${origins.site}/${section}/${product.slug}`);
         const title = page.getByRole('heading', { name: detail.name, exact: true }).first();
         await expect(title).toBeVisible();

@@ -62,6 +62,8 @@ export const stackPaths = {
 export const harmControlPaths = {
   publicContexts: '/v1/public/harm-control',
   adminContexts: '/v1/admin/harm-control',
+  publicCollaterals: '/v1/public/collaterals',
+  productFacts: '/v1/public/product-facts/:slug',
 } as const;
 
 export const harmControlContextSchema = z.object({
@@ -80,6 +82,100 @@ export const harmControlContextListSchema = z.object({
   contexts: z.array(harmControlContextSchema),
 });
 
+const sourced = {
+  sourceTitle: z.string().min(1).max(300),
+  sourceUrl: z.string().url().startsWith('https://').max(400),
+};
+
+/** A collateral of harm control (023/FR-017). Its slug is the slug of its name. */
+export const collateralSchema = z.object({
+  slug,
+  name: z.string().min(1).max(160),
+  label: z.string().min(1).max(60),
+  summary: z.string().min(1).max(200),
+  /** What to do when no item of the catalog answers. */
+  care: z.object({ text: z.string().min(1).max(300), ...sourced }).nullable(),
+  /** The place of the drawn body that stands for it (023/FR-019). */
+  place: slug.nullable(),
+});
+
+/**
+ * A point on the skin of the drawn body, measured in front of an organ of the atlas (023/FR-019).
+ * `system` shows that organ, `reach` is how far the skin opens over it, and `concepts` are the ones
+ * of the Foundational Model of Anatomy the point was measured on.
+ */
+export const bodyPlaceSchema = z.object({
+  slug,
+  name: z.string().min(1).max(80),
+  system: z.enum([
+    'muscular', 'skeletal', 'cardiovascular', 'respiratory', 'digestive', 'urinary', 'nervous',
+    'endocrine', 'reproductive',
+  ]).nullable(),
+  reach: z.number().positive().max(0.5).nullable(),
+  x: z.number().min(-1).max(1),
+  y: z.number().min(-2).max(2),
+  z: z.number().min(-1).max(1),
+  concepts: z.array(z.string().regex(/^FMA\d+$/u)).min(1),
+}).refine(({ system, reach }) => system !== null || reach === null);
+
+/** A published class of products with its Portuguese name, and whether it names a plant. */
+export const productClassSchema = z.object({
+  name: z.string().min(1).max(160),
+  label: z.string().min(1).max(160),
+  plant: z.boolean(),
+});
+
+/**
+ * What one public source says about one product and one collateral: that the product causes it,
+ * that it is studied or indicated for it, or that it does not reach it or brings a risk there
+ * (`limit`).
+ * `class` means that the source speaks about the class.
+ */
+export const collateralEvidenceSchema = z.object({
+  productSlug: slug,
+  collateralSlug: slug,
+  role: z.enum(['cause', 'control', 'limit']),
+  scope: z.enum(['compound', 'class']),
+  kind: z.enum(['label', 'meta-analysis', 'trial', 'cohort', 'review', 'case-report', 'record']),
+  statement: z.string().min(1).max(300),
+  ...sourced,
+});
+
+/** One collateral that leads to another one: DHT to hair loss, for example. */
+export const collateralPathSchema = z.object({
+  causeSlug: slug,
+  effectSlug: slug,
+  statement: z.string().min(1).max(300),
+  ...sourced,
+});
+
+export const collateralKnowledgeSchema = z.object({
+  collaterals: z.array(collateralSchema),
+  evidence: z.array(collateralEvidenceSchema),
+  paths: z.array(collateralPathSchema),
+  places: z.array(bodyPlaceSchema),
+  classes: z.array(productClassSchema),
+});
+
+/** One fact of a product, with the public source that says it (023/FR-018). */
+export const productFactSchema = z.object({
+  field: z.enum([
+    'caution', 'plant', 'constituents', 'tradition', 'mechanism', 'formula', 'halfLife', 'route',
+    'regulatory', 'storage', 'studies',
+  ]),
+  value: z.string().min(1).max(300),
+  ...sourced,
+});
+
+export const productFactListSchema = z.object({ facts: z.array(productFactSchema) });
+
+export type BodyPlace = z.infer<typeof bodyPlaceSchema>;
+export type ProductClass = z.infer<typeof productClassSchema>;
+export type Collateral = z.infer<typeof collateralSchema>;
+export type CollateralEvidence = z.infer<typeof collateralEvidenceSchema>;
+export type CollateralPath = z.infer<typeof collateralPathSchema>;
+export type ProductFact = z.infer<typeof productFactSchema>;
+export type CollateralKnowledge = z.infer<typeof collateralKnowledgeSchema>;
 export type Stack = z.infer<typeof stackSchema>;
 export type StackSummary = z.infer<typeof stackSummarySchema>;
 export type HarmControlContext = z.infer<typeof harmControlContextSchema>;

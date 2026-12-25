@@ -119,9 +119,11 @@ export { default as PostgresSupplementNameStore } from './postgres-supplement-na
 export { default as PostgresGlycemicIndexStore } from './postgres-glycemic-index-store';
 export { default as PostgresIngredientNameStore } from './postgres-ingredient-name-store';
 export { default as PostgresStackStore } from './postgres-stack-store';
+export { default as PostgresCollateralStore } from './postgres-collateral-store';
+export { default as PostgresProductFactStore } from './postgres-product-fact-store';
 export { default as PostgresHarmControlStore } from './postgres-harm-control-store';
 export type {
-  HarmControlContext, HarmControlContextInput,
+  HarmControlContext, HarmControlContextInput, SourcedHarmControlContext,
 } from './postgres-harm-control-store';
 export { default as FileGrantIssuer } from './file-grant-issuer';
 export { default as PostgresFileStore } from './postgres-file-store';

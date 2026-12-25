@@ -4,6 +4,7 @@ import type {
   StackSpan, StackSummary, StackView, StackWriteReport,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import TextArray from './text-array';
 
 type Report = StackWriteReport;
 
@@ -15,17 +16,6 @@ const textArray = (values: readonly string[]): string => `{${values.map((value) 
 const numberOrNull = (value: unknown): number | null => (
   value === null || value === undefined || value === '' ? null : Number(value)
 );
-
-const textList = (value: unknown): string[] => {
-  if (Array.isArray(value)) {
-    return value.map(String);
-  }
-  const raw = String(value ?? '').replace(/^\{|\}$/gu, '');
-  if (raw === '') {
-    return [];
-  }
-  return raw.split(',').map((item) => item.replace(/^"|"$/gu, ''));
-};
 
 const same = (row: StackDraft, stored: StackDraft): boolean => JSON.stringify({
   name: row.name,
@@ -84,14 +74,14 @@ export default class PostgresStackStore implements StackCatalogStore {
       return rows.map((row) => ({
         slug: String(row.slug),
         name: String(row.name),
-        categories: textList(row.categories),
+        categories: TextArray.read(row.categories),
         risk: (row.risk as string | null) ?? null,
         summary: String(row.summary),
         weekFrom: numberOrNull(row.week_from),
         weekTo: numberOrNull(row.week_to),
         span: row.span === 'week' || row.span === 'day' ? row.span : null,
         compounds: Number(row.compounds ?? 0),
-        memberSlugs: textList(row.member_slugs),
+        memberSlugs: TextArray.read(row.member_slugs),
         controlStack: row.control_stack === true,
       }));
     });
@@ -127,7 +117,7 @@ export default class PostgresStackStore implements StackCatalogStore {
       return {
         slug: String(row.slug),
         name: String(row.name),
-        categories: textList(row.categories),
+        categories: TextArray.read(row.categories),
         risk: (row.risk as string | null) ?? null,
         summary: String(row.summary),
         phases: await this.#phases(transaction, id),
@@ -256,7 +246,7 @@ export default class PostgresStackStore implements StackCatalogStore {
     return {
       slug,
       name: String(row.name ?? ''),
-      categories: textList(row.categories),
+      categories: TextArray.read(row.categories),
       risk: (row.risk as string | null) ?? null,
       summary: String(row.summary ?? ''),
       phases: await this.#phases(transaction, id),

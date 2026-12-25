@@ -11,6 +11,7 @@ import {
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withGroup } from './group-access';
+import TextArray from './text-array';
 
 type ProductRow = {
   id: string;
@@ -113,18 +114,6 @@ const productColumns = `id, slug, name, type, category_id, lifecycle, evidence_g
   needs_refrigeration, sealed_shelf_days, reconstituted_shelf_days, content_origin, imported_at,
   updated_at, published_at, compounded, creator_group_id, visibility, reviewed_by, reviewed_at,
   scientific_name`;
-
-/** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
-const textList = (value: string[] | string): string[] => {
-  if (Array.isArray(value)) {
-    return value;
-  }
-  const inner = value.replace(/^\{|\}$/gu, '');
-  if (inner.trim() === '') {
-    return [];
-  }
-  return inner.split(',').map((field) => field.replace(/^"|"$/gu, '').replace(/\\"/gu, '"'));
-};
 
 const asNumber = (value: string | number | null): number | null => (
   value === null ? null : Number(value)
@@ -562,7 +551,7 @@ export default class PostgresCatalogStore implements CatalogStore {
     }
     return {
       ...profile,
-      synonyms: textList(row.synonyms),
+      synonyms: TextArray.read(row.synonyms),
       productClass: row.product_class,
       externalId: row.external_id,
       doseFrequency: row.dose_frequency,

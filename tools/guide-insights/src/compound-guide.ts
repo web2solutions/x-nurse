@@ -65,12 +65,17 @@ export function halfLifeHours(text: string | null): number | null {
   return converted <= 1_000_000 ? converted : null;
 }
 
-export function snapshotRows(payload: unknown, type: 'steroid' | 'SARM' | 'supply'): CompoundRow[] {
+export type SnapshotType = 'steroid' | 'SARM' | 'supply' | 'peptide' | 'supplement';
+
+/** The harm-control items of the separate snapshot: drugs, peptides, and supplements. */
+export const harmControlTypes: readonly SnapshotType[] = ['supply', 'peptide', 'supplement'];
+
+export function snapshotRows(payload: unknown, ...types: readonly SnapshotType[]): CompoundRow[] {
   if (!Array.isArray(payload)) {
     return [];
   }
   return payload.flatMap((item) => {
-    if (typeof item !== 'object' || item === null || !('type' in item) || item.type !== type) {
+    if (typeof item !== 'object' || item === null || !('type' in item) || !(types as readonly unknown[]).includes(item.type)) {
       return [];
     }
     if (!('slug' in item) || typeof item.slug !== 'string' || !('name' in item)) {

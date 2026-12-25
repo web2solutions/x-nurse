@@ -1,0 +1,86 @@
+// Spec 023 (FR-017, decision 0047, XNU-329): a collateral is an entity, and a public source says
+// which compound is tied to it and which item is studied or indicated for it. The rows are curated
+// in the repository; the application only reads them. A path says that one collateral leads to
+// another one, and an evidence row may also say what an item does not reach or must not meet.
+// FR-019: the point of a collateral on the drawn body is measured on the anatomical atlas and stored
+// with the concepts of the Foundational Model of Anatomy it was measured on; the published class of a
+// product has its Portuguese name, and whether it names a plant, in a table and not in the site.
+
+const systems = [
+  'muscular', 'skeletal', 'cardiovascular', 'respiratory', 'digestive', 'urinary', 'nervous',
+  'endocrine', 'reproductive',
+].map((name) => `'${name}'`).join(', ');
+
+const statements = [
+  `CREATE TABLE body_places (
+     slug text PRIMARY KEY CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+     name text NOT NULL UNIQUE CHECK (char_length(name) BETWEEN 1 AND 80),
+     system text CHECK (system IN (${systems})),
+     reach numeric(4, 3) CHECK (reach > 0 AND reach <= 0.5),
+     x numeric(5, 3) NOT NULL CHECK (x BETWEEN -1 AND 1),
+     y numeric(5, 3) NOT NULL CHECK (y BETWEEN -2 AND 2),
+     z numeric(5, 3) NOT NULL CHECK (z BETWEEN -1 AND 1),
+     concepts text[] NOT NULL CHECK (cardinality(concepts) > 0),
+     CHECK (reach IS NULL OR system IS NOT NULL)
+   )`,
+  `CREATE TABLE product_classes (
+     name text PRIMARY KEY CHECK (char_length(name) BETWEEN 1 AND 160),
+     label text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 160),
+     plant boolean NOT NULL
+   )`,
+  `CREATE TABLE collaterals (
+     slug text PRIMARY KEY CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+     name text NOT NULL UNIQUE CHECK (char_length(name) BETWEEN 1 AND 160),
+     label text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 60),
+     summary text NOT NULL CHECK (char_length(summary) BETWEEN 1 AND 200),
+     care text CHECK (char_length(care) BETWEEN 1 AND 300),
+     care_title text CHECK (char_length(care_title) BETWEEN 1 AND 300),
+     care_url text CHECK (care_url LIKE 'https://%' AND char_length(care_url) <= 400),
+     place text UNIQUE REFERENCES body_places (slug),
+     position integer NOT NULL,
+     CHECK ((care IS NULL) = (care_url IS NULL) AND (care IS NULL) = (care_title IS NULL))
+   )`,
+  `CREATE TABLE collateral_evidence (
+     product_slug text NOT NULL,
+     collateral_slug text NOT NULL REFERENCES collaterals (slug) ON DELETE CASCADE,
+     role text NOT NULL CHECK (role IN ('cause', 'control', 'limit')),
+     scope text NOT NULL CHECK (scope IN ('compound', 'class')),
+     kind text NOT NULL
+       CHECK (kind IN ('label', 'meta-analysis', 'trial', 'cohort', 'review', 'case-report', 'record')),
+     statement text NOT NULL CHECK (char_length(statement) BETWEEN 1 AND 300),
+     source_title text NOT NULL CHECK (char_length(source_title) BETWEEN 1 AND 300),
+     source_url text NOT NULL CHECK (source_url LIKE 'https://%' AND char_length(source_url) <= 400),
+     PRIMARY KEY (product_slug, collateral_slug, role, source_url)
+   )`,
+  `CREATE TABLE collateral_paths (
+     cause_slug text NOT NULL REFERENCES collaterals (slug) ON DELETE CASCADE,
+     effect_slug text NOT NULL REFERENCES collaterals (slug) ON DELETE CASCADE,
+     statement text NOT NULL CHECK (char_length(statement) BETWEEN 1 AND 300),
+     source_title text NOT NULL CHECK (char_length(source_title) BETWEEN 1 AND 300),
+     source_url text NOT NULL CHECK (source_url LIKE 'https://%' AND char_length(source_url) <= 400),
+     position integer NOT NULL,
+     PRIMARY KEY (cause_slug, effect_slug),
+     CHECK (cause_slug <> effect_slug)
+   )`,
+  `GRANT SELECT ON collaterals, collateral_evidence, collateral_paths, body_places, product_classes
+     TO app_public`,
+  `GRANT SELECT, INSERT, UPDATE, DELETE
+     ON collaterals, collateral_evidence, collateral_paths, body_places, product_classes
+     TO app_operator`,
+];
+
+module.exports = {
+  async up({ context }) {
+    for (const statement of statements) {
+      await context.sequelize.query(statement);
+    }
+  },
+
+  async down({ context }) {
+    await context.sequelize.query('DROP TABLE collateral_paths');
+    await context.sequelize.query('DROP TABLE collateral_evidence');
+    await context.sequelize.query('DROP TABLE collaterals');
+    await context.sequelize.query('DROP TABLE product_classes');
+    await context.sequelize.query('DROP TABLE body_places');
+  },
+};

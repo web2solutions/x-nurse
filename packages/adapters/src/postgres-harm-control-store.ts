@@ -13,6 +13,11 @@ export type HarmControlContext = {
 
 export type HarmControlContextInput = Omit<HarmControlContext, 'id'>;
 
+/** A context of the committed catalog, with the stored fact it came from. */
+export type SourcedHarmControlContext = Omit<HarmControlContextInput, 'mitigation'> & {
+  source: string;
+};
+
 type ContextRow = {
   id: string;
   product_slug: string;
@@ -72,6 +77,35 @@ export default class PostgresHarmControlStore {
         { replacements: { id, ...input }, transaction },
       );
       return { id, ...input };
+    });
+  }
+
+  /** Stores each sourced context once. A second run, or an equal one of an operator, adds none. */
+  seed(rows: readonly SourcedHarmControlContext[]): Promise<number> {
+    return this.#as('app_operator', async (transaction) => {
+      const [added] = await this.#sequelize.query(
+        `INSERT INTO harm_control_contexts
+           (id, product_slug, collateral, cycle, complaint, sex, source)
+         SELECT gen_random_uuid(), v.slug, v.collateral, v.cycle, v.complaint, v.sex, v.source
+           FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
+             slug text, collateral text, cycle text, complaint text, sex text, source text)
+          WHERE NOT EXISTS (
+            SELECT 1 FROM harm_control_contexts AS h
+             WHERE h.product_slug = v.slug AND h.collateral = v.collateral
+               AND h.cycle IS NOT DISTINCT FROM v.cycle
+               AND h.complaint IS NOT DISTINCT FROM v.complaint
+               AND h.sex IS NOT DISTINCT FROM v.sex)
+         RETURNING id`,
+        {
+          replacements: {
+            rows: JSON.stringify(rows.map(({ productSlug, ...row }) => ({
+              slug: productSlug, ...row,
+            }))),
+          },
+          transaction,
+        },
+      );
+      return added.length;
     });
   }
 

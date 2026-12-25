@@ -33,8 +33,10 @@ The exclusion does not drop the whole Suplementos category and does not match by
 name. Diary meals already saved stay.
 Ordinary nutrient rows stay. A second seed leaves each supplement listed. The
 supplies routes redirect to the harm-control address. The harm-control
-list reads published supplies only. Peptide, steroid, and SARM stay on their own
-lists; a collateral of those types stays on that type's sheet. Scientific names
+list crosses the catalogs (FR-007): each item stays on its own sheet. Steroid and SARM stay on their own
+lists; a collateral of those types stays on that type's sheet. The page opens on a body
+with one signal for each class group (005/FR-028), the signal filters both the list and the
+collaterals, and the collateral section is absent when nothing is published. Scientific names
 and community citations are stored fields. Serenoa is stored as a supplement, not
 as a food. The attendance screen signals through the API and carries media between
 the two browsers. Recording waits for both consents.
@@ -54,8 +56,12 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
-| FR-007 | Harm-control list of published supplies only | Unit and Playwright |
-| FR-008 | Collateral reading without invented mitigation; peptide, steroid, and SARM collaterals stay on their own sheets | Unit and Playwright |
+| FR-007 | One list of supplies, and of peptides, supplements, and plants that a record or a source ties to a collateral (`harm-items.ts`) | Unit and Playwright |
+| FR-008 | Reading by collateral without invented mitigation; the published effects of a sheet stay on it; the section follows the filter and is absent when empty | Unit and Playwright |
+| FR-016 | `uso` filter: `harmOf` keeps the collaterals of the compound and drops what a limit leaves out | Unit and Playwright |
+| FR-017 | `collaterals`, `collateral_evidence`, `collateral_paths`; read by `/v1/public/collaterals` | Unit and Playwright |
+| FR-019 | `body_places`, `product_classes`, `collaterals.place`; read by `/v1/public/collaterals`; the points are written by `tools/anatomy` into `seed/body-places.json` | Unit and Playwright |
+| FR-018 | `product_facts`; read by `/v1/public/product-facts` | Unit and Playwright |
 | FR-009 | No invented post-cycle link | Unit |
 | FR-010 | Serenoa repens as a supplement only, with a source | Seed test and Playwright |
 | FR-011 | Scientific name field, ingredient names from a source, unnamed community label | Unit and Playwright |
@@ -96,7 +102,9 @@ key and no community source name.
 | Copied pharmacopoeia text | Store name, identifier, and source only |
 | Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
 | Exclusion drops ordinary nutrient rows | Match the leftover food row's stored `sourceId` in `food_source_ids.source_id` only. Do not match the pharmacopoeia `identifier` stored on the supplement, the whole Suplementos category, or the name. |
-| Marked steroid still listed on Controle de danos | Harm-control query keeps `supply` only; Playwright checks the list and the steroid list |
+| Marked steroid still listed on Controle de danos | `harm-items.ts` never lists a steroid or a SARM; Playwright checks the list and the steroid list |
+| A sentence says more than its source | One sentence per source, the kind of source and class scope in view, the link beside it; a health professional reviews the Portuguese text before launch (default: the text stays as descriptive, never as advice or dose) |
+| An item is offered where it does not act | `limit` evidence removes it from the path for that compound |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
 | Recording without consent | Both consents required before capture starts |
 

@@ -126,3 +126,17 @@
 .public-site #conteudo main[data-food-sheet] { max-width: 72rem; }
 .public-site :is(a, button) { max-width: 100%; white-space: normal; }
 .public-site :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+
+/* The lines of harm control run towards what they join (005/FR-037). */
+.signal-flow {
+  stroke-dasharray: 5 7;
+  animation: signal-flow 1.4s linear infinite;
+}
+
+@keyframes signal-flow {
+  to { stroke-dashoffset: -24; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-flow { animation: none; }
+}

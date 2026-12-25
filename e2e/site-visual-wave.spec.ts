@@ -34,8 +34,9 @@ test('every header and footer destination answers without the old 404 copy', asy
         .toBeVisible();
       await expect(page.locator('footer a[href="/privacidade"]')).toBeVisible();
     });
+    // The phone menu also leads to the customer app, which site-header.spec.ts covers (005/FR-035).
     const links = await test.step('Collect all header and footer destinations', async () => {
-      const hrefs = await page.locator('header nav a, footer a[href^="/"]').evaluateAll(
+      const hrefs = await page.locator('header nav a[href^="/"], footer a[href^="/"]').evaluateAll(
         (anchors) => [...new Set(anchors.map((a) => a.getAttribute('href') ?? ''))].filter(Boolean),
       );
       expect(hrefs.length).toBeGreaterThan(3);

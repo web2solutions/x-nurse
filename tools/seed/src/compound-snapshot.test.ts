@@ -123,16 +123,16 @@ describe('compound snapshot (006/FR-022)', () => {
     });
   });
 
-  it('imports a SARM and a supply, and leaves a peptide out of that file', () => {
+  it('023/FR-007 imports a SARM and the harm-control items of every type, and leaves a steroid out', () => {
     const sarm = {
       ...row, slug: 'ostarine', name: 'Ostarine', type: 'SARM', categorySlug: 'sarms',
     };
     const supply = {
       ...row, slug: 'enclomiphene', name: 'Enclomiphene', type: 'supply', categorySlug: 'insumos',
     };
-    const loaded = CompoundSnapshot.loadExtras([sarm, supply, { ...row, type: 'peptide' }]);
-    expect(loaded.rejected.map((item) => item.reason)).toEqual(['the type is not a SARM or a supply']);
-    expect(loaded.ready.map((item) => item.type)).toEqual(['SARM', 'supply']);
+    const loaded = CompoundSnapshot.loadExtras([sarm, supply, { ...row, type: 'peptide' }, { ...row, type: 'steroid' }]);
+    expect(loaded.rejected.map((item) => item.reason)).toEqual(['the type is not a SARM, a supply, a peptide, or a supplement']);
+    expect(loaded.ready.map((item) => item.type)).toEqual(['SARM', 'supply', 'peptide']);
     expect(loaded.ready[0]?.texts.summary?.pt).toBe('Ostarine. Classe descrita: Injectable AAS.');
     expect(loaded.ready[0]?.texts.summary?.pt).not.toContain('Não é prescrição');
     expect(loaded.ready[1]?.texts.summary?.pt).toBe('Enclomiphene. Classe descrita: Injectable AAS.');

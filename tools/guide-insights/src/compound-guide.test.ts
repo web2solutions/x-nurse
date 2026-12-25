@@ -4,7 +4,7 @@ import { guideInsightsSchema } from '@x-nurse/contracts';
 import { peptideGuideNumberKeys, peptideGuideStringKeys, peptideGuideTextKeys } from '@x-nurse/domain';
 import CompoundSnapshot, { type CompoundRow } from '@x-nurse/seed/src/compound-snapshot.ts';
 import { chemicalCandidates, type ChemistryCache } from './chemistry.ts';
-import buildCompoundGuides, { halfLifeHours, snapshotRows } from './compound-guide.ts';
+import buildCompoundGuides, { halfLifeHours, harmControlTypes, snapshotRows } from './compound-guide.ts';
 import { readStacks, type SourceCache } from './source-facts.ts';
 
 const notice = 'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.';
@@ -249,7 +249,7 @@ describe('committed steroid and SARM guides', () => {
     'utf8',
   ));
   const sarms = snapshotRows(sarmFile, 'SARM');
-  const supplies = snapshotRows(sarmFile, 'supply');
+  const supplies = snapshotRows(sarmFile, ...harmControlTypes);
   const cache = JSON.parse(readFileSync(
     new URL('../data/pubchem-cache.json', import.meta.url),
     'utf8',

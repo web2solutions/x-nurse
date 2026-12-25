@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Sequelize, Transaction } from 'sequelize';
 import { accountTimeZone, withAccount } from './group-access';
+import TextArray from './text-array';
 
 export const dietSlugs = [
   'cetogenica', 'low-carb', 'mediterranea', 'jejum-intermitente', 'paleo',
@@ -476,8 +477,7 @@ export default class PostgresDietStore {
       return Array.isArray(parsed) ? parsed.map(String) : [];
     }
     if (value.startsWith('{') && value.endsWith('}')) {
-      const inner = value.slice(1, -1);
-      return inner === '' ? [] : inner.split(',').map((step) => step.replace(/^"|"$/gu, ''));
+      return TextArray.read(value);
     }
     return [];
   }

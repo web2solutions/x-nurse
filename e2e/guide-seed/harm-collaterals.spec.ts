@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { origins } from '../origins';
 
-// 023/FR-008: /controle-de-danos opens on published collaterals of every published
-// product, including a peptide that is not one of the marked harm-control items.
+// 023/FR-008, FR-017, AC-008.2: /controle-de-danos is read by collateral, from the committed
+// records and sources. What a sheet publishes as its own side effect stays on that sheet.
 
-test('023/FR-008 the harm-control page shows a published peptide collateral', async ({
+test('023/FR-008, FR-017 the committed catalog is read by collateral, and side effects stay on their sheets', async ({
   page, request,
 }) => {
   test.setTimeout(120_000);
@@ -17,20 +17,55 @@ test('023/FR-008 the harm-control page shows a published peptide collateral', as
   expect(body.guide?.insights?.sideEffects.some((effect) => effect.name === 'Náusea')).toBe(true);
 
   await page.goto(`${origins.site}/controle-de-danos`);
-  await expect(page.getByRole('heading', { name: 'Colaterais publicados' })).toBeVisible();
-  await expect(
-    page.locator('li').filter({ hasText: 'Náusea' }).filter({ hasText: body.name }),
-  ).toBeVisible();
-  // 023/AC-008.1, XNU-302. Supply records are also owned by the exporter.
-  const supply = await request.get(`${origins.api}/v1/public/catalog/products/triptorelin`);
-  expect(supply.status()).toBe(200);
-  const attached = await supply.json() as typeof body;
-  const effects = attached.guide?.insights?.sideEffects ?? [];
+  const liver = page.locator('[data-collateral="figado"]');
+  await expect(liver.getByRole('link', { name: 'TUDCA' })).toHaveAttribute('href', '/suplementos/tudca');
+  await expect(liver).toContainText('Causado por');
+  await page.goto(`${origins.site}/controle-de-danos?faixa=figado`);
+  await expect(liver.getByRole('link', { name: 'RAD-140' })).toBeVisible();
+  await expect(liver.getByTestId('evidence').first()).toBeVisible();
+  await page.goto(`${origins.site}/controle-de-danos?faixa=eixo-hormonal`);
+  await expect(page.locator('[data-collateral="eixo-hormonal"]').getByRole('link', { name: 'Triptorelin Peptídeo' }))
+    .toHaveAttribute('href', '/peptideos/triptorelin');
+  // 023/AC-008.2: an item of the domain also publishes side effects of its own.
+  const own = await request.get(`${origins.api}/v1/public/catalog/products/triptorelin`);
+  const effects = ((await own.json()) as typeof body).guide?.insights?.sideEffects ?? [];
   expect(effects).toHaveLength(8);
-  await Promise.all(effects.map((effect) => expect(
-    page.locator('li').filter({ hasText: effect.name }).filter({ hasText: attached.name }),
-  ).toBeVisible()));
+  const list = page.locator('#resultados');
+  await expect(list).not.toContainText('Náusea');
   const html = await page.content();
-  expect(html).not.toContain('Nenhum colateral estruturado está publicado neste recorte.');
   expect(html).not.toContain('sourceNotes');
+});
+
+test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the opening', async ({ page }) => {
+  test.setTimeout(120_000);
+  const items = page.getByTestId('signal-items');
+  const board = page.getByTestId('signal-stage');
+  const block = (key: string) => page.locator(`[data-collateral="${key}"]`);
+  const at = (path: string) => page.goto(`${origins.site}/controle-de-danos?${path}`);
+  // What lowers DHT acts on virilization through it, and the plant leads to its own sheet.
+  await at('faixa=virilizacao');
+  await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toHaveAttribute('href', '/suplementos/serenoa');
+  await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toContainText('age no DHT');
+  await expect(board.locator('[data-pin]').filter({ hasText: 'DHT' })).toBeVisible();
+  // Primobolan does not turn into DHT, so nothing that lowers DHT is offered for it.
+  await at('faixa=virilizacao&uso=primobolan');
+  await expect(items).toContainText('Spironolactone');
+  await expect(items).not.toContainText('Finasteride');
+  await expect(items).not.toContainText('Saw Palmetto');
+  // A drug, a peptide, a plant and a supplement serve the same collateral.
+  await at('faixa=libido-e-erecao');
+  await expect(block('libido-e-erecao').getByRole('link', { name: 'PT-141' })).toHaveAttribute('href', /^\/peptideos\//u);
+  await expect(block('libido-e-erecao').getByRole('link', { name: 'Tadalafil' }).first()).toBeVisible();
+  // One drug serves more than one collateral, and its sheet says which.
+  await at('faixa=prostata');
+  await expect(block('prostata').getByRole('link', { name: 'Tadalafil' }).first()).toBeVisible();
+  await at('faixa=eixo-hormonal');
+  await Promise.all(['Clomiphene Citrate', 'Enclomiphene Citrate', 'Nolvadex'].map((name) => (
+    expect(block('eixo-hormonal').getByRole('link', { name }).first()).toBeVisible())));
+  await at('faixa=glicose');
+  await expect(items).toContainText('Metformin');
+  await expect(items).toContainText('Berberine');
+  // The sheet gathers the sourced facts.
+  await page.goto(`${origins.site}/suplementos/serenoa`);
+  await expect(page.getByRole('heading', { name: 'Dados com fonte' })).toBeVisible();
 });

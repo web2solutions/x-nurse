@@ -10,6 +10,10 @@ const reads = (over: Partial<Reads> = {}): Reads => ({
   publicProducts: async () => [],
   publicFoods: async () => [],
   publicStacks: async () => [],
+  publicHarmControl: async () => [],
+  publicCollaterals: async () => ({
+    collaterals: [], evidence: [], paths: [], places: [], classes: [],
+  }),
   publicExerciseCatalog: async () => ({ robots: 'noindex' as const, exercises: [] }),
   publicProgramCatalog: async () => ({ robots: 'noindex' as const, programs: [] }),
   ...over,

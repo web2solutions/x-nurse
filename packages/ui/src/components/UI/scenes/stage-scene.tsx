@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, isBehind, muscles, pourPlaces,
-  turnTo, wallCell, wallColumns, wallPlaces, type Figure, type FigureKind, type Point, type SceneSpec,
+  systemViews, turnTo, wallCell, wallColumns, wallPlaces, type BodyPlace, type BodySystem, type Figure, type FigureKind, type Point, type SceneSpec,
 } from '../../../scene-layout';
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
 import PropFigure from './prop-figure';
@@ -14,7 +14,7 @@ const NEAREST = 0.4;
 const FARTHEST = 1.7;
 /** The camera height, as an angle, before the visitor tilts it. */
 const LEAN = {
-  chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22, body: 0.06,
+  chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22, body: 0.06, signals: 0.06,
 } as const;
 /** How far, as an angle, a wall turns: its back has nothing to show. */
 const WALL_TURN = 0.6;
@@ -32,10 +32,12 @@ type View = { look: THREE.Vector3; distance: number };
 type Drag = { x: number; y: number; moved: boolean; id: number; speed: number; time: number };
 type Handlers = {
   onPick: (index: number | null) => void;
-  /** The item under the pointer, with the pointer place inside the stage. */
-  onHover: (index: number | null, x: number, y: number) => void;
+  /** The item under the pointer, or the part of the body, with the pointer place in the stage. */
+  onHover: (index: number | null, x: number, y: number, part?: string) => void;
   onOpen: (index: number) => void;
   onLost: () => void;
+  /** Where each signal of a body is in the stage, on every frame (005/FR-037). */
+  onPlaces?: (places: ([x: number, y: number] | null)[]) => void;
 };
 
 const approach = (from: number, to: number, rate: number) => from + (to - from) * Math.min(1, rate);
@@ -85,6 +87,17 @@ export default class StageScene {
   #pointer: { x: number; y: number } | null = null;
 
   #probe = false;
+
+  /** The name of the part of the body under the pointer. */
+  #part: string | undefined;
+
+  /** The system in focus, and whether the camera frames it instead of the chosen signal. */
+  #system: BodySystem | null = null;
+
+  #framed = false;
+
+  /** What the body shows now: its system, and the place whose skin is open. */
+  #shown = 'null undefined';
 
   #angle = 0;
 
@@ -203,7 +216,7 @@ export default class StageScene {
   }
 
   static #isProp(figure: Figure): figure is Exclude<Figure, { kind: FigureKind }> {
-    return ['ampoule', 'dial', 'jar', 'drawer', 'tower', 'plate', 'bar', 'body'].includes(figure.kind);
+    return ['ampoule', 'dial', 'jar', 'tower', 'plate', 'bar', 'body', 'signals'].includes(figure.kind);
   }
 
   /** Brings an item to the front, with the camera close to it. Null steps back. */
@@ -218,7 +231,34 @@ export default class StageScene {
       const turned = isBehind(this.#spec.muscles[index]!) ? 1 : 0;
       this.#target = turnTo(this.#angle, turned, 2);
     }
+    // Every signal is on the front of the body.
+    if (this.#spec.kind === 'signals' && changed && index !== null) {
+      this.#target = turnTo(this.#angle, 0, 1);
+    }
     this.#tint();
+  }
+
+  /** Settles when the first picture is whole; it fails when the files of a body do not arrive. */
+  get ready(): Promise<unknown> {
+    return Promise.all(this.#props.map((prop) => prop?.ready));
+  }
+
+  /** Puts one system of the body in focus, and the camera around it (005/FR-036). */
+  focus(system: BodySystem | null, framed: boolean): void {
+    this.#framed = framed;
+    if (framed) this.#zoomGoal = 1;
+    const seen = `${system} ${this.#opened()?.slug}`;
+    if (seen === this.#shown) return;
+    this.#shown = seen;
+    this.#system = system;
+    // A file that does not arrive leaves the system before it in the picture.
+    this.#props[0]?.focus(system, this.#opened()).catch(() => {});
+  }
+
+  /** The place whose skin opens: the chosen one, unless the visitor asked for a whole system. */
+  #opened(): BodyPlace | null {
+    if (this.#framed || this.#selected === null || this.#spec.kind !== 'signals') return null;
+    return this.#spec.places[this.#selected] ?? null;
   }
 
   /** Moves the camera closer (above 1) or away (below 1). */
@@ -391,7 +431,7 @@ export default class StageScene {
       this.#hovered = index;
       this.#renderer.domElement.style.cursor = index === null ? 'grab' : 'pointer';
     }
-    this.handlers.onHover(index, this.#pointer?.x ?? 0, this.#pointer?.y ?? 0);
+    this.handlers.onHover(index, this.#pointer?.x ?? 0, this.#pointer?.y ?? 0, index === null ? this.#part : undefined);
   }
 
   #hit(clientX: number, clientY: number): number | null {
@@ -400,7 +440,11 @@ export default class StageScene {
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
     ), this.#camera);
-    const [hit] = this.#raycaster.intersectObject(this.#root, true);
+    const hits = this.#raycaster.intersectObject(this.#root, true).filter(({ object }) => StageScene.#seen(object));
+    // The signals are drawn over the body, so they are also picked over it.
+    const hit = this.#spec.kind === 'signals'
+      ? hits.find(({ object }) => typeof object.userData.index === 'number') ?? hits[0] : hits[0];
+    this.#part = hit?.object.userData.label as string | undefined;
     if (!hit) return null;
     if (this.#beads && hit.object === this.#beads.mesh) {
       return this.#beads.owner[hit.instanceId ?? -1] ?? null;
@@ -417,7 +461,12 @@ export default class StageScene {
     return null;
   }
 
+  static #seen(object: THREE.Object3D): boolean {
+    return object.visible && (object.parent === null || StageScene.#seen(object.parent));
+  }
+
   #clear(): void {
+    this.#props.forEach((prop) => prop?.dispose());
     this.#root.traverse((object) => {
       if (object instanceof THREE.InstancedMesh) object.dispose();
       if (!(object instanceof THREE.Mesh)) return;
@@ -445,6 +494,7 @@ export default class StageScene {
     else if (spec.kind === 'pour') this.#buildPour(spec.pills);
     else if (spec.kind === 'wall') this.#buildWall(spec.figures);
     else if (spec.kind === 'body') this.#buildBody(spec.color);
+    else if (spec.kind === 'signals') this.#buildSignals(spec);
     else this.#buildRing(spec.figures);
     this.#tint();
     this.#fit();
@@ -476,11 +526,35 @@ export default class StageScene {
   #buildBody(color: string): void {
     const { also } = this.#spec as Extract<SceneSpec, { kind: 'body' }>;
     const body = new PropFigure({ kind: 'body', color, lit: null, also });
-    body.object.traverse((object) => { object.castShadow = true; });
     this.#props = [body];
     this.#root.add(body.object);
     const chosen = this.#selected === null ? null : (this.#spec as Extract<SceneSpec, { kind: 'body' }>).muscles[this.#selected];
     this.#angle = chosen && isBehind(chosen) ? Math.PI : 0.35;
+  }
+
+  #buildSignals({ color, places }: Extract<SceneSpec, { kind: 'signals' }>): void {
+    const body = new PropFigure({
+      kind: 'signals', color, places, lit: this.#selected,
+    });
+    this.#props = [body];
+    this.#root.add(body.object);
+    if (this.#system) body.ready.then(() => body.focus(this.#system, this.#opened())).catch(() => {});
+  }
+
+  /** The camera of a body: all of it, the system in focus, or closer to the chosen signal. */
+  #viewSignals({ places, alone }: Extract<SceneSpec, { kind: 'signals' }>, wide: number): View {
+    const distance = Math.max(1.32 / HALF, 0.8 / wide);
+    const place = this.#selected === null ? null : places[this.#selected];
+    // On an item page the whole body stands left of the zoom buttons.
+    if (alone) return { look: new THREE.Vector3(Math.min(0.75, distance * wide * 0.4), -0.03, 0), distance };
+    const view = this.#system && this.#framed ? systemViews[this.#system] : undefined;
+    if (view) {
+      const half = view[1] * 0.72;
+      return { look: new THREE.Vector3(0, view[0] * 0.72, 0), distance: Math.max(half / HALF, (half * 0.62) / wide) + 0.15 };
+    }
+    if (!place || this.#framed) return { look: new THREE.Vector3(0, -0.03, 0), distance };
+    const { x, y } = place;
+    return { look: new THREE.Vector3(x * 0.36, THREE.MathUtils.clamp(y * 0.72, -0.5, 0.72), 0), distance: distance * 0.6 };
   }
 
   #buildWall(figures: Extract<SceneSpec, { kind: 'wall' }>['figures']): void {
@@ -490,22 +564,11 @@ export default class StageScene {
     const wood = solid('#16233f', { roughness: 0.6, clearcoat: 0.2 });
     const rows = Math.ceil(figures.length / this.#columns);
     const across = this.#columns * width + 0.3;
-    const tall = rows * height + 0.3;
-    if (kind === 'drawer') {
-      this.#root.add(part(new THREE.BoxGeometry(across, tall, 1.5), wood, { at: [0, 0, -0.84] }));
-    } else {
-      this.#root.add(...Array.from({ length: rows }, (_, row) => part(
-        new THREE.BoxGeometry(across, 0.12, 1.9),
-        wood,
-        { at: [0, ((rows - 1) / 2 - row) * height - 1.03, 0] },
-      )));
-    }
-    if (kind === 'drawer') {
-      // The places left over keep a plain front, so the cabinet has no hole.
-      wallPlaces(rows * this.#columns, this.#columns, kind).slice(figures.length).forEach((at) => {
-        this.#root.add(part(new THREE.BoxGeometry(2.18, 0.7, 0.12), solid('#1b2a4a'), { at: [...at] }));
-      });
-    }
+    this.#root.add(...Array.from({ length: rows }, (_, row) => part(
+      new THREE.BoxGeometry(across, 0.12, 1.9),
+      wood,
+      { at: [0, ((rows - 1) / 2 - row) * height - 1.03, 0] },
+    )));
     this.#root.children.forEach((object) => {
       Object.assign(object, { castShadow: true, receiveShadow: true });
     });
@@ -737,6 +800,7 @@ export default class StageScene {
     if (this.#spec.kind === 'body') {
       return { look: new THREE.Vector3(0, -0.03, 0), distance: Math.max(1.32 / HALF, 0.8 / wide) };
     }
+    if (this.#spec.kind === 'signals') return this.#viewSignals(this.#spec, wide);
     if (this.#spec.kind === 'pour') {
       return {
         look: new THREE.Vector3(0, 0.1, 0), distance: Math.max(2.1 / HALF, 1.8 / wide) + 1.5,
@@ -814,7 +878,7 @@ export default class StageScene {
       const { width: across, height: tall } = wallCell(figures[0]?.kind ?? 'jar');
       const rows = Math.ceil(figures.length / this.#columns);
       this.#set.arrange(-(rows * tall) / 2 - 0.2, Math.max(4, this.#columns * across * 0.7), whole.distance);
-    } else if (this.#spec.kind === 'body') this.#set.arrange(-1.13, 2, whole.distance);
+    } else if (this.#spec.kind === 'body' || this.#spec.kind === 'signals') this.#set.arrange(-1.13, 2, whole.distance);
     else if (this.#spec.kind === 'pour') this.#set.arrange(JAR_FLOOR - 0.04, 4, whole.distance);
     else this.#set.arrange(-1.45, this.#reach + 2, whole.distance);
     if (this.#drawn) return;
@@ -858,6 +922,10 @@ export default class StageScene {
     } else if (!this.#drag) {
       this.#angle += this.#speed * step;
       this.#speed *= Math.exp(-step * 2.4);
+      if (kind === 'signals' && !this.#touched && this.#selected === null) {
+        // At rest the body looks from side to side, so its signals are seen in depth.
+        this.#angle = approach(this.#angle, Math.sin(now / 2800) * 0.35, step * 1.5);
+      }
       if (kind === 'curtain' && !this.#touched && this.#selected === null) this.#angle += 0.1 * step;
     }
     if (kind === 'wall') this.#angle = THREE.MathUtils.clamp(this.#angle, -WALL_TURN, WALL_TURN);
@@ -865,12 +933,14 @@ export default class StageScene {
     if (kind !== 'chain') this.#root.rotation.y = this.#angle;
     else if (this.#selected === null && !this.#drag) this.#root.rotation.x += 0.22 * step;
     if (this.#spec.kind === 'domains') this.#poseFigures(now, step);
-    this.#props.forEach((prop, index) => {
-      prop?.open(kind === 'wall' && (index === this.#selected || index === this.#hovered));
-      prop?.step(step * 7);
-    });
+    this.#props.forEach((prop) => prop?.step(step * 7));
     if (this.#spec.kind === 'body') {
       this.#props[0]?.light(this.#spec.muscles[this.#hovered ?? this.#selected ?? -1] ?? null);
+    }
+    if (kind === 'signals') {
+      const whole = Math.max(1.32 / HALF, 0.8 / (HALF * this.#camera.aspect));
+      this.#props[0]?.near(Math.min(1, this.#camera.position.distanceTo(this.#look) / whole));
+      this.#props[0]?.signal(this.#hovered ?? this.#selected);
     }
     if (kind === 'pour') this.#fall(now, step);
     if (kind === 'chain') this.#grow(step);
@@ -883,7 +953,21 @@ export default class StageScene {
     } else if (this.#drag?.moved) this.#hover(null);
     this.#probe = false;
     this.#renderer.render(this.#scene, this.#camera);
+    if (this.#spec.kind === 'signals') this.#tellPlaces(this.#spec);
   };
+
+  #tellPlaces({ places }: Extract<SceneSpec, { kind: 'signals' }>): void {
+    if (!this.handlers.onPlaces) return;
+    const { clientWidth: width, clientHeight: height } = this.host;
+    this.handlers.onPlaces(places.map((place) => {
+      if (!place) return null;
+      // The name of an open place stands on the edge of its opening, beside the organ.
+      const aside = place === this.#opened() ? place.reach ?? 0 : 0;
+      const spot = this.#root.localToWorld(new THREE.Vector3(place.x + aside, place.y, place.z)
+        .multiplyScalar(0.72)).project(this.#camera);
+      return [((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height];
+    }));
+  }
 
   /** Drops the capsules one after another, and lifts the chosen one out of the jar. */
   #fall(now: number, step: number): void {

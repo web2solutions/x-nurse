@@ -10,11 +10,21 @@
     "scientificName": "Anacyclus pyrethrum",
     "identifier": "API-I-II-anacyclus-pyrethrum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "anacyclus-pyrethrum"
+    "slug": "anacyclus-pyrethrum",
+    "part": "raiz",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "resfriado",
+      "inchaço",
+      "má digestão",
+      "tosse",
+      "falta de ar",
+      "dor ciática"
+    ]
   },
   {
     "sourceId": "api-i-juglans-regia",
-    "namePt": null,
+    "namePt": "Nogueira (Juglans regia)",
     "nameEn": "AKSODA (Cotyledon)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -23,7 +33,13 @@
     "scientificName": "Juglans regia",
     "identifier": "API-I-II-juglans-regia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "juglans-regia"
+    "slug": "juglans-regia",
+    "part": "cotilédone",
+    "family": "Juglandaceae",
+    "traditionalUses": [
+      "ferimentos",
+      "emagrecimento e fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-spondias-pinnata",
@@ -36,7 +52,15 @@
     "scientificName": "Spondias pinnata",
     "identifier": "API-I-II-spondias-pinnata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "spondias-pinnata"
+    "slug": "spondias-pinnata",
+    "part": "casca do caule",
+    "family": "Anacardiaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "emagrecimento e fraqueza",
+      "ferimentos",
+      "ardor"
+    ]
   },
   {
     "sourceId": "api-i-achyranthes-aspera",
@@ -49,11 +73,20 @@
     "scientificName": "Achyranthes aspera",
     "identifier": "API-I-II-achyranthes-aspera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "achyranthes-aspera"
+    "slug": "achyranthes-aspera",
+    "part": "planta inteira",
+    "family": "Amaranthaceae",
+    "traditionalUses": [
+      "dor",
+      "doenças do abdome",
+      "hemorroidas",
+      "coceira",
+      "obesidade"
+    ]
   },
   {
     "sourceId": "api-i-clitoria-ternatea",
-    "namePt": null,
+    "namePt": "Clitória-azul (Clitoria ternatea)",
     "nameEn": "APARAJITA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -62,11 +95,19 @@
     "scientificName": "Clitoria ternatea",
     "identifier": "API-I-II-clitoria-ternatea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "clitoria-ternatea"
+    "slug": "clitoria-ternatea",
+    "part": "raiz",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "inchaço",
+      "feridas",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-zingiber-officinale",
-    "namePt": null,
+    "namePt": "Gengibre (Zingiber officinale)",
     "nameEn": "ARDRAKA (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -75,7 +116,16 @@
     "scientificName": "Zingiber officinale",
     "identifier": "API-I-II-zingiber-officinale",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "zingiber-officinale"
+    "slug": "zingiber-officinale",
+    "part": "rizoma",
+    "family": "Zingiberaceae",
+    "traditionalUses": [
+      "prisão de ventre",
+      "gases",
+      "dor",
+      "inchaço",
+      "doenças da garganta"
+    ]
   },
   {
     "sourceId": "api-i-acacia-leucophloea",
@@ -88,7 +138,17 @@
     "scientificName": "Acacia leucophloea",
     "identifier": "API-I-II-acacia-leucophloea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "acacia-leucophloea"
+    "slug": "acacia-leucophloea",
+    "part": "casca do caule",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "distúrbios urinários e do açúcar",
+      "doenças da boca",
+      "coceira",
+      "inchaço",
+      "diarreia"
+    ]
   },
   {
     "sourceId": "api-i-terminalia-arjuna",
@@ -101,7 +161,16 @@
     "scientificName": "Terminalia arjuna",
     "identifier": "API-I-II-terminalia-arjuna",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "terminalia-arjuna"
+    "slug": "terminalia-arjuna",
+    "part": "casca do caule",
+    "family": "Combretaceae",
+    "traditionalUses": [
+      "doenças do coração",
+      "obesidade",
+      "distúrbios urinários e do açúcar",
+      "feridas",
+      "sede intensa"
+    ]
   },
   {
     "sourceId": "api-i-semecarpus-anacardium",
@@ -114,7 +183,17 @@
     "scientificName": "Semecarpus anacardium",
     "identifier": "API-I-II-semecarpus-anacardium",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "semecarpus-anacardium"
+    "slug": "semecarpus-anacardium",
+    "part": "fruto",
+    "family": "Anacardiaceae",
+    "traditionalUses": [
+      "gases",
+      "má absorção intestinal",
+      "massa ou gases no abdome",
+      "hemorroidas",
+      "vermes",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-eclipta-alba",
@@ -127,7 +206,17 @@
     "scientificName": "Eclipta alba",
     "identifier": "API-I-II-eclipta-alba",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "eclipta-alba"
+    "slug": "eclipta-alba",
+    "part": "planta inteira",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "vermes",
+      "inchaço",
+      "anemia",
+      "falta de ar",
+      "tosse",
+      "dor de cabeça"
+    ]
   },
   {
     "sourceId": "api-i-bacopa-monnieri",
@@ -140,7 +229,16 @@
     "scientificName": "Bacopa monnieri",
     "identifier": "API-I-II-bacopa-monnieri",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "bacopa-monnieri"
+    "slug": "bacopa-monnieri",
+    "part": "planta inteira",
+    "family": "Scrophulariaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "febre",
+      "inchaço",
+      "anemia",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-piper-retrofractum",
@@ -153,11 +251,21 @@
     "scientificName": "Piper retrofractum",
     "identifier": "API-I-II-piper-retrofractum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "piper-retrofractum"
+    "slug": "piper-retrofractum",
+    "part": "caule",
+    "family": "Piperaceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "vermes",
+      "doenças do baço",
+      "massa ou gases no abdome",
+      "gases",
+      "doenças do abdome"
+    ]
   },
   {
     "sourceId": "api-i-punica-granatum",
-    "namePt": null,
+    "namePt": "Romã (Punica granatum)",
     "nameEn": "DADIMA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -166,7 +274,14 @@
     "scientificName": "Punica granatum",
     "identifier": "API-I-II-punica-granatum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "punica-granatum"
+    "slug": "punica-granatum",
+    "part": "semente",
+    "family": "Punicaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "ardor",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-berberis-aristata",
@@ -179,7 +294,17 @@
     "scientificName": "Berberis aristata",
     "identifier": "API-I-II-berberis-aristata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "berberis-aristata"
+    "slug": "berberis-aristata",
+    "part": "caule",
+    "family": "Berberidaceae",
+    "traditionalUses": [
+      "obesidade",
+      "doenças do ouvido",
+      "doenças da boca",
+      "doenças dos olhos",
+      "coceira",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-leucas-cephalotes",
@@ -192,11 +317,20 @@
     "scientificName": "Leucas cephalotes",
     "identifier": "API-I-II-leucas-cephalotes",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "leucas-cephalotes"
+    "slug": "leucas-cephalotes",
+    "part": "planta inteira",
+    "family": "Lamiaceae",
+    "traditionalUses": [
+      "icterícia",
+      "inchaço",
+      "tosse",
+      "má digestão",
+      "febre intermitente"
+    ]
   },
   {
     "sourceId": "api-i-cucumis-melo",
-    "namePt": null,
+    "namePt": "Melão (Cucumis melo)",
     "nameEn": "PROPERTIES AND ACTION -",
     "category": "Suplementos",
     "servingUnit": null,
@@ -205,11 +339,19 @@
     "scientificName": "Cucumis melo",
     "identifier": "API-I-II-cucumis-melo",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "cucumis-melo"
+    "slug": "cucumis-melo",
+    "part": null,
+    "family": null,
+    "traditionalUses": [
+      "doenças da cabeça",
+      "vermes",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-gmelina-arborea",
-    "namePt": null,
+    "namePt": "Gmelina (Gmelina arborea)",
     "nameEn": "GAMBHARI (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -218,7 +360,17 @@
     "scientificName": "Gmelina arborea",
     "identifier": "API-I-II-gmelina-arborea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "gmelina-arborea"
+    "slug": "gmelina-arborea",
+    "part": "fruto",
+    "family": "Verbenaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "ardor",
+      "sede intensa",
+      "ferimentos",
+      "emagrecimento e fraqueza",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-grewia-tenax",
@@ -231,11 +383,16 @@
     "scientificName": "Grewia tenax",
     "identifier": "API-I-II-grewia-tenax",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "grewia-tenax"
+    "slug": "grewia-tenax",
+    "part": "casca do caule",
+    "family": "Tiliaceae",
+    "traditionalUses": [
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-abrus-precatorius",
-    "namePt": null,
+    "namePt": "Ervilha-do-rosário (Abrus precatorius)",
     "nameEn": "GUNJA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -244,11 +401,17 @@
     "scientificName": "Abrus precatorius",
     "identifier": "API-I-II-abrus-precatorius",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "abrus-precatorius"
+    "slug": "abrus-precatorius",
+    "part": "raiz",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "queda de cabelo",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-saccharum-officinarum",
-    "namePt": null,
+    "namePt": "Cana-de-açúcar (Saccharum officinarum)",
     "nameEn": "IKSU (Stem)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -257,11 +420,16 @@
     "scientificName": "Saccharum officinarum",
     "identifier": "API-I-II-saccharum-officinarum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "saccharum-officinarum"
+    "slug": "saccharum-officinarum",
+    "part": "caule",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-citrullus-colocynthis",
-    "namePt": null,
+    "namePt": "Coloquíntida (Citrullus colocynthis)",
     "nameEn": "INDRAVARUNI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -270,11 +438,21 @@
     "scientificName": "Citrullus colocynthis",
     "identifier": "API-I-II-citrullus-colocynthis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "citrullus-colocynthis"
+    "slug": "citrullus-colocynthis",
+    "part": "raiz",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "icterícia",
+      "doenças do baço",
+      "falta de ar",
+      "tosse",
+      "doenças da pele",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-croton-tiglium",
-    "namePt": null,
+    "namePt": "Cróton (Croton tiglium)",
     "nameEn": "JAYAPALA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -283,7 +461,14 @@
     "scientificName": "Croton tiglium",
     "identifier": "API-I-II-croton-tiglium",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "croton-tiglium"
+    "slug": "croton-tiglium",
+    "part": "semente",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "doenças do abdome",
+      "prisão de ventre",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-sesbania-sesban",
@@ -296,11 +481,17 @@
     "scientificName": "Sesbania sesban",
     "identifier": "API-I-II-sesbania-sesban",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "sesbania-sesban"
+    "slug": "sesbania-sesban",
+    "part": "folha",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "bócio",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-anthocephalus-cadamba",
-    "namePt": null,
+    "namePt": "Kadamba (Anthocephalus cadamba)",
     "nameEn": "KADAMBA (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -309,11 +500,18 @@
     "scientificName": "Anthocephalus cadamba",
     "identifier": "API-I-II-anthocephalus-cadamba",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "anthocephalus-cadamba"
+    "slug": "anthocephalus-cadamba",
+    "part": "casca do caule",
+    "family": "Rubiaceae",
+    "traditionalUses": [
+      "ardor",
+      "feridas",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-solanum-nigrum",
-    "namePt": null,
+    "namePt": "Erva-moura (Solanum nigrum)",
     "nameEn": "KAKAMACI (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -322,11 +520,21 @@
     "scientificName": "Solanum nigrum",
     "identifier": "API-I-II-solanum-nigrum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "solanum-nigrum"
+    "slug": "solanum-nigrum",
+    "part": "planta inteira",
+    "family": "Solanaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "coceira",
+      "hemorroidas",
+      "distúrbios urinários e do açúcar",
+      "inchaço",
+      "doenças do coração"
+    ]
   },
   {
     "sourceId": "api-i-nelumbo-nucifera",
-    "namePt": null,
+    "namePt": "Flor-de-lótus (Nelumbo nucifera)",
     "nameEn": "KAMALA (Flower)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -335,7 +543,15 @@
     "scientificName": "Nelumbo nucifera",
     "identifier": "API-I-II-nelumbo-nucifera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "nelumbo-nucifera"
+    "slug": "nelumbo-nucifera",
+    "part": "flor",
+    "family": "Nymphaeaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "ardor",
+      "sangramentos",
+      "erisipela"
+    ]
   },
   {
     "sourceId": "api-i-feronia-limonia",
@@ -348,11 +564,19 @@
     "scientificName": "Feronia limonia",
     "identifier": "API-I-II-feronia-limonia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "feronia-limonia"
+    "slug": "feronia-limonia",
+    "part": "polpa do fruto",
+    "family": null,
+    "traditionalUses": [
+      "soluço",
+      "falta de ar",
+      "vômito",
+      "má digestão"
+    ]
   },
   {
     "sourceId": "api-i-carissa-carandas",
-    "namePt": null,
+    "namePt": "Carandeira (Carissa carandas)",
     "nameEn": "KARAMARDA (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -361,7 +585,10 @@
     "scientificName": "Carissa carandas",
     "identifier": "API-I-II-carissa-carandas",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "carissa-carandas"
+    "slug": "carissa-carandas",
+    "part": "casca do caule",
+    "family": null,
+    "traditionalUses": []
   },
   {
     "sourceId": "api-i-pongamia-pinnata",
@@ -374,11 +601,20 @@
     "scientificName": "Pongamia pinnata",
     "identifier": "API-I-II-pongamia-pinnata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "pongamia-pinnata"
+    "slug": "pongamia-pinnata",
+    "part": "casca da raiz",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "coceira",
+      "distúrbios urinários e do açúcar",
+      "doenças ginecológicas",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-momordica-charantia",
-    "namePt": null,
+    "namePt": "Melão-de-são-caetano (Momordica charantia)",
     "nameEn": "KARAVALLAKA (Fresh Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -387,7 +623,17 @@
     "scientificName": "Momordica charantia",
     "identifier": "API-I-II-momordica-charantia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "momordica-charantia"
+    "slug": "momordica-charantia",
+    "part": "fruto fresco",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "distúrbios urinários e do açúcar",
+      "icterícia",
+      "anemia",
+      "vermes",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-picrorhiza-kurroa",
@@ -400,7 +646,17 @@
     "scientificName": "Picrorhiza kurroa",
     "identifier": "API-I-II-picrorhiza-kurroa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "picrorhiza-kurroa"
+    "slug": "picrorhiza-kurroa",
+    "part": "rizoma",
+    "family": "Scrophulariaceae",
+    "traditionalUses": [
+      "icterícia",
+      "falta de ar",
+      "ardor",
+      "febre",
+      "doenças da pele",
+      "febre intermitente"
+    ]
   },
   {
     "sourceId": "api-i-asteracantha-longifolia",
@@ -413,11 +669,19 @@
     "scientificName": "Asteracantha longifolia",
     "identifier": "API-I-II-asteracantha-longifolia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "asteracantha-longifolia"
+    "slug": "asteracantha-longifolia",
+    "part": "planta inteira",
+    "family": "Acanthaceae",
+    "traditionalUses": [
+      "reumatismo",
+      "inchaço",
+      "sede intensa",
+      "gota"
+    ]
   },
   {
     "sourceId": "api-i-portulaca-oleracea",
-    "namePt": null,
+    "namePt": "Beldroega (Portulaca oleracea)",
     "nameEn": "KOZUPPA (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -426,11 +690,21 @@
     "scientificName": "Portulaca oleracea",
     "identifier": "API-I-II-portulaca-oleracea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "portulaca-oleracea"
+    "slug": "portulaca-oleracea",
+    "part": "planta inteira",
+    "family": "Portulacaceae",
+    "traditionalUses": [
+      "feridas",
+      "massa ou gases no abdome",
+      "distúrbios urinários e do açúcar",
+      "inchaço",
+      "hemorroidas",
+      "má digestão"
+    ]
   },
   {
     "sourceId": "api-i-mimosa-pudica",
-    "namePt": null,
+    "namePt": "Dormideira (Mimosa pudica)",
     "nameEn": "LAJJALU (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -439,7 +713,17 @@
     "scientificName": "Mimosa pudica",
     "identifier": "API-I-II-mimosa-pudica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "mimosa-pudica"
+    "slug": "mimosa-pudica",
+    "part": "planta inteira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "diarreia",
+      "doenças ginecológicas",
+      "inchaço",
+      "ardor",
+      "falta de ar"
+    ]
   },
   {
     "sourceId": "api-i-madhuca-indica",
@@ -452,11 +736,21 @@
     "scientificName": "Madhuca indica",
     "identifier": "API-I-II-madhuca-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "madhuca-indica"
+    "slug": "madhuca-indica",
+    "part": "flor",
+    "family": "Sapotaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "ardor",
+      "cansaço",
+      "falta de ar",
+      "ferimentos",
+      "emagrecimento e fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-trigonella-foenum-graecum",
-    "namePt": null,
+    "namePt": "Feno-grego (Trigonella foenum-graecum)",
     "nameEn": "METHI (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -465,11 +759,19 @@
     "scientificName": "Trigonella foenum-graecum",
     "identifier": "API-I-II-trigonella-foenum-graecum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "trigonella-foenum-graecum"
+    "slug": "trigonella-foenum-graecum",
+    "part": "semente",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "falta de apetite",
+      "febre",
+      "má absorção intestinal",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-raphanus-sativus",
-    "namePt": null,
+    "namePt": "Rabanete (Raphanus sativus)",
     "nameEn": "MULAKA (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -478,7 +780,15 @@
     "scientificName": "Raphanus sativus",
     "identifier": "API-I-II-raphanus-sativus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "raphanus-sativus"
+    "slug": "raphanus-sativus",
+    "part": "planta inteira",
+    "family": "Brassicaceae",
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "hemorroidas",
+      "má digestão",
+      "nariz entupido"
+    ]
   },
   {
     "sourceId": "api-i-marsdenia-tenacissima",
@@ -491,7 +801,17 @@
     "scientificName": "Marsdenia tenacissima",
     "identifier": "API-I-II-marsdenia-tenacissima",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "marsdenia-tenacissima"
+    "slug": "marsdenia-tenacissima",
+    "part": "raiz",
+    "family": "Asclepiadaceae",
+    "traditionalUses": [
+      "febre",
+      "obesidade",
+      "distúrbios urinários e do açúcar",
+      "vermes",
+      "doenças do coração",
+      "coceira"
+    ]
   },
   {
     "sourceId": "api-i-mesua-ferrea",
@@ -504,11 +824,17 @@
     "scientificName": "Mesua ferrea",
     "identifier": "API-I-II-mesua-ferrea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "mesua-ferrea"
+    "slug": "mesua-ferrea",
+    "part": "estame",
+    "family": "Guttiferae",
+    "traditionalUses": [
+      "gota",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-azadirachta-indica",
-    "namePt": null,
+    "namePt": "Neem (Azadirachta indica)",
     "nameEn": "NIMBA (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -517,7 +843,17 @@
     "scientificName": "Azadirachta indica",
     "identifier": "API-I-II-azadirachta-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "azadirachta-indica"
+    "slug": "azadirachta-indica",
+    "part": "folha",
+    "family": "Meliaceae",
+    "traditionalUses": [
+      "febre",
+      "feridas",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar",
+      "doenças dos olhos",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-butea-monosperma",
@@ -530,7 +866,16 @@
     "scientificName": "Butea monosperma",
     "identifier": "API-I-II-butea-monosperma",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "butea-monosperma"
+    "slug": "butea-monosperma",
+    "part": "casca do caule",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "má absorção intestinal",
+      "massa ou gases no abdome",
+      "hemorroidas",
+      "feridas",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-erythrina-indica",
@@ -543,11 +888,18 @@
     "scientificName": "Erythrina indica",
     "identifier": "API-I-II-erythrina-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "erythrina-indica"
+    "slug": "erythrina-indica",
+    "part": "casca do caule",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "vermes",
+      "inchaço",
+      "doenças do ouvido"
+    ]
   },
   {
     "sourceId": "api-i-piper-longum",
-    "namePt": null,
+    "namePt": "Pimenta-longa (Piper longum)",
     "nameEn": "PIPPALIMULA (Stem)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -556,7 +908,15 @@
     "scientificName": "Piper longum",
     "identifier": "API-I-II-piper-longum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "piper-longum"
+    "slug": "piper-longum",
+    "part": "caule",
+    "family": "Piperaceae",
+    "traditionalUses": [
+      "doenças do abdome",
+      "gases",
+      "massa ou gases no abdome",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-ficus-lacor",
@@ -569,7 +929,17 @@
     "scientificName": "Ficus lacor",
     "identifier": "API-I-II-ficus-lacor",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "ficus-lacor"
+    "slug": "ficus-lacor",
+    "part": "casca do caule",
+    "family": "Moraceae",
+    "traditionalUses": [
+      "sangramentos",
+      "desmaio",
+      "feridas",
+      "doenças ginecológicas",
+      "inchaço",
+      "erisipela"
+    ]
   },
   {
     "sourceId": "api-i-paederia-foetida",
@@ -582,7 +952,12 @@
     "scientificName": "Paederia foetida",
     "identifier": "API-I-II-paederia-foetida",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "paederia-foetida"
+    "slug": "paederia-foetida",
+    "part": "planta inteira",
+    "family": "Rubiaceae",
+    "traditionalUses": [
+      "gota"
+    ]
   },
   {
     "sourceId": "api-i-buchanania-lanzan",
@@ -595,7 +970,15 @@
     "scientificName": "Buchanania lanzan",
     "identifier": "API-I-II-buchanania-lanzan",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "buchanania-lanzan"
+    "slug": "buchanania-lanzan",
+    "part": "semente",
+    "family": null,
+    "traditionalUses": [
+      "sangramentos",
+      "ardor",
+      "ferimentos",
+      "emagrecimento e fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-callicarpa-macrophylla",
@@ -608,11 +991,17 @@
     "scientificName": "Callicarpa macrophylla",
     "identifier": "API-I-II-callicarpa-macrophylla",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "callicarpa-macrophylla"
+    "slug": "callicarpa-macrophylla",
+    "part": "inflorescência",
+    "family": "Verbenaceae",
+    "traditionalUses": [
+      "ardor",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-oryza-sativa",
-    "namePt": null,
+    "namePt": "Arroz (Oryza sativa)",
     "nameEn": "SALI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -621,7 +1010,12 @@
     "scientificName": "Oryza sativa",
     "identifier": "API-I-II-oryza-sativa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "oryza-sativa"
+    "slug": "oryza-sativa",
+    "part": "raiz",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-convolvulus-pluricaulis",
@@ -634,7 +1028,12 @@
     "scientificName": "Convolvulus pluricaulis",
     "identifier": "API-I-II-convolvulus-pluricaulis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "convolvulus-pluricaulis"
+    "slug": "convolvulus-pluricaulis",
+    "part": "planta inteira",
+    "family": "Convolvulaceae",
+    "traditionalUses": [
+      "epilepsia"
+    ]
   },
   {
     "sourceId": "api-i-euphorbia-dracunculoides",
@@ -647,7 +1046,16 @@
     "scientificName": "Euphorbia dracunculoides",
     "identifier": "API-I-II-euphorbia-dracunculoides",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "euphorbia-dracunculoides"
+    "slug": "euphorbia-dracunculoides",
+    "part": "planta inteira",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "gases",
+      "doenças do abdome",
+      "prisão de ventre",
+      "erisipela"
+    ]
   },
   {
     "sourceId": "api-i-anethum-sowa",
@@ -660,11 +1068,20 @@
     "scientificName": "Anethum sowa",
     "identifier": "API-I-II-anethum-sowa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "anethum-sowa"
+    "slug": "anethum-sowa",
+    "part": "fruto",
+    "family": "Apiaceae",
+    "traditionalUses": [
+      "febre",
+      "doenças dos olhos",
+      "feridas",
+      "dor",
+      "diarreia"
+    ]
   },
   {
     "sourceId": "api-i-moringa-oleifera",
-    "namePt": null,
+    "namePt": "Moringa (Moringa oleifera)",
     "nameEn": "SIGRU (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -673,7 +1090,17 @@
     "scientificName": "Moringa oleifera",
     "identifier": "API-I-II-moringa-oleifera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "moringa-oleifera"
+    "slug": "moringa-oleifera",
+    "part": "folha",
+    "family": "Moringaceae",
+    "traditionalUses": [
+      "inchaço",
+      "vermes",
+      "obesidade",
+      "doenças do baço",
+      "abscesso",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-amomum-subulatum",
@@ -686,7 +1113,17 @@
     "scientificName": "Amomum subulatum",
     "identifier": "API-I-II-amomum-subulatum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "amomum-subulatum"
+    "slug": "amomum-subulatum",
+    "part": "semente",
+    "family": "Zingiberaceae",
+    "traditionalUses": [
+      "falta de ar",
+      "tosse",
+      "sede intensa",
+      "vômito",
+      "doenças da boca",
+      "náusea"
+    ]
   },
   {
     "sourceId": "api-i-zanthoxylum-armatum",
@@ -699,11 +1136,21 @@
     "scientificName": "Zanthoxylum armatum",
     "identifier": "API-I-II-zanthoxylum-armatum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "zanthoxylum-armatum"
+    "slug": "zanthoxylum-armatum",
+    "part": "casca do caule",
+    "family": "Rutaceae",
+    "traditionalUses": [
+      "falta de ar",
+      "tosse",
+      "doenças da boca",
+      "reumatismo",
+      "falta de apetite",
+      "soluço"
+    ]
   },
   {
     "sourceId": "api-i-ocimum-sanctum",
-    "namePt": null,
+    "namePt": "Manjericão-santo (Ocimum sanctum)",
     "nameEn": "TULASI (Whole plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -712,11 +1159,21 @@
     "scientificName": "Ocimum sanctum",
     "identifier": "API-I-II-ocimum-sanctum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "ocimum-sanctum"
+    "slug": "ocimum-sanctum",
+    "part": "planta inteira",
+    "family": "Lamiaceae",
+    "traditionalUses": [
+      "falta de ar",
+      "tosse",
+      "soluço",
+      "vômito",
+      "vermes",
+      "dor no lado do peito"
+    ]
   },
   {
     "sourceId": "api-i-acorus-calamus",
-    "namePt": null,
+    "namePt": "Cálamo-aromático (Acorus calamus)",
     "nameEn": "VACA (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -725,7 +1182,17 @@
     "scientificName": "Acorus calamus",
     "identifier": "API-I-II-acorus-calamus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "acorus-calamus"
+    "slug": "acorus-calamus",
+    "part": "rizoma",
+    "family": "Araceae",
+    "traditionalUses": [
+      "epilepsia",
+      "transtornos mentais",
+      "prisão de ventre",
+      "gases",
+      "dor",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-aconitum-chasmanthum",
@@ -738,7 +1205,12 @@
     "scientificName": "Aconitum chasmanthum",
     "identifier": "API-I-II-aconitum-chasmanthum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "aconitum-chasmanthum"
+    "slug": "aconitum-chasmanthum",
+    "part": "raiz",
+    "family": "Ranunculaceae",
+    "traditionalUses": [
+      "doenças da garganta"
+    ]
   },
   {
     "sourceId": "api-i-pueraria-tuberosa",
@@ -751,11 +1223,20 @@
     "scientificName": "Pueraria tuberosa",
     "identifier": "API-I-II-pueraria-tuberosa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "pueraria-tuberosa"
+    "slug": "pueraria-tuberosa",
+    "part": "raiz tuberosa",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "ardor",
+      "sangramentos",
+      "dor no corpo",
+      "fraqueza",
+      "emagrecimento e fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-hordeum-vulgare",
-    "namePt": null,
+    "namePt": "Cevada (Hordeum vulgare)",
     "nameEn": "YAVA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -764,7 +1245,17 @@
     "scientificName": "Hordeum vulgare",
     "identifier": "API-I-II-hordeum-vulgare",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "hordeum-vulgare"
+    "slug": "hordeum-vulgare",
+    "part": "fruto",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "obesidade",
+      "distúrbios urinários e do açúcar",
+      "sede intensa",
+      "doenças da garganta",
+      "falta de ar",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-alhagi-pseudalhagi",
@@ -777,11 +1268,21 @@
     "scientificName": "Alhagi pseudalhagi",
     "identifier": "API-I-II-alhagi-pseudalhagi",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume II",
-    "slug": "alhagi-pseudalhagi"
+    "slug": "alhagi-pseudalhagi",
+    "part": "planta inteira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "vômito",
+      "tosse",
+      "febre",
+      "gota",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-cajanus-cajan",
-    "namePt": null,
+    "namePt": "Feijão-guandu (Cajanus cajan)",
     "nameEn": "ADHAKI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -790,7 +1291,10 @@
     "scientificName": "Cajanus cajan",
     "identifier": "API-I-III-cajanus-cajan",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "cajanus-cajan"
+    "slug": "cajanus-cajan",
+    "part": "raiz",
+    "family": "Fabaceae",
+    "traditionalUses": []
   },
   {
     "sourceId": "api-i-clerodendrum-phlomidis",
@@ -803,11 +1307,21 @@
     "scientificName": "Clerodendrum phlomidis",
     "identifier": "API-I-III-clerodendrum-phlomidis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "clerodendrum-phlomidis"
+    "slug": "clerodendrum-phlomidis",
+    "part": "raiz",
+    "family": "Verbenaceae",
+    "traditionalUses": [
+      "inchaço",
+      "anemia",
+      "hemorroidas",
+      "prisão de ventre",
+      "má digestão",
+      "gases"
+    ]
   },
   {
     "sourceId": "api-i-hibiscus-sabdariffa",
-    "namePt": null,
+    "namePt": "Hibisco (Hibiscus sabdariffa)",
     "nameEn": "AMBASTHAKI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -816,11 +1330,17 @@
     "scientificName": "Hibiscus sabdariffa",
     "identifier": "API-I-III-hibiscus-sabdariffa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "hibiscus-sabdariffa"
+    "slug": "hibiscus-sabdariffa",
+    "part": "raiz",
+    "family": "Malvaceae",
+    "traditionalUses": [
+      "fraturas",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-mangifera-indica",
-    "namePt": null,
+    "namePt": "Mangueira (Mangifera indica)",
     "nameEn": "AMRA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -829,7 +1349,16 @@
     "scientificName": "Mangifera indica",
     "identifier": "API-I-III-mangifera-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "mangifera-indica"
+    "slug": "mangifera-indica",
+    "part": "semente",
+    "family": "Anacardiaceae",
+    "traditionalUses": [
+      "diarreia",
+      "disenteria",
+      "vômito",
+      "ardor",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-ailanthus-excelsa",
@@ -842,11 +1371,21 @@
     "scientificName": "Ailanthus excelsa",
     "identifier": "API-I-III-ailanthus-excelsa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "ailanthus-excelsa"
+    "slug": "ailanthus-excelsa",
+    "part": "casca do caule",
+    "family": "Simarubaceae",
+    "traditionalUses": [
+      "diarreia",
+      "vermes",
+      "hemorroidas",
+      "tontura",
+      "doenças da pele",
+      "vômito"
+    ]
   },
   {
     "sourceId": "api-i-calotropis-procera",
-    "namePt": null,
+    "namePt": "Algodão-de-seda (Calotropis procera)",
     "nameEn": "ARKA (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -855,7 +1394,17 @@
     "scientificName": "Calotropis procera",
     "identifier": "API-I-III-calotropis-procera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "calotropis-procera"
+    "slug": "calotropis-procera",
+    "part": "casca do caule",
+    "family": "Asclepiadaceae",
+    "traditionalUses": [
+      "doenças do abdome",
+      "doenças da pele",
+      "coceira",
+      "feridas",
+      "doenças do baço",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-pterocarpus-marsupium",
@@ -868,7 +1417,17 @@
     "scientificName": "Pterocarpus marsupium",
     "identifier": "API-I-III-pterocarpus-marsupium",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "pterocarpus-marsupium"
+    "slug": "pterocarpus-marsupium",
+    "part": "casca do caule",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "anemia",
+      "distúrbios urinários e do açúcar",
+      "doenças da pele",
+      "vermes",
+      "vitiligo",
+      "diabetes"
+    ]
   },
   {
     "sourceId": "api-i-cissus-quadrangularis",
@@ -881,11 +1440,18 @@
     "scientificName": "Cissus quadrangularis",
     "identifier": "API-I-III-cissus-quadrangularis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "cissus-quadrangularis"
+    "slug": "cissus-quadrangularis",
+    "part": "caule",
+    "family": "Vitaceae",
+    "traditionalUses": [
+      "vermes",
+      "hemorroidas",
+      "fraturas"
+    ]
   },
   {
     "sourceId": "api-i-mucuna-prurita",
-    "namePt": null,
+    "namePt": "Pó-de-mico (Mucuna prurita)",
     "nameEn": "ATMAGUPTA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -894,7 +1460,16 @@
     "scientificName": "Mucuna prurita",
     "identifier": "API-I-III-mucuna-prurita",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "mucuna-prurita"
+    "slug": "mucuna-prurita",
+    "part": "semente",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "doenças dos nervos e músculos",
+      "tremor",
+      "impotência",
+      "sangramentos",
+      "fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-clerodendrum-serratum",
@@ -907,11 +1482,21 @@
     "scientificName": "Clerodendrum serratum",
     "identifier": "API-I-III-clerodendrum-serratum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "clerodendrum-serratum"
+    "slug": "clerodendrum-serratum",
+    "part": "raiz",
+    "family": "Verbenaceae",
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "febre",
+      "falta de ar",
+      "tosse",
+      "nariz entupido",
+      "inchaço"
+    ]
   },
   {
     "sourceId": "api-i-citrus-medica",
-    "namePt": null,
+    "namePt": "Cidra (Citrus medica)",
     "nameEn": "BIJAPURA (Fresh Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -920,11 +1505,21 @@
     "scientificName": "Citrus medica",
     "identifier": "API-I-III-citrus-medica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "citrus-medica"
+    "slug": "citrus-medica",
+    "part": "fruto fresco",
+    "family": "Rutaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "falta de ar",
+      "tosse",
+      "falta de apetite",
+      "sede intensa",
+      "doenças do abdome"
+    ]
   },
   {
     "sourceId": "api-i-aegle-marmelos",
-    "namePt": null,
+    "namePt": "Bael (Aegle marmelos)",
     "nameEn": "BILVA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -933,7 +1528,17 @@
     "scientificName": "Aegle marmelos",
     "identifier": "API-I-III-aegle-marmelos",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "aegle-marmelos"
+    "slug": "aegle-marmelos",
+    "part": "raiz",
+    "family": "Rutaceae",
+    "traditionalUses": [
+      "doenças dos nervos e músculos",
+      "inchaço",
+      "dor",
+      "má digestão",
+      "vômito",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-coccinia-indica",
@@ -946,11 +1551,21 @@
     "scientificName": "Coccinia indica",
     "identifier": "API-I-III-coccinia-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "coccinia-indica"
+    "slug": "coccinia-indica",
+    "part": "planta inteira",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "tosse",
+      "falta de ar",
+      "febre",
+      "ardor",
+      "inchaço",
+      "anemia"
+    ]
   },
   {
     "sourceId": "api-i-oxalis-corniculata",
-    "namePt": null,
+    "namePt": "Erva-azeda (Oxalis corniculata)",
     "nameEn": "CANGERI (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -959,7 +1574,15 @@
     "scientificName": "Oxalis corniculata",
     "identifier": "API-I-III-oxalis-corniculata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "oxalis-corniculata"
+    "slug": "oxalis-corniculata",
+    "part": "planta inteira",
+    "family": "Oxalidaceae",
+    "traditionalUses": [
+      "má absorção intestinal",
+      "hemorroidas",
+      "doenças da pele",
+      "diarreia"
+    ]
   },
   {
     "sourceId": "api-i-holoptelea-integrifolia",
@@ -972,7 +1595,16 @@
     "scientificName": "Holoptelea integrifolia",
     "identifier": "API-I-III-holoptelea-integrifolia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "holoptelea-integrifolia"
+    "slug": "holoptelea-integrifolia",
+    "part": "fruto",
+    "family": "Ulmaceae",
+    "traditionalUses": [
+      "vômito",
+      "hemorroidas",
+      "vermes",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-baliospermum-montanum",
@@ -985,7 +1617,17 @@
     "scientificName": "Baliospermum montanum",
     "identifier": "API-I-III-baliospermum-montanum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "baliospermum-montanum"
+    "slug": "baliospermum-montanum",
+    "part": "raiz",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "ardor",
+      "inchaço",
+      "doenças do abdome",
+      "vermes",
+      "hemorroidas",
+      "cálculo urinário"
+    ]
   },
   {
     "sourceId": "api-i-datura-metel",
@@ -998,11 +1640,16 @@
     "scientificName": "Datura metel",
     "identifier": "API-I-III-datura-metel",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "datura-metel"
+    "slug": "datura-metel",
+    "part": "semente",
+    "family": "Solanaceae",
+    "traditionalUses": [
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-vitis-vinifera",
-    "namePt": null,
+    "namePt": "Uva (Vitis vinifera)",
     "nameEn": "DRAKSA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1011,11 +1658,21 @@
     "scientificName": "Vitis vinifera",
     "identifier": "API-I-III-vitis-vinifera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "vitis-vinifera"
+    "slug": "vitis-vinifera",
+    "part": "fruto",
+    "family": "Vitaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "febre",
+      "tosse",
+      "falta de ar",
+      "ardor",
+      "emagrecimento e fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-cynodon-dactylon",
-    "namePt": null,
+    "namePt": "Capim-de-burro (Cynodon dactylon)",
     "nameEn": "DURVA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1024,11 +1681,21 @@
     "scientificName": "Cynodon dactylon",
     "identifier": "API-I-III-cynodon-dactylon",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "cynodon-dactylon"
+    "slug": "cynodon-dactylon",
+    "part": "raiz",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "erisipela",
+      "doenças da pele",
+      "falta de apetite",
+      "vômito",
+      "desmaio"
+    ]
   },
   {
     "sourceId": "api-i-ricinus-communis",
-    "namePt": null,
+    "namePt": "Mamona (Ricinus communis)",
     "nameEn": "ERANDA (Fresh Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1037,11 +1704,21 @@
     "scientificName": "Ricinus communis",
     "identifier": "API-I-III-ricinus-communis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "ricinus-communis"
+    "slug": "ricinus-communis",
+    "part": "folha fresca",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "vermes",
+      "dor ao urinar",
+      "massa ou gases no abdome",
+      "doenças dos nervos e músculos",
+      "falta de apetite",
+      "abscesso"
+    ]
   },
   {
     "sourceId": "api-i-leonotis-nepetaefolia",
-    "namePt": null,
+    "namePt": "Cordão-de-frade (Leonotis nepetaefolia)",
     "nameEn": "GRANTHIPARNI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1050,7 +1727,13 @@
     "scientificName": "Leonotis nepetaefolia",
     "identifier": "API-I-III-leonotis-nepetaefolia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "leonotis-nepetaefolia"
+    "slug": "leonotis-nepetaefolia",
+    "part": "raiz",
+    "family": "Lamiaceae",
+    "traditionalUses": [
+      "falta de ar",
+      "coceira"
+    ]
   },
   {
     "sourceId": "api-i-adiantum-lunulatum",
@@ -1063,11 +1746,19 @@
     "scientificName": "Adiantum lunulatum",
     "identifier": "API-I-III-adiantum-lunulatum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "adiantum-lunulatum"
+    "slug": "adiantum-lunulatum",
+    "part": "planta inteira",
+    "family": "Polypodiaceae",
+    "traditionalUses": [
+      "erisipela",
+      "feridas",
+      "ardor",
+      "diarreia"
+    ]
   },
   {
     "sourceId": "api-i-juniperus-communis",
-    "namePt": null,
+    "namePt": "Zimbro (Juniperus communis)",
     "nameEn": "HAPUSA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1076,7 +1767,17 @@
     "scientificName": "Juniperus communis",
     "identifier": "API-I-III-juniperus-communis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "juniperus-communis"
+    "slug": "juniperus-communis",
+    "part": "fruto",
+    "family": "Cupressaceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "má absorção intestinal",
+      "massa ou gases no abdome",
+      "dor",
+      "vermes",
+      "doenças do baço"
+    ]
   },
   {
     "sourceId": "api-i-aristolochia-indica",
@@ -1089,11 +1790,19 @@
     "scientificName": "Aristolochia indica",
     "identifier": "API-I-III-aristolochia-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "aristolochia-indica"
+    "slug": "aristolochia-indica",
+    "part": "raiz",
+    "family": "Aristolochiaceae",
+    "traditionalUses": [
+      "picada de cobra",
+      "febre",
+      "vermes",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-jasminum-officinale",
-    "namePt": null,
+    "namePt": "Jasmim-comum (Jasminum officinale)",
     "nameEn": "JATI (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1102,11 +1811,20 @@
     "scientificName": "Jasminum officinale",
     "identifier": "API-I-III-jasminum-officinale",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "jasminum-officinale"
+    "slug": "jasminum-officinale",
+    "part": "folha",
+    "family": "Oleaceae",
+    "traditionalUses": [
+      "doenças da cabeça",
+      "doenças dos olhos",
+      "doenças da pele",
+      "feridas",
+      "hemorroidas"
+    ]
   },
   {
     "sourceId": "api-i-musa-paradisiaca",
-    "namePt": null,
+    "namePt": "Banana (Musa paradisiaca)",
     "nameEn": "KADALI (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1115,7 +1833,16 @@
     "scientificName": "Musa paradisiaca",
     "identifier": "API-I-III-musa-paradisiaca",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "musa-paradisiaca"
+    "slug": "musa-paradisiaca",
+    "part": "rizoma",
+    "family": "Musaceae",
+    "traditionalUses": [
+      "vermes",
+      "doenças da pele",
+      "azia",
+      "ardor",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-peristrophe-bicalyculata",
@@ -1128,7 +1855,17 @@
     "scientificName": "Peristrophe bicalyculata",
     "identifier": "API-I-III-peristrophe-bicalyculata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "peristrophe-bicalyculata"
+    "slug": "peristrophe-bicalyculata",
+    "part": "raiz",
+    "family": "Acanthaceae",
+    "traditionalUses": [
+      "feridas",
+      "febre",
+      "sangramentos",
+      "coceira",
+      "vermes",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-martynia-annua",
@@ -1141,7 +1878,12 @@
     "scientificName": "Martynia annua",
     "identifier": "API-I-III-martynia-annua",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "martynia-annua"
+    "slug": "martynia-annua",
+    "part": "semente",
+    "family": "Martyniaceae",
+    "traditionalUses": [
+      "cabelo branco"
+    ]
   },
   {
     "sourceId": "api-i-lilium-polyphyllum",
@@ -1154,7 +1896,17 @@
     "scientificName": "Lilium polyphyllum",
     "identifier": "API-I-III-lilium-polyphyllum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "lilium-polyphyllum"
+    "slug": "lilium-polyphyllum",
+    "part": "raiz tuberosa",
+    "family": "Liliaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "emagrecimento e fraqueza",
+      "febre",
+      "falta de ar",
+      "tosse",
+      "ardor"
+    ]
   },
   {
     "sourceId": "api-i-nerium-indicum",
@@ -1167,7 +1919,16 @@
     "scientificName": "Nerium indicum",
     "identifier": "API-I-III-nerium-indicum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "nerium-indicum"
+    "slug": "nerium-indicum",
+    "part": "raiz",
+    "family": "Apocynaceae",
+    "traditionalUses": [
+      "feridas",
+      "doença venérea",
+      "doenças da pele",
+      "água na barriga",
+      "coceira"
+    ]
   },
   {
     "sourceId": "api-i-myrica-esculenta",
@@ -1180,11 +1941,21 @@
     "scientificName": "Myrica esculenta",
     "identifier": "API-I-III-myrica-esculenta",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "myrica-esculenta"
+    "slug": "myrica-esculenta",
+    "part": "fruto",
+    "family": "Myricaceae",
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "distúrbios urinários e do açúcar",
+      "febre",
+      "hemorroidas",
+      "má absorção intestinal",
+      "náusea"
+    ]
   },
   {
     "sourceId": "api-i-zizyphus-mauritiana",
-    "namePt": null,
+    "namePt": "Jujuba-indiana (Zizyphus mauritiana)",
     "nameEn": "KOLA (Fruit Pulp)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1193,7 +1964,14 @@
     "scientificName": "Zizyphus mauritiana",
     "identifier": "API-I-III-zizyphus-mauritiana",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "zizyphus-mauritiana"
+    "slug": "zizyphus-mauritiana",
+    "part": "polpa do fruto",
+    "family": "Rhamnaceae",
+    "traditionalUses": [
+      "ardor",
+      "sede intensa",
+      "falta de apetite"
+    ]
   },
   {
     "sourceId": "api-i-luffa-acutangula",
@@ -1206,11 +1984,21 @@
     "scientificName": "Luffa acutangula",
     "identifier": "API-I-III-luffa-acutangula",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "luffa-acutangula"
+    "slug": "luffa-acutangula",
+    "part": "planta inteira",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "anemia",
+      "doenças do baço",
+      "inchaço",
+      "massa ou gases no abdome",
+      "gases"
+    ]
   },
   {
     "sourceId": "api-i-nymphaea-alba",
-    "namePt": null,
+    "namePt": "Nenúfar-branco (Nymphaea alba)",
     "nameEn": "KUMUDA (Flower)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1219,7 +2007,14 @@
     "scientificName": "Nymphaea alba",
     "identifier": "API-I-III-nymphaea-alba",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "nymphaea-alba"
+    "slug": "nymphaea-alba",
+    "part": "flor",
+    "family": "Nymphaeaceae",
+    "traditionalUses": [
+      "ardor",
+      "doenças do coração",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-desmostachya-bipinnata",
@@ -1232,11 +2027,21 @@
     "scientificName": "Desmostachya bipinnata",
     "identifier": "API-I-III-desmostachya-bipinnata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "desmostachya-bipinnata"
+    "slug": "desmostachya-bipinnata",
+    "part": "rizoma",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "dor ao urinar",
+      "erisipela",
+      "ardor",
+      "cálculo urinário",
+      "sede intensa",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-gloriosa-superba",
-    "namePt": null,
+    "namePt": "Lírio-glorioso (Gloriosa superba)",
     "nameEn": "PROPERTIES AND ACTION -",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1245,11 +2050,19 @@
     "scientificName": "Gloriosa superba",
     "identifier": "API-I-III-gloriosa-superba",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "gloriosa-superba"
+    "slug": "gloriosa-superba",
+    "part": null,
+    "family": null,
+    "traditionalUses": [
+      "doenças da cabeça",
+      "vermes",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-allium-sativum",
-    "namePt": null,
+    "namePt": "Alho (Allium sativum)",
     "nameEn": "LASUNA (Bulb)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1258,11 +2071,21 @@
     "scientificName": "Allium sativum",
     "identifier": "API-I-III-allium-sativum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "allium-sativum"
+    "slug": "allium-sativum",
+    "part": "bulbo",
+    "family": "Liliaceae",
+    "traditionalUses": [
+      "febre",
+      "vermes",
+      "massa ou gases no abdome",
+      "doenças da pele",
+      "hemorroidas",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-sida-rhombifolia",
-    "namePt": null,
+    "namePt": "Chá-bravo (Sida rhombifolia)",
     "nameEn": "MAHABALA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1271,11 +2094,21 @@
     "scientificName": "Sida rhombifolia",
     "identifier": "API-I-III-sida-rhombifolia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "sida-rhombifolia"
+    "slug": "sida-rhombifolia",
+    "part": "raiz",
+    "family": "Malvaceae",
+    "traditionalUses": [
+      "ferimentos",
+      "emagrecimento e fraqueza",
+      "febre intermitente",
+      "fraqueza",
+      "doenças dos nervos e músculos",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-rubia-cordifolia",
-    "namePt": null,
+    "namePt": "Ruiva-da-sibéria (Rubia cordifolia)",
     "nameEn": "MANJISTHA (Stem)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1284,11 +2117,21 @@
     "scientificName": "Rubia cordifolia",
     "identifier": "API-I-III-rubia-cordifolia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "rubia-cordifolia"
+    "slug": "rubia-cordifolia",
+    "part": "caule",
+    "family": "Rubiaceae",
+    "traditionalUses": [
+      "doenças ginecológicas",
+      "doenças dos olhos",
+      "diarreia com sangue",
+      "doenças da pele",
+      "erisipela",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-piper-nigrum",
-    "namePt": null,
+    "namePt": "Pimenta-preta (Piper nigrum)",
     "nameEn": "MARICA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1297,7 +2140,15 @@
     "scientificName": "Piper nigrum",
     "identifier": "API-I-III-piper-nigrum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "piper-nigrum"
+    "slug": "piper-nigrum",
+    "part": "fruto",
+    "family": "Piperaceae",
+    "traditionalUses": [
+      "falta de ar",
+      "dor",
+      "vermes",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-teramnus-labialis",
@@ -1310,11 +2161,21 @@
     "scientificName": "Teramnus labialis",
     "identifier": "API-I-III-teramnus-labialis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "teramnus-labialis"
+    "slug": "teramnus-labialis",
+    "part": "planta inteira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "diarreia",
+      "disenteria",
+      "sangramentos",
+      "ardor",
+      "inchaço",
+      "dor de cabeça"
+    ]
   },
   {
     "sourceId": "api-i-lens-culinaris",
-    "namePt": null,
+    "namePt": "Lentilha (Lens culinaris)",
     "nameEn": "MASURA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1323,7 +2184,15 @@
     "scientificName": "Lens culinaris",
     "identifier": "API-I-III-lens-culinaris",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "lens-culinaris"
+    "slug": "lens-culinaris",
+    "part": "semente",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "diarreia",
+      "dor ao urinar",
+      "febre",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-sphaeranthus-indicus",
@@ -1336,11 +2205,21 @@
     "scientificName": "Sphaeranthus indicus",
     "identifier": "API-I-III-sphaeranthus-indicus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "sphaeranthus-indicus"
+    "slug": "sphaeranthus-indicus",
+    "part": "folha",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "gânglios no pescoço",
+      "doenças da pele",
+      "vermes",
+      "anemia",
+      "elefantíase",
+      "obesidade"
+    ]
   },
   {
     "sourceId": "api-i-cyperus-rotundus",
-    "namePt": null,
+    "namePt": "Tiririca (Cyperus rotundus)",
     "nameEn": "MUSTA (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1349,7 +2228,17 @@
     "scientificName": "Cyperus rotundus",
     "identifier": "API-I-III-cyperus-rotundus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "cyperus-rotundus"
+    "slug": "cyperus-rotundus",
+    "part": "rizoma",
+    "family": "Cyperaceae",
+    "traditionalUses": [
+      "má digestão",
+      "sede intensa",
+      "febre",
+      "falta de ar",
+      "tosse",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-piper-betle",
@@ -1362,11 +2251,21 @@
     "scientificName": "Piper betle",
     "identifier": "API-I-III-piper-betle",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "piper-betle"
+    "slug": "piper-betle",
+    "part": "folha",
+    "family": "Piperaceae",
+    "traditionalUses": [
+      "coceira",
+      "náusea",
+      "má digestão",
+      "febre",
+      "doenças do coração",
+      "rouquidão"
+    ]
   },
   {
     "sourceId": "api-i-cocos-nucifera",
-    "namePt": null,
+    "namePt": "Coqueiro (Cocos nucifera)",
     "nameEn": "NARIKELA (Endosperm)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1375,7 +2274,17 @@
     "scientificName": "Cocos nucifera",
     "identifier": "API-I-III-cocos-nucifera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "cocos-nucifera"
+    "slug": "cocos-nucifera",
+    "part": "endosperma",
+    "family": "Arecaceae",
+    "traditionalUses": [
+      "ardor",
+      "ferimentos",
+      "emagrecimento e fraqueza",
+      "sangramentos",
+      "sede intensa",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-barringtonia-acutangula",
@@ -1388,7 +2297,14 @@
     "scientificName": "Barringtonia acutangula",
     "identifier": "API-I-III-barringtonia-acutangula",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "barringtonia-acutangula"
+    "slug": "barringtonia-acutangula",
+    "part": "fruto",
+    "family": "Lecythidaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "bócio",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-vitex-negundo",
@@ -1401,7 +2317,17 @@
     "scientificName": "Vitex negundo",
     "identifier": "API-I-III-vitex-negundo",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "vitex-negundo"
+    "slug": "vitex-negundo",
+    "part": "folha",
+    "family": "Verbenaceae",
+    "traditionalUses": [
+      "dor",
+      "inchaço",
+      "doenças dos nervos e músculos",
+      "reumatismo",
+      "doenças da pele",
+      "coceira"
+    ]
   },
   {
     "sourceId": "api-i-ficus-hispida",
@@ -1414,7 +2340,17 @@
     "scientificName": "Ficus hispida",
     "identifier": "API-I-III-ficus-hispida",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "ficus-hispida"
+    "slug": "ficus-hispida",
+    "part": "fruto",
+    "family": "Moraceae",
+    "traditionalUses": [
+      "feridas",
+      "anemia",
+      "hemorroidas",
+      "icterícia",
+      "diarreia",
+      "ardor"
+    ]
   },
   {
     "sourceId": "api-i-cassia-tora",
@@ -1427,7 +2363,17 @@
     "scientificName": "Cassia tora",
     "identifier": "API-I-III-cassia-tora",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "cassia-tora"
+    "slug": "cassia-tora",
+    "part": "semente",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "micose",
+      "paralisia",
+      "prisão de ventre",
+      "massa ou gases no abdome",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-pterocarpus-santalinus",
@@ -1440,7 +2386,15 @@
     "scientificName": "Pterocarpus santalinus",
     "identifier": "API-I-III-pterocarpus-santalinus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "pterocarpus-santalinus"
+    "slug": "pterocarpus-santalinus",
+    "part": "cerne da madeira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "vômito",
+      "sede intensa",
+      "febre",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-boerhaavia-diffusa",
@@ -1453,7 +2407,13 @@
     "scientificName": "Boerhaavia diffusa",
     "identifier": "API-I-III-boerhaavia-diffusa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "boerhaavia-diffusa"
+    "slug": "boerhaavia-diffusa",
+    "part": null,
+    "family": "Nyctaginaceae",
+    "traditionalUses": [
+      "anemia",
+      "inchaço"
+    ]
   },
   {
     "sourceId": "api-i-pluchea-lanceolata",
@@ -1466,7 +2426,17 @@
     "scientificName": "Pluchea lanceolata",
     "identifier": "API-I-III-pluchea-lanceolata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "pluchea-lanceolata"
+    "slug": "pluchea-lanceolata",
+    "part": "folha",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "inchaço",
+      "doenças dos nervos e músculos",
+      "falta de ar",
+      "tosse",
+      "febre",
+      "doenças do abdome"
+    ]
   },
   {
     "sourceId": "api-i-barleria-prionitis",
@@ -1479,7 +2449,15 @@
     "scientificName": "Barleria prionitis",
     "identifier": "API-I-III-barleria-prionitis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "barleria-prionitis"
+    "slug": "barleria-prionitis",
+    "part": "planta inteira",
+    "family": "Acanthaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "coceira",
+      "gota",
+      "cabelo branco"
+    ]
   },
   {
     "sourceId": "api-i-vernonia-cinerea",
@@ -1492,7 +2470,15 @@
     "scientificName": "Vernonia cinerea",
     "identifier": "API-I-III-vernonia-cinerea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "vernonia-cinerea"
+    "slug": "vernonia-cinerea",
+    "part": "planta inteira",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "febre",
+      "febre intermitente",
+      "sangramento uterino",
+      "elefantíase"
+    ]
   },
   {
     "sourceId": "api-i-parmelia-perlata",
@@ -1505,11 +2491,21 @@
     "scientificName": "Parmelia perlata",
     "identifier": "API-I-III-parmelia-perlata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "parmelia-perlata"
+    "slug": "parmelia-perlata",
+    "part": "líquen",
+    "family": "Parmeliaceae",
+    "traditionalUses": [
+      "coceira",
+      "doenças da pele",
+      "cálculo urinário",
+      "ardor",
+      "náusea",
+      "sede intensa"
+    ]
   },
   {
     "sourceId": "api-i-tectona-grandis",
-    "namePt": null,
+    "namePt": "Teca (Tectona grandis)",
     "nameEn": "SAKA (Heart Wood)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1518,7 +2514,17 @@
     "scientificName": "Tectona grandis",
     "identifier": "API-I-III-tectona-grandis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "tectona-grandis"
+    "slug": "tectona-grandis",
+    "part": "cerne da madeira",
+    "family": "Verbenaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "sangramentos",
+      "anemia",
+      "distúrbios urinários e do açúcar",
+      "obesidade",
+      "ardor"
+    ]
   },
   {
     "sourceId": "api-i-streblus-asper",
@@ -1531,7 +2537,17 @@
     "scientificName": "Streblus asper",
     "identifier": "API-I-III-streblus-asper",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "streblus-asper"
+    "slug": "streblus-asper",
+    "part": "casca do caule",
+    "family": "Moraceae",
+    "traditionalUses": [
+      "sangramentos",
+      "hemorroidas",
+      "elefantíase",
+      "distúrbios urinários e do açúcar",
+      "doenças da pele",
+      "gânglios no pescoço"
+    ]
   },
   {
     "sourceId": "api-i-desmodium-gangeticum",
@@ -1544,11 +2560,21 @@
     "scientificName": "Desmodium gangeticum",
     "identifier": "API-I-III-desmodium-gangeticum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "desmodium-gangeticum"
+    "slug": "desmodium-gangeticum",
+    "part": "raiz",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "febre",
+      "distúrbios urinários e do açúcar",
+      "hemorroidas",
+      "vômito",
+      "inchaço",
+      "falta de ar"
+    ]
   },
   {
     "sourceId": "api-i-bombax-ceiba",
-    "namePt": null,
+    "namePt": "Paineira-vermelha (Bombax ceiba)",
     "nameEn": "SALMALI (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1557,7 +2583,15 @@
     "scientificName": "Bombax ceiba",
     "identifier": "API-I-III-bombax-ceiba",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "bombax-ceiba"
+    "slug": "bombax-ceiba",
+    "part": "casca do caule",
+    "family": "Bombacaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "feridas",
+      "ardor",
+      "acne"
+    ]
   },
   {
     "sourceId": "api-i-saccharum-bengalense",
@@ -1570,11 +2604,21 @@
     "scientificName": "Saccharum bengalense",
     "identifier": "API-I-III-saccharum-bengalense",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "saccharum-bengalense"
+    "slug": "saccharum-bengalense",
+    "part": "raiz",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "ardor",
+      "doenças dos olhos",
+      "sede intensa",
+      "erisipela",
+      "dor ao urinar",
+      "desmaio"
+    ]
   },
   {
     "sourceId": "api-i-pinus-roxburghii",
-    "namePt": null,
+    "namePt": "Pinheiro-indiano (Pinus roxburghii)",
     "nameEn": "SARALA (Heart Wood)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1583,7 +2627,17 @@
     "scientificName": "Pinus roxburghii",
     "identifier": "API-I-III-pinus-roxburghii",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "pinus-roxburghii"
+    "slug": "pinus-roxburghii",
+    "part": "cerne da madeira",
+    "family": "Pinaceae",
+    "traditionalUses": [
+      "doenças do ouvido",
+      "doenças da garganta",
+      "doenças dos olhos",
+      "ardor",
+      "desmaio",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-brassica-campestris",
@@ -1596,7 +2650,13 @@
     "scientificName": "Brassica campestris",
     "identifier": "API-I-III-brassica-campestris",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "brassica-campestris"
+    "slug": "brassica-campestris",
+    "part": "semente",
+    "family": "Brassicaceae",
+    "traditionalUses": [
+      "coceira",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-rosa-centifolia",
@@ -1609,7 +2669,14 @@
     "scientificName": "Rosa centifolia",
     "identifier": "API-I-III-rosa-centifolia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "rosa-centifolia"
+    "slug": "rosa-centifolia",
+    "part": "flor",
+    "family": "Rosaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "ardor",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-dalbergia-sissoo",
@@ -1622,11 +2689,21 @@
     "scientificName": "Dalbergia sissoo",
     "identifier": "API-I-III-dalbergia-sissoo",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "dalbergia-sissoo"
+    "slug": "dalbergia-sissoo",
+    "part": "cerne da madeira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "vermes",
+      "ardor",
+      "vitiligo",
+      "feridas",
+      "soluço"
+    ]
   },
   {
     "sourceId": "api-i-albizzia-lebbeck",
-    "namePt": null,
+    "namePt": "Coração-de-negro (Albizzia lebbeck)",
     "nameEn": "SIRISA (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1635,11 +2712,21 @@
     "scientificName": "Albizzia lebbeck",
     "identifier": "API-I-III-albizzia-lebbeck",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "albizzia-lebbeck"
+    "slug": "albizzia-lebbeck",
+    "part": "casca do caule",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "sarna",
+      "doenças da pele",
+      "coceira",
+      "erisipela",
+      "tosse",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-taxus-baccata",
-    "namePt": null,
+    "namePt": "Teixo (Taxus baccata)",
     "nameEn": "STHAUNEYA (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1648,7 +2735,16 @@
     "scientificName": "Taxus baccata",
     "identifier": "API-I-III-taxus-baccata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "taxus-baccata"
+    "slug": "taxus-baccata",
+    "part": "folha",
+    "family": "Taxaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "ardor",
+      "doenças da pele",
+      "vermes",
+      "tumores"
+    ]
   },
   {
     "sourceId": "api-i-amorphophallus-campanulatus",
@@ -1661,11 +2757,18 @@
     "scientificName": "Amorphophallus campanulatus",
     "identifier": "API-I-III-amorphophallus-campanulatus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "amorphophallus-campanulatus"
+    "slug": "amorphophallus-campanulatus",
+    "part": "cormo",
+    "family": "Araceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "falta de ar",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-santalum-album",
-    "namePt": null,
+    "namePt": "Sândalo (Santalum album)",
     "nameEn": "SVETACANDANA (Heart Wood)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1674,7 +2777,17 @@
     "scientificName": "Santalum album",
     "identifier": "API-I-III-santalum-album",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "santalum-album"
+    "slug": "santalum-album",
+    "part": "cerne da madeira",
+    "family": "Santalaceae",
+    "traditionalUses": [
+      "emagrecimento e fraqueza",
+      "ardor",
+      "sangramentos",
+      "hemorroidas com sangue",
+      "soluço",
+      "vômito"
+    ]
   },
   {
     "sourceId": "api-i-oroxylum-indicum",
@@ -1687,11 +2800,21 @@
     "scientificName": "Oroxylum indicum",
     "identifier": "API-I-III-oroxylum-indicum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "oroxylum-indicum"
+    "slug": "oroxylum-indicum",
+    "part": "raiz",
+    "family": "Bignoniaceae",
+    "traditionalUses": [
+      "tosse",
+      "falta de apetite",
+      "reumatismo",
+      "doenças do abdome",
+      "doenças dos nervos e músculos",
+      "inchaço"
+    ]
   },
   {
     "sourceId": "api-i-borassus-flabellifer",
-    "namePt": null,
+    "namePt": "Palmira (Borassus flabellifer)",
     "nameEn": "TALA (Inflorescence)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1700,7 +2823,16 @@
     "scientificName": "Borassus flabellifer",
     "identifier": "API-I-III-borassus-flabellifer",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "borassus-flabellifer"
+    "slug": "borassus-flabellifer",
+    "part": "inflorescência",
+    "family": "Araceae",
+    "traditionalUses": [
+      "sangramentos",
+      "falta de ar",
+      "ardor",
+      "vermes",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-operculina-turpethum",
@@ -1713,11 +2845,21 @@
     "scientificName": "Operculina turpethum",
     "identifier": "API-I-III-operculina-turpethum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "operculina-turpethum"
+    "slug": "operculina-turpethum",
+    "part": "raiz",
+    "family": "Convolvulaceae",
+    "traditionalUses": [
+      "prisão de ventre",
+      "massa ou gases no abdome",
+      "doenças do abdome",
+      "febre",
+      "inchaço",
+      "anemia"
+    ]
   },
   {
     "sourceId": "api-i-lagenaria-siceraria",
-    "namePt": null,
+    "namePt": "Cabaça (Lagenaria siceraria)",
     "nameEn": "TUMBINI (Fresh Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1726,7 +2868,17 @@
     "scientificName": "Lagenaria siceraria",
     "identifier": "API-I-III-lagenaria-siceraria",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "lagenaria-siceraria"
+    "slug": "lagenaria-siceraria",
+    "part": "fruto fresco",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "febre",
+      "tosse",
+      "falta de ar",
+      "inchaço",
+      "feridas",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-ficus-glomerata",
@@ -1739,7 +2891,16 @@
     "scientificName": "Ficus glomerata",
     "identifier": "API-I-III-ficus-glomerata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "ficus-glomerata"
+    "slug": "ficus-glomerata",
+    "part": "fruto",
+    "family": "Moraceae",
+    "traditionalUses": [
+      "sangramentos",
+      "desmaio",
+      "ardor",
+      "sede intensa",
+      "sangramento uterino"
+    ]
   },
   {
     "sourceId": "api-i-vetiveria-zizanioides",
@@ -1752,7 +2913,15 @@
     "scientificName": "Vetiveria zizanioides",
     "identifier": "API-I-III-vetiveria-zizanioides",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume III",
-    "slug": "vetiveria-zizanioides"
+    "slug": "vetiveria-zizanioides",
+    "part": "raiz",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "febre",
+      "sede intensa",
+      "dor ao urinar",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-aquilaria-agallocha",
@@ -1765,11 +2934,18 @@
     "scientificName": "Aquilaria agallocha",
     "identifier": "API-I-IV-aquilaria-agallocha",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "aquilaria-agallocha"
+    "slug": "aquilaria-agallocha",
+    "part": "cerne da madeira",
+    "family": "Thymelacaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "doenças dos olhos",
+      "falta de ar"
+    ]
   },
   {
     "sourceId": "api-i-lodoicea-maldivica",
-    "namePt": null,
+    "namePt": "Coco-do-mar (Lodoicea maldivica)",
     "nameEn": "AKLARI (Endosperm)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1778,11 +2954,17 @@
     "scientificName": "Lodoicea maldivica",
     "identifier": "API-I-IV-lodoicea-maldivica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "lodoicea-maldivica"
+    "slug": "lodoicea-maldivica",
+    "part": "endosperma",
+    "family": "Arecaceae",
+    "traditionalUses": [
+      "cólera",
+      "doenças do coração"
+    ]
   },
   {
     "sourceId": "api-i-tamarindus-indica",
-    "namePt": null,
+    "namePt": "Tamarindo (Tamarindus indica)",
     "nameEn": "PROPERTIES AND ACTION -",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1791,11 +2973,19 @@
     "scientificName": "Tamarindus indica",
     "identifier": "API-I-IV-tamarindus-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "tamarindus-indica"
+    "slug": "tamarindus-indica",
+    "part": null,
+    "family": null,
+    "traditionalUses": [
+      "doenças da cabeça",
+      "vermes",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-cedrus-deodara",
-    "namePt": null,
+    "namePt": "Cedro-do-himalaia (Cedrus deodara)",
     "nameEn": "DEVADARU (Heart Wood)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1804,7 +2994,17 @@
     "scientificName": "Cedrus deodara",
     "identifier": "API-I-IV-cedrus-deodara",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "cedrus-deodara"
+    "slug": "cedrus-deodara",
+    "part": "cerne da madeira",
+    "family": "Pinaceae",
+    "traditionalUses": [
+      "prisão de ventre",
+      "gases",
+      "inchaço",
+      "soluço",
+      "febre",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-curcuma-zedoaria",
@@ -1817,7 +3017,17 @@
     "scientificName": "Curcuma zedoaria",
     "identifier": "API-I-IV-curcuma-zedoaria",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "curcuma-zedoaria"
+    "slug": "curcuma-zedoaria",
+    "part": "rizoma",
+    "family": "Zingiberaceae",
+    "traditionalUses": [
+      "soluço",
+      "falta de ar",
+      "tosse",
+      "doenças da pele",
+      "hemorroidas",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-hibiscus-abelmoschus",
@@ -1830,7 +3040,13 @@
     "scientificName": "Hibiscus abelmoschus",
     "identifier": "API-I-IV-hibiscus-abelmoschus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "hibiscus-abelmoschus"
+    "slug": "hibiscus-abelmoschus",
+    "part": "semente",
+    "family": "Malvaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "doenças da boca"
+    ]
   },
   {
     "sourceId": "api-i-strychnos-potatorum",
@@ -1843,11 +3059,21 @@
     "scientificName": "Strychnos potatorum",
     "identifier": "API-I-IV-strychnos-potatorum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "strychnos-potatorum"
+    "slug": "strychnos-potatorum",
+    "part": "semente",
+    "family": "Loganiaceae",
+    "traditionalUses": [
+      "dor ao urinar",
+      "vermes",
+      "falta de apetite",
+      "sede intensa",
+      "dor",
+      "doenças dos olhos"
+    ]
   },
   {
     "sourceId": "api-i-phoenix-dactylifera",
-    "namePt": null,
+    "namePt": "Tamareira (Phoenix dactylifera)",
     "nameEn": "KHARJURA (Dried Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1856,7 +3082,17 @@
     "scientificName": "Phoenix dactylifera",
     "identifier": "API-I-IV-phoenix-dactylifera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "phoenix-dactylifera"
+    "slug": "phoenix-dactylifera",
+    "part": "fruto seco",
+    "family": "Araceae",
+    "traditionalUses": [
+      "emagrecimento e fraqueza",
+      "ardor",
+      "sangramentos",
+      "desmaio",
+      "sede intensa",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-boswellia-serrata",
@@ -1869,11 +3105,19 @@
     "scientificName": "Boswellia serrata",
     "identifier": "API-I-IV-boswellia-serrata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "boswellia-serrata"
+    "slug": "boswellia-serrata",
+    "part": "exsudato",
+    "family": "Burseraceae",
+    "traditionalUses": [
+      "falta de ar",
+      "sangramento uterino",
+      "febre",
+      "doenças da boca"
+    ]
   },
   {
     "sourceId": "api-i-crocus-sativus",
-    "namePt": null,
+    "namePt": "Açafrão (Crocus sativus)",
     "nameEn": "KUNKUMA (Style and Stigma)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1882,11 +3126,21 @@
     "scientificName": "Crocus sativus",
     "identifier": "API-I-IV-crocus-sativus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "crocus-sativus"
+    "slug": "crocus-sativus",
+    "part": "estigma e estilete",
+    "family": "Iridaceae",
+    "traditionalUses": [
+      "feridas",
+      "doenças da cabeça",
+      "vômito",
+      "tosse",
+      "doenças da garganta",
+      "retenção de urina"
+    ]
   },
   {
     "sourceId": "api-i-benincasa-hispida",
-    "namePt": null,
+    "namePt": "Abóbora-d'água (Benincasa hispida)",
     "nameEn": "KUSMANDA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1895,11 +3149,20 @@
     "scientificName": "Benincasa hispida",
     "identifier": "API-I-IV-benincasa-hispida",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "benincasa-hispida"
+    "slug": "benincasa-hispida",
+    "part": "fruto",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "distúrbios urinários e do açúcar",
+      "dor ao urinar",
+      "cálculo urinário",
+      "sede intensa",
+      "prisão de ventre"
+    ]
   },
   {
     "sourceId": "api-i-lawsonia-inermis",
-    "namePt": null,
+    "namePt": "Hena (Lawsonia inermis)",
     "nameEn": "MADAYANTI (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1908,11 +3171,21 @@
     "scientificName": "Lawsonia inermis",
     "identifier": "API-I-IV-lawsonia-inermis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "lawsonia-inermis"
+    "slug": "lawsonia-inermis",
+    "part": "folha",
+    "family": "Lythraceae",
+    "traditionalUses": [
+      "febre",
+      "coceira",
+      "sangramentos",
+      "icterícia",
+      "doenças da pele",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-melia-azedarach",
-    "namePt": null,
+    "namePt": "Amargoseira (Melia azedarach)",
     "nameEn": "MAHANIMBA (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1921,11 +3194,21 @@
     "scientificName": "Melia azedarach",
     "identifier": "API-I-IV-melia-azedarach",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "melia-azedarach"
+    "slug": "melia-azedarach",
+    "part": "casca do caule",
+    "family": "Meliaceae",
+    "traditionalUses": [
+      "distúrbios urinários e do açúcar",
+      "doenças da pele",
+      "náusea",
+      "falta de ar",
+      "massa ou gases no abdome",
+      "hemorroidas"
+    ]
   },
   {
     "sourceId": "api-i-centella-asiatica",
-    "namePt": null,
+    "namePt": "Centela (Centella asiatica)",
     "nameEn": "MANDUKAPARNI (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1934,7 +3217,17 @@
     "scientificName": "Centella asiatica",
     "identifier": "API-I-IV-centella-asiatica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "centella-asiatica"
+    "slug": "centella-asiatica",
+    "part": "planta inteira",
+    "family": "Apiaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar",
+      "febre",
+      "falta de ar",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-quercus-infectoria",
@@ -1947,7 +3240,17 @@
     "scientificName": "Quercus infectoria",
     "identifier": "API-I-IV-quercus-infectoria",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "quercus-infectoria"
+    "slug": "quercus-infectoria",
+    "part": "galha",
+    "family": "Fagaceae",
+    "traditionalUses": [
+      "diarreia",
+      "má absorção intestinal",
+      "disenteria",
+      "hemorroidas",
+      "doenças dos dentes",
+      "doenças da boca"
+    ]
   },
   {
     "sourceId": "api-i-vigna-trilobata",
@@ -1960,11 +3263,21 @@
     "scientificName": "Vigna trilobata",
     "identifier": "API-I-IV-vigna-trilobata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "vigna-trilobata"
+    "slug": "vigna-trilobata",
+    "part": "planta inteira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "ardor",
+      "febre",
+      "gota",
+      "tosse",
+      "emagrecimento e fraqueza",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-citrus-limon",
-    "namePt": null,
+    "namePt": "Limoeiro (Citrus limon)",
     "nameEn": "NIMBU ( Fresh Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -1973,7 +3286,17 @@
     "scientificName": "Citrus limon",
     "identifier": "API-I-IV-citrus-limon",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "citrus-limon"
+    "slug": "citrus-limon",
+    "part": "fruto fresco",
+    "family": "Rutaceae",
+    "traditionalUses": [
+      "sede intensa",
+      "vômito",
+      "prisão de ventre",
+      "vermes",
+      "falta de apetite",
+      "má digestão"
+    ]
   },
   {
     "sourceId": "api-i-fumaria-parviflora",
@@ -1986,7 +3309,17 @@
     "scientificName": "Fumaria parviflora",
     "identifier": "API-I-IV-fumaria-parviflora",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "fumaria-parviflora"
+    "slug": "fumaria-parviflora",
+    "part": "planta inteira",
+    "family": "Fumaraceae",
+    "traditionalUses": [
+      "vômito",
+      "sangramentos",
+      "tontura",
+      "febre",
+      "sede intensa",
+      "ardor"
+    ]
   },
   {
     "sourceId": "api-i-stereospermum-chelonoides",
@@ -1999,7 +3332,17 @@
     "scientificName": "Stereospermum chelonoides",
     "identifier": "API-I-IV-stereospermum-chelonoides",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "stereospermum-chelonoides"
+    "slug": "stereospermum-chelonoides",
+    "part": "casca do caule",
+    "family": "Bignoniaceae",
+    "traditionalUses": [
+      "soluço",
+      "vômito",
+      "falta de apetite",
+      "falta de ar",
+      "gases",
+      "retenção de urina"
+    ]
   },
   {
     "sourceId": "api-i-caesalpinia-sappan",
@@ -2012,7 +3355,15 @@
     "scientificName": "Caesalpinia sappan",
     "identifier": "API-I-IV-caesalpinia-sappan",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "caesalpinia-sappan"
+    "slug": "caesalpinia-sappan",
+    "part": null,
+    "family": null,
+    "traditionalUses": [
+      "doenças da cabeça",
+      "vermes",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-uraria-picta",
@@ -2025,7 +3376,17 @@
     "scientificName": "Uraria picta",
     "identifier": "API-I-IV-uraria-picta",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "uraria-picta"
+    "slug": "uraria-picta",
+    "part": "planta inteira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "ardor",
+      "febre",
+      "falta de ar",
+      "transtornos mentais",
+      "vômito",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-inula-racemosa",
@@ -2038,7 +3399,17 @@
     "scientificName": "Inula racemosa",
     "identifier": "API-I-IV-inula-racemosa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "inula-racemosa"
+    "slug": "inula-racemosa",
+    "part": "raiz",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "soluço",
+      "tosse",
+      "falta de ar",
+      "dor no lado do peito",
+      "inchaço",
+      "paralisia facial"
+    ]
   },
   {
     "sourceId": "api-i-elaeocarpus-sphaericus",
@@ -2051,7 +3422,12 @@
     "scientificName": "Elaeocarpus sphaericus",
     "identifier": "API-I-IV-elaeocarpus-sphaericus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "elaeocarpus-sphaericus"
+    "slug": "elaeocarpus-sphaericus",
+    "part": "semente",
+    "family": "Elaeocarpaceae",
+    "traditionalUses": [
+      "insônia"
+    ]
   },
   {
     "sourceId": "api-i-vateria-indica",
@@ -2064,11 +3440,21 @@
     "scientificName": "Vateria indica",
     "identifier": "API-I-IV-vateria-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "vateria-indica"
+    "slug": "vateria-indica",
+    "part": "exsudato",
+    "family": "Dipterocarpaceae",
+    "traditionalUses": [
+      "anemia",
+      "distúrbios urinários e do açúcar",
+      "doenças da pele",
+      "surdez",
+      "feridas",
+      "diarreia"
+    ]
   },
   {
     "sourceId": "api-i-trapa-natans",
-    "namePt": null,
+    "namePt": "Castanha-d'água (Trapa natans)",
     "nameEn": "SRNGATAKA (Dried Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2077,11 +3463,21 @@
     "scientificName": "Trapa natans",
     "identifier": "API-I-IV-trapa-natans",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "trapa-natans"
+    "slug": "trapa-natans",
+    "part": "semente",
+    "family": "Trapaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "ardor",
+      "inchaço",
+      "dor ao urinar",
+      "fraturas",
+      "doenças dos nervos e músculos"
+    ]
   },
   {
     "sourceId": "api-i-flacourtia-indica",
-    "namePt": null,
+    "namePt": "Ameixa-de-madagascar (Flacourtia indica)",
     "nameEn": "SRUVAVRKSA (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2090,7 +3486,13 @@
     "scientificName": "Flacourtia indica",
     "identifier": "API-I-IV-flacourtia-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "flacourtia-indica"
+    "slug": "flacourtia-indica",
+    "part": "folha",
+    "family": "Flacourtiaceae",
+    "traditionalUses": [
+      "inchaço",
+      "icterícia"
+    ]
   },
   {
     "sourceId": "api-i-curculigo-orchioides",
@@ -2103,11 +3505,16 @@
     "scientificName": "Curculigo orchioides",
     "identifier": "API-I-IV-curculigo-orchioides",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "curculigo-orchioides"
+    "slug": "curculigo-orchioides",
+    "part": "rizoma",
+    "family": "Amaryllidaceae",
+    "traditionalUses": [
+      "hemorroidas"
+    ]
   },
   {
     "sourceId": "api-i-sesamum-indicum",
-    "namePt": null,
+    "namePt": "Gergelim (Sesamum indicum)",
     "nameEn": "TILA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2116,7 +3523,17 @@
     "scientificName": "Sesamum indicum",
     "identifier": "API-I-IV-sesamum-indicum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "sesamum-indicum"
+    "slug": "sesamum-indicum",
+    "part": "semente",
+    "family": null,
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "gases",
+      "dor de cabeça",
+      "dor no lado do peito",
+      "hemorroidas com sangue",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-blepharis-persica",
@@ -2129,11 +3546,17 @@
     "scientificName": "Blepharis persica",
     "identifier": "API-I-IV-blepharis-persica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "blepharis-persica"
+    "slug": "blepharis-persica",
+    "part": "semente",
+    "family": "Acanthaceae",
+    "traditionalUses": [
+      "dor ao urinar",
+      "impotência"
+    ]
   },
   {
     "sourceId": "api-i-dioscorea-bulbifera",
-    "namePt": null,
+    "namePt": "Cará-moela (Dioscorea bulbifera)",
     "nameEn": "VARAHI (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2142,11 +3565,19 @@
     "scientificName": "Dioscorea bulbifera",
     "identifier": "API-I-IV-dioscorea-bulbifera",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "dioscorea-bulbifera"
+    "slug": "dioscorea-bulbifera",
+    "part": "rizoma",
+    "family": "Dioscoreaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "coceira",
+      "distúrbios urinários e do açúcar",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-trianthema-portulacastrum",
-    "namePt": null,
+    "namePt": "Bredo (Trianthema portulacastrum)",
     "nameEn": "VARSABHU (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2155,7 +3586,17 @@
     "scientificName": "Trianthema portulacastrum",
     "identifier": "API-I-IV-trianthema-portulacastrum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "trianthema-portulacastrum"
+    "slug": "trianthema-portulacastrum",
+    "part": "raiz",
+    "family": "Aizoaceae",
+    "traditionalUses": [
+      "inchaço",
+      "anemia",
+      "hemorroidas",
+      "doenças do abdome",
+      "massa ou gases no abdome",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-adhatoda-zeylanica",
@@ -2168,7 +3609,17 @@
     "scientificName": "Adhatoda zeylanica",
     "identifier": "API-I-IV-adhatoda-zeylanica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "adhatoda-zeylanica"
+    "slug": "adhatoda-zeylanica",
+    "part": "raiz",
+    "family": "Acanthaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "vermes",
+      "falta de ar",
+      "tosse",
+      "febre",
+      "vômito"
+    ]
   },
   {
     "sourceId": "api-i-strychnos-nux-vomica",
@@ -2181,7 +3632,17 @@
     "scientificName": "Strychnos nux-vomica",
     "identifier": "API-I-IV-strychnos-nux-vomica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "strychnos-nux-vomica"
+    "slug": "strychnos-nux-vomica",
+    "part": "semente",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "má digestão",
+      "paralisia facial",
+      "paralisia",
+      "cólera",
+      "doenças da pele",
+      "hemorroidas"
+    ]
   },
   {
     "sourceId": "api-i-tragia-involucrata",
@@ -2194,7 +3655,14 @@
     "scientificName": "Tragia involucrata",
     "identifier": "API-I-IV-tragia-involucrata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume IV",
-    "slug": "tragia-involucrata"
+    "slug": "tragia-involucrata",
+    "part": "planta inteira",
+    "family": "Euphorbiaceaee",
+    "traditionalUses": [
+      "sangramentos",
+      "prisão de ventre",
+      "falta de apetite"
+    ]
   },
   {
     "sourceId": "api-i-curcuma-amada",
@@ -2207,11 +3675,21 @@
     "scientificName": "Curcuma amada",
     "identifier": "API-I-V-curcuma-amada",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "curcuma-amada"
+    "slug": "curcuma-amada",
+    "part": "rizoma",
+    "family": "Zingiberaceae",
+    "traditionalUses": [
+      "coceira",
+      "feridas",
+      "tosse",
+      "falta de ar",
+      "soluço",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-pimpinella-anisum",
-    "namePt": null,
+    "namePt": "Anis (Pimpinella anisum)",
     "nameEn": "ANISUNA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2220,11 +3698,18 @@
     "scientificName": "Pimpinella anisum",
     "identifier": "API-I-V-pimpinella-anisum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "pimpinella-anisum"
+    "slug": "pimpinella-anisum",
+    "part": "fruto",
+    "family": "Apiaceae",
+    "traditionalUses": [
+      "dor",
+      "gases",
+      "retenção de urina"
+    ]
   },
   {
     "sourceId": "api-i-cassia-fistula",
-    "namePt": null,
+    "namePt": "Cássia-imperial (Cassia fistula)",
     "nameEn": "ARAGVADHA (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2233,7 +3718,17 @@
     "scientificName": "Cassia fistula",
     "identifier": "API-I-V-cassia-fistula",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "cassia-fistula"
+    "slug": "cassia-fistula",
+    "part": "casca do caule",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "gânglios no pescoço",
+      "doença venérea",
+      "doenças da pele",
+      "falta de apetite",
+      "prisão de ventre",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-vallaris-solanacea",
@@ -2246,7 +3741,17 @@
     "scientificName": "Vallaris solanacea",
     "identifier": "API-I-V-vallaris-solanacea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "vallaris-solanacea"
+    "slug": "vallaris-solanacea",
+    "part": "raiz",
+    "family": "Apocynaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "dor",
+      "dor ao urinar",
+      "doenças da pele",
+      "má absorção intestinal",
+      "falta de ar"
+    ]
   },
   {
     "sourceId": "api-i-betula-utilis",
@@ -2259,11 +3764,18 @@
     "scientificName": "Betula utilis",
     "identifier": "API-I-V-betula-utilis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "betula-utilis"
+    "slug": "betula-utilis",
+    "part": "casca do caule",
+    "family": "Betulaceae",
+    "traditionalUses": [
+      "doenças do ouvido",
+      "sangramentos",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-angelica-archangelica",
-    "namePt": null,
+    "namePt": "Angélica (Angelica archangelica)",
     "nameEn": "CANDA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2272,11 +3784,21 @@
     "scientificName": "Angelica archangelica",
     "identifier": "API-I-V-angelica-archangelica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "angelica-archangelica"
+    "slug": "angelica-archangelica",
+    "part": "raiz",
+    "family": "Apiaceae",
+    "traditionalUses": [
+      "inchaço",
+      "falta de ar",
+      "epilepsia",
+      "soluço",
+      "hemorroidas",
+      "coceira"
+    ]
   },
   {
     "sourceId": "api-i-imperata-cylindrica",
-    "namePt": null,
+    "namePt": "Sapé (Imperata cylindrica)",
     "nameEn": "DARBHA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2285,7 +3807,17 @@
     "scientificName": "Imperata cylindrica",
     "identifier": "API-I-V-imperata-cylindrica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "imperata-cylindrica"
+    "slug": "imperata-cylindrica",
+    "part": "raiz",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "dor ao urinar",
+      "cálculo urinário",
+      "retenção de urina",
+      "sede intensa",
+      "ardor",
+      "sangramento uterino"
+    ]
   },
   {
     "sourceId": "api-i-fagonia-cretica",
@@ -2298,7 +3830,17 @@
     "scientificName": "Fagonia cretica",
     "identifier": "API-I-V-fagonia-cretica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "fagonia-cretica"
+    "slug": "fagonia-cretica",
+    "part": "planta inteira",
+    "family": "Zygophyllaceae",
+    "traditionalUses": [
+      "má absorção intestinal",
+      "ardor",
+      "febre",
+      "febre intermitente",
+      "sede intensa",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-euphorbia-prostrata",
@@ -2311,11 +3853,21 @@
     "scientificName": "Euphorbia prostrata",
     "identifier": "API-I-V-euphorbia-prostrata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "euphorbia-prostrata"
+    "slug": "euphorbia-prostrata",
+    "part": "planta inteira",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "vermes",
+      "falta de ar",
+      "disenteria",
+      "sangramentos",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-prunus-avium",
-    "namePt": null,
+    "namePt": "Cerejeira (Prunus avium)",
     "nameEn": "ELAVALUKAM (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2324,7 +3876,17 @@
     "scientificName": "Prunus avium",
     "identifier": "API-I-V-prunus-avium",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "prunus-avium"
+    "slug": "prunus-avium",
+    "part": "semente",
+    "family": "Rosaceae",
+    "traditionalUses": [
+      "coceira",
+      "feridas",
+      "vômito",
+      "falta de apetite",
+      "tosse",
+      "doenças do coração"
+    ]
   },
   {
     "sourceId": "api-i-coleus-forskohlii",
@@ -2337,7 +3899,17 @@
     "scientificName": "Coleus forskohlii",
     "identifier": "API-I-V-coleus-forskohlii",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "coleus-forskohlii"
+    "slug": "coleus-forskohlii",
+    "part": "raiz",
+    "family": "Lamiaceae",
+    "traditionalUses": [
+      "inchaço",
+      "hemorroidas",
+      "tosse",
+      "vermes",
+      "doenças da pele",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-ziziphus-xylopyrus",
@@ -2350,11 +3922,19 @@
     "scientificName": "Ziziphus xylopyrus",
     "identifier": "API-I-V-ziziphus-xylopyrus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "ziziphus-xylopyrus"
+    "slug": "ziziphus-xylopyrus",
+    "part": null,
+    "family": null,
+    "traditionalUses": [
+      "doenças da cabeça",
+      "vermes",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-typha-australis",
-    "namePt": null,
+    "namePt": "Taboa (Typha australis)",
     "nameEn": "GUNDRAH (Rhizome and Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2363,11 +3943,19 @@
     "scientificName": "Typha australis",
     "identifier": "API-I-V-typha-australis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "typha-australis"
+    "slug": "typha-australis",
+    "part": "rizoma e raiz",
+    "family": "Typhaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "cálculo urinário",
+      "retenção de urina",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-capparis-spinosa",
-    "namePt": null,
+    "namePt": "Alcaparra (Capparis spinosa)",
     "nameEn": "HIMSRA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2376,7 +3964,17 @@
     "scientificName": "Capparis spinosa",
     "identifier": "API-I-V-capparis-spinosa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "capparis-spinosa"
+    "slug": "capparis-spinosa",
+    "part": "raiz",
+    "family": "Capparidaceae",
+    "traditionalUses": [
+      "tosse",
+      "falta de ar",
+      "bócio",
+      "massa ou gases no abdome",
+      "hemorroidas",
+      "reumatismo"
+    ]
   },
   {
     "sourceId": "api-i-ferula-jaeschkeana",
@@ -2389,7 +3987,17 @@
     "scientificName": "Ferula jaeschkeana",
     "identifier": "API-I-V-ferula-jaeschkeana",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "ferula-jaeschkeana"
+    "slug": "ferula-jaeschkeana",
+    "part": "folha",
+    "family": "Apiaceae",
+    "traditionalUses": [
+      "doenças do coração",
+      "prisão de ventre",
+      "hemorroidas",
+      "vermes",
+      "epilepsia",
+      "transtornos mentais"
+    ]
   },
   {
     "sourceId": "api-i-sesbania-bispinosa",
@@ -2402,7 +4010,17 @@
     "scientificName": "Sesbania bispinosa",
     "identifier": "API-I-V-sesbania-bispinosa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "sesbania-bispinosa"
+    "slug": "sesbania-bispinosa",
+    "part": "raiz",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "tosse",
+      "resfriado",
+      "febre",
+      "doenças dos olhos",
+      "cálculo urinário",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-phyla-nodiflora",
@@ -2415,7 +4033,17 @@
     "scientificName": "Phyla nodiflora",
     "identifier": "API-I-V-phyla-nodiflora",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "phyla-nodiflora"
+    "slug": "phyla-nodiflora",
+    "part": "planta inteira",
+    "family": "Verbenaceae",
+    "traditionalUses": [
+      "ardor",
+      "feridas",
+      "falta de ar",
+      "tontura",
+      "desmaio",
+      "sede intensa"
+    ]
   },
   {
     "sourceId": "api-i-malaxis-acuminata",
@@ -2428,7 +4056,16 @@
     "scientificName": "Malaxis acuminata",
     "identifier": "API-I-V-malaxis-acuminata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "malaxis-acuminata"
+    "slug": "malaxis-acuminata",
+    "part": "pseudobulbo",
+    "family": "Orchidaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "ardor",
+      "emagrecimento e fraqueza",
+      "falta de ar",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-coscinium-fenestratum",
@@ -2441,11 +4078,21 @@
     "scientificName": "Coscinium fenestratum",
     "identifier": "API-I-V-coscinium-fenestratum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "coscinium-fenestratum"
+    "slug": "coscinium-fenestratum",
+    "part": "raiz e caule",
+    "family": "Menispermaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "distúrbios urinários e do açúcar",
+      "vermes",
+      "má digestão",
+      "gases",
+      "icterícia"
+    ]
   },
   {
     "sourceId": "api-i-thespesia-populnea",
-    "namePt": null,
+    "namePt": "Bela-sombra (Thespesia populnea)",
     "nameEn": "KAPITANA (Stem Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2454,7 +4101,17 @@
     "scientificName": "Thespesia populnea",
     "identifier": "API-I-V-thespesia-populnea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "thespesia-populnea"
+    "slug": "thespesia-populnea",
+    "part": "casca do caule",
+    "family": "Malvaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "distúrbios urinários e do açúcar",
+      "doenças ginecológicas",
+      "ardor",
+      "sede intensa",
+      "obesidade"
+    ]
   },
   {
     "sourceId": "api-i-momordica-dioica",
@@ -2467,11 +4124,21 @@
     "scientificName": "Momordica dioica",
     "identifier": "API-I-V-momordica-dioica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "momordica-dioica"
+    "slug": "momordica-dioica",
+    "part": "raiz",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "erisipela",
+      "dor ao urinar",
+      "picada de cobra",
+      "febre",
+      "tosse",
+      "falta de ar"
+    ]
   },
   {
     "sourceId": "api-i-cardiospermum-halicacabum",
-    "namePt": null,
+    "namePt": "Balãozinho (Cardiospermum halicacabum)",
     "nameEn": "KARNASPHOTA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2480,11 +4147,19 @@
     "scientificName": "Cardiospermum halicacabum",
     "identifier": "API-I-V-cardiospermum-halicacabum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "cardiospermum-halicacabum"
+    "slug": "cardiospermum-halicacabum",
+    "part": "semente",
+    "family": "Sapindaceae",
+    "traditionalUses": [
+      "febre",
+      "inchaço",
+      "anemia",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-cymbopogon-citratus",
-    "namePt": null,
+    "namePt": "Capim-limão (Cymbopogon citratus)",
     "nameEn": "KATTRNA (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2493,11 +4168,21 @@
     "scientificName": "Cymbopogon citratus",
     "identifier": "API-I-V-cymbopogon-citratus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "cymbopogon-citratus"
+    "slug": "cymbopogon-citratus",
+    "part": "planta inteira",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "vermes",
+      "falta de apetite",
+      "ardor",
+      "vômito",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-costus-speciosus",
-    "namePt": null,
+    "namePt": "Gengibre-espiral (Costus speciosus)",
     "nameEn": "KEBUKA (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2506,11 +4191,21 @@
     "scientificName": "Costus speciosus",
     "identifier": "API-I-V-costus-speciosus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "costus-speciosus"
+    "slug": "costus-speciosus",
+    "part": "rizoma",
+    "family": "Zingiberaceae",
+    "traditionalUses": [
+      "má digestão",
+      "má absorção intestinal",
+      "vermes",
+      "elefantíase",
+      "distúrbios urinários e do açúcar",
+      "vitiligo"
+    ]
   },
   {
     "sourceId": "api-i-papaver-somniferum",
-    "namePt": null,
+    "namePt": "Papoula-do-ópio (Papaver somniferum)",
     "nameEn": "KHAKHASA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2519,11 +4214,17 @@
     "scientificName": "Papaver somniferum",
     "identifier": "API-I-V-papaver-somniferum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "papaver-somniferum"
+    "slug": "papaver-somniferum",
+    "part": "semente",
+    "family": "Papaveraceae",
+    "traditionalUses": [
+      "tosse",
+      "diarreia"
+    ]
   },
   {
     "sourceId": "api-i-althaea-officinalis",
-    "namePt": null,
+    "namePt": "Alteia (Althaea officinalis)",
     "nameEn": "KHATMI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2532,7 +4233,17 @@
     "scientificName": "Althaea officinalis",
     "identifier": "API-I-V-althaea-officinalis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "althaea-officinalis"
+    "slug": "althaea-officinalis",
+    "part": "raiz",
+    "family": "Malvaceae",
+    "traditionalUses": [
+      "tosse",
+      "resfriado",
+      "doenças da garganta",
+      "dor ao urinar",
+      "ardor",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-fritillaria-roylei",
@@ -2545,11 +4256,21 @@
     "scientificName": "Fritillaria roylei",
     "identifier": "API-I-V-fritillaria-roylei",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "fritillaria-roylei"
+    "slug": "fritillaria-roylei",
+    "part": "bulbo",
+    "family": "Liliaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "ardor",
+      "emagrecimento e fraqueza",
+      "febre",
+      "doenças do coração",
+      "falta de ar"
+    ]
   },
   {
     "sourceId": "api-i-alpinia-galanga",
-    "namePt": null,
+    "namePt": "Galanga (Alpinia galanga)",
     "nameEn": "KULANJANA (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2558,7 +4279,17 @@
     "scientificName": "Alpinia galanga",
     "identifier": "API-I-V-alpinia-galanga",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "alpinia-galanga"
+    "slug": "alpinia-galanga",
+    "part": "rizoma",
+    "family": "Zingiberaceae",
+    "traditionalUses": [
+      "resfriado",
+      "falta de ar",
+      "soluço",
+      "inchaço",
+      "doenças do abdome",
+      "febre intermitente"
+    ]
   },
   {
     "sourceId": "api-i-careya-arborea",
@@ -2571,7 +4302,15 @@
     "scientificName": "Careya arborea",
     "identifier": "API-I-V-careya-arborea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "careya-arborea"
+    "slug": "careya-arborea",
+    "part": "semente",
+    "family": "Lecythidaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "distúrbios urinários e do açúcar",
+      "vermes",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-caesalpinia-bonduc",
@@ -2584,11 +4323,21 @@
     "scientificName": "Caesalpinia bonduc",
     "identifier": "API-I-V-caesalpinia-bonduc",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "caesalpinia-bonduc"
+    "slug": "caesalpinia-bonduc",
+    "part": "semente",
+    "family": "Caesalpiniaceae",
+    "traditionalUses": [
+      "febre intermitente",
+      "dor",
+      "massa ou gases no abdome",
+      "tosse",
+      "distúrbios urinários e do açúcar",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-phyllanthus-acidus",
-    "namePt": null,
+    "namePt": "Groselha (Phyllanthus acidus)",
     "nameEn": "LAVALIPHALA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2597,7 +4346,14 @@
     "scientificName": "Phyllanthus acidus",
     "identifier": "API-I-V-phyllanthus-acidus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "phyllanthus-acidus"
+    "slug": "phyllanthus-acidus",
+    "part": "fruto",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "hemorroidas",
+      "falta de apetite"
+    ]
   },
   {
     "sourceId": "api-i-polygonatum-cirrhifolium",
@@ -2610,7 +4366,17 @@
     "scientificName": "Polygonatum cirrhifolium",
     "identifier": "API-I-V-polygonatum-cirrhifolium",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "polygonatum-cirrhifolium"
+    "slug": "polygonatum-cirrhifolium",
+    "part": "rizoma e raiz",
+    "family": "Liliaceae",
+    "traditionalUses": [
+      "febre",
+      "emagrecimento e fraqueza",
+      "ardor",
+      "sangramentos",
+      "icterícia",
+      "ferimentos"
+    ]
   },
   {
     "sourceId": "api-i-smilax-china",
@@ -2623,7 +4389,17 @@
     "scientificName": "Smilax china",
     "identifier": "API-I-V-smilax-china",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "smilax-china"
+    "slug": "smilax-china",
+    "part": "raiz tuberosa",
+    "family": "Liliaceae",
+    "traditionalUses": [
+      "prisão de ventre",
+      "gases",
+      "dor",
+      "vermes",
+      "doenças da pele",
+      "gonorreia"
+    ]
   },
   {
     "sourceId": "api-i-gymnema-sylvestre",
@@ -2636,7 +4412,17 @@
     "scientificName": "Gymnema sylvestre",
     "identifier": "API-I-V-gymnema-sylvestre",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "gymnema-sylvestre"
+    "slug": "gymnema-sylvestre",
+    "part": "folha",
+    "family": "Asclepiadaceae",
+    "traditionalUses": [
+      "falta de ar",
+      "tosse",
+      "dor",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar",
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-ficus-arnottiana",
@@ -2649,7 +4435,15 @@
     "scientificName": "Ficus arnottiana",
     "identifier": "API-I-V-ficus-arnottiana",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "ficus-arnottiana"
+    "slug": "ficus-arnottiana",
+    "part": "raiz",
+    "family": "Moraceae",
+    "traditionalUses": [
+      "sangramentos",
+      "ardor",
+      "feridas",
+      "fraturas"
+    ]
   },
   {
     "sourceId": "api-i-barleria-strigosa",
@@ -2662,11 +4456,21 @@
     "scientificName": "Barleria strigosa",
     "identifier": "API-I-V-barleria-strigosa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "barleria-strigosa"
+    "slug": "barleria-strigosa",
+    "part": "raiz",
+    "family": "Acanthaceae",
+    "traditionalUses": [
+      "doenças da pele",
+      "gota",
+      "coceira",
+      "dor ao urinar",
+      "doenças dos dentes",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-hyoscyamus-niger",
-    "namePt": null,
+    "namePt": "Meimendro-negro (Hyoscyamus niger)",
     "nameEn": "PARASIKAYAVANI (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2675,7 +4479,17 @@
     "scientificName": "Hyoscyamus niger",
     "identifier": "API-I-V-hyoscyamus-niger",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "hyoscyamus-niger"
+    "slug": "hyoscyamus-niger",
+    "part": "semente",
+    "family": "Solanaceae",
+    "traditionalUses": [
+      "dor de barriga",
+      "gases",
+      "massa ou gases no abdome",
+      "vermes",
+      "cálculo urinário",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-aerva-lanata",
@@ -2688,7 +4502,13 @@
     "scientificName": "Aerva lanata",
     "identifier": "API-I-V-aerva-lanata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "aerva-lanata"
+    "slug": "aerva-lanata",
+    "part": "planta inteira",
+    "family": "Amaranthaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-salvadora-persica",
@@ -2701,7 +4521,17 @@
     "scientificName": "Salvadora persica",
     "identifier": "API-I-V-salvadora-persica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "salvadora-persica"
+    "slug": "salvadora-persica",
+    "part": "fruto",
+    "family": "Salvadoraceae",
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "cálculo urinário",
+      "dor ao urinar",
+      "febre",
+      "picada de cobra",
+      "hemorroidas"
+    ]
   },
   {
     "sourceId": "api-i-typha-elephantina",
@@ -2714,7 +4544,17 @@
     "scientificName": "Typha elephantina",
     "identifier": "API-I-V-typha-elephantina",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "typha-elephantina"
+    "slug": "typha-elephantina",
+    "part": "raiz",
+    "family": "Typhaceae",
+    "traditionalUses": [
+      "ardor",
+      "gota",
+      "erisipela",
+      "sangramentos",
+      "dor ao urinar",
+      "cálculo urinário"
+    ]
   },
   {
     "sourceId": "api-i-mentha-viridis",
@@ -2727,7 +4567,17 @@
     "scientificName": "Mentha viridis",
     "identifier": "API-I-V-mentha-viridis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "mentha-viridis"
+    "slug": "mentha-viridis",
+    "part": "parte aérea",
+    "family": "Lamiaceae",
+    "traditionalUses": [
+      "gases",
+      "dor",
+      "vômito",
+      "vermes",
+      "febre",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-calycopteris-floribunda",
@@ -2740,7 +4590,12 @@
     "scientificName": "Calycopteris floribunda",
     "identifier": "API-I-V-calycopteris-floribunda",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "calycopteris-floribunda"
+    "slug": "calycopteris-floribunda",
+    "part": "folha",
+    "family": "Combretaceae",
+    "traditionalUses": [
+      "vermes"
+    ]
   },
   {
     "sourceId": "api-i-habenaria-intermedia",
@@ -2753,7 +4608,14 @@
     "scientificName": "Habenaria intermedia",
     "identifier": "API-I-V-habenaria-intermedia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "habenaria-intermedia"
+    "slug": "habenaria-intermedia",
+    "part": "tubérculo",
+    "family": "Orchidaceae",
+    "traditionalUses": [
+      "emagrecimento e fraqueza",
+      "febre",
+      "desmaio"
+    ]
   },
   {
     "sourceId": "api-i-cymbopogon-martinii",
@@ -2766,11 +4628,21 @@
     "scientificName": "Cymbopogon martinii",
     "identifier": "API-I-V-cymbopogon-martinii",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "cymbopogon-martinii"
+    "slug": "cymbopogon-martinii",
+    "part": "planta inteira",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "tosse",
+      "doenças do coração",
+      "dor",
+      "sangramentos",
+      "epilepsia",
+      "nariz entupido"
+    ]
   },
   {
     "sourceId": "api-i-eucalyptus-globulus",
-    "namePt": null,
+    "namePt": "Eucalipto-comum (Eucalyptus globulus)",
     "nameEn": "TAILAPARNAH (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2779,7 +4651,17 @@
     "scientificName": "Eucalyptus globulus",
     "identifier": "API-I-V-eucalyptus-globulus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "eucalyptus-globulus"
+    "slug": "eucalyptus-globulus",
+    "part": "folha",
+    "family": "Myrtaceae",
+    "traditionalUses": [
+      "vermes",
+      "resfriado",
+      "rouquidão",
+      "febre intermitente",
+      "febre",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-ougeinia-oojeinensis",
@@ -2792,7 +4674,17 @@
     "scientificName": "Ougeinia oojeinensis",
     "identifier": "API-I-V-ougeinia-oojeinensis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "ougeinia-oojeinensis"
+    "slug": "ougeinia-oojeinensis",
+    "part": "madeira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "inchaço",
+      "doenças da pele",
+      "diarreia",
+      "diarreia com sangue",
+      "disenteria",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-rhus-parviflora",
@@ -2805,11 +4697,20 @@
     "scientificName": "Rhus parviflora",
     "identifier": "API-I-V-rhus-parviflora",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "rhus-parviflora"
+    "slug": "rhus-parviflora",
+    "part": "parte aérea",
+    "family": "Anacardiaceae",
+    "traditionalUses": [
+      "diarreia",
+      "má digestão",
+      "falta de apetite",
+      "sede intensa",
+      "disenteria"
+    ]
   },
   {
     "sourceId": "api-i-cucumis-sativus",
-    "namePt": null,
+    "namePt": "Pepino (Cucumis sativus)",
     "nameEn": "TRAPUSAM (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2818,7 +4719,17 @@
     "scientificName": "Cucumis sativus",
     "identifier": "API-I-V-cucumis-sativus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "cucumis-sativus"
+    "slug": "cucumis-sativus",
+    "part": "semente",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "dor ao urinar",
+      "sangramentos",
+      "fraqueza",
+      "ardor",
+      "insônia",
+      "dor de cabeça"
+    ]
   },
   {
     "sourceId": "api-i-cedrela-toona",
@@ -2831,7 +4742,17 @@
     "scientificName": "Cedrela toona",
     "identifier": "API-I-V-cedrela-toona",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "cedrela-toona"
+    "slug": "cedrela-toona",
+    "part": "casca do caule",
+    "family": "Meliaceae",
+    "traditionalUses": [
+      "feridas",
+      "ardor",
+      "doenças ginecológicas",
+      "coceira",
+      "doenças da pele",
+      "gânglios no pescoço"
+    ]
   },
   {
     "sourceId": "api-i-dendrophthoe-falcata",
@@ -2844,7 +4765,15 @@
     "scientificName": "Dendrophthoe falcata",
     "identifier": "API-I-V-dendrophthoe-falcata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "dendrophthoe-falcata"
+    "slug": "dendrophthoe-falcata",
+    "part": "folha",
+    "family": "Loranthaceae",
+    "traditionalUses": [
+      "sangramentos",
+      "feridas",
+      "soluço",
+      "febre intermitente"
+    ]
   },
   {
     "sourceId": "api-i-centratherum-anthelminticum",
@@ -2857,7 +4786,17 @@
     "scientificName": "Centratherum anthelminticum",
     "identifier": "API-I-V-centratherum-anthelminticum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "centratherum-anthelminticum"
+    "slug": "centratherum-anthelminticum",
+    "part": "fruto",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "falta de ar",
+      "tosse",
+      "soluço",
+      "febre",
+      "doenças da pele",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-diospyros-exsculpta",
@@ -2870,7 +4809,17 @@
     "scientificName": "Diospyros exsculpta",
     "identifier": "API-I-V-diospyros-exsculpta",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "diospyros-exsculpta"
+    "slug": "diospyros-exsculpta",
+    "part": "casca do caule",
+    "family": "Ebenaceae",
+    "traditionalUses": [
+      "distúrbios urinários e do açúcar",
+      "sangramentos",
+      "falta de apetite",
+      "diarreia",
+      "prisão de ventre",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-trichosanthes-bracteata",
@@ -2883,7 +4832,17 @@
     "scientificName": "Trichosanthes bracteata",
     "identifier": "API-I-V-trichosanthes-bracteata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "trichosanthes-bracteata"
+    "slug": "trichosanthes-bracteata",
+    "part": "raiz",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "febre",
+      "distúrbios urinários e do açúcar",
+      "doenças da pele",
+      "icterícia",
+      "falta de ar",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-capparis-sepiaria",
@@ -2896,7 +4855,17 @@
     "scientificName": "Capparis sepiaria",
     "identifier": "API-I-V-capparis-sepiaria",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume V",
-    "slug": "capparis-sepiaria"
+    "slug": "capparis-sepiaria",
+    "part": "fruto",
+    "family": "Capparidaceae",
+    "traditionalUses": [
+      "picada de cobra",
+      "coceira",
+      "tontura",
+      "disenteria",
+      "sangramento uterino",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-synantherias-sylvatica",
@@ -2909,7 +4878,15 @@
     "scientificName": "Synantherias sylvatica",
     "identifier": "API-I-VI-synantherias-sylvatica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "synantherias-sylvatica"
+    "slug": "synantherias-sylvatica",
+    "part": "tubérculo",
+    "family": "Araceae",
+    "traditionalUses": [
+      "tumores",
+      "doenças do abdome",
+      "elefantíase",
+      "hemorroidas"
+    ]
   },
   {
     "sourceId": "api-i-selinum-vaginatum",
@@ -2922,11 +4899,21 @@
     "scientificName": "Selinum vaginatum",
     "identifier": "API-I-VI-selinum-vaginatum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "selinum-vaginatum"
+    "slug": "selinum-vaginatum",
+    "part": "fruto",
+    "family": "Apiaceae",
+    "traditionalUses": [
+      "epilepsia",
+      "tontura",
+      "febre",
+      "emagrecimento e fraqueza",
+      "falta de ar",
+      "desmaio"
+    ]
   },
   {
     "sourceId": "api-i-adiantum-capillus-veneris",
-    "namePt": null,
+    "namePt": "Avenca (Adiantum capillus-veneris)",
     "nameEn": "BIJAPATRA (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2935,7 +4922,17 @@
     "scientificName": "Adiantum capillus-veneris",
     "identifier": "API-I-VI-adiantum-capillus-veneris",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "adiantum-capillus-veneris"
+    "slug": "adiantum-capillus-veneris",
+    "part": "planta inteira",
+    "family": "Adiantaceae",
+    "traditionalUses": [
+      "dor no corpo",
+      "epilepsia",
+      "diarreia",
+      "tontura",
+      "ardor",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-coccinia-grandis",
@@ -2948,11 +4945,18 @@
     "scientificName": "Coccinia grandis",
     "identifier": "API-I-VI-coccinia-grandis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "coccinia-grandis"
+    "slug": "coccinia-grandis",
+    "part": "folha",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "icterícia",
+      "diabetes",
+      "gonorreia"
+    ]
   },
   {
     "sourceId": "api-i-euphorbia-hirta",
-    "namePt": null,
+    "namePt": "Erva-de-Santa-Luzia (Euphorbia hirta)",
     "nameEn": "BRHAT DUGDHIKA (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2961,7 +4965,17 @@
     "scientificName": "Euphorbia hirta",
     "identifier": "API-I-VI-euphorbia-hirta",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "euphorbia-hirta"
+    "slug": "euphorbia-hirta",
+    "part": "planta inteira",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "micose",
+      "vermes",
+      "tosse",
+      "dor ao urinar",
+      "gonorreia",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-solanum-anguivi",
@@ -2974,11 +4988,21 @@
     "scientificName": "Solanum anguivi",
     "identifier": "API-I-VI-solanum-anguivi",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "solanum-anguivi"
+    "slug": "solanum-anguivi",
+    "part": "planta inteira",
+    "family": "Solanaceae",
+    "traditionalUses": [
+      "má digestão",
+      "falta de apetite",
+      "vômito",
+      "doenças do coração",
+      "soluço",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-cicer-arietinum",
-    "namePt": null,
+    "namePt": "Grão-de-bico (Cicer arietinum)",
     "nameEn": "CANAKA (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -2987,7 +5011,17 @@
     "scientificName": "Cicer arietinum",
     "identifier": "API-I-VI-cicer-arietinum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "cicer-arietinum"
+    "slug": "cicer-arietinum",
+    "part": "planta inteira",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "vômito",
+      "ardor",
+      "febre",
+      "tosse",
+      "nariz entupido",
+      "emagrecimento e fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-anogeissus-latifolia",
@@ -3000,11 +5034,21 @@
     "scientificName": "Anogeissus latifolia",
     "identifier": "API-I-VI-anogeissus-latifolia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "anogeissus-latifolia"
+    "slug": "anogeissus-latifolia",
+    "part": "fruto",
+    "family": "Combretaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "hemorroidas",
+      "dor ao urinar",
+      "obesidade",
+      "anemia",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-asparagus-officinalis",
-    "namePt": null,
+    "namePt": "Aspargo (Asparagus officinalis)",
     "nameEn": "DVIPANTARA SATAVARI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3013,11 +5057,20 @@
     "scientificName": "Asparagus officinalis",
     "identifier": "API-I-VI-asparagus-officinalis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "asparagus-officinalis"
+    "slug": "asparagus-officinalis",
+    "part": "raiz",
+    "family": "Liliaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "icterícia",
+      "dor ao urinar",
+      "inchaço",
+      "gota"
+    ]
   },
   {
     "sourceId": "api-i-carica-papaya",
-    "namePt": null,
+    "namePt": "Mamão (Carica papaya)",
     "nameEn": "ERANDAKARKATI (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3026,7 +5079,15 @@
     "scientificName": "Carica papaya",
     "identifier": "API-I-VI-carica-papaya",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "carica-papaya"
+    "slug": "carica-papaya",
+    "part": "raiz",
+    "family": "Caricaceae",
+    "traditionalUses": [
+      "vermes",
+      "tosse",
+      "falta de ar",
+      "gota"
+    ]
   },
   {
     "sourceId": "api-i-pavonia-odorata",
@@ -3039,7 +5100,17 @@
     "scientificName": "Pavonia odorata",
     "identifier": "API-I-VI-pavonia-odorata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "pavonia-odorata"
+    "slug": "pavonia-odorata",
+    "part": "planta inteira",
+    "family": "Malvaceae",
+    "traditionalUses": [
+      "falta de apetite",
+      "diarreia",
+      "vômito",
+      "ardor",
+      "doenças do coração",
+      "náusea"
+    ]
   },
   {
     "sourceId": "api-i-mollugo-cerviana",
@@ -3052,11 +5123,20 @@
     "scientificName": "Mollugo cerviana",
     "identifier": "API-I-VI-mollugo-cerviana",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "mollugo-cerviana"
+    "slug": "mollugo-cerviana",
+    "part": "planta inteira",
+    "family": "Aizoaceae",
+    "traditionalUses": [
+      "má digestão",
+      "febre",
+      "ardor",
+      "icterícia",
+      "distúrbios urinários e do açúcar"
+    ]
   },
   {
     "sourceId": "api-i-tribulus-terrestris",
-    "namePt": null,
+    "namePt": "Cabeça-de-touro (Tribulus terrestris)",
     "nameEn": "GOKSURA (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3065,7 +5145,17 @@
     "scientificName": "Tribulus terrestris",
     "identifier": "API-I-VI-tribulus-terrestris",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "tribulus-terrestris"
+    "slug": "tribulus-terrestris",
+    "part": "planta inteira",
+    "family": "Zygophyllaceae",
+    "traditionalUses": [
+      "reumatismo",
+      "azia",
+      "cálculo urinário",
+      "paralisia facial",
+      "hemorroidas",
+      "doenças do coração"
+    ]
   },
   {
     "sourceId": "api-i-chrysanthemum-indicum",
@@ -3078,7 +5168,16 @@
     "scientificName": "Chrysanthemum indicum",
     "identifier": "API-I-VI-chrysanthemum-indicum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "chrysanthemum-indicum"
+    "slug": "chrysanthemum-indicum",
+    "part": "folha",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "enxaqueca",
+      "dor de cabeça",
+      "doenças da pele",
+      "feridas",
+      "acne"
+    ]
   },
   {
     "sourceId": "api-i-acalypha-indica",
@@ -3091,11 +5190,21 @@
     "scientificName": "Acalypha indica",
     "identifier": "API-I-VI-acalypha-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "acalypha-indica"
+    "slug": "acalypha-indica",
+    "part": "planta inteira",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "má digestão",
+      "dor de dente",
+      "dor de ouvido",
+      "tosse",
+      "falta de ar",
+      "prisão de ventre"
+    ]
   },
   {
     "sourceId": "api-i-heliotropium-indicum",
-    "namePt": null,
+    "namePt": "Borragem-brava (Heliotropium indicum)",
     "nameEn": "HASTISUNDI (Aerial Part)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3104,7 +5213,12 @@
     "scientificName": "Heliotropium indicum",
     "identifier": "API-I-VI-heliotropium-indicum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "heliotropium-indicum"
+    "slug": "heliotropium-indicum",
+    "part": "parte aérea",
+    "family": "Boraginaceae",
+    "traditionalUses": [
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-monochoria-vaginalis",
@@ -3117,11 +5231,18 @@
     "scientificName": "Monochoria vaginalis",
     "identifier": "API-I-VI-monochoria-vaginalis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "monochoria-vaginalis"
+    "slug": "monochoria-vaginalis",
+    "part": "rizoma",
+    "family": "Pontederiaceae",
+    "traditionalUses": [
+      "ardor",
+      "fraqueza",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-pistia-stratiotes",
-    "namePt": null,
+    "namePt": "Alface-d'água (Pistia stratiotes)",
     "nameEn": "JALAKUMBHI (Whole Plant)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3130,7 +5251,17 @@
     "scientificName": "Pistia stratiotes",
     "identifier": "API-I-VI-pistia-stratiotes",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "pistia-stratiotes"
+    "slug": "pistia-stratiotes",
+    "part": "planta inteira",
+    "family": "Araceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "ardor",
+      "bócio",
+      "doenças da pele",
+      "dor ao urinar",
+      "emagrecimento e fraqueza"
+    ]
   },
   {
     "sourceId": "api-i-leptadenia-reticulata",
@@ -3143,11 +5274,21 @@
     "scientificName": "Leptadenia reticulata",
     "identifier": "API-I-VI-leptadenia-reticulata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "leptadenia-reticulata"
+    "slug": "leptadenia-reticulata",
+    "part": "raiz",
+    "family": "Asclepiadaceae",
+    "traditionalUses": [
+      "diarreia",
+      "ardor",
+      "febre",
+      "tosse",
+      "emagrecimento e fraqueza",
+      "doenças da boca"
+    ]
   },
   {
     "sourceId": "api-i-lycium-barbarum",
-    "namePt": null,
+    "namePt": "Goji (Lycium barbarum)",
     "nameEn": "KANTAKIGULMA (Aerial Part)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3156,11 +5297,20 @@
     "scientificName": "Lycium barbarum",
     "identifier": "API-I-VI-lycium-barbarum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "lycium-barbarum"
+    "slug": "lycium-barbarum",
+    "part": "parte aérea",
+    "family": "Solanaceae",
+    "traditionalUses": [
+      "má digestão",
+      "dor de dente",
+      "água na barriga",
+      "coceira",
+      "hemorroidas com sangue"
+    ]
   },
   {
     "sourceId": "api-i-apium-graveolens",
-    "namePt": null,
+    "namePt": "Aipo (Apium graveolens)",
     "nameEn": "KARAPHSA (Root)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3169,7 +5319,17 @@
     "scientificName": "Apium graveolens",
     "identifier": "API-I-VI-apium-graveolens",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "apium-graveolens"
+    "slug": "apium-graveolens",
+    "part": "raiz",
+    "family": "Apiaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "soluço",
+      "água na barriga",
+      "retenção de urina",
+      "dor no lado do peito",
+      "dor"
+    ]
   },
   {
     "sourceId": "api-i-wedelia-chinensis",
@@ -3182,7 +5342,17 @@
     "scientificName": "Wedelia chinensis",
     "identifier": "API-I-VI-wedelia-chinensis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "wedelia-chinensis"
+    "slug": "wedelia-chinensis",
+    "part": "planta inteira",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "diarreia",
+      "fraqueza",
+      "doenças do coração",
+      "queda de cabelo",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-pandanus-odoratissimus",
@@ -3195,7 +5365,17 @@
     "scientificName": "Pandanus odoratissimus",
     "identifier": "API-I-VI-pandanus-odoratissimus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "pandanus-odoratissimus"
+    "slug": "pandanus-odoratissimus",
+    "part": "raiz escora",
+    "family": "Pandanaceae",
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "febre",
+      "dor ao urinar",
+      "sangramento uterino",
+      "sangramentos",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-aristolochia-bracteolata",
@@ -3208,7 +5388,17 @@
     "scientificName": "Aristolochia bracteolata",
     "identifier": "API-I-VI-aristolochia-bracteolata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "aristolochia-bracteolata"
+    "slug": "aristolochia-bracteolata",
+    "part": "folha",
+    "family": "Aristolochiaceae",
+    "traditionalUses": [
+      "vermes",
+      "cólica menstrual",
+      "inchaço",
+      "doenças da pele",
+      "febre intermitente",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-calamus-thwaitesii",
@@ -3221,11 +5411,21 @@
     "scientificName": "Calamus thwaitesii",
     "identifier": "API-I-VI-calamus-thwaitesii",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "calamus-thwaitesii"
+    "slug": "calamus-thwaitesii",
+    "part": "rizoma",
+    "family": "Arecaceae",
+    "traditionalUses": [
+      "diarreia",
+      "febre",
+      "doenças da pele",
+      "distúrbios urinários e do açúcar",
+      "sangramentos",
+      "erisipela"
+    ]
   },
   {
     "sourceId": "api-i-carthamus-tinctorius",
-    "namePt": null,
+    "namePt": "Açafroa (Carthamus tinctorius)",
     "nameEn": "KUSUMBHA (Fruit)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3234,7 +5434,17 @@
     "scientificName": "Carthamus tinctorius",
     "identifier": "API-I-VI-carthamus-tinctorius",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "carthamus-tinctorius"
+    "slug": "carthamus-tinctorius",
+    "part": "fruto",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "reumatismo",
+      "cálculo urinário",
+      "fraqueza",
+      "icterícia",
+      "cólica menstrual",
+      "dor ao urinar"
+    ]
   },
   {
     "sourceId": "api-i-dracaena-cinnabari",
@@ -3247,7 +5457,17 @@
     "scientificName": "Dracaena cinnabari",
     "identifier": "API-I-VI-dracaena-cinnabari",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "dracaena-cinnabari"
+    "slug": "dracaena-cinnabari",
+    "part": "exsudato",
+    "family": "Agavaceae",
+    "traditionalUses": [
+      "diarreia",
+      "disenteria",
+      "hemorroidas com sangue",
+      "sangramentos",
+      "sangramento uterino",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-hiptage-benghalensis",
@@ -3260,7 +5480,17 @@
     "scientificName": "Hiptage benghalensis",
     "identifier": "API-I-VI-hiptage-benghalensis",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "hiptage-benghalensis"
+    "slug": "hiptage-benghalensis",
+    "part": "flor",
+    "family": "Malpighiaceae",
+    "traditionalUses": [
+      "má digestão",
+      "vermes",
+      "coceira",
+      "sarna",
+      "sangramentos",
+      "obesidade"
+    ]
   },
   {
     "sourceId": "api-i-pinus-gerardiana",
@@ -3273,11 +5503,21 @@
     "scientificName": "Pinus gerardiana",
     "identifier": "API-I-VI-pinus-gerardiana",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "pinus-gerardiana"
+    "slug": "pinus-gerardiana",
+    "part": "amêndoa",
+    "family": "Coniferae",
+    "traditionalUses": [
+      "reumatismo",
+      "epilepsia",
+      "paralisia facial",
+      "soluço",
+      "tosse",
+      "ferimentos"
+    ]
   },
   {
     "sourceId": "api-i-artocarpus-heterophyllus",
-    "namePt": null,
+    "namePt": "Jaca (Artocarpus heterophyllus)",
     "nameEn": "PANASA (Root Bark)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3286,7 +5526,15 @@
     "scientificName": "Artocarpus heterophyllus",
     "identifier": "API-I-VI-artocarpus-heterophyllus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "artocarpus-heterophyllus"
+    "slug": "artocarpus-heterophyllus",
+    "part": "casca da raiz",
+    "family": "Moraceae",
+    "traditionalUses": [
+      "diarreia",
+      "ardor",
+      "inchaço",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-pavetta-indica",
@@ -3299,11 +5547,20 @@
     "scientificName": "Pavetta indica",
     "identifier": "API-I-VI-pavetta-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "pavetta-indica"
+    "slug": "pavetta-indica",
+    "part": "raiz",
+    "family": "Rubiaceae",
+    "traditionalUses": [
+      "icterícia",
+      "coceira",
+      "inchaço",
+      "doenças do abdome",
+      "prisão de ventre"
+    ]
   },
   {
     "sourceId": "api-i-coleus-amboinicus",
-    "namePt": null,
+    "namePt": "Hortelã-de-folha-grossa (Coleus amboinicus)",
     "nameEn": "PARNAYAVANI (Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3312,7 +5569,17 @@
     "scientificName": "Coleus amboinicus",
     "identifier": "API-I-VI-coleus-amboinicus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "coleus-amboinicus"
+    "slug": "coleus-amboinicus",
+    "part": "folha",
+    "family": "Lamiaceae",
+    "traditionalUses": [
+      "gases",
+      "má digestão",
+      "falta de apetite",
+      "diarreia",
+      "má absorção intestinal",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-euphorbia-nivulia",
@@ -3325,11 +5592,19 @@
     "scientificName": "Euphorbia nivulia",
     "identifier": "API-I-VI-euphorbia-nivulia",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "euphorbia-nivulia"
+    "slug": "euphorbia-nivulia",
+    "part": "látex",
+    "family": "Euphorbiaceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "doenças da pele",
+      "falta de ar",
+      "doenças do abdome"
+    ]
   },
   {
     "sourceId": "api-i-asarum-europaeum",
-    "namePt": null,
+    "namePt": "Ásaro (Asarum europaeum)",
     "nameEn": "PINDATAGARA (Rhizome)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3338,7 +5613,17 @@
     "scientificName": "Asarum europaeum",
     "identifier": "API-I-VI-asarum-europaeum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "asarum-europaeum"
+    "slug": "asarum-europaeum",
+    "part": "rizoma",
+    "family": "Aristolochiaceae",
+    "traditionalUses": [
+      "reumatismo",
+      "epilepsia",
+      "paralisia facial",
+      "dor ciática",
+      "água na barriga",
+      "doenças dos olhos"
+    ]
   },
   {
     "sourceId": "api-i-bauhinia-racemosa",
@@ -3351,7 +5636,17 @@
     "scientificName": "Bauhinia racemosa",
     "identifier": "API-I-VI-bauhinia-racemosa",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "bauhinia-racemosa"
+    "slug": "bauhinia-racemosa",
+    "part": "botão",
+    "family": "Caesalpiniaceae",
+    "traditionalUses": [
+      "ardor",
+      "bócio",
+      "gânglios no pescoço",
+      "distúrbios urinários e do açúcar",
+      "sede intensa",
+      "febre intermitente"
+    ]
   },
   {
     "sourceId": "api-i-plumbago-indica",
@@ -3364,7 +5659,17 @@
     "scientificName": "Plumbago indica",
     "identifier": "API-I-VI-plumbago-indica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "plumbago-indica"
+    "slug": "plumbago-indica",
+    "part": "raiz",
+    "family": "Plumbaginaceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "má absorção intestinal",
+      "tosse",
+      "vermes",
+      "doenças da pele",
+      "anemia"
+    ]
   },
   {
     "sourceId": "api-i-tecomella-undulata",
@@ -3377,7 +5682,17 @@
     "scientificName": "Tecomella undulata",
     "identifier": "API-I-VI-tecomella-undulata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "tecomella-undulata"
+    "slug": "tecomella-undulata",
+    "part": "casca do caule",
+    "family": "Bignoniaceae",
+    "traditionalUses": [
+      "massa ou gases no abdome",
+      "vermes",
+      "icterícia",
+      "doenças do ouvido",
+      "doenças da pele",
+      "obesidade"
+    ]
   },
   {
     "sourceId": "api-i-shorea-robusta",
@@ -3390,7 +5705,17 @@
     "scientificName": "Shorea robusta",
     "identifier": "API-I-VI-shorea-robusta",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "shorea-robusta"
+    "slug": "shorea-robusta",
+    "part": "cerne da madeira",
+    "family": "Dipterocarpaceae",
+    "traditionalUses": [
+      "coceira",
+      "vermes",
+      "doenças da pele",
+      "anemia",
+      "distúrbios urinários e do açúcar",
+      "inchaço"
+    ]
   },
   {
     "sourceId": "api-i-prosopis-cineraria",
@@ -3403,7 +5728,17 @@
     "scientificName": "Prosopis cineraria",
     "identifier": "API-I-VI-prosopis-cineraria",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "prosopis-cineraria"
+    "slug": "prosopis-cineraria",
+    "part": "folha",
+    "family": "Leguminosae",
+    "traditionalUses": [
+      "hemorroidas",
+      "diarreia",
+      "tontura",
+      "vermes",
+      "tosse",
+      "doenças da pele"
+    ]
   },
   {
     "sourceId": "api-i-murraya-koenigii",
@@ -3416,11 +5751,21 @@
     "scientificName": "Murraya koenigii",
     "identifier": "API-I-VI-murraya-koenigii",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "murraya-koenigii"
+    "slug": "murraya-koenigii",
+    "part": "folha",
+    "family": "Rutaceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "diarreia",
+      "vômito",
+      "ardor",
+      "febre",
+      "coceira"
+    ]
   },
   {
     "sourceId": "api-i-celosia-argentea",
-    "namePt": null,
+    "namePt": "Crista-de-galo (Celosia argentea)",
     "nameEn": "SITIVARAKA (Seed)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3429,7 +5774,17 @@
     "scientificName": "Celosia argentea",
     "identifier": "API-I-VI-celosia-argentea",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "celosia-argentea"
+    "slug": "celosia-argentea",
+    "part": "semente",
+    "family": "Amaranthaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "hemorroidas",
+      "diarreia",
+      "massa ou gases no abdome",
+      "doenças do coração",
+      "febre"
+    ]
   },
   {
     "sourceId": "api-i-indigofera-aspalathoides",
@@ -3442,7 +5797,17 @@
     "scientificName": "Indigofera aspalathoides",
     "identifier": "API-I-VI-indigofera-aspalathoides",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "indigofera-aspalathoides"
+    "slug": "indigofera-aspalathoides",
+    "part": "raiz e caule",
+    "family": "Fabaceae",
+    "traditionalUses": [
+      "reumatismo",
+      "dor de dente",
+      "massa ou gases no abdome",
+      "doenças da pele",
+      "doenças do baço",
+      "doenças do abdome"
+    ]
   },
   {
     "sourceId": "api-i-cordia-dichotoma",
@@ -3455,7 +5820,17 @@
     "scientificName": "Cordia dichotoma",
     "identifier": "API-I-VI-cordia-dichotoma",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "cordia-dichotoma"
+    "slug": "cordia-dichotoma",
+    "part": "fruto",
+    "family": "Boraginaceae",
+    "traditionalUses": [
+      "febre",
+      "tosse",
+      "vermes",
+      "sangramentos",
+      "falta de ar",
+      "sede intensa"
+    ]
   },
   {
     "sourceId": "api-i-typhonium-trilobatum",
@@ -3468,7 +5843,17 @@
     "scientificName": "Typhonium trilobatum",
     "identifier": "API-I-VI-typhonium-trilobatum",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "typhonium-trilobatum"
+    "slug": "typhonium-trilobatum",
+    "part": "tubérculo",
+    "family": "Araceae",
+    "traditionalUses": [
+      "má digestão",
+      "tumores",
+      "hemorroidas",
+      "hemorroidas com sangue",
+      "inchaço",
+      "elefantíase"
+    ]
   },
   {
     "sourceId": "api-i-anisomeles-malabarica",
@@ -3481,7 +5866,17 @@
     "scientificName": "Anisomeles malabarica",
     "identifier": "API-I-VI-anisomeles-malabarica",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "anisomeles-malabarica"
+    "slug": "anisomeles-malabarica",
+    "part": "planta inteira",
+    "family": "Lamiaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "coceira",
+      "tosse",
+      "distúrbios urinários e do açúcar",
+      "falta de ar",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-corallocarpus-epigaeus",
@@ -3494,7 +5889,17 @@
     "scientificName": "Corallocarpus epigaeus",
     "identifier": "API-I-VI-corallocarpus-epigaeus",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "corallocarpus-epigaeus"
+    "slug": "corallocarpus-epigaeus",
+    "part": "rizoma",
+    "family": "Cucurbitaceae",
+    "traditionalUses": [
+      "falta de apetite",
+      "diarreia",
+      "ardor",
+      "soluço",
+      "febre",
+      "tosse"
+    ]
   },
   {
     "sourceId": "api-i-diospyros-peregrina",
@@ -3507,7 +5912,17 @@
     "scientificName": "Diospyros peregrina",
     "identifier": "API-I-VI-diospyros-peregrina",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "diospyros-peregrina"
+    "slug": "diospyros-peregrina",
+    "part": "fruto",
+    "family": "Ebenaceae",
+    "traditionalUses": [
+      "cálculo urinário",
+      "falta de apetite",
+      "distúrbios urinários e do açúcar",
+      "diarreia",
+      "fraturas",
+      "ardor"
+    ]
   },
   {
     "sourceId": "api-i-gentiana-kurroo",
@@ -3520,7 +5935,17 @@
     "scientificName": "Gentiana kurroo",
     "identifier": "API-I-VI-gentiana-kurroo",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "gentiana-kurroo"
+    "slug": "gentiana-kurroo",
+    "part": "rizoma",
+    "family": "Gentianaceae",
+    "traditionalUses": [
+      "diarreia",
+      "tontura",
+      "massa ou gases no abdome",
+      "doenças do coração",
+      "febre",
+      "sangramentos"
+    ]
   },
   {
     "sourceId": "api-i-coldenia-procumbens",
@@ -3533,7 +5958,13 @@
     "scientificName": "Coldenia procumbens",
     "identifier": "API-I-VI-coldenia-procumbens",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "coldenia-procumbens"
+    "slug": "coldenia-procumbens",
+    "part": "planta inteira",
+    "family": "Boraginaceae",
+    "traditionalUses": [
+      "reumatismo",
+      "abscesso"
+    ]
   },
   {
     "sourceId": "api-i-glinus-lotoides",
@@ -3546,11 +5977,20 @@
     "scientificName": "Glinus lotoides",
     "identifier": "API-I-VI-glinus-lotoides",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "glinus-lotoides"
+    "slug": "glinus-lotoides",
+    "part": "planta inteira",
+    "family": "Aizoaceae",
+    "traditionalUses": [
+      "diarreia",
+      "sangramentos",
+      "doenças do abdome",
+      "abscesso",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-pennisetum-typhoides",
-    "namePt": null,
+    "namePt": "Milheto (Pennisetum typhoides)",
     "nameEn": "VAJRANNA (Leaf Base)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3559,11 +5999,17 @@
     "scientificName": "Pennisetum typhoides",
     "identifier": "API-I-VI-pennisetum-typhoides",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "pennisetum-typhoides"
+    "slug": "pennisetum-typhoides",
+    "part": "base da folha",
+    "family": "Poaceae",
+    "traditionalUses": [
+      "distúrbios urinários e do açúcar",
+      "obesidade"
+    ]
   },
   {
     "sourceId": "api-i-plantago-lanceolata",
-    "namePt": null,
+    "namePt": "Língua-de-ovelha (Plantago lanceolata)",
     "nameEn": "VANYA-ASVAGOLA (Fresh Leaf)",
     "category": "Suplementos",
     "servingUnit": null,
@@ -3572,7 +6018,17 @@
     "scientificName": "Plantago lanceolata",
     "identifier": "API-I-VI-plantago-lanceolata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "plantago-lanceolata"
+    "slug": "plantago-lanceolata",
+    "part": "folha fresca",
+    "family": "Plantaginaceae",
+    "traditionalUses": [
+      "hemorroidas",
+      "dor de ouvido",
+      "dor de dente",
+      "tosse",
+      "falta de ar",
+      "feridas"
+    ]
   },
   {
     "sourceId": "api-i-garcinia-pedunculata",
@@ -3585,7 +6041,17 @@
     "scientificName": "Garcinia pedunculata",
     "identifier": "API-I-VI-garcinia-pedunculata",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "garcinia-pedunculata"
+    "slug": "garcinia-pedunculata",
+    "part": "casca do fruto",
+    "family": "Guttiferae",
+    "traditionalUses": [
+      "gases",
+      "má digestão",
+      "cálculo urinário",
+      "hemorroidas",
+      "falta de apetite",
+      "massa ou gases no abdome"
+    ]
   },
   {
     "sourceId": "api-i-doronicum-hookeri",
@@ -3598,6 +6064,14 @@
     "scientificName": "Doronicum hookeri",
     "identifier": "API-I-VI-doronicum-hookeri",
     "source": "Ayurvedic Pharmacopoeia of India, Part I, volume VI",
-    "slug": "doronicum-hookeri"
+    "slug": "doronicum-hookeri",
+    "part": "rizoma",
+    "family": "Asteraceae",
+    "traditionalUses": [
+      "gases",
+      "paralisia facial",
+      "doenças do coração",
+      "dor de barriga"
+    ]
   }
 ]

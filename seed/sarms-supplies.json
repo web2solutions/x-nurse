@@ -234,7 +234,7 @@
   {
     "slug": "calcium-d-glucarate",
     "name": "Calcium D-Glucarate",
-    "type": "supply",
+    "type": "supplement",
     "synonyms": [
       "CDG",
       "Calcium Glucarate",
@@ -242,9 +242,9 @@
       "Calcium D-Saccharate"
     ],
     "productClass": "Beta-Glucuronidase Inhibitor / Estrogen Clearance Adjunct",
-    "categorySlug": "insumos",
-    "categoryNameEn": "Harm control",
-    "categoryNamePt": "Controle de danos",
+    "categorySlug": "su-estrogen-clearance-adjunct",
+    "categoryNameEn": "Estrogen Clearance Adjunct",
+    "categoryNamePt": "Apoio à depuração do estrogênio",
     "halfLife": "Unknown (effect ~8–12HR)",
     "primaryRoute": "Oral",
     "doseFrequency": "three-times-daily",
@@ -336,7 +336,7 @@
   {
     "slug": "dim",
     "name": "DIM",
-    "type": "supply",
+    "type": "supplement",
     "synonyms": [
       "3",
       "3'-Diindolylmethane",
@@ -344,9 +344,9 @@
       "BioResponse DIM"
     ],
     "productClass": "Estrogen Metabolism Modulator",
-    "categorySlug": "insumos",
-    "categoryNameEn": "Harm control",
-    "categoryNamePt": "Controle de danos",
+    "categorySlug": "su-estrogen-metabolism-modulator",
+    "categoryNameEn": "Estrogen Metabolism Modulator",
+    "categoryNamePt": "Modulador do metabolismo do estrogênio",
     "halfLife": "3–6HR",
     "primaryRoute": "Oral",
     "doseFrequency": "twice-daily",
@@ -438,7 +438,7 @@
   {
     "slug": "gonadorelin",
     "name": "Gonadorelin",
-    "type": "supply",
+    "type": "peptide",
     "synonyms": [
       "GnRH",
       "LHRH",
@@ -447,9 +447,9 @@
       "Lutrepulse"
     ],
     "productClass": "GnRH Agonist",
-    "categorySlug": "insumos",
-    "categoryNameEn": "Harm control",
-    "categoryNamePt": "Controle de danos",
+    "categorySlug": "reproductive-hormones-support-compound",
+    "categoryNameEn": "Reproductive hormones support compound",
+    "categoryNamePt": "Suporte hormonal reprodutivo",
     "halfLife": "10–40MIN",
     "primaryRoute": "SubQ",
     "doseFrequency": "once-daily",
@@ -473,7 +473,7 @@
   {
     "slug": "hcg",
     "name": "Human Chorionic Gonadotropin",
-    "type": "supply",
+    "type": "peptide",
     "synonyms": [
       "hCG",
       "Pregnyl",
@@ -483,9 +483,9 @@
       "choriogonadotropin alfa"
     ],
     "productClass": "LH Analog / Gonadotropin",
-    "categorySlug": "insumos",
-    "categoryNameEn": "Harm control",
-    "categoryNamePt": "Controle de danos",
+    "categorySlug": "reproductive-hormones-support-compound",
+    "categoryNameEn": "Reproductive hormones support compound",
+    "categoryNamePt": "Suporte hormonal reprodutivo",
     "halfLife": "~6HR initial; ~33HR terminal",
     "primaryRoute": "SubQ",
     "doseFrequency": "twice-weekly",
@@ -509,7 +509,7 @@
   {
     "slug": "hmg",
     "name": "HMG (Human Menopausal Gonadotropin)",
-    "type": "supply",
+    "type": "peptide",
     "synonyms": [
       "Menotropin",
       "menotrophin",
@@ -522,9 +522,9 @@
       "Merional"
     ],
     "productClass": "Gonadotropin (FSH + LH)",
-    "categorySlug": "insumos",
-    "categoryNameEn": "Harm control",
-    "categoryNamePt": "Controle de danos",
+    "categorySlug": "reproductive-hormones-support-compound",
+    "categoryNameEn": "Reproductive hormones support compound",
+    "categoryNamePt": "Suporte hormonal reprodutivo",
     "halfLife": "FSH ~24HR; LH ~10–12HR",
     "primaryRoute": "SubQ",
     "doseFrequency": "three-times-weekly",
@@ -585,7 +585,7 @@
   {
     "slug": "kisspeptin",
     "name": "Kisspeptin",
-    "type": "supply",
+    "type": "peptide",
     "synonyms": [
       "Kisspeptin-10",
       "KP-10",
@@ -594,9 +594,9 @@
       "KiSS1(112-121)"
     ],
     "productClass": "HPG-Axis Stimulator (KISS1R Agonist)",
-    "categorySlug": "insumos",
-    "categoryNameEn": "Harm control",
-    "categoryNamePt": "Controle de danos",
+    "categorySlug": "reproductive-hormones-support-compound",
+    "categoryNameEn": "Reproductive hormones support compound",
+    "categoryNamePt": "Suporte hormonal reprodutivo",
     "halfLife": "3–5MIN (KP-10); ~27MIN (KP-54)",
     "primaryRoute": "SubQ",
     "doseFrequency": "twice-daily",
@@ -656,9 +656,7 @@
     "type": "SARM",
     "synonyms": [
       "LGD2226",
-      "6-[bis(2",
-      "2",
-      "2-trifluoroethyl)amino]-4-(trifluoromethyl)-2(1H)-quinolinone"
+      "6-[bis(2,2,2-trifluoroethyl)amino]-4-(trifluoromethyl)-2(1H)-quinolinone"
     ],
     "productClass": "Nonsteroidal Selective Androgen Receptor Modulator",
     "categorySlug": "sarms",
@@ -1197,7 +1195,7 @@
   {
     "slug": "triptorelin",
     "name": "Triptorelin",
-    "type": "supply",
+    "type": "peptide",
     "synonyms": [
       "Triptorelin acetate",
       "Decapeptyl",
@@ -1207,9 +1205,9 @@
       "D-Trp6-LHRH"
     ],
     "productClass": "GnRH Superagonist",
-    "categorySlug": "insumos",
-    "categoryNameEn": "Harm control",
-    "categoryNamePt": "Controle de danos",
+    "categorySlug": "reproductive-hormones-support-compound",
+    "categoryNameEn": "Reproductive hormones support compound",
+    "categoryNamePt": "Suporte hormonal reprodutivo",
     "halfLife": "~3HR (IR); weeks (depot)",
     "primaryRoute": "SubQ",
     "doseFrequency": "as-needed",
@@ -1261,5 +1259,275 @@
     "leanMassGainPerWeekFemaleLb": 0.0,
     "fatLossPerWeekMaleLb": 0.1,
     "fatLossPerWeekFemaleLb": 0.0
+  },
+  {
+    "slug": "tadalafil",
+    "name": "Tadalafil",
+    "type": "supply",
+    "synonyms": [
+      "Tadalafila",
+      "Cialis"
+    ],
+    "productClass": "PDE5 Inhibitor",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "17.5HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 00cbc656-768d-4995-bb6d-a0d4b32a248c"
+  },
+  {
+    "slug": "sildenafil",
+    "name": "Sildenafil",
+    "type": "supply",
+    "synonyms": [
+      "Sildenafila",
+      "Viagra"
+    ],
+    "productClass": "PDE5 Inhibitor",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "~4HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 00ee09dd-2de0-4dc4-85f6-b51ed6eabd5b"
+  },
+  {
+    "slug": "vardenafil",
+    "name": "Vardenafil",
+    "type": "supply",
+    "synonyms": [
+      "Vardenafila",
+      "Levitra"
+    ],
+    "productClass": "PDE5 Inhibitor",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "4–5HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 083a3282-254f-4042-b0eb-70f76a279f10"
+  },
+  {
+    "slug": "finasteride",
+    "name": "Finasteride",
+    "type": "supply",
+    "synonyms": [
+      "Finasterida",
+      "Propecia",
+      "Proscar"
+    ],
+    "productClass": "5-Alpha-Reductase Inhibitor (Type II)",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "4.5HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 00e934bb-c15b-490a-a852-839689a1231a"
+  },
+  {
+    "slug": "dutasteride",
+    "name": "Dutasteride",
+    "type": "supply",
+    "synonyms": [
+      "Dutasterida",
+      "Avodart"
+    ],
+    "productClass": "5-Alpha-Reductase Inhibitor (Type I and II)",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "~5W",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 170f01fe-5048-413c-b4cd-8311e1a2728a"
+  },
+  {
+    "slug": "minoxidil",
+    "name": "Minoxidil",
+    "type": "supply",
+    "synonyms": [
+      "Rogaine",
+      "Regaine"
+    ],
+    "productClass": "Peripheral Vasodilator / Hair Growth Stimulant",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "4.2HR",
+    "primaryRoute": "Topical",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 02d7399f-94cc-f718-f214-587301edd138"
+  },
+  {
+    "slug": "isotretinoin",
+    "name": "Isotretinoin",
+    "type": "supply",
+    "synonyms": [
+      "Isotretinoína",
+      "Roacutan",
+      "Accutane"
+    ],
+    "productClass": "Retinoid",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 0114567b-3bac-490d-b9eb-03a6c5d90935"
+  },
+  {
+    "slug": "spironolactone",
+    "name": "Spironolactone",
+    "type": "supply",
+    "synonyms": [
+      "Espironolactona",
+      "Aldactone"
+    ],
+    "productClass": "Aldosterone Antagonist / Antiandrogen",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "1.4HR (parent)",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 0347c155-4164-46bb-a554-2d5b96489b6f"
+  },
+  {
+    "slug": "metformin",
+    "name": "Metformin",
+    "type": "supply",
+    "synonyms": [
+      "Metformina",
+      "Glucophage"
+    ],
+    "productClass": "Biguanide",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "6.2HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 011de1a5-1ac0-4831-9e8d-26ec79ba2205"
+  },
+  {
+    "slug": "bromocriptine",
+    "name": "Bromocriptine",
+    "type": "supply",
+    "synonyms": [
+      "Bromocriptina",
+      "Parlodel"
+    ],
+    "productClass": "Dopamine D2 Agonist / Prolactin Inhibitor",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "4.85HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 0ee2da00-faf8-4c51-a696-9462fa4f6050"
+  },
+  {
+    "slug": "losartan",
+    "name": "Losartan",
+    "type": "supply",
+    "synonyms": [
+      "Losartana",
+      "Cozaar"
+    ],
+    "productClass": "Angiotensin II Receptor Blocker (ARB)",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "~2HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 021cd76a-b093-4704-8410-5e7d01e20a54"
+  },
+  {
+    "slug": "lisinopril",
+    "name": "Lisinopril",
+    "type": "supply",
+    "synonyms": [
+      "Zestril",
+      "Prinivil"
+    ],
+    "productClass": "ACE Inhibitor",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "12HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 021831ab-dfeb-40fc-aede-4aa1fbb8d918"
+  },
+  {
+    "slug": "amlodipine",
+    "name": "Amlodipine",
+    "type": "supply",
+    "synonyms": [
+      "Anlodipino",
+      "Norvasc"
+    ],
+    "productClass": "Calcium Channel Blocker",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "halfLife": "30–50HR",
+    "primaryRoute": "Oral",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 003dd1ec-16f8-4f96-b6a8-c4689d35892a"
+  },
+  {
+    "slug": "clascoterone",
+    "name": "Clascoterone",
+    "type": "supply",
+    "synonyms": [
+      "Clascoterona",
+      "Winlevi"
+    ],
+    "productClass": "Topical Androgen Receptor Inhibitor",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "primaryRoute": "Topical",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) 1673a84b-7f5c-47ab-a99c-1e3db21a6a09"
+  },
+  {
+    "slug": "follitropin-alfa",
+    "name": "Follitropin Alfa",
+    "type": "supply",
+    "synonyms": [
+      "Alfafolitropina",
+      "Gonal-f",
+      "FSH recombinante"
+    ],
+    "productClass": "Gonadotropin (FSH)",
+    "categorySlug": "insumos",
+    "categoryNameEn": "Harm control",
+    "categoryNamePt": "Controle de danos",
+    "primaryRoute": "SubQ",
+    "pctRequired": false,
+    "ancillaryRequired": false,
+    "sourceNotes": "FDA label (DailyMed) ae85b9c3-e7eb-4981-a5d9-346050e8f189"
   }
 ]

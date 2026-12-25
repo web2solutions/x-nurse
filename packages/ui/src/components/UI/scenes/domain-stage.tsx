@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { cn } from '../../../cn';
-import type { SceneSpec } from '../../../scene-layout';
+import type { BodySystem, SceneSpec } from '../../../scene-layout';
 import type StageScene from './stage-scene';
 
 type Connection = { connection?: { saveData?: boolean } };
@@ -17,6 +17,7 @@ const itemCount = (spec: SceneSpec): number => {
   if (spec.kind === 'chain') return spec.colors.length;
   if (spec.kind === 'curtain') return spec.strands.length;
   if (spec.kind === 'body') return spec.muscles.length;
+  if (spec.kind === 'signals') return spec.places.length;
   return spec.kind === 'pour' ? spec.pills.length : spec.figures.length;
 };
 
@@ -30,15 +31,20 @@ const itemCount = (spec: SceneSpec): number => {
  * there is nothing to pick), up and down move the camera, Enter opens, Escape steps back.
  */
 export function DomainStage({
-  spec, label, selected = null, onPick, onOpen, nameOf, poster, className,
+  spec, label, selected = null, system = null, framed = false, onPick, onOpen, onPlaces, nameOf, poster, className,
 }: {
   spec: SceneSpec;
   /** What the scene is, for a screen reader. */
   label: string;
   selected?: number | null;
+  /** The system of a body in focus; `framed` when the visitor chose it, and not a signal. */
+  system?: BodySystem | null;
+  framed?: boolean;
   /** Null when the visitor steps back from an item. */
   onPick?: (index: number | null) => void;
   onOpen?: (index: number) => void;
+  /** Where each signal of a body is in the stage, on every frame. */
+  onPlaces?: (places: ([x: number, y: number] | null)[]) => void;
   /** The name shown beside the pointer. */
   nameOf?: (index: number) => string | undefined;
   poster: ReactNode;
@@ -48,10 +54,10 @@ export function DomainStage({
   const tag = useRef<HTMLSpanElement>(null);
   const scene = useRef<StageScene | null>(null);
   const latest = useRef({
-    spec, selected, onPick, onOpen, nameOf,
+    spec, selected, onPick, onOpen, onPlaces, nameOf,
   });
   latest.current = {
-    spec, selected, onPick, onOpen, nameOf,
+    spec, selected, onPick, onOpen, onPlaces, nameOf,
   };
   const [live, setLive] = useState(false);
 
@@ -66,9 +72,9 @@ export function DomainStage({
       setLive(false);
     };
     // The name follows the pointer on every frame, so it skips React.
-    const name = (index: number | null, x: number, y: number) => {
+    const name = (index: number | null, x: number, y: number, part?: string) => {
       if (!tag.current) return;
-      const text = index === null ? '' : latest.current.nameOf?.(index) ?? '';
+      const text = index === null ? part ?? '' : latest.current.nameOf?.(index) ?? '';
       tag.current.hidden = !text;
       tag.current.textContent = text;
       const left = Math.min(x + 16, target.clientWidth - tag.current.offsetWidth - 8);
@@ -84,10 +90,15 @@ export function DomainStage({
           onOpen: (index) => latest.current.onOpen?.(index),
           onHover: name,
           onLost: stop,
+          onPlaces: (places) => latest.current.onPlaces?.(places),
         });
-        setLive(true);
+        // A body waits for its files; the drawing stays until they are here, or for good.
+        await scene.current.ready;
+        if (active && scene.current) setLive(true);
       } catch {
-        // No WebGL: the constructor may have added a canvas before it failed.
+        // No WebGL or no files: the constructor may have added a canvas before it failed.
+        scene.current?.dispose();
+        scene.current = null;
         target.replaceChildren();
       }
     };
@@ -110,6 +121,7 @@ export function DomainStage({
 
   useEffect(() => { scene.current?.show(spec); }, [spec]);
   useEffect(() => { scene.current?.select(selected); }, [selected, spec, live]);
+  useEffect(() => { scene.current?.focus(system, framed); }, [system, framed, live]);
 
   const count = itemCount(spec);
   const go = (by: 1 | -1) => {
@@ -158,7 +170,7 @@ export function DomainStage({
       <div className={cn('grid size-full place-items-center transition-opacity duration-500 motion-reduce:transition-none', live && 'opacity-0')}>
         {poster}
       </div>
-      <div ref={host} className={cn('absolute inset-0 [mask-composite:intersect] [mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] [&>canvas]:block', !live && 'pointer-events-none')} />
+      <div ref={host} className={cn('absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none [mask-composite:intersect] [mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] [&>canvas]:block', !live && 'pointer-events-none opacity-0')} />
       <span ref={tag} hidden aria-hidden className="pointer-events-none absolute left-0 top-0 max-w-60 truncate rounded-full border border-[var(--domain)] bg-background/90 px-3 py-1 text-sm font-semibold text-foreground" />
       {live ? (
         <div className="absolute bottom-3 right-3 flex gap-2" role="group" aria-label="Câmera">

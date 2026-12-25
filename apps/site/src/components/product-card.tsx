@@ -6,6 +6,7 @@ import { Badge, PublishedText } from '@x-nurse/ui';
 import {
   ChainArt, MoleculeThumb, PropArt, readableChain,
 } from '@x-nurse/ui/scenes';
+import type { HarmDomain } from '../lib/harm-items';
 import { cardProp } from '../lib/card-prop';
 import { cardLead } from '../lib/card-copy';
 import { localText, productHref, type Product } from '../lib/catalog';
@@ -21,12 +22,20 @@ const factIcons: Record<FactName, typeof Clock> = {
   'Meia-vida': Clock, Via: Syringe, Classe: Atom, Frequência: Repeat, Ciclo: CalendarRange, Massa: Scale, Sequência: Atom,
 };
 
-export function ProductCard({ p, category }: { p: Product; category: string }) {
+export function ProductCard({
+  p, category, kind, domain,
+}: {
+  p: Product; category: string;
+  /** What the item is, in a list that mixes types (023/FR-007). */
+  kind?: string;
+  /** What the site knows of harm control, for the signal of its items. */
+  domain?: HarmDomain;
+}) {
   const lead = cardLead(PublishedText.plain(localText(p.texts, 'summary')))
     || cardLead(p.index?.mechanism ?? '');
   const chain = p.type === 'peptide' ? readableChain(p.index?.sequence) : null;
   const shownFacts = itemFacts(p, category).slice(0, 4);
-  const prop = cardProp(p);
+  const prop = cardProp(p, domain);
   const flat = chain ? (
     <ChainArt tokens={chain} className="relative max-h-28 w-[82%] transition-transform group-hover:scale-105 motion-reduce:transition-none" />
   ) : (
@@ -55,7 +64,7 @@ export function ProductCard({ p, category }: { p: Product; category: string }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs text-muted">
-              {category}
+              {kind ? <span className="font-semibold text-foreground">{kind}</span> : category}
               {p.index?.peptideClass ? <span> · {p.index.peptideClass}</span> : null}
             </p>
             <h3 className="public-display mt-1 text-lg font-semibold tracking-tight group-hover:text-primary">{p.name}</h3>

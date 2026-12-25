@@ -23,7 +23,7 @@
 | T-015 | Supplement-name seed leaves an operator-owned or operator-edited product unchanged | FR-011 | T-009 | seed-to-page acceptance |
 | T-016 | Rollback of operator attendance refuses before any drop, or completes when no operator row exists (XNU-282) | FR-015, 002/NFR-008 | T-013 | `approved-023-rollback.test.ts` |
 | T-017 | Remaining food strip shows each name in full and pages a cut with more than six foods | FR-002, AC-002.2 | T-002 | Playwright |
-| T-018 | Harm-control list holds published supplies only; a marked steroid is absent; peptide, steroid, and SARM stay on their own lists; a steroid collateral stays on the steroid sheet | FR-007, FR-008, AC-007.1, AC-007.2, AC-007.3, AC-008.2 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+| T-018 | Harm-control list holds published supplies only; a marked steroid is absent; peptide, steroid, and SARM stay on their own lists; a steroid collateral stays on the steroid sheet; the collateral section follows the class filter and is absent when empty | FR-007, FR-008, AC-007.1, AC-007.2, AC-007.3, AC-008.2, AC-008.3 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
 | T-019 | Seed publishes pharmacopoeia items as supplements only. Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit them by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. An upgraded database that already holds the earlier dual import follows the same exclusion. Diary meals already saved stay. Ordinary nutrient rows stay. The supplement remains listed after a second seed. The exclusion does not use the pharmacopoeia `identifier` stored on the supplement, does not filter the whole Suplementos category, and does not match by name | FR-001, FR-012, AC-001.3, AC-012.2, AC-012.3 | — | seed test on PGlite from a clean install and from the earlier dual import; Playwright on `/alimentos`, the leftover food address, the sitemap, and `/suplementos` |
 | T-020 | Serenoa repens stays a supplement and is absent from the public food list | FR-010, AC-010.1, AC-010.2 | — | seed test and Playwright |
 
@@ -49,6 +49,9 @@
 - [ ] T-018
 - [ ] T-019
 - [ ] T-020
+- [x] T-021 — Collaterals with evidence, paths, limits, and care; reading from the compound in use (FR-016, FR-017, AC-008.5, AC-016.1 to AC-017.3, decision 0047, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `e2e/guide-seed/harm-collaterals.spec.ts`.
+- [x] T-022 — Sourced product facts (FR-018, AC-018.1, decision 0047, XNU-329). Verified by `e2e/guide-seed/harm-collaterals.spec.ts`.
+- [x] T-023 — Places of the body and published classes as stored records, without class rules in the site (FR-019, AC-019.1 to AC-019.3, decision 0047, XNU-329). Verified by `collateral-seed.test.ts`, `compound-scenes.test.ts`, and `e2e/harm-control-signals.spec.ts`.
 
 ## Done when
 

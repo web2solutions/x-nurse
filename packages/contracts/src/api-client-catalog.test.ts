@@ -173,6 +173,61 @@ describe('api client catalog calls (XNU-80)', () => {
     ]);
   });
 
+  it('reads the collaterals with what public sources say (023/FR-017)', async () => {
+    const knowledge = {
+      collaterals: [{
+        slug: 'figado',
+        name: 'Fígado',
+        label: 'Fígado',
+        summary: 'Sobrecarga do fígado.',
+        care: {
+          text: 'Fazer exame de sangue.', sourceTitle: 'Label', sourceUrl: 'https://example.test/label',
+        },
+        place: 'figado',
+      }],
+      places: [{
+        slug: 'figado', name: 'Fígado', system: 'digestive', reach: 0.19, x: 0, y: 0.6, z: 0.2, concepts: ['FMA7197'],
+      }],
+      classes: [{ name: 'Botanical', label: 'Botânico', plant: true }],
+      paths: [{
+        causeSlug: 'dht',
+        effectSlug: 'figado',
+        statement: 'Um leva ao outro.',
+        sourceTitle: 'Label',
+        sourceUrl: 'https://example.test/label',
+      }],
+      evidence: [{
+        productSlug: 'winstrol',
+        collateralSlug: 'figado',
+        role: 'cause',
+        scope: 'class',
+        kind: 'label',
+        statement: 'Associado a hepatotoxicidade.',
+        sourceTitle: 'Label',
+        sourceUrl: 'https://example.test/label',
+      }],
+    };
+    const loose = {
+      ...knowledge, evidence: [{ ...knowledge.evidence[0], sourceUrl: 'http://example.test' }],
+    };
+    const { api, calls } = client([[200, knowledge], [200, loose]]);
+    await expect(api.publicCollaterals()).resolves.toEqual(knowledge as never);
+    await expect(api.publicCollaterals()).rejects.toThrow();
+    expect(calls[0]!.url).toBe('http://api.test/v1/public/collaterals');
+  });
+
+  it('reads the facts of one product, each with its source (023/FR-018)', async () => {
+    const fact = {
+      field: 'formula', value: 'C19H28O2', sourceTitle: 'PubChem', sourceUrl: 'https://example.test/1',
+    };
+    const { api, calls } = client([
+      [200, { facts: [fact] }], [200, { facts: [{ ...fact, sourceUrl: '' }] }],
+    ]);
+    await expect(api.publicProductFacts('a b')).resolves.toEqual([fact] as never);
+    await expect(api.publicProductFacts('x')).rejects.toThrow();
+    expect(calls[0]!.url).toBe('http://api.test/v1/public/product-facts/a%20b');
+  });
+
   it('marks a control stack and reads stored harm-control contexts', async () => {
     const context = {
       id: '11111111-1111-4111-8111-111111111111',

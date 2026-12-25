@@ -77,3 +77,41 @@ export function movingPlans(plans: readonly StackPlan[], limit = 6): StackPlan[]
       || a.name.localeCompare(b.name, 'pt-BR'))
     .slice(0, limit);
 }
+
+/** One stack as the weeks of the chosen compounds beside the weeks of all the others. */
+export type EntryPlan = Pick<StackPlan, 'name' | 'href' | 'span' | 'length'> & {
+  entries: StackBlock[]; others: [number, number][];
+};
+
+/** Joins the times that touch or cross, so one bar stands for many compounds. */
+function joined(times: readonly [number, number][]): [number, number][] {
+  return [...times].sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((all, [from, to]) => {
+    const last = all.at(-1);
+    if (last && from <= last[1] + 1) last[1] = Math.max(last[1], to);
+    else all.push([from, to]);
+    return all;
+  }, []);
+}
+
+/**
+ * When the chosen compounds enter each stack (005/AC-028.11). A stack without a common ruler, or
+ * where none of them states its weeks, is left out.
+ */
+export function entryPlans(stacks: readonly Stack[], slugs: ReadonlySet<string>): EntryPlan[] {
+  return stacks.flatMap((stack) => {
+    const plan = stackPlan(stack);
+    if (!plan) return [];
+    const entries = plan.blocks.filter(({ slug, times }) => slugs.has(slug) && times.length > 0);
+    if (!entries.length) return [];
+    const others = plan.blocks.filter(({ slug }) => !slugs.has(slug));
+    return [{
+      name: plan.name,
+      href: plan.href,
+      span: plan.span,
+      length: plan.length,
+      entries,
+      others: joined(others.flatMap(({ times }) => (
+        times.length ? times : [[1, plan.length] as [number, number]]))),
+    }];
+  });
+}

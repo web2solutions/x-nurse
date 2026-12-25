@@ -12,6 +12,7 @@ import {
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
+import TextArray from './text-array';
 
 type FoodRow = {
   id: string;
@@ -68,18 +69,6 @@ const plain = (expression: string): string => (
 const toTextArray = (fields: readonly string[]): string => (
   `{${fields.map((field) => `"${field.replaceAll('"', '')}"`).join(',')}}`
 );
-
-/** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
-const fromTextArray = (value: string[] | string): string[] => {
-  if (Array.isArray(value)) {
-    return value;
-  }
-  const inner = value.replace(/^\{|\}$/gu, '');
-  if (inner.trim() === '') {
-    return [];
-  }
-  return inner.split(',').map((field) => field.replace(/^"|"$/gu, ''));
-};
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
@@ -285,7 +274,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         macros: row.macros,
         scientificName: row.scientific_name,
         glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
-        diets: row.diets === null ? [] : fromTextArray(row.diets),
+        diets: row.diets === null ? [] : TextArray.read(row.diets),
       }));
     });
   }
@@ -561,7 +550,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       nameEn: row.name_en,
       category: row.category as Food['category'],
       retired: row.retired,
-      flags: fromTextArray(row.flags) as Food['flags'][number][],
+      flags: TextArray.read(row.flags) as Food['flags'][number][],
       servingUnit: row.serving_unit as Food['servingUnit'],
       servingSizeGrams: nullableNumber(row.serving_size_grams),
       servingMarkedDefault: row.serving_marked_default,

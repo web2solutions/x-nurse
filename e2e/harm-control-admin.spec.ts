@@ -69,8 +69,8 @@ test('the operator marks a control stack and stores a harm-control context', asy
     await expect(page.getByText(collateral)).toBeVisible();
 
     await page.goto(`${site}/controle-de-danos`);
-    await expect(page.getByText(collateral)).toBeVisible();
-    await expect(page.getByRole('link', { name: product.name })).toBeVisible();
+    await expect(page.getByRole('region', { name: collateral })
+      .getByRole('link', { name: product.name })).toBeVisible();
   } finally {
     await product.archive();
     const cleanup = await db();

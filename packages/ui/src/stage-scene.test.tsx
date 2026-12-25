@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import StageScene from './components/UI/scenes/stage-scene';
-import type { SceneSpec } from './scene-layout';
+import type { BodyPlace, SceneSpec } from './scene-layout';
 
+const place = (slug: string, reach: number | null = null): BodyPlace => ({
+  slug, name: slug, system: reach ? 'cardiovascular' : null, reach, x: 0.1, y: 0.8, z: 0.2,
+});
 const specs: SceneSpec[] = [
   { kind: 'chain', colors: ['#22d3ee', '#f59e0b', '#a78bfa'] },
   { kind: 'curtain', strands: [['#22d3ee', '#38bdf8'], ['#f59e0b']] },
@@ -20,7 +23,9 @@ const specs: SceneSpec[] = [
         kind: 'ampoule', color: '#22d3ee', low: 0.2, high: 0.8,
       },
       { kind: 'jar', color: '#f59e0b', pills: 4 },
-      { kind: 'drawer', color: '#a78bfa', label: 'BPC' },
+      {
+        kind: 'signals', color: '#a78bfa', places: [place('head'), null], lit: 0,
+      },
       {
         kind: 'dial', color: '#38bdf8', low: [0.2, 0.4], high: [0.5, 0.7], hour: 8,
       },
@@ -41,6 +46,10 @@ const specs: SceneSpec[] = [
   },
   {
     kind: 'body', color: '#38bdf8', muscles: ['chest', 'arms'], also: ['core'],
+  },
+  { kind: 'signals', color: '#2dd4bf', places: [place('heart', 0.15), place('pelvis'), null] },
+  {
+    kind: 'signals', color: '#2dd4bf', places: [place('waist')], alone: true,
   },
   { kind: 'pour', pills: [{ color: '#22d3ee', size: 1 }, { color: '#f59e0b', size: 1.2 }] },
 ];

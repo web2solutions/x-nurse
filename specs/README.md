@@ -149,6 +149,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0037 | A consenting client keeps their own records | Accepted (XNU-290) |
 | 0038 | Google sign-in uses an ID token | Accepted (XNU-43) |
 | 0039 | Parallel browser slices, CI coverage and impact scheduling | Accepted (XNU-276) |
+| 0043 | Anatomical atlas from openly licensed models (amends 0026) | Accepted (XNU-329) |
+| 0047 | Collaterals, evidence, and facts as sourced records | Accepted (XNU-329) |
 
 ## Security
 

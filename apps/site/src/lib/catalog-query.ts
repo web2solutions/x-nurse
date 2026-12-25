@@ -1,5 +1,6 @@
 import type { Product, ProductType } from '@x-nurse/contracts';
 import { readableChain } from '@x-nurse/ui/residues';
+import { isKind, type KindKey } from './harm-items';
 import { inObjective, isObjective, type ObjectiveKey } from './objectives';
 
 /**
@@ -18,9 +19,21 @@ export type CatalogQuery = {
   objetivo: ObjectiveKey | '';
   /** A band of the list scene (005/AC-029.4); empty for all. */
   faixa: string;
+  /** The compound in use that harm control answers to (023/FR-016); empty for all. */
+  uso: string;
+  /** The kind of an item of harm control: drug, peptide, plant, or supplement; empty for all. */
+  tipo: KindKey | '';
   ordem: SortKey;
-  vista: 'grade' | 'tabela';
+  /** Cards, a table, or one block for each collateral (harm control only). */
+  vista: View;
 };
+
+export type View = 'grade' | 'tabela' | 'colateral';
+
+export const harmBase = '/controle-de-danos';
+
+/** The view of a list whose address names none: harm control is read by collateral. */
+export const defaultView = (base: string): View => (base === harmBase ? 'colateral' : 'grade');
 
 export type SortKey = 'nome' | 'evidencia' | 'meia-vida' | 'massa';
 
@@ -74,10 +87,16 @@ const first = (value: string | string[] | undefined): string => (
 
 const isSort = (value: string): value is SortKey => Object.hasOwn(sortLabels, value);
 
-/** Reads the URL search parameters into a query, dropping unknown sort and view values. */
-export function readQuery(params: CatalogParams): CatalogQuery {
+/**
+ * Reads the URL search parameters into a query, dropping unknown sort and view values. `base` is
+ * the address of the list, which decides its first view.
+ */
+export function readQuery(params: CatalogParams, base = ''): CatalogQuery {
   const ordem = first(params.ordem);
   const objetivo = first(params.objetivo);
+  const vista = first(params.vista);
+  const tipo = first(params.tipo);
+  const own = defaultView(base);
   return {
     q: first(params.q),
     categoria: first(params.categoria),
@@ -87,8 +106,10 @@ export function readQuery(params: CatalogParams): CatalogQuery {
     sequencia: first(params.sequencia) === '1',
     objetivo: isObjective(objetivo) ? objetivo : '',
     faixa: first(params.faixa),
+    uso: first(params.uso),
+    tipo: isKind(tipo) ? tipo : '',
     ordem: isSort(ordem) ? ordem : 'nome',
-    vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
+    vista: vista === 'grade' || vista === 'tabela' ? vista : own,
   };
 }
 
@@ -102,14 +123,16 @@ export function queryHref(
   const params = new URLSearchParams();
   if (next.q) params.set('q', next.q);
   if (next.categoria) params.set('categoria', next.categoria);
+  if (next.tipo) params.set('tipo', next.tipo);
   if (next.via) params.set('via', next.via);
   if (next.evidencia) params.set('evidencia', next.evidencia);
   if (next.status) params.set('status', next.status);
   if (next.sequencia) params.set('sequencia', '1');
   if (next.objetivo) params.set('objetivo', next.objetivo);
   if (next.faixa) params.set('faixa', next.faixa);
+  if (next.uso) params.set('uso', next.uso);
   if (next.ordem !== 'nome') params.set('ordem', next.ordem);
-  if (next.vista !== 'grade') params.set('vista', next.vista);
+  if (next.vista !== defaultView(base)) params.set('vista', next.vista);
   const search = params.toString();
   return search ? `${base}?${search}` : base;
 }

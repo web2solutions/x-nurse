@@ -5,7 +5,7 @@ import {
   Badge, Button, Card, PageHeader,
 } from '@x-nurse/ui';
 import {
-  DomainStage, PropArt, type SceneSpec,
+  AtlasCredit, DomainStage, PropArt, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import { Skeleton } from '../../skeletons';
 import { useToken } from '../training-hooks';
@@ -115,6 +115,7 @@ export function TrainingExercisesPage() {
                 </div>
               )}
             />
+            <AtlasCredit className="px-4 pb-3" />
           </Card>
           <div className="space-y-3">
             <p className="text-xs font-medium text-muted">Músculo</p>

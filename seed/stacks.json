@@ -193,7 +193,7 @@
     ],
     "members": [
       {
-        "slug": "melanotan-1",
+        "slug": "mt-1-melanotan-1",
         "name": "Melanotan-1",
         "weekFrom": 1,
         "weekTo": 4,
@@ -217,7 +217,7 @@
         "note": "/light Low-dose sunlight/tanning bed 4–8h post-injection."
       },
       {
-        "slug": "melanotan-1",
+        "slug": "mt-1-melanotan-1",
         "name": "Melanotan-1",
         "weekFrom": 5,
         "weekTo": 12,
@@ -453,7 +453,7 @@
         "frequency": "Daily Oral"
       },
       {
-        "slug": "cjc-1295-ipamorelin",
+        "slug": "cjc-1295-w-o-dac-10mg-ipa-10mg",
         "name": "CJC-1295 / Ipamorelin",
         "weekFrom": 1,
         "weekTo": 8,
@@ -465,7 +465,7 @@
         "note": "each"
       },
       {
-        "slug": "anavar-oxandrolone",
+        "slug": "anavar",
         "name": "Anavar (Oxandrolone)",
         "weekFrom": 1,
         "weekTo": 8,
@@ -476,7 +476,7 @@
         "frequency": "Daily Oral (split AM/PM)"
       },
       {
-        "slug": "proviron-mesterolone",
+        "slug": "proviron",
         "name": "Proviron (Mesterolone)",
         "weekFrom": 1,
         "weekTo": 8,
@@ -531,7 +531,7 @@
         "note": "SubQ or oral"
       },
       {
-        "slug": "cjc-1295-ipamorelin",
+        "slug": "cjc-1295-w-o-dac-10mg-ipa-10mg",
         "name": "CJC-1295 / Ipamorelin",
         "span": "week",
         "doseMin": 100.0,
@@ -853,7 +853,7 @@
         "note": "8 weeks on, then 2 weeks off per Huberman protocol. Always co-run with tongkat."
       },
       {
-        "slug": "ashwagandha-ksm-66",
+        "slug": "ashwagandha",
         "name": "Ashwagandha (KSM-66)",
         "weekFrom": 1,
         "weekTo": 12,
@@ -908,7 +908,7 @@
     ],
     "members": [
       {
-        "slug": "creatine-monohydrate",
+        "slug": "creatine",
         "name": "Creatine Monohydrate",
         "weekFrom": 1,
         "weekTo": 12,
@@ -920,7 +920,7 @@
         "note": "Increase to 7.5–10 g for high-bulk/veg protocols"
       },
       {
-        "slug": "omega-3-epa-dha",
+        "slug": "omega-3",
         "name": "Omega-3 (EPA+DHA)",
         "weekFrom": 1,
         "weekTo": 12,
@@ -980,7 +980,7 @@
         "note": "AM (stimulant smoothing), PM (sleep)"
       },
       {
-        "slug": "bacopa-cdri-08-etc",
+        "slug": "bacopa-monnieri",
         "name": "Bacopa (CDRI-08, etc.)",
         "weekFrom": 1,
         "weekTo": 12,
@@ -992,7 +992,7 @@
         "note": "Standardized extract (>50% bacosides), empty stomach"
       },
       {
-        "slug": "ashwagandha-ksm-66",
+        "slug": "ashwagandha",
         "name": "Ashwagandha (KSM-66)",
         "weekFrom": 1,
         "weekTo": 12,
@@ -1342,7 +1342,7 @@
         "note": "Mix in water, can split if needed"
       },
       {
-        "slug": "ashwagandha-ksm-66",
+        "slug": "ashwagandha",
         "name": "Ashwagandha (KSM-66)",
         "span": "week",
         "doseMin": 600.0,

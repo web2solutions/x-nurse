@@ -692,11 +692,34 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     expect(periods[1]?.textContent).toContain('8–12 sem');
     await source.close();
 
-    const controls = await mount(await ControlPage());
-    expect(controls.host.textContent).toContain('Efeito publicado');
-    expect(controls.host.textContent).toContain('Sem mitigação gravada.');
-    expect(controls.host.textContent).toContain('Marca de terapia pós-ciclo.');
+    const control = async (params: Record<string, string>) => mount(
+      await FrontEndCoverage.resolveServerTree(await ControlPage({
+        searchParams: Promise.resolve(params),
+      })),
+    );
+    const controls = await control({});
+    expect(controls.host.textContent).toContain('Contexto gravado');
+    // 023/FR-007, AC-008.2: a marked steroid and its collateral stay on the steroid sheet.
+    expect(controls.host.textContent).not.toContain('Efeito publicado');
+    expect(controls.host.querySelector('a[href="/esteroides/cobertura-esteroide"]')).toBeNull();
     await controls.close();
+    // 023/AC-008.3: a result without the supply shows no collateral.
+    const none = await control({ q: 'nada-com-este-nome' });
+    expect(none.host.querySelector('[data-collateral]')).toBeNull();
+    await none.close();
+
+    const { CompoundGuidePage } = await import('./components/guides/compound-guide-page');
+    const signals = await mount(
+      await FrontEndCoverage.resolveServerTree(await CompoundGuidePage({ kind: 'supply' })),
+    );
+    // 005/AC-028.11: the weeks of the supply beside those of the other compounds.
+    expect(signals.host.querySelector('[data-testid="supply-weeks"]')?.textContent)
+      .toContain('semanas 10–12');
+    const button = signals.host.querySelector<HTMLButtonElement>('[aria-label="Colateral"] button');
+    await signals.act(async () => { button?.click(); });
+    expect(signals.host.querySelector('[data-testid="signal-items"]')?.textContent)
+      .toContain('Fármaco');
+    await signals.close();
 
     const stacks = await mount(await StackIndex({ params: { vista: 'tabela' } }));
     expect(stacks.host.querySelector('nav[aria-label="Duração"]')?.textContent)

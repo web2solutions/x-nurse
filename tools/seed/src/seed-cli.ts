@@ -2,14 +2,20 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ImportFoodsFromFile, type SnapshotFilePort } from '@x-nurse/application';
 import {
-  DietCatalogImport, PostgresCatalogSnapshotStore, PostgresFoodImportStore,
+  DietCatalogImport, PostgresCatalogSnapshotStore, PostgresCollateralStore,
+  PostgresProductFactStore,
+  PostgresFoodImportStore,
   PostgresGlycemicIndexStore, PostgresIngredientNameStore, PostgresPharmacopoeiaStore,
-  PostgresScientificNameStore, PostgresStackStore, PostgresSupplementNameStore,
+  PostgresHarmControlStore, PostgresScientificNameStore, PostgresStackStore,
+  PostgresSupplementNameStore,
 } from '@x-nurse/adapters';
+import CollateralSeed from './collateral-seed.ts';
+import ProductFactSeed from './product-fact-seed.ts';
 import CompoundSnapshot from './compound-snapshot.ts';
 import ModulesDemo from './modules-demo.ts';
 import PeptideCards from './peptide-cards.ts';
 import GlycemicIndexSeed from './glycemic-index-seed.ts';
+import HarmControlSeed from './harm-control-seed.ts';
 import IngredientNameSeed from './ingredient-name-seed.ts';
 import PharmacopoeiaSeed from './pharmacopoeia-seed.ts';
 import ScientificNameSeed from './scientific-name-seed.ts';
@@ -35,6 +41,11 @@ const dietsDefault = new URL('../data/diets.json', import.meta.url);
 const dietRecipesDefault = new URL('../data/diet-recipes.json', import.meta.url);
 const dietMenusDefault = new URL('../data/diet-menus.json', import.meta.url);
 const sarmsDefault = new URL('../../../seed/sarms-supplies.json', import.meta.url);
+const harmControlDefault = new URL('../../../seed/harm-control.json', import.meta.url);
+const collateralsDefault = new URL('../../../seed/collaterals.json', import.meta.url);
+const bodyPlacesDefault = new URL('../../../seed/body-places.json', import.meta.url);
+const productClassesDefault = new URL('../../../seed/product-classes.json', import.meta.url);
+const productFactsDefault = new URL('../../../seed/product-facts.json', import.meta.url);
 const stacksDefault = new URL('../../../seed/stacks.json', import.meta.url);
 
 /**
@@ -101,6 +112,9 @@ export default class SeedCli {
     let glycemicPayload: unknown = [];
     let ingredientPayload: unknown = [];
     let supplementPayload: unknown = [];
+    let harmControlPayload: unknown = [];
+    let collateralPayload: unknown = null;
+    let factPayload: unknown = [];
     const committedFoods = foodsPath === fileURLToPath(foodsDefault);
     try {
       if (extrasPath) {
@@ -127,6 +141,17 @@ export default class SeedCli {
         supplementPayload = JSON.parse(
           await readFile(fileURLToPath(supplementNamesDefault), 'utf8'),
         );
+        harmControlPayload = JSON.parse(
+          await readFile(fileURLToPath(harmControlDefault), 'utf8'),
+        );
+        collateralPayload = {
+          ...JSON.parse(await readFile(fileURLToPath(collateralsDefault), 'utf8')),
+          places: JSON.parse(await readFile(fileURLToPath(bodyPlacesDefault), 'utf8')),
+          classes: JSON.parse(await readFile(fileURLToPath(productClassesDefault), 'utf8')),
+        };
+        factPayload = JSON.parse(
+          await readFile(fileURLToPath(productFactsDefault), 'utf8'),
+        );
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unreadable';
@@ -142,12 +167,18 @@ export default class SeedCli {
     let glycemicIndices: ReturnType<typeof GlycemicIndexSeed.load> = [];
     let ingredientNames: ReturnType<typeof IngredientNameSeed.load> = [];
     let supplementNames: ReturnType<typeof SupplementNameSeed.load> = [];
+    let harmControl: ReturnType<typeof HarmControlSeed.load> = [];
+    let collaterals: ReturnType<typeof CollateralSeed.load> | null = null;
+    let facts: ReturnType<typeof ProductFactSeed.load> = [];
     try {
       pharmacopoeia = committedFoods ? PharmacopoeiaSeed.load(pharmacopoeiaPayload) : [];
       scientificNames = committedFoods ? ScientificNameSeed.load(scientificPayload) : [];
       glycemicIndices = committedFoods ? GlycemicIndexSeed.load(glycemicPayload) : [];
       ingredientNames = committedFoods ? IngredientNameSeed.load(ingredientPayload) : [];
       supplementNames = committed ? SupplementNameSeed.load(supplementPayload) : [];
+      harmControl = committed ? HarmControlSeed.load(harmControlPayload) : [];
+      collaterals = committed ? CollateralSeed.load(collateralPayload) : null;
+      facts = committed ? ProductFactSeed.load(factPayload) : [];
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unreadable';
       return { code: 2, out: `seed: ${message}; nothing written.\n` };
@@ -167,7 +198,10 @@ export default class SeedCli {
       const sarms = await catalogStore.apply(extras.ready, new Date());
       if (committed) {
         await new PostgresSupplementNameStore(sequelize).apply(supplementNames);
+        await new PostgresHarmControlStore(sequelize).seed(harmControl);
       }
+      if (collaterals) await new PostgresCollateralStore(sequelize).apply(collaterals);
+      if (committed) await new PostgresProductFactStore(sequelize).apply(facts);
       const stacks = await new PostgresStackStore(sequelize).apply(stackRows.ready, new Date());
       const foods = new ImportFoodsFromFile(disk, new PostgresFoodImportStore(sequelize));
       const food = await foods.run(foodsPath);

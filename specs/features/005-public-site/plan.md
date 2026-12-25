@@ -311,3 +311,37 @@ publishes few catalogs, so the case passed while the published site was broken.
 | --- | --- |
 | A new catalog makes the row overflow again. | Catalogs grow the panel, not the row; the proof publishes every kind. |
 | Sign-in is harder to find on a phone. | It is the first item of the menu, and account creation stays on the row. |
+
+## 13. Harm control as a living anatomical plate (XNU-329, FR-028 to FR-030, FR-036, FR-037)
+
+The domain is a relation: a compound causes a collateral, and an item of any catalog acts on
+it, sometimes through another collateral. The opening draws that relation over a body.
+
+- `tools/anatomy` builds one glTF file for each system from the sources of decision 0043. The
+  files are in `apps/site/public/anatomia` and load only when a scene needs them.
+- `compound-scenes.ts` turns contexts, evidence, and paths (023/FR-017) into signals. It holds the
+  fixed place of each known collateral. An unknown one keeps its name and gets no place.
+- `harm-map.ts` puts each collateral on the side of its place and builds the case of a chosen one:
+  causes, items, and drivers. `signal-threads.tsx` draws the lines. The scene reports where each
+  place is on the screen on every frame, so the lines follow the body without a React render.
+- `signal-stage.tsx` holds the sentence with two native selects, the names, both sides of a case,
+  and the foot with the source of the name in view. `catalog-opening.tsx` gives it the whole width.
+- Without a chosen collateral the list is one row for each one (`CollateralIndex`). The sources
+  open with the collateral (`CollateralGroups`).
+- `stack-scenes.ts` gives the weeks of each item beside those of the other compounds. It carries
+  no dose and names no post-cycle phase (023/FR-009).
+
+| Requirement | Design | Proof |
+| --- | --- | --- |
+| AC-028.10, AC-029.5 | `ListSignals`, `GuideSignals` | `e2e/harm-control-signals.spec.ts`, `compound-scenes.test.ts` |
+| AC-028.11 | `entryPlans`, `SupplyWeeks` | `e2e/harm-control-signals.spec.ts`, `wave-scenes.test.ts` |
+| AC-036.1, AC-036.2 | `SystemFocus`, `AtlasCredit`, `tools/anatomy` | `e2e/harm-control-signals.spec.ts`, `atlas-figure.test.ts` |
+| AC-036.3 | `AtlasFigure`, `atlas-person.ts`, `tools/anatomy` (`person-cli.ts`) | `e2e/harm-control-signals.spec.ts` |
+| AC-037.1 to AC-037.5 | `harm-map.ts`, `SignalThreads` | `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, `e2e/guide-seed/harm-collaterals.spec.ts` |
+
+| Risk | Mitigation |
+| --- | --- |
+| A visitor reads the place as a place of action. | A fixed caption with the scene, on the list, the guide, and the item page. |
+| A new collateral is stored. | It keeps its name, its items, and its sources, and gets no point. |
+| The body weighs on a phone. | One file for each system, on demand, with a size cap in `atlas-figure.test.ts`; the SVG stays when the scene cannot run. |
+| A pressed name leaves the screen with the choice. | The focus goes to the way back. |
