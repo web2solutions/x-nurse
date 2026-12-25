@@ -62,15 +62,15 @@ active provider runs it for a commit, and its credentials come from the GitHub e
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| 019/FR-001 | CircleCI job `hosted-catalog-seed` on `main` after the required checks; migrate then full seed | Script test with a recorded last success; public-list check against a real database |
+| 019/FR-001 | Job `hosted-catalog-seed` of the active provider on `main` after the required checks; migrate then full seed | Script test with a recorded last success; public-list check against a real database |
 | 019/FR-002 | `APP_ENV=production` on the seed process | Existing 006 production seed tests; job script sets the variable; database check finds no `@x-nurse.test` account and no demo health row |
 | 019/FR-003 | Compare committed seed inputs with the last successful remote refresh; retry when the previous run failed; refresh on the first run when no success is recorded | Script test: a later code-only commit skips only after a recorded success; a failed refresh runs again; a missing success refreshes even when that commit changes no seed file |
 | 019/FR-004 | Workflow `filters.branches.only: main` and `requires` the three checks | Config review and a `dev` pipeline that does not run the job |
 | 019/FR-005 | Missing-credential guard and redacted errors | Script test that unsets the URLs |
 | 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound | Public-list check against a real database; hosted list read is the release proof |
 | 019/FR-007 | Loopback host refusal without printing the URL | Script test with `localhost`, `127.0.0.1`, and `::1` |
-| 019/FR-008 | CircleCI credentials name the hosted pooler in session mode; migrate strips the tenant suffix before it ensures the API role | ApiLogin test with a suffixed user; first green `main` refresh |
-| 019/NFR-001 | Secrets only in the CircleCI context; T-001 and T-002 refuse a missing credential and redact URLs in the job log; the job script keeps the URLs unexported and stores no credential artifact | `tools/tooling/src/hosted-catalog-seed.test.ts` AC-005.1 and FR-005; review of `.circleci/hosted-catalog-seed.sh`; hosted job 1862 log scan |
+| 019/FR-008 | The job credentials name the hosted pooler in session mode; migrate strips the tenant suffix before it ensures the API role | ApiLogin test with a suffixed user; first green `main` refresh |
+| 019/NFR-001 | Secrets only in the CircleCI context and the GitHub environment `x-nurse-hosted-catalog`; T-001 and T-002 refuse a missing credential and redact URLs in the job log; the job script keeps the URLs unexported and stores no credential artifact | `tools/tooling/src/hosted-catalog-seed.test.ts` AC-005.1 and FR-005; review of `.circleci/hosted-catalog-seed.sh`; hosted job 1862 log scan |
 | 019/NFR-002 | Existing seed idempotence; T-009 reads the second-run report and the food, diet, and recipe counts; guide and glossary second runs are the adapter import tests | `tools/seed/src/seed-cli.test.ts` second-run assertions, including food, diet, and recipe counts; `packages/adapters/src/peptide-guide-seed.test.ts`; `packages/adapters/src/import-glossary-cli.test.ts` |
 | 019/NFR-003 | Job lives in `.circleci/pipeline.yml` and, since spec 026, also in `.github/workflows/ci.yml` | Diff review |
 | 019/NFR-004 | Pinned CA checksum, PEM refusal, temp-file cleanup | Script test with a stubbed `curl` |
@@ -125,7 +125,8 @@ class only.
 
 ## 9. Rollout
 
-The owner approved the spec on 2026-12-19. Add the CircleCI context secrets, land the job
-on `dev`, and promote to `main`. The first `main` run refreshes the remote catalog even
-when that commit changes no seed file. Rollback is to stop the job; the seed itself is
-idempotent and does not delete the previous catalog.
+The owner approved the spec on 2026-12-19. Add the secrets of the active provider
+(CircleCI context or GitHub environment), land the job on `dev`, and promote to `main`. The
+first `main` run refreshes the remote catalog even when that commit changes no seed file.
+Rollback is to stop the job; the seed itself is idempotent and does not delete the previous
+catalog.

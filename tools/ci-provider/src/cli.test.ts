@@ -81,7 +81,9 @@ class Services {
     if (path === 'actions/variables/CI_PROVIDER') return world.provider && { name: 'CI_PROVIDER', value: world.provider };
     if (path === 'actions/workflows/ci.yml') return { state: world.workflowState };
     if (path === `commits/${sha}/branches-where-head`) return world.heads.map((name) => ({ name }));
-    if (path.startsWith(`actions/workflows/ci.yml/runs?head_sha=${sha}`)) return { workflow_runs: world.runs };
+    if (path.startsWith(`actions/workflows/ci.yml/runs?head_sha=${sha}`)) {
+      return { workflow_runs: world.runs.map((run) => ({ head_branch: 'main', ...run as object })) };
+    }
     if (path.startsWith(`commits/${sha}/status`)) {
       return {
         statuses: Object.entries(world.statuses).map(([name, state]) => ({ context: `ci/circleci: ${name}`, state })),
@@ -325,6 +327,18 @@ describe('required gate (026/FR-006)', () => {
   it('026/AC-006.1 lets the newest run decide', async () => {
     const newest = { id: 10, status: 'in_progress', conclusion: null };
     expect(await verified({ runs: [newest, run], jobs: { ...jobs(green), 10: [waitingJob] } })).toBe('none');
+  });
+
+  it('026/AC-006.1 keeps the verified run of main when sync-dev starts a run on dev', async () => {
+    const synced = {
+      id: 10, status: 'in_progress', conclusion: null, head_branch: 'dev',
+    };
+    const waiting = { 10: [waitingJob] };
+    expect(await verified({ runs: [synced, run], jobs: { ...jobs(green), ...waiting } })).toBe('actions');
+    // Gates split between the runs of two branches do not add up to one verification.
+    const { checks, ...rest } = green;
+    const split = { ...jobs(rest), 10: [{ ...startedJob, name: 'checks', conclusion: checks }] };
+    expect(await verified({ runs: [synced, run], jobs: split })).toBe('none');
   });
 });
 

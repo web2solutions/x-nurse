@@ -107,8 +107,12 @@ The token is limited to this repository, with Actions read and Variables write o
 
 1. Merge to `dev` with the switch off. CircleCI verifies as before.
 2. Promote `dev` to `main`. Before that, a status event starts nothing (spec section 11).
-3. The owner adds the credentials and the variable, and enables the `CI` workflow.
-4. A manual run of `CI` proves the mirror and measures its cost.
-5. A later change sets the `provider-switch` default to `true`.
+3. The owner adds the credentials to the environments and to the CircleCI context.
+4. A change sets the `provider-switch` default to `true` and reaches `main`. The variable does
+   not exist yet, so the decision on `main` answers CircleCI. This order matters: with the
+   variable at `actions` and the parameter still `false`, both providers would run the catalog
+   refresh and the `dev` sync for one commit.
+5. The owner enables the `CI` workflow. A manual run proves the mirror and measures its cost.
+6. The owner creates the variable `CI_PROVIDER` with the value `circleci`. The switch is on.
 
-To roll back, delete the variable `CI_PROVIDER` and set `provider-switch` to `false`.
+To roll back, delete the variable `CI_PROVIDER` first and then set `provider-switch` to `false`.

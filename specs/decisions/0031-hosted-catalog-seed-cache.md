@@ -3,7 +3,10 @@
 - **Status:** Accepted
 - **Date:** 2026-12-19
 - **Deciders:** Eduardo Almeida (spec 019 approval); Grok Build for the cache default
-- **Related specs:** 019-hosted-catalog-seed
+- **Related specs:** 019-hosted-catalog-seed; 026-two-ci-providers
+- **Amended:** 2026-12-24 by [0042](0042-two-ci-providers.md). GitHub Actions runs the same job
+  and keeps the same state file in its own cache, under the same key prefix. The providers do not
+  share the record, so the first run after a change of provider is a cache miss and refreshes.
 
 ## Context
 

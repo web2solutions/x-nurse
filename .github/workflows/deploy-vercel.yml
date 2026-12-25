@@ -19,15 +19,13 @@ permissions:
   contents: read
   statuses: read
 
-concurrency:
-  group: deploy-vercel
-  cancel-in-progress: false
-
 env:
   SHA: ${{ github.event.workflow_run.head_sha || github.event.sha }}
 
 jobs:
-  deploy:
+  # Every status of every branch starts this workflow. This job has no concurrency group, so an
+  # unrelated status cannot cancel a deploy that is waiting.
+  verified:
     if: >-
       ${{
         (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'skipped') ||
@@ -41,8 +39,72 @@ jobs:
         )
       }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.circleci.outputs.verified == 'true' || steps.gate.outputs.deploy == 'true' }}
     steps:
+      - name: Continue only on the tip of main
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [ "$main_sha" = "$SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "This commit is not the tip of main."
+          fi
+
+      # CircleCI verifies dev again after sync-dev and sets these statuses back to pending. Read
+      # them before anything slower. The names are the REQUIRED gates of tools/ci-provider.
+      - name: Read the gates of CircleCI
+        id: circleci
+        if: steps.tip.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          verified="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/status?per_page=100" | jq '
+            [.statuses[] | select(.state == "success") | .context] as $green
+            | ["ci/circleci: checks", "ci/circleci: e2e", "ci/circleci: zap-baseline"] - $green == []')"
+          echo "verified=$verified" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        with:
+          bun-version-file: .bun-version
+
+      - name: Require every gate from one provider
+        id: gate
+        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          provider="$(bun run --silent ci:gate "$SHA")"
+          echo "Verified by: $provider"
+          case "$provider" in
+            circleci | actions) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "deploy=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  deploy:
+    needs: verified
+    if: needs.verified.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: deploy-vercel
+      cancel-in-progress: false
+    steps:
+      # main may have moved while this job waited for another deploy.
       - name: Continue only on the tip of main
         id: tip
         env:
@@ -67,28 +129,14 @@ jobs:
         with:
           bun-version-file: .bun-version
 
-      - name: Require every gate from one provider
-        id: gate
-        if: steps.tip.outputs.current == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          provider="$(bun run --silent ci:gate "$SHA")"
-          echo "Verified by: $provider"
-          case "$provider" in
-            circleci | actions) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
-            *) echo "deploy=false" >> "$GITHUB_OUTPUT" ;;
-          esac
-
       - name: Install
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         run: |
           . ./tools/toolchain/environment.sh
           bun run install:frozen
 
       - name: Prepare the API function
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         run: |
           curl -fsSL https://supabase-downloads.s3.amazonaws.com/prod/ssl/prod-ca-2021.crt -o apps/api/supabase-ca.crt
           cp apps/api/supabase-ca.crt apps/api/api/supabase-ca.crt
@@ -101,7 +149,7 @@ jobs:
           printf '\n!apps/api/api/*.js\n' >> .gitignore
 
       - name: Publish the three hosts
-        if: steps.gate.outputs.deploy == 'true'
+        if: steps.tip.outputs.current == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |

@@ -6,22 +6,34 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { YAML } from 'bun';
 import { expect, it } from 'bun:test';
+import { REQUIRED } from '../../ci-provider/src/required-gate.ts';
 
 type Step = { id?: string; if?: string; run?: string };
-type Workflow = { on: Record<string, unknown>; jobs: { deploy: { if: string; steps: Step[] } } };
-const { on, jobs: { deploy } } = YAML.parse(
-  readFileSync('.github/workflows/deploy-vercel.yml', 'utf8'),
-) as Workflow;
+type Job = {
+  if: string;
+  needs?: string;
+  concurrency?: unknown;
+  outputs?: Record<string, string>;
+  steps: Step[];
+};
+type Workflow = {
+  on: Record<string, unknown>;
+  concurrency?: unknown;
+  jobs: { verified: Job; deploy: Job };
+};
+const workflow = YAML.parse(readFileSync('.github/workflows/deploy-vercel.yml', 'utf8')) as Workflow;
+const { on, jobs: { verified, deploy } } = workflow;
 const sha = 'a'.repeat(40);
+const current = "steps.tip.outputs.current == 'true'";
 
-/** Runs one step of the workflow with a command that answers `answer`. */
-function output(id: string, command: string, answer: string): string {
+/** Runs one step of a job with a command that answers `answer`. */
+function output(job: Job, id: string, command: string, answer: string): string {
   const directory = mkdtempSync(path.join(tmpdir(), 'xnu-deploy-'));
   try {
     const file = path.join(directory, 'output');
     writeFileSync(file, '');
     writeFileSync(path.join(directory, command), `#!/bin/sh\n${answer}\n`, { mode: 0o700 });
-    spawnSync('bash', ['-c', deploy.steps.find((step) => step.id === id)!.run!], {
+    spawnSync('bash', ['-c', job.steps.find((step) => step.id === id)!.run!], {
       env: {
         PATH: `${directory}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', GITHUB_OUTPUT: file, SHA: sha,
       },
@@ -32,31 +44,56 @@ function output(id: string, command: string, answer: string): string {
   }
 }
 
-it('026/FR-006 deploys only the tip of main', () => {
-  expect(output('tip', 'gh', `echo ${sha}`)).toBe('current=true');
-  expect(output('tip', 'gh', `echo ${'b'.repeat(40)}`)).toBe('current=false');
-  expect(output('tip', 'gh', 'exit 1')).toBe('');
+it('026/FR-006 deploys only the tip of main, also after waiting for another deploy', () => {
+  [verified, deploy].forEach((job) => {
+    expect(output(job, 'tip', 'gh', `echo ${sha}`)).toBe('current=true');
+    expect(output(job, 'tip', 'gh', `echo ${'b'.repeat(40)}`)).toBe('current=false');
+    expect(output(job, 'tip', 'gh', 'exit 1')).toBe('');
+  });
+});
+
+it('026/AC-006.1 reads the three CircleCI gates before any slower step', () => {
+  const answer = (states: Record<string, string>) => output(verified, 'circleci', 'gh', `echo '${JSON.stringify({
+    statuses: Object.entries(states).map(([name, state]) => ({ context: `ci/circleci: ${name}`, state })),
+  })}'`);
+  const green = Object.fromEntries(REQUIRED.map((gate) => [gate, 'success']));
+  expect(answer({ ...green, 'e2e-main': 'pending' })).toBe('verified=true');
+  expect(answer({})).toBe('verified=false');
+  REQUIRED.forEach((gate) => ['pending', 'failure', 'error'].forEach((state) => {
+    expect(answer({ ...green, [gate]: state })).toBe('verified=false');
+  }));
+  expect(output(verified, 'circleci', 'gh', 'exit 1')).toBe('');
+  expect(verified.steps.slice(0, 2).map((step) => step.id)).toEqual(['tip', 'circleci']);
 });
 
 it('026/AC-006.1 deploys only when one provider verified the commit', () => {
-  expect(output('gate', 'bun', 'echo circleci')).toBe('deploy=true');
-  expect(output('gate', 'bun', 'echo actions')).toBe('deploy=true');
-  expect(output('gate', 'bun', 'echo none')).toBe('deploy=false');
-  expect(output('gate', 'bun', 'exit 1')).toBe('');
+  expect(output(verified, 'gate', 'bun', 'echo circleci')).toBe('deploy=true');
+  expect(output(verified, 'gate', 'bun', 'echo actions')).toBe('deploy=true');
+  expect(output(verified, 'gate', 'bun', 'echo none')).toBe('deploy=false');
+  expect(output(verified, 'gate', 'bun', 'exit 1')).toBe('');
+  expect(verified.outputs!.deploy).toContain(
+    "{ steps.circleci.outputs.verified == 'true' || steps.gate.outputs.deploy == 'true' }",
+  );
 });
 
 it('026/FR-006 listens to both providers and puts every later step behind the gate', () => {
   expect(on).toMatchObject({ workflow_run: { workflows: ['CI'], branches: ['main'] } });
   expect(Object.keys(on)).toContain('status');
   // Jobs after the gates may fail; only a run that verified nothing is left out.
-  expect(deploy.if).toContain("github.event.workflow_run.conclusion != 'skipped'");
-  expect(deploy.if).not.toContain("workflow_run.conclusion == 'success'");
-  ['checks', 'e2e', 'zap-baseline'].forEach((gate) => expect(deploy.if).toContain(`'ci/circleci: ${gate}'`));
-  const position = deploy.steps.findIndex((step) => step.id === 'gate');
-  expect(position).toBeGreaterThan(0);
-  deploy.steps.slice(1, position + 1)
-    .forEach((step) => expect(step.if).toBe("steps.tip.outputs.current == 'true'"));
-  const later = deploy.steps.slice(position + 1);
-  expect(later.length).toBeGreaterThan(0);
-  later.forEach((step) => expect(step.if).toBe("steps.gate.outputs.deploy == 'true'"));
+  expect(verified.if).toContain("github.event.workflow_run.conclusion != 'skipped'");
+  expect(verified.if).not.toContain("workflow_run.conclusion == 'success'");
+  REQUIRED.forEach((gate) => expect(verified.if).toContain(`'ci/circleci: ${gate}'`));
+  expect(verified.steps[1]!.if).toBe(current);
+  verified.steps.slice(2).forEach((step) => expect(step.if).toBe(
+    `${current} && steps.circleci.outputs.verified != 'true'`,
+  ));
+  expect(deploy).toMatchObject({ needs: 'verified', if: "needs.verified.outputs.deploy == 'true'" });
+  expect(deploy.steps.length).toBeGreaterThan(3);
+  deploy.steps.slice(1).forEach((step) => expect(step.if).toBe(current));
+});
+
+it('026/FR-006 lets no unrelated status cancel a deploy that waits', () => {
+  expect(workflow.concurrency).toBeUndefined();
+  expect(verified.concurrency).toBeUndefined();
+  expect(deploy.concurrency).toEqual({ group: 'deploy-vercel', 'cancel-in-progress': false });
 });

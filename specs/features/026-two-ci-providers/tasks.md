@@ -14,8 +14,8 @@
 | T-006 | One definition of a verified commit | FR-006 / AC-006.1 | T-004 | `cli.test.ts`, `tools/tooling/src/deploy-provider-gate.test.ts` |
 | T-007 | Task board | FR-009, FR-010 / AC-009.1, AC-010.1, AC-010.2 | T-001 | `tools/readme/src/board.test.ts` |
 | T-008 | README audit | FR-008 / AC-008.1 | T-003, T-007 | `tools/readme/src/readme.test.ts` |
-| T-009 | Owner configures the credentials and enables the mirror | FR-002, FR-003, FR-009 | Merge to `main` | Manual run of `CI` is green and its cost is in the README |
-| T-010 | Turn the CircleCI decision on | FR-004, NFR-004 | T-009 | The context has the `main` restriction; `provider-switch` default is `true`; a push to `main` shows the decision |
+| T-009 | Owner enables the mirror, then creates the variable `CI_PROVIDER` | FR-002, FR-003, FR-009 | T-010 | Manual run of `CI` is green and its cost is in the README; the variable is created last |
+| T-010 | Owner configures the credentials; turn the CircleCI decision on | FR-004, NFR-004 | Merge to `main` | The context has the `main` restriction; `provider-switch` default is `true`; a push to `main` shows the decision while the variable does not exist |
 
 ## Progress
 
@@ -27,8 +27,8 @@
 - [x] T-006
 - [x] T-007
 - [x] T-008
-- [ ] T-009 — only the owner can create the secrets, the context and the variable
-- [ ] T-010
+- [ ] T-009 — after T-010; only the owner can enable the workflow and create the variable
+- [ ] T-010 — before T-009, so that both providers never run the `main`-only jobs of one commit
 
 ## Done when
 

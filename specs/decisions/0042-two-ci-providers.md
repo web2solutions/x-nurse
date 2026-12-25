@@ -38,7 +38,11 @@ The gate is `checks`, `e2e` and `zap-baseline` green on one provider for one com
   configurations. This is the default for CircleCI projects created after 2023-12-01.
 - A setup job cannot be rerun after it continued. Rerun the main workflow, or push.
 - The decision job needs a context. A job that names a missing context fails, so the pipeline
-  parameter `provider-switch` stays `false` until the owner has created the context.
+  parameter `provider-switch` stays `false` until the owner has created the context. It must be
+  `true` on `main` before the variable `CI_PROVIDER` exists; otherwise both providers could run
+  the `main`-only jobs of one commit.
+- Each provider keeps its own record of the hosted catalog refresh (decision 0031). The first
+  `main` run after a change of provider refreshes once more, which is safe.
 - The decision job runs the code of the pushed commit, so its credential is limited to `main`: by
   the workflow condition, and by the context restriction
   `pipeline.git.branch == "main" and not job.ssh.enabled`. The restriction is the control,

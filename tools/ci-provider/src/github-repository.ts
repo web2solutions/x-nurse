@@ -3,7 +3,7 @@ import type JsonApi from './json-api.ts';
 import Shape from './shape.ts';
 
 export type Provider = 'circleci' | 'actions';
-export type Run = { id: number; status: string; conclusion: string | null };
+export type Run = { id: number; branch: string; status: string; conclusion: string | null };
 export type Job = {
   id: number;
   name: string;
@@ -65,6 +65,8 @@ export default class GitHubRepository {
     );
     return Shape.list(answer.workflow_runs, 'workflow_runs').map((run) => ({
       id: Shape.number(run.id, 'run id'),
+      // GitHub answers null when it no longer knows the branch.
+      branch: typeof run.head_branch === 'string' ? run.head_branch : '',
       status: Shape.text(run.status, 'run status'),
       conclusion: run.conclusion === null ? null : Shape.text(run.conclusion, 'run conclusion'),
     }));

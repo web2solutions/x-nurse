@@ -143,7 +143,10 @@ state, never titles or people.
 
 ## 11. Resolved defaults
 
-- The switch is off until the owner creates the variable, the secrets and the context.
+- The switch is off until the owner creates the variable, the secrets and the context. The
+  variable comes last, after `provider-switch` is `true` on `main` (plan section 9).
+- After a promotion `main` and `dev` point to one commit, and GitHub Actions runs once for each
+  branch. The newest run of either branch may verify the commit; gates of two runs never add up.
 - GitHub starts a workflow for a commit status only from the default branch. The move from CircleCI
   to GitHub Actions therefore does nothing until `ci-provider.yml` is on `main`.
 - CircleCI recorded the reason `free-plan-no-credits-available` on 2026-12-16. On 2026-12-24,
@@ -159,3 +162,4 @@ state, never titles or people.
 | --- | --- | --- |
 | 2026-12-24 | Created from the plan the owner approved; the approval covers this spec | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Review of the pull request: the provider credential is limited to `main` (NFR-004, FR-002, FR-004, AC-002.2) and a job after the gates no longer stops the deploy. Default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Second review: the gate reads the newest run of each branch, because the `dev` sync starts a second run of the same commit; an unrelated status no longer cancels a waiting deploy; the variable is created last | Claude Code for Eduardo Almeida |

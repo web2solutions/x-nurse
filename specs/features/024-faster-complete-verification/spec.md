@@ -41,8 +41,8 @@ while omitting the product front ends.
 - Lowering the 99% line gate or dropping ZAP.
 - Retiring `apps/client`, `apps/backoffice`, or `apps/model`. Decision 0005 still owns that
   retirement.
-- Changing the hosted deploy contexts `ci/circleci: checks`, `ci/circleci: e2e`, and
-  `ci/circleci: zap-baseline`.
+- Changing the gate names `checks`, `e2e`, and `zap-baseline`. Spec 026 lets the hosted deploy
+  accept them from the active provider, CircleCI or GitHub Actions (026/FR-006).
 - Changing the public site to read compiled origins at runtime.
 
 ## 4. Users and roles
@@ -96,7 +96,7 @@ while omitting the product front ends.
 - **AC-001.1** — Given the browser and unit manifests from `origin/dev` before this change,
   when complete verification runs after this change, then every previous case title is
   still present, and no new skip hides a failure.
-- **AC-002.1** — Given a pull request, when CircleCI runs, then four main-suite slices
+- **AC-002.1** — Given a pull request, when the active provider runs, then four main-suite slices
   execute at the same time, each against a database no other slice writes.
 - **AC-002.2** — Given two slices of the main suite, when both publish catalog rows, then
   neither slice reads the other slice's rows.
@@ -104,8 +104,8 @@ while omitting the product front ends.
   site-cache, catalog-ac, and development each keep their own database and still pass.
 - **AC-004.1** — Given one failed browser slice, when the workflow finishes, then the
   required `e2e` status is not success.
-- **AC-004.2** — Given every browser slice green, when fan-in runs, then `ci/circleci: e2e`
-  succeeds and the hosted deploy waiter still recognizes that context.
+- **AC-004.2** — Given every browser slice green, when fan-in runs, then the gate `e2e`
+  of the active provider succeeds and the hosted deploy recognizes it (026/FR-006).
 - **AC-005.1** — Given a site build compiled for origins A, when a slice configured for
   origins B starts, then the suite refuses to run.
 - **AC-006.1** — Given the coverage inventory, when the gate runs, then every executable
@@ -202,4 +202,4 @@ None. The owner answered the 2026-12-21 wizard:
 | 2026-12-21 | Draft from the owner's request to mitigate the test-suite report in one pull request to `dev`. Implementation not started. | Grok Build for Eduardo Almeida |
 | 2026-12-21 | Owner answered the wizard, approved the spec, and instructed implementation in one pull request to `dev`. Pre-push coverage is the one reversal of the draft default. | Eduardo Almeida |
 | 2026-12-23 | Approved 15-minute goal, local bun-affected, full CI priority, checks, caching, builds and ZAP in the same PR. | Eduardo Almeida |
-| 2026-12-24 | Owner amended FR-004: the gate `e2e` belongs to the active provider of spec 026 (XNU-325, decision 0042). | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Owner amended FR-004: the gate `e2e` belongs to the active provider of spec 026 (XNU-325, decision 0042). The non-goal on deploy contexts, AC-002.1 and AC-004.2 say the same. | Claude Code for Eduardo Almeida |

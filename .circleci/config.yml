@@ -3,7 +3,8 @@
 version: 2.1
 setup: true
 parameters:
-  # Turn on only after the owner created the context x-nurse-ci-provider: a job that names
+  # Turn on before the variable CI_PROVIDER exists (spec 026, plan section 9), and only
+  # after the owner created the context x-nurse-ci-provider: a job that names
   # a missing context fails, and that would stop the pipelines of main. The context must
   # carry the restriction pipeline.git.branch == "main" and not job.ssh.enabled, because a
   # branch can change this file as well as the script (decision 0042).

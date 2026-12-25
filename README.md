@@ -156,7 +156,8 @@ source of truth for tasks (AGENTS.md section 4).
 
 [![Linear team XNU: number of issues in each state, with the time and the main commit of the drawing](https://github.com/web2solutions/x-nurse/raw/readme-status/linear-status.svg)](https://linear.app/jumentix/team/XNU/)
 
-Every commit on `main` redraws the image on the branch `readme-status`, which holds nothing else.
+Once `readme-status.yml` is on `main`, every commit there redraws the image on the branch
+`readme-status`, which holds nothing else.
 When Linear does not answer, the previous image stays. To draw it locally:
 
 ```sh
