@@ -137,6 +137,7 @@ them. Spec 025 may show a diet as a prescription suggestion that the member has 
 - **AC-006.1** — Given an active diet, when the member opens that diet's menus, then a training-day menu and a rest-day menu each name recipes of that diet for the six occasions.
 - **AC-006.2** — Given intermittent fasting as the active diet and 16/8 as the window, when the menu opens, then every named meal sits inside an eight-hour eating window, and the diary still accepts a food outside that window.
 - **AC-006.3** — Given the member changes the fasting window from 16/8 to 5:2, when Dietas is opened again, then the stored window is 5:2 and the menu follows that window. Until the member marks the two low-energy days, the menu is the eating-day menu.
+- **AC-006.4** — Given a published menu, when it is checked, then it adds up to at least 1,200 kcal before scaling and is scaled to the target, or that menu is absent.
 - **AC-007.1** — Given Vegana as the active diet, when Receitas opens, then the catalog list shows recipes tagged Vegana. Given the active diet cleared, when Receitas opens, then the catalog is not limited to Vegana.
 - **AC-007.2** — Given a diary entry saved before the active diet changed, when the member opens that day, then the entry is unchanged.
 - **AC-008.1** — Given a member with a stored goal, a training plan, and no active diet, when Dietas opens, then any suggestion names one of the ten diets other than Detox, cites neither a lab nor a condition, and shows the nutrition notice.
@@ -240,3 +241,4 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-24 | Owner confirmed spec 020 is Done. The index follows that confirmation. Linear XNU-219 stays open until it is closed. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Amended by spec 029, approved by the owner: FR-003, AC-003.1, and FR-006. The count stays at 30 for each diet, each recipe is reviewed, and a menu has a minimum energy and is scaled to the target. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Owner answer in the 2026-12-24 session: "Sim, 020 está Done; feche XNU-219". Spec 020 stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Added AC-006.4 so a published menu meets the 1,200 kcal floor and the scale, or is absent. | Cursor for Eduardo Almeida |

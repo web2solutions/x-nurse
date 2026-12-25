@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 Linear holds the state of the work. This table traces requirements to tests. The test of a
 task is written first and fails before the code. A box is checked only when its end-to-end
@@ -47,7 +47,7 @@ test passes through the real screen, the API, and Postgres.
 | T-042 | Recipe one step at a time, from any tab | FR-032 / AC-032.1 | T-025, T-030 | e2e logs from the last step |
 | T-043 | What each diet leaves out, as reviewed data. A food without a classification is said to have none | FR-040 / AC-040.1 | T-024 | Seed test, and e2e |
 | T-044 | `DietDay` rule and endpoint | FR-041, FR-043 / AC-041.1, AC-043.1 | T-025 | Unit for ten diets at four targets, and e2e |
-| T-045 | Dietas: rule, today's foods, full day, evidence, and activation | FR-040, FR-041, FR-044 / AC-040.1, AC-040.2, AC-044.1 | T-037, T-043, T-044 | e2e |
+| T-045 | Dietas: rule, today's foods, full day, evidence, and activation | FR-040, FR-041, FR-044 / AC-040.1, AC-040.2, AC-044.1, AC-044.2 | T-037, T-043, T-044 | e2e |
 | T-046 | Eating window that moves, with 5:2 kept | FR-045 / AC-045.1 | T-045 | e2e, and the 5:2 tests of 020 pass |
 | **D6** | **Resultado, Minha meta, and Quem vê (XNU-339)** | | | |
 | T-050 | The first sentence, and the days that count | FR-050, FR-052 / AC-050.1, AC-050.2, AC-052.1 | T-001 | Unit with zero, one, and two weights, and e2e |

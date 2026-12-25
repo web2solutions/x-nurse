@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (`Approved` on 2026-12-24)
 - **Status:** Draft
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 ## 1. Constitution check
 
@@ -17,7 +17,7 @@
 | VI. Health data is sensitive | Pass | Section 6 |
 | VII. Simplicity | Pass | No new service, no new dependency, no feature-flag system |
 | VIII. Decisions are recorded | Pass | Decision 0043 |
-| IX. Public artifacts stay neutral | Pass | The name guard runs on each commit, once its list exists (XNU-341) |
+| IX. Public artifacts stay neutral | Pass | The name guard runs on each commit. XNU-341 is Done. The hook is not skipped |
 | X. Linear | Pass | XNU-332 and its children |
 | XI. Code standard and security | Pass | Rules in `packages/domain`, use cases in `packages/application`, stores in `packages/adapters` |
 | XII. Local tests on PGlite | Pass | Real Postgres runs in CI |
@@ -78,7 +78,7 @@ food has its own drawing or the drawing of its category. The categories are the 
 | FR-035 | Tag mutation with rollback and message | e2e with a refused write |
 | FR-040 | `excludes` of each diet in `diets.json`; `GET /nutrition/diets/:slug/day` | e2e, with an empty diary too |
 | FR-041, FR-043 | `DietDay` rule: scale, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
-| FR-044 | Existing choice, then the fill of FR-023 | e2e |
+| FR-044 | Existing choice, then the fill of FR-023; the screen names planned meals that stay | e2e for AC-044.1 and AC-044.2 |
 | FR-045 | Start hour of the window in the diet choice | e2e; the 5:2 tests of 020 stay |
 | FR-050 to FR-052 | `ResultSentence` in `evolution-data.ts` over the existing evolution endpoint | Unit with zero, one, and two weights; e2e |
 | FR-053 | `body-figure.tsx` with an equivalent list | e2e by keyboard |
@@ -141,7 +141,7 @@ request changes nothing.
 | A capability is lost in the move | T-002 writes the table of capability, old test, and new place. The old tests move with the screen and none is deleted without its replacement |
 | Two sessions edit the same week | The fill and its undo act only on meals that are still free or still from that fill |
 | Local `origin/dev` is out of date (XNU-340) | Fetch and rebase before D1. No product code is written on the old base |
-| Commits are blocked (XNU-341) | The owner restores the private list. The hook is not skipped |
+| The name-guard list was missing (XNU-341) | XNU-341 is Done. The hook is not skipped |
 | The import is slow, or a parallel read fails on PGlite | Rows are written in batches, as today. The reads of one request run one after another, because PGlite has one connection |
 | The hosted database is changed without the owner asking | T-026 runs only on the owner's explicit request. Everything before it runs on the local database |
 | Migration order collides with another branch | The timestamp is chosen after the rebase, later than the newest one on `dev` |

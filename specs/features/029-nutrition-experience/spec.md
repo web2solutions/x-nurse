@@ -3,8 +3,8 @@
 - **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
-- **Last updated:** 2026-12-24
-- **Related:** 008 (nutrition), 014 (nutrition follow-up), 020 (diet recipes), 021 (professional access, barcode, photo), 025 (prescription suggestions), decision 0005 (web platform), decision 0027 (language), constitution VI, XNU-332 and its children XNU-333 to XNU-340
+- **Last updated:** 2026-12-25
+- **Related:** 008 (nutrition), 014 (nutrition follow-up), 020 (diet recipes), 021 (professional access, barcode, photo), 025 (prescription suggestions), decision 0005 (web platform), decision 0027 (language), constitution VI, XNU-332 and its children XNU-333 to XNU-344
 - **Prototype:** [docs/layouts/nutrition-v2/index.html](../../../docs/layouts/nutrition-v2/index.html). It uses example data and is not product code.
 
 > The owner asked on 2026-12-24 for a review of every tab of Nutrição: interactive,
@@ -87,7 +87,7 @@ menus need a member session and were not read.
 | --- | --- | --- |
 | FR-001 | The area has seven tabs: Agora, Semana, Cozinha, Dietas, Resultado, Minha meta, and Quem vê. The tab of an inner page stays marked. At 375 px every tab is visible without scrolling sideways. | Must |
 | FR-002 | The current addresses keep working and open the tab that now holds their content, with their query kept. | Must |
-| FR-003 | The whole area uses one language. The default is Portuguese, the language most of its screens already use. | Must |
+| FR-003 | The whole area uses one language: Portuguese. There is no second language and no language switch. | Must |
 | FR-004 | A dish, a planned meal, and a logged meal appear as a plate drawn from the foods and grams they hold. A food without its own drawing uses the drawing of its category. The drawing always has the name in text beside it. | Must |
 | FR-005 | An action that writes data confirms what was written and offers Desfazer for six seconds (014/FR-014). An action that fails says what failed and changes nothing on the screen. | Must |
 | FR-006 | A calculation notice appears once per screen and says only what is true of that screen. | Must |
@@ -195,6 +195,7 @@ menus need a member session and were not read.
 - **AC-042.1** — Given the committed catalog, when it is checked, then every published menu passes FR-042.
 - **AC-043.1** — Given Cetogênica, when the scaled day is shown, then its carbohydrate is at most 50 g. Given Atkins without fiber data, then the screen says that net carbohydrate cannot be calculated.
 - **AC-044.1** — Given planned meals and a logged day, when a diet is activated and the week is filled, then neither the planned meals nor the diary changed.
+- **AC-044.2** — Given planned meals that do not belong to the diet, when the diet is activated, then the screen names how many of those meals stay as they are.
 - **AC-045.1** — Given 16/8, when the window is moved to start at 10, then every meal time shown is between 10 and 18.
 - **AC-050.1** — Given weights of 65.6 and 63.9 kg and a target weight of 62 kg, when Resultado opens, then it says that the weight fell 1.7 kg and that 1.9 kg remain.
 - **AC-050.2** — Given one weight, when Resultado opens, then it states no change and offers to record another.
@@ -299,3 +300,4 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-24 | Created, In Review, with the interactive prototype | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Approved by the owner with the defaults of section 11. Decision 0043 records the language. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | The owner reversed one default: each diet keeps 30 recipes, and not a minimum of 12. The review and the ban on repeated combinations stay. | Claude Code for Eduardo Almeida |
+| 2026-12-25 | FR-003 now matches decision 0043: the area is Portuguese, with no second language. AC-044.2 names the planned meals that stay when a diet is activated. | Cursor for Eduardo Almeida |
