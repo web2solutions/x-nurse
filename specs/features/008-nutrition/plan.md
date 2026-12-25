@@ -1,17 +1,17 @@
 # Plan 008: Nutrition
 
-- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-24)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (Done; the owner approved the amendment of 2026-12-24)
+- **Status:** Done
 - **Author:** Eduardo Almeida
 - **Last updated:** 2026-12-25
 
-This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06 and the exclusive-list amendment on 2026-12-24. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment landed in pull request 305. T-117 is checked. Every acceptance criterion has a Playwright test on the real screen, API, and Postgres. Status stays Approved until that proof is green on the pull request head.
+This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06 and the exclusive-list amendment on 2026-12-24. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment landed in pull request 305. T-117 is checked. Every acceptance criterion has a Playwright test on the real screen, API, and Postgres. CircleCI on pull request 317 head `a3f30942` is green. The owner confirmed closing this spec. Status Done.
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation landed in pull request 305. T-117 is checked. Status stays Approved until the acceptance proof is green on the pull request head. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation landed in pull request 305. T-117 is checked. CircleCI on pull request 317 head `a3f30942` is green. Status Done. |
 | II. Spec is source of truth | Pass | Every design element cites a requirement. |
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
