@@ -1,4 +1,8 @@
-import { CatalogProfile, type CatalogSnapshotDraft, type ProductProfile } from '@x-nurse/application';
+import {
+  CatalogProfile, type CatalogContribution, type CatalogIdentityPairDraft,
+  type CatalogSnapshotDraft, type ProductProfile,
+} from '@x-nurse/application';
+import { FieldConsistency } from '@x-nurse/domain';
 
 /** One component a blend row names (006/FR-003 §8, decision 0019 item 12). */
 export type CompoundComponent = {
@@ -39,6 +43,9 @@ export type CompoundRow = {
   sourceNotes: string | null;
   /** Components of a blend row; absent for every other type. */
   components?: CompoundComponent[];
+  sourceKey?: string;
+  contributions?: CatalogContribution[];
+  identityPairs?: CatalogIdentityPairDraft[];
 };
 
 export type SnapshotRejection = { name: string; reason: string };
@@ -94,7 +101,11 @@ const positionMarker = /^\d+[a-zαβ′']*$/iu;
  * structured fields. Source prose is stored on the profile and is not copied into the text.
  */
 export default class CompoundSnapshot {
-  static load(payload: unknown): { ready: CatalogSnapshotDraft[]; rejected: SnapshotRejection[] } {
+  static load(payload: unknown): {
+    ready: CatalogSnapshotDraft[];
+    rejected: SnapshotRejection[];
+    pairs: CatalogIdentityPairDraft[];
+  } {
     return CompoundSnapshot.#collect(
       payload,
       (type) => type === 'steroid' || type === 'supplement' || type === 'blend',
@@ -105,7 +116,11 @@ export default class CompoundSnapshot {
   /** SARMs and supplies from the separate seed (006/FR-024). Steroids stay in `load`. */
   static loadExtras(
     payload: unknown,
-  ): { ready: CatalogSnapshotDraft[]; rejected: SnapshotRejection[] } {
+  ): {
+      ready: CatalogSnapshotDraft[];
+      rejected: SnapshotRejection[];
+      pairs: CatalogIdentityPairDraft[];
+    } {
     return CompoundSnapshot.#collect(
       payload,
       (type) => type === 'SARM' || type === 'supply',
@@ -117,12 +132,21 @@ export default class CompoundSnapshot {
     payload: unknown,
     accept: (type: string) => boolean,
     typeReason: string,
-  ): { ready: CatalogSnapshotDraft[]; rejected: SnapshotRejection[] } {
+  ): {
+      ready: CatalogSnapshotDraft[];
+      rejected: SnapshotRejection[];
+      pairs: CatalogIdentityPairDraft[];
+    } {
     if (!Array.isArray(payload)) {
-      return { ready: [], rejected: [{ name: '', reason: 'the compound snapshot is not a list' }] };
+      return {
+        ready: [],
+        rejected: [{ name: '', reason: 'the compound snapshot is not a list' }],
+        pairs: [],
+      };
     }
     const ready: CatalogSnapshotDraft[] = [];
     const rejected: SnapshotRejection[] = [];
+    const pairs: CatalogIdentityPairDraft[] = [];
     payload.forEach((item) => {
       const parsed = CompoundSnapshot.#row(item, accept, typeReason);
       if (typeof parsed === 'string') {
@@ -130,8 +154,9 @@ export default class CompoundSnapshot {
         return;
       }
       ready.push(CompoundSnapshot.#draft(parsed));
+      pairs.push(...(parsed.identityPairs ?? []));
     });
-    return { ready, rejected };
+    return { ready, rejected, pairs };
   }
 
   static #name(item: unknown): string {
@@ -176,7 +201,130 @@ export default class CompoundSnapshot {
         return 'a blend component misses the source id or the amount';
       }
     }
-    return item as CompoundRow;
+    const extras = CompoundSnapshot.#provenance(item);
+    if (typeof extras === 'string') {
+      return extras;
+    }
+    return { ...(item as CompoundRow), ...extras };
+  }
+
+  static #provenance(item: Record<string, unknown>): {
+    sourceKey?: string;
+    contributions?: CatalogContribution[];
+    identityPairs?: CatalogIdentityPairDraft[];
+  } | string {
+    const extras: {
+      sourceKey?: string;
+      contributions?: CatalogContribution[];
+      identityPairs?: CatalogIdentityPairDraft[];
+    } = {};
+    if (item.sourceKey !== undefined) {
+      if (typeof item.sourceKey !== 'string' || !FieldConsistency.opaqueSourceKey(item.sourceKey)) {
+        return 'the source key is not opaque';
+      }
+      if (item.sourceKey === 'imported-guide') {
+        return 'the source key is reserved';
+      }
+      extras.sourceKey = item.sourceKey;
+    }
+    if (item.contributions !== undefined) {
+      const contributions = CompoundSnapshot.#contributions(
+        item.contributions,
+        extras.sourceKey ?? 'imported-snapshot',
+      );
+      if (typeof contributions === 'string') {
+        return contributions;
+      }
+      extras.contributions = contributions;
+    }
+    if (item.identityPairs !== undefined) {
+      const pairs = CompoundSnapshot.#pairs(item.identityPairs);
+      if (typeof pairs === 'string') {
+        return pairs;
+      }
+      extras.identityPairs = pairs;
+    }
+    return extras;
+  }
+
+  static #contributions(value: unknown, baseKey: string): CatalogContribution[] | string {
+    if (!Array.isArray(value)) {
+      return 'the contributions are not a list';
+    }
+    const rows: CatalogContribution[] = [];
+    const seen = new Set<string>();
+    const broken = value.some((entry) => {
+      if (!isRecord(entry)) {
+        return true;
+      }
+      const {
+        field, value: text, class: kind, sourceKey,
+      } = entry;
+      if (
+        typeof field !== 'string' || !FieldConsistency.importedField(field.trim())
+        || typeof text !== 'string' || text.trim() === ''
+        || typeof kind !== 'string' || !FieldConsistency.sourceClass(kind.trim())
+        || typeof sourceKey !== 'string' || !FieldConsistency.opaqueSourceKey(sourceKey)
+      ) {
+        return true;
+      }
+      if (
+        sourceKey === baseKey
+        || sourceKey === 'imported-snapshot'
+        || sourceKey === 'imported-guide'
+      ) {
+        return true;
+      }
+      const pair = `${field.trim()}\0${sourceKey}`;
+      if (seen.has(pair)) {
+        return true;
+      }
+      seen.add(pair);
+      const contribution = {
+        field: field.trim(),
+        value: text.trim(),
+        class: kind.trim(),
+        sourceKey,
+        citationCid: CompoundSnapshot.#citationText(entry.citationCid),
+        citationTitle: typeof entry.citationTitle === 'string' ? entry.citationTitle : null,
+        citationJournal: typeof entry.citationJournal === 'string' ? entry.citationJournal : null,
+        citationYear: typeof entry.citationYear === 'number' ? entry.citationYear : null,
+        citationPublicId: CompoundSnapshot.#citationText(entry.citationPublicId),
+      };
+      if (
+        !FieldConsistency.citationsComplete(contribution)
+        || !FieldConsistency.citationsAllowed(contribution)
+      ) {
+        return true;
+      }
+      rows.push(contribution);
+      return false;
+    });
+    return broken ? 'a contribution is incomplete or names a host' : rows;
+  }
+
+  static #pairs(value: unknown): CatalogIdentityPairDraft[] | string {
+    if (!Array.isArray(value)) {
+      return 'the identity pairs are not a list';
+    }
+    const rows: CatalogIdentityPairDraft[] = [];
+    const broken = value.some((entry) => {
+      if (!isRecord(entry)) {
+        return true;
+      }
+      const { leftSlug, rightSlug, reason } = entry;
+      if (
+        typeof leftSlug !== 'string' || !slugPattern.test(leftSlug)
+        || typeof rightSlug !== 'string' || !slugPattern.test(rightSlug)
+        || leftSlug === rightSlug
+        || typeof reason !== 'string' || reason.trim() === ''
+      ) {
+        return true;
+      }
+      rows.push({ leftSlug, rightSlug, reason: reason.trim() });
+      return false;
+    });
+    return broken ? 'an identity pair is incomplete' : rows;
   }
 
   static #draft(row: CompoundRow): CatalogSnapshotDraft {
@@ -209,6 +357,8 @@ export default class CompoundSnapshot {
           })),
         }
         : {}),
+      ...(row.sourceKey ? { sourceKey: row.sourceKey } : {}),
+      ...(row.contributions ? { contributions: row.contributions } : {}),
     };
   }
 
@@ -240,6 +390,20 @@ export default class CompoundSnapshot {
       fatLossPerWeekFemaleLb: number(row.fatLossPerWeekFemaleLb),
       sourceNotes: row.sourceNotes ?? null,
     };
+  }
+
+  static #citationText(value: unknown): string | null {
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return trimmed === '' ? null : trimmed;
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(value);
+    }
+    if (typeof value === 'bigint') {
+      return String(value);
+    }
+    return null;
   }
 
   static #synonyms(values: unknown): string[] {

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
+import { totp } from './training-support';
 import { createOperator, operatorPassword, publishProduct } from './support';
 import { origins } from './origins';
 
@@ -23,22 +24,44 @@ async function signIn(page: Page, email: string) {
 
 async function openProduct(page: Page, slug: string, name: string) {
   await page.getByLabel('Buscar por nome ou slug').fill(slug);
-  await page.getByRole('link', { name }).click();
+  await page.getByTestId('catalog-table').getByRole('link', { name, exact: true }).click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);
 }
 
-function applySnapshot(draft: Record<string, unknown>, sourceKey?: string) {
+function uncertainPair(left: string, right: string) {
+  const [first, second] = left < right ? [left, right] : [right, left];
+  return `Par incerto: ${first} e ${second}`;
+}
+
+function applySnapshot(
+  draft: Record<string, unknown>,
+  sourceKey?: string,
+  pairs?: { leftSlug: string; rightSlug: string; reason: string }[],
+) {
   execFileSync(process.execPath, new EngineeringProcess().cliArguments('e2e/apply-snapshot.mjs'), {
     env: {
       ...process.env,
       SNAPSHOT_DRAFT: JSON.stringify(draft),
-      ...(sourceKey ? { SNAPSHOT_SOURCE: sourceKey } : {}),
+      SNAPSHOT_SOURCE: sourceKey ?? '',
+      SNAPSHOT_PAIRS: pairs ? JSON.stringify(pairs) : '',
+    },
+    stdio: 'pipe',
+  });
+}
+
+function applyGuide(record: Record<string, unknown>) {
+  execFileSync(process.execPath, new EngineeringProcess().cliArguments('e2e/guide-attach.mjs'), {
+    env: {
+      ...process.env,
+      GUIDE_ATTACH: JSON.stringify(record),
+      GUIDE_ATTACH_ID: randomUUID(),
     },
     stdio: 'pipe',
   });
 }
 
 test('AC-006.2 publishing a product with shelf-life text and no days is refused', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const product = await publishProduct(request, {
     sealedShelfDays: null, reconstitutedShelfDays: null,
   });
@@ -83,6 +106,7 @@ test('AC-006.2 publishing a product with shelf-life text and no days is refused'
 });
 
 test('AC-031.3 a catalog editor cannot open a member account search from the provenance screen', async ({ page, request }) => {
+  test.setTimeout(120_000);
   const product = await publishProduct(request, {
     sealedShelfDays: 365, reconstitutedShelfDays: 30,
   });
@@ -105,9 +129,49 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   const denied = await request.get(`${api}/v1/app/nutrition/diary`, { headers });
   expect(denied.status()).toBeGreaterThanOrEqual(400);
   expect(denied.status()).not.toBe(200);
+  expect((await request.get(`${api}/v1/admin/accounts`, { headers })).status()).toBe(403);
+  const supportSignIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
+    data: { email: createOperator('support'), password: operatorPassword },
+  });
+  const enroll = await supportSignIn.json() as { status: string; ticket: string; secret: string };
+  expect(enroll.status).toBe('enroll');
+  const enrolled = await request.post(`${api}/v1/admin/auth/enroll`, {
+    data: { ticket: enroll.ticket, code: totp(enroll.secret) },
+  });
+  expect(enrolled.status()).toBe(200);
+  const support = {
+    authorization: `Bearer ${(await enrolled.json() as { token: string }).token}`,
+  };
+  expect((await request.get(
+    `${api}/v1/admin/catalog/products/${row.id}/provenance`,
+    { headers: support },
+  )).status()).toBe(403);
+});
+
+test('FR-031 support can open a product without a provenance denial', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const product = await publishProduct(request, {
+    sealedShelfDays: 365, reconstitutedShelfDays: 30,
+  });
+  const email = createOperator('support');
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('Código').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page).toHaveURL(/\/painel$/u);
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await expect(page).toHaveURL(/\/catalogo$/u);
+  await openProduct(page, product.slug, product.name);
+  await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('product-provenance')).toHaveCount(0);
 });
 
 test('AC-031.1 AC-031.2 the editor sees both contributing values and a later confirm keeps the choice', async ({ page }) => {
+  test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const slug = `prov-${suffix}`;
   const name = `Provenance ${suffix}`;
@@ -127,32 +191,73 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
 
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await openProduct(page, slug, 'Nome B');
+  await expect(page.getByTestId('catalog-open-issues')).toContainText(`Conflito em name · ${name}`);
+  await openProduct(page, slug, name);
   await expect(page.getByTestId('product-origin')).toContainText('import');
   await expect(page.getByTestId('product-origin')).toContainText('importado em');
   const values = page.getByTestId('provenance-value');
   await expect(values.filter({ hasText: 'name:' })).toHaveCount(2);
   await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em name');
   await expect(page.getByTestId('product-provenance')).toContainText('imported-snapshot');
+  await expect(page.getByTestId('product-provenance')).toContainText('snapshot importado');
   await expect(page.getByTestId('product-provenance')).toContainText('src-b');
   await expect(page.getByTestId('product-provenance')).not.toContainText('http');
   const srcBName = values.filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
+  await page.getByLabel('Nome', { exact: true }).fill('Nome rascunho');
+  await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeDisabled();
+  await page.getByLabel('Nome', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Tudo salvo.')).toBeVisible();
+  await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeEnabled();
   await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(srcBName).toContainText('confirmado');
   await expect(values.filter({ hasText: 'imported-snapshot' }).filter({ hasText: 'name:' }))
     .toContainText('não escolhido');
   await expect(page.getByRole('heading', { name: 'Nome B' })).toBeVisible();
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
+});
 
-  applySnapshot(draft('Nome importado depois'));
+test('AC-031.2 a later import writes new evidence and keeps the confirmed choice', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `reimp-${suffix}`;
+  const name = `Reimport ${suffix}`;
+  const draft = (productName: string) => ({
+    slug,
+    name: productName,
+    type: 'peptide',
+    categorySlug: `reimp-cat-${suffix}`,
+    categoryNameEn: `Reimport ${suffix}`,
+    categoryNamePt: `Reimportação ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  applySnapshot(draft(name));
+  applySnapshot(draft('Nome B'), 'src-b');
+
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  const srcBName = page.getByTestId('provenance-value')
+    .filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
+  await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await page.getByRole('button', { name: 'Confirmar o valor' }).click();
+  await expect(srcBName).toContainText('confirmado');
+
+  applySnapshot(draft('Nome C'), 'src-c');
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
   await openProduct(page, slug, 'Nome B');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome B' })
     .filter({ hasText: 'src-b' })).toContainText('confirmado');
-  await expect(page.getByTestId('provenance-value').filter({ hasText: 'imported-snapshot' })
-    .filter({ hasText: 'name:' })).toContainText('não escolhido');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome C' })
+    .filter({ hasText: 'src-c' })).toContainText('não escolhido');
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
 });
 
 test('AC-031.1 a missing imported field is listed as a gap', async ({ page }) => {
+  test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const slug = `gap-${suffix}`;
   const name = `Gap ${suffix}`;
@@ -174,7 +279,61 @@ test('AC-031.1 a missing imported field is listed as a gap', async ({ page }) =>
     .toContainText('Lacuna');
 });
 
+test('FR-031 the catalog lists an open identity pair and a distinct half-life is not a conflict', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `pair-${suffix}`;
+  const name = `Pair ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `pair-cat-${suffix}`,
+    categoryNameEn: `Pair ${suffix}`,
+    categoryNamePt: `Par ${suffix}`,
+    halfLife: '48–60HR (plasma); ~184D (adipose)',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+    contributions: [{
+      field: 'halfLife',
+      value: '48–60HR (plasma); ~184D (adipose)',
+      class: 'pubchem',
+      sourceKey: 'pubchem-cid',
+      citationCid: '5994',
+    }, {
+      field: 'halfLife',
+      value: '48–60HR (plasma); ~184D (adipose)',
+      class: 'publication',
+      sourceKey: 'pmid-1',
+      citationTitle: 'Half-life study',
+      citationJournal: 'Journal',
+      citationYear: 2020,
+      citationPublicId: 'pmid-1',
+    }],
+  }, undefined, [{
+    leftSlug: slug,
+    rightSlug: `other-${suffix}`,
+    reason: 'no shared chemical key',
+  }]);
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await expect(page.getByTestId('catalog-open-issues'))
+    .toContainText(uncertainPair(slug, `other-${suffix}`));
+  await openProduct(page, slug, name);
+  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
+    .toContainText('Fatos distintos');
+  await expect(page.getByTestId('provenance-open-issues')).not.toContainText('Conflito em halfLife');
+  await expect(page.getByTestId('product-provenance')).toContainText('CID 5994');
+  await expect(page.getByTestId('product-provenance')).toContainText('Half-life study');
+  await expect(page.getByTestId('product-provenance')).toContainText('Journal');
+  await expect(page.getByTestId('product-provenance')).toContainText('2020');
+  await expect(page.getByTestId('product-provenance')).toContainText('pmid-1');
+  await expect(page.getByTestId('provenance-open-issues'))
+    .toContainText(uncertainPair(slug, `other-${suffix}`));
+});
+
 test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async ({ page }) => {
+  test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   applySnapshot({
     slug: `run-${suffix}`,
@@ -191,4 +350,499 @@ test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async
   await signIn(page, email);
   await expect(page.getByTestId('import-runs')).toContainText('succeeded');
   await expect(page.getByTestId('import-runs')).toContainText('1 criados');
+});
+
+test('AC-031.1 a description conflict is listed in the catalog queue and on the product', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `desc-${suffix}`;
+  const name = `Description ${suffix}`;
+  const draft = (descriptionPt: string) => ({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `desc-cat-${suffix}`,
+    categoryNameEn: `Description ${suffix}`,
+    categoryNamePt: `Descrição ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: {
+      summary: { pt: 'Resumo.', en: 'Summary.' },
+      description: { pt: descriptionPt, en: 'Description.' },
+    },
+  });
+  applySnapshot(draft('Descrição A.'));
+  applySnapshot(draft('Descrição B.'), 'src-b');
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await expect(page.getByTestId('catalog-open-issues'))
+    .toContainText(`Conflito em description.pt · ${name}`);
+  await openProduct(page, slug, name);
+  await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em description.pt');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: 'description.pt:' }))
+    .toHaveCount(2);
+});
+
+test('AC-031.1 a padded summary is the chosen working text', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `pad-${suffix}`;
+  const name = `Padded ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `pad-cat-${suffix}`,
+    categoryNameEn: `Padded ${suffix}`,
+    categoryNamePt: `Espaço ${suffix}`,
+    halfLife: '  4.5D  ',
+    primaryRoute: '  IM  ',
+    texts: { summary: { pt: '  Resumo com espaço.  ', en: '  Padded summary.  ' } },
+  });
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  const summary = page.getByTestId('provenance-value')
+    .filter({ hasText: 'summary.pt: Resumo com espaço.' });
+  await expect(summary).toHaveCount(1);
+  await expect(summary.locator('p').first()).toHaveText('summary.pt: Resumo com espaço.');
+  await expect(summary).toContainText('escolhido');
+  const halfLife = page.getByTestId('provenance-value')
+    .filter({ hasText: 'halfLife: 4.5D' });
+  await expect(halfLife).toHaveCount(1);
+  await expect(halfLife.locator('p').first()).toHaveText('halfLife: 4.5D');
+  await expect(halfLife).toContainText('escolhido');
+});
+
+test('FR-031 a reserved guide source key does not create a product', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `reserved-${suffix}`;
+  applySnapshot({
+    slug,
+    name: `Reserved ${suffix}`,
+    type: 'peptide',
+    categorySlug: `reserved-cat-${suffix}`,
+    categoryNameEn: `Reserved ${suffix}`,
+    categoryNamePt: `Reservado ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  }, 'imported-guide');
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const found = await owner.query('SELECT id FROM products WHERE slug = $1', [slug]);
+    expect(found.rowCount).toBe(0);
+  } finally {
+    await owner.end();
+  }
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await page.getByLabel('Buscar por nome ou slug').fill(slug);
+  await expect(page.getByTestId('catalog-table').getByRole('link', { name: `Reserved ${suffix}` }))
+    .toHaveCount(0);
+});
+
+test('FR-031 an identity pair stays listed after the product slug changes', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `rename-${suffix}`;
+  const nextSlug = `renamed-${suffix}`;
+  const name = `Rename ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `rename-cat-${suffix}`,
+    categoryNameEn: `Rename ${suffix}`,
+    categoryNamePt: `Renome ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  }, undefined, [{
+    leftSlug: slug,
+    rightSlug: `other-${suffix}`,
+    reason: 'no shared chemical key',
+  }]);
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  await expect(page.locator('input[name="slug"]')).toHaveValue(slug);
+  await page.locator('input[name="slug"]').fill(nextSlug);
+  await expect(page.locator('input[name="slug"]')).toHaveValue(nextSlug);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Tudo salvo.')).toBeVisible();
+  await expect(page.locator('input[name="slug"]')).toHaveValue(nextSlug);
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await expect(page.getByTestId('catalog-open-issues'))
+    .toContainText(uncertainPair(nextSlug, `other-${suffix}`));
+  await expect(page.getByTestId('catalog-open-issues'))
+    .not.toContainText(uncertainPair(slug, `other-${suffix}`));
+});
+
+test('AC-031.1 confirming an overlong stored summary is refused on the product screen', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `long-${suffix}`;
+  const name = `Long ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `long-cat-${suffix}`,
+    categoryNameEn: `Long ${suffix}`,
+    categoryNamePt: `Longo ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    const found = await owner.query('SELECT id FROM products WHERE slug = $1', [slug]);
+    const productId = found.rows[0]?.id as string | undefined;
+    if (productId === undefined) {
+      throw new Error('imported product missing');
+    }
+    await owner.query(
+      `INSERT INTO product_field_values
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+          fact_kind, revision)
+       VALUES
+         ($1, $2, 'summary.pt', $3, 'x-synth', 'imported-guide', now(), false, false,
+          'summary.pt', 1)`,
+      [randomUUID(), productId, 'a'.repeat(20_001)],
+    );
+  } finally {
+    await owner.end();
+  }
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  const overlong = page.getByTestId('provenance-value').filter({ hasText: 'imported-guide' });
+  await overlong.getByRole('button', { name: 'Confirmar este valor' }).click();
+  await page.getByRole('button', { name: 'Confirmar o valor' }).click();
+  await expect(page.getByRole('alert')).toContainText('Revise os campos destacados.');
+  await expect(page.getByLabel('Resumo (PT)')).toHaveValue('Resumo.');
+});
+
+test('FR-006 unsaved guide text stays after the interface language changes', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `lang-${suffix}`;
+  const name = `Lang ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `lang-cat-${suffix}`,
+    categoryNameEn: `Lang ${suffix}`,
+    categoryNamePt: `Idioma ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  await page.getByTestId('guide-tab-risks').click();
+  await page.getByLabel('Riscos (PT)').fill('Rascunho de idioma.');
+  await expect(page.getByTestId('editor-state')).toContainText('Alterações não salvas.');
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByTestId('editor-state')).toContainText('Unsaved changes.');
+  await expect(page.getByLabel('Risks (PT)')).toHaveValue('Rascunho de idioma.');
+});
+
+test('AC-031.1 a later overlong guide summary stays off the public page', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `over-${suffix}`;
+  const name = `Overlong ${suffix}`;
+  const kept = 'Resumo guardado.';
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `over-cat-${suffix}`,
+    categoryNameEn: `Overlong ${suffix}`,
+    categoryNamePt: `Overlong ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: kept, en: 'Kept summary.' } },
+  });
+  applyGuide({
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `over-cat-${suffix}`,
+      nameEn: `Overlong ${suffix}`,
+      namePt: `Overlong ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '4.5D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: 'a'.repeat(20_001), en: 'Guide summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4.5D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  });
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByTestId('product-summary')).toContainText(kept);
+  await expect(page.getByTestId('product-summary')).not.toContainText('a'.repeat(40));
+  await expect(page.locator('body')).not.toContainText('a'.repeat(80));
+});
+
+test('AC-031.1 a later omitted guide summary stays on the public page', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `omit-${suffix}`;
+  const name = `Omit ${suffix}`;
+  const kept = 'Resumo guardado.';
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `omit-cat-${suffix}`,
+    categoryNameEn: `Omit ${suffix}`,
+    categoryNamePt: `Omit ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: { summary: { pt: kept, en: 'Kept summary.' } },
+  });
+  const guide = {
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `omit-cat-${suffix}`,
+      nameEn: `Omit ${suffix}`,
+      namePt: `Omit ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '4.5D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: kept, en: 'Kept summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4.5D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  };
+  applyGuide(guide);
+  applyGuide({
+    ...guide,
+    document: {
+      ...guide.document,
+      texts: {
+        ...guide.document.texts,
+        summary: { pt: null, en: 'Kept summary.' },
+      },
+    },
+  });
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByTestId('product-summary')).toContainText(kept);
+});
+
+test('AC-031.1 a disputed summary stays off the public page until it is confirmed', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `hold-${suffix}`;
+  const name = `Hold ${suffix}`;
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `hold-cat-${suffix}`,
+    categoryNameEn: `Hold ${suffix}`,
+    categoryNamePt: `Hold ${suffix}`,
+    halfLife: '4.5D',
+    primaryRoute: 'IM',
+    texts: {},
+    contributions: [{
+      field: 'summary.pt',
+      value: 'Resumo A.',
+      class: 'catalog',
+      sourceKey: 'src-summary-a',
+    }, {
+      field: 'summary.pt',
+      value: 'Resumo B.',
+      class: 'catalog',
+      sourceKey: 'src-summary-b',
+    }, {
+      field: 'summary.en',
+      value: 'Summary A.',
+      class: 'catalog',
+      sourceKey: 'src-summary-en-a',
+    }, {
+      field: 'summary.en',
+      value: 'Summary B.',
+      class: 'catalog',
+      sourceKey: 'src-summary-en-b',
+    }],
+  });
+  applyGuide({
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `hold-cat-${suffix}`,
+      nameEn: `Hold ${suffix}`,
+      namePt: `Hold ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '4.5D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: 'Resumo guia.', en: 'Guide summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4.5D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  });
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.getByTestId('product-summary')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('Resumo A.');
+  await expect(page.locator('body')).not.toContainText('Resumo B.');
+  await expect(page.locator('body')).not.toContainText('Resumo guia.');
+  await expect(page.locator('body')).not.toContainText('Summary A.');
+  await expect(page.locator('body')).not.toContainText('Summary B.');
+  await expect(page.locator('body')).not.toContainText('Guide summary.');
+});
+
+test('AC-031.1 a later omitted guide half-life keeps the distinct working value', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `omit-hl-${suffix}`;
+  const name = `Omit Half ${suffix}`;
+  const combined = '48–60HR (plasma); ~184D (adipose)';
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `omit-hl-cat-${suffix}`,
+    categoryNameEn: `Omit Half ${suffix}`,
+    categoryNamePt: `Omit Half ${suffix}`,
+    halfLife: combined,
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  const guide = {
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `omit-hl-cat-${suffix}`,
+      nameEn: `Omit Half ${suffix}`,
+      namePt: `Omit Half ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '9D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: 'Resumo.', en: 'Summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '9D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  };
+  applyGuide(guide);
+  applyGuide({
+    ...guide,
+    document: {
+      ...guide.document,
+      scalars: { halfLife: null, primaryRoute: 'IM' },
+    },
+    facts: { ...guide.facts, halfLife: null },
+  });
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
+    .toContainText('Fatos distintos');
+  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
+    .toContainText(combined);
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.locator('body')).toContainText(combined);
 });

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x-nurse.local/schemas/catalog-identity-pair.schema.json",
+  "title": "Catalog identity pair",
+  "description": "Two catalog records left unmerged because no chemical key and no exact normalized name decided they are the same compound (003/FR-031, decision 0007).",
+  "type": "object",
+  "additionalProperties": false,
+  "x-entity": {
+    "id": "catalog-identity-pair",
+    "source": "003-backoffice FR-031; decision 0007",
+    "area": "catalog"
+  },
+  "x-relations": [],
+  "properties": {
+    "leftSlug": {
+      "type": "string",
+      "description": "The first product slug of the uncertain pair",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The first product slug of the uncertain pair (003/FR-031)"
+      }
+    },
+    "rightSlug": {
+      "type": "string",
+      "description": "The second product slug of the uncertain pair",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "The second product slug of the uncertain pair (003/FR-031)"
+      }
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why the pair stayed unmerged",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "Why the pair stayed unmerged (decision 0007)"
+      }
+    },
+    "status": {
+      "type": "string",
+      "description": "open while the pair is unresolved",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "open while the pair is unresolved (003/FR-031)"
+      }
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the pair was recorded",
+      "x-field": {
+        "obligation": "required",
+        "persistence": "stored",
+        "rule": "When the pair was recorded (003/FR-031)"
+      }
+    }
+  },
+  "required": [
+    "leftSlug",
+    "rightSlug",
+    "reason",
+    "status",
+    "recordedAt"
+  ]
+}

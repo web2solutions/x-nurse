@@ -202,6 +202,9 @@ export function CatalogPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [importRuns, setImportRuns] = useState<Awaited<ReturnType<typeof api.adminImportRuns>>>([]);
+  const [openIssues, setOpenIssues] = useState<
+  Awaited<ReturnType<typeof api.adminProvenanceIssues>>
+  >([]);
 
   const load = useCallback(async () => {
     if (!session) {
@@ -217,6 +220,7 @@ export function CatalogPage() {
       setCategories(known);
       if (canWriteCatalog(session.roles)) {
         setImportRuns(await api.adminImportRuns(session.token));
+        setOpenIssues(await api.adminProvenanceIssues(session.token));
       }
       setError(null);
     } catch (failure) {
@@ -316,6 +320,36 @@ export function CatalogPage() {
                   `${run.createdCount} criados, ${run.updatedCount} atualizados, ${run.skippedCount} pulados, ${run.failedCount} falhos`,
                   `${run.createdCount} created, ${run.updatedCount} updated, ${run.skippedCount} skipped, ${run.failedCount} failed`,
                 )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+      {writer ? (
+        <Panel
+          title={t('Conflitos, lacunas e pares incertos', 'Conflicts, gaps, and uncertain pairs')}
+          description={t(
+            'A lista junta cada conflito, lacuna e par de identidade ainda aberto.',
+            'The list collects every open conflict, gap, and uncertain identity pair.',
+          )}
+        >
+          <ul className="space-y-2 text-sm" data-testid="catalog-open-issues">
+            {openIssues.length === 0 ? (
+              <li>{t('Nenhum conflito, lacuna ou par incerto aberto.', 'No open conflict, gap, or uncertain pair.')}</li>
+            ) : openIssues.map((issue) => (
+              <li key={`${issue.kind}-${issue.slug ?? ''}-${issue.field ?? ''}-${issue.leftSlug ?? ''}-${issue.rightSlug ?? ''}`}>
+                {issue.kind === 'identity'
+                  ? t(
+                    `Par incerto: ${issue.leftSlug} e ${issue.rightSlug}`,
+                    `Uncertain pair: ${issue.leftSlug} and ${issue.rightSlug}`,
+                  )
+                  : (
+                    <Link to={`/catalogo/${issue.productId}`} className="hover:text-primary-text">
+                      {issue.kind === 'gap'
+                        ? t(`Lacuna em ${issue.field} · ${issue.name}`, `Gap on ${issue.field} · ${issue.name}`)
+                        : t(`Conflito em ${issue.field} · ${issue.name}`, `Conflict on ${issue.field} · ${issue.name}`)}
+                    </Link>
+                  )}
               </li>
             ))}
           </ul>

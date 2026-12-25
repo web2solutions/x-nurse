@@ -8,13 +8,14 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { api as client } from './api';
-import { LanguageProvider } from './language';
+import { LanguageProvider, LanguageSwitch } from './language';
 import { CatalogPage } from './pages/catalog';
 import { CategoriesPage } from './pages/categories';
 import { OfficeSessionProvider, useOfficeSession } from './session';
 import { AffiliatesPage } from './pages/affiliates';
 import { EditorialPage } from './pages/editorial';
 import { ProductEditorPage } from './pages/product-editor';
+import { OfficeShell } from './shell';
 
 const api = new LiveCoverageApi();
 const categoryId = '00000000-0000-4000-8000-000000000801';
@@ -110,27 +111,44 @@ async function untilRemoved(
   await untilRemoved(host, selector, start);
 }
 
-async function click(host: HTMLElement, selector: string) {
-  const target = control(host, selector);
-  expect(target.hasAttribute('disabled')).toBe(false);
-  await act(async () => target.click());
-}
-
-async function press(host: HTMLElement, label: string) {
-  const target = [...host.querySelectorAll('button')]
-    .find((node) => node.textContent?.trim() === label);
-  if (!target) throw new Error(`No button named ${label}`);
-  expect(target.disabled).toBe(false);
-  await act(async () => target.click());
-}
-
-const dialog = 'div[role="dialog"]';
 const waitFor = (host: HTMLElement, selector: string) => (
   FrontEndCoverage.waitUntilSelector(host, act, selector)
 );
 const waitText = (host: HTMLElement, pattern: RegExp) => (
   FrontEndCoverage.waitUntilText(host, act, pattern)
 );
+
+async function waitEnabled(
+  read: () => HTMLElement,
+  start = Date.now(),
+): Promise<HTMLElement> {
+  const target = read();
+  const disabled = target.hasAttribute('disabled')
+    || (target instanceof HTMLButtonElement && target.disabled);
+  if (!disabled) return target;
+  if (Date.now() - start >= 20000) throw new Error('Still disabled');
+  await act(async () => FrontEndCoverage.pause(50));
+  return waitEnabled(read, start);
+}
+
+async function click(host: HTMLElement, selector: string) {
+  await waitFor(host, selector);
+  const target = await waitEnabled(() => control(host, selector));
+  await act(async () => target.click());
+}
+
+async function press(host: HTMLElement, label: string) {
+  const named = () => {
+    const target = [...host.querySelectorAll('button')]
+      .find((node) => node.textContent?.trim() === label);
+    if (!target) throw new Error(`No button named ${label}`);
+    return target;
+  };
+  const target = await waitEnabled(named);
+  await act(async () => target.click());
+}
+
+const dialog = 'div[role="dialog"]';
 
 describe('024/AC-006.2 office edits on the local API', () => {
   beforeAll(async () => {
@@ -336,6 +354,29 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('003/FR-006 hydrates saved guide text after an early edit', async () => {
+    const peptide = `/catalogo/${firstProduct}`;
+    await visit(peptide, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      await waitText(host, /BPC-157/u);
+      await click(host, '[data-testid="guide-tab-mechanism"]');
+      await enter(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])', 'Mecanismo guardado.');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Rascunho salvo\./u);
+    });
+    await visit(peptide, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[data-testid="guide-tab-risks"]');
+      await click(host, '[data-testid="guide-tab-risks"]');
+      await enter(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])', 'Rascunho cedo.');
+      await waitText(host, /BPC-157/u);
+      expect(field(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])').value)
+        .toBe('Rascunho cedo.');
+      await click(host, '[data-testid="guide-tab-mechanism"]');
+      expect(field(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])').value)
+        .toBe('Mecanismo guardado.');
+    });
+  });
+
   test('003/FR-007 AC-009.1 validates translations and restores a published product', async () => {
     const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
     await visit(supply, createElement(ProductEditorPage), async (host) => {
@@ -385,6 +426,87 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('003/FR-006 keeps unsaved guide edits when the interface language changes', async () => {
+    const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
+    const page = createElement(
+      'div',
+      null,
+      createElement(LanguageSwitch),
+      createElement(ProductEditorPage),
+    );
+    await visit(supply, page, async (host) => {
+      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      const tab = '[role="tabpanel"]:not([hidden])';
+      await click(host, '[data-testid="guide-tab-risks"]');
+      await enter(host, `${tab} textarea:not([lang])`, 'Rascunho de idioma.');
+      await click(host, '[data-testid="language-switch"]');
+      await waitText(host, /Unsaved changes/u);
+      expect(field(host, `${tab} textarea:not([lang])`).value).toBe('Rascunho de idioma.');
+      localStorage.setItem('x-nurse.backoffice.language', 'pt');
+    });
+  });
+
+  test('003/FR-031 lists import runs, open gaps and conflicts, and publication citations', async () => {
+    await api.seedCatalogCoverageLists();
+    await visit('/catalogo', createElement(CatalogPage), async (host) => {
+      await waitText(host, /1 criados, 2 atualizados, 3 pulados, 0 falhos/u);
+      await waitText(host, /Conflito em name · Importado de cobertura/u);
+      await waitText(host, /Lacuna em primaryRoute · Importado de cobertura/u);
+      expect(control(host, '[data-testid="import-runs"]').textContent).toContain('succeeded');
+    });
+    await visit('/catalogo/00000000-0000-4000-8000-0000000008c1', createElement(ProductEditorPage), async (host) => {
+      await waitText(host, /publicação científica/u);
+      expect(host.textContent).toContain('Estudo de cobertura · Revista de cobertura · 2026 · cov-031');
+    });
+  });
+
+  test('003/FR-006 names a refused product field that is not a slug or a translation', async () => {
+    await visit(`/catalogo/${firstProduct}`, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, 'input[name="name"]');
+      field(host, 'input[name="name"]').removeAttribute('required');
+      await enter(host, 'input[name="name"]', '');
+      const form = host.querySelector('form');
+      if (!(form instanceof HTMLFormElement)) throw new Error('Missing product form.');
+      await act(async () => {
+        form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+      });
+      await waitText(host, /Revise este campo\./u);
+    });
+  });
+
+  test('024/AC-006.2 refuses an office session read outside the provider', async () => {
+    FrontEndCoverage.ensureDom();
+    const { createRoot } = await import('react-dom/client');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    let refused = '';
+    const Probe = () => {
+      try {
+        useOfficeSession();
+      } catch (failure) {
+        refused = failure instanceof Error ? failure.message : String(failure);
+      }
+      return null;
+    };
+    try {
+      await act(async () => {
+        root.render(createElement(Probe));
+      });
+      expect(refused).toBe('useOfficeSession needs OfficeSessionProvider');
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+    }
+  });
+
+  test('003/FR-023 leaves the topbar without an area on an unknown path', async () => {
+    await visit('/nao-existe', createElement(OfficeShell), async (host) => {
+      expect(host.textContent).toContain('Backoffice');
+      expect(host.querySelector('.truncate.font-medium')).toBeNull();
+    });
+  });
+
   test('003/AC-031.2 resolves competing product names and retains the source labels', async () => {
     await api.seedProductEvidence();
     await visit(`/catalogo/${secondProduct}`, createElement(ProductEditorPage), async (host) => {
@@ -392,6 +514,13 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await waitText(host, /Referência editorial de teste/u);
       expect(host.textContent).toContain('Boletim de teste · 2026 · ref-024');
       expect(host.textContent).toContain('Relato da comunidade, não é artigo.');
+      expect(host.textContent).toContain('PubChem');
+      expect(host.textContent).toContain('CID 9999');
+      expect(host.textContent).toContain('página de catálogo');
+      expect(host.textContent).not.toContain('https://example.test');
+      expect(host.textContent).toContain('relato da comunidade');
+      expect(host.textContent).toContain('Fatos distintos');
+      expect(host.textContent).toContain('Par incerto: tb-500 e tb-500-alt');
       const choice = () => {
         const item = [...host.querySelectorAll('[data-testid="provenance-value"]')]
           .find((node) => node.textContent?.includes('src-b'));
@@ -399,10 +528,170 @@ describe('024/AC-006.2 office edits on the local API', () => {
         return item;
       };
       expect(choice().textContent).toContain('não escolhido');
+      await enter(host, 'input[name="name"]', 'Nome rascunho');
+      expect(choice().querySelector('button')?.hasAttribute('disabled')).toBe(true);
+      await enter(host, 'input[name="name"]', 'TB-500');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Tudo salvo/u);
       await press(choice(), 'Confirmar este valor');
+      await enter(host, 'input[name="name"]', 'Nome rascunho');
+      await press(control(host, dialog), 'Confirmar o valor');
+      await waitText(host, /Salve as alterações do formulário antes de confirmar um valor/u);
+      await enter(host, 'input[name="name"]', 'TB-500');
+      await press(host, 'Salvar rascunho');
+      await waitText(host, /Tudo salvo/u);
+      await press(choice(), 'Confirmar este valor');
+      await api.bumpProvenanceRevision(secondProduct, 'src-b');
+      await press(control(host, dialog), 'Confirmar o valor');
+      await waitText(host, /O valor mudou/u);
+      await press(choice(), 'Confirmar este valor');
+      await press(control(host, dialog), 'Confirmar o valor');
       await waitFor(host, '[aria-label="Publicar TB-500 revisto"]');
       expect(choice().textContent).toContain('escolhido · confirmado');
       expect(choice().querySelector('button')).toBeNull();
+      expect(host.textContent).not.toContain('O valor mudou');
+    });
+  });
+
+  test('003/AC-029.1 keeps a pending publication when the following reads fail', async () => {
+    const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
+    await visit(supply, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[aria-label^="Publicar"]');
+      const original = globalThis.fetch.bind(globalThis);
+      let remaining = 1;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        let url = '';
+        if (typeof input === 'string') {
+          url = input;
+        } else if (input instanceof URL) {
+          url = input.href;
+        } else {
+          url = input.url;
+        }
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+        if (
+          remaining > 0
+          && method === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+(?:\/provenance)?(?:\?|$)/u.test(url)
+        ) {
+          remaining -= 1;
+          return new Response(JSON.stringify({ code: 'unavailable' }), {
+            status: 503,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return original(input, init);
+      }) as typeof fetch;
+      try {
+        await press(host, 'Publicar');
+        await press(control(host, dialog), 'Publicar no site');
+        await waitFor(host, '[data-testid="site-refresh-pending"]');
+        expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
+        await waitText(host, /Tentar de novo/u);
+        expect(control(host, '[aria-label^="Publicar"]').hasAttribute('disabled')).toBe(true);
+        expect(control(host, '[aria-label^="Arquivar"]').hasAttribute('disabled')).toBe(true);
+        await press(host, 'Tentar de novo');
+        await waitFor(host, '[data-testid="site-refresh-pending"]');
+        await waitText(host, /Publicado, mas o site ainda não confirmou/u);
+        const retryGone = async (start = Date.now()): Promise<void> => {
+          const still = [...host.querySelectorAll('button')]
+            .some((node) => node.textContent === 'Tentar de novo');
+          if (!still) {
+            return;
+          }
+          if (Date.now() - start >= 20000) {
+            throw new Error('Retry stayed on the screen.');
+          }
+          await act(async () => FrontEndCoverage.pause(50));
+          await retryGone(start);
+        };
+        await retryGone();
+        expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
+        expect(host.textContent).not.toContain('A tela foi atualizada.');
+        await waitFor(host, '[data-testid="product-history-list"]');
+        expect(control(host, '[data-testid="product-history-list"]').textContent)
+          .toContain('Versão');
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+  });
+
+  test('003/AC-029.1 retry restores the pending notice and keeps history', async () => {
+    const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
+    await visit(supply, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[aria-label^="Publicar"]');
+      await waitFor(host, '[data-testid="product-history-list"]');
+      expect(control(host, '[data-testid="product-history-list"]').textContent)
+        .toContain('Versão');
+      await press(host, 'Publicar');
+      await press(control(host, dialog), 'Publicar no site');
+      await waitFor(host, '[data-testid="site-refresh-pending"]');
+      await waitText(host, /Publicado, mas o site ainda não confirmou/u);
+      const original = globalThis.fetch.bind(globalThis);
+      let failProduct = true;
+      let failHistory = false;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        let url = '';
+        if (typeof input === 'string') {
+          url = input;
+        } else if (input instanceof URL) {
+          url = input.href;
+        } else {
+          url = input.url;
+        }
+        const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+        if (
+          failProduct
+          && method === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+(?:\?|$)/u.test(url)
+        ) {
+          failProduct = false;
+          return new Response(JSON.stringify({ code: 'unavailable' }), {
+            status: 503,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        if (
+          failHistory
+          && method === 'GET'
+          && /\/v1\/admin\/catalog\/products\/[^/?]+\/history(?:\?|$)/u.test(url)
+        ) {
+          failHistory = false;
+          return new Response(JSON.stringify({ code: 'unavailable' }), {
+            status: 503,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return original(input, init);
+      }) as typeof fetch;
+      try {
+        await press(host, 'Salvar rascunho');
+        await waitText(host, /Não foi possível concluir/u);
+        await waitText(host, /Tentar de novo/u);
+        failHistory = true;
+        await press(host, 'Tentar de novo');
+        const retryGone = async (start = Date.now()): Promise<void> => {
+          const still = [...host.querySelectorAll('button')]
+            .some((node) => node.textContent === 'Tentar de novo');
+          if (!still) {
+            return;
+          }
+          if (Date.now() - start >= 20000) {
+            throw new Error('Retry stayed on the screen.');
+          }
+          await act(async () => FrontEndCoverage.pause(50));
+          await retryGone(start);
+        };
+        await retryGone();
+        expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
+        expect(host.textContent).not.toContain('Não foi possível concluir');
+        expect(host.textContent).not.toContain('A tela foi atualizada.');
+        expect(control(host, '[data-testid="product-history-list"]').textContent)
+          .toContain('Versão');
+      } finally {
+        globalThis.fetch = original;
+      }
     });
   });
 

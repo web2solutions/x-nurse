@@ -912,6 +912,13 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     expect(await store.confirmEmailChange(hash, now)).toBeNull();
     const email = 'claimed@example.test';
     expect(await store.savePendingEmail(ana.id, email)).toBe('saved');
+    const bound = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: bound,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: email,
+    });
     const other = {
       id: ids.next(),
       groupId: ids.next(),
@@ -922,9 +929,182 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       googleSubject: 'verified-owner',
     };
     expect(await store.createGoogleAccount(other)).toBe('created');
-    expect(await store.confirmEmailChange(hash, now)).toBeNull();
+    expect(await store.confirmEmailChange(bound, now)).toBeNull();
     expect(await store.findAccountByEmail(email)).toMatchObject({ id: other.id });
     expect(await store.findAccountById(ana.id)).toMatchObject({ email: 'ana@example.com' });
+    const first = 'primeiro@example.test';
+    const second = 'segundo@example.test';
+    expect(await store.savePendingEmail(ana.id, first)).toBe('saved');
+    const stale = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: stale,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: first,
+    });
+    expect(await store.savePendingEmail(ana.id, second)).toBe('saved');
+    expect(await store.confirmEmailChange(stale, now)).toBeNull();
+    const current = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: current,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: second,
+    });
+    expect(await store.confirmEmailChange(stale, now)).toBeNull();
+    expect(await store.confirmEmailChange(current, now)).toMatchObject({
+      email: second, previousEmail: 'ana@example.com',
+    });
+  });
+
+  it('002/FR-029 serializes overlapping email-change requests onto one token', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    const first = ports.tokens.hash(ports.tokens.newToken());
+    const second = ports.tokens.hash(ports.tokens.newToken());
+    await Promise.all([
+      store.beginEmailChange(ana.id, 'primeiro@example.test', {
+        hash: first,
+        kind: 'email_change',
+        expiresAt: new Date(now.getTime() + day),
+        intendedEmail: 'primeiro@example.test',
+      }, now),
+      store.beginEmailChange(ana.id, 'segundo@example.test', {
+        hash: second,
+        kind: 'email_change',
+        expiresAt: new Date(now.getTime() + day),
+        intendedEmail: 'segundo@example.test',
+      }, now),
+    ]);
+    const [tokens] = await database.query(
+      `SELECT hash, intended_email FROM account_tokens
+        WHERE account_id = :accountId AND kind = 'email_change'`,
+      { replacements: { accountId: ana.id } },
+    ) as [{ hash: string; intended_email: string }[], unknown];
+    expect(tokens).toHaveLength(1);
+    const winner = tokens[0];
+    if (!winner) throw new Error('email-change token missing');
+    const loser = winner.hash === first ? second : first;
+    expect(await store.confirmEmailChange(loser, now)).toBeNull();
+    expect(await store.confirmEmailChange(winner.hash, now)).toMatchObject({
+      email: winner.intended_email,
+      previousEmail: 'ana@example.com',
+    });
+  });
+
+  it('002/FR-029 refuses a replaced email-change token after a newer pending address', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    const first = ports.tokens.hash(ports.tokens.newToken());
+    const second = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(ana.id, 'primeiro@example.test', {
+      hash: first,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'primeiro@example.test',
+    }, now)).toBe('saved');
+    expect(await store.beginEmailChange(ana.id, 'segundo@example.test', {
+      hash: second,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'segundo@example.test',
+    }, now)).toBe('saved');
+    expect(await store.confirmEmailChange(first, now)).toBeNull();
+    expect(await store.findAccountByEmail('ana@example.com')).toMatchObject({
+      email: 'ana@example.com',
+    });
+    expect(await store.confirmEmailChange(second, now)).toMatchObject({
+      email: 'segundo@example.test',
+      previousEmail: 'ana@example.com',
+    });
+  });
+
+  it('002/FR-029 never lets a replaced token confirm the newer pending address', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    const first = ports.tokens.hash(ports.tokens.newToken());
+    const second = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(ana.id, 'primeiro@example.test', {
+      hash: first,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'primeiro@example.test',
+    }, now)).toBe('saved');
+    await Promise.all([
+      store.confirmEmailChange(first, now),
+      store.beginEmailChange(ana.id, 'segundo@example.test', {
+        hash: second,
+        kind: 'email_change',
+        expiresAt: new Date(now.getTime() + day),
+        intendedEmail: 'segundo@example.test',
+      }, now),
+    ]);
+    const current = await store.findAccountById(ana.id);
+    expect(current?.email === 'segundo@example.test').toBe(false);
+    if (current?.email === 'ana@example.com') {
+      expect(await store.confirmEmailChange(second, now)).toMatchObject({
+        email: 'segundo@example.test',
+        previousEmail: 'ana@example.com',
+      });
+    }
+  });
+
+  it('002/FR-029 lets another account claim an address after the pending request expires', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    await register('bia@example.com');
+    await signUp.confirm(tokenFrom(mail[mail.length - 1]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    const bia = await store.findAccountByEmail('bia@example.com');
+    if (!ana || !bia) throw new Error('accounts missing');
+    const expired = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(ana.id, 'livre@example.test', {
+      hash: expired,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() - 1),
+      intendedEmail: 'livre@example.test',
+    }, now)).toBe('saved');
+    expect(await store.confirmEmailChange(expired, now)).toBeNull();
+    const next = ports.tokens.hash(ports.tokens.newToken());
+    expect(await store.beginEmailChange(bia.id, 'livre@example.test', {
+      hash: next,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+      intendedEmail: 'livre@example.test',
+    }, now)).toBe('saved');
+    expect(await store.confirmEmailChange(next, now)).toMatchObject({
+      email: 'livre@example.test',
+      previousEmail: 'bia@example.com',
+    });
+  });
+
+  it('002/FR-029 confirms an email-change token issued before intended_email was stored', async () => {
+    const { store } = ports;
+    await register();
+    await signUp.confirm(tokenFrom(mail[0]!.link));
+    const ana = await store.findAccountByEmail('ana@example.com');
+    if (!ana) throw new Error('account missing');
+    expect(await store.savePendingEmail(ana.id, 'legado@example.test')).toBe('saved');
+    const legacy = ports.tokens.hash(ports.tokens.newToken());
+    await store.saveEmailToken(ana.id, {
+      hash: legacy,
+      kind: 'email_change',
+      expiresAt: new Date(now.getTime() + day),
+    });
+    expect(await store.confirmEmailChange(legacy, now)).toMatchObject({
+      email: 'legado@example.test',
+      previousEmail: 'ana@example.com',
+    });
   });
 
   it('018/FR-003 never rotates an unknown session or revokes a family twice', async () => {

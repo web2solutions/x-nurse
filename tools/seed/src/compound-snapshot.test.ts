@@ -57,6 +57,155 @@ describe('compound snapshot (006/FR-022)', () => {
     expect(draft?.profile.sourceNotes).toContain('UNIQUE-NOTE');
   });
 
+  it('keeps snapshot contributions, citations, and uncertain identity pairs (003/FR-031)', () => {
+    const loaded = CompoundSnapshot.load([{
+      ...row,
+      sourceKey: 'imported-snapshot',
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'pubchem',
+        sourceKey: 'pubchem-cid',
+        citationCid: '5994',
+      }],
+      identityPairs: [{
+        leftSlug: 'testosterone',
+        rightSlug: 'testosterone-enanthate',
+        reason: 'no shared chemical key',
+      }],
+    }]);
+    expect(loaded.rejected).toEqual([]);
+    expect(loaded.ready[0]?.sourceKey).toBe('imported-snapshot');
+    expect(loaded.ready[0]?.contributions).toEqual([expect.objectContaining({
+      sourceKey: 'pubchem-cid',
+      citationCid: '5994',
+    })]);
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'pubchem',
+        sourceKey: 'pubchem-cid',
+        citationCid: 5994,
+      }],
+    }]).ready[0]?.contributions).toEqual([expect.objectContaining({
+      citationCid: '5994',
+    })]);
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'publication',
+        sourceKey: 'pmid-1',
+        citationTitle: 'Half-life study',
+        citationJournal: 'Journal',
+        citationYear: 2020,
+        citationPublicId: 12345,
+      }],
+    }]).ready[0]?.contributions).toEqual([expect.objectContaining({
+      citationPublicId: '12345',
+    })]);
+    expect(loaded.pairs).toEqual([{
+      leftSlug: 'testosterone',
+      rightSlug: 'testosterone-enanthate',
+      reason: 'no shared chemical key',
+    }]);
+    expect(CompoundSnapshot.load([{ ...row, sourceKey: 'example.com' }]).rejected[0]?.reason)
+      .toBe('the source key is not opaque');
+    expect(CompoundSnapshot.load([{ ...row, contributions: 'nope' }]).rejected[0]?.reason)
+      .toBe('the contributions are not a list');
+    expect(CompoundSnapshot.load([{ ...row, contributions: ['nope'] }]).rejected[0]?.reason)
+      .toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife', value: '4.5D', class: 'pubchem', sourceKey: 'example.com',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife', value: '4.5D', class: 'pubchem', sourceKey: 'pubchem-cid',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'publication',
+        sourceKey: 'pmid-1',
+        citationTitle: 'Half-life study',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{ ...row, sourceKey: 'localhost' }]).rejected[0]?.reason)
+      .toBe('the source key is not opaque');
+    expect(CompoundSnapshot.load([{ ...row, sourceKey: 'imported-guide' }]).rejected[0]?.reason)
+      .toBe('the source key is reserved');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'unknownFact',
+        value: 'x',
+        class: 'pubchem',
+        sourceKey: 'pubchem-cid',
+        citationCid: '1',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'vendor',
+        sourceKey: 'src-v',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'catalog',
+        sourceKey: 'src-dup',
+      }, {
+        field: 'halfLife',
+        value: '9D',
+        class: 'catalog',
+        sourceKey: 'src-dup',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'catalog',
+        sourceKey: 'imported-snapshot',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      contributions: [{
+        field: 'halfLife',
+        value: '4.5D',
+        class: 'catalog',
+        sourceKey: 'src-catalog',
+        citationTitle: 'https://example.test',
+      }],
+    }]).rejected[0]?.reason).toBe('a contribution is incomplete or names a host');
+    expect(CompoundSnapshot.load([{ ...row, identityPairs: 'nope' }]).rejected[0]?.reason)
+      .toBe('the identity pairs are not a list');
+    expect(CompoundSnapshot.load([{ ...row, identityPairs: ['nope'] }]).rejected[0]?.reason)
+      .toBe('an identity pair is incomplete');
+    expect(CompoundSnapshot.load([{
+      ...row,
+      identityPairs: [{ leftSlug: 'testosterone', rightSlug: 'testosterone', reason: '' }],
+    }]).rejected[0]?.reason).toBe('an identity pair is incomplete');
+  });
+
   it('rejects a record that is not a steroid or a supplement', () => {
     const loaded = CompoundSnapshot.load([
       { ...row, type: 'peptide', name: 'Peptide' },

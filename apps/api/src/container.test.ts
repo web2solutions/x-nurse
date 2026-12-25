@@ -1561,10 +1561,11 @@ describe('api composition root', () => {
 
       await database.query(
         `INSERT INTO product_field_values
-           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed)
+           (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed,
+            fact_kind)
          VALUES
-           ('00000000-0000-4000-8000-0000000000f1', :id, 'name', 'Shelf Life', 'import', 'src-a', now(), true, false),
-           ('00000000-0000-4000-8000-0000000000f2', :id, 'name', 'Outro nome', 'import', 'src-b', now(), false, false)`,
+           ('00000000-0000-4000-8000-0000000000f1', :id, 'name', 'Shelf Life', 'import', 'src-a', now(), true, false, 'name'),
+           ('00000000-0000-4000-8000-0000000000f2', :id, 'name', 'Outro nome', 'import', 'src-b', now(), false, false, 'name')`,
         { replacements: { id: product.id } },
       );
       const provenance = await fetch(
@@ -1573,7 +1574,9 @@ describe('api composition root', () => {
       );
       expect(provenance.status).toBe(200);
       const values = await provenance.json() as {
-        values: { id: string; sourceKey: string; chosen: boolean; confirmed: boolean }[];
+        values: {
+          id: string; sourceKey: string; chosen: boolean; confirmed: boolean; revision: number;
+        }[];
       };
       expect(values.values.map((row) => row.sourceKey).sort()).toEqual(['src-a', 'src-b']);
       expect(JSON.stringify(values)).not.toMatch(/https?:\/\//u);
@@ -1586,15 +1589,37 @@ describe('api composition root', () => {
         {},
         editorAuth,
       )).status).toBe(400);
+      await database.query(
+        `UPDATE product_field_values SET revision = revision + 1
+          WHERE id = '00000000-0000-4000-8000-0000000000f2'`,
+      );
+      const stale = await post(
+        `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
+        { field: 'name', valueId: chosen.id, revision: chosen.revision },
+        editorAuth,
+      );
+      expect(stale.status).toBe(409);
+      expect(await stale.json()).toEqual({ code: 'stale_confirmation', fields: [] });
+      const refreshed = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      const latest = await refreshed.json() as {
+        values: { id: string; sourceKey: string; revision: number }[];
+      };
+      const current = latest.values.find((row) => row.sourceKey === 'src-b');
+      if (current === undefined) {
+        throw new Error('second provenance value missing after the stale confirm');
+      }
       const confirmed = await post(
         `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
-        { field: 'name', valueId: chosen.id },
+        { field: 'name', valueId: current.id, revision: current.revision },
         editorAuth,
       );
       expect(confirmed.status).toBe(200);
       expect((await post(
         `/v1/admin/catalog/products/${product.id}/provenance/confirm`,
-        { field: 'name', valueId: '00000000-0000-4000-8000-000000000099' },
+        { field: 'name', valueId: '00000000-0000-4000-8000-000000000099', revision: 1 },
         editorAuth,
       )).status).toBe(404);
       const afterMiss = await fetch(
@@ -1614,6 +1639,39 @@ describe('api composition root', () => {
         `${base}/v1/admin/catalog/products/00000000-0000-4000-8000-000000000000/provenance`,
         { headers: editorAuth },
       )).status).toBe(404);
+      await database.query(
+        `INSERT INTO catalog_identity_pairs
+           (id, left_slug, right_slug, reason, status, recorded_at)
+         VALUES
+           ('00000000-0000-4000-8000-0000000000c9', 'other-shelf', 'shelf-life',
+            'no shared chemical key', 'open', now())`,
+      );
+      const paired = await fetch(
+        `${base}/v1/admin/catalog/products/${product.id}/provenance`,
+        { headers: editorAuth },
+      );
+      expect(paired.status).toBe(200);
+      expect(await paired.json()).toEqual(expect.objectContaining({
+        identityPairs: [expect.objectContaining({
+          leftSlug: 'other-shelf',
+          rightSlug: 'shelf-life',
+          reason: 'no shared chemical key',
+        })],
+      }));
+      const issues = await fetch(
+        `${base}/v1/admin/catalog/provenance-issues`,
+        { headers: editorAuth },
+      );
+      expect(issues.status).toBe(200);
+      expect(await issues.json()).toEqual(expect.objectContaining({
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'identity',
+            leftSlug: 'other-shelf',
+            rightSlug: 'shelf-life',
+          }),
+        ]),
+      }));
       await database.query(
         `INSERT INTO catalog_import_runs
            (id, started_at, finished_at, status, created_count, updated_count,
