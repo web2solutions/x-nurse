@@ -108,6 +108,7 @@ const male: readonly Rule[] = [
   [/epididymis|deferent duct/u, 'Epidídimo e ducto deferente', 'duct'],
   [/seminal vesicle/u, 'Vesículas seminais', 'duct'],
   [/^prostate/u, 'Próstata', 'prostate'],
+  [/of penis$|^glans penis/u, 'Pênis', 'penis'],
 ];
 const glands: readonly Rule[] = [
   [/pituitary/u, 'Hipófise', 'gland'],

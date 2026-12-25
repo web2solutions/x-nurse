@@ -84,6 +84,21 @@ describe('collateral evidence (023/FR-017)', () => {
     expect(skin!.system).toBeNull();
     expect(() => CollateralSeed.load({ ...file, places: [{ ...skin, system: 'skin' }] }))
       .toThrow('not valid at places.0');
+    expect(() => CollateralSeed.load({ ...file, places: [{ ...skin, men: null, women: null }] }))
+      .toThrow('not valid at places.0');
+  });
+
+  it('says how an effect on the hair or on the skin looks (023/FR-023)', () => {
+    const looks = knowledge.effects.filter(({ look }) => look)
+      .map(({ look, placeSlug }) => `${look} ${placeSlug}`);
+    expect([...new Set(looks)].sort()).toEqual([
+      'crown topo-da-cabeca', 'hair abdome', 'hair rosto', 'hairline couro-cabeludo-frontal',
+      'spots costas', 'spots peito', 'spots rosto',
+    ]);
+    // Such an effect is on the surface, so its place is not inside a system.
+    const inside = new Set(knowledge.places.flatMap(({ slug, system }) => (system ? [slug] : [])));
+    expect(knowledge.effects.filter(({ look, placeSlug }) => look && inside.has(placeSlug)))
+      .toEqual([]);
   });
 
   it('says where every collateral acts, in men or women, with a source (023/AC-022.1)', () => {
@@ -104,8 +119,10 @@ describe('collateral evidence (023/FR-017)', () => {
     expect(change({ sourceUrl: '' })).toThrow('effects.0.sourceUrl');
     expect(change({ collateralSlug: 'x' })).toThrow('no collateral is named x');
     expect(change({ placeSlug: 'x' })).toThrow('no place of the body is named x');
-    // The atlas is of a male body, so an organ of men is never shown for a woman.
-    expect(change({ placeSlug: 'prostata', sex: 'both' })).toThrow('prostata is an organ of men');
+    // An organ of one sex is never shown on the body of the other one (023/AC-022.4).
+    expect(change({ placeSlug: 'prostata', sex: 'both' })).toThrow('prostata has no point for both');
+    expect(change({ placeSlug: 'prostata', sex: 'women' })).toThrow('prostata has no point for women');
+    expect(change({ placeSlug: 'utero', sex: 'men' })).toThrow('utero has no point for men');
   });
 
   it('names every class of the committed catalog in Portuguese (023/AC-019.2)', () => {

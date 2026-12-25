@@ -5,8 +5,12 @@ import {
 } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { cn } from '../../../cn';
-import type { BodySystem, SceneSpec } from '../../../scene-layout';
+import type {
+  BodySystem, Look, SceneSpec, Sex,
+} from '../../../scene-layout';
 import type StageScene from './stage-scene';
+
+const plain: readonly Look[] = [];
 
 type Connection = { connection?: { saveData?: boolean } };
 
@@ -31,7 +35,8 @@ const itemCount = (spec: SceneSpec): number => {
  * there is nothing to pick), up and down move the camera, Enter opens, Escape steps back.
  */
 export function DomainStage({
-  spec, label, selected = null, shown = null, system = null, framed = false, onPick, onOpen, onPlaces, nameOf, poster, className,
+  spec, label, selected = null, shown = null, system = null, framed = false,
+  sex = 'men', looks = plain, onPick, onOpen, onPlaces, nameOf, poster, className,
 }: {
   spec: SceneSpec;
   /** What the scene is, for a screen reader. */
@@ -42,6 +47,9 @@ export function DomainStage({
   /** The system of a body in focus; `framed` when the visitor chose it, and not a signal. */
   system?: BodySystem | null;
   framed?: boolean;
+  /** Whose body it is, and what its skin shows; empty for the anatomical model. Keep `looks`. */
+  sex?: Sex;
+  looks?: readonly Look[];
   /** Null when the visitor steps back from an item. */
   onPick?: (index: number | null) => void;
   onOpen?: (index: number) => void;
@@ -124,7 +132,7 @@ export function DomainStage({
   useEffect(() => { scene.current?.show(spec); }, [spec]);
   useEffect(() => { scene.current?.select(selected); }, [selected, spec, live]);
   useEffect(() => { scene.current?.mark(shown); }, [shown, spec, live]);
-  useEffect(() => { scene.current?.focus(system, framed); }, [system, framed, live]);
+  useEffect(() => { scene.current?.focus(system, framed, sex, looks); }, [system, framed, sex, looks, live]);
 
   const count = itemCount(spec);
   const go = (by: 1 | -1) => {

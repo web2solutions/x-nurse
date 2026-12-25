@@ -186,13 +186,20 @@ describe('api client catalog calls (XNU-80)', () => {
         place: 'figado',
       }],
       places: [{
-        slug: 'figado', name: 'Fígado', system: 'digestive', x: 0, y: 0.6, z: 0.2, concepts: ['FMA7197'],
+        slug: 'figado',
+        name: 'Fígado',
+        system: 'digestive',
+        women: null,
+        men: {
+          x: 0, y: 0.6, z: 0.2, concepts: ['FMA7197'],
+        },
       }],
       classes: [{ name: 'Botanical', label: 'Botânico', plant: true }],
       effects: [{
         collateralSlug: 'figado',
         placeSlug: 'figado',
         sex: 'both',
+        look: null,
         what: 'A pele amarela',
         how: 'A bile não escoa.',
         sourceTitle: 'Label',

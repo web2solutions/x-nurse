@@ -332,6 +332,12 @@ it, sometimes through another collateral. The opening draws that relation over a
 
 - `tools/anatomy` builds one glTF file for each system from the sources of decision 0043. The
   files are in `apps/site/public/anatomia` and load only when a scene needs them.
+- Each system has a file for a man and one for a woman (`women-…`). `bodies.ts` poses both skins of
+  MakeHuman to the atlas; `woman.ts` seats the organs of the Human Reference Atlas and moves the
+  other parts to her proportions; `head.ts` gives both the face. The commands are `build`, `person`,
+  `places`, and `pictures`.
+- `person.glb` is the body with skin (023/FR-023). The hair loss and the spots are drawn by the
+  shader from shares stored in the model; the coarse hair is a mesh of its own (`hairs.ts`).
 - `compound-scenes.ts` turns contexts, evidence, and paths (023/FR-017) into signals. The place of
   a collateral is stored (023/FR-019). An unknown one keeps its name and gets no place.
 - `harm-map.ts` puts each collateral on the side of its place and builds the case of a chosen one:
@@ -350,6 +356,7 @@ it, sometimes through another collateral. The opening draws that relation over a
 | AC-028.11 | `entryPlans`, `SupplyWeeks` | `e2e/harm-control-signals.spec.ts`, `wave-scenes.test.ts` |
 | AC-036.1, AC-036.2 | `SystemFocus`, `AtlasCredit`, `tools/anatomy` | `e2e/harm-control-signals.spec.ts`, `atlas-figure.test.ts` |
 | AC-036.3 | `AtlasFigure`, `tools/anatomy` | `atlas-figure.test.ts`, `e2e/harm-control-signals.spec.ts` |
+| AC-036.4, AC-036.5 | `placeIn`, `SexChoice`, `atlas-person.ts`, `women-*.glb` | `atlas-figure.test.ts`, `harm-map.test.ts`, `hairs.test.ts`, `e2e/harm-control-signals.spec.ts` |
 | AC-037.1 to AC-037.5 | `harm-map.ts`, `SignalThreads` | `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, `e2e/guide-seed/harm-collaterals.spec.ts` |
 
 | Risk | Mitigation |
@@ -357,4 +364,6 @@ it, sometimes through another collateral. The opening draws that relation over a
 | A visitor reads the place as a place of action. | A fixed caption with the scene, on the list, the guide, and the item page. |
 | A new collateral is stored. | It keeps its name, its items, and its sources, and gets no point. |
 | The body weighs on a phone. | One file for each system, on demand, with a size cap in `atlas-figure.test.ts`; the SVG stays when the scene cannot run. |
+| A visitor takes the woman's muscles for a female atlas. | The page says which parts are adapted, beside the model. |
+| The skin is read as a photograph of a case. | The page says that it is an illustration on a synthetic body. |
 | A pressed name leaves the screen with the choice. | The focus goes to the way back. |

@@ -108,7 +108,13 @@ describe('compound scenes (005/FR-028, FR-029)', () => {
       slug, name, label: name, summary: 'x', care: null, place,
     });
     const spot = (slug: string) => ({
-      slug, name: slug, system: null, x: 0, y: 0, z: 0, concepts: ['FMA1'],
+      slug,
+      name: slug,
+      system: null,
+      women: null,
+      men: {
+        x: 0, y: 0, z: 0, concepts: ['FMA1'],
+      },
     });
     const signals = harmSignals([plant, peptide, supply('nolvadex', 'SERM')], {
       collaterals: [
@@ -174,10 +180,16 @@ describe('compound scenes (005/FR-028, FR-029)', () => {
       ],
       paths: [path],
       places: [{
-        slug: 'laringe', name: 'Laringe', system: null, x: 0, y: 0, z: 0, concepts: ['FMA1'],
+        slug: 'laringe',
+        name: 'Laringe',
+        system: null,
+        women: null,
+        men: {
+          x: 0, y: 0, z: 0, concepts: ['FMA1'],
+        },
       }],
       effects: ['laringe', 'fora-do-atlas'].map((placeSlug) => ({
-        collateralSlug: 'virilizacao', placeSlug, sex: 'women' as const, what: 'A voz engrossa', how: 'x', sourceTitle: 'x', sourceUrl: 'https://example.test',
+        collateralSlug: 'virilizacao', placeSlug, sex: 'women' as const, what: 'A voz engrossa', how: 'x', look: null, sourceTitle: 'x', sourceUrl: 'https://example.test',
       })),
     });
     const of = (key: string) => signals.find((signal) => signal.key === key)!;

@@ -1,4 +1,5 @@
 import type { StackSummary } from '@x-nurse/contracts';
+import type { BodyPlace, Sex } from '@x-nurse/ui/scene-layout';
 import type {
   Cause, Effect, Signal, SignalItem,
 } from './compound-scenes';
@@ -22,12 +23,22 @@ export type Sides = { left: number[]; right: number[] };
 const MIDDLE = 0.08;
 
 /**
+ * The place that stands for a collateral on the body of one sex (023/FR-022): its own, or the first
+ * one where it acts in that sex. Null when nothing of it is on that body.
+ */
+export const placeIn = (
+  { place, effects }: Pick<Signal, 'place' | 'effects'>,
+  sex: Sex,
+): BodyPlace | null => (place?.[sex] ? place
+  : effects.find((own) => own.sex !== (sex === 'men' ? 'women' : 'men') && own.place[sex])?.place ?? null);
+
+/**
  * Where each name stands around the body (005/FR-037): on the side of its own point, in the order
  * of the height, so no two lines of a side cross. A name without a point goes to the end.
  */
-export function sidesOf(signals: readonly Pick<Signal, 'place'>[]): Sides {
-  const spots = signals.map(({ place }, index) => {
-    const { x, y } = place ?? { x: 0, y: -Infinity };
+export function sidesOf(signals: readonly Pick<Signal, 'place' | 'effects'>[], sex: Sex): Sides {
+  const spots = signals.map((signal, index) => {
+    const { x, y } = placeIn(signal, sex)?.[sex] ?? { x: 0, y: -Infinity };
     return { index, x, y };
   }).sort((a, b) => b.y - a.y || a.index - b.index);
   const fixed = (side: -1 | 1) => spots.filter(({ x }) => x * side > MIDDLE).length;
@@ -41,8 +52,6 @@ export function sidesOf(signals: readonly Pick<Signal, 'place'>[]): Sides {
   });
   return sides;
 }
-
-export type Sex = 'men' | 'women';
 
 /** What a collateral does in one sex, and whether the other one differs (023/FR-022). */
 export function effectsIn(

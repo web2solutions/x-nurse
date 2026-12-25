@@ -25,10 +25,12 @@ export default class CollateralSeed {
       ...read.data.effects.map(({ placeSlug }) => placeSlug),
     ].find((slug) => !places.has(slug));
     if (nowhere) throw new Error(`no place of the body is named ${nowhere}`);
-    // The atlas is of a male body: an effect in women may not point to an organ of men.
-    const wrong = read.data.effects.find(({ sex, placeSlug }) => (
-      sex !== 'men' && places.get(placeSlug)?.system === 'reproductive'));
-    if (wrong) throw new Error(`${wrong.placeSlug} is an organ of men in ${wrong.collateralSlug}`);
+    // An effect needs a point on the body of each sex it speaks about (023/FR-022).
+    const wrong = read.data.effects.find(({ sex, placeSlug }) => {
+      const { men, women } = places.get(placeSlug)!;
+      return (sex !== 'women' && !men) || (sex !== 'men' && !women);
+    });
+    if (wrong) throw new Error(`${wrong.placeSlug} has no point for ${wrong.sex} in ${wrong.collateralSlug}`);
     return read.data;
   }
 }

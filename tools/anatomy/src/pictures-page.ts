@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import AtlasFigure from '@x-nurse/ui/atlas-figure';
-import { bodySystems, type BodySystem } from '@x-nurse/ui/scene-layout';
+import {
+  bodySystems, type BodySystem, type Look, type Sex,
+} from '@x-nurse/ui/scene-layout';
 
 /** The flat drawing is 100 wide and 122 tall, with 37 units for one of the scene (`outline.ts`). */
 const UNIT = 6;
@@ -27,10 +29,18 @@ const edge = new THREE.DirectionalLight('#6ea8ff', 2);
 edge.position.set(-4, 2, -4);
 scene.add(new THREE.HemisphereLight('#dfe9ff', '#1a2340', 0.9), key, edge);
 
+type Shot = {
+  system?: BodySystem | null; turn?: number; sex?: Sex; look?: Look;
+};
+
 /** One picture of the body, as a WebP data address. */
-async function picture(system: BodySystem | null, turn: number): Promise<string> {
+async function picture({
+  system = null, turn = 0, sex = 'men', look,
+}: Shot): Promise<string> {
   const figure = new AtlasFigure('#34d399');
-  await figure.focus(system);
+  await figure.focus(system, sex, look ? [look] : []);
+  // The skin is drawn from closer, so its picture has more points.
+  renderer.setSize(100 * UNIT * (look ? 2 : 1), 122 * UNIT * (look ? 2 : 1));
   // The glass settles after its flare.
   for (let step = 0; step < 20; step += 1) figure.step(1);
   figure.object.rotation.y = turn;
@@ -40,15 +50,19 @@ async function picture(system: BodySystem | null, turn: number): Promise<string>
   return renderer.domElement.toDataURL('image/webp', 0.82);
 }
 
-const shots: [string, BodySystem | null, number][] = [
-  ['frente', null, 0], ['costas', null, Math.PI],
-  ...bodySystems.map((system): [string, BodySystem, number] => [system, system, 0]),
-];
+const looks = ['hairline', 'crown', 'spots', 'hair'] as const;
+const shots = ([['men', ''], ['women', 'women-']] as const).flatMap(([sex, start]): [string, Shot][] => [
+  [`${start}frente`, { sex }],
+  ...sex === 'men' ? [['costas', { turn: Math.PI }] as [string, Shot]] : [],
+  ...bodySystems.map((system): [string, Shot] => [`${start}${system}`, { system, sex }]),
+  ...looks.map((look): [string, Shot] => [`${start}pele-${look}`, { look, sex }]),
+  [`${start}pele-spots-costas`, { look: 'spots', sex, turn: Math.PI }],
+]);
 // One after the other: they share the renderer.
 Object.assign(window, {
   pictures: () => shots.reduce<Promise<[string, string][]>>(
-    async (before, [name, system, turn]) => [
-      ...await before, [name, await picture(system, turn)],
+    async (before, [name, shot]) => [
+      ...await before, [name, await picture(shot)],
     ],
     Promise.resolve([]),
   ),

@@ -1,5 +1,4 @@
 import type { Sequelize } from 'sequelize';
-import TextArray from './text-array';
 
 type Sourced = { sourceTitle: string; sourceUrl: string };
 
@@ -14,18 +13,22 @@ export type Collateral = {
   place: string | null;
 };
 
-/** A point on the skin of the drawn body, measured in front of an organ of the atlas. */
+/** A point on the skin of a drawn body, measured in front of an organ of the atlas. */
+export type BodyPoint = {
+  x: number; y: number; z: number;
+  /** The concepts of the Foundational Model of Anatomy it was measured on. */
+  concepts: string[];
+};
+
+/** A place of the body, with its point in each sex that has the organ. */
 export type BodyPlace = {
   slug: string;
   name: string;
   /** The system that shows the organ; null for a place of the skin itself. */
   system: 'muscular' | 'skeletal' | 'cardiovascular' | 'respiratory' | 'digestive' | 'urinary'
   | 'nervous' | 'endocrine' | 'reproductive' | null;
-  x: number;
-  y: number;
-  z: number;
-  /** The concepts of the Foundational Model of Anatomy it was measured on. */
-  concepts: string[];
+  men: BodyPoint | null;
+  women: BodyPoint | null;
 };
 
 /** A published class of products, with its Portuguese name. */
@@ -45,6 +48,8 @@ export type CollateralEffect = Sourced & {
   sex: 'men' | 'women' | 'both';
   what: string;
   how: string;
+  /** How it shows on the hair or on the skin; null for an effect inside the body. */
+  look: 'hairline' | 'crown' | 'hair' | 'spots' | null;
 };
 
 /** What one public source says about one product and one collateral. */
@@ -69,6 +74,10 @@ export type CollateralKnowledge = {
   places: BodyPlace[];
   classes: ProductClass[];
 };
+
+const pointOf = (sex: 'men' | 'women'): string => `SELECT place_slug, jsonb_build_object(
+                    'x', x::float8, 'y', y::float8, 'z', z::float8, 'concepts', concepts) AS point
+               FROM body_place_points WHERE sex = '${sex}'`;
 
 /** The collaterals and what public sources say about them (023/FR-017, decision 0047). */
 export default class PostgresCollateralStore {
@@ -103,14 +112,16 @@ export default class PostgresCollateralStore {
       );
       const [effects] = await this.#sequelize.query(
         `SELECT collateral_slug AS "collateralSlug", place_slug AS "placeSlug", sex, what, how,
-                source_title AS "sourceTitle", source_url AS "sourceUrl"
+                look, source_title AS "sourceTitle", source_url AS "sourceUrl"
            FROM collateral_effects ORDER BY position`,
         { transaction },
       );
       const [places] = await this.#sequelize.query(
-        `SELECT slug, name, system, x::float8 AS x, y::float8 AS y,
-                z::float8 AS z, concepts
-           FROM body_places ORDER BY y DESC, slug`,
+        `SELECT p.slug, p.name, p.system, m.point AS men, w.point AS women
+           FROM body_places p
+           LEFT JOIN (${pointOf('men')}) m ON m.place_slug = p.slug
+           LEFT JOIN (${pointOf('women')}) w ON w.place_slug = p.slug
+          ORDER BY p.slug`,
         { transaction },
       );
       const [classes] = await this.#sequelize.query(
@@ -118,9 +129,7 @@ export default class PostgresCollateralStore {
         { transaction },
       );
       return {
-        places: (places as BodyPlace[]).map((row) => ({
-          ...row, concepts: TextArray.read(row.concepts),
-        })),
+        places: places as BodyPlace[],
         classes: classes as ProductClass[],
         collaterals: collaterals as Collateral[],
         evidence: evidence as CollateralEvidence[],
@@ -141,13 +150,21 @@ export default class PostgresCollateralStore {
       await this.#sequelize.query('DELETE FROM body_places', { transaction });
       await this.#sequelize.query('DELETE FROM product_classes', { transaction });
       await this.#sequelize.query(
-        `INSERT INTO body_places (slug, name, system, x, y, z, concepts)
-         SELECT v.slug, v.name, v.system, v.x, v.y, v.z,
-                ARRAY(SELECT jsonb_array_elements_text(v.concepts))
-           FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
-             slug text, name text, system text, x numeric, y numeric, z numeric,
-             concepts jsonb)`,
+        `INSERT INTO body_places (slug, name, system)
+         SELECT v.slug, v.name, v.system
+           FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(slug text, name text, system text)`,
         { replacements: { rows: JSON.stringify(places) }, transaction },
+      );
+      const points = places.flatMap(({ slug, men, women }) => [
+        ...men ? [{ slug, sex: 'men', ...men }] : [],
+        ...women ? [{ slug, sex: 'women', ...women }] : [],
+      ]);
+      await this.#sequelize.query(
+        `INSERT INTO body_place_points (place_slug, sex, x, y, z, concepts)
+         SELECT v.slug, v.sex, v.x, v.y, v.z, ARRAY(SELECT jsonb_array_elements_text(v.concepts))
+           FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
+             slug text, sex text, x numeric, y numeric, z numeric, concepts jsonb)`,
+        { replacements: { rows: JSON.stringify(points) }, transaction },
       );
       await this.#sequelize.query(
         `INSERT INTO product_classes (name, label, plant)
@@ -197,12 +214,12 @@ export default class PostgresCollateralStore {
       );
       await this.#sequelize.query(
         `INSERT INTO collateral_effects
-           (collateral_slug, place_slug, sex, what, how, source_title, source_url, position)
-         SELECT v."collateralSlug", v."placeSlug", v.sex, v.what, v.how, v."sourceTitle",
+           (collateral_slug, place_slug, sex, what, how, look, source_title, source_url, position)
+         SELECT v."collateralSlug", v."placeSlug", v.sex, v.what, v.how, v.look, v."sourceTitle",
                 v."sourceUrl", v.position
            FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
              "collateralSlug" text, "placeSlug" text, sex text, what text, how text,
-             "sourceTitle" text, "sourceUrl" text, position integer)`,
+             look text, "sourceTitle" text, "sourceUrl" text, position integer)`,
         {
           replacements: {
             rows: JSON.stringify(effects.map((row, position) => ({ ...row, position }))),

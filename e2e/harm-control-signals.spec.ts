@@ -102,9 +102,19 @@ test.describe('Controle de danos', () => {
       );
       // The point of a collateral, the name of a class, and the tie of an item are all stored.
       await client.query(
-        `INSERT INTO body_places (slug, name, system, x, y, z, concepts)
-         VALUES ('coracao', 'Coração', 'cardiovascular', 0.052, 0.851, 0.248, '{FMA13884}')
+        `INSERT INTO body_places (slug, name, system)
+         VALUES ('coracao', 'Coração', 'cardiovascular'), ('rim', 'Rim', 'urinary'),
+                ('utero', 'Útero', 'reproductive'), ('rosto', 'Rosto', NULL)
          ON CONFLICT (slug) DO NOTHING`,
+      );
+      await client.query(
+        `INSERT INTO body_place_points (place_slug, sex, x, y, z, concepts)
+         VALUES ('coracao', 'men', 0.052, 0.851, 0.248, '{FMA13884}'),
+                ('coracao', 'women', 0.044, 0.649, 0.211, '{FMA13884}'),
+                ('rim', 'men', 0.114, 0.513, 0.192, '{FMA7205}'),
+                ('utero', 'women', -0.007, -0.026, 0.19, '{FMA17558}'),
+                ('rosto', 'women', -0.001, 1.059, 0.175, '{FMA52748}')
+         ON CONFLICT DO NOTHING`,
       );
       await client.query(
         `INSERT INTO product_classes (name, label, plant)
@@ -116,23 +126,18 @@ test.describe('Controle de danos', () => {
                  'coracao', 98)
          ON CONFLICT (slug) DO NOTHING`,
       );
-      // It acts on one organ in both sexes, on another in men, and on a region in women.
-      await client.query(
-        `INSERT INTO body_places (slug, name, system, x, y, z, concepts)
-         VALUES ('rim', 'Rim', 'urinary', 0.114, 0.513, 0.215, '{FMA7205}'),
-                ('pelve', 'Pelve, na altura do ovário', NULL, 0, 0.176, 0.192, '{FMA16586}')
-         ON CONFLICT (slug) DO NOTHING`,
-      );
+      // It acts on one organ in both sexes, on another in men, and on two in women.
       await client.query(
         `INSERT INTO collateral_effects
-           (collateral_slug, place_slug, sex, what, how, source_title, source_url, position)
-         SELECT 'pressao', v.place, v.sex, v.what, v.how, 'Estudo do teste',
+           (collateral_slug, place_slug, sex, what, how, look, source_title, source_url, position)
+         SELECT 'pressao', v.place, v.sex, v.what, v.how, v.look, 'Estudo do teste',
                 'https://example.test/efeito', v.position
            FROM (VALUES
-             ('coracao', 'both', 'O coração bombeia pior', 'Como o coração muda.', 1),
-             ('rim', 'men', 'O filtro do rim cicatriza', 'Como o rim muda.', 2),
-             ('pelve', 'women', 'Efeito só na mulher', 'Como a pelve muda.', 3)
-           ) AS v(place, sex, what, how, position)
+             ('coracao', 'both', 'O coração bombeia pior', 'Como o coração muda.', NULL, 1),
+             ('rim', 'men', 'O filtro do rim cicatriza', 'Como o rim muda.', NULL, 2),
+             ('utero', 'women', 'Efeito só na mulher', 'Como o útero muda.', NULL, 3),
+             ('rosto', 'women', 'Espinhas no rosto', 'Como a pele muda.', 'spots', 4)
+           ) AS v(place, sex, what, how, look, position)
          ON CONFLICT DO NOTHING`,
       );
       await client.query(
@@ -290,6 +295,14 @@ test.describe('Controle de danos', () => {
     await focus.selectOption({ label: 'Digestivo' });
     await expect(board(page)).toHaveAttribute('data-system', 'digestive');
     await expect(page.getByTestId('system-organs')).toContainText('Estômago');
+    // 005/AC-036.4: the model, the names of its organs, and what is adapted follow the sex.
+    await focus.selectOption({ label: 'Reprodutor' });
+    await expect(page.getByTestId('system-organs')).toContainText('Próstata');
+    await board(page).getByRole('button', { name: 'Mulher' }).click();
+    await expect(page.getByTestId('system-organs')).toContainText('Útero');
+    await expect(page.getByTestId('system-organs')).not.toContainText('Próstata');
+    await expect(board(page)).toContainText('atlas masculino adaptado');
+    await board(page).getByRole('button', { name: 'Homem' }).click();
     await focus.selectOption('');
     await expect(board(page)).toHaveAttribute('data-system', '');
     await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
@@ -321,7 +334,17 @@ test.describe('Controle de danos', () => {
     await effects.getByRole('button', { name: 'Mulher' }).click();
     await expect(effects).toContainText('Efeito só na mulher');
     await expect(effects).not.toContainText('O filtro do rim cicatriza');
-    await expect(effects).toContainText('O modelo é de um corpo masculino.');
+    await expect(effects).toContainText('atlas masculino adaptado');
+    await expect(board(page)).toHaveAttribute('data-sex', 'women');
+    // 005/AC-036.4, 036.5, 023/AC-023.1: her own organ, then the skin, then the anatomy again.
+    await effects.getByRole('button', { name: /^Efeito só na mulher/u }).click();
+    await expect(board(page)).toHaveAttribute('data-system', 'reproductive');
+    await expect(board(page)).toHaveAttribute('data-looks', '');
+    await effects.getByRole('button', { name: /^Espinhas no rosto/u }).click();
+    await expect(board(page)).toHaveAttribute('data-looks', 'spots');
+    await expect(effects).toContainText('Ilustração do efeito em um corpo sintético.');
+    await effects.getByRole('button', { name: /^Espinhas no rosto/u }).click();
+    await expect(board(page)).toHaveAttribute('data-looks', '');
     // The keys walk the places in view, and Escape goes back one step at a time.
     await stage(page).focus();
     await page.keyboard.press('ArrowRight');
@@ -335,7 +358,7 @@ test.describe('Controle de danos', () => {
     await page.goto(`${site}/controle-de-danos?faixa=pressao`);
     const all = block(page, 'pressao').getByTestId('effects');
     await expect(all).toContainText('Em homens e mulheres');
-    await expect(all.getByRole('link', { name: /^Fonte/u })).toHaveCount(3);
+    await expect(all.getByRole('link', { name: /^Fonte/u })).toHaveCount(4);
   });
 
   test('AC-037.5 a chosen collateral answers before its page arrives', async ({ page }) => {

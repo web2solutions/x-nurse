@@ -6,12 +6,12 @@ export { MoleculeThumb } from './components/UI/scenes/molecule-thumb';
 export { DomainGlyph } from './components/UI/scenes/domain-glyph';
 export { AtlasCredit } from './components/UI/scenes/atlas-credit';
 export { serveAtlasFrom } from './atlas-files';
-export { atlasOrgans } from './atlas-outline';
+export { default as atlasOrgans } from './atlas-organs';
 export {
   STRAND_LIMIT, bodySystems, figureKinds, systemLabels,
 } from './scene-layout';
 export type {
-  BodySystem, FigureKind, BodyPlace, SceneSpec,
+  BodySystem, FigureKind, BodyPlace, Look, SceneSpec, Sex,
 } from './scene-layout';
 export type { ResidueClass } from './residues';
 export { readableChain, residueInfo, residueLegend } from './residues';

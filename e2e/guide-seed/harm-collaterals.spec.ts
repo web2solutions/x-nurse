@@ -60,6 +60,10 @@ test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the 
   await expect(effects).toContainText('O cabelo fica ralo no topo');
   await expect(effects).toContainText('Pelos grossos no queixo e no buço');
   await expect(effects).not.toContainText('próstata');
+  // 023/AC-023.1: hair loss shows on the skin, in the sex chosen.
+  await effects.getByRole('button', { name: /^O cabelo fica ralo no topo/u }).click();
+  await expect(board).toHaveAttribute('data-looks', 'crown');
+  await expect(board).toHaveAttribute('data-sex', 'women');
   // Primobolan does not turn into DHT, so nothing that lowers DHT is offered for it.
   await at('faixa=virilizacao&uso=primobolan');
   await expect(items).toContainText('Spironolactone');

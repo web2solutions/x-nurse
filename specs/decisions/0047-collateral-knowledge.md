@@ -26,7 +26,9 @@ source can fill.
   each collateral on the body and the Portuguese name of each published class. No rule over the text
   of a class ties an item to a collateral.
 - `collateral_effects` says where a collateral acts on the body, in men, in women, or in both, and how.
-  The atlas is of a male body; the seed refuses an effect in women over an organ of men.
+  `body_place_points` holds the point of a place on the body of a man and on the one of a woman; the
+  seed refuses an effect in a sex that has no point there. `look` says how an effect on the hair or
+  on the skin shows, and is empty for an effect inside the body.
 - A value that no source states is not stored. The sentences are short paraphrases in Portuguese.
 
 ## Consequences

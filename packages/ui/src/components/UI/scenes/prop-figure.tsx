@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
-  macroColors, PLATE_LIMIT, platePlace, type BodySystem, type Muscle, type Prop,
+  macroColors, PLATE_LIMIT, platePlace, type BodySystem, type Look, type Muscle, type Prop,
+  type Sex,
 } from '../../../scene-layout';
 import AtlasFigure from './atlas-figure';
 import {
@@ -25,6 +26,9 @@ export default class PropFigure {
   #atlas: AtlasFigure | null = null;
 
   #near = 1;
+
+  /** Whose body is drawn; its places move with it. */
+  #sex: Sex = 'men';
 
   #prop: Prop;
 
@@ -72,9 +76,10 @@ export default class PropFigure {
   /** Leaves only these signals of a body on it; null leaves all of them. */
   mark(shown: readonly number[] | null): void { this.#shown = shown; }
 
-  /** Puts one system of a body in focus; null shows the whole body. */
-  focus(system: BodySystem | null): Promise<void> {
-    return this.#atlas?.focus(system) ?? Promise.resolve();
+  /** Puts one system of a body in focus; null shows the whole body, and looks show its skin. */
+  focus(system: BodySystem | null, sex: Sex = 'men', looks: readonly Look[] = []): Promise<void> {
+    this.#sex = sex;
+    return this.#atlas?.focus(system, sex, looks) ?? Promise.resolve();
   }
 
   dispose(): void {
@@ -305,12 +310,13 @@ export default class PropFigure {
     });
     const points = places.flatMap((place, index) => {
       if (!place) return [];
-      const at: [number, number, number] = [place.x, place.y, place.z];
-      const core = part(new THREE.SphereGeometry(0.022, 24, 16), light(1), { at });
-      const halo = part(new THREE.SphereGeometry(0.055, 24, 16), light(0.3), { at });
+      const core = part(new THREE.SphereGeometry(0.022, 24, 16), light(1));
+      const halo = part(new THREE.SphereGeometry(0.055, 24, 16), light(0.3));
       [core, halo].forEach((mesh, order) => { Object.assign(mesh, { renderOrder: 11 - order }); mesh.userData.index = index; });
       figure.add(core, halo);
-      return [{ index, core, halo, glow: 0 }];
+      return [{
+        index, place, core, halo, glow: 0,
+      }];
     });
     this.#follow = (rate) => {
       const now = performance.now() / 1000;
@@ -319,8 +325,13 @@ export default class PropFigure {
       points.forEach((point, order) => {
         point.glow += ((point.index === lit ? 1 : 0) - point.glow) * rate;
         // The others step back while one is chosen, and never disappear.
-        const there = this.#shown === null || this.#shown.includes(point.index);
-        [point.core, point.halo].forEach((mesh) => { Object.assign(mesh, { visible: there }); });
+        const spot = point.place[this.#sex];
+        const there = spot !== null
+          && (this.#shown === null || this.#shown.includes(point.index));
+        [point.core, point.halo].forEach((mesh) => {
+          Object.assign(mesh, { visible: there });
+          if (spot) mesh.position.set(spot.x, spot.y, spot.z);
+        });
         const rest = this.#near * (lit === null ? 1 : 0.55 + point.glow * 0.45);
         const beat = (now * 0.8 + order * 0.37) % 1;
         point.core.scale.setScalar(rest * (1 + point.glow * 0.5));

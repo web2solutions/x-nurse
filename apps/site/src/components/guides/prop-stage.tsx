@@ -26,6 +26,7 @@ export function PropStage({ prop, label, className }: {
         label={label}
         selected={0}
         system={place?.system ?? null}
+        sex={place && !place.men ? 'women' : 'men'}
         onPick={() => {}}
         className={className}
         poster={<PropArt prop={prop} className="h-[85%]" />}

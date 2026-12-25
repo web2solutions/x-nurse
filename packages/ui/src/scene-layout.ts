@@ -2,6 +2,12 @@
 export const muscles = ['chest', 'back', 'shoulders', 'arms', 'core', 'glutes', 'legs'] as const;
 export type Muscle = (typeof muscles)[number];
 
+/** Whose body it is: the model of a man or of a woman (005/FR-036). */
+export type Sex = 'men' | 'women';
+
+/** How a collateral shows on the outside of the body (023/FR-023). */
+export type Look = 'hairline' | 'crown' | 'spots' | 'hair';
+
 /** The systems of the body a visitor can put in focus (005/FR-036). */
 export const bodySystems = [
   'muscular', 'skeletal', 'cardiovascular', 'respiratory', 'digestive', 'urinary', 'nervous',
@@ -9,13 +15,15 @@ export const bodySystems = [
 ] as const;
 export type BodySystem = (typeof bodySystems)[number];
 
+type Spot = { x: number; y: number; z: number };
+
 /**
- * A place of the drawn body, as it is stored: a point on the skin, measured in front of an organ of
- * the atlas (023/FR-019). `system` shows that organ; a place of the skin itself has none.
+ * A place of the drawn body, as it is stored: a point on the skin of each sex that has the organ,
+ * measured in front of it (023/FR-019). `system` shows that organ; a place of the skin has none.
  */
 export type BodyPlace = {
   slug: string; name: string; system: BodySystem | null;
-  x: number; y: number; z: number;
+  men: Spot | null; women: Spot | null;
 };
 
 /** The colors of the macronutrients, in every drawing and every legend. */
@@ -50,6 +58,8 @@ export type Prop =
     kind: 'signals'; color: string; places: readonly (BodyPlace | null)[]; lit: number | null;
     /** The only points to draw; absent for all of them. */
     shown?: readonly number[] | null;
+    /** Whose body it is; absent for the one that has the lit place. */
+    sex?: Sex;
   };
 export type Figure = { kind: FigureKind; color: string } | Prop;
 
@@ -211,6 +221,16 @@ export const systemViews: Partial<Record<BodySystem, readonly [middle: number, h
   nervous: [1.05, 0.72],
   endocrine: [0.72, 1.02],
   reproductive: [0, 0.5],
+};
+
+/** The same for the model of a woman, who is shorter and has the breasts in this system. */
+export const womanViews: typeof systemViews = {
+  respiratory: [0.6, 0.66],
+  digestive: [0.38, 0.84],
+  urinary: [0.05, 0.6],
+  nervous: [0.82, 0.68],
+  endocrine: [0.6, 0.92],
+  reproductive: [0.3, 0.62],
 };
 
 /** The groups seen from behind. */

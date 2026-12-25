@@ -25,7 +25,13 @@ describe('the drawing of a card (005/FR-029)', () => {
 
   it('lights the place of the collateral a record ties to it, and none without a record', () => {
     const heart = {
-      slug: 'coracao', name: 'Coração', system: 'cardiovascular' as const, x: 0.05, y: 0.85, z: 0.25, concepts: ['FMA13884'],
+      slug: 'coracao',
+      name: 'Coração',
+      system: 'cardiovascular' as const,
+      women: null,
+      men: {
+        x: 0.05, y: 0.85, z: 0.25, concepts: ['FMA13884'],
+      },
     };
     const domain = {
       contexts: [{ productSlug: 'item', collateral: 'Pressão' }],

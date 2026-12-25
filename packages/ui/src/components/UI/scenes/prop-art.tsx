@@ -1,7 +1,7 @@
 import { atlasFile } from '../../../atlas-files';
-import { atlasOutline } from '../../../atlas-outline';
+import { atlasOutline } from '../../../atlas-men';
 import {
-  isBehind, macroColors, muscles, PLATE_LIMIT, platePlace, type BodySystem, type Muscle, type Prop,
+  isBehind, macroColors, muscles, PLATE_LIMIT, platePlace, type BodySystem, type Look, type Muscle, type Prop,
 } from '../../../scene-layout';
 import { cn } from '../../../cn';
 
@@ -176,27 +176,46 @@ function Body({
   );
 }
 
-/** The body with its signals: the chosen one large, with a ring; the others small. */
+/** How much closer the drawing of the skin is. */
+const NEAR = 2.4;
+
+/**
+ * The body with its signals: the chosen one large, with a ring; the others small. Looks draw the
+ * body with its skin, from closer (023/FR-023).
+ */
 function Signals({
-  color, places, lit, shown = null, system,
-}: Extract<Prop, { kind: 'signals' }> & { system?: BodySystem | null }) {
+  color, places, lit, shown = null, sex, system, looks = [],
+}: Extract<Prop, { kind: 'signals' }> & {
+  system?: BodySystem | null; looks?: readonly Look[];
+}) {
   const place = lit === null ? null : places[lit];
   const own = system === undefined ? place?.system : system;
+  const whose = sex ?? (place && !place.men ? 'women' : 'men');
+  const start = whose === 'women' ? 'women-' : '';
+  const spots = places.flatMap((one, index) => {
+    const spot = one?.[whose];
+    return one && spot && (!shown || shown.includes(index)) ? [{ ...spot, slug: one.slug, index }] : [];
+  });
+  const [look] = looks;
+  const seen = lit === null ? spots : spots.filter(({ index }) => index === lit);
+  const middle = seen.reduce((sum, { y }) => sum + y, 0) / Math.max(seen.length, 1);
+  const behind = look !== undefined && seen.some(({ z }) => z < 0) && seen.length === 1;
+  const close = look ? NEAR : 1;
   return (
-    <>
-      <Picture name={own ?? 'frente'} />
-      {places.map((place, index) => {
-        if (!place || (shown && !shown.includes(index))) return null;
-        const { slug, x, y } = place;
+    <g transform={look ? `translate(50 61) scale(${NEAR}) translate(-50 ${middle * 37 - 61})` : undefined}>
+      <Picture name={`${start}${look ? `pele-${look}${behind ? '-costas' : ''}` : own ?? 'frente'}`} />
+      {spots.map(({
+        slug, x, y, index,
+      }) => {
         const chosen = index === lit;
         return (
-          <g key={slug} transform={`translate(${50 + x * 37} ${61 - y * 37})`} data-signal={slug} data-index={index} data-lit={chosen}>
+          <g key={slug} transform={`translate(${50 + x * 37} ${61 - y * 37}) scale(${1 / close})`} data-signal={slug} data-index={index} data-lit={chosen}>
             {chosen ? <circle r="8" fill={color} fillOpacity="0.25" stroke={color} strokeWidth="1.2" /> : null}
             <circle r={chosen ? 3.6 : 2} fill={color} fillOpacity={chosen || lit === null ? 1 : 0.45} />
           </g>
         );
       })}
-    </>
+    </g>
   );
 }
 
@@ -204,6 +223,7 @@ const draw = (
   prop: Prop,
   body?: {
     side?: 'front' | 'back'; onPickMuscle?: (muscle: Muscle) => void; system?: BodySystem | null;
+    looks?: readonly Look[];
   },
 ) => {
   if (prop.kind === 'tower') return <Tower {...prop} />;
@@ -217,7 +237,7 @@ const draw = (
 
 /** The flat drawing of one object, for the cards and for a visitor without 3D (decision 0026). */
 export function PropArt({
-  prop, className, side, system, onPickMuscle,
+  prop, className, side, system, looks, onPickMuscle,
 }: {
   prop: Prop;
   className?: string;
@@ -225,6 +245,8 @@ export function PropArt({
   side?: 'front' | 'back';
   /** The system a body with signals shows; without it, the one of the chosen signal. */
   system?: BodySystem | null;
+  /** What the skin of that body shows. */
+  looks?: readonly Look[];
   /** When set, each visible muscle is a tap target (016/FR-004, AC-004.1). */
   onPickMuscle?: (muscle: Muscle) => void;
 }) {
@@ -235,7 +257,9 @@ export function PropArt({
       className={className}
       data-prop={prop.kind}
     >
-      {draw(prop, { side, system, onPickMuscle })}
+      {draw(prop, {
+        side, system, looks, onPickMuscle,
+      })}
     </svg>
   );
 }

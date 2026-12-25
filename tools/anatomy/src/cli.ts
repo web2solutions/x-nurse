@@ -3,12 +3,14 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
-import bodyPlaces from './body-places.ts';
+import { readBodies, type Sex } from './bodies.ts';
+import { readHra } from './atlas-hra.ts';
 import { writeGlb, type Organ } from './glb.ts';
 import { spinalCord, thyroid } from './drawn.ts';
 import {
   ecorchePlace, opened, readEcorche, tendonsOf,
 } from './ecorche.ts';
+import { eyesOf, skinPart, underFace } from './head.ts';
 import outlines from './outline.ts';
 import { chestRoom, hullsOf } from './hull.ts';
 import {
@@ -18,10 +20,14 @@ import Shade from './shade.ts';
 import {
   lobeOf, placesOf, systems, unnamed, type Place,
 } from './systems.ts';
+import { ofMen, womanOf } from './woman.ts';
 
-const credit = 'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Reduced and regrouped.';
+const parts3d = 'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. ';
+const reference = 'Organs of the woman: Human Reference Atlas, NIH HuBMAP, CC BY 4.0. ';
+const skins = 'Skin: MakeHuman, CC0 1.0. ';
+const changed = 'Reduced, regrouped, and shaped.';
 /** The muscles come from another atlas, and their file keeps its license (decision 0043). */
-const creditOfMuscles = 'Z-Anatomy, the open source atlas of anatomy, CC BY-SA 4.0, derived from BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. Reduced and regrouped; this file is licensed under CC BY-SA 4.0.';
+const creditOfMuscles = 'Z-Anatomy, the open source atlas of anatomy, CC BY-SA 4.0, derived from BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. Ears, lids, lips, nose, and eyes: MakeHuman, CC0 1.0. Reduced, regrouped, and shaped; this file is licensed under CC BY-SA 4.0.';
 
 /** The training groups of `scene-layout.ts`. */
 const trained = ['chest', 'back', 'shoulders', 'arms', 'core', 'glutes', 'legs'];
@@ -89,29 +95,47 @@ const joined = (
 const literal = (value: unknown): string => JSON.stringify(value, null, 2)
   .replaceAll('"', "'").replace(/'(\w+)':/gu, '$1:').replace(/(['\]}])\n/gu, '$1,\n');
 
-/** Reads the unpacked atlas and writes one file a system (005/FR-036, decision 0043). */
-async function build(
-  source: string,
-  muscles: string,
-  target: string,
-  drawing: string,
-  bodyPoints: string,
-): Promise<void> {
+type Folders = {
+  /** The OBJ files of BodyParts3D. */
+  organs: string;
+  /** The GLB files of Z-Anatomy. */
+  muscles: string;
+  /** The mesh, the weights, and the shapes of MakeHuman, for a man and for a woman. */
+  men: string; women: string;
+  /** The GLB files of the woman of the Human Reference Atlas. */
+  reference: string;
+};
+
+/** The name of the files of each body. */
+const files: Record<Sex, string> = { men: '', women: 'women-' };
+
+/** Reads the unpacked atlases and writes one file a system (005/FR-036, decision 0043). */
+async function build(folders: Folders, sex: Sex, target: string, drawing: string): Promise<void> {
   await MeshoptSimplifier.ready;
   await mkdir(target, { recursive: true });
-  const files = (await readdir(source)).filter((file) => file.endsWith('.obj')).sort();
-  const parts = await Promise.all(files
-    .map(async (file) => {
-      const text = await readFile(path.join(source, file), 'utf8');
-      return { ...readPart(file, text), concept: /Concept ID : (\w+)/u.exec(text)?.[1] ?? '' };
-    }));
+  const listed = (await readdir(folders.organs)).filter((file) => file.endsWith('.obj')).sort();
+  const atlas = await Promise.all(listed.map(async (file) => (
+    readPart(file, await readFile(path.join(folders.organs, file), 'utf8')))));
+  const bodies = await readBodies(atlas, folders.men, folders.women);
+  const lay = underFace(bodies.men);
+  const real = sex === 'women' ? (await Promise.all((await readdir(folders.reference))
+    .filter((file) => file.endsWith('.glb')).map(async (file) => (
+      readHra(new Uint8Array(await readFile(path.join(folders.reference, file)))))))).flat() : [];
+  const woman = sex === 'women' ? womanOf(
+    bodies,
+    atlas.filter(({ name }) => /hip bone$/iu.test(name)).map(({ mesh }) => mesh),
+    real,
+  ) : null;
+  const shaped = woman?.shaped ?? ((mesh: Mesh) => mesh);
+  const parts = atlas.filter(({ name }) => !woman || !ofMen.test(name));
   const wholes = new Map<string, Map<string, Whole>>(systems.map((system) => [system, new Map()]));
-  const put = ({ system, ...named }: Place, mesh: Mesh) => {
-    const own = wholes.get(system)!;
+  const put = ({ system, ...named }: Place, mesh: Mesh, own = false) => {
+    const list = wholes.get(system)!;
     const key = `${named.label}|${named.tone}`;
-    const whole = own.get(key) ?? { place: named, meshes: [] };
-    whole.meshes.push(mesh);
-    own.set(key, whole);
+    const whole = list.get(key) ?? { place: named, meshes: [] };
+    const placed = own ? mesh : shaped(mesh);
+    whole.meshes.push(woman && !own && system === 'muscular' ? woman.flat(placed) : placed);
+    list.set(key, whole);
   };
   const lobes = new Map<string, number[]>();
   const skipped: string[] = [];
@@ -144,19 +168,29 @@ async function build(
     )
       .forEach((mesh) => put({ system: 'respiratory', label: 'Pulmões', tone: 'lung' }, mesh));
   });
-  const skin = parts.find(({ name }) => name === 'Skin');
-  if (!skin) throw new Error('The atlas has no skin.');
-  const list = bodyPlaces(parts, skin.mesh);
-  await writeFile(bodyPoints, `${JSON.stringify(list, null, 2)}\n`);
-  process.stdout.write(`${list.length} places\n`);
   const figure = (await Promise.all(['muscles', 'skeleton', 'organs'].map(async (file) => (
-    readEcorche(file, await readFile(path.join(muscles, `${file}.glb`)))
+    readEcorche(file, await readFile(path.join(folders.muscles, `${file}.glb`)))
   )))).flat();
   figure.forEach((part) => {
     const named = ecorchePlace(part);
-    if (!named) return;
+    // The eyes and the nose come with the face.
+    if (!named || named.label === 'Olhos' || /alar cartilage|nasal sept/iu.test(part.name)) return;
     const covers = /abdominal oblique|transversus abdominis/iu.test(part.name);
-    put({ system: 'muscular', ...named }, covers ? opened(part.mesh) : part.mesh);
+    put({ system: 'muscular', ...named }, lay(covers ? opened(part.mesh) : part.mesh));
+  });
+  const face = (label: string, tone: string, mesh: Mesh) => put({
+    system: 'muscular', label, tone, group: 'other',
+  }, mesh, true);
+  face('Orelhas', 'ear', skinPart(bodies[sex], 'ear'));
+  face('Lábios', 'lip', skinPart(bodies[sex], 'lip'));
+  face('Pálpebras', 'lid', skinPart(bodies[sex], 'lid'));
+  face('Nariz', 'nose', skinPart(bodies[sex], 'nose'));
+  eyesOf(bodies[sex]).forEach(({ tone, mesh }) => face('Olhos', tone, mesh));
+  // The breast lies on the muscles of the chest, so the whole body shows it too.
+  if (woman) face('Mamas', 'breast', skinPart(bodies.women, 'breast'));
+  woman?.organs.forEach(({ place: own, mesh }) => {
+    put(own, mesh, true);
+    if (own.label === 'Ovários') put({ ...own, system: 'endocrine' }, mesh, true);
   });
   put({ system: 'endocrine', label: 'Tireoide', tone: 'thyroid' }, thyroid());
   put(
@@ -167,7 +201,7 @@ async function build(
     .flatMap(({ meshes }) => meshes);
   const written: [string, Organ[]][] = [
     ['skin', [joined(
-      { place: { label: 'Corpo', tone: 'skin' }, meshes: [skin.mesh] },
+      { place: { label: 'Corpo', tone: 'skin' }, meshes: [bodies[sex].mesh] },
       slack.skin!,
       new Shade([]),
     )]],
@@ -175,48 +209,50 @@ async function build(
       const shade = new Shade(taken(system));
       return [system, [...own.values()].map((whole) => joined(
         whole,
-        ['Face', 'Olhos', 'Dentes'].includes(whole.place.label) ? slack.head! : slack[system]!,
+        ['Face', 'Olhos', 'Dentes', 'Orelhas', 'Lábios', 'Pálpebras', 'Nariz', 'Mamas'].includes(whole.place.label) ? slack.head! : slack[system]!,
         shade,
       ))];
     }),
   ];
   await written.reduce(async (before, [system, organs]) => {
     await before;
-    const bytes = await writeGlb(organs, system === 'muscular' ? creditOfMuscles : credit);
-    await writeFile(path.join(target, `${system}.glb`), bytes);
+    const bytes = await writeGlb(organs, system === 'muscular'
+      ? `${creditOfMuscles}${woman ? ` ${reference.trim()}` : ''}`
+      : `${system === 'skin' ? '' : parts3d}${woman && system !== 'skin' ? reference : ''}${skins}${changed}`);
+    await writeFile(path.join(target, `${files[sex]}${system}.glb`), bytes);
     const faces = organs.reduce((sum, organ) => sum + organ.faces.length / 3, 0);
     process.stdout.write(`${system}: ${organs.length} organs, ${faces} triangles, ${Math.round(bytes.length / 1024)} KB\n`);
   }, Promise.resolve());
-  const drawn = outlines(
-    written
-      .flatMap(([system, organs]) => (system === 'muscular' ? organs : [])),
-    trained,
-  );
   const organs = Object.fromEntries(written.filter(([system]) => system !== 'skin')
     .map(([system, own]) => [system, [...new Set(own.map(({ extras }) => extras.label!))].sort((a, b) => a.localeCompare(b, 'pt-BR'))]));
-  await writeFile(drawing, [
+  const muscular = written.flatMap(([system, own]) => (system === 'muscular' ? own : []));
+  await writeFile(path.join(drawing, `atlas-${sex}.ts`), [
     '/** Written by `tools/anatomy` from the reduced atlas (decision 0043). Do not edit. */',
-    "import type { BodySystem, Muscle } from './scene-layout';",
+    `import type { BodySystem${woman ? '' : ', Muscle'} } from './scene-layout';`,
     '',
-    '/** The training groups as they show from the front and from behind. */',
-    `export const atlasOutline: Record<'front' | 'back', Partial<Record<Muscle, string>>> = ${literal(drawn)};`,
+    ...woman ? [] : [
+      '/** The training groups as they show from the front and from behind. */',
+      `export const atlasOutline: Record<'front' | 'back', Partial<Record<Muscle, string>>> = ${literal(outlines(muscular, trained))};`,
+      '',
+    ],
+    `/** The names of what each system of the ${woman ? 'woman' : 'man'} shows. */`,
+    `${woman ? '' : 'export '}const organsOf${woman ? 'Women' : 'Men'}: Record<BodySystem, readonly string[]> = ${literal(organs)};`,
     '',
-    '/** The names of what each system shows. */',
-    `export const atlasOrgans: Record<BodySystem, readonly string[]> = ${literal(organs)};`,
-    '',
+    ...woman ? ['export default organsOfWomen;', ''] : [],
   ].join('\n'));
   process.stdout.write(`Not shown: ${[...new Set(skipped)].filter(Boolean).sort().join('; ')}\n`);
 }
 
-const [source, muscles] = process.argv.slice(2);
-if (!source || !muscles) {
-  throw new Error('Usage: bun run build <folder of the BodyParts3D OBJ files> <folder of the Z-Anatomy GLB files>');
+const [organs, muscles, men, women, atlasOfWoman, sex] = process.argv.slice(2);
+if (!organs || !muscles || !men || !women || !atlasOfWoman || (sex !== 'men' && sex !== 'women')) {
+  throw new Error('Usage: bun run build <BodyParts3D OBJ files> <Z-Anatomy GLB files> <MakeHuman mesh and shapes> <MakeHuman shapes of a woman> <Human Reference Atlas GLB files> <men|women>');
 }
 const root = path.resolve(import.meta.dir, '../../..');
 await build(
-  source,
-  muscles,
+  {
+    organs, muscles, men, women, reference: atlasOfWoman,
+  },
+  sex,
   path.join(root, 'apps/site/public/anatomia'),
-  path.join(root, 'packages/ui/src/atlas-outline.ts'),
-  path.join(root, 'seed/body-places.json'),
+  path.join(root, 'packages/ui/src'),
 );

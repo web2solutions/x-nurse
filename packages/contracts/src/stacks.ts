@@ -100,10 +100,17 @@ export const collateralSchema = z.object({
 });
 
 /**
- * A point on the skin of the drawn body, measured in front of an organ of the atlas (023/FR-019).
- * `system` shows that organ, and `concepts` are the ones of the Foundational Model of Anatomy the
- * point was measured on.
+ * A point on the skin of a drawn body, measured in front of an organ of the atlas (023/FR-019).
+ * `concepts` are the ones of the Foundational Model of Anatomy the point was measured on.
  */
+const bodyPointSchema = z.object({
+  x: z.number().min(-1).max(1),
+  y: z.number().min(-2).max(2),
+  z: z.number().min(-1).max(1),
+  concepts: z.array(z.string().regex(/^FMA\d+$/u)).min(1),
+});
+
+/** A place of the body, with its point in each sex that has the organ `system` shows. */
 export const bodyPlaceSchema = z.object({
   slug,
   name: z.string().min(1).max(80),
@@ -111,11 +118,9 @@ export const bodyPlaceSchema = z.object({
     'muscular', 'skeletal', 'cardiovascular', 'respiratory', 'digestive', 'urinary', 'nervous',
     'endocrine', 'reproductive',
   ]).nullable(),
-  x: z.number().min(-1).max(1),
-  y: z.number().min(-2).max(2),
-  z: z.number().min(-1).max(1),
-  concepts: z.array(z.string().regex(/^FMA\d+$/u)).min(1),
-});
+  men: bodyPointSchema.nullable(),
+  women: bodyPointSchema.nullable(),
+}).refine(({ men, women }) => men !== null || women !== null);
 
 /** A published class of products with its Portuguese name, and whether it names a plant. */
 export const productClassSchema = z.object({
@@ -155,6 +160,8 @@ export const collateralEffectSchema = z.object({
   sex: z.enum(['men', 'women', 'both']),
   what: z.string().min(1).max(80),
   how: z.string().min(1).max(200),
+  /** How it shows on the hair or on the skin; null inside the body (023/FR-023). */
+  look: z.enum(['hairline', 'crown', 'hair', 'spots']).nullable(),
   ...sourced,
 });
 

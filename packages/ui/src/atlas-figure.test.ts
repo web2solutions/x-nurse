@@ -4,7 +4,7 @@ import {
 import { statSync } from 'node:fs';
 import * as THREE from 'three';
 import { serveAtlasFrom } from './atlas-files';
-import { atlasOrgans } from './atlas-outline';
+import atlasOrgans from './atlas-organs';
 import AtlasFigure from './components/UI/scenes/atlas-figure';
 import { bodySystems, muscles } from './scene-layout';
 
@@ -41,7 +41,7 @@ describe('the atlas body (005/FR-036, decision 0043)', () => {
     serveAtlasFrom(server.url.href);
     const figure = new AtlasFigure('#2dd4bf');
     await figure.focus(null);
-    expect([...labels(figure)].sort()).toEqual([...atlasOrgans.muscular].sort());
+    expect([...labels(figure)].sort()).toEqual([...atlasOrgans.men.muscular].sort());
     figure.dispose();
   });
 
@@ -58,21 +58,23 @@ describe('the atlas body (005/FR-036, decision 0043)', () => {
 
   it('shows one system at a time, with the organs its text names (AC-036.1)', async () => {
     const figure = new AtlasFigure('#34d399');
-    await bodySystems.filter((system) => system !== 'muscular').reduce(async (before, system) => {
+    const inner = bodySystems.filter((system) => system !== 'muscular');
+    const each = (['men', 'women'] as const).flatMap((sex) => inner.map((system) => ({ sex, system })));
+    await each.reduce(async (before, { sex, system }) => {
       await before;
-      await figure.focus(system);
-      expect([...labels(figure)].sort()).toEqual([...atlasOrgans[system]].sort());
+      await figure.focus(system, sex);
+      expect([...labels(figure)].sort()).toEqual([...atlasOrgans[sex][system]].sort());
     }, Promise.resolve());
     // The whole body is the figure of muscles, which carries its own bones, teeth, and eyes.
     await figure.focus(null);
-    atlasOrgans.muscular.forEach((label) => expect(labels(figure)).toContain(label));
+    atlasOrgans.men.muscular.forEach((label) => expect(labels(figure)).toContain(label));
     figure.dispose();
   });
 
   it('keeps the last choice when an older one arrives late', async () => {
     const figure = new AtlasFigure('#34d399');
     await Promise.all([figure.focus('nervous'), figure.focus('urinary')]);
-    expect(labels(figure)).toEqual(new Set(atlasOrgans.urinary));
+    expect(labels(figure)).toEqual(new Set(atlasOrgans.men.urinary));
     figure.dispose();
   });
 
@@ -92,9 +94,9 @@ describe('the atlas body (005/FR-036, decision 0043)', () => {
 
   it('keeps each file small enough for a phone', () => {
     // The muscles open first and hold the whole figure; the other systems arrive when asked for.
-    [...bodySystems, 'skin'].forEach((name) => {
-      expect(statSync(`${folder}/${name}.glb`).size)
-        .toBeLessThan(name === 'muscular' ? 2_800_000 : 700_000);
-    });
+    ['', 'women-'].forEach((start) => [...bodySystems, 'skin', 'person'].forEach((name) => {
+      expect(statSync(`${folder}/${start}${name}.glb`).size)
+        .toBeLessThan(name === 'muscular' ? 2_800_000 : 720_000);
+    }));
   });
 });

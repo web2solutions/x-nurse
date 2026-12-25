@@ -10,14 +10,14 @@ import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import {
   AtlasCredit, atlasOrgans, bodySystems, DomainStage, PropArt, systemLabels,
-  type BodyPlace, type BodySystem, type SceneSpec,
+  type BodyPlace, type BodySystem, type Look, type SceneSpec, type Sex,
 } from '@x-nurse/ui/scenes';
 import type {
   Effect, Signal, SignalItem, Source,
 } from '../../lib/compound-scenes';
 import type { Compound } from '../../lib/harm-items';
 import {
-  chainOf, effectsIn, pointsOf, sidesOf, type Chain, type Sex, type StackLink,
+  chainOf, effectsIn, placeIn, pointsOf, sidesOf, type Chain, type StackLink,
 } from '../../lib/harm-map';
 import { EvidenceList } from './evidence-list';
 import { SignalThreads, type Line, type ThreadsHandle } from './signal-threads';
@@ -68,18 +68,17 @@ export function Care({ care }: { care: Signal['care'] }) {
 
 /** Every collateral by its name, around the body, on the side of its point (005/AC-037.1). */
 function Names({
-  signals, hrefs, headed, onPick, onHot,
+  signals, sex, hrefs, headed, onPick, onHot,
 }: {
-  signals: readonly Signal[]; hrefs?: Record<string, string>;
+  signals: readonly Signal[]; sex: Sex; hrefs?: Record<string, string>;
   /** The sentence stands over the scene, on the left. */
   headed: boolean;
   onPick: (index: number) => void; onHot: (id: string) => void;
 }) {
-  const sides = useMemo(() => sidesOf(signals), [signals]);
+  const sides = useMemo(() => sidesOf(signals, sex), [signals, sex]);
   const name = (index: number, right: boolean) => {
-    const {
-      key, label, items, place,
-    } = signals[index]!;
+    const { key, label, items } = signals[index]!;
+    const place = placeIn(signals[index]!, sex);
     const look = cn('group pointer-events-auto flex min-h-10 max-w-full items-center gap-2 text-[13px] font-semibold leading-[1.15] hover:text-[var(--domain)] lg:min-h-9 lg:text-base', right ? 'text-left' : 'flex-row-reverse text-right');
     const body = (
       <>
@@ -148,32 +147,50 @@ const described = {
   both: 'Em homens e mulheres', men: 'As fontes descrevem em homens', women: 'As fontes descrevem em mulheres',
 } as const;
 
+/** The model of a man or of a woman (005/AC-036.4). */
+const SexChoice = ({ sex, onSex, className }: {
+  sex: Sex; onSex: (sex: Sex) => void; className?: string;
+}) => (
+  <div role="group" aria-label="Em quem" className={cn('pointer-events-auto inline-flex rounded-full border border-border bg-background p-0.5', className)}>
+    {(['men', 'women'] as const).map((own) => (
+      <button key={own} type="button" aria-pressed={sex === own} onClick={() => onSex(own)} className={cn('min-h-9 whitespace-nowrap rounded-full px-3 text-sm font-semibold lg:px-4', sex === own ? 'bg-foreground text-background' : 'text-muted hover:text-foreground')}>{sexes[own]}</button>
+    ))}
+  </div>
+);
+
+const adapted = 'Pelve, útero, ovários e mamas de atlas feminino. Os demais órgãos e os músculos: atlas masculino adaptado.';
+
+/** What of the model is adapted, or only an illustration (005/AC-036.4, 023/FR-023). */
+const About = ({ sex, skin, className }: { sex: Sex; skin: boolean; className?: string }) => {
+  if (skin) return <p className={className}>Ilustração do efeito em um corpo sintético.</p>;
+  return sex === 'women'
+    ? <p className={className}>{adapted}</p>
+    : null;
+};
+
 const more = (all: readonly unknown[]) => (all.length > SHOWN ? `mais ${all.length - SHOWN}` : '');
 
 /** Where the chosen collateral acts, in whom, and what acts on it, beside the body (023/FR-022). */
 function Sides({
-  signal, chain, compound, acts, chosen, onSex, onEffect, onHot,
+  signal, chain, compound, acts, chosen, skin, onSex, onEffect, onHot,
 }: {
   signal: Signal; chain: Chain; compound: Compound | null;
   acts: ReturnType<typeof effectsIn>;
   /** The place of the effect in focus. */
   chosen: string;
+  /** The body shows its skin. */
+  skin: boolean;
   onSex: (sex: Sex) => void; onEffect: (place: string) => void; onHot: (id: string) => void;
 }) {
+  const high = ({ place }: Effect) => place[acts.sex]?.y ?? 0;
   return (
     <>
       <div className={cn(column, far.left, 'lg:top-56 lg:w-72 lg:items-end lg:text-right')} data-testid="signal-effects">
         <h2 className="mb-1 text-sm font-semibold text-danger">{acts.effects.length ? 'Onde afeta o corpo' : 'Sem local descrito com fonte'}</h2>
         {acts.effects.length && acts.only ? <p className="mb-1 text-xs text-muted">{described[acts.only]}</p> : null}
-        {acts.only ? null : (
-          <div role="group" aria-label="Em quem" className="pointer-events-auto mb-1 inline-flex rounded-full border border-border bg-background p-0.5">
-            {(['men', 'women'] as const).map((sex) => (
-              <button key={sex} type="button" aria-pressed={acts.sex === sex} onClick={() => onSex(sex)} className={cn('min-h-9 whitespace-nowrap rounded-full px-3 text-sm lg:px-4 font-semibold', acts.sex === sex ? 'bg-foreground text-background' : 'text-muted hover:text-foreground')}>{sexes[sex]}</button>
-            ))}
-          </div>
-        )}
+        {acts.only === 'men' || acts.only === 'women' ? null : <SexChoice sex={acts.sex} onSex={onSex} className="mb-1" />}
         <ul className="w-full">
-          {[...acts.effects].sort((a, b) => b.place.y - a.place.y).map(({ place, what }) => (
+          {[...acts.effects].sort((a, b) => high(b) - high(a)).map(({ place, what }) => (
             <li key={place.slug} className="lg:flex lg:justify-end">
               <button
                 type="button"
@@ -192,7 +209,7 @@ function Sides({
             </li>
           ))}
         </ul>
-        {acts.sex === 'women' && acts.effects.length ? <p className="mt-1 text-xs leading-snug text-muted lg:max-w-56">O modelo é de um corpo masculino. O ponto marca a região.</p> : null}
+        <About sex={acts.sex} skin={skin} className="mt-1 text-xs leading-snug text-muted lg:max-w-60" />
       </div>
       <div className={cn(column, far.right, 'lg:top-16')} data-testid="signal-items">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-[var(--domain)]"><Loose id="itens" /> {chain.items.length ? 'O que age' : 'Sem um item que aja aqui'}</h2>
@@ -331,16 +348,18 @@ function SignalBoard({
   } | null>(null);
   const framed = choice !== null && choice.at === at;
   // Where it acts, in men or in women; the visitor may look at one place at a time.
-  const [look, setLook] = useState<{
-    of: string; sex: Sex | null; place: string | null;
-  }>({ of: '', sex: null, place: null });
-  const view = signal && look.of === signal.key ? look : { of: '', sex: null, place: null };
-  const acts = signal ? effectsIn(signal, view.sex) : null;
+  const [asked, setAsked] = useState<Sex | null>(null);
+  const [look, setLook] = useState<{ of: string; place: string | null }>({ of: '', place: null });
+  const view = signal && look.of === signal.key ? look : { of: '', place: null };
+  const acts = signal ? effectsIn(signal, asked) : null;
+  const sex = acts?.sex ?? asked ?? 'men';
   const seen = acts?.effects ?? [];
   const placed = seen.find(({ place }) => place.slug === view.place)
     ?? (seen.length === 1 ? seen[0] : undefined);
   const spots = new Map((spec as Extract<SceneSpec, { kind: 'signals' }>).places
     .flatMap((place, index) => (place ? [[place.slug, index] as const] : [])).reverse());
+  // At rest, the point of each collateral on the body of this sex.
+  const dots = signals.map((own) => spots.get(placeIn(own, sex)?.slug ?? ''));
   const home = seen.find(({ place }) => place.slug === signal?.place?.slug) ?? seen[0];
   // What acts on the collateral joins its own place, or the first one where it acts.
   const target = home ? spots.get(home.place.slug)! : at;
@@ -349,11 +368,15 @@ function SignalBoard({
     ? [...new Set([
       ...seen.map(({ place }) => spots.get(place.slug)!),
       ...(seen.length ? [] : [at]),
-    ])] : signals.map((_, index) => index));
+    ])] : dots.flatMap((dot) => dot ?? []));
   const only = useMemo(() => JSON.parse(drawn) as number[], [drawn]);
   // The whole body shows every place; one place in focus shows its own system.
   const organ = seen.length ? placed?.place.system : signal?.place?.system;
   const system = framed ? choice.system : organ ?? null;
+  // An effect on the hair or on the skin shows on the skin; an inner one, on the anatomical model.
+  const outer = placed ? [placed.look] : seen.map((own) => own.look);
+  const looked = !framed && outer.length > 0 && !outer.includes(null) ? [...new Set(outer)].join() : '';
+  const looks = useMemo(() => looked.split(',').filter(Boolean) as Look[], [looked]);
   const [hover, setHover] = useState({ of: '', id: '' });
   const hot = hover.of === (signal?.key ?? '') ? hover.id : '';
   const setHot = (id: string) => setHover({ of: signal?.key ?? '', id });
@@ -364,7 +387,10 @@ function SignalBoard({
     at === null || !signals[at] ? null : chainOf(signals, at)), [signals, at]);
   const lines = useMemo<Line[]>(() => {
     if (!chain || at === null) {
-      return signals.map((own, index) => ({ id: `nome-${own.key}`, tone: 'name', to: index }));
+      return at === null ? signals.flatMap((own) => {
+        const to = spots.get(placeIn(own, sex)?.slug ?? '');
+        return to === undefined ? [] : [{ id: `nome-${own.key}`, tone: 'name' as const, to }];
+      }) : [];
     }
     return [
       ...only.flatMap((to) => {
@@ -372,13 +398,15 @@ function SignalBoard({
         return slug ? [{ id: `efeito-${slug}`, to, tone: 'effect' as const }] : [];
       }),
       ...chain.items.slice(0, SHOWN).map(({ id, to }) => ({
-        id, to: to === at ? target ?? to : to, tone: 'item' as const,
+        id, to: to === at ? target ?? to : dots[to] ?? target ?? to, tone: 'item' as const,
       })),
     ];
-  }, [signals, chain, at, only, spec, target]);
+  // `drawn` follows the points, and `spec` the places they come from.
+  }, [signals, chain, at, only, spec, target, sex]);
   const joins = useMemo(() => (chain && at !== null
-    ? chain.drivers.map(({ id, to }) => ({ id, from: to, to: target ?? at }))
-    : []), [chain, at, target]);
+    ? chain.drivers.flatMap(({ id, to }) => (
+      dots[to] === undefined ? [] : [{ id, from: dots[to], to: target ?? at }]))
+    : []), [chain, at, target, sex]);
   // The name a visitor pressed leaves the screen; the focus goes to what replaced it.
   const shown = signal?.key ?? '';
   const last = useRef(shown);
@@ -393,37 +421,38 @@ function SignalBoard({
     setChoice(null);
     onPick(index);
   };
-  const show = (sex: Sex | null, place: string | null) => {
+  const show = (place: string | null) => {
     setChoice(null);
-    setLook({ of: shown, sex, place });
+    setLook({ of: shown, place });
   };
   // On the body, a point is a collateral before a choice, and an effect after it.
   const touch = (index: number | null) => {
     if (!signal || !seen.length) {
-      if (index === null || index < signals.length) pick(index);
+      const own = index === null || signal ? index : dots.indexOf(index);
+      if (own === null || (own >= 0 && own < signals.length)) pick(own);
       return;
     }
     if (index === null) {
-      if (view.place) show(view.sex, null);
+      if (view.place) show(null);
       else pick(null);
       return;
     }
     const slug = (spec as Extract<SceneSpec, { kind: 'signals' }>).places[index]?.slug;
-    if (seen.some(({ place }) => place.slug === slug)) show(view.sex, slug!);
+    if (seen.some(({ place }) => place.slug === slug)) show(slug!);
   };
   // The source of the name the visitor looks at; before that, what matters most in the case.
   const every = signal ? [...signal.limits, ...signal.sources] : [];
   const driven = signal ? signals.flatMap(({ sources }) => sources) : [];
-  const looked = hot.replace(/^(?:item|causa)-/u, '');
-  const asked = every.find(({ productSlug }) => productSlug === looked)
-    ?? driven.find(({ productSlug, role }) => productSlug === looked && role === 'control');
-  const source = asked ?? every.find(({ productSlug, role }) => compound?.slug === productSlug && role === 'limit')
+  const under = hot.replace(/^(?:item|causa)-/u, '');
+  const wanted = every.find(({ productSlug }) => productSlug === under)
+    ?? driven.find(({ productSlug, role }) => productSlug === under && role === 'control');
+  const source = wanted ?? every.find(({ productSlug, role }) => compound?.slug === productSlug && role === 'limit')
     ?? every.find(({ role }) => role === 'cause') ?? every[0];
   const named = signal ? [...signal.causes, ...signal.items] : [];
   const names = new Map(named.map((own) => [own.slug, own.name]));
   // The place under the pointer, the one in focus, or the first: how it happens is always in view.
   const hovered = seen.find(({ place }) => hot === `efeito-${place.slug}`);
-  const effect = hovered ?? (asked ? undefined : placed ?? home);
+  const effect = hovered ?? (wanted ? undefined : placed ?? home);
   const back = (
     <>
       <ArrowLeft className="size-4" aria-hidden />Todos os colaterais
@@ -436,6 +465,8 @@ function SignalBoard({
       data-testid="signal-stage"
       data-signals={signals.length}
       data-system={system ?? ''}
+      data-sex={sex}
+      data-looks={looked}
       aria-busy={busy}
       className={cn('relative isolate flex flex-col overflow-hidden', className)}
     >
@@ -454,13 +485,17 @@ function SignalBoard({
             shown={only}
             system={system}
             framed={framed}
+            sex={sex}
+            looks={looks}
             onPick={touch}
             onPlaces={(places) => threads.current?.move(places)}
             nameOf={(index) => (signal
               ? seen.find(({ place }) => spots.get(place.slug) === index)?.what
-              : signals[index]?.label)}
+              : signals.filter((_, own) => dots[own] === index).map(({ label }) => label).join(', '))}
             className="h-full"
-            poster={<PropArt prop={{ ...spec as Extract<SceneSpec, { kind: 'signals' }>, lit: signal && seen.length ? lit : at, shown: only }} system={system} className="h-full" />}
+            poster={<PropArt prop={{
+              ...spec as Extract<SceneSpec, { kind: 'signals' }>, lit: signal && seen.length ? lit : at, shown: only, sex,
+            }} system={system} looks={looks} className="h-full" />}
           />
         </div>
         {signal && chain ? (
@@ -471,19 +506,24 @@ function SignalBoard({
               compound={compound}
               acts={acts!}
               chosen={placed?.place.slug ?? ''}
-              onSex={(sex) => show(sex, null)}
-              onEffect={(place) => show(view.sex, view.place === place ? null : place)}
+              skin={looks.length > 0}
+              onSex={(own) => { setAsked(own); show(null); }}
+              onEffect={(place) => show(view.place === place ? null : place)}
               onHot={setHot}
             />
           </div>
         ) : (
+          <>
+          <SexChoice sex={sex} onSex={setAsked} className="absolute bottom-3 left-3 z-20 lg:left-1/2 lg:-translate-x-1/2" />
           <Names
             signals={signals}
+            sex={sex}
             hrefs={hrefs}
             headed={header !== null}
             onPick={pick}
             onHot={setHot}
           />
+          </>
         )}
       </div>
       <SignalThreads
@@ -497,10 +537,10 @@ function SignalBoard({
       {signal && at !== null && chain ? (
         <>
           {placed || (signal.place && !seen.length) ? <span data-pin={lit ?? at} className="invisible absolute left-0 top-0 z-20 rounded-full bg-[var(--domain)] px-3 py-1 text-sm font-semibold text-background">{placed?.place.name ?? signal.label}</span> : null}
-          {chain.drivers.map(({ id, to, own }) => (
+          {chain.drivers.filter(({ to }) => dots[to] !== undefined).map(({ id, to, own }) => (
             hrefs?.[own.key]
-              ? <Link key={id} data-pin={to} href={hrefs[own.key]!} scroll={false} onClick={here(() => pick(to))} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground hover:underline">{own.label}</Link>
-              : <span key={id} data-pin={to} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground">{own.label}</span>
+              ? <Link key={id} data-pin={dots[to]} href={hrefs[own.key]!} scroll={false} onClick={here(() => pick(to))} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground hover:underline">{own.label}</Link>
+              : <span key={id} data-pin={dots[to]} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground">{own.label}</span>
           ))}
         </>
       ) : null}
@@ -518,13 +558,14 @@ function SignalBoard({
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 lg:px-8">
             <div className="min-w-0 max-w-2xl">
               {system
-                ? <p data-testid="system-organs" className="text-sm leading-snug">{`${systemLabels[system]}: ${atlasOrgans[system].join(', ')}.`}</p>
+                ? <p data-testid="system-organs" className="text-sm leading-snug">{`${systemLabels[system]}: ${atlasOrgans[sex][system].join(', ')}.`}</p>
                 : rest}
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <SystemFocus system={system} onFocus={(own) => setChoice({ at, system: own })} />
-              <div className="max-w-sm">
+              <div className="max-w-md">
                 <p className="text-xs text-muted">O ponto marca onde o colateral afeta o corpo.</p>
+                <About sex={sex} skin={false} className="text-xs text-muted" />
                 <AtlasCredit />
               </div>
             </div>

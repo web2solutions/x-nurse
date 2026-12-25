@@ -4,7 +4,7 @@ import StageScene from './components/UI/scenes/stage-scene';
 import type { BodyPlace, SceneSpec } from './scene-layout';
 
 const place = (slug: string, system: BodyPlace['system'] = null): BodyPlace => ({
-  slug, name: slug, system, x: 0.1, y: 0.8, z: 0.2,
+  slug, name: slug, system, men: { x: 0.1, y: 0.8, z: 0.2 }, women: { x: 0.1, y: 0.6, z: 0.2 },
 });
 const specs: SceneSpec[] = [
   { kind: 'chain', colors: ['#22d3ee', '#f59e0b', '#a78bfa'] },
@@ -140,9 +140,10 @@ describe('024/FR-006 stage scene', () => {
     const host = hostBox();
     Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
     const sides: number[] = [];
-    const beside = { ...place('front'), x: 0.3 };
+    const at = (z: number) => ({ men: { x: 0.3, y: 0.8, z }, women: null });
+    const beside = { ...place('front'), ...at(0.2) };
     const scene = new StageScene(host, {
-      kind: 'signals', color: '#2dd4bf', places: [beside, { ...beside, slug: 'back', z: -0.2 }],
+      kind: 'signals', color: '#2dd4bf', places: [beside, { ...beside, slug: 'back', ...at(-0.2) }],
     }, 1, {
       onPick: () => undefined,
       onOpen: () => undefined,
@@ -152,10 +153,17 @@ describe('024/FR-006 stage scene', () => {
       onPlaces: ([front]) => { sides.push(Math.sign(front![0] - 400)); },
     });
     scene.mark([0, 1]);
-    await FrontEndCoverage.pause(60);
+    for (let wait = 0; wait < 100 && !sides.length; wait += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await FrontEndCoverage.pause(60);
+    }
     const opened = sides.at(-1);
     scene.select(0);
-    await FrontEndCoverage.pause(1500);
+    // A busy machine draws few frames, so the test waits for the turn and not for a time.
+    for (let wait = 0; wait < 100 && sides.at(-1) !== 1; wait += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await FrontEndCoverage.pause(100);
+    }
     expect([opened, sides.at(-1)]).toEqual([-1, 1]);
     scene.dispose();
     host.remove();

@@ -108,7 +108,7 @@ export type Link = Pick<CollateralPath, 'statement' | 'sourceTitle' | 'sourceUrl
 & { key: string; label: string };
 
 /** What a collateral does in one place of the body, in whom, and how (023/FR-022). */
-export type Effect = Pick<CollateralEffect, 'sex' | 'what' | 'how' | 'sourceTitle' | 'sourceUrl'>
+export type Effect = Pick<CollateralEffect, 'sex' | 'what' | 'how' | 'look' | 'sourceTitle' | 'sourceUrl'>
 & { place: BodyPlace };
 
 /** A compound tied to a collateral: by itself, or only through its class. */

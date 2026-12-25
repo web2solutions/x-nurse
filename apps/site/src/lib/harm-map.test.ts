@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Signal } from './compound-scenes';
 import {
-  chainOf, effectsIn, pointsOf, sidesOf, stacksWith,
+  chainOf, effectsIn, placeIn, pointsOf, sidesOf, stacksWith,
 } from './harm-map';
 
 const signal = (key: string, change: Partial<Signal> = {}): Signal => ({
@@ -21,7 +21,13 @@ const signal = (key: string, change: Partial<Signal> = {}): Signal => ({
   ...change,
 } as Signal);
 const place = (x: number, y: number): Signal['place'] => ({
-  slug: `p${y}`, name: 'Lugar', system: null, x, y, z: 0, concepts: ['FMA1'],
+  slug: `p${y}`,
+  name: 'Lugar',
+  system: null,
+  men: {
+    x, y, z: 0, concepts: ['FMA1'],
+  },
+  women: null,
 }) as Signal['place'];
 const entry = (slug: string, via = '') => ({ slug, name: slug, via } as Signal['items'][number]);
 const link = (key: string) => ({
@@ -33,11 +39,11 @@ describe('the map of harm control (005/FR-037)', () => {
     const { left, right } = sidesOf([
       signal('a', { place: place(0.129, -1.432) }), signal('b', { place: place(-0.406, 0.285) }), signal('c', { place: place(-0.001, 1.508) }),
       signal('d', { place: place(0.346, 0.956) }), signal('sem ponto'),
-    ]);
+    ], 'men');
     expect(right).toEqual([3, 0]);
     // The middle and the name without a point go where there is room.
     expect(left).toEqual([2, 1, 4]);
-    expect(sidesOf([])).toEqual({ left: [], right: [] });
+    expect(sidesOf([], 'men')).toEqual({ left: [], right: [] });
   });
 
   it('joins an item to the driver it acts on, and the others to the collateral', () => {
@@ -60,7 +66,7 @@ describe('the map of harm control (005/FR-037)', () => {
 
   it('shows where a collateral acts in men or in women (023/AC-022.1, AC-022.2)', () => {
     const effect = (sex: 'men' | 'women' | 'both', y: number) => ({
-      sex, place: place(0, y)!, what: `${sex} ${y}`, how: 'x', sourceTitle: 'x', sourceUrl: 'https://example.test',
+      sex, place: place(0, y)!, what: `${sex} ${y}`, how: 'x', look: null, sourceTitle: 'x', sourceUrl: 'https://example.test',
     });
     const read = (effects: Signal['effects'], sex: 'men' | 'women' | null = null) => {
       const found = effectsIn({ effects }, sex);
@@ -81,6 +87,23 @@ describe('the map of harm control (005/FR-037)', () => {
       signal('a', { place: place(0, 1), effects: dht }), signal('b', { effects: [effect('men', 2)] }),
     ]);
     expect(points.map((point) => point?.slug)).toEqual(['p1', undefined, 'p2', 'p3']);
+  });
+
+  it('stands for a collateral with a place that the body of that sex has (023/FR-022)', () => {
+    const womb = {
+      ...place(0, 0)!, slug: 'utero', men: null, women: { x: 0, y: 0, z: 0 },
+    };
+    const testis = place(0, -1)!;
+    const acting = (sex: 'men' | 'women' | 'both') => ({
+      sex, place: womb, what: 'x', how: 'x', look: null, sourceTitle: 'x', sourceUrl: 'https://example.test',
+    });
+    const axis = { place: testis, effects: [acting('women')] };
+    expect(placeIn(axis, 'men')?.slug).toBe('p-1');
+    expect(placeIn(axis, 'women')?.slug).toBe('utero');
+    // An organ of men alone has no point on the body of a woman, and an effect in men gives none.
+    expect(placeIn({ place: testis, effects: [] }, 'women')).toBeNull();
+    expect(placeIn({ place: testis, effects: [acting('men')] }, 'women')).toBeNull();
+    expect(placeIn({ place: null, effects: [acting('women')] }, 'men')).toBeNull();
   });
 
   it('finds the stacks that hold an item', () => {

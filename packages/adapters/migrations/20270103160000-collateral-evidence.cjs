@@ -3,8 +3,9 @@
 // in the repository; the application only reads them. A path says that one collateral leads to
 // another one, and an evidence row may also say what an item does not reach or must not meet.
 // FR-022: an effect says where a collateral acts on the body, in men or in women, and how.
-// FR-019: the point of a collateral on the drawn body is measured on the anatomical atlas and stored
-// with the concepts of the Foundational Model of Anatomy it was measured on; the published class of a
+// FR-023: an effect that shows on the hair or on the skin says how it looks.
+// FR-019: the point of a collateral on the drawn body of a man or of a woman is measured on the
+// anatomical atlas and stored with the concepts of the Foundational Model of Anatomy of its organ; the published class of a
 // product has its Portuguese name, and whether it names a plant, in a table and not in the site.
 
 const systems = [
@@ -16,11 +17,16 @@ const statements = [
   `CREATE TABLE body_places (
      slug text PRIMARY KEY CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
      name text NOT NULL UNIQUE CHECK (char_length(name) BETWEEN 1 AND 80),
-     system text CHECK (system IN (${systems})),
+     system text CHECK (system IN (${systems}))
+   )`,
+  `CREATE TABLE body_place_points (
+     place_slug text NOT NULL REFERENCES body_places (slug) ON DELETE CASCADE,
+     sex text NOT NULL CHECK (sex IN ('men', 'women')),
      x numeric(5, 3) NOT NULL CHECK (x BETWEEN -1 AND 1),
      y numeric(5, 3) NOT NULL CHECK (y BETWEEN -2 AND 2),
      z numeric(5, 3) NOT NULL CHECK (z BETWEEN -1 AND 1),
-     concepts text[] NOT NULL CHECK (cardinality(concepts) > 0)
+     concepts text[] NOT NULL CHECK (cardinality(concepts) > 0),
+     PRIMARY KEY (place_slug, sex)
    )`,
   `CREATE TABLE product_classes (
      name text PRIMARY KEY CHECK (char_length(name) BETWEEN 1 AND 160),
@@ -67,16 +73,17 @@ const statements = [
      sex text NOT NULL CHECK (sex IN ('men', 'women', 'both')),
      what text NOT NULL CHECK (char_length(what) BETWEEN 1 AND 80),
      how text NOT NULL CHECK (char_length(how) BETWEEN 1 AND 200),
+     look text CHECK (look IN ('hairline', 'crown', 'hair', 'spots')),
      source_title text NOT NULL CHECK (char_length(source_title) BETWEEN 1 AND 300),
      source_url text NOT NULL CHECK (source_url LIKE 'https://%' AND char_length(source_url) <= 400),
      position integer NOT NULL,
      PRIMARY KEY (collateral_slug, place_slug, sex)
    )`,
   `GRANT SELECT ON collaterals, collateral_evidence, collateral_paths, collateral_effects,
-     body_places, product_classes TO app_public`,
+     body_places, body_place_points, product_classes TO app_public`,
   `GRANT SELECT, INSERT, UPDATE, DELETE
      ON collaterals, collateral_evidence, collateral_paths, collateral_effects, body_places,
-     product_classes TO app_operator`,
+     body_place_points, product_classes TO app_operator`,
 ];
 
 module.exports = {
@@ -92,6 +99,7 @@ module.exports = {
     await context.sequelize.query('DROP TABLE collateral_evidence');
     await context.sequelize.query('DROP TABLE collaterals');
     await context.sequelize.query('DROP TABLE product_classes');
+    await context.sequelize.query('DROP TABLE body_place_points');
     await context.sequelize.query('DROP TABLE body_places');
   },
 };

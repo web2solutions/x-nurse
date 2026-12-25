@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, isBehind, muscles, pourPlaces,
-  systemViews, turnTo, wallCell, wallColumns, wallPlaces, type BodySystem, type Figure, type FigureKind, type Point, type SceneSpec,
+  systemViews, turnTo, wallCell, wallColumns, wallPlaces, womanViews, type BodySystem, type Figure,
+  type FigureKind, type Look, type Point, type SceneSpec, type Sex,
 } from '../../../scene-layout';
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
 import PropFigure from './prop-figure';
@@ -110,6 +111,13 @@ export default class StageScene {
   #tilt = 0;
 
   #tiltGoal = 0;
+
+  #lift = 0;
+
+  #sex: Sex = 'men';
+
+  /** What the skin shows; empty for the anatomical model. */
+  #looks: readonly Look[] = [];
 
   #zoom = 1;
 
@@ -250,13 +258,16 @@ export default class StageScene {
   }
 
   /** Puts one system of the body in focus, and the camera around it (005/FR-036). */
-  focus(system: BodySystem | null, framed: boolean): void {
+  focus(system: BodySystem | null, framed: boolean, sex: Sex = 'men', looks: readonly Look[] = []): void {
     this.#framed = framed;
     if (framed) this.#zoomGoal = 1;
-    if (system === this.#system) return;
+    if (system === this.#system && sex === this.#sex && looks.join() === this.#looks.join()) return;
     this.#system = system;
+    this.#sex = sex;
+    this.#looks = looks;
+    if (this.#behind && !this.#touched) this.#target = turnTo(this.#angle, 1, 2);
     // A file that does not arrive leaves the system before it in the picture.
-    this.#props[0]?.focus(system).catch(() => {});
+    this.#props[0]?.focus(system, sex, looks).catch(() => {});
   }
 
   /** Moves the camera closer (above 1) or away (below 1). */
@@ -293,7 +304,12 @@ export default class StageScene {
   /** Whether the chosen signal is on the back of the body. */
   get #behind(): boolean {
     if (this.#spec.kind !== 'signals' || this.#selected === null) return false;
-    return (this.#spec.places[this.#selected]?.z ?? 0) < 0;
+    return (this.#spec.places[this.#selected]?.[this.#sex]?.z ?? 0) < 0;
+  }
+
+  /** How far the camera tilts: a body seen from high above or from below loses its proportions. */
+  get #tilts(): [low: number, high: number] {
+    return ['body', 'signals'].includes(this.#spec.kind) ? [-0.12, 0.3] : [-0.3, 0.75];
   }
 
   /** How many places the turntable has. A chain has none: its camera goes around it. */
@@ -357,7 +373,7 @@ export default class StageScene {
     this.#angle += radians;
     const seconds = Math.max((event.timeStamp - drag.time) / 1000, 0.004);
     drag.speed = approach(drag.speed, radians / seconds, 0.4);
-    this.#tiltGoal = THREE.MathUtils.clamp(this.#tiltGoal + along * 0.003, -0.3, 0.75);
+    this.#tiltGoal = THREE.MathUtils.clamp(this.#tiltGoal + along * 0.003, ...this.#tilts);
     Object.assign(drag, { x: event.clientX, y: event.clientY, time: event.timeStamp });
   };
 
@@ -544,22 +560,38 @@ export default class StageScene {
     body.mark(this.#marked);
     if (this.#behind) this.#angle = Math.PI;
     this.#root.add(body.object);
-    if (this.#system) body.ready.then(() => body.focus(this.#system)).catch(() => {});
+    if (this.#system || this.#sex === 'women' || this.#looks.length) {
+      body.ready.then(() => body.focus(this.#system, this.#sex, this.#looks)).catch(() => {});
+    }
   }
 
   /** The camera of a body: all of it, the system in focus, or closer to the chosen signal. */
   #viewSignals({ places, alone }: Extract<SceneSpec, { kind: 'signals' }>, wide: number): View {
     const distance = Math.max(1.32 / HALF, 0.8 / wide);
-    const place = this.#selected === null ? null : places[this.#selected];
+    const place = this.#selected === null ? null : places[this.#selected]?.[this.#sex];
     // On an item page the whole body stands left of the zoom buttons.
     if (alone) return { look: new THREE.Vector3(Math.min(0.75, distance * wide * 0.4), -0.03, 0), distance };
-    const view = this.#system && this.#framed ? systemViews[this.#system] : undefined;
+    const view = this.#system && this.#framed ? (this.#sex === 'women' ? womanViews : systemViews)[this.#system] : undefined;
     if (view) {
       const half = view[1] * 0.72;
       return { look: new THREE.Vector3(0, view[0] * 0.72, 0), distance: Math.max(half / HALF, (half * 0.62) / wide) + 0.15 };
     }
-    if (!place || this.#framed) return { look: new THREE.Vector3(0, -0.03, 0), distance };
+    if (this.#looks.length) {
+      // The skin is seen from as near as its marks allow: one of them, or all of them together.
+      const spots = place ? [place] : places.flatMap((own, index) => (
+        own?.[this.#sex] && this.#marked?.includes(index) ? [own[this.#sex]!] : []));
+      const heights = spots.map(({ y }) => y * 0.72);
+      const [low, high] = [Math.min(...heights), Math.max(...heights)];
+      // The head fills the picture; the trunk is wider, so it needs more room.
+      const half = (high - low) / 2 + (low < 0.72 ? 0.52 : 0.24);
+      return {
+        look: new THREE.Vector3(0, (low + high) / 2, 0),
+        distance: Math.min(distance, Math.max(half / HALF, half / wide) + 0.12),
+      };
+    }
+    if (!place || this.#framed) return { look: new THREE.Vector3(0, this.#sex === 'women' ? -0.09 : -0.03, 0), distance };
     const { x, y, z } = place;
+    if (this.#system === 'reproductive') return { look: new THREE.Vector3(x * 0.72, y * 0.72, 0), distance: distance * 0.3 };
     return { look: new THREE.Vector3(x * (z < 0 ? -0.36 : 0.36), THREE.MathUtils.clamp(y * 0.72, -0.5, 0.72), 0), distance: distance * 0.6 };
   }
 
@@ -966,8 +998,9 @@ export default class StageScene {
     if (!this.handlers.onPlaces) return;
     const { clientWidth: width, clientHeight: height } = this.host;
     this.handlers.onPlaces(places.map((place) => {
-      if (!place) return null;
-      const spot = this.#root.localToWorld(new THREE.Vector3(place.x, place.y, place.z)
+      const own = place?.[this.#sex];
+      if (!own) return null;
+      const spot = this.#root.localToWorld(new THREE.Vector3(own.x, own.y, own.z)
         .multiplyScalar(0.72)).project(this.#camera);
       return [((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height];
     }));
@@ -1018,7 +1051,9 @@ export default class StageScene {
     this.#side = approach(this.#side, across * 0.22, step * 5);
     if (this.#pointer) this.#aim.set(across, -along);
     const yaw = this.#side - (this.#spec.kind === 'chain' ? this.#angle : 0);
-    const pitch = LEAN[this.#spec.kind] + this.#tilt;
+    // The crown is seen from above.
+    this.#lift = approach(this.#lift, this.#looks.includes('crown') ? 0.55 / this.#looks.length : 0, step * 4);
+    const pitch = LEAN[this.#spec.kind] + this.#tilt + this.#lift;
     const away = this.#distance * this.#zoom;
     this.#camera.position.set(
       this.#look.x + Math.sin(yaw) * Math.cos(pitch) * away,
