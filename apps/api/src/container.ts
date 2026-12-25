@@ -224,8 +224,9 @@ export default class Container {
       ports.ids,
     );
     const recommendationRoutes = new RecommendationController(recommendations, operators);
+    const editor = new CatalogEditor(catalogStore, clock, ports.ids, siteRefresh, recommendations);
     const catalog = new CatalogController(
-      new CatalogEditor(catalogStore, clock, ports.ids, siteRefresh, recommendations),
+      editor,
       operators,
       catalogStore.publicView(),
       new PublicCatalogProjection(nameGuard),
@@ -239,10 +240,12 @@ export default class Container {
       new PostgresStackStore(this.sequelize),
       nameGuard,
       operators,
+      editor,
     );
     const harmControl = new HarmControlController(
       new PostgresHarmControlStore(this.sequelize),
       operators,
+      editor,
     );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);

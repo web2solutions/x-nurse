@@ -309,6 +309,32 @@ describe('product provenance store (003/FR-030, FR-031)', () => {
     }
   });
 
+  it('003/AC-006.2, AC-031.2 confirming a new half-life edits only the working copy', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const snapshots = new PostgresCatalogSnapshotStore(database);
+      const catalog = new PostgresCatalogStore(database);
+      const provenance = new PostgresProductProvenanceStore(database);
+      const seed = draft();
+      await snapshots.apply([seed], new Date('2026-12-09T03:00:00Z'));
+      const product = await catalog.publicView().publishedProduct(seed.slug);
+      if (!product) throw new Error('expected a published seed');
+      const update = { ...seed, halfLife: '8D', sourceKey: 'second-source' };
+      await snapshots.apply([update], new Date('2026-12-10T03:00:00Z'));
+      const value = (await provenance.values(product.id))
+        .find((row) => row.field === 'halfLife' && row.value === '8D');
+      if (!value) throw new Error('expected a second source');
+      await expect(provenance.confirm(product.id, value.field, value.id, value.revision))
+        .resolves.toBe('ok');
+      await snapshots.apply([seed], new Date('2026-12-11T03:00:00Z'));
+      expect((await catalog.product(product.id))?.facts.halfLife).toBe('8D');
+      expect((await catalog.publicView().publishedProduct(seed.slug))?.facts.halfLife).toBe('4.5D');
+    } finally {
+      await database.close();
+    }
+  });
+
   it('refuses a stale confirmation after a citation changes (003/FR-031)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

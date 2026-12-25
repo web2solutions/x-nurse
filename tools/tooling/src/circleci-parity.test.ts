@@ -63,7 +63,7 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
   ['bash .circleci/services-main.sh', 'bash .circleci/test-suite.sh "e2e-main"',
     'write-site-stamp.ts'].forEach((command) => expect(main).toContain(command));
   expect(main).not.toContain('circleci tests split');
-  expect(mainJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
+  expect(mainJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'bun', E2E_SITE_PRODUCTION: '1' });
   const slice = mainJob.steps.find((step) => step.run?.name === 'End-to-end tests')?.run;
   expect(slice?.command).toContain('bash .circleci/test-suite.sh "e2e-main"');
   const isolated = isolatedJob.steps.map((step) => step.run?.command ?? '').join('\n');
@@ -73,7 +73,7 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
     'apps/web/src/styles.css'].forEach((command) => {
     expect(isolated).toContain(command);
   });
-  expect(isolatedJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
+  expect(isolatedJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'bun', E2E_SITE_PRODUCTION: '1' });
   const fanIn = configuration.jobs.e2e!.steps.map((step) => step.run?.command ?? '').join('\n');
   const before = fanIn.indexOf('browser-gate.ts before-legal');
   const legal = fanIn.indexOf('bash .circleci/test-suite.sh "e2e-legal"');
@@ -157,8 +157,7 @@ it('010/T-017 runs the ZAP baseline of the three front ends as a required gate (
   // Serve and the scans share one step on purpose: no host process may need to
   // outlive its step on the machine executor.
   ['bash .circleci/zap-baseline.sh services', 'bash .circleci/zap-baseline.sh migrate',
-    'bash .circleci/zap-baseline.sh build', 'bash .circleci/zap-baseline.sh serve',
-    'bash .circleci/zap-baseline.sh scan all'].forEach((command) => {
+    'bash .circleci/zap-baseline.sh build', 'bash .circleci/zap-baseline.sh verify'].forEach((command) => {
     expect(commands).toContain(command);
   });
   expect(zap.environment).toMatchObject({ API_PORT: '8788' });
@@ -168,23 +167,26 @@ it('010/T-017 runs the ZAP baseline of the three front ends as a required gate (
   // The scan must never fail on WARN alerts: the header gaps are Planned rows (005/T-029,
   // 003/T-101); the gate answers the XNU-70 done-when "no high ZAP alerts" only.
   const script = readFileSync('.circleci/zap-baseline.sh', 'utf8');
+  expect(script).toContain('verify) serve; scan all ;;');
   expect(script).toContain('zap-baseline.py');
   expect(script).toContain(' -I');
 });
 
 it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () => {
   const bootstrap = readFileSync('.circleci/bootstrap.sh', 'utf8');
+  expect(bootstrap).not.toContain('node_bin');
+  expect(bootstrap).not.toContain('node_version');
   // A baked literal PATH in BASH_ENV clobbers the package .bin prefixes the package
   // manager injects for non-interactive lifecycle shells; on CircleCI that failed the
   // trusted argon2 install with `cross-env: command not found` (exit 127).
-  expect(bootstrap).not.toContain('"$bun_bin:$node_bin:$PATH"');
-  expect(bootstrap).toContain('"$bun_bin:$node_bin:\\$PATH"');
+  expect(bootstrap).not.toContain('"$bun_bin:$PATH"');
+  expect(bootstrap).toContain('"$bun_bin:\\$PATH"');
   expect(bootstrap).toContain('circleci testsuite --help');
   expect(bootstrap).toContain('circleci extension install testsuite');
   const probe = spawnSync('bash', ['-c', [
-    'bun_bin=/ci/bun node_bin=/ci/node',
+    'bun_bin=/ci/bun',
     'PATH="/ws/node_modules/.bin:/shim:/usr/bin:/bin"',
-    "line=$(printf 'case \":$PATH:\" in *\":%s:\"*) ;; *) export PATH=\"%s\" ;; esac\\n' \"$bun_bin\" \"$bun_bin:$node_bin:\\$PATH\")",
+    "line=$(printf 'case \":$PATH:\" in *\":%s:\"*) ;; *) export PATH=\"%s\" ;; esac\\n' \"$bun_bin\" \"$bun_bin:\\$PATH\")",
     'eval "$line"',
     'case ":$PATH:" in *":/ws/node_modules/.bin:"*) exit 0;; *) exit 1;; esac',
   ].join('; ')], { encoding: 'utf8' });
@@ -257,12 +259,12 @@ it('019/FR-004 runs the hosted catalog seed only on main after the required chec
   expect(script).toContain('::1');
   expect(script).toContain('remote database credential is not the hosted database');
   expect(script).toContain('remote database credential is not usable');
-  expect(script).toContain('if [ "$code" -eq 1 ]; then');
+  expect(script).toContain('if [ "$code" -eq 0 ]; then');
   expect(script).toContain('MIGRATION_DATABASE_URL="$migration_url"');
   expect(script).toContain('DATABASE_URL="$database_url"');
   expect(script).toContain('git diff --name-only');
   expect(script).toContain('createHmac');
-  expect(script).toContain('NODE_OPTIONS=');
+  expect(script).toContain('bun --no-env-file --preload ./tools/toolchain/runtime.cjs -e');
   expect(script).not.toContain('HOSTED_CATALOG_INPUTS_MATCH');
   expect(script).not.toContain('openssl dgst');
   expect(script).not.toContain('GitHub Actions');

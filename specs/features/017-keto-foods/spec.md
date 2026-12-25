@@ -1,6 +1,6 @@
 # Spec 017: Ketogenic foods in the catalog
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-18
 - **Last updated:** 2026-12-25
@@ -8,7 +8,7 @@
 
 > The catalog grows by foods that can sit in a ketogenic meal, taken from the same published table as 015. Accepting the plan on 2026-12-18 approved the gate in section 6. This file does not add a diet label on a food, a ketone tracker, or medical advice. Spec 020 may name a ketogenic pattern on a diet page and on a catalog recipe.
 >
-> Amendment 2026-12-25 (XNU-348). A nearest-row value is no longer the working value. The catalog looks up the food's own row in another published table. With no own row, the field stays empty. A value is not copied from another food. The owner approved this amendment on 2026-12-25. Product implementation has not started.
+> Amendment 2026-12-25 (XNU-348). A nearest-row value is no longer the working value. The catalog looks up the food's own row in another published table. With no own row, the field stays empty. A value is not copied from another food. The owner approved this amendment on 2026-12-25. Implementation and acceptance are tracked under XNU-358.
 
 ## 1. Problem
 
@@ -141,3 +141,4 @@ None. The gate and the source were approved when the plan was accepted on 2026-1
 | 2026-12-25 | Bugbot on pull request 315: the later migration rewrites only a nearest-row copy, keeps an own-row value including an operator-confirmed own-row value, re-applies FR-003 after the rewrite, and keeps a surviving food that still holds another source id after 008/FR-011. Status stays Done. Amendment stays Approved. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Bugbot on pull request 315: a leaving batch source id leaves the batch. The surviving food stays only when another source id itself remains. A source id that is itself leaving does not keep the food. Status stays Done. Amendment stays Approved. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Independent review of pull request 315: the landed Done delivery stays. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |
+| 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |

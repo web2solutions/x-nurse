@@ -25,7 +25,7 @@ function stubFile(content: string | null): SnapshotFilePort {
 
 type RecordingStore = FoodImportStore & { calls: string[]; applied(): ImportPlan | null };
 
-function recordingStore(): RecordingStore {
+function recordingStore(sources: string[] = ['a']): RecordingStore {
   const state: { plan: ImportPlan | null } = { plan: null };
   const calls: string[] = [];
   return {
@@ -33,7 +33,7 @@ function recordingStore(): RecordingStore {
     applied: () => state.plan,
     async apply(rows, build) {
       calls.push('apply');
-      state.plan = build(rows, [], new Map([['a', { fiber: 2.8 }]]));
+      state.plan = build(rows, [], new Map(sources.map((source) => [source, { fiber: 2.8 }])));
       return state.plan;
     },
   };
@@ -112,8 +112,17 @@ describe('ImportFoodsFromFile (008/FR-018, T-033)', () => {
     await expectInvalid('[{"sourceId":"a","category":"Grãos"}]');
   });
 
-  it('applies the import plan in one write, twins collapsed', async () => {
+  it('008/AC-011.2 never copies the only published nutrient to a namesake', async () => {
     const store = recordingStore();
+    const outcome = await new ImportFoodsFromFile(stubFile(twoRows), store).run('/data/foods.json');
+    expect(outcome.upserts).toBe(2);
+    expect(outcome.report.nameConflicts).toHaveLength(1);
+    expect(store.applied()?.upserts[0]?.working.fiber).toBe(2.8);
+    expect(store.applied()?.upserts[1]?.working.fiber).toBeUndefined();
+  });
+
+  it('applies the import plan in one write, twins collapsed', async () => {
+    const store = recordingStore(['a', 'b']);
     const outcome = await new ImportFoodsFromFile(stubFile(twoRows), store).run('/data/foods.json');
     expect(outcome.status).toBe('ok');
     expect(outcome.upserts).toBe(1);

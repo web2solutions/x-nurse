@@ -51,6 +51,12 @@ export type ProductTexts = Partial<Record<ProductTextKind, LanguageTexts>>;
 export default class CatalogPublication {
   readonly #required: readonly ProductTextKind[] = ['summary'];
 
+  /** AC-006.1 also applies when a catalog source omits a required type. */
+  missingFields(product: { type: string | null; texts: ProductTexts }): string[] {
+    const missing = this.missingTexts(product.texts);
+    return product.type?.trim() ? missing : ['type', ...missing];
+  }
+
   missingTexts(texts: ProductTexts): string[] {
     return productTextKinds.flatMap((kind) => {
       const written = catalogLanguages.filter((language) => (texts[kind]?.[language] ?? '').trim() !== '');

@@ -1,9 +1,9 @@
 # Spec 031: X-Coach rising X
 
-- **Status:** Approved
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Related:** [XNU-347](https://linear.app/jumentix/issue/XNU-347), XNU-330, 005, 009, decision 0017
 
 ## 1. Problem
@@ -77,3 +77,5 @@ Eduardo selected “01 — X com recorte ascendente”, responded “Aprovar ess
 ## 12. Changelog
 
 - 2026-12-24 — Proposed the selected rising X for existing brand placements.
+
+- 2026-12-25 — Verified the scope approved by Eduardo Almeida on 2026-12-24 in PostgreSQL CI. See [task evidence](tasks.md).

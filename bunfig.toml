@@ -1,4 +1,4 @@
-# Node remains the application host in production; JS tools select Bun explicitly.
+# Use explicit Bun commands and guard against implicit runtime fallback.
 [run]
 bun = false
 noOrphans = true

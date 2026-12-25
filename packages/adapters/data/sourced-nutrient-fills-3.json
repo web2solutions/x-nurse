@@ -1,0 +1,64 @@
+{
+ "fills": [
+  {
+   "sourceId": "b907ad47-264c-4583-a717-9804e8930ee9",
+   "nutrient": "fiber",
+   "value": 0.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 10007: Shrimp or prawn, cooked",
+   "closest": false
+  },
+  {
+   "sourceId": "b6db164a-4808-4ca0-a8f5-efdc3c45788d",
+   "nutrient": "fiber",
+   "value": 0.58,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 31040: Dulce de leche or confiture de lait",
+   "closest": false
+  },
+  {
+   "sourceId": "0d361eee-5385-4320-9a92-f418e1e32a0f",
+   "nutrient": "fiber",
+   "value": 2.42,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 23585: Chocolate cake",
+   "closest": false
+  },
+  {
+   "sourceId": "43d393e4-17fe-47f9-b0cb-0c3b2204fe71",
+   "nutrient": "calcium",
+   "value": 9.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 31060: Jelly candy",
+   "closest": false
+  },
+  {
+   "sourceId": "43d393e4-17fe-47f9-b0cb-0c3b2204fe71",
+   "nutrient": "potassium",
+   "value": 85.0,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 31060: Jelly candy",
+   "closest": false
+  },
+  {
+   "sourceId": "43d393e4-17fe-47f9-b0cb-0c3b2204fe71",
+   "nutrient": "sodium",
+   "value": 9.07,
+   "source": "CIQUAL 2020",
+   "reference": "CIQUAL 31060: Jelly candy",
+   "closest": false
+  },
+  {
+   "sourceId": "f7ba6715-8eee-4c50-80d5-ba984d7b84f0",
+   "nutrient": "fiber",
+   "value": 0.2,
+   "source": "German Nutrient Database, BLS 4.0",
+   "reference": "BLS F301600: Strawberry juice",
+   "closest": false
+  }
+ ],
+ "citations": [
+  "Anses. 2020. Ciqual French food composition table. https://zenodo.org/records/4770202",
+  "Max Rubner-Institut (2025). Bundeslebensmittelschlüssel, Version 4.0. CC BY 4.0. https://doi.org/10.25826/Data20251217-134202-0"
+ ]
+}

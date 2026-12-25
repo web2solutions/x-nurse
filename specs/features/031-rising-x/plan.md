@@ -34,6 +34,10 @@ Compare each served favicon against the signature in Playwright to detect drift.
 
 For AC-002.1 measure the actual sign-out and drawer controls beside each signature at 320 CSS pixels with normal and enlarged text. Let the suffix and actions wrap in constrained space.
 
+Check the rendered wordmark against its composited background on every palette and mode.
+Sample the name at its rendered size and keep the icon out of the name contrast calculation.
+Record browser evidence against the integrated release SHA for T-001 through T-004.
+
 ## 8. Decisions
 
 Follow 0017 and shared UI decision 0008.

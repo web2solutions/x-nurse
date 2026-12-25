@@ -62,10 +62,21 @@ describe('public stacks', () => {
       store([summary('recomp', 'Recomp'), summary('blocked-name', 'Blocked Name')]),
       new PublicNameGuard(['blocked name']),
       operators(),
+      { canManageHarmControl: async () => true },
     );
     expect(await (await controller.list()).body).toEqual({ stacks: [summary('recomp', 'Recomp')] });
     expect((await controller.one('blocked-name')).status).toBe(404);
     expect((await controller.one('recomp')).status).toBe(200);
+  });
+
+  it('003/FR-003 refuses a stack mark before reading or writing storage', async () => {
+    const controller = new StackController(
+      store([]),
+      null,
+      operators(),
+      { canManageHarmControl: async () => false },
+    );
+    expect((await controller.mark(request({}))).status).toBe(403);
   });
 
   it('lets the operator mark a control stack and invents no row', async () => {
@@ -73,6 +84,7 @@ describe('public stacks', () => {
       store([summary('recomp', 'Recomp')]),
       null,
       operators(),
+      { canManageHarmControl: async () => true },
     );
     expect((await controller.mark(request({
       headers: { authorization: 'Bearer nope' },

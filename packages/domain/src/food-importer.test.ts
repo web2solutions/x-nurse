@@ -31,6 +31,120 @@ describe('FoodImporter (008/FR-011, T-019)', () => {
     expect(plan.report.collapsedTwins).toEqual([{ key: 'a', mergedSourceIds: ['a', 'b'] }]);
   });
 
+  it.each([false, true])('008/AC-011.1, AC-011.2 rechecks merged rows in reverse=%s', (reverse) => {
+    const a = row({ sourceId: 'a' });
+    const b = row({ sourceId: 'b', nameEn: 'Rice, white' });
+    const pair = reverse ? [b, a] : [a, b];
+    const first = FoodImporter.plan(pair, []).upserts[0]!;
+    const stored = [{ ...first, key: 'kept', confirmedFields: [] }];
+    const unchanged = FoodImporter.plan([...pair].reverse(), stored);
+    expect(unchanged.upserts).toHaveLength(1);
+    expect(unchanged.upserts[0]).toMatchObject({
+      key: 'kept', nameEn: 'White rice', aliases: ['Rice, white'], sourceIds: ['a', 'b'],
+    });
+    const changed = { ...b, nutrients: { ...b.nutrients, protein: 4 } };
+    const split = FoodImporter.plan(reverse ? [changed, a] : [a, changed], stored);
+    expect(split.upserts).toHaveLength(2);
+    expect(split.upserts[0]).toMatchObject({
+      key: 'kept', nameEn: 'White rice', sourceIds: ['a'], aliases: [], working: { protein: 2.7 },
+    });
+    expect(split.upserts[1]).toMatchObject({
+      nameEn: 'Rice, white', sourceIds: ['b'], working: { protein: 4 },
+    });
+    expect(split.upserts[1]?.key).not.toBe('kept');
+    expect(split.upserts.every((draft) => draft.flags.includes('duplicate-name'))).toBe(true);
+    expect(split.report.nameConflicts).toHaveLength(1);
+    const partial = FoodImporter.plan([changed], stored);
+    expect(partial.upserts).toEqual(split.upserts);
+    const published = FoodImporter.plan(pair, stored, new Map([['b', { fiber: 0 }]]));
+    expect(published.upserts).toHaveLength(2);
+    expect(published.upserts[0]?.working.fiber).toBeNull();
+    expect(published.upserts[1]?.working.fiber).toBe(0);
+  });
+
+  it('008/AC-011.1 a partial refresh keeps a sibling with an equivalent published value', () => {
+    const a = row({ sourceId: 'a', nutrients: { ...row({}).nutrients, fiber: null } });
+    const b = row({
+      sourceId: 'b', nameEn: 'Rice, white', nutrients: { ...a.nutrients, fiber: 2 },
+    });
+    const published = new Map([['a', { fiber: 2 }]]);
+    const [food] = FoodImporter.plan([a, b], [], published).upserts;
+    const stored = [{ ...food!, key: 'kept', confirmedFields: [] }];
+    expect(FoodImporter.plan([a], stored, published).upserts).toHaveLength(1);
+    const replay = FoodImporter.plan([b], stored, published);
+    expect(replay.upserts).toHaveLength(1);
+    expect(replay.upserts[0]?.snapshot.fiber).toBeNull();
+    const changed = { ...a, nutrients: { ...a.nutrients, protein: 4 } };
+    const split = FoodImporter.plan([changed], stored, published);
+    expect(split.upserts).toHaveLength(2);
+    expect(split.upserts[0]).toMatchObject({
+      sourceIds: ['b'], key: 'kept', snapshot: { fiber: 2 }, working: { fiber: 2, protein: 2.7 },
+    });
+    expect(split.upserts[1]).toMatchObject({
+      sourceIds: ['a'], snapshot: { fiber: null }, working: { fiber: 2, protein: 4 },
+    });
+    const confirmed = {
+      ...stored[0]!, confirmedFields: ['fat'], working: { ...food!.working, fat: 3 },
+    };
+    const edited = FoodImporter.plan([changed], [confirmed], published);
+    expect(edited.upserts[0]).toMatchObject({
+      key: 'kept', snapshot: { fat: 0.3 }, working: { fiber: 2, fat: 3 },
+    });
+    expect(edited.upserts[1]).toMatchObject({
+      sourceIds: ['a'], snapshot: { fat: 0.3 }, working: { fiber: 2, fat: 0.3 },
+    });
+  });
+
+  it('008/T-123 separates the measured snapshot from a confirmation on that field', () => {
+    [0, 2].forEach((fiber) => {
+      const a = row({ sourceId: 'a', nutrients: { protein: 2.7, fiber: null } });
+      const b = row({ sourceId: 'b', nutrients: { protein: 2.7, fiber } });
+      const published = new Map([['a', { fiber }]]);
+      const [food] = FoodImporter.plan([a, b], [], published).upserts;
+      const stored = {
+        ...food!, key: 'kept', confirmedFields: ['fiber'], working: { ...food!.working, fiber: 3 },
+      };
+      const changed = { ...a, nutrients: { protein: 4, fiber: null } };
+      const split = FoodImporter.plan([changed], [stored], published);
+      expect(split.upserts[0]).toMatchObject({
+        sourceIds: ['b'], key: 'kept', snapshot: { fiber }, working: { fiber: 3, protein: 2.7 },
+      });
+      expect(split.upserts[1]).toMatchObject({
+        sourceIds: ['a'], snapshot: { fiber: null }, working: { fiber, protein: 4 },
+      });
+    });
+  });
+
+  it('008/AC-011.5 an accepted zero retains its value when a negative raw source leaves', () => {
+    const a = row({ sourceId: 'a', nutrients: { fiber: -1, iron: -1, protein: 1 } });
+    const b = row({ sourceId: 'b', nutrients: { ...a.nutrients, fiber: 0 } });
+    const published = new Map([['a', { fiber: 0 }]]);
+    const [food] = FoodImporter.plan([a, b], [], published).upserts;
+    const stored = [{ ...food!, confirmedFields: [], gaps: ['fiber', 'iron'] as const }];
+    const changed = { ...a, nutrients: { ...a.nutrients, protein: 2 } };
+    const split = FoodImporter.plan([changed], stored, published);
+    expect(split.upserts[0]).toMatchObject({
+      sourceIds: ['b'], working: { fiber: 0, iron: null }, gaps: ['iron'],
+    });
+    expect(split.upserts[1]).toMatchObject({
+      sourceIds: ['a'], snapshot: { fiber: -1 }, working: { fiber: 0 },
+    });
+  });
+
+  it('008/T-123, 015/T-007 applies accepted values before comparing new twins', () => {
+    const pair = [row({ sourceId: 'a' }), row({ sourceId: 'b' })];
+    const distinct = FoodImporter.plan(pair, [], new Map([
+      ['a', { fiber: null }], ['b', { fiber: 0 }],
+    ]));
+    expect(distinct.upserts).toHaveLength(2);
+    expect(distinct.upserts.every((draft) => draft.flags.includes('duplicate-name'))).toBe(true);
+    const aliases = FoodImporter.plan(pair, [], new Map([
+      ['a', { fiber: 0 }], ['b', { fiber: 0 }],
+    ]));
+    expect(aliases.upserts).toHaveLength(1);
+    expect(aliases.upserts[0]?.working.fiber).toBe(0);
+  });
+
   it('normalizes case, whitespace, and hyphens for the twin check', () => {
     expect(FoodImporter.normalizeName('  Arroz-Branco ')).toBe(FoodImporter.normalizeName('arroz  branco'));
     const plan = FoodImporter.plan([

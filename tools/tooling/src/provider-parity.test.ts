@@ -38,6 +38,7 @@ const actionsFile = () => load<Actions>('.github/workflows/ci.yml');
 /** Actions names its secrets and slices in the file; CircleCI injects both from outside. */
 const own = (environment: Environment = {}) => Object.fromEntries(Object.entries(environment)
   .filter(([, value]) => !/^\$\{\{ (?:secrets|strategy)\./u.test(value)).sort());
+const readToken = ['$', '{{ github.token }}'].join('');
 const step = (name: string, command: string, environment?: Environment, always = false) => (
   JSON.stringify([name, command.trim(), own(environment), always])
 );
@@ -63,7 +64,13 @@ function fromActions(file: Actions): Record<string, Job> {
     mainOnly: Boolean(job.if?.includes("github.ref == 'refs/heads/main'")),
     environment: own(job.env),
     steps: job.steps.flatMap((item) => (item.run
-      ? [step(item.name ?? '', item.run, item.env, item.if === 'always()')] : [])),
+      ? [step(
+        item.name ?? '',
+        item.run,
+        item.run === 'bash .circleci/restore-timings.sh' && item.env?.GH_TOKEN === readToken
+          ? Object.fromEntries(Object.entries(item.env).filter(([key]) => key !== 'GH_TOKEN')) : item.env,
+        item.if === 'always()',
+      )] : [])),
     artifacts: job.steps.filter((item) => item.uses?.startsWith('actions/upload-artifact@'))
       // The mirror names the sanitized reports by pattern (browser-reporter.test.ts).
       .flatMap((item) => String(item.with?.path).trim().replace('/*.json', '').split('\n')),
@@ -228,4 +235,32 @@ describe('workflow supply chain (026/NFR-002)', () => {
         "vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'",
       ));
   });
+});
+
+it('010/AC-007.3 T-361c shares measured dev timings outside the push branch', () => {
+  const { jobs } = actionsFile();
+  const order = jobs['coverage-order']!;
+  expect(order.permissions).toEqual({ contents: 'read', actions: 'read' });
+  const restore = order.steps.findIndex(({ run }) => run === 'bash .circleci/restore-timings.sh');
+  const freeze = order.steps.findIndex(({ run }) => run?.includes('cli.ts order'));
+  expect(restore).toBeGreaterThan(0);
+  expect(restore).toBeLessThan(freeze);
+  expect(order.steps[restore]?.env).toEqual({ GH_TOKEN: readToken });
+  const publish = jobs.checks!.steps.find(({ with: input }) => input?.name === 'bun-timings-dev');
+  expect(publish?.if).toBe("github.ref == 'refs/heads/dev'");
+  expect(publish?.with?.path).toBe('~/.cache/xnu-bun-timings-v1/last.json');
+});
+
+it('010/AC-006.2 T-361b runs the API, Next and managed functions on Bun', () => {
+  const api = load<{ scripts: { start: string; build: string } }>('apps/api/package.json');
+  const site = load<{ scripts: { start: string } }>('apps/site/package.json');
+  expect(api.scripts.start).toStartWith('bun ');
+  expect(api.scripts.build).toContain('--target bun');
+  expect(site.scripts.start).toStartWith('bun --bun ');
+  const version = readFileSync('.bun-version', 'utf8').trim().split('.').slice(0, 2)
+    .join('.');
+  expect(load<{ bunVersion: string }>('apps/api/vercel.json').bunVersion).toBe(`${version}.x`);
+  const deploy = readFileSync('.github/workflows/deploy-vercel.yml', 'utf8');
+  expect(deploy).toContain('bunx --bun vercel deploy');
+  expect(readFileSync('apps/api/api/index.js', 'utf8')).toContain('process.versions.bun');
 });

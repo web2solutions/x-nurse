@@ -805,11 +805,6 @@
     "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168564"
   },
   {
-    "sourceId": "usda-sr-legacy-168580",
-    "scientificName": "Pleurotus ostreatus",
-    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 168580"
-  },
-  {
     "sourceId": "usda-sr-legacy-168622",
     "scientificName": "Bos taurus",
     "source": "FoodOn, CC BY 4.0, FOODON_02020911; NCBI Taxonomy 9913"
@@ -1260,11 +1255,6 @@
     "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173711"
   },
   {
-    "sourceId": "usda-sr-legacy-173713",
-    "scientificName": "Gadidae",
-    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173713"
-  },
-  {
     "sourceId": "usda-sr-legacy-173717",
     "scientificName": "Salmo gairdneri Richardson",
     "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 173717"
@@ -1278,11 +1268,6 @@
     "sourceId": "usda-sr-legacy-174182",
     "scientificName": "Engraulis encrasicholus (L.)",
     "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174182"
-  },
-  {
-    "sourceId": "usda-sr-legacy-174186",
-    "scientificName": "Ictalurus punctatus (Rafinesque)",
-    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 174186"
   },
   {
     "sourceId": "usda-sr-legacy-174192",
@@ -1383,11 +1368,6 @@
     "sourceId": "usda-sr-legacy-175141",
     "scientificName": "Stenotomus chrysops L.",
     "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175141"
-  },
-  {
-    "sourceId": "usda-sr-legacy-175142",
-    "scientificName": "Centropristes striata L. and Lateolabrax japonicus (Cuvier)",
-    "source": "USDA FoodData Central, SR Legacy, April 2018, FDC 175142"
   },
   {
     "sourceId": "usda-sr-legacy-175144",

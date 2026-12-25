@@ -527,6 +527,45 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     });
   });
 
+  test('008/T-124 an expired session cannot resolve an index dispute, then the editor retries', async () => {
+    const food = await api.seedGlycemicConflict();
+    const options = async () => (
+      (await client.adminFoodProvenance(api.operatorToken, food)).glycemicOptions
+    );
+    await visit('/alimentos', createElement(NutritionAdminPage), async (host) => {
+      const open = id(`provenance-${food}`);
+      await waitFor(host, open);
+      await click(host, open);
+      await waitText(host, /As fontes divergem/u);
+      const before = await options();
+      expect(before).toHaveLength(3);
+      const picked = before?.find((row) => row.source === 'Report 2');
+      if (!picked) throw new Error('Missing second report');
+      const choice = id(`glycemic-source-${picked.sourceKey}`);
+      const row = control(host, choice);
+      expect(row.textContent).toContain('Comunidade');
+      expect(row.textContent).toContain(picked.sourceKey);
+      expect(row.querySelector('time')?.dateTime).toBe(picked.importedAt!);
+      await staleSession(async () => {
+        await press(row, 'Confirmar 47');
+        await waitText(host, /Sua sessão terminou/u);
+      });
+      expect(await options()).toEqual(before);
+      await press(row, 'Confirmar 47');
+      await untilRemoved(host, id('nutrition-admin-error'));
+      await untilPainted(() => !!control(host, choice).textContent?.includes('confirmado'));
+      const saved = await options();
+      expect(saved).toHaveLength(3);
+      expect(saved?.filter((option) => option.confirmed)).toEqual([{
+        ...picked, confirmed: true, selectable: false,
+      }]);
+      expect(saved?.some((option) => option.selectable)).toBe(false);
+      const panel = control(host, id('glycemic-options'));
+      expect(panel.querySelectorAll('button')).toHaveLength(0);
+      expect(panel.textContent?.match(/não escolhida/gu)).toHaveLength(2);
+    });
+  });
+
   test('008/FR-016 a stale session leaves no new food and keeps the draft available for retry', async () => {
     const token = api.operatorToken;
     const page = () => createElement(NutritionAdminPage);

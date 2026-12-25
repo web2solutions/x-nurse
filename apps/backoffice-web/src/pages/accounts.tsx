@@ -86,7 +86,7 @@ function members(count: number, t: Translate): string {
 }
 
 /**
- * Customer accounts for support (003/FR-011): search by e-mail or id, filter by status, and a
+ * Customer accounts for support (003/FR-011): search by name, e-mail or id, filter by status, and a
  * side drawer with the account's group and usage. Health values never reach this screen.
  */
 export function AccountsPage() {
@@ -303,7 +303,7 @@ export function AccountsPage() {
       <PageHeader title={t('Contas', 'Accounts')} description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       <FilterBar label={t('Busca de contas', 'Account search')} onApply={search}>
-        <FilterField label={t('E-mail ou identificador', 'E-mail or identifier')} grow>
+        <FilterField label={t('Nome, e-mail ou identificador', 'Name, e-mail or identifier')} grow>
           {(id) => (
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />

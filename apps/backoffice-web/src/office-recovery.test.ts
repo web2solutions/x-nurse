@@ -230,6 +230,9 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       expect(await client.adminProductProvenance(token, product)).toEqual(before);
       expect((await client.adminProduct(token, product)).name).toBe('TB-500');
       await press(host, 'Arquivar');
+      const target = control(host, `${dialog} label span`).textContent;
+      if (!target) throw new Error('Missing archive confirmation target.');
+      await enter(host, `${dialog} input`, target);
       await staleSession(async () => {
         await press(control(host, dialog), 'Arquivar');
         await untilRemoved(host, dialog);

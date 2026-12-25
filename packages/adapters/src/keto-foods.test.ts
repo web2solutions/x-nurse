@@ -40,7 +40,8 @@ type ProvenanceFile = {
 };
 
 const load = createRequire(import.meta.url);
-const provenance = load('../data/keto-food-sources.json') as ProvenanceFile;
+const legacy = load('../data/keto-food-sources.json') as ProvenanceFile;
+const provenance = { ...legacy, foods: legacy.foods.filter((food) => food.closest === null) };
 const batch = JSON.parse(readFileSync(
   new URL('../../../tools/seed/data/keto-foods.json', import.meta.url),
   'utf8',
@@ -208,14 +209,14 @@ describe('keto import (017, 015/FR-007)', () => {
   it('AC-009.1: a later import keeps the published value and a confirmed one', async () => {
     const lemon = provenance.foods.find((food) => food.namePt === 'Limão');
     const lard = provenance.foods.find((food) => food.namePt === 'Banha');
-    const bass = provenance.foods.find((food) => food.namePt === 'Robalo');
+    const bass = legacy.foods.find((food) => food.namePt === 'Robalo');
     if (lemon === undefined || lard === undefined || bass === undefined) {
       throw new Error('the batch is missing Limão, Banha, or Robalo');
     }
     expect(await working(lemon.sourceId, 'vitaminC')).toBe(publishedValue(lemon, 'vitaminC'));
     expect(await working(lemon.sourceId, 'fiber')).toBe(publishedValue(lemon, 'fiber'));
     expect(await working(lard.sourceId, 'fiber')).toBe(0);
-    expect(await working(bass.sourceId, 'protein')).toBe(publishedValue(bass, 'protein'));
+    expect(await working(bass.sourceId, 'protein')).toBeNull();
     await database.query(
       `INSERT INTO food_confirmations (food_id, field)
        SELECT food_id, 'fiber' FROM food_source_ids WHERE source_id = :sourceId`,

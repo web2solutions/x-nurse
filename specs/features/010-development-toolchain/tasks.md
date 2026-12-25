@@ -1,8 +1,13 @@
 # Tasks 010: Faster development and verification
 
+> XNU-361 supersedes the original Node host, launch and verification requirements below.
+> The current production contract is 010/FR-006, decision 0049 and the XNU-361 section
+> at the end of this document. Earlier entries describe the original toolchain migration.
+
+
 - **Spec:** [spec.md](spec.md), Approved
 - **Plan:** [plan.md](plan.md), Approved
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 - **Backlog/owner:** XNU-160, Codex; this table is requirement traceability, not a second backlog
 
 The owner approved the specification, plan and ADR0021 on 2026-12-12.
@@ -55,7 +60,7 @@ one PR; no intermediate cutover reaches main.
 
 - [ ] Every FR/NFR and acceptance criterion has passing evidence in this PR.
 - [ ] All existing cases and coverage source paths are reconciled; no runtime fallback is hidden.
-- [ ] Real browser/API/Postgres acceptance passes for Node production and Bun developer tooling.
+- [ ] Real browser/API/Postgres acceptance passes on the pinned Bun production host and toolchain (0049).
 - [ ] Latest-head independent review and all CI gates are green.
 - [ ] Owner-approved scope is integrated; spec/index/Linear/memory accurately reflect delivery.
 
@@ -65,3 +70,10 @@ reconciled trees, and conflicting changes. Verify the actual remote ref after ea
 
 Planning completeness is not implementation completion. Nothing above is checked merely
 because a research probe or document exists.
+
+## XNU-361 · Bun production and Actions priority
+
+- [ ] T-361a (FR-006, AC-006.1) Test and migrate Bun production start, launch guards, browser acceptance and process cleanup.
+- [ ] T-361b (FR-006, AC-006.2) Test and migrate CI bootstrap, seed, ZAP, Vercel and deployment evidence.
+- [ ] T-361c (FR-007, AC-007.3, 024/AC-011.2) Test cross-branch Actions history, priority and complete fallback.
+- [ ] T-361d (FR-008, AC-008.1) Reconcile policies and current instructions and verify production and CI gates.

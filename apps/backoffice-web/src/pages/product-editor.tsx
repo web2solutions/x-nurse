@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import {
   Badge, Button, Card, CardContent, CardHeader, CardTitle, ConfirmDialog, Dialog, Field, Input,
-  PageHeader, Select, Textarea,
+  PageHeader, Select, Textarea, TypeToConfirmDialog,
 } from '@x-nurse/ui';
 import {
   ApiFailure, productTypes, type Category, type Product, type ProductInput, type ProductPublication,
@@ -138,6 +138,9 @@ function textFields(t: Translate): readonly (readonly ['summary' | 'description'
 }
 
 function missingNames(field: string, t: Translate): string {
+  if (field === 'type') {
+    return t('Tipo do produto', 'Product type');
+  }
   if (field === 'recommendation.publication') {
     return t('publicação da recomendação', 'recommendation publication');
   }
@@ -200,6 +203,9 @@ function fieldError(
   const hit = invalid.some((field) => field === name || field.endsWith(`.${name}`));
   if (!hit) {
     return undefined;
+  }
+  if (name === 'type') {
+    return t('Escolha o tipo do produto.', 'Choose the product type.');
   }
   if (name === 'slug' && code === 'slug_taken') {
     return t('Este slug já está em uso.', 'This slug is already in use.');
@@ -674,7 +680,13 @@ export function ProductEditorPage() {
             <Field label={t('Nome', 'Name')} error={fieldError('name', invalid, failureCode, t)}>{(fieldId) => <Input id={fieldId} name="name" required maxLength={160} defaultValue={product?.name} />}</Field>
             <Field label="Slug" hint={t('Letras minúsculas, números e hífens.', 'Lowercase letters, numbers, and hyphens.')} error={fieldError('slug', invalid, failureCode, t)}>{(fieldId) => <Input id={fieldId} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" className="font-mono" defaultValue={product?.slug} />}</Field>
             <Field label={t('Tipo', 'Type')} error={fieldError('type', invalid, failureCode, t)}>{(fieldId) => (
-              <Select id={fieldId} name="type" required defaultValue={product?.type ?? ''}>
+              <Select
+                id={fieldId}
+                name="type"
+                required
+                defaultValue={product?.type ?? ''}
+                onInvalid={() => setInvalid(['type'])}
+              >
                 <option value="" disabled>{t('Escolha', 'Choose')}</option>
                 {productTypes.map((type) => (
                   <option key={type} value={type}>{typeName(type, language)}</option>
@@ -1064,12 +1076,12 @@ export function ProductEditorPage() {
         {dirty ? <p className="mt-2 text-sm text-warning">{t('Há alterações não salvas no formulário; a publicação usa o último rascunho salvo.', 'There are unsaved changes in the form; publishing uses the last saved draft.')}</p> : null}
       </Dialog>
 
-      <ConfirmDialog
+      <TypeToConfirmDialog
         open={confirmArchive}
         title={t('Arquivar este produto?', 'Archive this product?')}
         description={t('O produto sai do catálogo público e das buscas do site. Ele continua no backoffice e pode ser editado e publicado de novo.', 'The product leaves the public catalog and the site searches. It stays in the backoffice and can be edited and published again.')}
         confirmLabel={t('Arquivar', 'Archive')}
-        destructive
+        target={product?.name ?? ''}
         busy={busy}
         onCancel={() => setConfirmArchive(false)}
         onConfirm={() => {

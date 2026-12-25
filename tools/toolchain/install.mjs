@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  accessSync, constants as fileConstants, mkdtempSync, readFileSync, realpathSync,
+  accessSync, constants as fileConstants, mkdtempSync, readFileSync,
   rmSync, writeFileSync,
 } from 'node:fs';
 import { constants as osConstants, tmpdir } from 'node:os';
@@ -38,28 +38,14 @@ export default class FrozenInstaller {
     }
   }
 
-  captureNode() {
-    if (this.environment.XNU_NODE_EXECUTABLE) return this.environment.XNU_NODE_EXECUTABLE;
-    const candidates = (this.environment.PATH ?? '').split(path.delimiter)
-      .map((directory) => path.join(directory, 'node'));
-    return candidates.map((candidate) => {
-      try {
-        accessSync(candidate, fileConstants.X_OK);
-        const resolved = realpathSync(candidate);
-        return path.basename(resolved) === 'node' ? resolved : undefined;
-      } catch {
-        return undefined;
-      }
-    }).find(Boolean);
-  }
-
-  childEnvironment(directory, nodeExecutable) {
+  childEnvironment(directory) {
+    const environment = { ...this.environment };
+    delete environment.XNU_NODE_EXECUTABLE;
     const token = `--require="${this.guard}"`;
     const options = this.environment.NODE_OPTIONS ?? '';
     return {
-      ...this.environment,
+      ...environment,
       PATH: `${directory}${path.delimiter}${this.environment.PATH ?? ''}`,
-      ...(nodeExecutable ? { XNU_NODE_EXECUTABLE: nodeExecutable } : {}),
       XNU_TOOLING_RUNTIME: 'required',
       BUN_FEATURE_FLAG_NO_ORPHANS: '1',
       NODE_OPTIONS: options.includes(token) ? options : `${options ? `${options} ` : ''}${token}`,
@@ -100,8 +86,6 @@ export default class FrozenInstaller {
   async install() {
     this.verifyRuntime();
     this.verifyPolicy();
-    // Capture the real production host before the child-only node launcher changes PATH.
-    const nodeExecutable = this.captureNode();
     const directory = mkdtempSync(path.join(tmpdir(), 'xnu-bun-install-'));
     let child;
     let interrupted;
@@ -123,7 +107,7 @@ export default class FrozenInstaller {
       // does not prove execution. The actual lifecycle launcher preloads the guard.
       child = spawn(process.execPath, ['--no-orphans', 'install', '--frozen-lockfile'], {
         cwd: this.root,
-        env: this.childEnvironment(directory, nodeExecutable),
+        env: this.childEnvironment(directory),
         stdio: 'inherit',
       });
       process.on('SIGINT', onInterrupt);
@@ -134,7 +118,7 @@ export default class FrozenInstaller {
       });
       const signal = interrupted ?? result.signal;
       if (!signal && result.code === 0) {
-        this.verifyTrust(this.childEnvironment(directory, nodeExecutable));
+        this.verifyTrust(this.childEnvironment(directory));
       }
       return signal ? 128 + (osConstants.signals[signal] ?? 1) : result.code ?? 1;
     } finally {

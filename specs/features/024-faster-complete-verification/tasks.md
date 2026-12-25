@@ -23,6 +23,7 @@
 | T-015 | Keep #294 reproducible across shards (XNU-302). Isolate CLI writes, preserve all eight published entries, reject tracked input changes and wait for refreshed backoffice actions | FR-001, FR-006, FR-013, 023/FR-008, AC-008.1 | T-014 | Full catalog comparison, real guide-seed browser proof, both worker receipts and delayed backoffice refresh |
 | T-016 | Cover the model's test-file scan and both Vite entry points, retain original Bun titles and verify the guide database refusal | FR-001, FR-003, FR-011, AC-001.1, AC-003.1, AC-011.1 | T-010, T-015 | Pinned selector fixture, database rejection probe, title comparison |
 | T-017 | Validate Playwright serial replays while preserving every final result, retry and local-only skip | FR-001, FR-012, FR-013, AC-012.1 | T-011 | Real Playwright replay, malformed groups, parallel food imports, final inventory and full CI |
+| T-019 | Isolate the full seed and identify a failed meal-day stage | FR-003, FR-012, FR-013, AC-003.1, AC-012.1 | T-018 | Discovery and reporter tests, actual catalog-ac and midnight browser cases on Postgres (XNU-357) |
 | T-018 | Serialize shared Playwright attempt resets with rate-limit assertions | FR-001, FR-002, FR-012, 002/FR-021, 007/FR-008 | T-017 | Real sign-in and social limits under parallel resets, unchanged budgets |
 
 ## Progress

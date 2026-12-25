@@ -32,6 +32,16 @@ const request = (patch: Partial<ApiRequest>): ApiRequest => ({
 });
 
 describe('harm control contexts', () => {
+  it('003/FR-003 refuses the editor endpoints before reading or writing storage', async () => {
+    const controller = new HarmControlController(
+      {} as PostgresHarmControlStore,
+      operators(),
+      { canManageHarmControl: async () => false },
+    );
+    expect((await controller.list(request({}))).status).toBe(403);
+    expect((await controller.add(request({ body: stored }))).status).toBe(403);
+  });
+
   it('returns only stored contexts and refuses a bad write', async () => {
     const rows = [stored];
     const store = {
@@ -39,7 +49,11 @@ describe('harm control contexts', () => {
       list: async () => rows,
       add: async (input: typeof stored) => ({ ...stored, ...input, id: stored.id }),
     } as unknown as PostgresHarmControlStore;
-    const controller = new HarmControlController(store, operators());
+    const controller = new HarmControlController(
+      store,
+      operators(),
+      { canManageHarmControl: async () => true },
+    );
     expect(await (await controller.published()).body).toEqual({ contexts: [stored] });
     expect((await controller.list(request({
       headers: { authorization: 'Bearer nope' },

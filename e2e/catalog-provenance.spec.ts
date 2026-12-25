@@ -1,10 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
-import { totp } from './training-support';
-import { createOperator, operatorPassword, publishProduct } from './support';
+import { db, jobSecret, totp } from './training-support';
+import {
+  createOperator, operatorPassword, publishProduct, signUpCustomer,
+} from './support';
+import choose from './choice';
 import { origins } from './origins';
 
 // 003/FR-030, FR-031, AC-006.2, AC-030.1, AC-031.1, AC-031.2: origin, provenance, import runs,
@@ -110,11 +115,12 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   const product = await publishProduct(request, {
     sealedShelfDays: 365, reconstitutedShelfDays: 30,
   });
-  const headers = {
-    authorization: (await request.post(`${api}/v1/admin/auth/sign-in`, {
-      data: { email: createOperator('catalog editor'), password: operatorPassword },
-    }).then(async (answer) => `Bearer ${(await answer.json() as { token: string }).token}`)),
-  };
+  const signedIn = page.waitForResponse((response) => (
+    new URL(response.url()).pathname === '/v1/admin/auth/sign-in' && response.request().method() === 'POST'
+  ));
+  await signIn(page, createOperator('catalog editor'));
+  const { token } = await (await signedIn).json() as { token: string };
+  const headers = { authorization: `Bearer ${token}` };
   const listed = await request.get(`${api}/v1/admin/catalog/products?type=peptide`, { headers });
   const body = await listed.json() as { products: { id: string; slug: string }[] };
   const row = body.products.find((item) => item.slug === product.slug);
@@ -122,14 +128,26 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   if (row === undefined) {
     throw new Error('published product missing from catalog list');
   }
-  const email = createOperator('catalog editor');
-  await signIn(page, email);
   await openProduct(page, product.slug, product.name);
   await expect(page.getByTestId('product-provenance')).toBeVisible();
-  const denied = await request.get(`${api}/v1/app/nutrition/diary`, { headers });
-  expect(denied.status()).toBeGreaterThanOrEqual(400);
-  expect(denied.status()).not.toBe(200);
+  // The same credential that can read this product must fail on every member record.
+  const provenance = `${api}/v1/admin/catalog/products/${row.id}/provenance`;
+  expect((await request.get(provenance, { headers })).status()).toBe(200);
+  const records = ['auth/sessions', 'training/history', 'nutrition/diary', 'nutrition/measurements'];
+  await Promise.all(records.map(async (path) => {
+    const denied = await request.get(`${api}/v1/app/${path}`, { headers });
+    expect(denied.status(), path).toBe(401);
+  }));
   expect((await request.get(`${api}/v1/admin/accounts`, { headers })).status()).toBe(403);
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  await expect(menu.getByRole('link', { name: 'Contas' })).toHaveCount(0);
+  // Retain the router index and the in-memory credential while opening a forbidden URL.
+  await page.evaluate(() => {
+    window.history.replaceState(window.history.state, '', '/contas');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByTestId('area-denied')).toBeVisible();
+
   const supportSignIn = await request.post(`${api}/v1/admin/auth/sign-in`, {
     data: { email: createOperator('support'), password: operatorPassword },
   });
@@ -142,10 +160,12 @@ test('AC-031.3 a catalog editor cannot open a member account search from the pro
   const support = {
     authorization: `Bearer ${(await enrolled.json() as { token: string }).token}`,
   };
-  expect((await request.get(
-    `${api}/v1/admin/catalog/products/${row.id}/provenance`,
-    { headers: support },
-  )).status()).toBe(403);
+  expect((await request.get(provenance, { headers: support })).status()).toBe(403);
+  await Promise.all(['import-runs', 'provenance-issues'].map(async (path) => {
+    const url = `${api}/v1/admin/catalog/${path}`;
+    expect((await request.get(url, { headers })).status(), path).toBe(200);
+    expect((await request.get(url, { headers: support })).status(), path).toBe(403);
+  }));
 });
 
 test('FR-031 support can open a product without a provenance denial', async ({ page, request }) => {
@@ -158,6 +178,11 @@ test('FR-031 support can open a product without a provenance denial', async ({ p
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
+  // AC-002.2: support has no access to the operator shell before the first enrollment.
+  await expect(page.getByRole('heading', { name: 'Ative a verificação em duas etapas' })).toBeVisible();
+  await expect(page).toHaveURL(/\/entrar$/u);
+  await expect(page.getByTestId('operator-email')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Principal' })).toHaveCount(0);
   const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
   await page.getByLabel('Código').fill(totp(secret));
   await page.getByRole('button', { name: 'Verificar' }).click();
@@ -194,15 +219,20 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
   await expect(page.getByTestId('catalog-open-issues')).toContainText(`Conflito em name · ${name}`);
   await openProduct(page, slug, name);
   await expect(page.getByTestId('product-origin')).toContainText('import');
-  await expect(page.getByTestId('product-origin')).toContainText('importado em');
+  await expect(page.getByTestId('product-origin')).toContainText(/importado em \d{2}\/\d{2}\/\d{4}/u);
   const values = page.getByTestId('provenance-value');
   await expect(values.filter({ hasText: 'name:' })).toHaveCount(2);
   await expect(page.getByTestId('provenance-open-issues')).toContainText('Conflito em name');
-  await expect(page.getByTestId('product-provenance')).toContainText('imported-snapshot');
-  await expect(page.getByTestId('product-provenance')).toContainText('snapshot importado');
-  await expect(page.getByTestId('product-provenance')).toContainText('src-b');
-  await expect(page.getByTestId('product-provenance')).not.toContainText('http');
-  const srcBName = values.filter({ hasText: 'name: Nome B' }).filter({ hasText: 'src-b' });
+  const original = values.filter({ hasText: `name: ${name}` });
+  const srcBName = values.filter({ hasText: 'name: Nome B' });
+  await expect(original).toContainText('snapshot importado · imported-snapshot ·');
+  await expect(srcBName).toContainText('snapshot importado · src-b ·');
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByTestId('product-origin')).toContainText('imported on');
+  await expect(original).toContainText('imported snapshot · imported-snapshot ·');
+  await expect(srcBName).toContainText('imported snapshot · src-b ·');
+  await page.getByTestId('language-switch').click();
+  await expect(srcBName).toContainText('snapshot importado · src-b ·');
   await page.getByLabel('Nome', { exact: true }).fill('Nome rascunho');
   await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeDisabled();
   await page.getByLabel('Nome', { exact: true }).fill(name);
@@ -249,6 +279,8 @@ test('AC-031.2 a later import writes new evidence and keeps the confirmed choice
   applySnapshot(draft('Nome C'), 'src-c');
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
   await openProduct(page, slug, 'Nome B');
+  await expect(page.getByTestId('provenance-value').filter({ hasText: `name: ${name}` })
+    .filter({ hasText: 'imported-snapshot' })).toContainText('não escolhido');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome B' })
     .filter({ hasText: 'src-b' })).toContainText('confirmado');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'name: Nome C' })
@@ -845,4 +877,265 @@ test('AC-031.1 a later omitted guide half-life keeps the distinct working value'
   await page.goto(`${origins.site}/peptideos/${slug}`);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.locator('body')).toContainText(combined);
+});
+
+test('003/FR-006 a saved operator edit survives a new snapshot of that product', async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const draft = {
+    slug: `operator-edit-${suffix}`,
+    name: `Imported ${suffix}`,
+    type: 'peptide',
+    categorySlug: `cat-${suffix}`,
+    categoryNameEn: `Category ${suffix}`,
+    categoryNamePt: `Categoria ${suffix}`,
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  };
+  applySnapshot(draft);
+  await signIn(page, createOperator('catalog editor'));
+  await openProduct(page, draft.slug, draft.name);
+  const edited = `Revisado ${suffix}`;
+  await page.getByLabel('Nome', { exact: true }).fill(edited);
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await expect(page.getByText('Tudo salvo.')).toBeVisible();
+  applySnapshot({ ...draft, name: `Changed ${suffix}` });
+  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await openProduct(page, draft.slug, edited);
+  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(edited);
+});
+
+test('003/AC-008.1 archive keeps existing stock and removes the product from new items', async ({
+  browser, page, request,
+}) => {
+  test.setTimeout(150_000);
+  const shelf = { sealedShelfDays: 365, reconstitutedShelfDays: 60 };
+  const product = await publishProduct(request, shelf);
+  const other = await publishProduct(request, shelf);
+  const customer = await browser.newPage();
+  try {
+    await signUpCustomer(customer, request);
+    await customer.getByRole('link', { name: 'Estoque' }).first().click();
+    const add = customer.getByRole('button', { name: 'Adicionar item' });
+    await add.click();
+    await choose(customer.getByLabel('Produto'), { label: product.name });
+    await customer.getByLabel('Quantidade total (mg)').fill('10');
+    await choose(customer.getByLabel('Protocolo'), 'ad-hoc');
+    await customer.getByRole('button', { name: 'Salvar item' }).click();
+    const row = customer.getByTestId('inventory-row').filter({ hasText: product.name });
+    await expect(row.getByTestId('remaining')).toHaveText('10 mg de 10 mg');
+
+    await signIn(page, createOperator('catalog editor'));
+    await openProduct(page, product.slug, product.name);
+    await page.getByRole('button', { name: `Arquivar ${product.name}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Arquivar este produto?' });
+    const confirm = dialog.getByRole('button', { name: 'Arquivar' });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole('textbox').fill(other.name);
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole('textbox').fill(product.name);
+    await expect(confirm).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    await page.getByRole('button', { name: `Arquivar ${product.name}` }).click();
+    await expect(dialog.getByRole('textbox')).toHaveValue('');
+    await dialog.getByRole('textbox').fill(product.name);
+    await confirm.click();
+    await expect(page.getByTestId('product-status')).toHaveText('Arquivado');
+
+    await customer.reload();
+    await expect(row.getByTestId('remaining')).toHaveText('10 mg de 10 mg');
+    await add.click();
+    await customer.getByLabel('Produto').click();
+    const list = customer.getByRole('listbox');
+    await expect(list.getByRole('option', { name: other.name, exact: true })).toBeVisible();
+    await expect(list.getByRole('option', { name: product.name, exact: true })).toHaveCount(0);
+  } finally {
+    await customer.close();
+    await other.archive();
+  }
+});
+
+async function waitForFirstPublication(page: Page, request: APIRequestContext) {
+  const notice = page.getByRole('status').filter({ hasText: 'Publicado como versão 1' });
+  const pending = page.getByTestId('site-refresh-pending');
+  await expect(notice.or(pending)).toBeVisible();
+  if (await pending.isVisible()) {
+    const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+      headers: { authorization: `Bearer ${jobSecret}` },
+    });
+    expect(sweep.status()).toBe(200);
+  }
+}
+
+test('003/AC-006.2 seed keeps its published half-life until an audited retry', async ({ page, request, browser }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const seed = {
+    slug: `half-life-${suffix}`,
+    name: `Imported ${suffix}`,
+    type: 'peptide',
+    halfLife: '4 horas',
+    categorySlug: `cat-${suffix}`,
+    categoryNameEn: `Category ${suffix}`,
+    categoryNamePt: `Categoria ${suffix}`,
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  };
+  applySnapshot(seed);
+  await signIn(page, createOperator('catalog editor'));
+  await openProduct(page, seed.slug, seed.name);
+  const id = new URL(page.url()).pathname.split('/').at(-1);
+  const target = `product:${id}:publication:1`;
+  const client = await db();
+  const visitor = await browser.newPage();
+  const checkPublic = async (halfLife: string) => {
+    const response = await request.get(`${api}/v1/public/catalog/products/${seed.slug}`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ facts: { halfLife } });
+    await visitor.goto(`${origins.site}/peptideos/${seed.slug}`);
+    await expect(visitor.getByText(halfLife, { exact: true }).first()).toBeVisible();
+  };
+  const versions = async () => (await client.query("SELECT version FROM publications WHERE entry_id = $1 AND kind = 'product'", [id])).rows;
+  const changes = async () => (await client.query(
+    `SELECT before_values::jsonb AS previous, after_values::jsonb AS updated
+     FROM audit_events WHERE target = $1 AND action = 'catalog:write' AND result = 'allowed'`,
+    [target],
+  )).rows;
+  const publish = async () => {
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    const response = page.waitForResponse((r) => (
+      new URL(r.url()).pathname === `/v1/admin/catalog/products/${id}/publish` && r.request().method() === 'POST'
+    ));
+    await page.getByRole('button', { name: 'Publicar no site' }).click();
+    return response;
+  };
+  try {
+    expect(await versions()).toEqual([]);
+    await checkPublic(seed.halfLife);
+    await page.getByLabel('Meia-vida').fill('8 horas');
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByText('Tudo salvo.')).toBeVisible();
+    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await openProduct(page, seed.slug, seed.name);
+    await expect(page.getByLabel('Meia-vida')).toHaveValue('8 horas');
+    await checkPublic(seed.halfLife);
+
+    // Refuse just this seed's change record, leaving the access audit and other tests alone.
+    const { rows: [ddl] } = await client.query<{ reject: string; restore: string }>(
+      `SELECT format('ALTER TABLE audit_events ADD CONSTRAINT %I CHECK (target <> %L) NOT VALID',
+                     $1::text, $2::text) AS reject,
+              format('ALTER TABLE audit_events DROP CONSTRAINT %I', $1::text) AS restore`,
+      [`block_change_${suffix}`, target],
+    );
+    await client.query(ddl.reject);
+    try {
+      expect((await publish()).status()).toBe(500);
+    } finally {
+      await client.query(ddl.restore);
+    }
+    expect(await versions()).toEqual([]);
+    expect(await changes()).toEqual([]);
+    await checkPublic(seed.halfLife);
+    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await openProduct(page, seed.slug, seed.name);
+    await expect(page.getByLabel('Meia-vida')).toHaveValue('8 horas');
+    expect((await publish()).ok()).toBe(true);
+    await waitForFirstPublication(page, request);
+    await checkPublic('8 horas');
+    expect(await versions()).toEqual([{ version: 1 }]);
+    expect(await changes()).toEqual([
+      { previous: { halfLife: seed.halfLife }, updated: { halfLife: '8 horas' } },
+    ]);
+  } finally {
+    await visitor.close();
+    await client.end();
+  }
+});
+
+test('003/AC-006.2 clearing an imported half-life removes the old chart only after publication', async ({ page, request, browser }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `guide-half-life-${suffix}`;
+  const name = `Guide ${suffix}`;
+  applyGuide({
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `cat-${suffix}`, nameEn: `Category ${suffix}`, namePt: `Categoria ${suffix}`, color: null,
+    },
+    document: {
+      scalars: { halfLife: '4 horas', molarMass: 240 },
+      texts: { summary: { pt: 'Resumo do guia.', en: 'Guide summary.' } },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: [{ name: 'Registro', frequency: 'uma vez ao dia' }],
+      blendComponents: null,
+      gaps: [],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '4 horas',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: null,
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  });
+  const visitor = await browser.newPage();
+  const client = await db();
+  const hydrationErrors: string[] = [];
+  visitor.on('console', (message) => {
+    if (/hydration failed|tree hydrated but/iu.test(message.text())) {
+      hydrationErrors.push(message.text());
+    }
+  });
+  const checkPublic = async (halfLife: string | null) => {
+    const response = await request.get(`${api}/v1/public/catalog/products/${slug}`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({
+      facts: { halfLife },
+      guide: {
+        scalars: { halfLife, molarMass: 240 },
+        protocolTiers: [{ name: 'Registro', frequency: 'uma vez ao dia' }],
+      },
+    });
+    await visitor.goto(`${origins.site}/peptideos/${slug}`);
+    await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
+    const chart = visitor.getByTestId('levels-chart');
+    if (halfLife === null) {
+      await expect(chart).toHaveCount(0);
+      await expect(visitor.locator('body')).not.toContainText(/\b4 horas\b/u);
+    } else {
+      await expect(chart.getByRole('img', { name: /meia-vida de 4 horas/u })).toBeVisible();
+      const repeat = chart.getByRole('button', { name: 'Várias doses' });
+      await repeat.click();
+      await expect(repeat).toHaveAttribute('aria-pressed', 'true');
+    }
+  };
+  try {
+    await checkPublic('4 horas');
+    await signIn(page, createOperator('catalog editor'));
+    await openProduct(page, slug, name);
+    await page.getByLabel('Meia-vida').clear();
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByText('Tudo salvo.')).toBeVisible();
+    await checkPublic('4 horas');
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await waitForFirstPublication(page, request);
+    await checkPublic(null);
+    expect(hydrationErrors).toEqual([]);
+    const { rows } = await client.query(`SELECT p.half_life, p.guide #>> '{scalars,halfLife}' AS imported, v.value AS contribution
+       FROM products p JOIN product_field_values v ON v.product_id = p.id
+       WHERE p.slug = $1 AND v.field = 'halfLife' AND v.source_key = 'imported-guide'`, [slug]);
+    expect(rows).toEqual([{ half_life: null, imported: '4 horas', contribution: '4 horas' }]);
+  } finally {
+    await client.end();
+    await visitor.close();
+  }
 });

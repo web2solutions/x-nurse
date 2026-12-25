@@ -140,10 +140,10 @@ export function OperatorShell({
         </div>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface/60 px-4 backdrop-blur lg:px-6">
+        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-1 border-b border-border bg-surface/60 px-2 py-2 backdrop-blur sm:gap-3 sm:px-4 lg:px-6">
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={InterfaceCopy.text(locale, 'openMenu')} onClick={() => setOpen(true)}><Menu /></Button>
           {topbar}
-          <div className="ml-auto flex items-center gap-2">{account}</div>
+          <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 sm:gap-2">{account}</div>
         </header>
         <main id="conteudo" className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
           <div className="mx-auto w-full max-w-[1400px] px-4 py-6 lg:px-8">{children}</div>

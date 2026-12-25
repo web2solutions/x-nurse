@@ -8,7 +8,7 @@ import {
   StatusBadge, buttonVariants, type Column,
 } from '@x-nurse/ui';
 import {
-  ApiFailure, type Category, type Lifecycle, type Product, type ProductType,
+  ApiFailure, productTypes, type Category, type Lifecycle, type Product, type ProductType,
 } from '@x-nurse/contracts';
 import { api } from '../api';
 import { useLanguage, type OfficeLanguage } from '../language';
@@ -196,6 +196,7 @@ export function CatalogPage() {
   const { language, t } = useLanguage();
   const writer = canWriteCatalog(session?.roles ?? []);
   const [type, setType] = useState<ProductType | ''>('');
+  const [categoryId, setCategoryId] = useState('');
   const [lifecycle, setLifecycle] = useState<Lifecycle | ''>('');
   const [text, setText] = useState('');
   const [products, setProducts] = useState<Product[] | null>(null);
@@ -236,8 +237,9 @@ export function CatalogPage() {
 
   const needle = text.trim().toLocaleLowerCase('pt-BR');
   const rows = useMemo(() => (products ?? []).filter((product) => (
-    needle === '' || product.name.toLocaleLowerCase('pt-BR').includes(needle) || product.slug.includes(needle)
-  )), [products, needle]);
+    (categoryId === '' || product.categoryId === categoryId)
+    && (needle === '' || product.name.toLocaleLowerCase('pt-BR').includes(needle) || product.slug.includes(needle))
+  )), [products, categoryId, needle]);
 
   const columns = useMemo<Column<Product>[]>(() => [
     {
@@ -288,13 +290,10 @@ export function CatalogPage() {
     },
   ], [categoryName, language, t]);
 
-  const counts = useMemo(() => {
-    const all = products ?? [];
-    return {
-      draft: all.filter((product) => product.lifecycle === 'draft').length,
-      published: all.filter((product) => product.lifecycle === 'published').length,
-    };
-  }, [products]);
+  const counts = useMemo(() => ({
+    draft: rows.filter((product) => product.lifecycle === 'draft').length,
+    published: rows.filter((product) => product.lifecycle === 'published').length,
+  }), [rows]);
 
   return (
     <div className="space-y-4">
@@ -368,7 +367,7 @@ export function CatalogPage() {
           {(id) => (
             <Select id={id} className="h-9" value={type} onChange={(event) => setType(event.target.value as ProductType | '')}>
               <option value="">{t('Todos os tipos', 'All types')}</option>
-              {(['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as ProductType[]).map((value) => (
+              {productTypes.map((value) => (
                 <option key={value} value={value}>{typeName(value, language)}</option>
               ))}
             </Select>
@@ -380,6 +379,18 @@ export function CatalogPage() {
               <option value="">{t('Todos os status', 'All statuses')}</option>
               {(['published', 'draft', 'archived'] as Lifecycle[]).map((value) => (
                 <option key={value} value={value}>{productStatusLabel(value, t)}</option>
+              ))}
+            </Select>
+          )}
+        </FilterField>
+        <FilterField label={t('Filtrar por categoria', 'Filter by category')}>
+          {(id) => (
+            <Select id={id} className="h-9" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+              <option value="">{t('Todas as categorias', 'All categories')}</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {t(category.namePt, category.nameEn)}
+                </option>
               ))}
             </Select>
           )}

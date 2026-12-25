@@ -174,3 +174,12 @@ test('027/AC-010.3 single-node inventory matches discover', () => {
     expect(runner.assigned(suite, inventory)).toEqual(inventory);
   });
 });
+
+test('024/T-019 AC-003.1 the production seed runs once outside shared workers', () => {
+  const discover = new SmarterDiscover(process.cwd());
+  const isSeed = (file: string) => file.endsWith('/catalog-exclusive-domains.spec.ts');
+  expect(discover.list('e2e-main').filter(isSeed)).toEqual([]);
+  expect(discover.list('e2e-catalog-ac').filter(isSeed)).toEqual([
+    'e2e/catalog-ac/catalog-exclusive-domains.spec.ts',
+  ]);
+});

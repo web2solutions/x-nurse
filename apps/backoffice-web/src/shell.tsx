@@ -109,7 +109,7 @@ export function OfficeShell() {
       trail={<Logo className="[&>span]:sr-only" />}
       nav={menuFor(roles, language)}
       topbar={(
-        <div className="flex min-w-0 items-center gap-2 text-sm">
+        <div className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
           <span className="hidden text-subtle sm:inline">Backoffice</span>
           {area ? (
             <>

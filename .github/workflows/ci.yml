@@ -31,6 +31,9 @@ env:
 
 jobs:
   coverage-order:
+    permissions:
+      contents: read
+      actions: read
     if: vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -55,10 +58,10 @@ jobs:
           path: |
             ~/.cache/xnu-toolchain-downloads
             ~/.bun/install/cache
-          key: v1-xnu-linux-amd64-node22.23.1-bun-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
+          key: v1-xnu-linux-amd64-bun-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            v1-xnu-linux-amd64-node22.23.1-bun-${{ hashFiles('.bun-version') }}-
-      - name: Install verified Bun and Node application host
+            v1-xnu-linux-amd64-bun-${{ hashFiles('.bun-version') }}-
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
@@ -71,6 +74,10 @@ jobs:
           path: ~/.cache/xnu-bun-timings-v1
           key: v1-xnu-bun-timings-dev-0-${{ github.sha }}
           restore-keys: v1-xnu-bun-timings-dev-0-
+      - name: Restore cross-branch timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .circleci/restore-timings.sh
       - name: Freeze one Bun test order for both workers
         run: |
           . ./tools/toolchain/environment.sh
@@ -123,7 +130,7 @@ jobs:
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
           git fetch origin main dev
       - *toolchain-cache
-      - name: Install verified Bun and Node application host
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
@@ -232,7 +239,7 @@ jobs:
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
           git fetch origin main dev
       - *toolchain-cache
-      - name: Install verified Bun and Node application host
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
@@ -254,6 +261,15 @@ jobs:
           . ./tools/toolchain/environment.sh
           bun run test:coverage
           test -s "$XNU_TOOLING_ATTESTATION_FILE"
+      - name: Publish dev measurements for other branches
+        if: github.ref == 'refs/heads/dev'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bun-timings-dev
+          path: ~/.cache/xnu-bun-timings-v1/last.json
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
       - name: Keep test timings of dev
         if: github.ref == 'refs/heads/dev'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -296,7 +312,7 @@ jobs:
       API_PORT: '8788'
       API_ORIGIN: http://127.0.0.1:8788
       E2E_SITE_PRODUCTION: '1'
-      E2E_APPLICATION_RUNTIME: node
+      E2E_APPLICATION_RUNTIME: bun
       ALLOWED_ORIGINS: http://127.0.0.1:5176,http://127.0.0.1:5177,http://127.0.0.1:3100
       APP_ORIGIN: http://127.0.0.1:5176
       BACKOFFICE_ORIGIN: http://127.0.0.1:5177
@@ -318,7 +334,7 @@ jobs:
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
           git fetch origin main dev
       - *toolchain-cache
-      - name: Install verified Bun and Node application host
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
@@ -426,7 +442,7 @@ jobs:
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
           git fetch origin main dev
       - *toolchain-cache
-      - name: Install verified Bun and Node application host
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
@@ -637,7 +653,7 @@ jobs:
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
           git fetch origin main dev
       - *toolchain-cache
-      - name: Install verified Bun and Node application host
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
@@ -762,7 +778,7 @@ jobs:
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch --unshallow origin; fi
           git fetch origin main dev
       - *toolchain-cache
-      - name: Install verified Bun and Node application host
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |
@@ -784,8 +800,7 @@ jobs:
           exit "$build_status"
       - name: Serve and scan the API and the three front ends
         run: |
-          bash .circleci/zap-baseline.sh serve
-          bash .circleci/zap-baseline.sh scan all
+          bash .circleci/zap-baseline.sh verify
       - name: Keep zap reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -819,7 +834,7 @@ jobs:
           path: .circleci-cache/hosted-catalog-seed
           key: v1-hosted-catalog-seed-main-${{ github.sha }}
           restore-keys: v1-hosted-catalog-seed-main-
-      - name: Install verified Bun and Node application host
+      - name: Install verified Bun
         run: bash .circleci/bootstrap.sh
       - name: Install
         run: |

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PublicFoodSummary } from '@x-nurse/contracts';
 import {
   dietLabel, foldFoodChoice, foodChoiceMatches, foodHref, foodNameGap, foodOtherName,
-  foodTitle, narrowFoods, readFoodQuery,
+  foodShortcut, foodTitle, narrowFoods, readFoodQuery,
   type FoodSort,
 } from './food-list';
 
@@ -104,4 +104,15 @@ describe('food list', () => {
     expect(narrowFoods(rows, { categoria: '', ordem: 'categoria' }).map(foodTitle))
       .toEqual(['Frango', 'Aveia']);
   });
+});
+
+it('019/T-010 distinguishes namesakes without inventing an energy value', () => {
+  const grain = food('Arroz', null);
+  expect(foodShortcut(grain)).toBe('Arroz');
+  const twin = { ...grain, duplicateName: true };
+  expect(foodShortcut(twin)).toBe('Arroz · composição diferente');
+  const macros = {
+    calories: 0, carbohydrate: 0, protein: 0, fat: 0,
+  };
+  expect(foodShortcut({ ...twin, macros })).toBe('Arroz · 0 kcal/100 g');
 });

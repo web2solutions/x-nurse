@@ -10,7 +10,7 @@ E2E_APPLICATION_RUNTIME=bun E2E_SITE_PRODUCTION=0 E2E_SUITE=development \
 
 The local wrapper creates its own test database; the development suite adds 120 to the
 configured port offset. The API and Next development server run under Bun, with the same
-runtime assertions as the Node production-host suites. Playwright never reuses a server.
+runtime assertions as the Bun production-host suites. Playwright never reuses a server.
 
 The test renders the public site, creates and confirms an account through the real screen,
 saves a profile, reloads it, and verifies the persisted name in Postgres. It also appends a
@@ -21,5 +21,5 @@ CI checks that the stylesheet has no diff after the suite. Do not run this sourc
 test concurrently with another task using the same checkout.
 
 The native `watch-feedback.test.ts` separately exercises test-file edits, real reruns and
-SIGINT shutdown. The complete Node application-host suites remain required; this smoke
+SIGINT shutdown. The complete Bun application-host suites remain required; this smoke
 does not replace any production acceptance case.

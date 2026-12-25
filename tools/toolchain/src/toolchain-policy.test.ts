@@ -14,7 +14,7 @@ class RepositoryFixture {
 
   manifest: Record<string, unknown> = {
     packageManager: 'bun@1.4.5',
-    engines: { node: '>=22', bun: '1.4.5' },
+    engines: { bun: '1.4.5' },
     workspaces: ['apps/*', 'packages/*', 'tools/*'],
     trustedDependencies: ['argon2'],
     overrides: {
@@ -54,8 +54,8 @@ class RepositoryFixture {
     this.write('.bun-version', '1.4.5\n');
     this.write('bun.lock', '{ "lockfileVersion": 3 }');
     this.configuration();
-    this.write('apps/api/package.json', JSON.stringify({ scripts: { start: 'node src/serve.ts' } }));
-    this.write('apps/site/package.json', JSON.stringify({ scripts: { start: 'node next start' } }));
+    this.write('apps/api/package.json', JSON.stringify({ scripts: { start: 'bun src/serve.ts' } }));
+    this.write('apps/site/package.json', JSON.stringify({ scripts: { start: 'bun --bun next start' } }));
     this.write('packages/domain/package.json', JSON.stringify({ name: '@x-nurse/domain' }));
     this.write('packages/domain/src/value.ts', 'export default class Value {}\n');
   }
@@ -71,7 +71,7 @@ describe('010/AC-001.1, AC-001.2, AC-002.1, AC-006.1: canonical toolchain policy
   });
   afterEach(() => rmSync(fixture.root, { recursive: true, force: true }));
 
-  it('accepts pinned Bun tooling and explicit Node production starts', () => {
+  it('accepts pinned Bun tooling and explicit Bun production starts', () => {
     const result = new ToolchainPolicy(fixture.root, runtime).check();
     expect(result.bunVersion).toBe('1.4.5');
     expect(result.manifests).toBe(4);
@@ -100,7 +100,7 @@ describe('010/AC-001.1, AC-001.2, AC-002.1, AC-006.1: canonical toolchain policy
     fixture.manifest.packageManager = 'bun@1.4.5';
     fixture.manifest.engines = { bun: '>=1.4', node: '>=22' }; fixture.save();
     expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('engines');
-    fixture.manifest.engines = { bun: '1.4.5' }; fixture.save();
+    fixture.manifest.engines = { bun: '1.4.5', node: '>=22' }; fixture.save();
     expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('Node');
   });
 
@@ -136,7 +136,7 @@ describe('010/AC-001.1, AC-001.2, AC-002.1, AC-006.1: canonical toolchain policy
     expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('trustedDependencies');
   });
 
-  it('preserves the effective pnpm release-age policy and Node production mapping', () => {
+  it('preserves the release-age policy, isolation and explicit runtime selection', () => {
     fixture.configuration(0);
     expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('minimumReleaseAge');
     fixture.configuration();
@@ -164,23 +164,35 @@ describe('010/AC-001.1, AC-001.2, AC-002.1, AC-006.1: canonical toolchain policy
     expect(new ToolchainPolicy(fixture.root, runtime).check().manifests).toBe(5);
   });
 
-  it('requires the production starts themselves to select Node explicitly', () => {
-    fixture.write('apps/api/package.json', JSON.stringify({ scripts: { start: 'bun src/serve.ts' } }));
-    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('production start');
+  it('010/T-361d requires both production starts to run under Bun without Node fallback', () => {
     fixture.write('apps/api/package.json', JSON.stringify({ scripts: { start: 'node src/serve.ts' } }));
+    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('explicit Bun');
+    fixture.write('apps/api/package.json', JSON.stringify({ scripts: { start: 'bun src/serve.ts || node src/serve.ts' } }));
+    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('explicit Bun');
+    fixture.write('apps/api/package.json', JSON.stringify({ scripts: { start: 'bun src/serve.ts' } }));
     fixture.write('apps/site/package.json', JSON.stringify({ scripts: { dev: 'bun next dev' } }));
     expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('production start');
+    fixture.write('apps/site/package.json', JSON.stringify({ scripts: { start: 'bun next start' } }));
+    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('--bun');
+    fixture.write('apps/site/package.json', JSON.stringify({
+      engines: { node: '>=22' }, scripts: { start: 'bun --bun next start' },
+    }));
+    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('Node');
   });
 
-  it('rejects Bun APIs in production but ignores tests and comments', () => {
-    fixture.write('packages/domain/src/value.ts', '// Bun is not evaluated here.\nexport default class Value {}');
+  it('010/AC-006.1 accepts Bun APIs and compatible built-ins but blocks Node process launches', () => {
+    fixture.write('apps/api/src/value.ts', 'import { file } from "bun"; import fs from "node:fs";');
+    fixture.write('packages/domain/src/value.ts', '// spawn("node")\nexport const value = Bun.env.VALUE;');
     fixture.write('packages/domain/src/value.test.ts', 'import { test } from "bun:test";');
-    expect(new ToolchainPolicy(fixture.root, runtime).check().productionFiles).toBe(1);
-    fixture.write('packages/domain/src/value.ts', 'export const value = Bun.env.VALUE;');
-    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('Bun production dependency');
-    fixture.write('packages/domain/src/value.ts', 'import { file } from "bun";');
-    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('Bun production dependency');
-    fixture.write('packages/domain/src/value.ts', 'export { file } from "bun:ffi";');
-    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('Bun production dependency');
+    expect(new ToolchainPolicy(fixture.root, runtime).check().productionFiles).toBe(2);
+    [
+      'spawn("node", ["index.js"])', 'child.execFileSync("/usr/bin/node", [])',
+      'exec("node src/serve.js")', 'Bun.spawn(["node", "cli.js"])',
+    ].forEach((expression) => {
+      fixture.write('apps/api/src/value.ts', expression);
+      expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('Node launch');
+    });
+    fixture.write('apps/api/src/value.ts', 'import { test } from "bun:test";');
+    expect(() => new ToolchainPolicy(fixture.root, runtime).check()).toThrow('bun:test');
   });
 });

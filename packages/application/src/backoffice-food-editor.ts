@@ -13,6 +13,20 @@ import {
 import type { CatalogActor } from './manage-food-catalog';
 import type { OperatorContext } from './catalog-editor';
 
+export type GlycemicChoice = {
+  readonly sourceKey?: string | undefined;
+  readonly value: number;
+  readonly rank: 'table' | 'study' | 'community';
+};
+
+export type GlycemicOption = GlycemicChoice & {
+  readonly sourceKey: string;
+  readonly importedAt: string | null;
+  readonly selectable: boolean;
+  readonly source: string | null;
+  readonly confirmed: boolean;
+};
+
 /** Backoffice store of the shared food catalog (008/FR-016). */
 export interface BackofficeFoodStore {
   findById(id: string): Promise<Food | null>;
@@ -23,6 +37,8 @@ export interface BackofficeFoodStore {
   sourceIds(foodId: string): Promise<readonly string[]>;
   /** The published table values of a food, by nutrient (015/FR-006). */
   publishedSources(foodId: string): Promise<readonly PublishedSource[]>;
+  glycemicOptions(foodId: string): Promise<readonly GlycemicOption[]>;
+  confirmGlycemic(foodId: string, choice: GlycemicChoice, operatorId: string): Promise<boolean>;
 }
 
 /** One value a published table gave a food (015/FR-006). */
@@ -61,6 +77,7 @@ export type ProvenanceResult =
   | {
     readonly status: 'ok';
     readonly fields: readonly ProvenanceField[];
+    readonly glycemicOptions: readonly GlycemicOption[];
     readonly flags: readonly FoodFlag[];
     readonly estimates: readonly NutrientEstimateRecord[];
     readonly servingMarkedDefault: boolean;
@@ -138,6 +155,7 @@ export default class BackofficeFoodEditor {
     return {
       status: 'ok',
       fields,
+      glycemicOptions: await this.store.glycemicOptions(foodId),
       flags: food.flags,
       estimates: await this.store.pendingEstimates(foodId),
       servingMarkedDefault: food.servingMarkedDefault,
@@ -169,6 +187,21 @@ export default class BackofficeFoodEditor {
       .withConfirmedField(field, operator.operatorId);
     await this.store.save(confirmed);
     return { status: 'ok', food: confirmed };
+  }
+
+  /** 008/T-124. Only the selected value and its rank may be confirmed. */
+  async confirmGlycemic(
+    operator: OperatorContext,
+    foodId: string,
+    choice: GlycemicChoice,
+  ): Promise<EditorWriteResult> {
+    if (!await this.#allowed(operator, 'catalog:write', `food:${foodId}:confirm`)) {
+      return { status: 'denied' };
+    }
+    const accepted = await this.store.confirmGlycemic(foodId, choice, operator.operatorId);
+    if (!accepted) return { status: 'refused', reason: 'glycemicIndex' };
+    const food = await this.store.findById(foodId);
+    return food ? { status: 'ok', food } : { status: 'not_found' };
   }
 
   async #allowed(operator: OperatorContext, action: OperatorAction, target: string) {

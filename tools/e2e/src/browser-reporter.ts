@@ -7,10 +7,13 @@ import type {
 import BrowserGate from './browser-gate.ts';
 
 type Environment = Record<string, string | undefined>;
+type Stage = { category: string; title: string; error?: unknown };
+const mealStages = ['frozen-time', 'write', 'storage', 'sign-in', 'screen', 'read'] as const;
+
 type CaseResult = {
   id: string;
   location: { file: string; line?: number };
-  results: { status: string; duration: number }[];
+  results: { status: string; duration: number; steps?: readonly Stage[] }[];
 };
 
 /** Emit only case identifiers and timing data. Never forward traces or response bodies. */
@@ -43,10 +46,20 @@ export default class BrowserReporter implements Reporter {
     return { status, duration };
   }
 
+  static failureStage(steps: readonly Stage[]) {
+    return mealStages.find((code) => steps.some((step) => (
+      step.category === 'test.step' && step.error && step.title === `AC-015.4/${code}`
+    )));
+  }
+
   // Emit progress without Playwright's raw errors, application output or attachments.
   onTestEnd(test: CaseResult, result: CaseResult['results'][number]): void {
     const { file, line, id } = this.identify(test);
     const { status, duration } = BrowserReporter.attempt(result);
+    if (status !== 'passed' && file === 'e2e/nutrition-privacy.spec.ts') {
+      const stage = BrowserReporter.failureStage(result.steps ?? []);
+      if (stage) process.stdout.write(`AC-015.4 failed stage ${stage}\n`);
+    }
     process.stdout.write(`${file}:${line} ${id} ${status} ${duration}ms\n`);
   }
 

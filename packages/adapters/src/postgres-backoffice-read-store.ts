@@ -55,14 +55,19 @@ export default class PostgresBackofficeReadStore implements BackofficeReadStore 
       const filter = query === ''
         ? { sql: '', replacements: {} as Record<string, unknown> }
         : {
-          sql: "WHERE a.email ILIKE :like ESCAPE '!' OR a.id::text = :query",
+          sql: `WHERE a.email ILIKE :like ESCAPE '!' OR a.id::text = :query
+             OR EXISTS (SELECT 1 FROM members m
+                        WHERE m.account_id = a.id AND m.group_id = a.group_id
+                          AND m.name ILIKE :like ESCAPE '!')`,
           replacements: { like: likeLiteral(query), query },
         };
       const rows = await this.#query(
         transaction,
         `SELECT a.id, a.email, a.group_id, g.time_zone AS group_time_zone,
            a.email_confirmed_at, a.created_at,
-           (SELECT count(m.id)::int FROM accounts m WHERE m.group_id = a.group_id) AS members,
+           (SELECT count(m.id)::int FROM accounts m WHERE m.group_id = a.group_id)
+             + (SELECT count(d.id)::int FROM members d
+                WHERE d.group_id = a.group_id AND d.account_id IS NULL) AS members,
            (SELECT count(i.id)::int FROM inventory_items i WHERE i.group_id = a.group_id) AS items,
            (SELECT count(p.id)::int FROM protocols p WHERE p.group_id = a.group_id) AS protocols,
            (SELECT max(s.last_used_at) FROM sessions s WHERE s.account_id = a.id) AS last_access
