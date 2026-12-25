@@ -12,8 +12,8 @@ test passes through the real screen, the API, and Postgres.
 | --- | --- | --- | --- | --- |
 | **D1** | **Stop showing a bad day (XNU-333)** | | | |
 | T-001 | Fetch `origin/dev`, rebase, and measure the hosted catalog: recipes, distinct sets, portion energy, and menu totals | Spec section 1 | XNU-340, XNU-341 | Figures written in XNU-333 |
-| T-002 | Table of each capability kept, its address, its present test, and its new place | FR-002, spec section 8 | T-001 | No capability without a place |
-| T-003 | Script that fails when an AC of this spec has no test naming it, limited to the deliveries already released | NFR-003 | T-001 | The script fails with a missing AC |
+| T-002 | Table of each capability kept, its address, its present test, and its new place | FR-002, spec section 8 | T-001 | [capabilities.md](capabilities.md): no capability without a place |
+| T-003 | Script that fails when an AC of this spec has no test naming it, limited to the deliveries already released | NFR-003 | T-001 | `tools/architecture/src/criterion-coverage.test.ts`, run by `bun run arch`: it fails with a missing AC. Test titles name `029/AC-xxx.x` |
 | T-004 | Menus below 1,200 kcal are not returned, and the diet page says that the menu is being reviewed | FR-042 | T-001 | `nutrition-diets.spec.ts`: a 379 kcal menu is absent and the diet text stays |
 | **D2** | **Actions and orientation (XNU-335 to XNU-338)** | | | |
 | T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2 | T-004 | e2e: undo in time, and a refused write shows the stored state |
@@ -37,7 +37,7 @@ test passes through the real screen, the API, and Postgres.
 | T-032 | Migration, store, export, and deletion of the planned dish | FR-021, FR-022 | T-001 | Isolation, export, and deletion tests |
 | T-033 | `NextMeal` rule and endpoint | FR-010 / AC-010.1, AC-010.2, AC-010.3 | T-032 | Unit and e2e |
 | T-034 | Agora: plate, ring, macronutrients, size, and eat | FR-010, FR-011, FR-012 / AC-011.1, AC-012.1 | T-031, T-033 | e2e reads the diary |
-| T-035 | Every other way to log, the six meals, water, other days, and the day record | FR-013, FR-014 / AC-013.1, AC-014.1 | T-034 | e2e, with the existing day suites moved |
+| T-035 | Every other way to log, the six meals, water, other days, and the day record | FR-013, FR-014 / AC-013.1, AC-014.1 | T-034 | e2e, with the existing day suites moved, and a new one for recent foods |
 | T-036 | Semana: today first, place by drag, touch, or keyboard, and today from the diary | FR-020, FR-021, FR-022 / AC-020.1, AC-021.1, AC-022.1 | T-032 | e2e at 375 px and at 1280 px |
 | T-037 | `WeekFill` rule, endpoint, and undo | FR-023 / AC-023.1, AC-023.2 | T-036 | Unit and e2e, with a meal changed after the fill |
 | T-038 | Shopping list without past days or logged meals | FR-024 / AC-024.1 | T-036 | Unit and e2e |
@@ -63,10 +63,10 @@ test passes through the real screen, the API, and Postgres.
 
 ## Progress
 
-- [ ] T-001
-- [ ] T-002
-- [ ] T-003
-- [ ] T-004
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
 - [ ] T-010
 - [ ] T-011
 - [ ] T-012

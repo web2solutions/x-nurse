@@ -1,3 +1,4 @@
+import { ServedDietMenus } from '@x-nurse/application';
 import {
   dietChoiceInputSchema, dietSlugs, dietTagsInputSchema,
 } from '@x-nurse/contracts';
@@ -75,7 +76,9 @@ export default class NutritionDietController {
         && choice.fastingWindow === '5/2'
         && choice.fastingLowDays.length === 2
         && choice.fastingLowDays.includes(weekday);
-      const listed = lowEnergyToday ? [] : await this.#services.diets.menus(memberId, slug);
+      const listed = lowEnergyToday
+        ? []
+        : await new ServedDietMenus(this.#services.diets).of(memberId, slug);
       const menus = listed.map((menu) => ({
         ...menu,
         serveAt: NutritionDietController.#serveAt(slug, choice.fastingWindow, menu.occasion),

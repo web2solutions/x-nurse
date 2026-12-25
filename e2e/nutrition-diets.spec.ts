@@ -41,6 +41,33 @@ function importDietCatalog(): string {
   return `${result.stdout ?? ''}${result.stderr ?? ''}exit:${result.status ?? '?'}`;
 }
 
+/** Multiplies the portions of one diet's menus while `work` runs, and puts them back after. */
+async function withDietPortions(diet: string, times: number, work: () => Promise<void>) {
+  await withFoodCatalogWrite(async (client) => {
+    const saved = await client.query<{ recipe_id: string; position: number; grams: string }>(
+      `SELECT recipe_id, position, grams::text AS grams FROM catalog_recipe_items
+        WHERE recipe_id IN (SELECT recipe_id FROM diet_menus WHERE diet_slug = $1)`,
+      [diet],
+    );
+    const write = (grams: (row: { grams: string }) => number) => client.query(
+      `UPDATE catalog_recipe_items i SET grams = v.grams
+         FROM unnest($1::uuid[], $2::int[], $3::numeric[]) AS v(recipe_id, position, grams)
+        WHERE i.recipe_id = v.recipe_id AND i.position = v.position`,
+      [
+        saved.rows.map((row) => row.recipe_id),
+        saved.rows.map((row) => row.position),
+        saved.rows.map(grams),
+      ],
+    );
+    try {
+      await write((row) => Number(row.grams) * times);
+      await work();
+    } finally {
+      await write((row) => Number(row.grams));
+    }
+  });
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
@@ -241,7 +268,12 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   await page.getByTestId('diet-window').selectOption('16/8');
   await page.getByTestId('diet-activate').click();
   await expect(page.getByTestId('diet-window-note')).toContainText('12:00');
-  await expect(page.getByTestId('diet-menus')).toContainText('12:00');
+  // The committed menus are below the floor of 029/FR-042, so the hour is read on a full menu.
+  await withDietPortions('jejum-intermitente', 3, async () => {
+    await page.reload();
+    await expect(page.getByTestId('diet-menus')).toContainText('12:00');
+    await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
+  });
   await page.getByTestId('diet-window').selectOption('5/2');
   await page.getByTestId('diet-activate').click();
   await page.getByTestId('nutrition-nav-dietas').click();
@@ -262,6 +294,46 @@ test('AC-003.2, AC-004.1, AC-006.2 and AC-006.3 name the phase, omit a gap, and 
   );
   await expect(page.getByTestId('diet-low-energy-today')).toContainText('The diary stays open.');
   await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
+  await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
+});
+
+test('029/FR-042 a menu below 1,200 kcal is not shown, and the diet text and recipes stay', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const a = await member(request, 'diet-menu-floor');
+  const read = async (slug: string) => {
+    const response = await request.get(`${api}/v1/app/nutrition/diets/${slug}`, { headers: bearer(a.token) });
+    expect(response.status()).toBe(200);
+    return await response.json() as {
+      menus: { dayKind: string; recipe: { calories: number } }[]; recipes: unknown[];
+    };
+  };
+  const energy = (menus: { dayKind: string; recipe: { calories: number } }[], dayKind: string) => (
+    menus.filter((menu) => menu.dayKind === dayKind)
+      .reduce((total, menu) => total + menu.recipe.calories, 0)
+  );
+  const low = await read('atkins');
+  expect(low.menus).toEqual([]);
+  expect(low.recipes).toHaveLength(30);
+
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/atkins');
+  await expect(page.getByTestId('diet-menus-in-review')).toContainText('em revisão');
+  await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(0);
+  await expect(page.getByTestId('diet-body')).not.toBeEmpty();
+  await expect(page.locator('[data-testid^="catalog-recipe-"]')).toHaveCount(30);
+
+  // The same menu returns, whole, once its portions reach the floor.
+  await withDietPortions('atkins', 4, async () => {
+    const full = await read('atkins');
+    expect(full.menus).toHaveLength(12);
+    expect(energy(full.menus, 'training')).toBeGreaterThanOrEqual(1200);
+    expect(energy(full.menus, 'rest')).toBeGreaterThanOrEqual(1200);
+    await page.reload();
+    await expect(page.getByTestId('diet-menus').locator('li')).toHaveCount(12);
+    await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
+  });
+  expect((await read('atkins')).menus).toEqual([]);
 });
 
 test('XNU-248 a late diet choice read does not erase a marked low day', async ({ page, request }) => {

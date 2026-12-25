@@ -309,6 +309,7 @@ export type {
   LabelKey, LabelResult, LabelValues, OwnFoodProps,
 } from './own-food';
 export { default as DayBalance, balanceKeys } from './day-balance';
+export { default as DietDayEnergy } from './diet-day-energy';
 export type { BalanceKey, MacroAmounts, NutrientTotal } from './day-balance';
 export { default as PortionAdjustment } from './portion-adjustment';
 export type { AdjustablePortion } from './portion-adjustment';

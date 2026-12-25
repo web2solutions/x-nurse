@@ -1,6 +1,6 @@
 # Spec 029: Nutrition experience
 
-- **Status:** Approved
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
 - **Last updated:** 2026-12-25
@@ -300,5 +300,6 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-24 | Created, In Review, with the interactive prototype | Claude Code for Eduardo Almeida |
 | 2026-12-24 | Approved by the owner with the defaults of section 11. Decision 0043 records the language. | Claude Code for Eduardo Almeida |
 | 2026-12-24 | The owner reversed one default: each diet keeps 30 recipes, and not a minimum of 12. The review and the ban on repeated combinations stay. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Implementing. D1 written: a menu day below 1,200 kcal, or with a dish of unknown energy, is not returned, and the diet page says it is in review. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | FR-003 now matches decision 0043: the area is Portuguese, with no second language. AC-044.2 names the planned meals that stay when a diet is activated. | Cursor for Eduardo Almeida |
 | 2026-12-25 | AC-043.1 now matches FR-043: the screen says whether the scaled Cetogênica day respects the 50 g carbohydrate ceiling. | Cursor for Eduardo Almeida |

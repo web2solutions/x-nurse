@@ -1633,6 +1633,14 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
         dietSlug: 'jejum-intermitente', fastingWindow: '16/8',
       })).status).toBe(200);
+      const lowPage = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
+      const lowBody = await lowPage.json() as { menus: unknown[]; recipes: unknown[] };
+      expect(lowBody.menus).toEqual([]);
+      expect(lowBody.recipes).toHaveLength(1);
+      await rig.database.query(
+        'UPDATE catalog_recipe_items SET grams = 10000 WHERE recipe_id = :recipeId',
+        { replacements: { recipeId } },
+      );
       const fastingPage = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
       expect(fastingPage.status).toBe(200);
       const fastingBody = await fastingPage.json() as { menus: { serveAt: string | null }[] };

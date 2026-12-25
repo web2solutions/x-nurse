@@ -60,6 +60,21 @@ function windowNote(windowChoice: '16/8' | '5/2', lowDays: number[]): string {
   return `No 5:2 os dias de menor energia marcados são ${names}. Nesses dias o cardápio do dia de alimentação não é servido. O produto não inventa outro menu.`;
 }
 
+/** Names the menu days the API held back, so an empty list has its reason (029/FR-042). */
+function menusInReview(page: DietPageView): string | null {
+  if (page.lowEnergyToday) {
+    return null;
+  }
+  const served = new Set(page.menus.map((menu) => menu.dayKind));
+  if (served.size === 2) {
+    return null;
+  }
+  const subject = served.size === 0
+    ? 'Os cardápios desta dieta estão em revisão'
+    : `O cardápio do dia de ${served.has('training') ? 'descanso' : 'treino'} está em revisão`;
+  return `${subject}: ainda sem energia confirmada para um dia inteiro. As receitas continuam abaixo.`;
+}
+
 /** On a training day, Hoje points at the active diet's pre and post recipes (020/FR-012). */
 export function DietShortcut() {
   const token = useToken();
@@ -315,6 +330,11 @@ export function NutritionDietPage() {
                 The diary stays open.
               </p>
             ) : null}
+            {menusInReview(page) === null ? null : (
+              <p className="text-sm text-muted" data-testid="diet-menus-in-review">
+                {menusInReview(page)}
+              </p>
+            )}
             <ul className="grid gap-2 md:grid-cols-2" data-testid="diet-menus">
               {(page.lowEnergyToday ? [] : page.menus).map((menu) => (
                 <li key={`${menu.dayKind}-${menu.occasion}`} className="rounded-lg border border-border p-3 text-sm">
