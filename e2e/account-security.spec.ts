@@ -4,9 +4,10 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { lastLink, signUpCustomer } from './support';
 import { origins } from './origins';
+import { openNewRoutine, openTraining } from './training-support';
 
 // 002/FR-028, FR-029, FR-031: e-mail change and group export on the real settings screen.
-// Timeline notes stay the stored string, including JSON-shaped text (XNU-296).
+// Timeline notes stay the stored string, including JSON-shaped text (XNU-296, AC-031.1).
 
 const password = 'uma frase longa e segura';
 const { api } = origins;
@@ -63,8 +64,17 @@ test('AC-029.1 the owner changes the e-mail after the current password and confi
 });
 
 test('AC-031.1 the owner exports the group once after the current password', async ({ page, request }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const email = await signUpCustomer(page, request);
+  await openTraining(page);
+  await openNewRoutine(page);
+  await page.getByTestId('routine-title-Minha rotina').click();
+  await page.getByTestId('day-0-add-line').click();
+  await page.getByTestId('pick-search').fill('Remada curvada');
+  await page.getByTestId('pick-remada-curvada').click();
+  await page.getByTestId('save-routine').click();
+  await expect(page).toHaveURL(/\/treinos\/plano$/u);
+
   await page.getByRole('link', { name: 'Exames' }).first().click();
   await expect(page.getByLabel('Membro')).not.toHaveValue('');
   await page.getByLabel('Arquivo do exame (PDF, JPEG, PNG ou WebP, até 5 MB)').setInputFiles({
@@ -91,12 +101,21 @@ test('AC-031.1 the owner exports the group once after the current password', asy
   await expect(page).toHaveURL(/\/nutricao$/u);
   await page.getByTestId('nutrition-nav-evolucao').click();
   await expect(page.getByTestId('chosen-day')).toBeVisible();
-  await page.getByTestId('mark-text').fill('null');
-  await page.getByTestId('mark-save').click();
-  await expect(page.getByTestId('mark-note')).toContainText('null');
   await page.getByTestId('mark-text').fill('123');
   await page.getByTestId('mark-save').click();
   await expect(page.getByTestId('mark-note').filter({ hasText: '123' })).toBeVisible();
+  await page.getByTestId('mark-text').fill('null');
+  await page.getByTestId('mark-save').click();
+  await expect(page.getByTestId('mark-note').filter({ hasText: 'null' })).toBeVisible();
+  await page.getByTestId('mark-text').fill('"texto"');
+  await page.getByTestId('mark-save').click();
+  await expect(page.getByTestId('mark-note').filter({ hasText: '"texto"' })).toBeVisible();
+
+  await page.getByTestId('nutrition-nav-avaliacao').click();
+  await page.getByRole('tab', { name: 'Ficha' }).click();
+  await page.getByTestId('assessment-history').fill('Gastrite tratada em 2024');
+  await page.getByTestId('assessment-save').click();
+  await expect(page.getByText('Ficha salva')).toBeVisible();
 
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'Exportar dados' }).click();
@@ -120,21 +139,31 @@ test('AC-031.1 the owner exports the group once after the current password', asy
       group: unknown[];
       labResults: unknown[];
       cycleEstimates: unknown[];
-      routineDays: unknown[];
+      routineDays: { label?: string }[];
       nutritionGrants: unknown[];
       routineWindows: unknown[];
-      timelineMarks: { text?: unknown }[];
+      timelineMarks: { text?: unknown; text_sealed?: string }[];
+      nutritionAssessments: { answers?: { history?: string }; answers_sealed?: string }[];
     };
   };
   expect(exported.members.length).toBeGreaterThan(0);
   expect(exported.files.length).toBeGreaterThan(0);
   expect(exported.records.group.length).toBeGreaterThan(0);
   expect(exported.records.cycleEstimates).toEqual([]);
-  expect(exported.records.routineDays).toEqual([]);
+  expect(exported.records.routineDays.length).toBeGreaterThan(0);
+  expect(exported.records.routineDays.map((row) => row.label)).toContain('Dia A');
   expect(exported.records.nutritionGrants).toEqual([]);
   expect(exported.records.routineWindows.length).toBeGreaterThan(0);
-  expect(exported.records.timelineMarks.map((row) => row.text)).toEqual(['null', '123']);
+  expect(exported.records.timelineMarks.map((row) => row.text).sort()).toEqual(
+    ['"texto"', '123', 'null'],
+  );
   expect(exported.records.timelineMarks.every((row) => typeof row.text === 'string')).toBe(true);
+  expect(exported.records.timelineMarks.every((row) => row.text_sealed === undefined)).toBe(true);
+  expect(exported.records.nutritionAssessments[0]?.answers).toEqual(
+    expect.objectContaining({ history: 'Gastrite tratada em 2024' }),
+  );
+  expect(typeof exported.records.nutritionAssessments[0]?.answers).toBe('object');
+  expect(exported.records.nutritionAssessments[0]?.answers_sealed).toBeUndefined();
   await expect(page.getByRole('status')).toContainText('Exportação baixada');
 
   const link = await (await issued).json() as { token: string };

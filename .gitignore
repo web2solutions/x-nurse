@@ -38,7 +38,7 @@ __pycache__/
 next-env.d.ts
 .vitest/
 
-# Playwright
+# Playwright and Smarter Testing JUnit
 /test-results/
 /playwright-report/
 /playwright-report-empty-catalog/
@@ -56,5 +56,6 @@ next-env.d.ts
 
 # Browser evidence for one CircleCI workflow (024/FR-012)
 tools/e2e/.e2e-receipts/
+tools/e2e/.e2e-slices/
 tools/e2e/.legal-site/
 browser-junit/

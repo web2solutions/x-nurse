@@ -1,0 +1,51 @@
+# 027: named suites wrap the current unit and browser commands. Credit-charged options stay off.
+---
+name: bun-coverage
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts bun-coverage
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-coverage.ts "<< outputs.junit >>" << test.atoms >>
+outputs:
+  junit: test-results/bun-coverage.xml
+options:
+  store-test-results: true
+---
+name: e2e-main
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts e2e-main
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/smarter-browser.ts e2e-main "<< outputs.junit-directory >>" << test.atoms >>
+outputs:
+  junit-directory: browser-junit
+---
+name: e2e-site-cache
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts e2e-site-cache
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/smarter-browser.ts e2e-site-cache "<< outputs.junit-directory >>" << test.atoms >>
+outputs:
+  junit-directory: browser-junit
+---
+name: e2e-guide-seed
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts e2e-guide-seed
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/smarter-browser.ts e2e-guide-seed "<< outputs.junit-directory >>" << test.atoms >>
+outputs:
+  junit-directory: browser-junit
+---
+name: e2e-empty-catalog
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts e2e-empty-catalog
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/smarter-browser.ts e2e-empty-catalog "<< outputs.junit-directory >>" << test.atoms >>
+outputs:
+  junit-directory: browser-junit
+---
+name: e2e-catalog-ac
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts e2e-catalog-ac
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/smarter-browser.ts e2e-catalog-ac "<< outputs.junit-directory >>" << test.atoms >>
+outputs:
+  junit-directory: browser-junit
+---
+name: e2e-development
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts e2e-development
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/smarter-browser.ts e2e-development "<< outputs.junit-directory >>" << test.atoms >>
+outputs:
+  junit-directory: browser-junit
+---
+name: e2e-legal
+discover: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/affected/src/smarter-discover.ts e2e-legal
+run: bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/smarter-browser.ts e2e-legal "<< outputs.junit-directory >>" << test.atoms >>
+outputs:
+  junit-directory: browser-junit

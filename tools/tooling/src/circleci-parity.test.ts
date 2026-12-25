@@ -26,7 +26,7 @@ const configuration = YAML.parse(readFileSync('.circleci/config.yml', 'utf8')) a
 
 it('024/AC-003.1 refuses the shared database before seeding attached products', () => {
   const guide = configuration.jobs['e2e-isolated']!.steps
-    .find((step) => step.run?.command.includes('bun run e2e:guide-seed'))!.run!;
+    .find((step) => step.run?.command.includes('circleci testsuite run "e2e-guide-seed"'))!.run!;
   const service = new URL(guide.environment!.DATABASE_URL!);
   expect(service.host).toBe('127.0.0.1:5434');
   expect(service.pathname).toBe('/xnurse');
@@ -48,8 +48,9 @@ it('024/AC-003.1 refuses the shared database before seeding attached products', 
 
 it('010/T-017 retains every quality, security and real-browser acceptance command', () => {
   const checks = configuration.jobs.verification!.steps.map((step) => step.run?.command ?? '').join('\n');
-  ['install:frozen', 'toolchain:check', 'lint', 'typecheck', 'typecheck:production', 'test:coverage', 'secrets']
+  ['install:frozen', 'toolchain:check', 'lint', 'typecheck', 'typecheck:production', 'secrets']
     .forEach((command) => expect(checks).toContain(`bun run ${command}`));
+  expect(checks).toContain('circleci testsuite run "bun-coverage"');
   ['bun audit', 'bun run guard history', '-p apps/site/tsconfig.json', '-p apps/web/tsconfig.json',
     '-p apps/backoffice-web/tsconfig.json'].forEach((command) => expect(checks).toContain(command));
   ['site', 'web', 'backoffice-web'].forEach((workspace) => {
@@ -59,24 +60,23 @@ it('010/T-017 retains every quality, security and real-browser acceptance comman
   const isolatedJob = configuration.jobs['e2e-isolated']!;
   expect(mainJob.parallelism).toBe(4);
   const main = mainJob.steps.map((step) => step.run?.command ?? '').join('\n');
-  ['bash .circleci/services-main.sh', 'circleci tests split --split-by=timings',
-    'bun run e2e --', 'write-site-stamp.ts'].forEach((command) => expect(main).toContain(command));
+  ['bash .circleci/services-main.sh', 'circleci testsuite run "e2e-main"',
+    'write-site-stamp.ts'].forEach((command) => expect(main).toContain(command));
+  expect(main).not.toContain('circleci tests split');
   expect(mainJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
   const slice = mainJob.steps.find((step) => step.run?.name === 'End-to-end tests')?.run;
-  expect(slice?.command).toContain('circleci tests glob "e2e/*.spec.ts"');
+  expect(slice?.command).toContain('circleci testsuite run "e2e-main"');
   const isolated = isolatedJob.steps.map((step) => step.run?.command ?? '').join('\n');
-  ['bash .circleci/services.sh', 'bun run e2e:guide-seed', 'bun run e2e:empty-catalog',
-    'bun run e2e:site-cache', 'bun run e2e:catalog-ac',
-    'playwright.development.config.ts', 'apps/web/src/styles.css'].forEach((command) => {
+  ['bash .circleci/services.sh', 'circleci testsuite run "e2e-guide-seed"',
+    'circleci testsuite run "e2e-empty-catalog"', 'circleci testsuite run "e2e-site-cache"',
+    'circleci testsuite run "e2e-catalog-ac"', 'circleci testsuite run "e2e-development"',
+    'apps/web/src/styles.css'].forEach((command) => {
     expect(isolated).toContain(command);
   });
   expect(isolatedJob.environment).toMatchObject({ E2E_APPLICATION_RUNTIME: 'node', E2E_SITE_PRODUCTION: '1' });
   const fanIn = configuration.jobs.e2e!.steps.map((step) => step.run?.command ?? '').join('\n');
-  expect(slice?.command).toContain('--timings-type=filename');
-  expect(slice?.command).toContain("grep -vxF 'e2e/legal-acceptance.spec.ts'");
-  expect(slice?.command).toContain('--project=chromium --test-list=/tmp/e2e-slice.txt');
   const before = fanIn.indexOf('browser-gate.ts before-legal');
-  const legal = fanIn.indexOf('bun run e2e --project=legal --no-deps');
+  const legal = fanIn.indexOf('circleci testsuite run "e2e-legal"');
   expect(before).toBeGreaterThan(-1);
   expect(legal).toBeGreaterThan(before);
   expect(fanIn.indexOf('browser-gate.ts complete')).toBeGreaterThan(legal);
@@ -179,6 +179,8 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
   // trusted argon2 install with `cross-env: command not found` (exit 127).
   expect(bootstrap).not.toContain('"$bun_bin:$node_bin:$PATH"');
   expect(bootstrap).toContain('"$bun_bin:$node_bin:\\$PATH"');
+  expect(bootstrap).toContain('circleci testsuite --help');
+  expect(bootstrap).toContain('circleci extension install testsuite');
   const probe = spawnSync('bash', ['-c', [
     'bun_bin=/ci/bun node_bin=/ci/node',
     'PATH="/ws/node_modules/.bin:/shim:/usr/bin:/bin"',
@@ -190,7 +192,8 @@ it('010/T-017 preserves the caller PATH in the BASH_ENV export (XNU-161)', () =>
 });
 
 it('010/T-017 validates shell syntax and refuses sync from a non-main branch', () => {
-  ['bootstrap', 'services', 'services-main', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed'].forEach((name) => {
+  ['bootstrap', 'services', 'services-main', 'sync-dev', 'zap-baseline', 'hosted-catalog-seed',
+    'keep-e2e-status'].forEach((name) => {
     const result = spawnSync('bash', ['-n', `.circleci/${name}.sh`], { encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   });
@@ -285,13 +288,15 @@ it('024/T-014 runs both coverage workers, static checks and one global gate', ()
     expect(run('1')).not.toBe(0);
   });
   const commands = steps.flatMap((step) => step.run?.command ?? []);
-  const coverage = commands.filter((command) => command.includes('bun run test:coverage'));
+  const coverage = commands.filter((command) => command.includes('circleci testsuite run "bun-coverage"'));
   expect(coverage).toHaveLength(1);
   expect(coverage[0]).toContain('[ "$CIRCLE_NODE_INDEX" != 2 ] || exit 0');
+  expect(coverage[0]).toContain('CIRCLE_NODE_INDEX=0 CIRCLE_NODE_TOTAL=1');
   const staticChecks = commands
     .filter((command) => command.includes('[ "$CIRCLE_NODE_INDEX" = 2 ] || exit 0'))
     .join('\n');
   expect(staticChecks).not.toContain('test:coverage');
+  expect(staticChecks).not.toContain('bun-coverage');
   ['bun run lint', 'bun run typecheck', 'bun run secrets', 'bun audit', 'bun run --filter',
     'bun run guard history'].forEach((gate) => expect(staticChecks).toContain(gate));
   const fanIn = configuration.jobs.checks!;
@@ -359,10 +364,10 @@ else printf '{"site":[{"@name":"%s","alerts":[]}]}' "$origin" > "$work/$json"; f
 
 it('024/FR-013 bounds worker logs without hiding a failed test or its location', () => {
   const job = configuration.jobs.verification!.steps
-    .find((step) => step.run?.command.includes('bun run test:coverage'))!.run!;
+    .find((step) => step.run?.command.includes('circleci testsuite run "bun-coverage"'))!.run!;
   expect(job.command).toContain('set -eo pipefail');
-  expect(job.command).toMatch(/bun run test:coverage[\s\S]+git diff --quiet HEAD -- seed tools\/guide-insights\/data/u);
-  expect(job.command).toContain('bun run test:coverage 2>&1 | bash .circleci/coverage-log.sh');
+  expect(job.command).toMatch(/circleci testsuite run "bun-coverage"[\s\S]+git diff --quiet HEAD -- seed tools\/guide-insights\/data/u);
+  expect(job.command).toContain('circleci testsuite run "bun-coverage" 2>&1 | bash .circleci/coverage-log.sh');
   const lines = [
     'Bun coverage using normal full discovery and order.',
     'apps/site/src/site-pages.test.ts:',
@@ -399,4 +404,95 @@ it('024/T-012 waits for both the ZAP image and all builds before scanning', () =
     const run = spawnSync('bash', ['-c', command], { env: { FAIL: failure } });
     expect(run.status).toBe(failure === 'neither' ? 0 : 1);
   });
+});
+
+it('027/AC-004.1 replaces the legacy browser split with named test suites', () => {
+  const config = readFileSync('.circleci/config.yml', 'utf8');
+  expect(config).not.toContain('circleci tests split');
+  expect(config).not.toContain('circleci tests glob');
+  ['bun-coverage', 'e2e-main', 'e2e-site-cache', 'e2e-guide-seed', 'e2e-empty-catalog',
+    'e2e-catalog-ac', 'e2e-development', 'e2e-legal'].forEach((suite) => {
+    expect(config).toContain(`circleci testsuite run "${suite}"`);
+  });
+});
+
+it('027/AC-007.1 uploads unit results once and keeps one browser store path', () => {
+  const suites = readFileSync('.circleci/test-suites.yml', 'utf8');
+  expect(suites).toContain('name: bun-coverage');
+  expect(suites).toMatch(/name: bun-coverage[\s\S]*store-test-results: true/);
+  expect(JSON.stringify(configuration.jobs.verification!.steps)).not.toContain('store_test_results');
+  ['e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
+    const serialized = JSON.stringify(configuration.jobs[job]!.steps);
+    expect(serialized).toContain('store_test_results');
+    expect(serialized).toContain('browser-junit');
+  });
+  expect(suites).not.toMatch(/name: e2e-[\s\S]*store-test-results: true/);
+});
+
+it('027/AC-008.1 leaves credit-charged Smarter Testing options off', () => {
+  const suites = readFileSync('.circleci/test-suites.yml', 'utf8');
+  ['test-impact-analysis', 'dynamic-test-splitting', 'max-auto-rerun', 'auto-rerun-duration']
+    .forEach((option) => expect(suites).not.toContain(option));
+  expect(readFileSync('.circleci/config.yml', 'utf8')).not.toContain('dynamic-parallelism');
+});
+
+it('027 review: browser jobs restore the assigned slice before a failed rerun', () => {
+  const main = JSON.stringify(configuration.jobs['e2e-main']!.steps);
+  const isolated = JSON.stringify(configuration.jobs['e2e-isolated']!.steps);
+  const legal = JSON.stringify(configuration.jobs.e2e!.steps);
+  expect(main).toContain('v1-xnu-e2e-slice-{{ .Revision }}-e2e-main-{{ .Environment.CIRCLE_NODE_INDEX }}');
+  expect(isolated).toContain('v1-xnu-e2e-slice-{{ .Revision }}-e2e-isolated');
+  expect(legal).toContain('v1-xnu-e2e-slice-{{ .Revision }}-e2e-legal');
+  ['e2e-main', 'e2e-isolated'].forEach((job) => {
+    expect(JSON.stringify(configuration.jobs[job]!.steps)).toContain('tools/e2e/.e2e-slices');
+  });
+});
+
+it('027/AC-010.4 saves the slice cache only after every required slice file exists', () => {
+  ['e2e-main', 'e2e-isolated', 'e2e'].forEach((job) => {
+    const { steps } = configuration.jobs[job]!;
+    const serialized = JSON.stringify(steps);
+    expect(serialized).toContain('XNU_E2E_SLICES_RESTORED');
+    expect(serialized).toContain('keep-e2e-status.sh');
+    expect(serialized).toContain('Restore browser test status');
+    const save = steps.find((step) => step.save_cache?.key.includes('v1-xnu-e2e-slice'));
+    expect(save?.save_cache?.when).toBeUndefined();
+  });
+  const isolatedGuard = configuration.jobs['e2e-isolated']!.steps
+    .find((step) => step.run?.name === 'Keep assigned browser slices only when they exist')!.run!;
+  ['e2e-site-cache', 'e2e-guide-seed', 'e2e-empty-catalog', 'e2e-catalog-ac', 'e2e-development']
+    .forEach((suite) => expect(isolatedGuard.command).toContain(suite));
+  expect(isolatedGuard.command).not.toContain("find tools/e2e/.e2e-slices -name '*.txt'");
+});
+
+it('027/AC-010.4 keeps the first browser failure and continues', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'xnu-e2e-status-'));
+  const file = path.join(dir, 'status');
+  try {
+    const first = spawnSync('bash', ['.circleci/keep-e2e-status.sh', 'bash', '-c', 'exit 7'], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, XNU_E2E_STATUS_FILE: file },
+    });
+    expect(first.status, first.stderr).toBe(0);
+    expect(readFileSync(file, 'utf8').trim()).toBe('7');
+    const second = spawnSync('bash', ['.circleci/keep-e2e-status.sh', 'bash', '-c', 'exit 0'], {
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, XNU_E2E_STATUS_FILE: file },
+    });
+    expect(second.status, second.stderr).toBe(0);
+    expect(readFileSync(file, 'utf8').trim()).toBe('7');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('027/AC-009.1 keeps the required status names and the local complete commands', () => {
+  expect(configuration.jobs.checks).toBeDefined();
+  expect(configuration.jobs.e2e).toBeDefined();
+  expect(configuration.jobs['zap-baseline']).toBeDefined();
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
+    scripts: Record<string, string>;
+  };
+  expect(manifest.scripts['test:coverage']).toContain('tools/affected/src/cli.ts coverage');
+  expect(manifest.scripts.e2e).toContain('tools/e2e/local-database.mjs');
 });
