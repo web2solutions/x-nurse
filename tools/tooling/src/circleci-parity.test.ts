@@ -435,6 +435,18 @@ it('026/AC-008.1 leaves credit-charged Smarter Testing options off', () => {
   expect(readFileSync('.circleci/config.yml', 'utf8')).not.toContain('dynamic-parallelism');
 });
 
+it('026 review: browser jobs restore the assigned slice before a failed rerun', () => {
+  const main = JSON.stringify(configuration.jobs['e2e-main']!.steps);
+  const isolated = JSON.stringify(configuration.jobs['e2e-isolated']!.steps);
+  const legal = JSON.stringify(configuration.jobs.e2e!.steps);
+  expect(main).toContain('v1-xnu-e2e-slice-{{ .Revision }}-e2e-main-{{ .Environment.CIRCLE_NODE_INDEX }}');
+  expect(isolated).toContain('v1-xnu-e2e-slice-{{ .Revision }}-e2e-isolated');
+  expect(legal).toContain('v1-xnu-e2e-slice-{{ .Revision }}-e2e-legal');
+  ['e2e-main', 'e2e-isolated'].forEach((job) => {
+    expect(JSON.stringify(configuration.jobs[job]!.steps)).toContain('tools/e2e/.e2e-slices');
+  });
+});
+
 it('026/AC-009.1 keeps the required status names and the local complete commands', () => {
   expect(configuration.jobs.checks).toBeDefined();
   expect(configuration.jobs.e2e).toBeDefined();

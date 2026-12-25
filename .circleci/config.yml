@@ -308,13 +308,22 @@ jobs:
             NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
             VITE_API_URL: http://127.0.0.1:8788
             BACKOFFICE_ORIGIN: http://127.0.0.1:5177
+      - restore_cache:
+          keys:
+            - v1-xnu-e2e-slice-{{ .Revision }}-e2e-main-{{ .Environment.CIRCLE_NODE_INDEX }}
       - run:
           name: End-to-end tests
           command: |
             . ./tools/toolchain/environment.sh
             set -eo pipefail
+            mkdir -p tools/e2e/.e2e-slices tools/e2e/.e2e-receipts
             timeout --signal=TERM --kill-after=10s 30m circleci testsuite run "e2e-main"
           no_output_timeout: 20m
+      - save_cache:
+          when: always
+          key: v1-xnu-e2e-slice-{{ .Revision }}-e2e-main-{{ .Environment.CIRCLE_NODE_INDEX }}
+          paths:
+            - tools/e2e/.e2e-slices
       - run:
           name: Require tooling runtime evidence
           command: test -s "$XNU_TOOLING_ATTESTATION_FILE"
@@ -325,6 +334,7 @@ jobs:
           root: .
           paths:
             - tools/e2e/.e2e-receipts
+            - tools/e2e/.e2e-slices
             - tools/e2e/.legal-site
       - store_artifacts:
           path: playwright-report/diagnostics
@@ -417,10 +427,17 @@ jobs:
             NEXT_PUBLIC_API_URL: http://127.0.0.1:8948
             VITE_API_URL: http://127.0.0.1:8948
             BACKOFFICE_ORIGIN: http://127.0.0.1:5337
+      - restore_cache:
+          keys:
+            - v1-xnu-e2e-slice-{{ .Revision }}-e2e-isolated
+      - run:
+          name: Prepare browser slice evidence
+          command: mkdir -p tools/e2e/.e2e-slices tools/e2e/.e2e-receipts
       - run:
           name: End-to-end tests of the tagged site cache
           command: |
             . ./tools/toolchain/environment.sh
+            mkdir -p tools/e2e/.e2e-slices tools/e2e/.e2e-receipts
             timeout --signal=TERM --kill-after=10s 30m circleci testsuite run "e2e-site-cache"
           no_output_timeout: 20m
           environment:
@@ -535,6 +552,11 @@ jobs:
             E2E_SITE_PRODUCTION: '0'
             E2E_SUITE: development
             XNU_TOOLING_ATTESTATION_FILE: /tmp/tooling-runtime-development.jsonl
+      - save_cache:
+          when: always
+          key: v1-xnu-e2e-slice-{{ .Revision }}-e2e-isolated
+          paths:
+            - tools/e2e/.e2e-slices
       - run:
           name: Require production runtime evidence
           command: test -s "$XNU_TOOLING_ATTESTATION_FILE"
@@ -546,6 +568,7 @@ jobs:
           root: .
           paths:
             - tools/e2e/.e2e-receipts
+            - tools/e2e/.e2e-slices
       - store_artifacts:
           path: playwright-report/diagnostics
       - store_artifacts:
@@ -621,6 +644,9 @@ jobs:
           no_output_timeout: 20m
       - attach_workspace:
           at: .
+      - restore_cache:
+          keys:
+            - v1-xnu-e2e-slice-{{ .Revision }}-e2e-legal
       - run:
           name: Reconcile all Chromium and isolated cases before legal acceptance
           command: |
@@ -632,9 +658,15 @@ jobs:
           name: Run legal acceptance once on the freshly migrated database
           command: |
             . ./tools/toolchain/environment.sh
+            mkdir -p tools/e2e/.e2e-slices tools/e2e/.e2e-receipts
             timeout --signal=TERM --kill-after=10s 10m circleci testsuite run "e2e-legal"
             test -s "$XNU_TOOLING_ATTESTATION_FILE"
             bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/e2e/src/browser-gate.ts complete
+      - save_cache:
+          when: always
+          key: v1-xnu-e2e-slice-{{ .Revision }}-e2e-legal
+          paths:
+            - tools/e2e/.e2e-slices
       - store_test_results:
           path: browser-junit
       - store_artifacts:

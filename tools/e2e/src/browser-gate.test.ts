@@ -136,6 +136,35 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
     expect(() => gate.verify('before-legal')).toThrow(/baseline/u);
   });
 
+  test('026 review: a partial lane receipt fails the browser gate', () => {
+    const { gate, root } = setup();
+    const extra: BrowserCase = {
+      file: 'e2e/first.spec.ts',
+      id: `${'d'.repeat(20)}-${'4'.repeat(20)}`,
+      attempts: ['passed'],
+      duration: 1250,
+    };
+    const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/main-0.json');
+    rmSync(receipt);
+    rmSync(path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/inventory-main.json'));
+    gate.inventory('main', [...cases.slice(0, 5), extra]);
+    gate.record('main-0', [...one(0), extra]);
+    expect(gate.verify('before-legal')).toEqual({ cases: 10, retries: 1, skipped: 1 });
+    rmSync(receipt);
+    gate.record('main-0', one(0));
+    expect(() => gate.verify('before-legal')).toThrow(/Missing browser cases/u);
+  });
+
+  test('026 review: a development case with a retry fails the browser gate', () => {
+    const { gate, root } = setup();
+    const receipt = path.join(root, 'tools/e2e/.e2e-receipts/workflow-5/development.json');
+    rmSync(receipt);
+    const development = cases.find((item) => item.file === 'e2e/development/test.spec.ts');
+    if (!development) throw new Error('Missing development fixture.');
+    expect(() => gate.record('development', [{ ...development, attempts: ['failed', 'passed'] }]))
+      .toThrow(/Incomplete browser case/u);
+  });
+
   test('024/AC-001.1 catches uncollected files and dropped identities', () => {
     const { gate, root } = setup();
     const extra = path.join(root, 'e2e/new.spec.ts');

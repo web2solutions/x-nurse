@@ -36,6 +36,9 @@ fan-in stay as spec 024.
 the assigned atoms to a test list and calls `bun run e2e --project=chromium`. Job
 parallelism stays 4, so static split replaces the legacy timing split. Isolated suites
 and legal acceptance each have a named suite whose run command is the current wrapper.
+The first assigned slice is saved in cache. A failed rerun that receives only failed
+atoms runs that saved slice in full, so the lane receipt stays complete. The
+development suite does not pass `--retries=1`.
 
 Playwright continues to write `browser-junit` through `BrowserReporter`. Those jobs
 keep `store_test_results` and do not also set suite upload. The unit suite sets
@@ -56,6 +59,7 @@ Credit-charged options stay unset.
 | FR-007 | Unit suite uploads; browser jobs keep one store path | Parity of upload steps |
 | FR-008 | No credit-charged keys in `test-suites.yml` | Parity reads the suite file |
 | FR-009 | Workflow names and local scripts unchanged | Existing parity and package scripts |
+| FR-010 | Saved full slice on browser rerun; development argv without retry override | `smarter-browser` and `browser-gate` tests |
 | NFR-001–003 | Same gates and local commands | Existing suites plus doctor |
 
 ## 4. Data model
@@ -83,10 +87,13 @@ timing only. No secrets in `test-suites.yml`.
 | Empty main-slice list | Run command fails when the assigned list is empty |
 | Local CLI too old for `testsuite` | Upgrade the local CLI before doctor |
 | Credit-charged options enabled by accident | Parity refuses those keys |
+| Failed-only browser rerun writes a partial receipt | Save the first slice and rerun it in full |
+| `--retries=1` overrides development `retries: 0` | Development argv keeps the config retries |
 
 ## 8. Decisions
 
 - [0040 — CircleCI Smarter Testing](../../decisions/0040-smarter-testing.md)
+- [0041 — Browser failed reruns keep complete receipts](../../decisions/0041-smarter-testing-rerun-receipts.md)
 
 ## 9. Rollout
 

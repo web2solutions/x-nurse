@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import {
+  existsSync, mkdirSync, readFileSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -25,7 +27,10 @@ const TEST_DIR: Record<string, string> = {
 
 /** 026/FR-004–006. Run the assigned browser atoms through the existing wrappers. */
 export default class SmarterBrowser {
-  constructor(private readonly root: string) {}
+  constructor(
+    private readonly root: string,
+    private readonly env: NodeJS.ProcessEnv = process.env,
+  ) {}
 
   execute(suite: string, junitDirectory: string, atoms: string[]): number {
     const command = COMMANDS[suite];
@@ -34,17 +39,17 @@ export default class SmarterBrowser {
     if (!junitDirectory || junitDirectory.includes('<<')) {
       throw new Error('Expected JUnit directory.');
     }
-    if (!atoms.length) throw new Error(`Empty browser slice for ${suite}.`);
-    const list = atoms.map((atom) => SmarterBrowser.relative(testDir, atom));
+    const assigned = this.assigned(suite, atoms);
+    const list = assigned.map((atom) => SmarterBrowser.relative(testDir, atom));
     // Playwright clears its default output folder `test-results` at start, so the slice
     // list cannot live there.
     const file = path.join(tmpdir(), `xnu-${suite}-slice.txt`);
     writeFileSync(file, `${list.join('\n')}\n`);
-    const child = spawnSync('bun', ['run', ...command, '--retries=1', `--test-list=${file}`], {
+    const child = spawnSync('bun', ['run', ...SmarterBrowser.playwrightArgs(suite), `--test-list=${file}`], {
       cwd: this.root,
       stdio: 'inherit',
       env: {
-        ...process.env,
+        ...this.env,
         XNU_BROWSER_JUNIT: '1',
         XNU_BROWSER_LANE: suite,
         XNU_BROWSER_JUNIT_DIR: junitDirectory,
@@ -52,6 +57,48 @@ export default class SmarterBrowser {
     });
     if (child.error) throw child.error;
     return child.status ?? 1;
+  }
+
+  /** Keep the development config retries at 0. Other suites retry once. */
+  static playwrightArgs(suite: string): string[] {
+    const command = COMMANDS[suite];
+    if (!command) throw new Error(`Unknown browser suite: ${suite}`);
+    return suite === 'e2e-development' ? [...command] : [...command, '--retries=1'];
+  }
+
+  /**
+   * 026 review: a failed-only rerun would write an incomplete lane receipt.
+   * Restore the first assigned slice and run it in full.
+   */
+  assigned(suite: string, atoms: string[]): string[] {
+    if (this.env.CIRCLECI !== 'true') {
+      if (!atoms.length) throw new Error(`Empty browser slice for ${suite}.`);
+      return atoms;
+    }
+    const file = this.sliceFile(suite);
+    mkdirSync(path.dirname(file), { recursive: true });
+    const saved = existsSync(file)
+      ? readFileSync(file, 'utf8').trim().split(/\n/u).filter(Boolean)
+      : [];
+    if (existsSync(file) && !saved.length) {
+      throw new Error(`Empty saved browser slice for ${suite}.`);
+    }
+    if (!atoms.length) {
+      if (saved.length) return saved;
+      throw new Error(`Empty browser slice for ${suite}.`);
+    }
+    // A failed-only rerun is a subset of the first assignment. A new split is not.
+    if (saved.length && atoms.every((atom) => saved.includes(atom))) return saved;
+    writeFileSync(file, `${atoms.join('\n')}\n`);
+    return atoms;
+  }
+
+  private sliceFile(suite: string): string {
+    const node = this.env.CIRCLE_NODE_INDEX ?? '0';
+    if (!/^[\w-]+$/u.test(suite) || !/^\d+$/u.test(node)) {
+      throw new Error(`Invalid browser slice identity for ${suite}.`);
+    }
+    return path.join(this.root, 'tools/e2e/.e2e-slices', `${suite}-${node}.txt`);
   }
 
   private static relative(testDir: string, atom: string): string {
@@ -66,6 +113,6 @@ export default class SmarterBrowser {
 if (import.meta.main) {
   const suite = process.argv[2] ?? '';
   const junitDirectory = process.argv[3] ?? '';
-  process.exitCode = new SmarterBrowser(process.cwd())
+  process.exitCode = new SmarterBrowser(process.cwd(), process.env)
     .execute(suite, junitDirectory, process.argv.slice(4));
 }

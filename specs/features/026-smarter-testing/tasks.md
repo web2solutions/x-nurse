@@ -12,6 +12,7 @@
 | T-004 | Keep mixed verification partition: node 2 skips coverage; workers still write shard receipts. | FR-003 / AC-003.1 | T-003 | Existing partition test plus new runner assertion |
 | T-005 | Run `circleci testsuite doctor` for each suite until clean; validate config. | FR-001, FR-007 | T-003 | Doctor checks pass |
 | T-006 | Open the pull request to `dev` and confirm CI case inventory, Tests tab, and 99% coverage. | AC-001.1, AC-009.1, NFR-001 | T-005 | Green CircleCI on the pull request head |
+| T-007 | Keep development retries at 0; rerun the full saved browser slice; refuse a partial lane receipt. | FR-010 / AC-010.1, AC-010.2 | T-006 | Unit tests of argv, slice restore, and browser-gate |
 
 ## Progress
 
@@ -20,7 +21,8 @@
 - [x] T-003
 - [x] T-004
 - [x] T-005
-- [ ] T-006
+- [x] T-006
+- [x] T-007
 
 ## Done when
 

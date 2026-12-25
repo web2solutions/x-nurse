@@ -23,8 +23,8 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
   runner.
 - Keep every case, the 99% line gate, isolated databases, and the required statuses
   `checks`, `e2e`, and `zap-baseline`.
-- Gain the free capabilities: static split of a homogeneous parallel job, rerun of only
-  failed cases, and uploaded test results.
+- Gain the free capabilities: static split of a homogeneous parallel job, cheaper failed
+  reruns, and uploaded test results.
 - Leave credit-charged capabilities off.
 
 ## 3. Non-goals
@@ -59,7 +59,12 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 
 1. A workflow fails because some cases failed.
 2. The operator reruns the workflow from failed.
-3. Only the failed cases of a suite that uses the test-suite runner run again.
+3. Unit coverage still reruns the full assigned shard, because the verification job
+   hands off to the spec 024 coverage command and the 99% fan-in needs a complete
+   shard receipt.
+4. A browser job reruns the full slice that the first attempt assigned, so the lane
+   receipt still lists every case of that slice. The development suite keeps
+   `retries: 0`.
 
 ## 6. Functional requirements
 
@@ -74,6 +79,7 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 | FR-007 | Each suite run must upload JUnit results. A job must not both set suite upload and keep a `store_test_results` step for the same results. | Must |
 | FR-008 | Credit-charged Smarter Testing capabilities must stay off. | Must |
 | FR-009 | Required status names `checks`, `e2e`, and `zap-baseline` must stay. Local `bun run test:coverage` and unsplit `bun run e2e` must stay. | Must |
+| FR-010 | A failed browser rerun must still produce a complete lane receipt. The development suite must keep its configured retry count of zero. | Must |
 
 ### Acceptance criteria
 
@@ -102,6 +108,12 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 - **AC-009.1** — Given the workflow, when it is read, then the required jobs remain
   `checks`, `e2e`, and `zap-baseline`, and the local coverage and unsplit browser
   commands remain.
+- **AC-010.1** — Given a failed browser slice, when the workflow is rerun from failed,
+  then the job runs the full assigned slice again and the lane receipt still matches
+  discovery. A partial lane receipt fails the browser gate.
+- **AC-010.2** — Given the development suite, when the runner starts Playwright, then
+  the command does not override retries, and a development case with more than one
+  attempt fails the browser gate.
 
 ## 7. Non-functional requirements
 
@@ -116,7 +128,7 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 | Term | Meaning |
 | --- | --- |
 | Test-suite runner | The CircleCI command that discovers and runs a named suite |
-| Free capability | Static split, rerun of failed cases, and uploaded results |
+| Free capability | Static split, failed-workflow rerun, and uploaded results |
 | Credit-charged capability | Impact analysis, dynamic split, dynamic parallelism, in-job rerun |
 | Mixed verification job | The job whose three nodes split coverage and static checks |
 
@@ -134,6 +146,9 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 - A suite configuration that enables a credit-charged option fails the parity test.
 - Doctor or CI that cannot find the test-suite runner fails closed; the raw test command
   is not a silent fallback.
+- A browser rerun that receives only the previously failed atoms still runs the saved
+  full slice. A partial lane receipt fails closed.
+- The development suite does not receive a retry override.
 
 ## 11. Open questions
 
@@ -146,3 +161,4 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | --- | --- | --- |
 | 2026-12-24 | Draft from the owner's Smarter Testing request. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Owner chose free capabilities only and both unit and browser suites, confirmed the plan, and instructed implementation. | Eduardo Almeida |
+| 2026-12-24 | Review of pull request 310: browser failed reruns repeat the full assigned slice so receipts stay complete; development keeps retries at 0; unit reruns stay full-shard. Safe default recorded in decision 0041. | Grok Build for Eduardo Almeida |
