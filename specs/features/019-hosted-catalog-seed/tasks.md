@@ -35,7 +35,7 @@
 - [x] T-007
 - [x] T-008 (`packages/adapters/src/api-login.test.ts` 019/T-008; hosted refresh job 1862 succeeded after the pooled-role preserve landed)
 - [x] T-009 (`tools/seed/src/seed-cli.test.ts` second-run reports; XNU-313)
-- [ ] T-010
+- [x] T-010 — `e2e/catalog-ac/catalog-exclusive-domains.spec.ts` runs the production seed twice and verifies the public census, same-name table and cards, source mappings, rank, labels and persistent disputes. The hosted refresh remains a release check on main.
 - [x] T-011
 - [x] T-012
 
@@ -44,4 +44,4 @@
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
-- [x] Owner approved the 2026-12-25 amendment. Track implementation and acceptance under XNU-358.
+- [x] Owner approved the 2026-12-25 amendment. Track implementation and acceptance under XNU-358. Local Playwright used the real API and PostgreSQL. Keep the amendment open until integrated CI passes.

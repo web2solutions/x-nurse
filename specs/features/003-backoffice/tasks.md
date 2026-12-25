@@ -118,8 +118,8 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 - [x] T-116 (XNU-67: Rotinas lists each job with its last run, duration, items and failures, reads a run open for over an hour as failed, and re-runs it with the operator recorded (AC-019.1); Câmbio shows the rate in use and 48 hours of history and records a manual rate with a reason that wins its hour; `e2e/operations.spec.ts`, `operations-flow.test.ts`; the automatic rate source is XNU-158)
 - [x] T-117 (XNU-94, XNU-67: aggregate cards and the 14-day series on the real API with no personal data (AC-021.1), plus failed and partial scheduled runs of the last 7 days; `e2e/backoffice-real-reads.spec.ts`, `e2e/operations.spec.ts`)
 - [x] T-118 (XNU-67: terms and privacy versions published by the super admin; acceptance recorded per version at sign-up and on the customer app's acceptance screen, which holds the app until accepted; `e2e/legal-acceptance.spec.ts` across both apps, run in its own Playwright project after the suite; `legal-documents-flow.test.ts`)
-- [ ] T-119
-- [ ] T-120
+- [x] T-119 — Chrome for Testing 158 and 159. See [desktop verification](verification-20261225.md).
+- [x] T-120 — [Automated checks and manual review](verification-20261225.md). The dashboard regression in `e2e/backoffice-visual.spec.ts` passed on both Chrome versions at 136956c0.
 - [ ] T-121
 - [x] T-122 (XNU-51: glossary editor with import drafts from the catalog vocabulary in the seed; publish refused naming both definitions; versions and restore; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-025.1, AC-009.1)
 - [x] T-123 (XNU-51: guide article editor with category, date, related products and terms; publish names the missing Portuguese body; `e2e/editorial.spec.ts` AC-026.1)
