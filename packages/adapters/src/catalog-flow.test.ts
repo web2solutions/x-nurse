@@ -351,6 +351,8 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     const empty = { ...draft, facts: { ...facts, halfLife: null } };
     await catalog.update(editor, id, { ...empty, texts: { summary: { pt: 'Resumo' } } });
     await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'incomplete' });
+    expect((await store.product(id))?.facts.halfLife).toBeNull();
+    expect((await store.publicView().publishedProduct(draft.slug))?.facts.halfLife).toBe('4 horas');
     await catalog.update(editor, id, empty);
     await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 3 });
     await catalog.update(editor, id, draft);
@@ -380,23 +382,65 @@ describe('catalog on Postgres (XNU-80, 003/FR-005..FR-008, 005/FR-019, FR-023)',
     if (created.status !== 'ok') throw new Error('expected a product');
     const { id } = created.value;
     await catalog.publish(editor, id);
-    await catalog.archive(editor, id);
     await catalog.update(editor, id, { ...draft, facts: { ...facts, halfLife: '8 horas' } });
+    const checkPublished = async (halfLife: string) => {
+      const visible = { id, lifecycle: 'published', facts: { halfLife } };
+      await expect(store.publicView().publishedProduct(draft.slug)).resolves.toMatchObject(visible);
+      await expect(store.publicView().publishedProducts()).resolves.toMatchObject([visible]);
+      await expect(store.groupView().householdProducts('00000000-0000-4000-8000-000000000001'))
+        .resolves.toMatchObject([visible]);
+      expect((await store.product(id))?.facts.halfLife).toBe('8 horas');
+    };
+    await checkPublished('4 horas');
+    const [privileges] = await database.query(
+      `SELECT has_table_privilege('app_public', 'product_half_life_drafts', 'SELECT') AS public_read,
+              has_table_privilege('app_customer', 'product_half_life_drafts', 'SELECT') AS group_read`,
+    );
+    expect(privileges).toEqual([{ public_read: false, group_read: false }]);
     // Reject only the change record. The earlier access check must still succeed.
     await database.query(
       'ALTER TABLE audit_events ADD CONSTRAINT block_change CHECK (after_values IS NULL)',
     );
     await expect(catalog.publish(editor, id)).rejects.toThrow();
-    expect((await store.product(id))?.lifecycle).toBe('archived');
+    await checkPublished('4 horas');
     expect(await store.publicationHistory(id)).toHaveLength(1);
     await database.query('ALTER TABLE audit_events DROP CONSTRAINT block_change');
     await expect(catalog.publish(editor, id)).resolves.toMatchObject({ status: 'ok', version: 2 });
+    await checkPublished('8 horas');
     const [changes] = await database.query(
       `SELECT before_values::jsonb AS previous, after_values::jsonb AS updated
        FROM audit_events WHERE target = :target`,
       { replacements: { target: `product:${id}:publication:2` } },
     );
     expect(changes).toEqual([{ previous: { halfLife: '4 horas' }, updated: { halfLife: '8 horas' } }]);
+  });
+
+  it('003/AC-006.2 activates only the candidate and preserves a later draft edit', async () => {
+    const { id: categoryId } = await category();
+    const draft: ProductDraft = {
+      slug: 'staged',
+      name: 'Staged',
+      type: 'peptide',
+      categoryId,
+      facts,
+      texts: { summary: { pt: 'Resumo', en: 'Summary' } },
+    };
+    const created = await catalog.create(editor, draft);
+    if (created.status !== 'ok') throw new Error('expected a product');
+    const { id } = created.value;
+    await catalog.publish(editor, id);
+    const activate = (version: number) => store.setLifecycle(id, { lifecycle: 'published', operator: editor, version }, now);
+    await expect(activate(2)).rejects.toThrow('Missing product publication');
+    const candidate = { ...draft, facts: { ...facts, halfLife: '6 horas' } };
+    await catalog.update(editor, id, candidate);
+    const version = await store.recordPublication(id, candidate, editor.operatorId, now);
+    await catalog.update(editor, id, { ...draft, facts: { ...facts, halfLife: '9 horas' } });
+    await activate(version);
+    expect((await store.publicView().publishedProduct(draft.slug))?.facts.halfLife).toBe('6 horas');
+    expect((await store.product(id))?.facts.halfLife).toBe('9 horas');
+    await catalog.publish(editor, id);
+    await expect(activate(version)).rejects.toThrow('Missing product publication');
+    expect((await store.publicView().publishedProduct(draft.slug))?.facts.halfLife).toBe('9 horas');
   });
 
   it('003/FR-009: gates the history and the restore, and refuses an unknown version', async () => {

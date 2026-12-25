@@ -121,7 +121,14 @@ own session to read the product and reject access to personal records. Require t
 expected authorization status so an unavailable route or server error fails the test.
 Keep language coverage and remaining role checks open until every area has evidence.
 
-For T-107, compare the immutable product snapshots at consecutive publications.
+For T-107, stage edits to a published half-life in an operator-only table.
+An explicit deletion has a row with a null value. Operator reads and provenance
+use the staged value. Confirming a changed half-life counts as an operator edit
+so that a later import cannot activate it. The simulator and public and household
+catalogs keep reading the active product. On publication compare the immutable candidate snapshot to
+the active product under a row lock. A seeded product already has an active value
+even if its publication history is empty. Reject superseded versions. Clear only
+the matching draft, keeping any newer edit for the next publication.
 Write only the changed half-life to the audit log in the same transaction as the
 published lifecycle change. Keep the original access audit separate. A rejected
 publication, a draft edit or an unchanged value must not record a half-life change.

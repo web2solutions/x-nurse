@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
-import { totp } from './training-support';
+import { db, jobSecret, totp } from './training-support';
 import {
   createOperator, operatorPassword, publishProduct, signUpCustomer,
 } from './support';
@@ -948,5 +948,97 @@ test('003/AC-008.1 archive keeps existing stock and removes the product from new
   } finally {
     await customer.close();
     await other.archive();
+  }
+});
+
+test('003/AC-006.2 seed keeps its published half-life until an audited retry', async ({ page, request, browser }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const seed = {
+    slug: `half-life-${suffix}`,
+    name: `Imported ${suffix}`,
+    type: 'peptide',
+    halfLife: '4 horas',
+    categorySlug: `cat-${suffix}`,
+    categoryNameEn: `Category ${suffix}`,
+    categoryNamePt: `Categoria ${suffix}`,
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  };
+  applySnapshot(seed);
+  await signIn(page, createOperator('catalog editor'));
+  await openProduct(page, seed.slug, seed.name);
+  const id = new URL(page.url()).pathname.split('/').at(-1);
+  const target = `product:${id}:publication:1`;
+  const client = await db();
+  const visitor = await browser.newPage();
+  const checkPublic = async (halfLife: string) => {
+    const response = await request.get(`${api}/v1/public/catalog/products/${seed.slug}`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ facts: { halfLife } });
+    await visitor.goto(`${origins.site}/peptideos/${seed.slug}`);
+    await expect(visitor.getByText(halfLife, { exact: true }).first()).toBeVisible();
+  };
+  const versions = async () => (await client.query("SELECT version FROM publications WHERE entry_id = $1 AND kind = 'product'", [id])).rows;
+  const changes = async () => (await client.query(
+    `SELECT before_values::jsonb AS previous, after_values::jsonb AS updated
+     FROM audit_events WHERE target = $1 AND action = 'catalog:write' AND result = 'allowed'`,
+    [target],
+  )).rows;
+  const publish = async () => {
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    const response = page.waitForResponse((r) => (
+      new URL(r.url()).pathname === `/v1/admin/catalog/products/${id}/publish` && r.request().method() === 'POST'
+    ));
+    await page.getByRole('button', { name: 'Publicar no site' }).click();
+    return response;
+  };
+  try {
+    expect(await versions()).toEqual([]);
+    await checkPublic(seed.halfLife);
+    await page.getByLabel('Meia-vida').fill('8 horas');
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(page.getByText('Tudo salvo.')).toBeVisible();
+    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await openProduct(page, seed.slug, seed.name);
+    await expect(page.getByLabel('Meia-vida')).toHaveValue('8 horas');
+    await checkPublic(seed.halfLife);
+
+    // Refuse just this seed's change record, leaving the access audit and other tests alone.
+    const { rows: [ddl] } = await client.query<{ reject: string; restore: string }>(
+      `SELECT format('ALTER TABLE audit_events ADD CONSTRAINT %I CHECK (target <> %L) NOT VALID',
+                     $1::text, $2::text) AS reject,
+              format('ALTER TABLE audit_events DROP CONSTRAINT %I', $1::text) AS restore`,
+      [`block_change_${suffix}`, target],
+    );
+    await client.query(ddl.reject);
+    try {
+      expect((await publish()).status()).toBe(500);
+    } finally {
+      await client.query(ddl.restore);
+    }
+    expect(await versions()).toEqual([]);
+    expect(await changes()).toEqual([]);
+    await checkPublic(seed.halfLife);
+    await page.getByRole('link', { name: 'Catálogo' }).first().click();
+    await openProduct(page, seed.slug, seed.name);
+    await expect(page.getByLabel('Meia-vida')).toHaveValue('8 horas');
+    expect((await publish()).ok()).toBe(true);
+    const notice = page.getByRole('status').filter({ hasText: 'Publicado como versão 1' });
+    const pending = page.getByTestId('site-refresh-pending');
+    await expect(notice.or(pending)).toBeVisible();
+    if (await pending.isVisible()) {
+      const sweep = await request.post(`${api}/v1/jobs/site-refresh`, {
+        headers: { authorization: `Bearer ${jobSecret}` },
+      });
+      expect(sweep.status()).toBe(200);
+    }
+    await checkPublic('8 horas');
+    expect(await versions()).toEqual([{ version: 1 }]);
+    expect(await changes()).toEqual([
+      { previous: { halfLife: seed.halfLife }, updated: { halfLife: '8 horas' } },
+    ]);
+  } finally {
+    await visitor.close();
+    await client.end();
   }
 });

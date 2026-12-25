@@ -4,6 +4,7 @@ import type {
   Clock, IdentityPair, ImportedProduct, ImportRun, ProductFieldValue, ProductProvenanceStore,
 } from '@x-nurse/application';
 import SystemClock from './system-clock';
+import saveWorkingHalfLife from './postgres-product-half-life';
 
 type ValueRow = {
   id: string;
@@ -189,11 +190,9 @@ export default class PostgresProductProvenanceStore implements ProductProvenance
       return;
     }
     if (field === 'halfLife') {
-      await this.#query(
-        transaction,
-        'UPDATE products SET half_life = :value WHERE id = :productId',
-        { productId, value },
-      );
+      await this.#query(transaction, saveWorkingHalfLife, {
+        id: productId, halfLife: value, editedAt: this.#clock.now(),
+      });
       return;
     }
     if (field === 'primaryRoute') {
