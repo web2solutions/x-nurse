@@ -10,6 +10,7 @@ if [ "${CIRCLECI:-}" = true ]; then
   xnu_ci_default XNU_CI_NODE_INDEX "${CIRCLE_NODE_INDEX:-}"
   xnu_ci_default XNU_CI_NODE_TOTAL "${CIRCLE_NODE_TOTAL:-}"
   xnu_ci_default XNU_CI_WORKFLOW_ID "${CIRCLE_WORKFLOW_ID:-}"
+  xnu_ci_default XNU_CI_WORKSPACE_ID "${CIRCLE_WORKFLOW_WORKSPACE_ID:-}"
   xnu_ci_default XNU_CI_SHA "${CIRCLE_SHA1:-}"
   xnu_ci_default XNU_CI_BRANCH "${CIRCLE_BRANCH:-}"
 elif [ "${GITHUB_ACTIONS:-}" = true ]; then

@@ -27,10 +27,12 @@ it('026/FR-001 gives both providers the same neutral names', () => {
     CIRCLE_NODE_INDEX: '1',
     CIRCLE_NODE_TOTAL: '3',
     CIRCLE_WORKFLOW_ID: 'w',
+    CIRCLE_WORKFLOW_WORKSPACE_ID: 'original',
     CIRCLE_SHA1: 'abc',
     CIRCLE_BRANCH: 'main',
   })).toEqual([
     ...shared, 'XNU_CI_NODE_INDEX=1', 'XNU_CI_NODE_TOTAL=3', 'XNU_CI_SHA=abc', 'XNU_CI_WORKFLOW_ID=w',
+    'XNU_CI_WORKSPACE_ID=original',
   ]);
   expect(names({
     GITHUB_ACTIONS: 'true',
