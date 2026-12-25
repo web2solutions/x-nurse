@@ -101,5 +101,18 @@ describe('field consistency (003/FR-031, decision 0007)', () => {
     expect(FieldConsistency.importedTextFits('summary.pt', '  Resumo.  ')).toBe(true);
     expect(FieldConsistency.importedTextFits('summary.pt', ` ${'a'.repeat(20_001)} `)).toBe(false);
     expect(FieldConsistency.importedTextFits('name', 'Nome')).toBe(true);
+    expect(FieldConsistency.distinctWorkingValue('halfLife', [{
+      value: '48–60HR (plasma); ~184D (adipose)',
+    }])).toBe('48–60HR (plasma); ~184D (adipose)');
+    expect(FieldConsistency.distinctWorkingValue('halfLife', [
+      { value: '48HR (plasma)' },
+      { value: '184D (adipose)' },
+    ])).toBe('48HR (plasma); 184D (adipose)');
+    expect(FieldConsistency.distinctWorkingValue('halfLife', [{ value: '4.5D' }])).toBe(null);
+    expect(FieldConsistency.distinctWorkingValue('name', [{ value: 'Vial' }])).toBe(null);
+    expect(FieldConsistency.distinctWorkingValue('halfLife', [
+      { value: '   ', factKind: 'plasma-half-life' },
+      { value: '', factKind: 'tissue-duration' },
+    ])).toBe(null);
   });
 });

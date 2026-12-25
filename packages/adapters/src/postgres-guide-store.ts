@@ -37,12 +37,12 @@ export default class PostgresGuideStore implements GuideSeedStore {
       if (record.attach) {
         return this.#attach(transaction, record, at);
       }
-      const categoryId = await this.#category(transaction, record, id);
       await this.#query(
         transaction,
         'SELECT id FROM products WHERE slug = $slug FOR UPDATE',
         { slug: record.slug },
       );
+      const categoryId = await this.#category(transaction, record, id);
       const previous = await this.#working(transaction, record.slug);
       const previousFitting = await this.#previousFitting(transaction, record.slug, previous);
       const rows = await this.#query(transaction, `INSERT INTO products (
@@ -330,14 +330,34 @@ export default class PostgresGuideStore implements GuideSeedStore {
       if (fieldRows.some((row) => row.confirmed)) {
         return;
       }
-      if (FieldConsistency.outcome(
+      const outcome = FieldConsistency.outcome(
         field,
         fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
-      ) !== 'agreement') {
+      );
+      if (outcome === 'agreement') {
+        const value = fieldRows[0]?.value;
+        if (value === undefined || value.trim() === '') {
+          return;
+        }
+        await this.#writeWorking(transaction, productId, field, value);
         return;
       }
-      const value = fieldRows[0]?.value;
-      if (value === undefined || value.trim() === '') {
+      if (outcome !== 'distinct' || field !== 'halfLife') {
+        return;
+      }
+      const current = await this.#query(
+        transaction,
+        'SELECT half_life FROM products WHERE id = $productId',
+        { productId },
+      ) as { half_life: string | null }[];
+      if ((current[0]?.half_life ?? '').trim() !== '') {
+        return;
+      }
+      const value = FieldConsistency.distinctWorkingValue(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      );
+      if (value === null) {
         return;
       }
       await this.#writeWorking(transaction, productId, field, value);
@@ -559,10 +579,11 @@ export default class PostgresGuideStore implements GuideSeedStore {
       if (fieldRows.some((row) => row.confirmed)) {
         return;
       }
-      if (FieldConsistency.outcome(
+      const outcome = FieldConsistency.outcome(
         field,
         fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
-      ) !== 'conflict') {
+      );
+      if (outcome !== 'conflict' && outcome !== 'distinct') {
         return;
       }
       const held = previous[field];
@@ -570,7 +591,7 @@ export default class PostgresGuideStore implements GuideSeedStore {
         await this.#writeWorking(transaction, productId, field, held);
         return;
       }
-      if (FieldConsistency.optionalField(field)) {
+      if (outcome === 'conflict' && FieldConsistency.optionalField(field)) {
         await this.#clearWorking(transaction, productId, field);
       }
     }, Promise.resolve());

@@ -157,6 +157,26 @@ export default class FieldConsistency {
     return 'agreement';
   }
 
+  /**
+   * Remaining distinct half-life evidence keeps every stored value (003/FR-031,
+   * decision 0007). One combined row stays as written. Two distinct rows join.
+   */
+  static distinctWorkingValue(
+    field: string,
+    values: readonly ContributingValue[],
+  ): string | null {
+    if (field !== 'halfLife' || FieldConsistency.outcome(field, values) !== 'distinct') {
+      return null;
+    }
+    const unique = [...new Set(
+      values.map((row) => FieldConsistency.workingText(row.value)).filter((value) => value !== ''),
+    )];
+    if (unique.length === 0) {
+      return null;
+    }
+    return unique.join('; ');
+  }
+
   static #facts(field: string, value: string, factKind?: string): Fact[] {
     if (field !== 'halfLife') {
       const kind = !factKind || factKind === 'working' ? field : factKind;

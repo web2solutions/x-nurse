@@ -770,3 +770,79 @@ test('AC-031.1 a disputed summary stays off the public page until it is confirme
   await expect(page.locator('body')).not.toContainText('Summary B.');
   await expect(page.locator('body')).not.toContainText('Guide summary.');
 });
+
+test('AC-031.1 a later omitted guide half-life keeps the distinct working value', async ({ page }) => {
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const slug = `omit-hl-${suffix}`;
+  const name = `Omit Half ${suffix}`;
+  const combined = '48–60HR (plasma); ~184D (adipose)';
+  applySnapshot({
+    slug,
+    name,
+    type: 'peptide',
+    categorySlug: `omit-hl-cat-${suffix}`,
+    categoryNameEn: `Omit Half ${suffix}`,
+    categoryNamePt: `Omit Half ${suffix}`,
+    halfLife: combined,
+    primaryRoute: 'IM',
+    texts: { summary: { pt: 'Resumo.', en: 'Summary.' } },
+  });
+  const guide = {
+    slug,
+    name,
+    published: true,
+    category: {
+      slug: `omit-hl-cat-${suffix}`,
+      nameEn: `Omit Half ${suffix}`,
+      namePt: `Omit Half ${suffix}`,
+      color: null,
+    },
+    document: {
+      scalars: { halfLife: '9D', primaryRoute: 'IM' },
+      texts: {
+        summary: { pt: 'Resumo.', en: 'Summary.' },
+        description: { pt: 'Descrição guia.', en: 'Guide description.' },
+      },
+      reconstitution: null,
+      syringe: null,
+      protocolTiers: null,
+      blendComponents: null,
+      gaps: ['protocolTiers'],
+    },
+    facts: {
+      evidenceGrade: null,
+      safetyGrade: null,
+      regulatoryStatus: null,
+      halfLife: '9D',
+      vialSize: null,
+      commonDose: null,
+      primaryRoute: 'IM',
+      storageTemperature: null,
+      needsRefrigeration: false,
+      sealedShelfDays: null,
+      reconstitutedShelfDays: null,
+    },
+    referenceUnitPriceUsd: null,
+    secondReferenceUnitPriceUsd: null,
+  };
+  applyGuide(guide);
+  applyGuide({
+    ...guide,
+    document: {
+      ...guide.document,
+      scalars: { halfLife: null, primaryRoute: 'IM' },
+    },
+    facts: { ...guide.facts, halfLife: null },
+  });
+  const email = createOperator('catalog editor');
+  await signIn(page, email);
+  await openProduct(page, slug, name);
+  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
+    .toContainText('Fatos distintos');
+  await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
+    .toContainText(combined);
+  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.locator('body')).toContainText(combined);
+});

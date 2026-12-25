@@ -1540,4 +1540,185 @@ describe('compound snapshot store (006/FR-022)', () => {
       await database.close();
     }
   });
+
+  it('keeps a distinct half-life when a later guide omits that field (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const combined = '48–60HR (plasma); ~184D (adipose)';
+      const store = new PostgresCatalogSnapshotStore(database);
+      await store.apply([{
+        ...draft('Guide Omit Distinct'),
+        slug: 'guide-omit-distinct',
+        halfLife: combined,
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-omit-distinct',
+        },
+      }], new Date('2026-12-12T19:30:00Z'));
+      const guide = {
+        slug: 'guide-omit-distinct',
+        name: 'Guide Omit Distinct',
+        published: true,
+        attach: 'steroid' as const,
+        category: {
+          slug: 'st-injectable', nameEn: 'Injectable', namePt: 'Injetável', color: null,
+        },
+        document: {
+          scalars: { halfLife: '9D', primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: 'Resumo snapshot.', en: 'Snapshot summary.' },
+            description: { pt: 'Descrição.', en: 'Description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: '9D',
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      };
+      await new PostgresGuideStore(database).apply(
+        guide,
+        new Date('2026-12-12T19:40:00Z'),
+        '00000000-0000-4000-8000-000000000905',
+      );
+      await new PostgresGuideStore(database).apply({
+        ...guide,
+        document: {
+          ...guide.document,
+          scalars: { halfLife: null, primaryRoute: 'IM' },
+        },
+        facts: { ...guide.facts, halfLife: null },
+      }, new Date('2026-12-12T19:50:00Z'), '00000000-0000-4000-8000-000000000905');
+      const [products] = await database.query(
+        "SELECT half_life FROM products WHERE slug = 'guide-omit-distinct'",
+      );
+      expect(products).toEqual([{ half_life: combined }]);
+      await database.query(
+        "UPDATE products SET half_life = NULL WHERE slug = 'guide-omit-distinct'",
+      );
+      const omitted: Record<string, unknown> = {
+        ...draft('Guide Omit Distinct'),
+        slug: 'guide-omit-distinct',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-omit-distinct',
+        },
+        contributions: [{
+          field: 'halfLife',
+          value: combined,
+          class: 'pubchem',
+          sourceKey: 'pubchem-cid',
+          citationCid: '5994',
+        }],
+      };
+      delete omitted.halfLife;
+      await store.apply(
+        [omitted as CatalogSnapshotDraft],
+        new Date('2026-12-12T20:00:00Z'),
+      );
+      const [restored] = await database.query(
+        "SELECT half_life FROM products WHERE slug = 'guide-omit-distinct'",
+      );
+      expect(restored).toEqual([{ half_life: combined }]);
+    } finally {
+      await database.close();
+    }
+  });
+
+  it('restores a distinct guide half-life when the working value is empty (003/FR-031)', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const combined = '48–60HR (plasma); ~184D (adipose)';
+      const guide = {
+        slug: 'guide-distinct-restore',
+        name: 'Guide Distinct Restore',
+        published: true,
+        category: {
+          slug: 'guide-distinct-restore',
+          nameEn: 'Guide Distinct Restore',
+          namePt: 'Guide Distinct Restore',
+          color: null,
+        },
+        document: {
+          scalars: { halfLife: combined, primaryRoute: 'IM' },
+          texts: {
+            summary: { pt: 'Resumo.', en: 'Summary.' },
+            description: { pt: 'Descrição.', en: 'Description.' },
+          },
+          reconstitution: null,
+          syringe: null,
+          protocolTiers: null,
+          blendComponents: null,
+          gaps: ['protocolTiers'],
+        },
+        facts: {
+          evidenceGrade: null,
+          safetyGrade: null,
+          regulatoryStatus: null,
+          halfLife: combined,
+          vialSize: null,
+          commonDose: null,
+          primaryRoute: 'IM',
+          storageTemperature: null,
+          needsRefrigeration: false,
+          sealedShelfDays: null,
+          reconstitutedShelfDays: null,
+        },
+        referenceUnitPriceUsd: null,
+        secondReferenceUnitPriceUsd: null,
+      };
+      await new PostgresCatalogSnapshotStore(database).apply([{
+        ...draft('Guide Distinct Restore'),
+        slug: 'guide-distinct-restore',
+        type: 'peptide',
+        halfLife: combined,
+        categorySlug: 'guide-distinct-restore',
+        categoryNameEn: 'Guide Distinct Restore',
+        categoryNamePt: 'Guide Distinct Restore',
+        profile: {
+          ...CatalogProfile.blank(),
+          externalId: 'ext-guide-distinct-restore',
+        },
+      }], new Date('2026-12-12T20:05:00Z'));
+      await new PostgresGuideStore(database).apply(
+        guide,
+        new Date('2026-12-12T20:10:00Z'),
+        '00000000-0000-4000-8000-000000000906',
+      );
+      await database.query(
+        "UPDATE products SET half_life = NULL WHERE slug = 'guide-distinct-restore'",
+      );
+      await new PostgresGuideStore(database).apply({
+        ...guide,
+        document: {
+          ...guide.document,
+          scalars: { halfLife: null, primaryRoute: 'IM' },
+        },
+        facts: { ...guide.facts, halfLife: null },
+      }, new Date('2026-12-12T20:20:00Z'), '00000000-0000-4000-8000-000000000906');
+      const [products] = await database.query(
+        "SELECT half_life FROM products WHERE slug = 'guide-distinct-restore'",
+      );
+      expect(products).toEqual([{ half_life: combined }]);
+    } finally {
+      await database.close();
+    }
+  });
 });

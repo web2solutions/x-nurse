@@ -117,6 +117,11 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       report.rejected.push({ name: row.name, reason: 'a source key is repeated' });
       return null;
     }
+    await this.#query(
+      transaction,
+      'SELECT pg_advisory_xact_lock(hashtext(:slug))',
+      { slug: row.slug },
+    );
     const existing = await this.#existing(transaction, row.slug);
     if (existing && (
       existing.last_operator_edit_at
@@ -792,10 +797,11 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       if (fieldRows.some((row) => row.confirmed)) {
         return;
       }
-      if (FieldConsistency.outcome(
+      const outcome = FieldConsistency.outcome(
         field,
         fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
-      ) !== 'conflict') {
+      );
+      if (outcome !== 'conflict' && outcome !== 'distinct') {
         return;
       }
       const held = previous[field];
@@ -803,7 +809,7 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
         await this.#writeWorking(transaction, existing.id, field, held);
         return;
       }
-      if (FieldConsistency.optionalField(field)) {
+      if (outcome === 'conflict' && FieldConsistency.optionalField(field)) {
         await this.#clearWorking(transaction, existing.id, field);
       }
     }, Promise.resolve());
@@ -822,14 +828,34 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
       if (fieldRows.some((row) => row.confirmed)) {
         return;
       }
-      if (FieldConsistency.outcome(
+      const outcome = FieldConsistency.outcome(
         field,
         fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
-      ) !== 'agreement') {
+      );
+      if (outcome === 'agreement') {
+        const value = fieldRows[0]?.value;
+        if (value === undefined || value.trim() === '') {
+          return;
+        }
+        await this.#writeWorking(transaction, productId, field, value);
         return;
       }
-      const value = fieldRows[0]?.value;
-      if (value === undefined || value.trim() === '') {
+      if (outcome !== 'distinct' || field !== 'halfLife') {
+        return;
+      }
+      const current = await this.#query(
+        transaction,
+        'SELECT half_life FROM products WHERE id = :productId',
+        { productId },
+      ) as { half_life: string | null }[];
+      if ((current[0]?.half_life ?? '').trim() !== '') {
+        return;
+      }
+      const value = FieldConsistency.distinctWorkingValue(
+        field,
+        fieldRows.map((row) => ({ value: row.value, factKind: row.fact_kind })),
+      );
+      if (value === null) {
         return;
       }
       await this.#writeWorking(transaction, productId, field, value);
