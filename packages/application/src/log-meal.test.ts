@@ -142,4 +142,14 @@ describe('LogMeal (008/FR-010, T-017; 014/FR-002)', () => {
     });
     expect(saved).toEqual([]);
   });
+
+  it('008/FR-010: refuses a new log of a leftover pharmacopoeia food row', async () => {
+    const { saved, log } = rig([
+      new Food({ ...wheyProps, id: 'food-left', leftoverPharmacopoeia: true }),
+    ]);
+    expect(await log(item({ foodId: 'food-left' }))).toEqual({
+      status: 'refused', index: 0, reason: 'food-leftover',
+    });
+    expect(saved).toEqual([]);
+  });
 });

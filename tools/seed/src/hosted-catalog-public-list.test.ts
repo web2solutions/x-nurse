@@ -2,6 +2,7 @@ import {
   migrateUp, migrationsDirectory, PostgresFoodStore,
 } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
+import { LeftoverPharmacopoeiaFood } from '@x-nurse/domain';
 import { describe, expect, it } from 'bun:test';
 import SeedCli from './seed-cli.ts';
 
@@ -80,23 +81,51 @@ describe('hosted catalog public list (019)', () => {
         water: 0,
       });
 
+      const leftoverId = '40000000-0000-4000-8000-0000000000c1';
+      await database.query(
+        `INSERT INTO foods
+           (id, name_pt, name_en, category, retired, flags, serving_unit, serving_size_grams,
+            serving_marked_default, snapshot_serving_unit, snapshot_serving_size_grams)
+         VALUES
+           (:id, 'Leftover dual-import', 'Leftover dual-import', 'Suplementos', false, '{}',
+            'g', 100, false, 'g', 100)`,
+        { replacements: { id: leftoverId } },
+      );
+      await database.query(
+        'INSERT INTO food_source_ids (source_id, food_id) VALUES (:sourceId, :foodId)',
+        { replacements: { sourceId: 'api-i-hosted-list-leftover', foodId: leftoverId } },
+      );
+
       const listed = await new PostgresFoodStore(database).listPublic();
       const lemon = listed.find((food) => food.namePt === 'Limão');
       const trout = listed.find((food) => food.namePt === 'Truta');
       expect(lemon?.id).toBeTruthy();
       expect(trout?.id).toBeTruthy();
       expect(lemon?.id).not.toBe(trout?.id);
+      expect(listed.map((food) => food.id)).not.toContain(leftoverId);
 
       const [counts] = await database.query(
         `SELECT count(*)::int AS rows,
                 count(DISTINCT name_pt)::int AS names
-         FROM foods WHERE retired = false`,
+         FROM foods
+         WHERE retired = false
+           AND NOT EXISTS (
+             SELECT 1 FROM food_source_ids leftover
+             WHERE leftover.food_id = foods.id
+               AND starts_with(leftover.source_id, :leftoverPrefix)
+           )`,
+        { replacements: { leftoverPrefix: LeftoverPharmacopoeiaFood.sourceIdPrefix } },
       ) as [{ rows: number; names: number }[], unknown];
       const foodCounts = counts[0];
       expect(foodCounts).toBeDefined();
       expect(foodCounts?.rows).toBe(listed.length);
       expect(listed.length).toBeGreaterThan(foodCounts?.names ?? 0);
       expect(listed.length).not.toBe(448);
+      const [leftoverRows] = await database.query(
+        'SELECT count(*)::int AS n FROM foods WHERE id = :id AND retired = false',
+        { replacements: { id: leftoverId } },
+      ) as [{ n: number }[], unknown];
+      expect(leftoverRows[0]?.n).toBe(1);
     } finally {
       await database.close();
     }

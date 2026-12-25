@@ -144,6 +144,11 @@ export type FoodProps = {
   readonly glycemicIndex?: number | null;
   /** Ingredient scientific names a source stated. Empty when none were stored. */
   readonly ingredientScientificNames?: readonly string[];
+  /**
+   * True when a stored source id is a leftover pharmacopoeia food key (008/FR-010).
+   * The leftover row stays so a saved meal can open. A new log is refused.
+   */
+  readonly leftoverPharmacopoeia?: boolean;
 };
 
 export default class Food {
@@ -185,6 +190,8 @@ export default class Food {
 
   readonly ingredientScientificNames: readonly string[];
 
+  readonly leftoverPharmacopoeia: boolean;
+
   constructor(props: FoodProps) {
     if (!foodCategories.includes(props.category)) {
       throw new Error(`unknown food category: ${String(props.category)}`);
@@ -212,6 +219,7 @@ export default class Food {
     this.scientificName = props.scientificName ?? null;
     this.glycemicIndex = props.glycemicIndex ?? null;
     this.ingredientScientificNames = [...props.ingredientScientificNames ?? []];
+    this.leftoverPharmacopoeia = props.leftoverPharmacopoeia === true;
   }
 
   static assertNutrients(values: Readonly<Record<string, unknown>>): void {
@@ -278,6 +286,7 @@ export default class Food {
       scientificName: this.scientificName,
       glycemicIndex: this.glycemicIndex,
       ingredientScientificNames: [...this.ingredientScientificNames],
+      leftoverPharmacopoeia: this.leftoverPharmacopoeia,
     };
   }
 
