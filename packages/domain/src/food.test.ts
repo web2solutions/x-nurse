@@ -129,4 +129,11 @@ describe('Food (008/FR-001, T-001)', () => {
     const edited = confirmed.withWorkingValue('protein', 3);
     expect(edited.confirmationOf('protein')?.confirmedBy).toBe('op-1');
   });
+
+  it('008/FR-010: a leftover pharmacopoeia flag survives the props round-trip', () => {
+    const food = new Food({ ...baseProps(), leftoverPharmacopoeia: true });
+    expect(food.leftoverPharmacopoeia).toBe(true);
+    expect(new Food(food.props()).leftoverPharmacopoeia).toBe(true);
+    expect(new Food(baseProps()).leftoverPharmacopoeia).toBe(false);
+  });
 });

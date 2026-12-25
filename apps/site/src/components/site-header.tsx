@@ -65,14 +65,14 @@ export function SiteHeader({
         <Link href="/" aria-label="X-Coach, início" className="shrink-0"><Brand /></Link>
         <nav
           aria-label="Principal"
-          className="hidden min-w-0 flex-1 flex-nowrap items-center gap-0.5 lg:flex"
+          className="hidden min-w-0 flex-1 flex-nowrap items-center gap-0 lg:flex"
         >
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               className={cn(
-                'whitespace-nowrap rounded-lg px-2 py-1.5 text-sm transition-colors',
+                'whitespace-nowrap rounded-lg px-1.5 py-1.5 text-sm transition-colors',
                 path.startsWith(l.href)
                   ? 'bg-primary/10 text-primary'
                   : 'text-muted hover:bg-elevated/60 hover:text-foreground',
