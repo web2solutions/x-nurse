@@ -19,7 +19,10 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
     await migrateUp(db, migrationsDirectory);
     const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
       const [rows] = await db.query(statement);
-      return rows;
+      return rows.map((row) => {
+        if (typeof row !== 'object' || row === null) throw new Error('Expected a database row');
+        return row;
+      });
     });
     const manifest = JSON.parse(await readFile(join(dir, 'complete.json'), 'utf8')) as {
       tables: string[]; demos: number;
