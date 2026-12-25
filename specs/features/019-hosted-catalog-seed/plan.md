@@ -1,15 +1,15 @@
 # Plan 019: Hosted catalog seed
 
-- **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-19)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
+- **Status:** Draft
 - **Author:** Grok Build for Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | Behavior is written here before any CI change |
+| I. Spec first | Pass | The 2026-12-25 amendment is In Review. Product implementation waits for owner approval. |
 | II. Spec is source of truth | Pass | Nothing planned beyond spec.md |
 | III. Testable requirements | Pass | Every AC has a named automated check in tasks.md |
 | IV. Traceability | Pass | IDs referenced as 019/FR-* and 019/AC-* |
@@ -64,7 +64,7 @@ No GitHub Actions workflow is added.
 | 019/FR-003 | Compare committed seed inputs with the last successful remote refresh; retry when the previous run failed; refresh on the first run when no success is recorded | Script test: a later code-only commit skips only after a recorded success; a failed refresh runs again; a missing success refreshes even when that commit changes no seed file |
 | 019/FR-004 | Workflow `filters.branches.only: main` and `requires` the three checks | Config review and a `dev` pipeline that does not run the job |
 | 019/FR-005 | Missing-credential guard and redacted errors | Script test that unsets the URLs |
-| 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound | Public-list check against a real database; hosted list read is the release proof |
+| 019/FR-006 | Signed catalog refresh when the secret exists; otherwise the site bound. After the exact-twin collapse, the public list length is the surviving public food row count | Public-list check against a real database; hosted list read is the release proof; AC-006.2 |
 | 019/FR-007 | Loopback host refusal without printing the URL | Script test with `localhost`, `127.0.0.1`, and `::1` |
 | 019/FR-008 | CircleCI credentials name the hosted pooler in session mode; migrate strips the tenant suffix before it ensures the API role | ApiLogin test with a suffixed user; first green `main` refresh |
 | 019/NFR-001 | Secrets only in the CircleCI context; T-001 and T-002 refuse a missing credential and redact URLs in the job log; the job script keeps the URLs unexported and stores no credential artifact | `tools/tooling/src/hosted-catalog-seed.test.ts` AC-005.1 and FR-005; review of `.circleci/hosted-catalog-seed.sh`; hosted job 1862 log scan |
@@ -107,7 +107,7 @@ class only.
 | The log leaks a URL | The script unsets the values after reading them into the child environment and redacts connection errors |
 | The hosted page stays stale | Signed refresh, then the existing 60-second bound |
 | The guide import is skipped | The job leaves `GUIDE_SEED` unset |
-| The food check uses distinct names | The public list is counted and matched by catalog id |
+| The food check uses distinct names | The public list is counted and matched by surviving catalog id after the exact-twin collapse of 008/FR-011. A same-name pair with different nutrients stays two rows |
 | The CI runner cannot open the direct database host | Credentials name the hosted pooler in session mode (decision 0035). Migrate uses the API role without the tenant suffix |
 
 ## 8. Decisions

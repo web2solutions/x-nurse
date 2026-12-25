@@ -2,9 +2,9 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
-The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
+The owner approved spec 008 on 2026-12-06, and the same change added the food snapshot to spec 006 (006/FR-021). The owner approved the exclusive-list amendment on 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The 2026-12-25 amendment is In Review. Product implementation of that amendment waits for owner approval. Linear tracks the work (team XNU, label "008 Nutrition"); Linear wins when it and this file disagree about the work. This file traces requirements to tests.
 
 **Definition of done (AGENTS.md section 9).** A task in the first table proves a rule with a unit test. That is a step, not a delivery. A box in the first table is checked only when the Phase B end-to-end task that covers its acceptance criteria passes: a Playwright test drives the real screen, through the real API, against real Postgres. No task may read fixtures, keep member data in memory, or return hardcoded data at run time.
 
@@ -79,6 +79,9 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 | T-120 | e2e: public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import; diary search `/v1/app/nutrition/foods` omits that leftover row; a meal already saved from it still opens; a new log of that leftover row is refused; a copy of that saved meal skips the leftover row and names it; an ordinary Suplementos nutrient row still logs; logging with and without a stored product id keeps stock and doses unchanged and does not link a compound | FR-010, FR-014, AC-010.1, AC-014.9 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
 | T-121 | Diary save of a Suplementos food with a stored product id and of one without; neither path changes stock or a dose, and neither path links the row to a compound | FR-010, AC-010.1 | — | unit and Playwright |
 | T-122 | Empty nutrients filled only from an accepted table of the same food and preparation; collagen stays empty without a proven unit; public responses omit source keys | FR-019, AC-019.1 | — | validator test and Playwright on the real food page, API, and Postgres |
+| T-123 | e2e: public food list shows one row per surviving food; an exact twin collapses and both source ids resolve to it; a same-name pair with different nutrients stays two rows and marked | FR-011, FR-014, AC-011.1, AC-011.2, AC-014.10 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+| T-124 | e2e: a community glycemic index shows the value and the community label; the source name is absent; the public response has no source key | FR-014, AC-014.5, AC-014.11, 023/FR-003 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
+
 ## Progress
 
 - [x] T-001
@@ -139,6 +142,8 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [x] T-120
 - [x] T-121
 - [x] T-122
+- [ ] T-123
+- [ ] T-124
 
 ## Done when
 
@@ -148,3 +153,4 @@ Each task ends with a Playwright test in `e2e/` that runs in the Postgres e2e jo
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Spec 006 contains the food-snapshot amendment described in spec 008
 - [x] Owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`.
+- [ ] Owner approves the 2026-12-25 amendment. Product implementation has not started.

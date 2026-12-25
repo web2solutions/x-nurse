@@ -2,13 +2,13 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
 | T-001 | Unit test: grain filter keeps rankings inside Grãos | FR-001, AC-001.1 | — | food list test fails without the filter |
 | T-002 | Food list controls, group-scoped rankings, current count | FR-001, FR-002, AC-001.2, AC-002.1 | T-001 | unit and Playwright |
-| T-003 | Glycemic filter absent without published values; card shows a published value | FR-003, AC-003.1, AC-003.2, NFR-003 | T-002 | unit and Playwright |
+| T-003 | Glycemic filter absent without accepted values; card shows an accepted value | FR-003, AC-003.1, AC-003.2, NFR-003 | T-002 | unit and Playwright |
 | T-004 | Diet marks only from published membership | FR-004, AC-004.1 | T-002 | unit |
 | T-005 | Hero fit and one-row desktop header | FR-005, AC-005.1 | — | Playwright |
 | T-006 | Rename public supplies surfaces and redirect former addresses | FR-006, AC-006.1, AC-006.2 | — | Playwright |
@@ -26,6 +26,8 @@
 | T-018 | Harm-control list holds published supplies only; a marked steroid is absent; peptide, steroid, and SARM stay on their own lists; a steroid collateral stays on the steroid sheet | FR-007, FR-008, AC-007.1, AC-007.2, AC-007.3, AC-008.2 | — | Playwright in `e2e/*.spec.ts` on the real screen, API, and Postgres in CI |
 | T-019 | Seed publishes pharmacopoeia items as supplements only. Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit them by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. An upgraded database that already holds the earlier dual import follows the same exclusion. Diary meals already saved stay. Diary search `/v1/app/nutrition/foods` omits that leftover row. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it. Ordinary nutrient rows stay. The supplement remains listed after a second seed. The exclusion does not use the pharmacopoeia `identifier` stored on the supplement, does not filter the whole Suplementos category, and does not match by name | FR-001, FR-012, AC-001.3, AC-012.2, AC-012.3 | — | seed test on PGlite from a clean install and from the earlier dual import; Playwright on `/alimentos`, the leftover food address, the sitemap, `/suplementos`, and diary search `/v1/app/nutrition/foods` |
 | T-020 | Serenoa repens stays a supplement and is absent from the public food list | FR-010, AC-010.1, AC-010.2 | — | seed test and Playwright |
+| T-021 | Glycemic index from a published table, a peer-reviewed study, or a community source, always the same food and the same preparation. Community value shows the community label. Published table wins when sources disagree. Community enters only when no published table declares that food and preparation. WHO cutoff stays. Public response has no source key | FR-003, AC-003.2, AC-003.3, AC-003.4, AC-003.5, AC-003.6, NFR-003 | — | validator test and Playwright on the real screen, API, and Postgres in CI |
+| T-022 | Chinese supplement enters with name, a stable identifier from the source used, and the source. Official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule: fact recorded, public screen without the source name, no monograph copy. Item stays on `/suplementos` only | FR-011, FR-012, AC-011.3, AC-011.4, AC-012.2, NFR-003 | — | seed test and Playwright on `/suplementos` and the public food list |
 
 ## Progress
 
@@ -49,6 +51,8 @@
 - [x] T-018
 - [x] T-019
 - [x] T-020
+- [ ] T-021
+- [ ] T-022
 
 ## Done when
 
@@ -56,3 +60,4 @@
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
 - [x] Owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`.
+- [ ] Owner approves the 2026-12-25 amendment. Product implementation has not started.

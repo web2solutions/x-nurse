@@ -1,19 +1,19 @@
 # Plan 015: Food catalog corrections
 
-- **Spec:** [spec.md](spec.md) (Approved)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
+- **Status:** Draft
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-12-17
+- **Last updated:** 2026-12-25
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | Spec 015 approved on 2026-12-17 |
-| II. Spec is source of truth | Pass | |
+| I. Spec first | Pass | The 2026-12-25 amendment is In Review. Product implementation waits for owner approval. |
+| II. Spec is source of truth | Pass | Closest-row copies are no longer working values |
 | III. Testable requirements | Pass | One test per acceptance criterion |
 | IV. Traceability | Pass | Tests and commits name FR and AC ids |
-| V. Explicit uncertainty | Pass | Closest rows carry their reason in the data file |
+| V. Explicit uncertainty | Pass | With no own row, the field stays empty |
 | VI. Health data is sensitive | N/A | Shared reference data |
 | VII. Simplicity | Pass | One data file, one table, one migration; the importer reuses the confirmed-value rule |
 | VIII. Decisions are recorded | Pass | Section 11 of the spec |
@@ -23,8 +23,12 @@
 
 The correction file `packages/adapters/data/food-corrections.json` is built once, by hand-chosen
 matches, from the USDA SR Legacy download of April 2018. It holds, per catalog source id, the
-row used, the corrected values (each with its own row, so a fallback row is visible), and the
-added household measures with the portion text of the table.
+food's own row, the corrected values from that own row, and the added household measures with
+the portion text of the table. When SR Legacy has no own row, the catalog looks up that food's
+own row in another published table whose reuse the catalog may store. With no own row, the
+field stays empty. A closest-row value is not written as the working value. Chicken is not
+copied onto alligator. The 2026-12-25 amendment is In Review. Product implementation waits
+for owner approval.
 
 A migration loads it into a new shared table `published_nutrients`, adds the USDA measures to
 `published_measures` (which gains a `reference` column, because a USDA portion has no page), and
@@ -45,9 +49,9 @@ working value is the published one.
 
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
-| FR-001–FR-004 | Correction file, `published_nutrients`, migration, importer | Migration test; e2e on the member's sheet and day |
+| FR-001–FR-004 | Correction file, `published_nutrients`, migration, importer; own-row lookup in another published table; empty field when no own row exists | Migration test; e2e on the member's sheet and day |
 | FR-005 | `published_measures` rows with `reference` | Migration test; e2e in the logger |
-| FR-006 | Provenance field `published` | Unit test of the editor; e2e in the backoffice |
+| FR-006 | Provenance field `published` names the food's own row | Unit test of the editor; e2e in the backoffice |
 | FR-007 | `FoodImporter.plan` third input | Unit test of the importer; e2e of the import |
 | NFR-001 | Data file in the repository | Module graph test of 008 |
 | NFR-002 | Migration `down` | Migration undo test |
@@ -58,13 +62,16 @@ working value is the published one.
 published_nutrients (source_id text, nutrient text, value numeric NOT NULL,
                      source text, reference text, closest boolean,
                      PRIMARY KEY (source_id, nutrient))
+-- After the 2026-12-25 amendment, a closest-row value is not written as the
+-- working value. The catalog looks up the food's own row. With no own row,
+-- the field stays empty.
 published_measures  + reference text; page becomes nullable;
                      CHECK (page IS NOT NULL OR reference IS NOT NULL)
 ```
 
 ## 5. Interfaces and contracts
 
-- `provenanceFieldSchema` gains `published: { source, reference, closest } | null`.
+- `provenanceFieldSchema` gains `published: { source, reference, closest } | null`. After the 2026-12-25 amendment, a working value names the food's own row. A closest-row mark is not a working-value source.
 - `FoodImportStore` gains `publishedValues()`.
 - Measures read by the shelf keep `source.page`, now nullable, and gain `source.reference`.
 
@@ -72,6 +79,6 @@ published_measures  + reference text; page becomes nullable;
 
 | Risk | Mitigation |
 | --- | --- |
-| A closest row misleads | The reason is stored in the reference and shown to the catalog editor, who can confirm another value |
+| A closest row misleads | A closest-row value is no longer the working value. The catalog looks up the food's own row in another published table. With no own row, the field stays empty. Chicken is not copied onto alligator |
 | The importer overwrites a correction | The importer applies published values; unit and e2e tests of AC-007.1 |
 | An operator's value is overwritten | The migration and the importer skip confirmed fields; tested |

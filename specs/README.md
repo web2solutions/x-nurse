@@ -79,22 +79,22 @@ Only `Approved` (or later) specs may be implemented.
 | 005 | Public website | Implementing (XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
-| 008 | Nutrition | Approved (amendment 2026-12-24, XNU-312, FR-019, XNU-314) | Eduardo Almeida |
+| 008 | Nutrition | In Review (amendment 2026-12-25, XNU-348; exclusive-list amendment Approved 2026-12-24, XNU-312, FR-019, XNU-314) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
 | 010 | Faster development and verification | Implementing (XNU-223, XNU-224) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Done (XNU-180) | Eduardo Almeida |
 | 014 | Nutrition follow-up | Done (XNU-184) | Eduardo Almeida |
-| 015 | Food catalog corrections | Done | Eduardo Almeida |
+| 015 | Food catalog corrections | In Review (amendment 2026-12-25, XNU-348) | Eduardo Almeida |
 | 016 | Personal trainer | Done (XNU-206) | Eduardo Almeida |
-| 017 | Ketogenic foods in the catalog | Done (XNU-207) | Eduardo Almeida |
+| 017 | Ketogenic foods in the catalog | In Review (amendment 2026-12-25, XNU-348; XNU-207) | Eduardo Almeida |
 | 018 | Account active sessions | Done (XNU-225) | Eduardo Almeida |
-| 019 | Hosted catalog seed | Done (XNU-214) | Eduardo Almeida |
+| 019 | Hosted catalog seed | In Review (amendment 2026-12-25, XNU-348; XNU-214) | Eduardo Almeida |
 | 020 | Diet recipes and menus | Done (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | Approved (amendment 2026-12-24, XNU-312, XNU-314) | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | In Review (amendment 2026-12-25, XNU-348; exclusive-list amendment Approved 2026-12-24, XNU-312, XNU-314) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290) | Eduardo Almeida |
 | 027 | CircleCI Smarter Testing | Implementing (XNU-328; review rerun receipts) | Eduardo Almeida |

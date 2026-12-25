@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-17
+- **Last updated:** 2026-12-25
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -12,3 +12,21 @@
 | T-004 | Provenance shows the published source | FR-006 | T-002 | `backoffice-food-editor.test.ts`, `e2e/nutrition-catalog-corrections.spec.ts` |
 | T-005 | Member sees corrected values, fiber, and the new measures | AC-001.1–AC-005.1 | T-003 | `e2e/nutrition-catalog-corrections.spec.ts` |
 | T-006 | Re-import keeps corrections and confirmed values | AC-007.1 | T-003 | `food-importer.test.ts`, `e2e/nutrition-catalog-corrections.spec.ts` |
+| T-007 | Closest-row values leave the working catalog. Look up the food's own row in another published table. With no own row, the field stays empty. Chicken is not copied onto alligator | FR-003, FR-004, FR-006, AC-003.1, AC-003.2, AC-006.1 | — | correction-file test and Playwright on the real screen, API, and Postgres in CI |
+
+## Progress
+
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
+- [x] T-005
+- [x] T-006
+- [ ] T-007
+
+## Done when
+
+- [ ] Every `FR`/`NFR` in the spec is covered by at least one task
+- [ ] Every acceptance criterion has a passing automated test
+- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [ ] Owner approves the 2026-12-25 amendment. Product implementation has not started.

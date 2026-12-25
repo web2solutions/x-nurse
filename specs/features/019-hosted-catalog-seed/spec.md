@@ -1,15 +1,20 @@
 # Spec 019: Hosted catalog seed
 
-- **Status:** Done
+- **Status:** In Review
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
-- **Last updated:** 2026-12-24
-- **Related:** 006 (seed and catalog import), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031 and 0035, XNU-214, XNU-289
+- **Last updated:** 2026-12-25
+- **Related:** 006 (seed and catalog import), 008 (nutrition), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031 and 0035, XNU-214, XNU-289, XNU-348
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
 > update the remote database. Spec 006 already says the owner runs the seed against
 > production and that production receives the catalog only. This slice makes that refresh
 > automatic after `main` is green. It adds no new catalog content.
+>
+> Amendment 2026-12-25 (XNU-348). After the exact-twin collapse of 008/FR-011, the public
+> food list shows one row per surviving food. The public count is that surviving row
+> count. This amendment is In Review until the owner approves it. Product implementation
+> has not started.
 
 ## 1. Problem
 
@@ -126,11 +131,15 @@ skips the demo writes that read it (006/FR-023).
 The remote job runs the full `bun run seed` with `GUIDE_SEED` unset. `GUIDE_SEED=off`
 skips the guide import.
 
-The public food list identifies a food by its catalog id. It does not collapse two rows
-that share a Portuguese name. The committed files hold 451 source rows and 448 distinct
-Portuguese names: Vieira, Lula, and Óleo de Linhaça each appear twice, and those three
-pairs are already in the original 233. After that seed, the public list length is the
-number of public food rows after the 023 exclusion, not the number of distinct names.
+The public food list identifies a food by its catalog id. Spec 008/FR-011 collapses an
+exact twin: two rows with the same normalized Portuguese name and the same nutrient
+numbers, null equal to null, become one food, and the surviving food keeps every source
+id. A pair that shares a Portuguese name and differs in any nutrient stays two foods and
+stays marked. The committed files hold 451 source rows and 448 distinct Portuguese names:
+Vieira, Lula, and Óleo de Linhaça each appear twice, and those three pairs are already in
+the original 233. When those three pairs are exact twins, each pair collapses to one food.
+After that collapse, the public list length is the number of surviving public food rows
+after the 023 exclusion, not the number of distinct names.
 A leftover dual-import pharmacopoeia food row stays for diary history and does not count.
 
 The remote database is the hosted Postgres that serves `x-coach.app`. The owner confirmed
@@ -171,6 +180,10 @@ when the job exits.
 - **AC-006.1** — Given a successful remote seed of a new food, when the public food list of
   that real database is read, then that food is listed by catalog id. The hosted list read
   after the site refresh bound is the release proof of the same food.
+- **AC-006.2** — Given the committed seed after the exact-twin collapse, when the public
+  food list of that real database is read, then each exact twin appears once, a same-name
+  pair with different nutrients appears twice and is marked, and the list length equals
+  the surviving public food row count.
 - **AC-007.1** — Given a `DATABASE_URL` or `MIGRATION_DATABASE_URL` whose host is
   `localhost`, `127.0.0.1`, or `::1`, when the remote refresh starts, then the job fails
   and the log contains no connection URL.
@@ -195,7 +208,7 @@ when the job exits.
 | Remote database | The hosted Postgres that serves `x-coach.app` and that the published API reads |
 | Remote refresh | Migrate that database, then run the seed with production rules |
 | Hosted site | The published public site that lists the remote catalog |
-| Public food identity | The catalog id of a food row. A shared Portuguese name is not that identity |
+| Public food identity | The catalog id of a surviving food row after the exact-twin collapse of 008/FR-011. A shared Portuguese name is not that identity. An exact twin is one public food. A same-name pair with different nutrients stays two public foods |
 
 ## 9. Health data and privacy
 
@@ -224,13 +237,16 @@ when the job exits.
 - Two `main` pipelines overlap: the later commit wins; the stale job skips.
 - The site cache still holds the previous list: the hosted page may lag by the existing
   refresh bound, then shows the new rows.
-- Two public foods share a Portuguese name: the list still shows both catalog ids.
+- Two public foods share a Portuguese name and differ in any nutrient: the list still shows both catalog ids, and the pair stays marked.
+- Two public foods are exact twins: the list shows one surviving food, and both source ids resolve to it.
 
 ## 11. Open questions
 
 None. On 2026-12-19 the owner confirmed the remote database is the hosted `x-coach.app`
 database, that the first run after approval refreshes even when that commit changes no
-seed file, and the committed seed input list in section 6.
+seed file, and the committed seed input list in section 6. The 2026-12-25 amendment
+sets the public count after the exact-twin collapse: one row per surviving food. This
+amendment stays In Review until the owner approves it.
 
 ## 12. Changelog
 
@@ -249,3 +265,4 @@ seed file, and the committed seed input list in section 6.
 | 2026-12-24 | XNU-313 follow-up: T-001 cites skip, retry, and `APP_ENV=production`; T-002 records the job 1862 log scan; AC-002.1 counts every 006/FR-023 demo health table; T-009 asserts second-run diet, recipe, guide, and glossary counts. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | XNU-313 follow-up: AC-002.1 also counts `scheduled_doses`; T-009 keeps diet and recipe counts on the seed CLI and cites the guide and glossary second-run import tests. Status stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Public list length follows the 023 exclusion. A leftover dual-import pharmacopoeia food row stays for diary history and does not count. Status stays Done. | Grok Build for Eduardo Almeida |
+| 2026-12-25 | Amendment (XNU-348): after the exact-twin collapse of 008/FR-011, the public list shows one row per surviving food, and the public count is that surviving row count. Status In Review until the owner approves. Product implementation has not started. | Grok Build for Eduardo Almeida |

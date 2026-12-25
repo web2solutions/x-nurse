@@ -1,21 +1,21 @@
 # Plan 008: Nutrition
 
-- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-24)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
+- **Status:** Draft
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
-This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06 and the exclusive-list amendment on 2026-12-24. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment is on the pull request to `dev`.
+This plan describes how spec 008 is built. The owner approved the spec on 2026-12-06 and the exclusive-list amendment on 2026-12-24. The 2026-12-25 amendment is In Review. It adds no behavior the spec does not ask for. Approving the spec is also what amends spec 006 with the food snapshot. This plan does not connect the running product to x-synth. Product implementation of the 2026-12-24 amendment is on the pull request to `dev`. Product implementation of the 2026-12-25 amendment waits for owner approval.
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation is on the pull request to `dev`. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The 2026-12-25 amendment is In Review. Product implementation of that amendment waits for owner approval. |
 | II. Spec is source of truth | Pass | Every design element cites a requirement. |
 | III. Testable requirements | Pass | Each requirement has acceptance criteria, including the numeric fixtures. |
 | IV. Traceability | Pass | Tasks cite FR, NFR, and AC ids. |
-| V. Explicit uncertainty | Pass | Spec 008 has no open question. |
+| V. Explicit uncertainty | Pass | Spec 008 has no open question. The 2026-12-25 defaults close the public-list collapse and the copied-value rule. |
 | VI. Health data is sensitive | Pass | §6. The target is a calculation. Spec 025 may show it as a suggestion that is not accepted. |
 | VII. Simplicity | Pass | One food catalog and one measurement row per day. No second weight table. No model in the import. |
 | VIII. Decisions are recorded | Pass | Decision 0007. |
@@ -27,7 +27,7 @@ This plan describes how spec 008 is built. The owner approved the spec on 2026-1
 
 Nutrition rules are classes in `packages/domain`: `MifflinStJeor`, `DailyTarget`, `NavyBodyFat`, `DeurenbergBodyFat`, `JacksonPollock`, `FoodImporter`, and `DiaryEntry`. Each formula class returns a result or the list of missing inputs. It does not call another formula. Use cases in `packages/application` depend on ports. React screens display what the use case returns.
 
-`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. The owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap read shared foods only and omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That leftover row stays only so a saved meal opens. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it (014/FR-009). Logging keeps the product-id rule of decision 0014 and does not link the row to a compound. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
+`apps/web` holds the diary, the target, and the measurements. `apps/site` holds the food page and uses the launch switch introduced by plan 007. The owner approved the 2026-12-24 amendment. Product implementation of that amendment is on the pull request to `dev`. The public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap read shared foods only and omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including a database that already holds the earlier dual import. The diary still logs ordinary Suplementos nutrient rows. Diary search `/v1/app/nutrition/foods` omits a leftover pharmacopoeia food row. That leftover row stays only so a saved meal opens. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it (014/FR-009). Logging keeps the product-id rule of decision 0014 and does not link the row to a compound. The public food list shows one row per surviving food after the exact-twin collapse of FR-011. A pair with the same name and different nutrients stays separate and marked. A working nutrient is not a value copied from another food. A glycemic index follows 023/FR-003, including a community value with the community label. `apps/backoffice-web` creates, edits, and retires foods and shows 003/FR-031. The import command reads a snapshot file from disk. It has no HTTP client for x-synth and no model client.
 
 Later verification follows spec 024 and decision 0039: local suites on PGlite, Playwright on the real screen and API, and CI on real Postgres.
 
@@ -50,7 +50,7 @@ The share flag is the column plan 007 adds. This plan does not add a second flag
 | FR-011 | `FoodImporter` plans against current source owners and confirmations in the same transaction as the writes. Concurrent imports lock the affected source keys in a stable order before lookup, then lock matching foods before reading their values. Unrelated imports remain independent. | AC-011.1 through AC-011.7, overlapping first imports on real Postgres (XNU-304) |
 | FR-012 | `NutrientEstimate` | AC-012.1, AC-012.2 |
 | FR-013 | No member route creates a food | AC-013.1 |
-| FR-014 | Public food page, launch switch from spec 007, 100 g against the 19-to-30 daily reference; public list, rankings, search, title count, home count, public food page, and sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including an upgraded database | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5, AC-014.6, AC-014.7, AC-014.8, AC-014.9 |
+| FR-014 | Public food page, launch switch from spec 007, 100 g against the 19-to-30 daily reference; public list, rankings, search, title count, home count, public food page, and sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including an upgraded database; public list shows one row per surviving food after exact-twin collapse; a same-name pair with different nutrients stays separate and marked; glycemic index follows 023/FR-003 | AC-014.1, AC-014.2, AC-014.3, AC-014.4, AC-014.5, AC-014.6, AC-014.7, AC-014.8, AC-014.9, AC-014.10, AC-014.11 |
 | FR-015 | Diary authorization, group clock, export, logs | AC-015.1 through AC-015.7 |
 | FR-016 | Backoffice food editor and 003/FR-031 | AC-016.1, AC-016.2 |
 | FR-017 | Notice copy | AC-017.1 |
@@ -120,6 +120,8 @@ The nutrition feature runs on the real stack, not on a demo (AGENTS.md section 9
 | The food import becomes a live client | No such port. Approval amends spec 006 to read a file only. |
 | A pharmacopoeia supplement still appears on a public food surface | Public list, rankings, search, title count, home count, public food page, and sitemap exclude by the leftover food row's stored `sourceId` in `food_source_ids.source_id`, including an upgraded database. AC-014.9. Diary logging of an ordinary Suplementos nutrient row stays. |
 | Logging loses the decision 0014 product-id exception | FR-010 and AC-010.1 keep the catalog link only when the food row already names a product. The diary still does not link the row to a compound. Stock and doses stay unchanged. |
+| An exact twin still appears twice on the public list | FR-011 collapses the twin. FR-014 and AC-014.10 require one public row. Spec 019 counts surviving rows. |
+| A closest-row nutrient stays as the working value | Specs 015 and 017 look up the food's own row. With no own row, the field stays empty. |
 
 ## 8. Decisions
 

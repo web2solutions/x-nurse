@@ -1,19 +1,19 @@
 # Plan 023: Food explorer, harm control, and professional attendance
 
-- **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-24)
-- **Status:** Approved
+- **Spec:** [spec.md](spec.md) (In Review; amendment of 2026-12-25, XNU-348)
+- **Status:** Draft
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-25
 
 ## 1. Constitution check
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation is on the pull request to `dev`. |
+| I. Spec first | Pass | The owner approved the amendment of 2026-12-24. Product implementation of that amendment is on the pull request to `dev`. The 2026-12-25 amendment is In Review. Product implementation of that amendment waits for owner approval. |
 | II. Spec is source of truth | Pass | Behavior below follows spec 023 |
 | III. Testable requirements | Pass | Each FR has an acceptance criterion |
 | IV. Traceability | Pass | Tasks name FR and AC |
-| V. Explicit uncertainty | Pass | The owner answered section 11 on 2026-12-21 |
+| V. Explicit uncertainty | Pass | Section 11 is closed by the defaults of 2026-12-25: published table wins; community enters only when no published table declares that food and preparation; WHO cutoff stays; public response has no source key; copyright page stays out |
 | VI. Health data is sensitive | Pass | Recordings stay sealed. The patient may delete a recording kept while the account exists. |
 | VII. Simplicity | Pass | Existing catalog flags and food list are extended |
 | VIII. Decisions are recorded | Pass | No new architecture decision beyond this plan |
@@ -23,7 +23,18 @@
 
 The food list keeps its current query and adds group-scoped rankings, searchable
 controls, and cards that show a glycemic value or a diet mark only when the public
-record has one. The owner approved the 2026-12-24 amendment. Product implementation is on the pull request to `dev`. The seed stops
+record has one. A glycemic index is stored only when a published table, a
+peer-reviewed study, or a community source declares the same food and the same
+preparation. A published table wins when sources disagree. A community value
+enters only when no published table declares that food and that preparation, and
+the card then shows the community label. The WHO cutoff stays. The public
+response has no source key. A Chinese supplement stores a name, a stable
+identifier from the source used, and the source. An official Chinese
+Pharmacopoeia identifier is not required. Classical medicine from another country
+and a biohacker source follow the community rule. The owner approved the 2026-12-24
+amendment. Product implementation of that amendment is on the pull request to `dev`.
+The 2026-12-25 amendment is In Review. Product implementation of that amendment has
+not started. When that work starts, the seed stops
 importing pharmacopoeia items as foods and keeps publishing them as supplements.
 A database that already holds the earlier dual import excludes those earlier food
 rows by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
@@ -51,7 +62,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | --- | --- | --- |
 | FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the leftover food row's stored `sourceId` in `food_source_ids.source_id` | Unit and Playwright |
 | FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
-| FR-003 | Glycemic filter hidden without published values | Unit and Playwright |
+| FR-003 | Glycemic filter hidden without accepted values; card shows a published, peer-reviewed, or community value for the same food and preparation; community label when the value is community; published table wins on disagreement; WHO cutoff stays; public response has no source key | Unit and Playwright |
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
@@ -59,15 +70,15 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | FR-008 | Collateral reading without invented mitigation; peptide, steroid, and SARM collaterals stay on their own sheets | Unit and Playwright |
 | FR-009 | No invented post-cycle link | Unit |
 | FR-010 | Serenoa repens as a supplement only, with a source | Seed test and Playwright |
-| FR-011 | Scientific name field, ingredient names from a source, unnamed community label | Unit and Playwright |
-| FR-012 | Pharmacopoeia item as supplement only; upgraded database and second seed; identifier stored; monograph not copied; public page does not link | Seed test and Playwright |
+| FR-011 | Scientific name field, ingredient names from a source, unnamed community label; Chinese, classical-medicine, and biohacker identifiers from the source used | Unit and Playwright |
+| FR-012 | Pharmacopoeia or Chinese item as supplement only; Chinese item needs no official Chinese Pharmacopoeia identifier; upgraded database and second seed; identifier stored; monograph not copied; public page does not link | Seed test and Playwright |
 | FR-013 | Notice removed; dose range stays a range | Playwright |
 | FR-014 | Spec 021 attendance, operator identity-check and test sessions, ungated harm-control page | Playwright |
 | FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright |
 
 ## 4. Data model
 
-- Food: optional scientific name, scientific-name source, glycemic index, glycemic source.
+- Food: optional scientific name, scientific-name source, glycemic index, glycemic source, and a community mark when the glycemic value is a community value.
 - Prepared food: scientific names of ingredients a source named. The dish itself stays unnamed.
 - Supplement and other products: optional scientific name and source.
 - Stack: boolean control-stack mark, default false.
@@ -76,7 +87,7 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 
 ## 5. Interfaces and contracts
 
-- Public food summary may include glycemic index and diet slugs when present.
+- Public food summary may include glycemic index, a community label when that value is community, and diet slugs when present. The public response has no source key.
 - Public harm-control list returns published supplies only.
 - Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
 - Former `/insumos` and `/guia/insumos` redirect.
@@ -92,9 +103,9 @@ key and no community source name.
 
 | Risk | Mitigation |
 | --- | --- |
-| Invented glycemic values | Store a glucose-scale value only when a published table states it for that food. The owner accepts a copyrighted source and will credit it later. The public page shows the value and not the source. |
+| Invented glycemic values | Store a glucose-scale value only when a published table, a peer-reviewed study, or a community source states it for the same food and the same preparation. A published table wins when sources disagree. A community value enters only when no published table declares that food and that preparation. The public page shows the value and, when it is community, the community label. It does not name the source. The public response has no source key. The copyright page stays out. |
 | Invented scientific names | Store a name only when USDA, FoodOn with NCBI Taxonomy, NCBI, or PubChem states it |
-| Copied pharmacopoeia text | Store name, identifier, and source only |
+| Copied pharmacopoeia text | Store name, identifier, and source only. A Chinese item uses a stable identifier from the source used. An official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule and copy no monograph |
 | Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
 | Exclusion drops ordinary nutrient rows | Match the leftover food row's stored `sourceId` in `food_source_ids.source_id` only. Do not match the pharmacopoeia `identifier` stored on the supplement, the whole Suplementos category, or the name. |
 | Marked steroid still listed on Controle de danos | Harm-control query keeps `supply` only; Playwright checks the list and the steroid list |
@@ -107,4 +118,4 @@ None beyond this plan. The owner approved the spec on 2026-12-21.
 
 ## 9. Rollout
 
-The owner approved the amendment on 2026-12-24. The pull request to `dev` carries the code. No hosted seed of invented rows. Rollback is the revert of that pull request.
+The owner approved the amendment on 2026-12-24. The pull request to `dev` carries the code of that amendment. The 2026-12-25 amendment is In Review. Product implementation of that amendment waits for owner approval. A later pull request to `dev` carries that code. No hosted seed of invented rows. Rollback is the revert of that pull request.
