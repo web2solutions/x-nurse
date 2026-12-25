@@ -113,8 +113,10 @@
 .appearance-trigger {
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   inline-size: 2.75rem;
   block-size: 2.75rem;
+  padding: 0;
   border-radius: 50%;
   color: var(--color-primary-text);
   background: var(--color-card);

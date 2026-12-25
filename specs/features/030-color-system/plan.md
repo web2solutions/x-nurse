@@ -37,7 +37,7 @@ Allow-list both preferences. Store no identity or health content.
 
 ## 7. Risks and mitigations
 
-Catch storage errors. Preserve SSR output by mounting controls on the client. Place the signed-in customer trigger in the sticky header to avoid covering the meal action and training timer. Keep it outside mobile navigation on the other surfaces.
+Catch storage errors. Preserve SSR output by mounting controls on the client. Place the signed-in customer trigger in the sticky header to avoid covering the meal action and training timer. Keep it outside mobile navigation on the other surfaces. On the model viewer, keep the shared trigger a 2.75rem circle and place it clear of the 420px detail panel. Below 48rem the model panel is full width, so the trigger sits in the header. The model viewer has no bottom navigation, so it does not use the shared 5rem lift.
 
 ## 8. Decisions
 

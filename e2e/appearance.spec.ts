@@ -161,3 +161,40 @@ test('030/T-002 AC-001.1 NFR-001 model viewer keeps readable lane counts in all 
   await verifyCombination('violet', 'light');
   await verifyCombination('violet', 'dark');
 });
+
+function boxesOverlap(
+  first: { x: number; y: number; width: number; height: number },
+  second: { x: number; y: number; width: number; height: number },
+): boolean {
+  return !(
+    first.x + first.width <= second.x
+    || second.x + second.width <= first.x
+    || first.y + first.height <= second.y
+    || second.y + second.height <= first.y
+  );
+}
+
+test('030/T-003 AC-002.1 NFR-002 model appearance control stays a circle and clear of the detail panel', async ({ page }) => {
+  await page.goto(origins.model);
+  await expect(page).toHaveTitle('Modelo de dados');
+  await page.getByRole('button', { name: /Identidade/u }).click();
+  const trigger = page.getByRole('button', { name: 'Appearance', exact: true });
+  const detail = page.locator('[data-detail]');
+  await expect(trigger).toBeVisible();
+  await expect(detail).toBeVisible();
+  await expect(trigger).toHaveCSS('padding', '0px');
+  await expect(trigger).toHaveCSS('border-radius', '50%');
+  const wideTrigger = await trigger.boundingBox();
+  const wideDetail = await detail.boundingBox();
+  if (!wideTrigger || !wideDetail) throw new Error('Missing model appearance or detail box');
+  expect(wideTrigger.width).toBe(wideTrigger.height);
+  expect(boxesOverlap(wideTrigger, wideDetail)).toBe(false);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(trigger).toBeVisible();
+  const narrowTrigger = await trigger.boundingBox();
+  const narrowDetail = await detail.boundingBox();
+  if (!narrowTrigger || !narrowDetail) throw new Error('Missing narrow model appearance or detail box');
+  expect(narrowTrigger.width).toBe(narrowTrigger.height);
+  expect(boxesOverlap(narrowTrigger, narrowDetail)).toBe(false);
+});

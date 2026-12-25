@@ -55,6 +55,31 @@
       [data-about] p { margin-top: 4px; }
       [data-areas] { display: flex; flex-wrap: wrap; gap: 6px; }
       input, button { font: inherit; color: var(--color-foreground); }
+      /* Keep the shared appearance trigger a 2.75rem circle on this surface. */
+      button.appearance-trigger {
+        box-sizing: border-box;
+        padding: 0;
+        border-radius: 50%;
+      }
+      /* The detail panel is 420px wide. Keep the floating control on the canvas. */
+      body .appearance-host {
+        inset-inline-end: calc(420px + 1rem);
+        inset-block-end: 1rem;
+      }
+      body .appearance-host .appearance-options {
+        inset-inline-end: calc(420px + 1rem);
+      }
+      @media (max-width: 48rem) {
+        /* The model viewer has no bottom navigation. Below 48rem the panel is full width, so the trigger sits in the header. */
+        body .appearance-host {
+          inset-inline-end: 1rem;
+          inset-block-end: auto;
+          inset-block-start: 0.75rem;
+        }
+        [data-screen] > header {
+          padding-inline-end: 4rem;
+        }
+      }
       input {
         min-width: 220px;
         padding: 7px 12px;
