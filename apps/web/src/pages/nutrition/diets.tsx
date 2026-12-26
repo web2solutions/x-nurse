@@ -455,8 +455,8 @@ export function NutritionDietPage() {
               )}
             </div>
           </section>
-          {page.tray === null ? null : <PlateGame key={page.slug} page={page} tray={page.tray} />}
-          <DietQuiz key={page.slug} page={page} />
+          {page.tray === null ? null : <PlateGame key={`game-${page.slug}`} page={page} tray={page.tray} />}
+          <DietQuiz key={`quiz-${page.slug}`} page={page} />
           <section className="space-y-3">
             <h2 className="text-xl font-semibold">
               Pratos

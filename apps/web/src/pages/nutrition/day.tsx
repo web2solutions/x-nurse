@@ -184,7 +184,7 @@ export function NutritionDayPage() {
           <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]" aria-busy={query.isPlaceholderData}>
             <div className="min-w-0 space-y-6">
               <MealTable
-                key={day.localDay}
+                key={`table-${day.localDay}`}
                 meals={tableOfDay(day)}
                 now={isToday ? slotNow() : null}
                 energy={day.consumed.calories}
@@ -226,7 +226,7 @@ export function NutritionDayPage() {
                 }}
                 onDelete={remove}
               />
-              <CheckIn key={day.localDay} day={day} act={act} />
+              <CheckIn key={`check-in-${day.localDay}`} day={day} act={act} />
             </div>
             <Rail day={day} act={act} onOpen={open} />
           </div>
