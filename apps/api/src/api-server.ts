@@ -30,9 +30,6 @@ const securityHeaders: Record<string, string> = {
   'strict-transport-security': 'max-age=63072000; includeSubDomains',
 };
 
-/** How long a stop waits for open requests. Below the 15 s after which PM2 kills (035). */
-const defaultStopLimitMs = 10_000;
-
 /** How often a stop closes the connections whose answer is already out. */
 const idleSweepMs = 100;
 
@@ -55,6 +52,12 @@ export type ApiServerOptions = {
  * every answer.
  */
 export default class ApiServer extends Server {
+  /**
+   * How long a stop waits for open requests (035/FR-016). The longest valid one is a meal photo:
+   * two readers in sequence, 35 s. PM2 kills after 50 s, so this limit always comes first.
+   */
+  static readonly stopLimitMs = 45_000;
+
   readonly #router: Router;
 
   readonly #allowedOrigins: ReadonlySet<string>;
@@ -87,7 +90,7 @@ export default class ApiServer extends Server {
     this.#csrf = options.csrf ?? CsrfGuard.allows;
     this.#address = options.address ?? new ClientAddress(null);
     this.#report = options.report ?? ((line) => { process.stderr.write(`${line}\n`); });
-    this.#stopLimitMs = options.stopLimitMs ?? defaultStopLimitMs;
+    this.#stopLimitMs = options.stopLimitMs ?? ApiServer.stopLimitMs;
   }
 
   register(routes: readonly Route[]): this {

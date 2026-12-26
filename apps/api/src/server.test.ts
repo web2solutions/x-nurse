@@ -1,5 +1,6 @@
 import { connect, type Socket } from 'node:net';
 import { describe, expect, it } from 'bun:test';
+import { ClaudeMealReader, WorkersAiMealReader } from '@x-nurse/adapters';
 import ApiServer from './api-server';
 import Router from './router';
 import type Server from './server';
@@ -82,6 +83,14 @@ describe('Server port over node:http (035/FR-016, T-031)', () => {
     // The keep-alive window is 75 s; the client never closes its side.
     expect(performance.now() - began).toBeLessThan(3_000);
     socket.destroy();
+  });
+
+  it('waits longer than the longest valid request (XNU-435)', () => {
+    // A meal photo tries both readers in sequence; 5 s are left for the database and the answer.
+    const longest = ClaudeMealReader.timeoutMs + WorkersAiMealReader.timeoutMs;
+    expect(ApiServer.stopLimitMs).toBeGreaterThanOrEqual(longest + 5_000);
+    // PM2 kills after 50 s (035 plan 2.12).
+    expect(ApiServer.stopLimitMs).toBeLessThan(50_000);
   });
 
   it('cuts a request that passes the limit of the stop', async () => {

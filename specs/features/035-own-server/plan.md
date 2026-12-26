@@ -445,8 +445,13 @@ queue. The product starts with one site instance and two of the API.
 
 - Users `xnurse-api` and `xnurse-site`, each with its own PM2. `/etc/xnurse/api.env` belongs to root and
   the group of the API, with mode `640`. Bun reads it by `--env-file`, so PM2 does not hold a secret.
-- `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 10 s, `kill_timeout` 15 s,
+- `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 10 s, `kill_timeout` 50 s,
   `max_memory_restart` 400 MB for the API and 700 MB for the site, and a growing wait between restarts.
+- Time limits, from the inside out: a meal photo takes at most 35 s (15 s and 20 s, in sequence), a stop
+  cuts what is still open after 45 s, PM2 kills after 50 s, systemd after 60 s, and nginx waits 60 s
+  for an answer. A test holds the first three. A stop ends when its last request ends, so only a hung
+  request reaches the limit. A scheduled job that is cut runs again at its next time. T-037 measures a
+  release and a return with a request of 35 s and with a hung one, for NFR-002.
 - The version of PM2 is fixed in the repository. Its web agent stays off, and no port is opened.
 - `systemd` starts `pm2 start` with the file of the repository. `pm2 save` is not used.
 - The logs of PM2 go to `journald`, with the limits of section 2.4.
