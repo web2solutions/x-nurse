@@ -99,6 +99,7 @@ function AttendanceScreen({
   useEffect(() => {
     if (!token || !id) return undefined;
     let stopped = false;
+    let timer: number | undefined;
     const connection = new RTCPeerConnection();
     const pendingIce: RTCIceCandidateInit[] = [];
     const read = () => (
@@ -122,14 +123,15 @@ function AttendanceScreen({
     };
     connection.onicecandidate = (event) => {
       if (!event.candidate) return;
-      void send('ice', JSON.stringify(event.candidate));
+      // A lost candidate is not an error of the page: the connection state reports a failed call.
+      send('ice', JSON.stringify(event.candidate)).catch(() => undefined);
     };
     const endCall = () => {
+      if (!stopped) setStatus(copy.failed);
       stopped = true;
       connection.close();
       localStream.current?.getTracks().forEach((track) => track.stop());
       remoteStream.current?.getTracks().forEach((track) => track.stop());
-      setStatus(copy.failed);
     };
     connection.oniceconnectionstatechange = () => {
       if (connection.iceConnectionState === 'failed') endCall();
@@ -152,21 +154,18 @@ function AttendanceScreen({
         await send('offer', JSON.stringify(offer));
       }
       const seen = new Set<string>();
-      const poll = async () => {
-        if (stopped) return;
-        let signals: Awaited<ReturnType<typeof signalsOf>>;
-        try {
-          signals = await signalsOf();
-        } catch (error) {
-          if (!stopped && professional && error instanceof ApiFailure && error.status === 404) {
-            setAccessGone(true);
-            return;
-          }
-          throw error;
+      const missedRead = (error: unknown) => {
+        if (!stopped && professional && error instanceof ApiFailure && error.status === 404) {
+          setAccessGone(true);
         }
+        return null;
+      };
+      const exchange = async () => {
+        const signals = await signalsOf().catch(missedRead);
+        if (stopped || !signals) return;
         await signals.reduce(async (chain, signal) => {
           await chain;
-          if (seen.has(signal.id)) return;
+          if (stopped || seen.has(signal.id)) return;
           if (signal.kind === 'offer' && view.viewerRole === 'professional') {
             seen.add(signal.id);
             return;
@@ -202,26 +201,28 @@ function AttendanceScreen({
             else await connection.addIceCandidate(candidate);
           }
         }, Promise.resolve());
-        let latest: Awaited<ReturnType<typeof read>>;
-        try {
-          latest = await read();
-        } catch (error) {
-          if (!stopped && professional && error instanceof ApiFailure && error.status === 404) {
-            setAccessGone(true);
-            return;
-          }
-          throw error;
-        }
+        if (stopped) return;
+        const latest = await read().catch(missedRead);
+        if (stopped || !latest) return;
         setAccessGone(false);
         setBoth(latest.professionalConsent && latest.patientConsent);
         setReleased(latest.recordReleased);
-        window.setTimeout(() => { void poll(); }, 1000);
+      };
+      // A failed read waits for the next turn. A failed negotiation ends a call that is not open.
+      const poll = async () => {
+        try {
+          await exchange();
+        } catch {
+          if (!stopped && connection.connectionState !== 'connected') endCall();
+        }
+        if (!stopped) timer = window.setTimeout(() => { void poll(); }, 1000);
       };
       await poll();
     };
     start().catch(() => endCall());
     return () => {
       stopped = true;
+      window.clearTimeout(timer);
       connection.close();
       localStream.current?.getTracks().forEach((track) => track.stop());
     };

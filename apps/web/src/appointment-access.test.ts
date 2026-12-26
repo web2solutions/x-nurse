@@ -280,6 +280,47 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     }
   });
 
+  test('023/FR-014 a call outlives a failed poll and leaves none behind (XNU-437)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    const call = `/v1/app/attendances/${server.attendanceId}/signals`;
+    const live = globalThis.fetch;
+    let reads = 0;
+    let answer: (() => void) | undefined;
+    let reply: (() => Promise<Response>) | undefined;
+    globalThis.fetch = Object.assign((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if ((init?.method ?? 'GET') !== 'GET' || !url.endsWith(call)) return live(input, init);
+      reads += 1;
+      return reply ? reply() : live(input, init);
+    }, { preconnect: live.preconnect });
+    try {
+      const page = await mount(`/atendimento/${server.attendanceId}`);
+      try {
+        // The first read belongs to the opening of the call. The second one is a poll.
+        await page.until(() => reads >= 2, 'The call did not start to poll.');
+        reads = 0;
+        reply = () => Promise.reject(new TypeError('Failed to fetch'));
+        await page.until(() => reads >= 2, 'The call stopped polling after a failed read.');
+        expect(page.host.textContent).not.toContain('A conexão direta não abriu');
+        reply = () => new Promise((resolve) => {
+          answer = () => resolve(Response.json({ code: 'not_found', fields: [] }, { status: 404 }));
+        });
+        await page.until(() => answer !== undefined, 'No poll was open.');
+      } finally {
+        await page.close();
+      }
+      reads = 0;
+      answer?.();
+      // A rejection that nobody handles fails this test while it waits.
+      await FrontEndCoverage.pause(1_200);
+      expect(reads).toBe(0);
+    } finally {
+      globalThis.fetch = live;
+    }
+  });
+
   test('002/FR-029 Google reauthentication authorizes each sensitive action separately', async () => {
     const browser = new ApiClient(server.origin, fetch);
     const credentials = { idToken: 'appointment-test-credential', timeZone: 'UTC' };
