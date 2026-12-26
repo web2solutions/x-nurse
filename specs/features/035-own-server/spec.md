@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
 - **Last updated:** 2026-12-26
-- **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 026 (verification providers), decision 0055, XNU-366, XNU-364, XNU-346
+- **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 036 (Jenkins verification), decision 0055, XNU-366, XNU-364, XNU-346
 
 > The owner decided on 2026-12-26 that the product leaves its hosting provider and its
 > managed database, and runs on a server the owner bought. The owner chose a clean Ubuntu
@@ -33,7 +33,8 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
 ## 3. Non-goals
 
 - New product behavior, or a change to customer or operator authentication.
-- More than one server, automatic scaling, or a separate staging server.
+- Running verification or Jenkins on this server (spec 036).
+- More than one product server, automatic scaling, or a separate staging server.
 - Copying accounts or health records from the former database or from a local one.
 - Running a mail server.
 - Hosting other products of the owner on this server.

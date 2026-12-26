@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-26
 - **Deciders:** Eduardo Almeida
-- **Related specs:** 035-own-server, 002-platform-backend, 019-hosted-catalog-seed, 026-two-ci-providers. When accepted, it replaces the hosting clauses of 0001 and 0002, the Vercel runtime clause of 0049, and decision 0035. It keeps the order of 0041.
+- **Related specs:** 035-own-server, 002-platform-backend, 019-hosted-catalog-seed, 036-jenkins. When accepted, it replaces the hosting clauses of 0001 and 0002, the Vercel runtime clause of 0049, and decision 0035. It keeps the order of 0041.
 
 ## Context
 
@@ -32,12 +32,12 @@ storage, or functions. The tests already run on PostgreSQL 16 and the pinned Bun
   for the transaction pooler is removed.
 - **Firewall.** The network firewall of the provider and the one of the system allow only
   22, 80, and 443. Administration uses a key. Password and root sign-in are off.
-- **Release.** CI builds one package per commit, because the server is too small to build.
-  A workflow started by the owner checks the gates of 026, backs up the database, migrates,
+- **Release.** Jenkins (decision 0056) builds one package per commit, because the server is too small to build.
+  A job started by the owner checks the gates of 036, backs up the database, migrates,
   seeds, starts the new version, and checks its health. It returns to the previous version
   when the check fails. Migrations stay additive, as 0041 requires, so the previous version
-  works with the new schema. The release key can only start a release, and it lives in a
-  GitHub environment that allows only `main` (XNU-346).
+  works with the new schema. The release key can only start a release, and only the
+  release job can read it (XNU-346).
 - **Schedule.** systemd timers call the `/v1/jobs/*` routes.
 - **Backup.** The present backup script runs daily. The result is encrypted, sent outside
   the server, and kept 30 days. The provider's own automatic backup is a second layer.
