@@ -18,10 +18,11 @@ const sources = [
 ];
 
 const productColumns = new Map([
-  ['products', 'id, name, slug, type, category_id, evidence_grade, safety_grade, lifecycle'],
+  ['products', `id, name, scientific_name, slug, type, category_id,
+    evidence_grade, safety_grade, lifecycle`],
   ['product_citations', 'id, product_id, citation_class, title, journal, year, public_id, fact'],
   ['product_field_values', `id, product_id, field, value, source_key, confirmed, chosen, fact_kind,
-    citation_title, citation_year, citation_journal, citation_public_id`],
+    class, citation_cid, citation_title, citation_year, citation_journal, citation_public_id`],
   ['product_formula_components', 'product_id, position, name, quantity, unit'],
   ['product_import_profiles', 'product_id, synonyms, external_id, product_class'],
   ['product_texts', 'product_id, kind, language, body'],
@@ -47,7 +48,6 @@ export default class LocalCatalog {
     const names = script.match(/seed_inputs=\(\n([^)]+)\)/u)?.[1]?.trim().split(/\s+/u);
     if (!names?.length) throw new Error('Missing 019 inputs');
     const files = names.filter((name) => name.endsWith('.json'));
-    files.push('tools/seed/data/change-set.json', 'tools/seed/data/demo-programs.json');
     const migrations = 'packages/adapters/migrations';
     const derivations = names.filter((name) => !name.endsWith('.json'));
     const cards = 'tools/seed/src/peptide-cards.ts';
@@ -56,7 +56,6 @@ export default class LocalCatalog {
     }
     const scripts = (await readdir(migrations)).filter((name) => name.endsWith('.cjs')).sort();
     const paths = [cards, ...scripts.map((file) => join(migrations, file))];
-    files.push('packages/adapters/data/sourced-nutrient-fills-3.json');
     const hashes = await Promise.all(paths.map(async (name) => ({
       name, sha256: createHash('sha256').update(await readFile(name)).digest('hex'),
     })));
@@ -145,12 +144,18 @@ export default class LocalCatalog {
       OR visibility IS DISTINCT FROM 'public' LIMIT 1`);
     if (privateProducts.length) throw new Error('Isolate the public catalog before export');
     const counts: Record<string, number> = {};
+    const jsonl: Record<string, string> = {};
+    const seeds = Object.fromEntries(files.map(({ name, raw }) => [
+      name, createHash('sha256').update(raw).digest('hex'),
+    ]));
     const dump = async (index: number): Promise<void> => {
       const table = sources[index];
       if (!table) return;
       const rows = await query(LocalCatalog.sourceQuery(table)) as Row[];
       counts[table] = rows.length;
-      await writeFile(join(dir, `${table}.jsonl`), rows.map((r) => r.body).join('\n'));
+      const raw = rows.map((r) => r.body).join('\n');
+      jsonl[table] = createHash('sha256').update(raw).digest('hex');
+      await writeFile(join(dir, `${table}.jsonl`), raw);
       await dump(index + 1);
     };
     await dump(0);
@@ -163,7 +168,9 @@ export default class LocalCatalog {
       cipher.final(), cipher.getAuthTag()]);
     await writeFile(join(dir, 'demo.sealed'), sealed, { mode: 0o600 });
     await writeFile(join(dir, 'seeds.json'), JSON.stringify(files));
-    await writeFile(join(dir, 'complete.json'), JSON.stringify({ tables: sources, counts, demos: demos.length }));
+    await writeFile(join(dir, 'complete.json'), JSON.stringify({
+      version: 1, tables: sources, counts, jsonl, seeds, demos: demos.length,
+    }));
     return dir;
   }
 

@@ -61,6 +61,17 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
         FROM product_categories WHERE slug='drafts';
       INSERT INTO product_texts (product_id,kind,language,body)
         SELECT id,'summary','en','hidden-body' FROM products WHERE slug='hidden';`);
+    // 034/FR-019. Published facts retain their measurement and citation identifiers.
+    await db.query(`INSERT INTO products (id,slug,name,type,category_id,lifecycle,scientific_name)
+        SELECT gen_random_uuid(),v,v,'peptide',id,'published',
+          CASE WHEN v='known' THEN 'Scientific' END
+        FROM product_categories CROSS JOIN (VALUES ('known'), ('unknown')) names(v)
+        WHERE slug='drafts';
+      INSERT INTO product_field_values
+        (id,product_id,field,value,class,source_key,imported_at,fact_kind,citation_cid)
+        SELECT gen_random_uuid(),id,'halfLife','5',c,c,now(),k,'42'
+        FROM products CROSS JOIN (VALUES ('publication','plasma-half-life'),
+          ('pubchem','tissue-duration')) facts(c,k) WHERE slug='known';`);
     const snapshot = () => LocalCatalog.snapshot(root, key, async (statement) => {
       const [rows] = await db.query(statement);
       return rows.map((row) => {
@@ -70,6 +81,7 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
     });
     const dir = await snapshot();
     const manifest = JSON.parse(await readFile(join(dir, 'complete.json'), 'utf8')) as {
+      version: number; jsonl: Record<string, string>; seeds: Record<string, string>;
       tables: string[]; demos: number; counts: Record<string, number>;
     };
     expect(manifest.tables).toHaveLength(37);
@@ -80,7 +92,19 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
     expect(manifest.tables).not.toContain('profiles');
     expect(manifest.tables).not.toContain('lake_member_projection');
     expect(manifest.demos).toBe(0);
-    expect(await readFile(join(dir, 'products.jsonl'), 'utf8')).toBe('');
+    expect(manifest.version).toBe(1);
+    expect(Object.keys(manifest.seeds)).toHaveLength(27);
+    expect(Object.keys(manifest.jsonl)).toHaveLength(37);
+    const products = await readFile(join(dir, 'products.jsonl'), 'utf8');
+    expect(products).not.toContain('Hidden');
+    expect(products).toContain('Scientific');
+    expect(products).toMatch(/"scientific_name": null/u);
+    const facts = await readFile(join(dir, 'product_field_values.jsonl'), 'utf8');
+    expect(facts).toContain('plasma-half-life');
+    expect(facts).toContain('tissue-duration');
+    expect(facts).toContain('"class": "publication"');
+    expect(facts).toContain('"class": "pubchem"');
+    expect(facts).toContain('"citation_cid": "42"');
     expect(manifest.counts.product_texts).toBe(0);
     const terms = await readFile(join(dir, 'glossary_terms.jsonl'), 'utf8');
     expect(terms).toContain('visible-text');
