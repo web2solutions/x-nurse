@@ -7,6 +7,7 @@ import { origins, ports } from './e2e/origins';
 import ensurePushTls from './e2e/push-tls.mjs';
 import PatternSource from './tools/name-guard/src/pattern-source';
 import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
+import IsolatedServices from './tools/e2e/src/isolated-services';
 
 // Test-only identity proof: retain private CI/local patterns without logging them, and make
 // the fictitious marker available to both browser-test fixtures and the actual API process.
@@ -39,6 +40,7 @@ const tooling = new EngineeringProcess();
 const pushTls = process.argv.includes('--list') ? undefined : ensurePushTls(new URL('.', import.meta.url).pathname);
 const env = {
   ...process.env,
+  ...IsolatedServices.of(origins.site),
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
@@ -180,6 +182,10 @@ export default defineConfig({
         MEAL_READER_KEY: '',
         MEAL_READER_FREE_URL: '',
         MEAL_READER_FREE_KEY: '',
+        SMTP_HOST: '127.0.0.1',
+        SMTP_PORT: String(ports.smtpSink),
+        MAIL_FROM: 'no-reply@x-nurse.test',
+        SECURITY_MAIL_TO: 'security@x-nurse.test',
       }),
       url: `${origins.apiWithoutMealReader}/v1/health`,
       reuseExistingServer: false,

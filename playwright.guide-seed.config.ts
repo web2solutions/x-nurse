@@ -4,6 +4,7 @@ import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
 import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
+import IsolatedServices from './tools/e2e/src/isolated-services';
 
 // XNU-135 (must-fix 2): the guide-seed suite. Run it with `bun run e2e:guide-seed`, which creates
 // and migrates an isolated database and points DATABASE_URL at it before this file loads.
@@ -20,6 +21,7 @@ if (process.env.GUIDE_SEED === 'off') {
 const tooling = new EngineeringProcess();
 const env = {
   ...process.env,
+  ...IsolatedServices.of(origins.site),
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,

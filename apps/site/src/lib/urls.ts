@@ -1,5 +1,8 @@
-/** Customer app origin; the site links there for sign-in and sign-up. */
-export const APP_URL = process.env.NEXT_PUBLIC_APP_URL
-  ?? (process.env.NODE_ENV === 'production'
-    ? 'https://x-coach-app.vercel.app'
-    : 'http://127.0.0.1:5176');
+import PublicAddress from './public-address';
+
+/** Customer app address; the site links there for sign-in and sign-up. */
+export const APP_URL = PublicAddress.required(
+  'NEXT_PUBLIC_APP_URL',
+  process.env.NEXT_PUBLIC_APP_URL,
+  'http://127.0.0.1:5176',
+);

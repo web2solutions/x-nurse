@@ -4,6 +4,7 @@ import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
 import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
+import IsolatedServices from './tools/e2e/src/isolated-services';
 
 // XNU-112: the empty-catalog suite. Run it with `bun run e2e:empty-catalog`, which migrates the
 // isolated database and points DATABASE_URL at it before this file loads. Real screens, real
@@ -15,6 +16,7 @@ if (process.env.E2E_SUITE !== 'empty-catalog') {
 const tooling = new EngineeringProcess();
 const env = {
   ...process.env,
+  ...IsolatedServices.of(origins.site),
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,

@@ -1,7 +1,12 @@
 import type { Metadata } from 'next';
+import PublicAddress from './public-address';
 
 /** Public site origin; absolute canonical and sharing URLs resolve against it (005/FR-017). */
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3100';
+export const SITE_URL = PublicAddress.required(
+  'NEXT_PUBLIC_SITE_URL',
+  process.env.NEXT_PUBLIC_SITE_URL,
+  'http://127.0.0.1:3100',
+);
 
 export const SITE_NAME = 'x-coach';
 

@@ -1,6 +1,4 @@
-const API_ORIGIN = 'https://x-coach-api.vercel.app';
-
-/** Drop encodings the platform already decoded, and keep every Set-Cookie. */
+/** Drop encodings that fetch already decoded, and keep every Set-Cookie. */
 function proxyHeaders(upstream) {
   const headers = new Headers();
   upstream.forEach((value, key) => {
@@ -13,11 +11,16 @@ function proxyHeaders(upstream) {
   return headers;
 }
 
-/** Forwards /v1 to the API. The browser only talks to this origin (decision 0034). */
+/**
+ * Forwards /v1 to the API of the settings. The browser only talks to this origin (decision
+ * 0034). On the owner's server nginx does this work (035).
+ */
 export default async function middleware(request) {
   const url = new URL(request.url);
   if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return undefined;
-  const target = new URL(url.pathname + url.search, API_ORIGIN);
+  const origin = process.env.API_ORIGIN?.trim();
+  if (!origin) return new Response('API_ORIGIN is not set', { status: 503 });
+  const target = new URL(url.pathname + url.search, origin);
   const headers = new Headers(request.headers);
   headers.delete('host');
   const init = { method: request.method, headers, redirect: 'manual' };

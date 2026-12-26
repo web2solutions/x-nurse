@@ -73,6 +73,8 @@ module.exports = {
       files: [
         'apps/{web,site,backoffice-web}/src/*.test.ts',
         'packages/ui/src/*.test.tsx',
+        'packages/adapters/src/smtp-mailer.test.ts',
+        'tools/e2e/src/isolated-services.test.ts',
       ],
       rules: {
         // Test modules share the real in-process API and DOM harness across workspaces.

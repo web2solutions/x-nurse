@@ -65,7 +65,7 @@ Routes (Portuguese slugs): `/entrar`, `/criar-conta`, `/esqueci-a-senha`,
 
 ## Environment
 
-No server-side variables of its own. The Vite dev server and preview read `API_ORIGIN`
+A production build needs `VITE_API_URL`, the public address of the API (035/FR-010). The Vite dev server and preview read `API_ORIGIN`
 from the root `.env` to proxy `/v1`; the API must list this origin in `ALLOWED_ORIGINS`
 (`http://127.0.0.1:5176` locally), and `APP_ORIGIN` points to it for e-mail links.
 

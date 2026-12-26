@@ -89,20 +89,23 @@ describe('api composition root', () => {
     }
   });
 
-  it('wires the Gmail transport when production mail is configured', async () => {
+  it('wires the SMTP queue when production mail is configured', async () => {
     const database = await dryRunDatabase();
     const container = new Container({
       ...env,
       APP_ENV: 'production',
-      GMAIL_USER: 'ops.xnurse@gmail.com',
-      GMAIL_APP_PASSWORD: 'abcdefghijklmnop',
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: '2525',
+      MAIL_FROM: 'no-reply@x-nurse.app',
+      SECURITY_MAIL_TO: 'security@x-nurse.app',
     }, () => database);
     try {
       expect(container.config.mail).toEqual({
-        mode: 'gmail',
-        user: 'ops.xnurse@gmail.com',
-        appPassword: 'abcdefghijklmnop',
-        from: 'ops.xnurse@gmail.com',
+        mode: 'smtp',
+        host: '127.0.0.1',
+        port: 2525,
+        from: 'no-reply@x-nurse.app',
+        securityTo: 'security@x-nurse.app',
       });
     } finally {
       await container.close();

@@ -1,0 +1,228 @@
+# Spec 035: Own server
+
+- **Status:** Approved
+- **Owner:** Eduardo Almeida
+- **Created:** 2026-12-26
+- **Last updated:** 2026-12-26
+- **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 026 (verification providers), decisions 0055, 0057 and 0058, XNU-366, XNU-364, XNU-346
+
+> The owner decided on 2026-12-26 that the product leaves its hosting provider and its
+> managed database, and runs on a server the owner bought. The owner chose a clean Ubuntu
+> 24.04 for it. Lines marked `[PROPOSAL]` are defaults the owner has not confirmed yet.
+
+## 1. Problem
+
+The product is offline. On 2026-12-26 the public site, the customer app, the API, and the
+backoffice all answered `402 DEPLOYMENT_DISABLED` from the hosting provider (XNU-364).
+The product depends on two outside services that the owner no longer wants to use. The
+new server has little memory, no network firewall, and no automatic backup, and it came
+with a control panel the product does not need. Its company blocks the usual mail ports on
+every server, so the mail transport of decision 0009 cannot work there. The domain has no
+mail records, and its present policy sends unsigned mail to quarantine.
+
+## 2. Goals
+
+- The public site, the customer app, the API, and the backoffice answer from the owner's
+  server, on the product domain, over HTTPS.
+- The database runs on the same server and is not reachable from the internet.
+- The product starts with the catalog of the repository and no test account. The owner
+  stated on 2026-12-26 that the former database holds no official data and that the data
+  the product needs is local.
+- A release is verified first, happens only when the owner asks, and can be undone.
+- The domain leads to the product, sends signed mail, and receives mail.
+- Only necessary traffic reaches the server, and a flood does not stop the product.
+- A lost server can be rebuilt from the repository, the secrets, and a backup.
+
+## 3. Non-goals
+
+- New product behavior, or a change to customer or operator authentication.
+- Changing the verification gates. They stay as they are, because there is no other machine.
+- More than one product server, automatic scaling, or a separate staging server.
+- Copying accounts or health records from the former database or from a local one.
+- Mailboxes on the server, or a mail server open to the internet.
+- Hosting other products of the owner on this server.
+
+## 4. Users and roles
+
+| Role | Description | What they need here |
+| --- | --- | --- |
+| Visitor and customer | Uses the site and the app | The product answers, and a new account can be created and used |
+| Operator | Uses the backoffice | A first operator account, with a second factor |
+| Owner | Holds the server and the domain | Approves the new server, the cutover, each release, and the removal of the old server |
+| Engineer | Maintains the product | A repeatable setup and a release that reports success or failure |
+
+## 5. User scenarios
+
+### Scenario 1: The move
+
+1. The owner approves a new server with a clean Ubuntu 24.04, because the present one cannot
+   be changed to another system family. The present one stays untouched until the end.
+2. The new server is set up from the repository and locked down.
+3. The database is created empty, and the catalog of the repository is loaded.
+4. The product is tested there with its final names, before the domain points to it.
+5. The owner approves the cutover, and the domain points to the new server.
+6. After the product is proven, the owner approves the removal of the old server.
+
+### Scenario 2: A release
+
+1. The owner asks for a release of a commit on `main` that passed every gate.
+2. The database is backed up and migrated, then the new version starts.
+3. A failed health check returns the previous version and reports the failure.
+
+### Scenario 3: The server is lost
+
+1. An engineer sets up a new server from the repository.
+2. The latest backup is restored, and the product answers again.
+
+## 6. Functional requirements
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-001 | The four parts of the product answer from the owner's server over HTTPS on the product domain. | Must |
+| FR-002 | The server is set up by a repeatable procedure kept in the repository. | Must |
+| FR-003 | Only web traffic and key-based administration reach the server from the internet. | Must |
+| FR-004 | The database starts from the committed migrations and the committed catalog, with no test account and no demo health record. | Must |
+| FR-005 | A release runs only on the owner's request, for a commit of `main` whose gates passed. | Must |
+| FR-006 | A failed release restores the previous version without manual repair. | Must |
+| FR-007 | The database is copied every day to a place outside the server, and the copy can be restored. | Must |
+| FR-008 | Scheduled work runs on time and a failed run is visible. | Must |
+| FR-009 | Account mail and Google sign-in work from the new server before the cutover. | Must |
+| FR-010 | After the cutover, no product code, setting, or pipeline depends on the former providers. | Must |
+| FR-011 | The owner learns when the product stops answering, mail stops leaving, or the server runs short of disk or memory. | Must |
+| FR-012 | The domain records lead every product address to the product, and nothing else. | Must |
+| FR-013 | The domain proves that its mail is genuine, and mail sent to its contact addresses reaches the owner. | Must |
+| FR-014 | A flood against the network is stopped before the server, and requests and connections are limited for each visitor. | Must |
+| FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
+
+### Acceptance criteria
+
+- **AC-001.1** — Given the server is ready, when a visitor opens the site, the customer
+  app, the API health address, and the backoffice, then each answers over HTTPS with a
+  valid certificate. The
+  addresses are `x-coach.app` for the site and `/app`, `api.x-coach.app` for the API, and
+  `office.x-coach.app` for the backoffice.
+- **AC-001.2** — Given an address typed with plain HTTP, when it is opened, then it leads
+  to the HTTPS address.
+- **AC-001.3** — Given a signed-in customer, when the public site is opened, then it
+  recognises the session as decision 0030 states.
+- **AC-002.1** — Given an empty Ubuntu 24.04, when the procedure runs twice, then the
+  product answers after the first run and the second run changes nothing.
+- **AC-003.1** — Given the server is ready, when its public ports are tested from outside,
+  then only 22, 80, and 443 answer, on IPv4 and on IPv6, and 22 accepts only a known key.
+- **AC-003.2** — Given an administrator without the key, when they try a password or the
+  root account, then the server refuses.
+- **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
+  table has the same number of rows as a clean local load of the same commit.
+- **AC-004.2** — Given the loaded database, when the accounts are counted, then there is
+  none until the owner creates the first operator.
+- **AC-004.3** — Given a mismatch in either check, when the cutover is requested, then it
+  does not happen.
+- **AC-005.1** — Given a commit that is not on `main`, or whose gates did not all pass,
+  when a release is requested, then it is refused.
+- **AC-005.2** — Given a merge into `main`, when nobody asks for a release, then the server
+  and its database do not change.
+- **AC-006.1** — Given a new version that fails its health check, when the release runs,
+  then the previous version answers and the release is reported as failed.
+- **AC-007.1** — Given a daily backup, when it is restored into an empty database, then a
+  known record comes back and the drill is recorded (002/NFR-005).
+- **AC-007.2** — Given a backup that failed or is older than 26 hours, when the check runs,
+  then the owner is told.
+- **AC-008.1** — Given the hourly rate job of 002/FR-012, when two hours pass, then two runs
+  are recorded.
+- **AC-009.1** — Given the new server, when an account asks for a confirmation message, then
+  the message is delivered to an outside inbox.
+- **AC-009.2** — Given the new addresses, when a customer signs in with Google, then the
+  session opens.
+- **AC-010.1** — Given the cutover is done, when the repository is searched, then no runtime
+  code, setting, or pipeline names the former providers.
+- **AC-011.1** — Given the product stops answering, when five minutes pass, then the owner
+  receives a message.
+- **AC-012.1** — Given the cutover, when each product address is looked up, then it leads to
+  the server, on IPv4 and on IPv6, and no record leads to the former host.
+- **AC-013.1** — Given a message from the product, when an outside inbox receives it, then
+  SPF, DKIM, and DMARC all pass.
+- **AC-013.2** — Given a message to the contact address of the domain, when it is sent from
+  outside, then the owner receives it.
+- **AC-014.1** — Given one visitor above the limit, when they keep asking, then they receive
+  a refusal (429), and another visitor is served as usual.
+- **AC-014.2** — Given an address that keeps going over the limit, when it insists, then the
+  server stops answering it for ten minutes.
+- **AC-014.3** — Given a forged visitor address in a request, when the limits count it, then
+  they use the real one.
+- **AC-015.1** — Given the outside mail service is down, when an account asks for a message
+  and the service returns within four hours, then the message is delivered once.
+
+## 7. Non-functional requirements
+
+| ID | Requirement | Measure |
+| --- | --- | --- |
+| NFR-001 | The product fits the server. The server has 4 GB of memory, and use stays under 80%. | Load test recorded before the cutover |
+| NFR-002 | A release interrupts the product for at most 30 seconds. | Measured during a release |
+| NFR-003 | At most 24 hours of data can be lost, and the product returns in at most 4 hours. | Restore drill |
+| NFR-004 | No secret, server address, or key is stored in the repository or printed in a log. | Repository check and log review |
+| NFR-005 | Security updates of the operating system install by themselves. | Setup check |
+| NFR-006 | The API still refuses a database role that bypasses row-level security. | Existing start-up check, run on the server |
+
+## 8. Domain terms and data
+
+| Term | Meaning |
+| --- | --- |
+| Server | The machine the owner bought, where every part of the product runs |
+| Release | Putting one verified commit of `main` on the server |
+| Cutover | Pointing the product domain to the server |
+| Off-server backup | A copy of the database that survives the loss of the server |
+
+## 9. Health data and privacy
+
+- **Data involved:** the accounts, health records, and sealed files created after the cutover.
+- **Who can see it:** the roles of specs 001, 002, and 003 do not change. Administration of
+  the server is limited to holders of the key. Health fields stay sealed, and their keys
+  are kept outside the database and outside its backups.
+- **Keys:** the server gets new keys for health fields and operator secrets, because no
+  sealed record is brought over. The owner keeps a copy outside the server.
+- **Outside services:** no company reads the traffic between the visitor and the server. The
+  mail service sees the account address and the message, which never holds
+  health data. The backup storage sees only encrypted files.
+- **Backups:** encrypted before they leave the server, with a key the server cannot use to
+  open them.
+- **Retention and deletion:** backups are kept 30 days (002/NFR-005). The owner closes the
+  former database after the cutover.
+
+## 10. Edge cases and errors
+
+- **The old server has something useful on it.** It is not touched until the owner confirms
+  that there is nothing to keep and approves its removal.
+- **A catalog change exists only in a local database.** It is not on the server. It enters
+  the committed catalog first, through spec 006.
+- **The usual mail ports are blocked.** Mail leaves through another port of the outside mail
+  service, which answered from the server on 2026-12-26 (decision 0057).
+- **The outside mail service refuses or reaches its limit.** Messages wait up to four hours,
+  the owner is told, and the service can be exchanged without a new release.
+- **The owner's own network address changes.** It has no effect, because access depends on the
+  key of the device and not on its address.
+- **A device with access is lost.** Its key is removed from the server, and the others keep
+  working.
+- **A flood of valid requests from many addresses.** The limits reduce it and do not remove it.
+  The owner is told, and a written procedure says what to do.
+
+## 11. Open questions
+
+Each one has a default that applies when the owner approves the spec without changing it.
+Decided by the owner on 2026-12-26: the addresses, no Cloudflare for any use, Resend as the
+mail service, and 4 GB of memory.
+
+- [PROPOSAL: `contato@`, `postmaster@`, and `abuse@` of the domain are forwarded to an inbox
+  the owner chooses, by ImprovMX, which is free for one domain.]
+- [PROPOSAL: the off-server backup goes to storage of a company other than the server's, so
+  that losing one account does not lose both. Backblaze B2 has 10 GB without cost.]
+
+## 12. Changelog
+
+| Date | Change | Author |
+| --- | --- | --- |
+| 2026-12-26 | Created from the owner's decision to leave both providers and to use a clean Ubuntu 24.04 | Claude Code for Eduardo Almeida |
+| 2026-12-26 | No data copy: the owner stated that the former database has no official data. Mail ports found blocked. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner asked for domain records, simple mail with its records, a minimal firewall, and rules against floods; verification stays as it is. The move uses a new server, because the present one cannot change system family. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner chose the addresses, Resend, and 4 GB of memory, and decided against Cloudflare | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Administration by key from any network, because the owner's address is not fixed. The owner decided against a private tunnel | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Approved by the owner. The defaults of section 11 apply. The new server, the cutover, and the removal of the old server still wait for one yes each | Claude Code for Eduardo Almeida |
