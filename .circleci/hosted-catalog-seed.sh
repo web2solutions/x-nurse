@@ -22,6 +22,13 @@ if [ "${XNU_CI_BRANCH:-}" != main ]; then
   fail 'runs only on main.'
 fi
 
+# 019/FR-011, decision 0051: the pipeline does not write to the hosted database on its own.
+# A failure, not a success: a success would let the deploy publish code that needs the new
+# schema (019/FR-009).
+if [ "${HOSTED_DATABASE_REFRESH:-}" != on ]; then
+  fail 'the hosted database refresh is off. Only the owner turns it on.'
+fi
+
 : "${XNU_CI_SHA:?Tested commit is required}"
 [[ "$XNU_CI_SHA" =~ ^[a-f0-9]{40}$ ]] || fail 'tested commit is not a full SHA.'
 

@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-26
 
 > Ordered, small, independently verifiable steps. Write tests for an acceptance criterion
 > before the code that satisfies it. Check a box only when its verification passes.
@@ -23,6 +23,7 @@
 | T-010 | After the exact-twin collapse, the public food list shows one row per surviving food. An exact twin appears once, including twins already stored and twins from a later keto import. A same-name pair with different nutrients appears twice and is marked. The list length equals the surviving public food row count. The surviving food keeps a confirmed glycemic index and that index's source rank. If both twins have a confirmed index and those values agree, the surviving food keeps that shared number and its source rank, and if those agreeing confirmed indexes have different source ranks the higher source rank stays. If both twins have a confirmed index and those values disagree, the field stays empty until an operator confirms one value, and that hold is not filled by a later source or by a later exact twin with an unconfirmed index. If neither index is confirmed, the surviving food takes the glycemic index of 023/FR-003 and that index's source rank | 019/FR-006, AC-006.2, AC-006.3, 008/FR-011, 008/FR-014, 008/AC-011.8 | T-004 | Automated public-list check and Playwright on the real screen, API, and Postgres in CI |
 | T-011 | Refuse a new migration that sorts before one on `origin/dev` | 019/FR-010, AC-010.1 | — | `bun run arch` |
 | T-012 | Gate deployment on the refresh from the same provider and commit | 019/FR-009, AC-009.1 | T-002 | Test that runs the gate of the workflow file against recorded statuses |
+| T-013 | Turn the refresh off unless the owner sets `HOSTED_DATABASE_REFRESH` to `on`, in the workflow and in the script | 019/FR-011, AC-011.1 | T-002, T-012 | Script test with the variable absent and with other values; parity test of the job condition; gate test of a skipped refresh |
 
 ## Progress
 
@@ -38,6 +39,7 @@
 - [x] T-010 — `e2e/catalog-ac/catalog-exclusive-domains.spec.ts` runs the production seed twice and verifies the public census, same-name table and cards, source mappings, rank, labels and persistent disputes. The hosted refresh remains a release check on main.
 - [x] T-011
 - [x] T-012
+- [x] T-013
 
 ## Done when
 

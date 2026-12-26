@@ -138,8 +138,9 @@ other stands by.
 | [`.github/workflows/main-source.yml`](.github/workflows/main-source.yml) | Accepts pull requests to `main` only from `dev` |
 | [`.github/workflows/readme-status.yml`](.github/workflows/readme-status.yml) | Refreshes the task board below |
 
-On `main`, two more jobs run after the three gates: `hosted-catalog-seed` migrates and refreshes
-the hosted catalog, and `sync-dev` fast-forwards `dev`.
+On `main`, `sync-dev` fast-forwards `dev` after the three gates. `hosted-catalog-seed` migrates and
+refreshes the hosted database, and it is off unless the owner sets `HOSTED_DATABASE_REFRESH` to
+`on`. While it is off, nothing is published (decision 0051).
 
 **Cost of one full run.** On CircleCI, the run of commit `a3334a05` on 2026-12-24 took 12 min 40 s
 and about 90 machine-minutes on `large`. At 20 credits a minute that is at most 1,800 credits. On
