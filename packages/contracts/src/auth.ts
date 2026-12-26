@@ -104,6 +104,17 @@ export const meResponseSchema = z.object({
   googleLinked: z.boolean(),
 });
 
+/** Signed-in account language (032/FR-002). */
+export const accountLanguageSchema = z.enum(['en', 'pt']);
+
+export const languageResponseSchema = z.object({
+  language: accountLanguageSchema,
+});
+
+export const languageRequestSchema = z.object({
+  language: accountLanguageSchema,
+});
+
 export const changeEmailRequestSchema = z.object({
   email: z.string().max(254),
   password: z.string().min(1).max(1024).optional(),
@@ -134,6 +145,9 @@ export type AccountSessionList = z.infer<typeof accountSessionListSchema>;
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 export type SessionProbe = z.infer<typeof sessionProbeSchema>;
 export type MeResponse = z.infer<typeof meResponseSchema>;
+export type AccountLanguage = z.infer<typeof accountLanguageSchema>;
+export type LanguageResponse = z.infer<typeof languageResponseSchema>;
+export type LanguageRequest = z.infer<typeof languageRequestSchema>;
 
 export const authErrorCodes = [
   'validation_failed',
@@ -166,4 +180,5 @@ export const appAuthPaths = {
   endSession: '/v1/app/auth/sessions/:id/end',
   endAllSessions: '/v1/app/auth/sessions/end-all',
   me: '/v1/app/me',
+  language: '/v1/app/language',
 } as const;

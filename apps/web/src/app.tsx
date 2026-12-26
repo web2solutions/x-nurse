@@ -1,13 +1,11 @@
-import AppearanceControl from '@x-nurse/ui/appearance';
-import {
-  Navigate, Outlet, Route, Routes,
-} from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { CustomerShell } from './shell';
 import {
   ConfirmEmailChangePage, ConfirmPage, DeletionConfirmPage, ForgotPasswordPage, ResetPasswordPage,
   SignInPage, SignUpPage,
 } from './pages/auth';
 import { RequireSession, SessionProvider } from './session';
+import { LocaleProvider, LocaleView } from './locale';
 import { TodayPage } from './pages/today';
 import { SchedulePage } from './pages/schedule';
 import { InventoryPage } from './pages/inventory';
@@ -49,11 +47,10 @@ import { NutritionPlanPage } from './pages/nutrition/plan';
 import { NutritionEvolutionPage } from './pages/nutrition/evolution';
 import { NutritionAccessPage } from './pages/nutrition/access';
 import { ProfessionalArea, RequireProfessional } from './pages/professional/session';
-import {
-  ProfessionalInvitationPage, ProfessionalLinkPage, ProfessionalPasswordPage,
-  ProfessionalSignInPage, ProfessionalSignUpPage,
-} from './pages/professional/enter';
+import { ProfessionalInvitationPage } from './pages/professional/enter';
 import { ProfessionalHomePage } from './pages/professional/home';
+import { ProfessionalDashboardPage } from './pages/professional/dashboard';
+import { CustomerHome } from './pages/customer-home';
 import { ProfessionalPersonPage } from './pages/professional/person';
 import { RankingPage } from './pages/ranking';
 import { WritingPage } from './pages/writing';
@@ -69,8 +66,9 @@ import {
 export function App() {
   return (
     <SessionProvider>
+      <LocaleProvider>
+      <LocaleView>
       <Routes>
-      <Route element={<><Outlet /><AppearanceControl /></>}>
       <Route path="/entrar" element={<SignInPage />} />
       <Route path="/criar-conta" element={<SignUpPage />} />
       <Route path="/confirmar" element={<ConfirmPage />} />
@@ -81,23 +79,16 @@ export function App() {
       {/* The public shares of 012/FR-040, FR-041 open without a session. */}
       <Route path="/p/protocolo/:token" element={<PublicProtocolPage />} />
       <Route path="/p/agenda/:token" element={<PublicCalendarPage />} />
-      {/* The professional account has a session of its own (021/FR-020). */}
-      <Route path="/profissional" element={<ProfessionalArea />}>
-        <Route path="entrar" element={<ProfessionalSignInPage />} />
-        <Route path="cadastro" element={<ProfessionalSignUpPage />} />
-        <Route path="esqueci-a-senha" element={<ProfessionalLinkPage />} />
-        <Route path="senha" element={<ProfessionalPasswordPage />} />
-        <Route path="convite" element={<ProfessionalInvitationPage />} />
-        <Route element={<RequireProfessional />}>
-          <Route index element={<ProfessionalHomePage />} />
-          <Route path="pessoas/:id" element={<ProfessionalPersonPage />} />
-          <Route path="atendimento/:id" element={<ProfessionalAttendancePage />} />
-        </Route>
-      </Route>
-      </Route>
+      {/* Former professional addresses open the customer sign-in (027/FR-012). */}
+      <Route path="/profissional/entrar" element={<Navigate to="/entrar" replace />} />
+      <Route path="/profissional/cadastro" element={<Navigate to="/criar-conta" replace />} />
+      <Route path="/profissional/esqueci-a-senha" element={<Navigate to="/esqueci-a-senha" replace />} />
+      <Route path="/profissional/senha" element={<Navigate to="/recuperar-senha" replace />} />
+      <Route path="/profissional/convite" element={<ProfessionalInvitationPage />} />
+      <Route path="/profissional/pessoas/:id" element={<Navigate to="/pacientes" replace />} />
       <Route element={<RequireSession />}>
       <Route element={<CustomerShell />}>
-        <Route path="/" element={<Navigate to="/hoje" replace />} />
+        <Route path="/" element={<CustomerHome />} />
         <Route path="/hoje" element={<TodayPage />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/noticias" element={<NewsPage />} />
@@ -137,6 +128,14 @@ export function App() {
         <Route path="/comparar" element={<ComparePage />} />
         <Route path="/atendimento" element={<AttendanceListPage />} />
         <Route path="/atendimento/:id" element={<AttendancePage />} />
+        <Route element={<ProfessionalArea />}>
+          <Route path="/pacientes" element={<ProfessionalHomePage />} />
+          <Route element={<RequireProfessional />}>
+            <Route path="/profissional" element={<ProfessionalDashboardPage />} />
+            <Route path="/pacientes/:id" element={<ProfessionalPersonPage />} />
+            <Route path="/pacientes/atendimento/:id" element={<ProfessionalAttendancePage />} />
+          </Route>
+        </Route>
         <Route path="/nutricao" element={<NutritionDayPage />} />
         <Route path="/nutricao/plano" element={<NutritionPlanPage />} />
         <Route path="/nutricao/alimentos" element={<NutritionFoodsPage />} />
@@ -154,6 +153,8 @@ export function App() {
       </Route>
       </Route>
       </Routes>
+      </LocaleView>
+      </LocaleProvider>
     </SessionProvider>
   );
 }

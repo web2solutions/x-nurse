@@ -1,7 +1,7 @@
-import AppearanceControl from '@x-nurse/ui/appearance';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
+import { LocaleChoice } from '@x-nurse/i18n';
 import './globals.css';
 import { SiteHeader } from '../components/site-header';
 import { SiteFooter } from '../components/site-footer';
@@ -10,6 +10,8 @@ import { loadSearchRecords } from '../lib/search-data';
 import { publishedDomains } from '../lib/domain-guides';
 import { publishedArticles, publishedNews } from '../lib/editorial';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../lib/seo';
+import { requestLocale, siteSay } from '../lib/site-copy';
+import SiteLocale from '../lib/site-locale';
 
 const inter = localFont({
   src: [
@@ -53,8 +55,12 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = await requestLocale();
   const records = await loadSearchRecords();
-  const catalogs = catalogsFromRecords(records);
+  const catalogs = catalogsFromRecords(records).map((item) => ({
+    href: SiteLocale.publicPath(locale, item.href),
+    label: siteSay(locale, item.label),
+  }));
   // 005/FR-002, FR-009: the guide joins the navigation with a published domain or article, and
   // the news with a published item.
   const [domains, articles, news] = await Promise.all([
@@ -62,21 +68,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   ]);
   const guide = domains.length > 0 || articles.length > 0;
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
-      <head><script>{`try {
-  const palette = localStorage.getItem('x-coach.appearance.palette');
-  const mode = localStorage.getItem('x-coach.appearance.mode');
-  if (['blue', 'mint', 'violet'].includes(palette)) document.documentElement.dataset.palette = palette;
-  if (['dark', 'light'].includes(mode)) document.documentElement.dataset.mode = mode;
-} catch {
-  // Keep the CSS defaults when storage is unavailable.
-}`}</script></head>
+    <html lang={LocaleChoice.documentLang(locale)}>
       <body className={`${inter.variable} ${orbitron.variable} public-site flex min-h-dvh flex-col`}>
-        <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Pular para o conteúdo</a>
-        <SiteHeader catalogs={catalogs} records={records} guide={guide} />
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">{siteSay(locale, 'Pular para o conteúdo')}</a>
+        <SiteHeader catalogs={catalogs} records={records} guide={guide} locale={locale} />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter catalogs={catalogs} guide={guide} news={news.length > 0} />
-        <AppearanceControl />
+        <SiteFooter catalogs={catalogs} guide={guide} news={news.length > 0} locale={locale} />
       </body>
     </html>
   );

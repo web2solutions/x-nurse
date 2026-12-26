@@ -1,16 +1,18 @@
-import AppearanceControl from '@x-nurse/ui/appearance';
 import { Outlet, useLocation, useNavigate } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   Apple, Bell,
   CalendarDays, ClipboardList, Dumbbell, FlaskConical, GitCompare, Home, LineChart, LogOut,
   Gift, Megaphone, MessageSquare, Newspaper, Package, Receipt, Rss, Settings, Sparkles, Trophy,
-  Share2, UserRound, Users,
+  LayoutDashboard, Share2, Stethoscope, UserRound, Users,
 } from 'lucide-react';
 import {
   AppShell, Avatar, Button, Logo, type NavItem,
 } from '@x-nurse/ui';
+import { api } from './api';
 import { RouterLink } from './router-link';
 import { useSession } from './session';
+import { LanguageSelector, useLocale } from './locale';
 
 const main: NavItem[] = [
   { href: '/hoje', label: 'Hoje', icon: <Home /> },
@@ -43,21 +45,27 @@ const account: NavItem[] = [
   { href: '/feedback', label: 'Enviar feedback', icon: <MessageSquare /> },
 ];
 
-function screenTitle(pathname: string): string {
-  const item = [...main, ...track, ...account].find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+const dashboard: NavItem = { href: '/profissional', label: 'Painel', icon: <LayoutDashboard /> };
+const patients: NavItem = { href: '/pacientes', label: 'Pacientes', icon: <Stethoscope /> };
+const professionalNav: NavItem[] = [dashboard, patients];
+
+function speak(items: NavItem[], say: (source: string) => string): NavItem[] {
+  return items.map((item) => ({ ...item, label: say(item.label) }));
+}
+
+function screenTitle(pathname: string, items: NavItem[]): string {
+  const item = items.find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   return item?.label ?? '';
 }
 
 /** Sticky header content: brand mark on mobile and screen title everywhere. Group context
  * returns with the real group API (XNU-56); no placeholder identity in the topbar. */
-function Topbar({ pathname }: { pathname: string }) {
+function Topbar({ pathname, items }: { pathname: string; items: NavItem[] }) {
   return (
     <>
-      <span className="lg:hidden @max-[18rem]:order-first @max-[18rem]:basis-full @max-[18rem]:text-center">
-        <Logo />
-      </span>
-      <p data-testid="topbar-title" className="truncate text-sm font-semibold text-foreground">{screenTitle(pathname)}</p>
-      <AppearanceControl inline />
+      <span className="lg:hidden"><Logo /></span>
+      <p data-testid="topbar-title" className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{screenTitle(pathname, items)}</p>
+      <LanguageSelector />
     </>
   );
 }
@@ -65,15 +73,43 @@ function Topbar({ pathname }: { pathname: string }) {
 export function CustomerShell() {
   const { pathname } = useLocation();
   const go = useNavigate();
+  const { say } = useLocale();
   const { state, signOut } = useSession();
   const email = state.status === 'signed_in' ? state.session.email : '';
+  const token = state.status === 'signed_in' ? state.session.accessToken : '';
+  const professional = useQuery({
+    queryKey: ['professional', 'me', token],
+    queryFn: () => api.professionalMe(token),
+    enabled: token !== '',
+    retry: false,
+  });
+  const approved = professional.data?.status === 'approved';
+  const items = speak(approved
+    ? [...main, ...professionalNav, ...track, ...account]
+    : [...main, ...track, ...account], say);
+  const spokenMain = speak(main, say);
+  const spokenTrack = speak(track, say);
+  const spokenAccount = speak(account, say);
+  const spokenProfessional = speak(professionalNav, say);
+  const spokenDashboard = speak([dashboard], say)[0] ?? dashboard;
+  const spokenPatients = speak([patients], say)[0] ?? patients;
   return (
     <AppShell
       current={pathname}
       Link={RouterLink}
       brand={<Logo />}
-      nav={[{ items: main }, { title: 'Acompanhar', items: track }, { title: 'Conta', items: account }]}
-      mobileNav={[main[0]!, main[2]!, main[4]!, main[7]!]}
+      nav={[
+        { items: spokenMain },
+        ...(approved ? [{ title: say('Profissional'), items: spokenProfessional }] : []),
+        { title: say('Acompanhar'), items: spokenTrack },
+        { title: say('Conta'), items: spokenAccount },
+      ]}
+      mobileNav={[
+        approved ? spokenDashboard : spokenMain[0]!,
+        spokenMain[2]!,
+        spokenMain[4]!,
+        approved ? spokenPatients : spokenMain[7]!,
+      ]}
       footer={(
         <div className="flex items-center gap-3 rounded-lg px-2 py-2">
           <Avatar name={email} />
@@ -81,7 +117,7 @@ export function CustomerShell() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Sair"
+            aria-label={say('Sair')}
             onClick={() => {
               go('/entrar', { replace: true });
               void signOut();
@@ -91,7 +127,7 @@ export function CustomerShell() {
           </Button>
         </div>
       )}
-      topbar={<Topbar pathname={pathname} />}
+      topbar={<Topbar pathname={pathname} items={items} />}
     >
       {/* key remounts on navigation; the transition is transform/opacity only,
           so no layout shift */}

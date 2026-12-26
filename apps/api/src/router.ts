@@ -113,11 +113,12 @@ export default class Router {
   }
 
   async handle(request: ApiRequest): Promise<ApiResponse> {
-    const found = this.#match(request.path);
+    const method = request.method.toUpperCase();
+    const found = this.#match(request.path, method);
     if (!found) {
       return { status: 404, body: { code: 'not_found', fields: [] } };
     }
-    const handler = found.methods.get(request.method.toUpperCase());
+    const handler = found.methods.get(method);
     if (!handler) {
       return { status: 405, body: { code: 'method_not_allowed', fields: [] } };
     }
@@ -125,10 +126,14 @@ export default class Router {
   }
 
   /** Exact routes win over routes with parameters. */
-  #match(path: string): { methods: Map<string, Handler>; params: Record<string, string> } | null {
+  #match(
+    path: string,
+    method?: string,
+  ): { methods: Map<string, Handler>; params: Record<string, string> } | null {
     const parts = path.split('/');
     const candidates = this.#routes
-      .filter((route) => route.segments.length === parts.length)
+      .filter((route) => route.segments.length === parts.length
+        && (method === undefined || route.methods.has(method)))
       .map((route) => {
         const params: Record<string, string> = {};
         const fits = route.segments.every((segment, index) => {

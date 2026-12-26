@@ -108,11 +108,11 @@ describe('024/FR-006 professional granted sections', () => {
     document.body.append(host);
     const root = createRoot(host);
     const expected = [
-      'Arroz branco', 'No food logged this week.',
-      '82.0 cm', 'No weight or measurement in the last 180 days.',
-      'Frango', 'No meal planned this week.',
-      'Treino leve.', 'No daily check-in this week.',
-      'Acompanhar o peso.', 'The person has not filled in the assessment yet.',
+      'Arroz branco', 'Nenhum alimento registrado nesta semana.',
+      '82,0 cm', 'Nenhum peso ou medida nos últimos 180 dias.',
+      'Frango', 'Nenhuma refeição planejada nesta semana.',
+      'Treino leve.', 'Nenhum check-in diário nesta semana.',
+      'Acompanhar o peso.', 'A pessoa ainda não preencheu a avaliação.',
     ];
     await filled.reduce(async (previous, content, index) => {
       await previous;

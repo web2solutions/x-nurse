@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import SiteLocale from './lib/site-locale';
 
-/** Read on each call: the server sets it when it starts, not when the site is built. */
-const apiOrigin = () => process.env.API_ORIGIN?.trim() || 'http://127.0.0.1:8788';
+const API_ORIGIN = 'https://x-coach-api.vercel.app';
 
-/** Drop encodings that fetch already decoded, and keep every Set-Cookie. */
+/** Drop encodings the platform already decoded, and keep every Set-Cookie. */
 function proxyHeaders(upstream: Headers): Headers {
   const headers = new Headers();
   upstream.forEach((value, key) => {
@@ -16,11 +16,9 @@ function proxyHeaders(upstream: Headers): Headers {
   return headers;
 }
 
-/** Browser calls stay on this host, and the API answers behind it (decision 0034, 035/FR-001). */
-export async function middleware(request: NextRequest) {
+async function proxyApi(request: NextRequest): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return NextResponse.next();
-  const target = new URL(url.pathname + url.search, apiOrigin());
+  const target = new URL(url.pathname + url.search, API_ORIGIN);
   const headers = new Headers(request.headers);
   headers.delete('host');
   const init: RequestInit & { duplex?: 'half' } = {
@@ -40,4 +38,65 @@ export async function middleware(request: NextRequest) {
   });
 }
 
-export const config = { matcher: ['/v1', '/v1/:path*'] };
+function skipLocale(pathname: string): boolean {
+  return pathname.startsWith('/_next')
+    || pathname.startsWith('/app')
+    || pathname.startsWith('/internal')
+    || pathname.startsWith('/p/')
+    || pathname === '/pagina-ausente-idioma'
+    || pathname === '/robots.txt'
+    || pathname === '/sitemap.xml'
+    || [
+      '/entrar', '/criar-conta', '/confirmar', '/confirmar-exclusao',
+      '/esqueci-a-senha', '/recuperar-senha', '/insumos',
+    ].includes(pathname)
+    || pathname.startsWith('/insumos/')
+    || pathname.includes('.');
+}
+
+function localeFromReferer(referer: string | null): 'en' | 'pt' | null {
+  if (!referer) {
+    return null;
+  }
+  try {
+    return SiteLocale.localeOf(new URL(referer).pathname);
+  } catch {
+    return null;
+  }
+}
+
+/** Browser calls stay on this host. The API answers without a Vercel login (decision 0034). */
+export async function middleware(request: NextRequest) {
+  const url = new URL(request.url);
+  if (url.pathname === '/v1' || url.pathname.startsWith('/v1/')) {
+    return proxyApi(request);
+  }
+  if (skipLocale(url.pathname)) {
+    return NextResponse.next();
+  }
+  // A rewrite already chose the locale. The filesystem path must not bounce again.
+  if (request.headers.get(SiteLocale.header)) {
+    return NextResponse.next();
+  }
+  const locale = SiteLocale.localeOf(url.pathname);
+  if (!locale) {
+    const first = url.pathname.split('/').filter(Boolean)[0] ?? '';
+    if (/^[a-z]{2}$/u.test(first) && first !== 'p') {
+      return NextResponse.rewrite(new URL('/pagina-ausente-idioma', request.url));
+    }
+    const chosen = localeFromReferer(request.headers.get('referer'))
+      ?? SiteLocale.firstVisit(request.headers.get('accept-language'));
+    const target = new URL(SiteLocale.publicPath(chosen, url.pathname) + url.search, request.url);
+    return NextResponse.redirect(target);
+  }
+  const internal = SiteLocale.internalPath(url.pathname);
+  const rewritten = new URL(internal + url.search, request.url);
+  const headers = new Headers(request.headers);
+  headers.set(SiteLocale.header, locale);
+  headers.set('x-site-path', url.pathname);
+  return NextResponse.rewrite(rewritten, { request: { headers } });
+}
+
+export const config = {
+  matcher: ['/v1', '/v1/:path*', '/((?!_next/static|_next/image|favicon.ico).*)'],
+};

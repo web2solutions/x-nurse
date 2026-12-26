@@ -1,4 +1,4 @@
-import { LocalDayMath, type MeasurementPatch, type NutrientValues } from '@x-nurse/domain';
+import { DiaryEntry, LocalDayMath, type MeasurementPatch, type NutrientValues } from '@x-nurse/domain';
 import type { DayCheckIn } from './day-check-in';
 import type { StoredAssessment } from './nutrition-assessment';
 import type { IdSource, TokenCodec } from './ports';
@@ -99,9 +99,16 @@ export type GrantedSectionView =
   | { section: 'record'; checkIns: DayCheckIn[] }
   | { section: 'assessment'; assessment: StoredAssessment | null };
 
+/** A grant this professional accepted that still waits for the member (028/FR-008). */
+export type WaitingAccess = {
+  readonly id: string;
+  readonly name: string;
+};
+
 export interface GrantedReadingStore {
   accept(professionalId: string, tokenHash: string): Promise<'accepted' | 'invalid' | 'not_approved'>;
   people(professionalId: string): Promise<GrantedPerson[]>;
+  waiting(professionalId: string): Promise<WaitingAccess[]>;
   /**
    * Records the read and reads the section in one transaction, so a read that cannot be recorded
    * shows nothing (021/NFR-004). Null when no grant in force opens the section.
@@ -112,6 +119,48 @@ export interface GrantedReadingStore {
     section: GrantSection,
     range: GrantedRange,
   ): Promise<GrantedSectionView | null>;
+  /** Inserts diary entries under a grant; false when the grant does not allow writes (033/FR-009). */
+  appendDiary(
+    professionalId: string,
+    person: GrantedPerson,
+    entries: readonly DiaryEntry[],
+  ): Promise<boolean>;
+  saveCheckIn(
+    professionalId: string,
+    person: GrantedPerson,
+    checkIn: DayCheckIn,
+    sealed: string,
+  ): Promise<boolean>;
+  saveAssessment(
+    professionalId: string,
+    person: GrantedPerson,
+    assessment: StoredAssessment,
+    updatedOn: string,
+    sealed: string,
+  ): Promise<boolean>;
+  savePlan(
+    professionalId: string,
+    person: GrantedPerson,
+    localDay: string,
+    mealSlot: import('@x-nurse/domain').MealSlot,
+    items: readonly {
+      readonly id: string;
+      readonly foodId: string | null;
+      readonly ownFoodId: string | null;
+      readonly foodName: string;
+      readonly grams: number;
+    }[],
+  ): Promise<boolean>;
+  saveBody(
+    professionalId: string,
+    person: GrantedPerson,
+    localDay: string,
+    weightKg: number | null,
+    measurement: {
+      readonly values: MeasurementPatch;
+      readonly manualBodyFatPercent: number | null;
+    } | null,
+  ): Promise<boolean>;
 }
 
 const readsShown = 200;

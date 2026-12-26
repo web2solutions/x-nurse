@@ -1,3 +1,7 @@
+export { default as AccountLanguage, accountLocales } from './account-language';
+export type {
+  AccountLanguageResult, AccountLanguageStore, AccountLocale,
+} from './account-language';
 export { default as AcceptPrescription } from './accept-prescription';
 export type {
   AcceptedDose, AcceptPrescriptionResult, OpenProtocol, PrescriptionAcceptanceStore,

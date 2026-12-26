@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import type { GrantSectionValue } from '@x-nurse/contracts';
 import { Button, Tabs } from '@x-nurse/ui';
@@ -13,6 +13,7 @@ import { GrantedContent } from './sections';
 import { codeOf, usePeople, useProfessional } from './session';
 import { ProfessionalSuggest } from '../prescription';
 
+import { say } from '../../say';
 const weekly: readonly GrantSectionValue[] = ['diary', 'plan', 'record'];
 
 /**
@@ -22,8 +23,8 @@ const weekly: readonly GrantSectionValue[] = ['diary', 'plan', 'record'];
 export function ProfessionalPersonPage() {
   const { id = '' } = useParams();
   const go = useNavigate();
-  const { session } = useProfessional();
-  const { token } = (session!);
+  const client = useQueryClient();
+  const { token } = useProfessional();
   const [starting, setStarting] = useState(false);
   const [chosen, setChosen] = useState<GrantSectionValue | null>(null);
   const [from, setFrom] = useState<string | undefined>(undefined);
@@ -53,42 +54,52 @@ export function ProfessionalPersonPage() {
     if (gone) {
       return (
         <p role="alert" data-testid="access-gone" className="rounded-lg border border-border bg-card p-4 text-sm">
-          This access ended or changed.
+          {say("This access ended or changed.")}
           {' '}
-          Ask the person for a new invitation if you still work together.
+          {say("Ask the person for a new invitation if you still work together.")}
         </p>
       );
     }
     if (failed) {
       return (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-          <p>{codeOf(people.error ?? view.error) === 'session_ended' ? 'Your session ended. Sign out and sign in again.' : 'Could not open this part.'}</p>
-          <Button size="sm" variant="outline" onClick={() => { (people.isError ? people : view).refetch().catch(() => undefined); }}>Try again</Button>
+          <p>{codeOf(people.error ?? view.error) === 'session_ended' ? say('Your session ended. Sign out and sign in again.') : say('Could not open this part.')}</p>
+          <Button size="sm" variant="outline" onClick={() => { (people.isError ? people : view).refetch().catch(() => undefined); }}>{say("Try again")}</Button>
         </div>
       );
     }
     if (view.data === undefined || section === undefined) {
-      return <p role="status" className="text-sm text-muted">Opening…</p>;
+      return <p role="status" className="text-sm text-muted">{say("Opening…")}</p>;
     }
     const { from: first, to, today } = view.data;
     return (
       <>
         {weekly.includes(section) ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="icon" variant="outline" aria-label="Previous week" onClick={() => setFrom(shiftDay(first, -7))}><ChevronLeft /></Button>
+            <Button size="icon" variant="outline" aria-label={say("Previous week")} onClick={() => setFrom(shiftDay(first, -7))}><ChevronLeft /></Button>
             <p className="text-sm font-medium tabular-nums" aria-live="polite" data-testid="section-range">{`${EnglishFormat.day(first)} to ${EnglishFormat.day(to)}`}</p>
-            <Button size="icon" variant="outline" aria-label="Next week" disabled={section !== 'plan' && to >= today} onClick={() => setFrom(shiftDay(first, 7))}><ChevronRight /></Button>
+            <Button size="icon" variant="outline" aria-label={say("Next week")} disabled={section !== 'plan' && to >= today} onClick={() => setFrom(shiftDay(first, 7))}><ChevronRight /></Button>
           </div>
         ) : null}
-        <GrantedContent content={view.data.content} />
+        <GrantedContent
+          content={view.data.content}
+          personId={id}
+          token={token}
+          today={today}
+          writable={person?.sections.includes(section) === true}
+          onWritten={() => {
+            client.invalidateQueries({ queryKey: ['professional', 'section', token, id, section] })
+              .catch(() => undefined);
+          }}
+        />
       </>
     );
   };
   return (
     <ProfessionalFrame>
-      <Link to="/profissional" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+      <Link to="/pacientes" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
         <ChevronLeft className="size-4" aria-hidden />
-        People
+        {say("People")}
       </Link>
       <div>
         <h1 className="break-words text-2xl font-semibold tracking-tight">{person?.name ?? 'Nutrition records'}</h1>
@@ -101,23 +112,23 @@ export function ProfessionalPersonPage() {
               setStarting(true);
               api.createProfessionalAttendance(token, person.id)
                 .then((attendance) => {
-                  go(`/profissional/atendimento/${attendance.id}`);
+                  go(`/pacientes/atendimento/${attendance.id}`);
                 })
                 .catch(() => setStarting(false));
             }}
           >
-            Start attendance
+            {say("Start attendance")}
           </Button>
         )}
         <p className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted" data-testid="confidential">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {`Confidential records${person ? ` of ${person.name}` : ''}. Only to read, for their care. Each time you open a part, it stays in their history.`}
+          {`${say('Confidential records')}${person ? `: ${person.name}` : ''}. ${say('You may update the parts this person granted. Each open and each change stays in their history.')}`}
         </p>
         {person === undefined ? null : <ProfessionalSuggest personId={person.id} />}
       </div>
       {person === undefined || section === undefined || gone ? null : (
         <Tabs
-          label="Open parts"
+          label={say("Open parts")}
           tabs={person.sections.map((one) => ({ id: one, label: grantCopy.sections[one].name }))}
           value={section}
           onChange={(next) => open(next as GrantSectionValue)}
@@ -127,3 +138,4 @@ export function ProfessionalPersonPage() {
     </ProfessionalFrame>
   );
 }
+

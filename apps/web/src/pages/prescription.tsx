@@ -4,10 +4,11 @@ import {
 import {
   Button, Card, Field, Input,
 } from '@x-nurse/ui';
-import type { PrescriptionBoard, SuggestionView } from '@x-nurse/contracts';
+import type { PrescriptionBoard } from '@x-nurse/contracts';
 import { useSession } from '../session';
 import { useProfessional } from './professional/session';
 
+import { say } from '../say';
 const apiOrigin = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8788';
 
 async function call(token: string, path: string, method = 'GET', body?: unknown) {
@@ -34,12 +35,12 @@ function CoachDesk({
           void call(token, '/v1/app/coach', 'PUT', { coach: true }).then(reload);
         }}
         >
-          Declarar papel de Coach
+          {say("Declarar papel de Coach")}
         </Button>
       )}
       {board.coach ? (
         <>
-          <Field label="E-mail do cliente">
+          <Field label={say("E-mail do cliente")}>
             {(id) => (
               <Input
                 id={id}
@@ -52,7 +53,7 @@ function CoachDesk({
             void call(token, '/v1/app/coach/clients', 'POST', { email }).then(reload);
           }}
           >
-            Convidar cliente
+            {say("Convidar cliente")}
           </Button>
           <ul className="space-y-1 text-sm">
             {board.clients.map((client) => (
@@ -75,7 +76,7 @@ function CoachDesk({
                       });
                     }}
                     >
-                      Supervisionar
+                      {say("Supervisionar")}
                     </Button>
                     <Button size="sm" onClick={() => {
                       void call(token, `/v1/app/coach/clients/${client.id}/suggestions`, 'POST', {
@@ -83,7 +84,7 @@ function CoachDesk({
                       }).then(reload);
                     }}
                     >
-                      Sugerir
+                      {say("Sugerir")}
                     </Button>
                   </span>
                 ) : null}
@@ -97,38 +98,11 @@ function CoachDesk({
   );
 }
 
-const fieldNames: Record<string, string> = {
-  dietSlug: 'dieta ou meta',
-  trainingLoadKg: 'carga do treino',
-  training: 'um plano de treino',
-  doseText: 'dose',
-  weekday: 'dia da semana',
-  substance: 'substância',
-  protocol: 'o protocolo de origem, que não está mais aberto',
-};
-
-/** Says why an acceptance was refused (025/FR-025). */
-async function refusalOf(response: Response): Promise<string> {
-  const answer = await response.json().catch(() => null) as
-    { code?: string; fields?: string[] } | null;
-  if (answer?.code === 'ambiguous_protocol') {
-    return 'Não foi aceita: você tem mais de um protocolo aberto desta substância.';
-  }
-  if (answer?.code === 'suggestion_changed') {
-    return 'Não foi aceita: a sugestão mudou. Confira os valores e aceite de novo.';
-  }
-  const field = fieldNames[answer?.fields?.[0] ?? ''];
-  return answer?.code === 'missing_value' && field
-    ? `Não foi aceita: falta ${field}.`
-    : 'Não foi possível aceitar. Tente de novo.';
-}
-
 /** The day's prescription suggestions. Showing them does not accept them (025/FR-001, FR-002). */
 export function PrescriptionToday() {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
   const [board, setBoard] = useState<PrescriptionBoard | null>(null);
-  const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   const load = useCallback(async () => {
     if (token === '') return;
     const response = await call(token, '/v1/app/prescriptions');
@@ -136,106 +110,104 @@ export function PrescriptionToday() {
   }, [token]);
   useEffect(() => { void load(); }, [load]);
   if (board === null) return null;
-  const accept = async ({ id, version }: SuggestionView, part: 'nutrition' | 'training' | 'dose') => {
-    const response = await call(token, `/v1/app/prescriptions/${id}/accept`, 'POST', { parts: [part], version });
-    setRefusal(response.ok ? null : { id, text: await refusalOf(response) });
-    await load();
-  };
   return (
     <Card className="space-y-3 p-4" data-testid="prescription-today">
-      <p className="font-medium">Sugestão de prescrição</p>
-      <p className="text-sm text-muted">{board.notice}</p>
+      <p className="font-medium">{say("Sugestão de prescrição")}</p>
+      <p className="text-sm text-muted">{say(board.notice)}</p>
       {board.pendingConsents.map((item) => (
         <div key={item.id} className="flex items-center justify-between gap-2">
-          <p className="text-sm">{item.coachName} convidou você para supervisão.</p>
+          <p className="text-sm">{item.coachName} {say("convidou você para supervisão.")}</p>
           <Button size="sm" onClick={() => {
             void call(token, `/v1/app/coach/clients/${item.id}/consent`, 'POST').then(load);
           }}
           >
-            Consentir
+            {say("Consentir")}
           </Button>
         </div>
       ))}
       {board.activeCoaches.map((item) => (
         <div key={item.id} className="flex items-center justify-between gap-2">
-          <p className="text-sm">{item.coachName} supervisiona você.</p>
+          <p className="text-sm">{item.coachName} {say("supervisiona você.")}</p>
           <Button size="sm" variant="secondary" onClick={() => {
             void call(token, `/v1/app/coach/clients/${item.id}/withdraw`, 'POST').then(load);
           }}
           >
-            Retirar consentimento
+            {say("Retirar consentimento")}
           </Button>
         </div>
       ))}
       {board.suggestions.map((suggestion) => (
         <div
           key={suggestion.id}
-          className="space-y-2 rounded-lg border border-border border-s-4 border-s-[var(--domain-suggestion)] p-3"
+          className="space-y-2 rounded-lg border border-border p-3"
           data-testid="prescription-suggestion"
         >
           <p className="text-sm font-medium">
             {suggestion.authorName}
             {suggestion.authorDetail ? ` · ${suggestion.authorDetail}` : ''}
           </p>
-          <p className="text-sm text-muted">Ainda não foi aceita.</p>
+          <p className="text-sm text-muted">{say("Ainda não foi aceita.")}</p>
           {suggestion.body.dietSlug ? (
-            <p className="text-sm">Dieta: {suggestion.body.dietSlug}</p>
+            <p className="text-sm">{say("Dieta:")} {suggestion.body.dietSlug}</p>
           ) : null}
           {suggestion.body.targetCalories ? (
-            <p className="text-sm">Meta: {suggestion.body.targetCalories} kcal</p>
+            <p className="text-sm">{say("Meta:")} {suggestion.body.targetCalories} {say("kcal")}</p>
           ) : null}
           {suggestion.body.trainingTitle ? (
-            <p className="text-sm">Treino: {suggestion.body.trainingTitle}</p>
+            <p className="text-sm">{say("Treino:")} {suggestion.body.trainingTitle}</p>
           ) : null}
           {suggestion.body.doseText ? (
             <p className="text-sm">
-              Dose{suggestion.body.substance ? ` de ${suggestion.body.substance}` : ''}: {suggestion.body.doseText}
+              {say("Dose:")} {suggestion.body.doseText}
               {suggestion.body.doseRange ? ` · faixa ${suggestion.body.doseRange}` : ''}
             </p>
-          ) : null}
-          {refusal?.id === suggestion.id ? (
-            <p role="alert" className="text-sm text-danger">{refusal.text}</p>
           ) : null}
           <div className="flex flex-wrap gap-2">
             {suggestion.acceptedParts.includes('nutrition')
               || (suggestion.body.dietSlug === null && suggestion.body.targetCalories === null)
               ? null : (
                 <Button size="sm" onClick={() => {
-                  void accept(suggestion, 'nutrition');
+                  void call(token, `/v1/app/prescriptions/${suggestion.id}/accept`, 'POST', {
+                    parts: ['nutrition'],
+                  }).then(load);
                 }}
                 >
-                  Aceitar nutrição
+                  {say("Aceitar nutrição")}
                 </Button>
               )}
             {suggestion.body.trainingLoadKg === null
               || suggestion.acceptedParts.includes('training') ? null : (
                 <Button size="sm" variant="secondary" onClick={() => {
-                  void accept(suggestion, 'training');
+                  void call(token, `/v1/app/prescriptions/${suggestion.id}/accept`, 'POST', {
+                    parts: ['training'],
+                  }).then(load);
                 }}
                 >
-                  Aceitar treino
+                  {say("Aceitar treino")}
                 </Button>
               )}
             {suggestion.body.doseText === null || suggestion.acceptedParts.includes('dose') ? null : (
               <Button size="sm" variant="secondary" onClick={() => {
-                void accept(suggestion, 'dose');
+                void call(token, `/v1/app/prescriptions/${suggestion.id}/accept`, 'POST', {
+                  parts: ['dose'],
+                }).then(load);
               }}
               >
-                Aceitar dose
+                {say("Aceitar dose")}
               </Button>
             )}
             <Button size="sm" variant="secondary" onClick={() => {
               void call(token, `/v1/app/prescriptions/${suggestion.id}/dismiss`, 'POST').then(load);
             }}
             >
-              Dispensar
+              {say("Dispensar")}
             </Button>
           </div>
         </div>
       ))}
       {board.history.length === 0 ? null : (
         <div className="space-y-1" data-testid="prescription-history">
-          <p className="text-sm font-medium">Histórico de sugestões</p>
+          <p className="text-sm font-medium">{say("Histórico de sugestões")}</p>
           {board.history.map((item) => (
             <p key={item.id} className="text-sm text-muted">
               {item.authorName}
@@ -253,51 +225,51 @@ export function PrescriptionToday() {
 
 /** The professional writes a suggestion. The member still accepts (025/FR-017). */
 export function ProfessionalSuggest({ personId }: { personId: string }) {
-  const { session } = useProfessional();
-  const token = session?.token ?? '';
-  const [substance, setSubstance] = useState('');
+  const { token } = useProfessional();
   const [dose, setDose] = useState('');
+  const [unit, setUnit] = useState('');
   const [notice, setNotice] = useState('');
   return (
     <Card className="space-y-2 p-4" data-testid="professional-suggest">
-      <p className="font-medium">Prescription suggestion</p>
-      <p className="text-sm text-muted">The suggestion is not an acceptance. The member decides.</p>
-      <Field label="Substance">
-        {(id) => (
-          <Input
-            id={id}
-            value={substance}
-            maxLength={160}
-            onChange={(event) => setSubstance(event.currentTarget.value)}
-          />
-        )}
-      </Field>
-      <Field label="Suggested dose">
-        {(id) => (
-          <Input
-            id={id}
-            value={dose}
-            onChange={(event) => setDose(event.currentTarget.value)}
-          />
-        )}
-      </Field>
+      <p className="font-medium">{say("Prescription suggestion")}</p>
+      <p className="text-sm text-muted">{say("The suggestion is not an acceptance. The member decides.")}</p>
+      <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+        <Field label={say("Suggested dose")}>
+          {(id) => (
+            <Input
+              id={id}
+              value={dose}
+              onChange={(event) => setDose(event.currentTarget.value)}
+            />
+          )}
+        </Field>
+        <Field label={say("Unit")}>
+          {(id) => (
+            <Input
+              id={id}
+              data-testid="suggest-unit"
+              value={unit}
+              onChange={(event) => setUnit(event.currentTarget.value)}
+              placeholder={say('mg / week')}
+            />
+          )}
+        </Field>
+      </div>
       <Button size="sm" onClick={() => {
-        if (substance.trim() === '' || dose.trim() === '') {
-          setNotice('Name the substance and the dose.');
-          return;
-        }
+        const doseText = [dose.trim(), unit.trim()].filter(Boolean).join(' ') || null;
         void fetch(`${apiOrigin}/v1/professional/people/${personId}/suggestions`, {
           method: 'POST',
           headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ substance: substance.trim(), doseText: dose.trim() }),
+          body: JSON.stringify({ doseText }),
         }).then((response) => setNotice(
-          response.ok ? 'Suggestion sent. It has not been accepted.' : 'Could not suggest.',
+          response.ok ? say('Suggestion sent. It has not been accepted.') : say('Could not suggest.'),
         ));
       }}
       >
-        Send suggestion
+        {say("Send suggestion")}
       </Button>
       {notice ? <p className="text-sm">{notice}</p> : null}
     </Card>
   );
 }
+

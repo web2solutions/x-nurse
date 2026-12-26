@@ -8,6 +8,9 @@ import {
   csrfHeaderName,
   forgotPasswordResponseSchema,
   meResponseSchema,
+  languageResponseSchema,
+  type LanguageRequest,
+  type LanguageResponse,
   changeEmailResponseSchema,
   confirmEmailChangeResponseSchema,
   resetPasswordResponseSchema,
@@ -31,12 +34,10 @@ import {
 import {
   adminAuthPaths,
   adminMeResponseSchema,
-  adminRemoveFactorResponseSchema,
   adminSessionSchema,
   adminSignInResponseSchema,
   type AdminMeResponse,
   type AdminSession,
-  type AdminRemoveFactorRequest,
   type AdminSignInRequest,
   type AdminSignInResponse,
 } from './admin-auth';
@@ -69,11 +70,13 @@ import {
 } from './feedback';
 import {
   grantedPeopleSchema, grantedSectionViewSchema, grantInvitationSchema, grantListSchema,
-  grantReadListSchema, professionalListingSchema, professionalListSchema, professionalMeSchema,
-  professionalPaths, type GrantedPersonView, type GrantedSectionResponse, type GrantInviteInput,
+  grantReadListSchema, professionalDeviceSchema, professionalListingSchema, professionalListSchema,
+  professionalMeSchema, professionalPaths, waitingAccessListSchema,
+  type GrantedPersonView, type GrantedSectionResponse,
+  type GrantInviteInput,
   type GrantPeriodValue, type GrantReadView, type GrantSectionValue, type GrantView,
   type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
-  type ProfessionalRegistrationInput, type ProfessionalStatusValue,
+  type ProfessionalRegistrationInput, type ProfessionalStatusValue, type WaitingAccessView,
 } from './professional';
 import {
   contentCategoryListSchema, contentCategorySchema, contentPaths, editorialEntrySchema,
@@ -124,7 +127,6 @@ import {
   productSchema,
   productProvenanceSchema,
   importRunListSchema,
-  provenanceIssueListSchema,
   publishedProductSchema,
   type Category,
   type CategoryInput,
@@ -138,9 +140,8 @@ import {
 } from './catalog';
 import {
   stackControlSchema, stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
-  collateralKnowledgeSchema, harmControlContextListSchema, harmControlContextSchema,
-  harmControlPaths, productFactListSchema,
-  type CollateralKnowledge, type HarmControlContext, type ProductFact,
+  harmControlContextListSchema, harmControlContextSchema, harmControlPaths,
+  type HarmControlContext,
 } from './stacks';
 import {
   recipeImpactSchema, recipePreparationCheckSchema, recipeReviewDetailSchema,
@@ -369,10 +370,13 @@ import {
   dietTagsSchema,
   remindersSchema,
   planAdjustmentSchema,
+<<<<<<< HEAD
   planMealResultSchema,
   planCopyResultSchema,
   savedIdSchema, mealTiesSchema,
   waterRemovedSchema,
+=======
+>>>>>>> e35f4e9c (feat(032,033): isolate bilingual shell/site and professional clinic writes)
   planViewSchema,
   nextMealSchema,
   planFillSchema,
@@ -403,7 +407,6 @@ import {
   type PlanRestoreInput,
   type PlanMealInput,
   type PlanOutcomeInput,
-  type PlanMealResult,
   type PlanPortionsInput,
   type PlanView,
   type ShoppingTickInput,
@@ -414,7 +417,6 @@ import {
   type DietChoiceInput,
   type DietListView,
   type DietPageView,
-  type DietRecipeListView,
   type DietRecipeView,
   type DietTagsInput,
   type BodyFatResultView,
@@ -476,6 +478,8 @@ export default class ApiClient {
   readonly #fetch: FetchLike;
 
   #csrfToken = '';
+
+  #professionalCsrf = '';
 
   constructor(baseUrl: string, fetchImpl: FetchLike) {
     this.#baseUrl = baseUrl.replace(/\/$/u, '');
@@ -606,17 +610,23 @@ export default class ApiClient {
     }));
   }
 
+  /** Reads the signed-in account language (032/FR-002). */
+  async language(accessToken: string): Promise<LanguageResponse> {
+    return languageResponseSchema.parse(await this.#get(appAuthPaths.language, accessToken));
+  }
+
+  /** Stores the signed-in account language (032/FR-002). */
+  async saveLanguage(accessToken: string, input: LanguageRequest): Promise<LanguageResponse> {
+    const body = await this.#post(appAuthPaths.language, input, ApiClient.#bearer(accessToken), 'PUT');
+    return languageResponseSchema.parse(body);
+  }
+
   async adminSignIn(input: AdminSignInRequest): Promise<AdminSignInResponse> {
     return adminSignInResponseSchema.parse(await this.#post(adminAuthPaths.signIn, input));
   }
 
   async adminEnroll(ticket: string, code: string): Promise<AdminSession> {
     return adminSessionSchema.parse(await this.#post(adminAuthPaths.enroll, { ticket, code }));
-  }
-
-  async adminRemoveFactor(token: string, input: AdminRemoveFactorRequest): Promise<void> {
-    const body = await this.#post(adminAuthPaths.removeFactor, input, ApiClient.#bearer(token));
-    adminRemoveFactorResponseSchema.parse(body);
   }
 
   async adminMe(token: string): Promise<AdminMeResponse> {
@@ -656,28 +666,22 @@ export default class ApiClient {
 
   async adminProductProvenance(token: string, id: string) {
     const path = catalogPath(catalogPaths.adminProductProvenance, { id });
-    return productProvenanceSchema.parse(await this.#get(path, token));
+    return productProvenanceSchema.parse(await this.#get(path, token)).values;
   }
 
   async adminConfirmProductField(
     token: string,
     id: string,
-    input: { field: string; valueId: string; revision: number },
+    input: { field: string; valueId: string },
   ) {
     const path = catalogPath(catalogPaths.adminProductProvenanceConfirm, { id });
     return productProvenanceSchema.parse(
       await this.#post(path, input, ApiClient.#bearer(token)),
-    );
+    ).values;
   }
 
   async adminImportRuns(token: string) {
     return importRunListSchema.parse(await this.#get(catalogPaths.adminImportRuns, token)).runs;
-  }
-
-  async adminProvenanceIssues(token: string) {
-    return provenanceIssueListSchema.parse(
-      await this.#get(catalogPaths.adminProvenanceIssues, token),
-    ).issues;
   }
 
   async adminCreateProduct(token: string, input: ProductInput): Promise<Product> {
@@ -1440,15 +1444,6 @@ export default class ApiClient {
     return harmControlContextListSchema.parse(
       await this.#get(harmControlPaths.publicContexts),
     ).contexts;
-  }
-
-  async publicCollaterals(): Promise<CollateralKnowledge> {
-    return collateralKnowledgeSchema.parse(await this.#get(harmControlPaths.publicCollaterals));
-  }
-
-  async publicProductFacts(slug: string): Promise<ProductFact[]> {
-    const path = catalogPath(harmControlPaths.productFacts, { slug });
-    return productFactListSchema.parse(await this.#get(path)).facts;
   }
 
   async adminMarkStackControl(
@@ -2484,20 +2479,16 @@ export default class ApiClient {
 
   async nutritionDietRecipes(
     token: string,
-    filter: {
-      diet?: string; occasion?: string; q?: string; after?: string; limit?: number;
-    } = {},
-  ): Promise<DietRecipeListView> {
+    filter: { diet?: string; occasion?: string; q?: string } = {},
+  ): Promise<{ recipes: DietRecipeView[] }> {
     const query = new URLSearchParams();
     if (filter.diet) query.set('diet', filter.diet);
     if (filter.occasion) query.set('occasion', filter.occasion);
     if (filter.q) query.set('q', filter.q);
-    if (filter.after) query.set('after', filter.after);
-    if (filter.limit) query.set('limit', String(filter.limit));
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return dietRecipeListSchema.parse(
       await this.#get(`${nutritionPaths.memberDietRecipes}${suffix}`, token),
-    );
+    ) as { recipes: DietRecipeView[] };
   }
 
   async nutritionDietRecipe(token: string, id: string): Promise<DietRecipeView> {
@@ -2564,11 +2555,8 @@ export default class ApiClient {
     return planViewSchema.parse(await this.#get(`${nutritionPaths.memberPlan}${query}`, token));
   }
 
-  /** Answers the foods as they are now in the plan, which is what undoing it expects. */
-  async savePlannedMeal(token: string, input: PlanMealInput): Promise<PlanMealResult> {
-    return planMealResultSchema.parse(
-      await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT'),
-    );
+  async savePlannedMeal(token: string, input: PlanMealInput): Promise<void> {
+    await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT');
   }
 
   /** The next meal of a day, and the dishes that fit it (029/FR-010). */
@@ -3186,7 +3174,9 @@ export default class ApiClient {
   async professionalSignIn(input: {
     email: string; password: string; code?: string;
   }): Promise<AdminSignInResponse> {
-    return adminSignInResponseSchema.parse(await this.#post(professionalPaths.signIn, input));
+    return adminSignInResponseSchema.parse(
+      await this.#post(professionalPaths.signIn, input, await this.#professionalTrustHeader()),
+    );
   }
 
   async professionalEnroll(ticket: string, code: string): Promise<AdminSession> {
@@ -3199,6 +3189,15 @@ export default class ApiClient {
 
   async professionalMe(token: string): Promise<ProfessionalMe> {
     return professionalMeSchema.parse(await this.#get(professionalPaths.me, token));
+  }
+
+  async requestProfessional(
+    token: string,
+    input: ProfessionalRegistrationInput,
+  ): Promise<ProfessionalMe> {
+    return professionalMeSchema.parse(
+      await this.#post(professionalPaths.request, input, ApiClient.#bearer(token)),
+    );
   }
 
   async correctRegistration(
@@ -3223,6 +3222,10 @@ export default class ApiClient {
     return grantedPeopleSchema.parse(await this.#get(professionalPaths.people, token)).people;
   }
 
+  async waitingAccesses(token: string): Promise<WaitingAccessView[]> {
+    return waitingAccessListSchema.parse(await this.#get(professionalPaths.pending, token)).pending;
+  }
+
   async grantedSection(
     token: string,
     id: string,
@@ -3233,6 +3236,30 @@ export default class ApiClient {
     return grantedSectionViewSchema.parse(
       await this.#get(from === undefined ? path : `${path}?from=${from}`, token),
     );
+  }
+
+  /** Logs a meal on the patient's diary when the grant allows (033/FR-009). */
+  async writeGrantedDiary(token: string, id: string, input: MealLogInput): Promise<void> {
+    const path = catalogPath(professionalPaths.writeDiary, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedPlan(
+    token: string,
+    id: string,
+    input: import('./professional').ProfessionalPlanWrite,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writePlan, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedBody(
+    token: string,
+    id: string,
+    input: import('./professional').ProfessionalBodyWrite,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeBody, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
   }
 
   // The support desk of professional accounts (021/FR-021).
@@ -3311,6 +3338,14 @@ export default class ApiClient {
    * the session probe, else the readable `__Host-xn_csrf` cookie. Empty outside a browser
    * when neither is present, so the guard never engages for a caller with no cookie jar.
    */
+  async #professionalTrustHeader(): Promise<Record<string, string>> {
+    if (!this.#professionalCsrf) {
+      const device = professionalDeviceSchema.parse(await this.#get(professionalPaths.device));
+      this.#professionalCsrf = device.csrfToken ?? '';
+    }
+    return this.#professionalCsrf ? { [csrfHeaderName]: this.#professionalCsrf } : {};
+  }
+
   #csrfMarker(): Record<string, string> {
     if (this.#csrfToken) {
       return { [csrfHeaderName]: this.#csrfToken };

@@ -7,6 +7,7 @@ import { useSession } from '../session';
 import { useProfessional } from './professional/session';
 import { ProfessionalFrame } from './professional/frame';
 
+import { say } from '../say';
 type AttendanceCopy = {
   title: string;
   waiting: string;
@@ -21,7 +22,7 @@ type AttendanceCopy = {
   deleteRecording: string;
 };
 
-const patientCopy: AttendanceCopy = {
+const attendanceCopySource: AttendanceCopy = {
   title: 'Atendimento',
   waiting: 'Atendimento',
   consent: 'Consentir gravação',
@@ -35,27 +36,30 @@ const patientCopy: AttendanceCopy = {
   deleteRecording: 'Apagar gravação',
 };
 
-const professionalCopy: AttendanceCopy = {
-  title: 'Attendance',
-  waiting: 'Attendance',
-  consent: 'Consent to recording',
-  record: 'Record',
-  stop: 'Stop',
-  consentWait: 'Recording waits for both parties to agree.',
-  connectWait: 'Recording waits for both parties to connect.',
-  saved: 'Recording stored.',
-  recording: 'Recording.',
-  failed: 'The direct connection did not open.',
-  deleteRecording: 'Delete recording',
-};
+function spokenCopy(copy: AttendanceCopy): AttendanceCopy {
+  return {
+    title: say(copy.title),
+    waiting: say(copy.waiting),
+    consent: say(copy.consent),
+    record: say(copy.record),
+    stop: say(copy.stop),
+    consentWait: say(copy.consentWait),
+    connectWait: say(copy.connectWait),
+    saved: say(copy.saved),
+    recording: say(copy.recording),
+    failed: say(copy.failed),
+    deleteRecording: say(copy.deleteRecording),
+  };
+}
 
 function AttendanceScreen({
-  professional, token, copy,
+  professional, token, copy: source,
 }: {
   professional: boolean;
   token: string;
   copy: AttendanceCopy;
 }) {
+  const copy = spokenCopy(source);
   const { id = '' } = useParams();
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
@@ -83,7 +87,12 @@ function AttendanceScreen({
         setReleased(view.recordReleased);
         setStored(view.recordingStored);
       } catch (error) {
-        if (!stopped && professional && error instanceof ApiFailure && error.status === 404) {
+        if (
+          !stopped
+          && professional
+          && error instanceof ApiFailure
+          && (error.status === 404 || error.status === 403)
+        ) {
           setAccessGone(true);
         }
       }
@@ -292,18 +301,18 @@ function AttendanceScreen({
       <h1 className="text-2xl font-semibold">{copy.title}</h1>
       {accessGone ? (
         <p role="alert" data-testid="access-gone" className="mt-2 rounded-lg border border-border bg-card p-4 text-sm">
-          This access ended or changed.
+          {say("This access ended or changed.")}
           {' '}
-          Ask the person for a new invitation if you still work together.
+          {say("Ask the person for a new invitation if you still work together.")}
         </p>
       ) : null}
       <p className="mt-2 text-sm">{status}</p>
       {professional ? (
-        <p className="mt-2 text-sm text-muted">{`Patient address: /atendimento/${id}`}</p>
+        <p className="mt-2 text-sm text-muted">{`${say('Patient address')}: /atendimento/${id}`}</p>
       ) : null}
       {professional ? (
         <p className="mt-2 text-sm">
-          {released ? 'The patient released the record.' : 'The patient has not released the record.'}
+          {released ? say('The patient released the record.') : say('The patient has not released the record.')}
         </p>
       ) : (
         <button
@@ -311,7 +320,7 @@ function AttendanceScreen({
           className="mt-2 min-h-11 whitespace-nowrap rounded-lg border px-4"
           onClick={() => { void release(); }}
         >
-          Liberar registro
+          {say("Liberar registro")}
         </button>
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -368,13 +377,17 @@ function AttendanceScreen({
 export function AttendancePage() {
   const { state } = useSession();
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
-  return <AttendanceScreen professional={false} token={token} copy={patientCopy} />;
+  return <AttendanceScreen professional={false} token={token} copy={attendanceCopySource} />;
 }
 
 /** The professional joins the same attendance with the professional session. */
 export function ProfessionalAttendancePage() {
-  const token = useProfessional().session?.token ?? '';
-  return <AttendanceScreen professional token={token} copy={professionalCopy} />;
+  const { token } = useProfessional();
+  return (
+    <ProfessionalFrame>
+      <AttendanceScreen professional token={token} copy={attendanceCopySource} />
+    </ProfessionalFrame>
+  );
 }
 
 /** The patient opens an attendance the professional started. */
@@ -389,9 +402,9 @@ export function AttendanceListPage() {
   });
   return (
     <main className="mx-auto max-w-5xl px-4 py-6">
-      <h1 className="text-2xl font-semibold">Atendimento</h1>
+      <h1 className="text-2xl font-semibold">{say("Atendimento")}</h1>
       {list.data?.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">Nenhum atendimento aberto.</p>
+        <p className="mt-3 text-sm text-muted">{say("Nenhum atendimento aberto.")}</p>
       ) : null}
       <ul className="mt-4 grid gap-3">
         {(list.data ?? []).map((attendance) => (
@@ -400,7 +413,7 @@ export function AttendanceListPage() {
               to={`/atendimento/${attendance.id}`}
               className="block rounded-xl border border-border p-4 text-sm"
             >
-              Abrir atendimento
+              {say("Abrir atendimento")}
             </Link>
           </li>
         ))}
@@ -408,3 +421,4 @@ export function AttendanceListPage() {
     </main>
   );
 }
+

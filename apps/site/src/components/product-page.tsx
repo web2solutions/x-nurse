@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import {
   ArrowLeft, ArrowRight, Clock, FlaskConical, Plus,
 } from 'lucide-react';
@@ -20,6 +20,8 @@ import {
 } from '@x-nurse/ui/guide';
 import { moleculeTabs } from '../lib/blend-molecules';
 import { SITE_NAME } from '../lib/seo';
+import { requestLocale } from '../lib/site-copy';
+import SiteLocale from '../lib/site-locale';
 import { guideInsights } from '../lib/guide-insights';
 import {
   catalog, categoryName, localText, productHref, type Product,
@@ -33,11 +35,7 @@ import { vialOptionsMg } from '../lib/vial-options';
 import { ApplicationWizard } from './application-wizard';
 import { CompoundDossier } from './compound-dossier';
 import { hasWorld } from '../lib/domain-guides';
-import { harmCatalog, noHarm } from '../lib/harm-control';
-import { classLabel } from '../lib/harm-items';
 import { SheetHero } from './guides/guide-frame';
-import { HarmLinks } from './guides/harm-links';
-import { ProductFacts } from './guides/product-facts';
 import { SheetOpening } from './guides/sheet-opening';
 import { HeroFacts } from './hero-facts';
 import { HeroPrep } from './hero-prep';
@@ -86,11 +84,7 @@ class GuideView {
    */
   text(key: string): string {
     const local = this.#texts as Record<string, { pt?: string; en?: string } | undefined>;
-    const working = local[key]?.pt?.trim() || local[key]?.en?.trim() || '';
-    if (key === 'summary' || key === 'description') {
-      return working;
-    }
-    return working || this.recordText(key);
+    return local[key]?.pt?.trim() || local[key]?.en?.trim() || this.recordText(key);
   }
 
   /** The imported guide text alone, whatever the operator edited (the "record" fallback). */
@@ -414,18 +408,12 @@ function BlendLink({ slug, name, siblings }: {
 /** Server-rendered published content; client widgets own transient local interaction only. */
 export async function ProductPage({ slug, section }: { slug: string; section: Section }) {
   const p = await published(slug, section);
-  if (!p) {
-    // Harm control crosses types: an item of another catalog has its sheet there (023/AC-007.4).
-    const other = section === 'controle-de-danos' ? await catalog.publicProduct(slug) : null;
-    if (other && ['peptide', 'supplement'].includes(other.type)) permanentRedirect(productHref(other));
-    notFound();
-  }
-  const [categories, siblings, citations, recommendations, { classes }] = await Promise.all([
+  if (!p) notFound();
+  const [categories, siblings, citations, recommendations] = await Promise.all([
     catalog.publicCategories(),
     catalog.publicProducts(p.type),
     catalog.publicCitations(p.id),
     catalog.publicProductRecommendations(p.id),
-    harmCatalog().catch(() => noHarm),
   ]);
   const view = new GuideView(p);
   const ins = guideInsights(view.guide?.insights);
@@ -448,11 +436,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   };
   const back = backs[section];
   const guideKind = guideKindLabel(p.type);
-  // A category that repeats the name of its catalog says nothing new.
-  const named = categoryName(categories, p.categoryId);
-  const category = named === back[1] ? '' : named;
-  const summary = withoutDoseNotice(localText(p.texts, 'summary'));
-  const description = localText(p.texts, 'description');
+  const summary = withoutDoseNotice(localText(p.texts, 'summary') || view.text('summary'));
+  const description = localText(p.texts, 'description') || view.text('description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
   const sequence = view.scalar('aminoAcidSequence');
   const compound = compoundReading({
@@ -465,7 +450,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     ? [PublishedText.identity(summary)] : []);
   const overview = [
     ...(summaryDetails ? [{ title: 'Resumo completo', content: summary }] : []),
-    ...(summary && view.recordText('summary') && view.recordText('summary') !== summary
+    ...(view.recordText('summary') && view.recordText('summary') !== summary
       ? [{ title: 'Resumo do registro', content: view.recordText('summary') }] : []),
   ].map((topic) => (
     compound ? { ...topic, content: withoutDoseNotice(topic.content) } : topic
@@ -679,8 +664,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   );
   const sections = compoundSections({
     type: p.type,
-    // A mixture has parts, not a compound profile.
-    productClass: view.guide?.blendComponents?.length ? null : p.profile.productClass,
     evidenceGrade: p.facts.evidenceGrade,
     safetyGrade: p.facts.safetyGrade,
     hasSequence: sequence !== '',
@@ -762,7 +745,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const openingVial = isBlend ? 0 : (vials[0] ?? vialMg ?? 0);
   return <GuideSyncProvider initialPhase={openingPhase} initialVialMg={sections.compound ? 0 : openingVial} initialWaterMl={sections.compound ? 0 : 2} initialDoseMcg={defaultDose ?? 0} publishedVialMg={isBlend || sections.compound ? null : (vialMg ?? null)} publishedWaterMl={sections.compound ? null : waterMl}><main className="guide-page mx-auto w-full max-w-[1360px] px-4 py-4 lg:px-8" data-design="public-product">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
-    <nav aria-label="Trilha" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span>{category ? <><span>{category}</span><span aria-hidden>/</span></> : null}<span className="text-foreground">{p.name}</span></nav>
+    <nav aria-label="Trilha" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
     <SheetHero
       kind={hasWorld(p.type) ? p.type : null}
       scene={(
@@ -779,13 +762,13 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         </div>
       )}
     >
-      <p className="public-kicker" data-testid="guide-kicker">{[`Guia de ${guideKind}`, category].filter(Boolean).join(' · ')}</p>        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
+      <p className="public-kicker" data-testid="guide-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p>        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
         {p.scientificName ? <p className="mt-2 text-sm italic text-muted">{p.scientificName}</p> : null}
         {p.profile.synonyms.length > 0 ? (
           <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
         ) : null}
         {p.profile.productClass ? (
-          <p className="mt-2 text-sm text-muted">Classe: {classLabel(p, classes)}</p>
+          <p className="mt-2 text-sm text-muted">Classe: {p.profile.productClass}</p>
         ) : null}
         {summary ? <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg" data-testid="product-summary">{GuideView.short(summary)}</p> : null}
         {ins?.bestFor.length ? <div className="mt-4"><BestFor items={ins.bestFor} /></div> : null}
@@ -807,8 +790,6 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <ShareBar title={p.name} dock />
     {sections.compound ? null : <p className="my-4 text-xs leading-relaxed text-muted">Nenhuma faixa de dose descrita no catálogo é uma dose para você.</p>}
     <GuideNav links={links} />
-    <HarmLinks product={p} />
-    <ProductFacts slug={p.slug} />
     <div className="space-y-5 py-6">
       {compoundPage ? (
         <CompoundDossier
@@ -834,7 +815,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       ) : null}
       {!compoundPage && hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><PublishedProse topics={overview} /></GuideSection> : null}
       {ins && has.body ? <GuideSection id="no-organismo" eyebrow="Farmacologia" title="No organismo e perfil de efeito"><div className="guide-fill-2 items-start !gap-5"><PkRail pk={ins.pk} /><EffectProfile effects={ins.effects} /></div></GuideSection> : null}
-      {blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={hasModel && showCanvas ? 'Uma estrutura para explorar' : 'Identidade química'}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && showCanvas ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} pdbId={pdb} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!sections.compound && !blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><SequenceBeads sequence={sequence} label="Contas da sequência" /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
+      {blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={hasModel && showCanvas ? 'Uma estrutura para explorar' : 'Identidade química'}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && showCanvas ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!sections.compound && !blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><SequenceBeads sequence={sequence} label="Contas da sequência" /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
         {identity.length ? <TechDetails rows={identity} /> : null}
       </GuideSection> : null}
       {hasEvidence || hasBoard || has.safety ? <GuideSection id="evidencia" eyebrow="Antes de qualquer decisão" title="Evidência e segurança">{ins && has.safety ? <div className="guide-fill-2 mb-5 items-start !gap-5"><IncidenceChart sideEffects={ins.sideEffects} /><RiskTiers sideEffects={ins.sideEffects} mistakes={ins.mistakes} /></div> : null}{sections.grades ? <div className="mb-3 grid items-start gap-x-6 gap-y-2 md:grid-cols-3"><GradeLadder title="Evidência" grade={p.facts.evidenceGrade} kind="evidence" /><GradeLadder title="Segurança" grade={p.facts.safetyGrade} kind="safety" /><AlignmentCard alignment={view.scalar('scienceAlignment')} consensus={view.text('consensus')} communityTiers={tiers.filter((tier) => tier.community).length} studiedTiers={tiers.filter((tier) => tier.source && !tier.community).length} /></div> : null}{!compoundPage && view.scalar('evidenceNote') ? <p className="mb-5 border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">{view.scalar('evidenceNote')}</p> : null}{hasBoard ? <div className="mb-5"><SafetyBoard contraindications={board.contraindications} risks={board.risks} interactions={board.interactions} /></div> : null}<Topics topics={safety} open /></GuideSection> : null}
@@ -888,16 +869,26 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
 export async function productMeta(slug: string, section: Section) {
   const p = await published(slug, section);
   if (!p) return {};
-  const summary = withoutDoseNotice(localText(p.texts, 'summary'));
+  const summary = withoutDoseNotice(localText(p.texts, 'summary') || new GuideView(p).text('summary'));
   const description = PublishedText.short(summary);
+  const locale = await requestLocale();
+  const path = productHref(p);
+  const canonical = SiteLocale.publicPath(locale, path);
   return {
     title: p.name,
     description,
-    alternates: { canonical: productHref(p) },
+    alternates: {
+      canonical,
+      languages: {
+        en: SiteLocale.publicPath('en', path),
+        pt: SiteLocale.publicPath('pt', path),
+        'x-default': SiteLocale.publicPath('en', path),
+      },
+    },
     openGraph: {
       title: p.name,
       description,
-      url: productHref(p),
+      url: canonical,
       siteName: SITE_NAME,
       type: 'article',
     },

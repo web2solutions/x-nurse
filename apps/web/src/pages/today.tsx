@@ -18,6 +18,7 @@ import { useSession } from '../session';
 import { ListEmpty } from '../empty';
 import { NutritionTodayCard } from './nutrition/today-card';
 import { PrescriptionToday } from './prescription';
+import { say } from '../say';
 
 const doseBadge = {
   pending: ['outline', 'Pendente'],
@@ -292,7 +293,7 @@ export function TodayPage() {
     <div className="mx-auto max-w-6xl space-y-8">
       <PageHeader
         eyebrow={day ? longDay(day) : 'Carregando…'}
-        title="Hoje"
+        title={say('Hoje')}
         description={doses ? `${taken} de ${list.length} doses feitas hoje no grupo.` : 'Carregando…'}
         actions={owner ? (
           <div className="flex flex-wrap gap-2">

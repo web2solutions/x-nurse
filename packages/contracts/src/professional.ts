@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { adminSignInResponseSchema } from './admin-auth';
-import { assessmentViewSchema, checkInSchema, mealSlots } from './nutrition';
+import { assessmentViewSchema, checkInSchema, measurementSaveSchema, mealSlots, planMealInputSchema } from './nutrition';
 import {
   grantPeriods, grantReadSchema, grantSchema, grantSections, grantSectionSchema,
   professionalRegistrationSchema,
@@ -13,13 +13,20 @@ export const professionalPaths = {
   password: '/v1/professional/password',
   signIn: '/v1/professional/auth/sign-in',
   enroll: '/v1/professional/auth/enroll',
+  device: '/v1/professional/auth/device',
   signOut: '/v1/professional/auth/sign-out',
   me: '/v1/professional/me',
   registration: '/v1/professional/registration',
   removal: '/v1/professional/account/removal',
   invitations: '/v1/professional/invitations',
   people: '/v1/professional/people',
+  pending: '/v1/professional/pending',
   section: '/v1/professional/people/:id/:section',
+  writeDiary: '/v1/professional/people/:id/diary',
+  writeRecord: '/v1/professional/people/:id/record',
+  writeAssessment: '/v1/professional/people/:id/assessment',
+  writePlan: '/v1/professional/people/:id/plan',
+  writeBody: '/v1/professional/people/:id/body',
   memberGrants: '/v1/app/nutrition/professionals',
   memberGrant: '/v1/app/nutrition/professionals/:id',
   memberGrantConfirmation: '/v1/app/nutrition/professionals/:id/confirmation',
@@ -29,6 +36,7 @@ export const professionalPaths = {
   adminProfessionals: '/v1/admin/professionals',
   adminDecision: '/v1/admin/professionals/:id/decision',
   adminSecondFactor: '/v1/admin/professionals/:id/second-factor',
+  request: '/v1/app/professional/request',
   adminInvitations: '/v1/admin/professional-invitations',
   adminInvitationResend: '/v1/admin/professional-invitations/resend',
   adminInvitationRevoke: '/v1/admin/professional-invitations/revoke',
@@ -41,6 +49,20 @@ export const professionalStatusSchema = z.enum(professionalStatuses);
 const localDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u);
 const moment = z.iso.datetime();
 const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
+
+export const professionalPlanWriteSchema = planMealInputSchema;
+
+export type ProfessionalPlanWrite = z.infer<typeof professionalPlanWriteSchema>;
+export type ProfessionalBodyWrite = z.infer<typeof professionalBodyWriteSchema>;
+
+export const professionalBodyWriteSchema = z.object({
+  localDay,
+  weightKg: z.number().positive().max(500).optional(),
+  measurement: measurementSaveSchema.optional(),
+}).refine(
+  (body) => body.weightKg !== undefined || body.measurement !== undefined,
+  { message: 'weight or measurement required' },
+);
 
 export const professionalSignUpSchema = professionalRegistrationSchema.extend({
   email: z.string().trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/u),
@@ -55,6 +77,10 @@ export const professionalPasswordSchema = z.object({
 export const professionalRemovalSchema = z.object({ password: z.string().min(1).max(1024) });
 
 export const professionalSignInResponseSchema = adminSignInResponseSchema;
+
+export const professionalDeviceSchema = z.object({
+  csrfToken: z.string().nullable(),
+});
 
 export const professionalMeSchema = professionalRegistrationSchema.extend({
   email: z.string(),
@@ -84,6 +110,12 @@ export const grantedPersonSchema = z.object({
   id: z.string(), name: z.string(), sections: z.array(grantSectionSchema), expiresAt: moment,
 });
 export const grantedPeopleSchema = z.object({ people: z.array(grantedPersonSchema) });
+
+/** Name only: a waiting grant opens no health section (028/FR-008). */
+export const waitingAccessSchema = z.object({
+  id: z.string(), name: z.string(),
+});
+export const waitingAccessListSchema = z.object({ pending: z.array(waitingAccessSchema) });
 
 const amount = z.number().nullable();
 
@@ -164,6 +196,7 @@ export type GrantView = z.infer<typeof grantSchema>;
 export type GrantInviteInput = z.infer<typeof grantInviteSchema>;
 export type GrantReadView = z.infer<typeof grantReadSchema>;
 export type GrantedPersonView = z.infer<typeof grantedPersonSchema>;
+export type WaitingAccessView = z.infer<typeof waitingAccessSchema>;
 export type GrantedSectionResponse = z.infer<typeof grantedSectionViewSchema>;
 export type ProfessionalStatusValue = z.infer<typeof professionalStatusSchema>;
 export type ProfessionalRegistrationInput = z.infer<typeof professionalRegistrationSchema>;

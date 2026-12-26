@@ -4,11 +4,10 @@ import {
 import { NextRequest } from 'next/server';
 import { middleware } from './middleware';
 
-// Decision 0034: browser calls stay on the site host. 035/FR-001: the API address comes from the
-// settings of the server, never from the code.
+// Decision 0034: the API answers without a Vercel login, so the site proxy does not
+// send a protection bypass even when a leftover env value is present.
 describe('site /v1 proxy', () => {
   const realFetch = globalThis.fetch;
-  const origin = process.env.API_ORIGIN;
   const calls: { input: unknown; init?: RequestInit }[] = [];
 
   beforeEach(() => {
@@ -24,21 +23,31 @@ describe('site /v1 proxy', () => {
 
   afterEach(() => {
     globalThis.fetch = realFetch;
-    if (origin === undefined) delete process.env.API_ORIGIN;
-    else process.env.API_ORIGIN = origin;
+    delete process.env.API_PROTECTION_BYPASS;
   });
 
-  it('forwards /v1 to the API of the settings, with its query', async () => {
-    process.env.API_ORIGIN = 'http://127.0.0.1:9911';
-    const response = await middleware(new NextRequest('https://x-coach.app/v1/health?a=1'));
+  it('forwards /v1 to the API without a Vercel protection bypass', async () => {
+    process.env.API_PROTECTION_BYPASS = 'unused-wall-secret';
+    const response = await middleware(new NextRequest('https://x-coach.app/v1/health'));
     expect(response.status).toBe(200);
     expect(calls).toHaveLength(1);
-    expect(String(calls[0]?.input)).toBe('http://127.0.0.1:9911/v1/health?a=1');
+    expect(String(calls[0]?.input)).toBe('https://x-coach-api.vercel.app/v1/health');
+    const headers = new Headers(calls[0]?.init?.headers);
+    expect(headers.has('x-vercel-protection-bypass')).toBe(false);
+  });
+});
+
+describe('site language prefix (032/FR-004, FR-005)', () => {
+  it('redirects a first visit from the browser language', async () => {
+    const response = await middleware(new NextRequest('https://x-coach.app/peptideos', {
+      headers: { 'accept-language': 'pt-BR' },
+    }));
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('https://x-coach.app/pt/peptides');
   });
 
-  it('uses the local API when the setting is missing', async () => {
-    delete process.env.API_ORIGIN;
-    await middleware(new NextRequest('https://x-coach.app/v1/health'));
-    expect(String(calls[0]?.input)).toBe('http://127.0.0.1:8788/v1/health');
+  it('rewrites a prefixed English path to the Portuguese filesystem page', async () => {
+    const response = await middleware(new NextRequest('https://x-coach.app/en/peptides'));
+    expect(response.headers.get('x-middleware-rewrite')).toContain('/peptideos');
   });
 });

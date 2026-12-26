@@ -13,6 +13,12 @@ export function validationErrorMessage(locale: Locale): string {
 
 export { flowKeys, flowText } from './screens';
 export type { FlowKey } from './screens';
+export { default as LocaleChoice } from './locale';
+export { default as CopyBook } from './say';
+export { customerCopy } from './customer-copy';
+export { siteCopy } from './site-copy';
+export { uiCopy } from './ui-copy';
+export { liveCopy } from './live-copy';
 
 export const ruleCodes = [
   'cycle_already_open',
