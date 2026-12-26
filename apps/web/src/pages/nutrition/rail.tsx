@@ -111,25 +111,21 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
   };
   const drink = (millilitres: number, done?: () => void) => write(
     async (token) => {
-      await api.addWater(token, { localDay: day.localDay, millilitres });
-      const { water } = await api.nutritionDay(token, day.localDay);
+      const id = await api.addWater(token, { localDay: day.localDay, millilitres });
       return {
         text: `${litres(millilitres)} de água`,
-        undo: water.lastId === null || water.lastId === lastId
-          ? null : (bearer) => api.removeWater(bearer, water.lastId!),
+        undo: async (bearer) => { await api.removeWater(bearer, id); },
       };
     },
     done,
   );
-  /** The last record goes out, and its amount is what the total lost. */
   const spill = (id: string) => write(async (token) => {
-    await api.removeWater(token, id);
-    const { water } = await api.nutritionDay(token, day.localDay);
-    const millilitres = totalMl - water.totalMl;
+    const millilitres = await api.removeWater(token, id);
     return {
       text: 'Último registro de água removido',
-      undo: millilitres < 1 || millilitres > 5000
-        ? null : (bearer) => api.addWater(bearer, { localDay: day.localDay, millilitres }),
+      undo: async (bearer) => {
+        await api.addWater(bearer, { localDay: day.localDay, millilitres });
+      },
     };
   });
   const level = goalMl === null ? 0 : Math.min(1, totalMl / goalMl);

@@ -55,6 +55,8 @@ export type FoodMeasure = FoodRef & {
 
 export type SavedMealInput = {
   readonly name: string;
+  /** The meal was deleted and comes back. */
+  readonly restored?: boolean | undefined;
   readonly yieldPortions: number | null;
   readonly items: readonly (FoodRef & { readonly grams: number })[];
 };
@@ -94,7 +96,8 @@ export interface FoodShelfStore extends OwnFoodReader {
   addMeasure(memberId: string, measure: FoodMeasure & { readonly id: string }): Promise<void>;
   deleteMeasure(memberId: string, id: string): Promise<boolean>;
   savedMeals(memberId: string): Promise<readonly SavedMeal[]>;
-  addMeal(memberId: string, meal: SavedMeal): Promise<void>;
+  /** A restored meal is again the dish of the planned meals that lost it. */
+  addMeal(memberId: string, meal: SavedMeal, restored?: boolean): Promise<void>;
   /** Replaces a saved meal of the member; false when there is none with that id. */
   replaceMeal(memberId: string, meal: SavedMeal): Promise<boolean>;
   deleteMeal(memberId: string, id: string): Promise<boolean>;
@@ -277,7 +280,7 @@ export default class FoodShelf {
       })),
     };
     if (id === null) {
-      await this.#shelf.addMeal(memberId, meal);
+      await this.#shelf.addMeal(memberId, meal, input.restored);
     } else if (!(await this.#shelf.replaceMeal(memberId, meal))) {
       return { status: 'not_found', index: null };
     }

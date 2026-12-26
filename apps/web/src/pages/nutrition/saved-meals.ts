@@ -57,7 +57,7 @@ export async function dropMeal(token: string, meal: SavedMeal, text: string): Pr
       const saved = earlier === null ? undefined : savedMeals.find((one) => (
         one.name === old.name && !earlier.has(one.id)
       ));
-      const id = saved?.id ?? await api.saveMeal(bearer, old);
+      const id = saved?.id ?? await api.saveMeal(bearer, { ...old, restored: true });
       if (diets.length > 0) {
         await api.saveDietTags(bearer, id, { diets });
       }

@@ -42,7 +42,11 @@ export type PlanContents = {
 /** The foods to write in one meal, and the dish they make. */
 export type MealWrite = MealKey & {
   readonly items: readonly (FoodRef & { readonly grams: number })[];
-  readonly dish?: (DishRef & { readonly scale: number }) | undefined;
+  readonly dish?: (DishRef & {
+    readonly scale: number;
+    /** Kept when the recipe or the saved meal is gone. */
+    readonly name?: string | undefined;
+  }) | undefined;
 };
 
 /** One meal a copy changed: what it left there, and what was there before. */
@@ -370,11 +374,19 @@ export default class NutritionPlan {
     const dishes = await meals.reduce<Promise<PlannedDish[]>>(async (previous, meal) => {
       const named = await previous;
       const { localDay, mealSlot, dish } = meal;
-      const name = dish === undefined || meal.items.length === 0
-        ? null
-        : await this.#store.dishName(memberId, dish);
-      return name === null ? named : [...named, {
-        localDay, mealSlot, name, ...dish!, fillId: null,
+      if (dish === undefined || meal.items.length === 0) {
+        return named;
+      }
+      const found = await this.#store.dishName(memberId, dish);
+      const name = found ?? dish.name;
+      return name === undefined ? named : [...named, {
+        localDay,
+        mealSlot,
+        name,
+        recipeId: found === null ? null : dish.recipeId,
+        savedMealId: found === null ? null : dish.savedMealId,
+        scale: dish.scale,
+        fillId: null,
       }];
     }, Promise.resolve([]));
     const outcome = await this.#store.replace(
@@ -452,13 +464,17 @@ export default class NutritionPlan {
     };
   }
 
-  /** The dish as a write takes it; null when nothing says any more which one it was. */
+  /** The dish as a write takes it. */
   static #dishRef(dish: PlannedDish | undefined): MealWrite['dish'] | null {
-    if (dish === undefined || (dish.recipeId === null && dish.savedMealId === null)) {
+    if (dish === undefined) {
       return null;
     }
-    const { recipeId, savedMealId, scale } = dish;
-    return { recipeId, savedMealId, scale };
+    const {
+      recipeId, savedMealId, scale, name,
+    } = dish;
+    return {
+      recipeId, savedMealId, scale, name,
+    };
   }
 
   /** Computes new grams for the chosen foods and writes nothing (014/AC-042.1). */

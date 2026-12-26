@@ -92,8 +92,15 @@ const planPortion = z.object({ id: z.uuid(), grams });
 /** The recipe or the saved meal a planned meal came from, and its size (029/FR-021). */
 const dishRef = { recipeId: z.uuid().nullable(), savedMealId: z.uuid().nullable() };
 
-const plannedDish = z.object({ ...dishRef, scale: z.number().min(0.001).max(100) })
-  .refine(({ recipeId, savedMealId }) => (recipeId === null) !== (savedMealId === null));
+const plannedDish = z.object({
+  ...dishRef,
+  scale: z.number().min(0.001).max(100),
+  /** Names a dish whose recipe or saved meal is gone, so an undo gives it back. */
+  name: text(200).min(1).optional(),
+}).refine(({ recipeId, savedMealId, name }) => (
+  (recipeId === null) !== (savedMealId === null)
+    || (recipeId === null && savedMealId === null && name !== undefined)
+));
 
 /** The foods of one planned meal; none removes the meal from the plan (014/FR-041). */
 export const planMealInputSchema = z.object({
@@ -130,7 +137,7 @@ export const planCopyResultSchema = z.object({
     /** Null when a food of it left the catalog, so it cannot come back. */
     before: z.object({
       items: z.array(z.object({ ...foodRefShape, grams })),
-      dish: z.object({ ...dishRef, scale: z.number() }).nullable(),
+      dish: z.object({ ...dishRef, scale: z.number(), name: z.string() }).nullable(),
     }).nullable(),
   })),
 });
@@ -212,14 +219,19 @@ export const measureInputSchema = z.object({
 const yieldPortions = z.number().positive().max(100).nullable();
 
 /** A saved meal; with a yield in portions it is a recipe (014/FR-045). */
-export const savedMealResultSchema = z.object({ id: z.uuid() });
+/** The id a write gave to what it saved. */
+export const savedIdSchema = z.object({ id: z.uuid() });
 
 export const savedMealInputSchema = z.object({
   name: text(80).min(1),
   // A page opened before recipes existed sends no yield.
   yieldPortions: yieldPortions.default(null),
   items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).min(1).max(30),
+  /** A deleted meal that comes back is again the dish of what was planned from it (029/FR-005). */
+  restored: z.boolean().optional(),
 });
+
+export const waterRemovedSchema = z.object({ millilitres: z.number().int() });
 
 export const waterInputSchema = z.object({
   localDay, millilitres: z.number().int().min(1).max(5_000),

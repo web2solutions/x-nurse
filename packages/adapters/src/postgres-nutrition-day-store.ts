@@ -89,7 +89,8 @@ export default class PostgresNutritionDayStore implements
     return { totalMl: Number(rows[0]!.total), lastId: rows[0]!.last_id };
   }
 
-  async add(memberId: string, localDay: string, millilitres: number): Promise<void> {
+  async add(memberId: string, localDay: string, millilitres: number): Promise<string> {
+    const id = randomUUID();
     await this.#query(
       memberId,
       // Two records of the same instant keep their order, since the last one can be removed.
@@ -97,17 +98,19 @@ export default class PostgresNutritionDayStore implements
        SELECT :id, :memberId, :localDay, :millilitres,
               GREATEST(clock_timestamp(), max(created_at) + interval '1 microsecond')
        FROM water_entries WHERE account_id = :memberId AND local_day = :localDay`,
-      { id: randomUUID(), localDay, millilitres },
+      { id, localDay, millilitres },
     );
+    return id;
   }
 
-  async remove(memberId: string, id: string): Promise<boolean> {
-    const rows = await this.#query(
+  async remove(memberId: string, id: string): Promise<number | null> {
+    const rows = await this.#query<{ millilitres: number }>(
       memberId,
-      'DELETE FROM water_entries WHERE id = :id AND account_id = :memberId RETURNING id',
+      `DELETE FROM water_entries WHERE id = :id AND account_id = :memberId
+       RETURNING millilitres`,
       { id },
     );
-    return rows.length === 1;
+    return rows[0]?.millilitres ?? null;
   }
 
   async goal(memberId: string): Promise<number | null> {

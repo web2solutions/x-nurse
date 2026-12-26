@@ -364,7 +364,8 @@ import {
   planAdjustmentSchema,
   planMealResultSchema,
   planCopyResultSchema,
-  savedMealResultSchema,
+  savedIdSchema,
+  waterRemovedSchema,
   planViewSchema,
   nextMealSchema,
   planFillSchema,
@@ -2343,7 +2344,7 @@ export default class ApiClient {
     const path = id === undefined
       ? nutritionPaths.memberSavedMeals
       : nutritionPath(nutritionPaths.memberSavedMeal, { id });
-    return savedMealResultSchema.parse(
+    return savedIdSchema.parse(
       await this.#post(path, input, ApiClient.#bearer(token), id === undefined ? 'POST' : 'PUT'),
     ).id;
   }
@@ -2353,13 +2354,19 @@ export default class ApiClient {
     await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 
-  async addWater(token: string, input: WaterInput): Promise<void> {
-    await this.#post(nutritionPaths.memberWater, input, ApiClient.#bearer(token));
+  /** Records water and answers the id of the record. */
+  async addWater(token: string, input: WaterInput): Promise<string> {
+    return savedIdSchema.parse(
+      await this.#post(nutritionPaths.memberWater, input, ApiClient.#bearer(token)),
+    ).id;
   }
 
-  async removeWater(token: string, id: string): Promise<void> {
+  /** Removes a record of water and answers how much it had. */
+  async removeWater(token: string, id: string): Promise<number> {
     const path = nutritionPath(nutritionPaths.memberWaterEntry, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    return waterRemovedSchema.parse(
+      await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE'),
+    ).millilitres;
   }
 
   async setWaterGoal(token: string, waterMl: number | null): Promise<void> {

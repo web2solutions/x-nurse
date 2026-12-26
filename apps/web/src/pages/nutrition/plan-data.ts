@@ -38,11 +38,7 @@ export function restorable(
 
 /** The dish of a planned meal, as a write takes it; an undo gives the meal its name back. */
 export function dishOf(meal: PlanMeal | undefined): Pick<PlanMealInput, 'dish'> {
-  if (!meal?.dish || (meal.dish.recipeId === null && meal.dish.savedMealId === null)) {
-    return {};
-  }
-  const { recipeId, savedMealId, scale } = meal.dish;
-  return { dish: { recipeId, savedMealId, scale } };
+  return meal?.dish ? { dish: { ...meal.dish } } : {};
 }
 
 /** What a planned meal is called: its dish, or else its foods (029/FR-021). */

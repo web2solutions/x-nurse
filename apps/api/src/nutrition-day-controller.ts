@@ -207,15 +207,20 @@ export default class NutritionDayController {
       if (!NutritionDay.allows(input.localDay, await services.today(memberId))) {
         return fail(400, 'refused', ['day-invalid']);
       }
-      await services.days.add(memberId, input.localDay, input.millilitres);
-      return done;
+      return ok({
+        id: await services.days.add(memberId, input.localDay, input.millilitres),
+      }, 201);
     });
   }
 
   async removeWater(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.remove(request, (memberId, id) => (
-      this.#deps.services.days.remove(memberId, id)
-    ));
+    return this.#gate.member(request, async (memberId) => {
+      const id = NutritionGate.id(request);
+      const millilitres = id === null
+        ? null
+        : await this.#deps.services.days.remove(memberId, id);
+      return millilitres === null ? fail(404, 'not_found') : ok({ millilitres });
+    });
   }
 
   async setGoals(request: ApiRequest): Promise<ApiResponse> {

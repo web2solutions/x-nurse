@@ -270,17 +270,29 @@ test('029/FR-005 water, favorites, a copied plan, and the shopping list go back'
   await enter(page, a.email);
   // Vitamins and minerals say what part of the day they are (029/T-035).
   await expect(page.getByTestId('micro-share-iron')).toContainText('da referência do dia');
+  // Without a graphics card the first drawing of the plate holds the page for seconds, longer
+  // than a notice stays, so the writes start when the plate is drawn.
+  await expect(page.getByTestId('plate-stage').first()).toHaveAttribute('data-live', 'true', { timeout: 30_000 });
   await page.getByTestId('water-add-300').click();
   await expect(page.getByTestId('strip-water')).toContainText('300 ml');
   await undo(page).click();
   await expect(page.getByTestId('strip-water')).toContainText('0 ml');
   expect(await water()).toBe(0);
+  // Another device drinks before the notice is used, and its record stays.
+  await page.getByTestId('water-add-200').click();
+  await expect(page.getByTestId('strip-water')).toContainText('200 ml');
+  await write(request, a.token, 'water', { localDay: today, millilitres: 40 }, 'POST');
+  await undo(page).click();
+  await expect(page.getByTestId('strip-water')).toContainText('40 ml');
+  expect(await water()).toBe(40);
+  await page.getByTestId('water-undo').click();
+  await expect(page.getByTestId('water-total')).toHaveText(/^0 ml/u);
   await page.getByTestId('water-add-500').click();
   await expect(page.getByTestId('strip-water')).toContainText('500 ml');
   await page.getByTestId('water-undo').click();
   await expect(page.getByTestId('water-total')).toHaveText(/^0 ml/u);
-  // The notice of the first write may still be there, and its Desfazer is not this one.
-  await expect(page.getByText('Último registro de água removido')).toBeVisible();
+  // Notices of earlier writes may still be there, and their Desfazer is not this one.
+  await expect(page.getByText('Último registro de água removido').last()).toBeVisible();
   await undo(page).click();
   await expect(page.getByTestId('water-total')).toHaveText(/^500 ml/u);
 
@@ -502,6 +514,13 @@ test('029/FR-005 a deleted meal comes back once, even when its diets fail at fir
   });
   const { id } = await created.json() as { id: string };
   await write(request, a.token, `saved-meals/${id}/diets`, { diets: ['vegana'] });
+  const { today } = await readDay(request, a.token);
+  await write(request, a.token, 'plan/meals', {
+    localDay: shiftDay(today, 1),
+    mealSlot: 'lunch',
+    items: [{ foodId: rice, ownFoodId: null, grams: 100 }],
+    dish: { recipeId: null, savedMealId: id, scale: 1 },
+  });
   await enter(page, a.email);
   await page.getByTestId('nutrition-start').click();
   await page.getByRole('tab', { name: 'Refeições' }).click();
@@ -514,6 +533,11 @@ test('029/FR-005 a deleted meal comes back once, even when its diets fail at fir
   await expect(page.getByText('Desfeito')).toBeVisible();
   const { savedMeals } = await read<{ savedMeals: { id: string; name: string }[] }>(request, a.token, 'shelf');
   expect(savedMeals).toHaveLength(1);
+  // What was planned from the meal is that dish again.
+  const { days } = await read<Plan>(request, a.token, `plan?day=${shiftDay(today, 1)}`);
+  expect(days.flatMap(({ meals }) => meals)).toMatchObject([
+    { dish: { name: 'Prato da casa', savedMealId: savedMeals[0]!.id } },
+  ]);
   expect(await read(request, a.token, 'diet-tags'))
     .toMatchObject({ meals: [{ id: savedMeals[0]!.id, diets: ['vegana'] }] });
 });

@@ -211,7 +211,7 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
     }));
   }
 
-  async addMeal(memberId: string, meal: SavedMeal): Promise<void> {
+  async addMeal(memberId: string, meal: SavedMeal, restored = false): Promise<void> {
     await withAccount(this.#sequelize, memberId, async (transaction) => {
       await this.#run(
         transaction,
@@ -222,6 +222,15 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
         },
       );
       await this.#writeItems(transaction, memberId, meal);
+      if (restored) {
+        await this.#run(
+          transaction,
+          `UPDATE planned_dishes SET saved_meal_id = :id
+           WHERE account_id = :memberId AND name = :name
+             AND recipe_id IS NULL AND saved_meal_id IS NULL`,
+          { id: meal.id, memberId, name: meal.name },
+        );
+      }
     });
   }
 

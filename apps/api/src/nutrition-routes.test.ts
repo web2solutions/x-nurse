@@ -525,11 +525,13 @@ describe('nutrition routes (008/T-103)', () => {
 
       // Water and its goal.
       await send('PUT', 'goals', { waterMl: 2500 }, 204);
-      await send('POST', 'water', { localDay: day, millilitres: 250 }, 204);
+      const drunk = await send('POST', 'water', { localDay: day, millilitres: 250 }, 201);
       const { water } = await read('day');
+      expect(water.lastId).toBe(drunk.id);
       expect(water).toMatchObject({ totalMl: 250, goalMl: 2500 });
       expect((await call('DELETE', `${root}/water/${water.lastId}`, other)).status).toBe(404);
-      await send('DELETE', `water/${water.lastId}`, undefined, 204);
+      expect(await send('DELETE', `water/${water.lastId}`, undefined, 200))
+        .toEqual({ millilitres: 250 });
       await send('DELETE', 'water/nope', undefined, 404);
       expect((await read('day')).water.totalMl).toBe(0);
 
@@ -770,8 +772,8 @@ describe('nutrition routes (008/T-103)', () => {
           }],
         }, 201);
       }, Promise.resolve());
-      await send('POST', 'water', { localDay: back(1), millilitres: 400 }, 204);
-      await send('POST', 'water', { localDay: back(1), millilitres: 600 }, 204);
+      await send('POST', 'water', { localDay: back(1), millilitres: 400 }, 201);
+      await send('POST', 'water', { localDay: back(1), millilitres: 600 }, 201);
       await send('PUT', 'measurements', { values: { waistCm: 90 } }, 200);
       await new PostgresMeasurementStore(rig.database).save(accountId(token), back(9), {
         values: { waistCm: 92, neckCm: 40 }, manualBodyFatPercent: 20,

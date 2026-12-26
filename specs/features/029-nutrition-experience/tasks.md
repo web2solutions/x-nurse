@@ -232,7 +232,10 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | XNU-420. An export made before the dishes existed no longer opened | An absent list reads as empty, and a malformed one is still refused |
 | XNU-421. A size or an amount could round to zero in the database | The least is 0.001, and a dish with a food below it at half its size is not offered |
 | XNU-422. A planned meal that was skipped still took energy from the next one | Only the meals after the next one have their energy set apart |
-| XNU-427. Any new migration fails the check of the promoted catalog (034/FR-018) | The author of 034 or the owner promotes a release or narrows the check. The hash is not written by hand |
+| XNU-427. Any new migration fails the check of the promoted catalog (034/FR-018) | The owner decided that all data enters `dev` and is validated later in the backoffice (034/FR-024). The check lists what has no release and continues. The hosted seed still refuses it |
+| An undo of water removed whatever record was the last one | The API answers the id it recorded and the amount it removed, so an undo touches only its own record |
+| An undo lost the name of a dish whose recipe or saved meal was gone | The name goes with the undo |
+| A deleted meal that came back was no longer the dish of what was planned from it | The planned meals that lost it point to it again |
 
 ### XNU-365 • T-010 CI regression
 

@@ -99,10 +99,10 @@ function rig(foods: Food[], source: LoggedEntry[], mealFoods: Food[] = foods) {
         return { totalMl: 0, lastId: null };
       },
       async add() {
-        await Promise.resolve();
+        return 'water';
       },
       async remove() {
-        return false;
+        return null;
       },
       async goal() {
         return null;
