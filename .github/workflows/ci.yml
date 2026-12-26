@@ -814,9 +814,11 @@ jobs:
         if: always()
         run: bash .circleci/zap-baseline.sh stop
 
+  # Off unless the owner sets the repository variable HOSTED_DATABASE_REFRESH to "on"
+  # (019/FR-011, decision 0054). While it is off, nothing is published either (019/FR-009).
   hosted-catalog-seed:
     needs: [checks, e2e, zap-baseline]
-    if: vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'
+    if: vars.CI_PROVIDER == 'actions' && vars.HOSTED_DATABASE_REFRESH == 'on' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     # The secrets of this job belong in an environment that only main can use (decision 0042).
@@ -842,6 +844,7 @@ jobs:
           bun run install:frozen
       - name: Refresh the hosted catalog
         env:
+          HOSTED_DATABASE_REFRESH: ${{ vars.HOSTED_DATABASE_REFRESH }}
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SITE_URL: ${{ secrets.SITE_URL }}

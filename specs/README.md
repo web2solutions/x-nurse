@@ -169,6 +169,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0051 | Anatomical atlas from openly licensed models (amends 0026) | Accepted (XNU-329) |
 | 0052 | Collaterals, evidence, and facts as sourced records | Accepted (XNU-329) |
 | 0053 | Catalog data lake on the owner Mac | Accepted (XNU-352) |
+| 0054 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
 
 ## Security
 
