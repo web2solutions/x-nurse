@@ -25,6 +25,7 @@
 | T-012 | Gate deployment on the refresh from the same provider and commit | 019/FR-009, AC-009.1 | T-002 | Test that runs the gate of the workflow file against recorded statuses |
 | T-013 | Turn the refresh off unless the owner sets `HOSTED_DATABASE_REFRESH` to `on`, in the workflow and in the script | 019/FR-011, AC-011.1 | T-002, T-012 | Script test with the variable absent and with other values; parity test of the job condition; gate test of a skipped refresh |
 | T-014 | Turn the deploy off unless the owner sets `VERCEL_DEPLOY` to `on` | 019/FR-012, AC-012.1 | T-012 | Test of the condition of the deploy workflow |
+| T-015 | Compare both switches exactly in the deploy, and let each provider authorize it only with its own refresh | 019/FR-011, FR-012, AC-011.1, AC-012.1 | T-013, T-014 | `deploy-provider-gate.test.ts` runs the step with refused values; `cli.test.ts` pairs a skipped refresh with an earlier success of the other provider |
 
 ## Progress
 
@@ -42,6 +43,7 @@
 - [x] T-012
 - [x] T-013
 - [x] T-014
+- [x] T-015 (XNU-403, XNU-404)
 
 ## Done when
 
