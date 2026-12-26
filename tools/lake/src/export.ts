@@ -73,14 +73,34 @@ export default class LocalCatalog {
     return inputs;
   }
 
-  static async verifyPromotion(files?: Record<string, string>): Promise<void> {
+  /** The seed inputs that no promoted release covers yet, and those it has and the seed lost. */
+  static async unpromoted(files?: Record<string, string>): Promise<string[]> {
     const promotion = files ?? (JSON.parse(
       await readFile('tools/lake/promotion.json', 'utf8'),
     ) as { Files: Record<string, string> }).Files;
     const inputs = await LocalCatalog.seedFiles();
-    if (Object.keys(promotion).length !== inputs.length || inputs.some(({ name, raw }) => (
-      promotion[name] !== createHash('sha256').update(raw).digest('hex')
-    ))) throw new Error('Seed differs from the promoted catalog. Restore the approved artifact.');
+    const known = new Set(inputs.map(({ name }) => name));
+    return [
+      ...inputs.filter(({ name, raw }) => (
+        promotion[name] !== createHash('sha256').update(raw).digest('hex')
+      )).map(({ name }) => name),
+      ...Object.keys(promotion).filter((name) => !known.has(name)),
+    ];
+  }
+
+  /**
+   * Development takes data that was not validated, and an operator validates it in the backoffice
+   * (034/FR-024). The hosted database still takes only the promoted release.
+   */
+  static async verifyPromotion(strict: boolean, files?: Record<string, string>): Promise<void> {
+    const names = await LocalCatalog.unpromoted(files);
+    if (names.length === 0) {
+      return;
+    }
+    if (strict) {
+      throw new Error('Seed differs from the promoted catalog. Restore the approved artifact.');
+    }
+    process.stderr.write(`Not in a promoted release yet: ${names.join(', ')}\n`);
   }
 
   private static recommendations(sets: boolean) {
@@ -199,7 +219,7 @@ export default class LocalCatalog {
 }
 
 if (import.meta.main && process.argv[2] === '--verify') {
-  await LocalCatalog.verifyPromotion();
+  await LocalCatalog.verifyPromotion(process.argv.includes('--strict'));
 } else if (import.meta.main) {
   const key = Buffer.from(process.env.LAKE_DEMO_KEY ?? '', 'hex');
   await LocalCatalog.run(process.env.DATABASE_URL ?? '', process.argv[2] ?? '', key);
