@@ -102,8 +102,22 @@ test('lake consent is separate, opt-in only and revocable', async ({ page, reque
     const partner = await identity(other.email);
     const save = async (enabled: boolean) => {
       await consent.setChecked(enabled);
-      await page.getByRole('button', { name: 'Salvar perfil' }).click();
+      const submit = page.getByRole('button', { name: 'Salvar perfil' });
+      if (enabled) {
+        // 034/FR-012. Hold the real write open while a second submission is attempted.
+        await owner.query('BEGIN');
+        try {
+          await owner.query('SELECT 1 FROM profiles WHERE member_id=$1 FOR UPDATE', [subject.member]);
+          await submit.click();
+          await expect(consent).toBeDisabled();
+          await expect(submit).toBeDisabled();
+          await submit.evaluate((button) => button.closest('form')?.requestSubmit());
+        } finally {
+          await owner.query('ROLLBACK');
+        }
+      } else await submit.click();
       await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
+      await expect(consent).toBeEnabled();
       await page.reload();
       await expect(consent).toBeChecked({ checked: enabled });
       const rows = await projection(subject);

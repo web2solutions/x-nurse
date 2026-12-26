@@ -1,6 +1,6 @@
 {
-  "Snapshot": "a49d435f92e0272d265ce717f45db35fd80da50a86765352eab13eaaa981a649",
-  "Gold": "b7f0d126232f60144fb508f667db3f6f08a09ed9b7438856408e0a507658326b",
+  "Snapshot": "bed474e56160d3647e35be234232e5e06919e2cf65b333d4212827c6e4638bb1",
+  "Gold": "6fdbd0219b78ada7fdd882b9fbedf4119ab863cd711c5641ba3af4f7a522adbd",
   "Files": {
     "packages/adapters/data/exercises.json": "87277b81a3a11b86d4db3519d5404add7d859475b80c16c9a119c2b41b7dec52",
     "packages/adapters/data/food-corrections.json": "a265c77a8f669a8925a240374d05c2b5c2b2bb5be8beeb155063001d5bef2984",
