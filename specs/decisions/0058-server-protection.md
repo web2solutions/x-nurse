@@ -1,6 +1,6 @@
 # 0058: The server is protected without a company in front of it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 035-own-server, 002-platform-backend (FR-021)

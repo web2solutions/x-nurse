@@ -1,6 +1,6 @@
 # 0055: The product runs on the owner's own server
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 035-own-server, 002-platform-backend, 019-hosted-catalog-seed, 026-two-ci-providers. When accepted, it replaces the hosting clauses of 0001 and 0002, the Vercel runtime clause of 0049, and decision 0035. It keeps the order of 0041. Mail is in 0057 and protection in 0058.

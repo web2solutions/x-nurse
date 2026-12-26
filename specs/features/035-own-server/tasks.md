@@ -4,7 +4,7 @@
 - **Plan:** [plan.md](plan.md)
 - **Last updated:** 2026-12-26
 
-> Nothing starts before the owner approves the spec. **Owner** marks a step that waits for the
+> The owner approved the spec on 2026-12-26. **Owner** marks a step that waits for the
 > owner's action or explicit yes. The Linear issue is claimed and updated before the step runs.
 
 | ID | Task | Covers | Depends on | Linear | Verification |
@@ -41,7 +41,7 @@
 
 ## Progress
 
-Linear holds the progress. No task has started.
+Linear holds the progress. T-001 was done on 2026-12-26.
 
 ## Done when
 

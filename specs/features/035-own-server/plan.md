@@ -1,7 +1,7 @@
 # Plan 035: Own server
 
 - **Spec:** [spec.md](spec.md) (must be `Approved`)
-- **Status:** Draft
+- **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
 - **Last updated:** 2026-12-26
 
@@ -13,7 +13,7 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass when approved | Spec 035 is In Review |
+| I. Spec first | Pass | The owner approved spec 035 on 2026-12-26 |
 | II. Spec is source of truth | Pass | Every phase names its requirements |
 | III. Testable requirements | Pass | Section 3 |
 | IV. Traceability | Pass | `tasks.md` and Linear |

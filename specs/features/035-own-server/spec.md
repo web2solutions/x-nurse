@@ -1,6 +1,6 @@
 # Spec 035: Own server
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
 - **Last updated:** 2026-12-26
@@ -225,3 +225,4 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | The owner asked for domain records, simple mail with its records, a minimal firewall, and rules against floods; verification stays as it is. The move uses a new server, because the present one cannot change system family. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner chose the addresses, Resend, and 4 GB of memory, and decided against Cloudflare | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Administration by key from any network, because the owner's address is not fixed. The owner decided against a private tunnel | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Approved by the owner. The defaults of section 11 apply. The new server, the cutover, and the removal of the old server still wait for one yes each | Claude Code for Eduardo Almeida |
