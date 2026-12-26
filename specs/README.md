@@ -103,6 +103,7 @@ Only `Approved` (or later) specs may be implemented.
 | 030 | X-Coach color and theme system | Done (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |
 | 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
+| 037 | Recipe review in the backoffice | In Review (XNU-405) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
