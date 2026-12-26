@@ -196,7 +196,7 @@ export type {
 export { default as FoodShelf } from './food-shelf';
 export type {
   FoodMeasure, FoodShelfStore, LabelInput, OwnFoodResult, RecentFood, RecentFoodStore, SavedMeal,
-  SavedMealInput, SavedMealItem, SavedMealResult, SavedMealView, ShelfFood, ShelfView,
+  MealTies, SavedMealInput, SavedMealItem, SavedMealResult, SavedMealView, ShelfFood, ShelfView,
 } from './food-shelf';
 export { default as ManageFoodCatalog } from './manage-food-catalog';
 export type {

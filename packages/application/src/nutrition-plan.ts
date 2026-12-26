@@ -146,14 +146,14 @@ export interface PlanStore extends PlanAdherenceReader {
     dishes?: readonly PlannedDish[],
   ): Promise<'written' | 'closed' | 'changed'>;
   /**
-   * Replaces the foods of each meal, whatever they hold, and answers what they held, read in the
-   * same transaction; null, with nothing written, when one of them is closed.
+   * Reads the plan of some days and writes over other meals what `write` makes of it, in one
+   * transaction, so no change comes between. It answers what those meals held; null, with
+   * nothing written, when one of them is closed.
    */
   overwrite(
     memberId: string,
-    meals: readonly MealKey[],
-    items: readonly PlanItem[],
-    dishes: readonly PlannedDish[],
+    days: readonly string[],
+    write: (source: PlanContents) => PlanContents & { readonly meals: readonly MealKey[] },
   ): Promise<PlanContents | null>;
   /** Changes grams of one day; false, with nothing written, when a food is not as expected. */
   setGrams(
@@ -417,32 +417,23 @@ export default class NutritionPlan {
     if (stopped) {
       return refused(stopped);
     }
-    const sources = await pairs.reduce<Promise<(
-    readonly PlanItem[])[]>>(
-      async (previous, { fromDay }) => [
-        ...await previous, await this.#store.items(memberId, fromDay, fromDay),
-      ],
-      Promise.resolve([]),
-      );
-    const items = pairs.flatMap(({ toDay }, index) => sources[index]!.map((item): PlanItem => ({
-      ...item, id: this.#newId(), localDay: toDay,
-    })));
-    if (items.length === 0) {
-      return refused('nothing-to-copy');
-    }
-    const meals = pairs.filter((_pair, index) => sources[index]!.length > 0)
-      .flatMap(({ toDay }) => mealSlots.map((mealSlot) => ({ localDay: toDay, mealSlot })));
-    const dishes = await pairs.reduce<Promise<PlannedDish[]>>(
-      async (previous, { fromDay, toDay }) => [
-        ...await previous,
-        ...(await this.#store.dishes(memberId, fromDay, fromDay))
-          .map((dish) => ({ ...dish, localDay: toDay, fillId: null })),
-      ],
-      Promise.resolve([]),
+    let written: PlanContents & { readonly meals: readonly MealKey[] } = {
+      meals: [], items: [], dishes: [],
+    };
+    const before = await this.#store.overwrite(
+      memberId,
+      [...new Set(pairs.map(({ fromDay }) => fromDay))],
+      (source) => {
+        written = this.#copied(pairs, source);
+        return written;
+      },
     );
-    const before = await this.#store.overwrite(memberId, meals, items, dishes);
     if (before === null) {
       return refused('meal-closed');
+    }
+    const { meals, items } = written;
+    if (items.length === 0) {
+      return refused('nothing-to-copy');
     }
     const known = await this.#foods.find(memberId, before.items);
     const gone = new Set(before.items.filter((_item, index) => known[index] === null)
@@ -461,6 +452,24 @@ export default class NutritionPlan {
           },
         }];
       }),
+    };
+  }
+
+  /** What each day of a copy receives. A source with no plan writes nothing. */
+  #copied(
+    pairs: readonly { readonly fromDay: string; readonly toDay: string }[],
+    source: PlanContents,
+  ): PlanContents & { readonly meals: readonly MealKey[] } {
+    const of = <T extends MealKey>(all: readonly T[], day: string): T[] => (
+      all.filter(({ localDay }) => localDay === day)
+    );
+    return {
+      meals: pairs.filter(({ fromDay }) => of(source.items, fromDay).length > 0)
+        .flatMap(({ toDay }) => mealSlots.map((mealSlot) => ({ localDay: toDay, mealSlot }))),
+      items: pairs.flatMap(({ fromDay, toDay }) => of(source.items, fromDay)
+        .map((item) => ({ ...item, id: this.#newId(), localDay: toDay }))),
+      dishes: pairs.flatMap(({ fromDay, toDay }) => of(source.dishes, fromDay)
+        .map((dish) => ({ ...dish, localDay: toDay, fillId: null }))),
     };
   }
 

@@ -218,17 +218,28 @@ export const measureInputSchema = z.object({
 
 const yieldPortions = z.number().positive().max(100).nullable();
 
-/** A saved meal; with a yield in portions it is a recipe (014/FR-045). */
 /** The id a write gave to what it saved. */
 export const savedIdSchema = z.object({ id: z.uuid() });
 
+export const dietSlugs = [
+  'cetogenica', 'low-carb', 'mediterranea', 'jejum-intermitente', 'paleo',
+  'vegana', 'iifym', 'detox', 'dash', 'atkins',
+] as const;
+
+/** What a deleted meal takes with it: its diets, and the planned meals it was the dish of. */
+export const mealTiesSchema = z.object({
+  diets: z.array(z.enum(dietSlugs)).max(dietSlugs.length),
+  planned: z.array(z.object({ localDay, mealSlot, name: z.string().min(1).max(200) })).max(1_000),
+});
+
+/** A saved meal; with a yield in portions it is a recipe (014/FR-045). */
 export const savedMealInputSchema = z.object({
   name: text(80).min(1),
   // A page opened before recipes existed sends no yield.
   yieldPortions: yieldPortions.default(null),
   items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).min(1).max(30),
-  /** A deleted meal that comes back is again the dish of what was planned from it (029/FR-005). */
-  restored: z.boolean().optional(),
+  /** A deleted meal comes back with its id and its ties, so a second try adds none (029/FR-005). */
+  restored: mealTiesSchema.extend({ id: z.uuid() }).optional(),
 });
 
 export const waterRemovedSchema = z.object({ millilitres: z.number().int() });
@@ -811,11 +822,6 @@ export const nutritionExportSchema = z.object({
     ])),
   })),
 });
-
-export const dietSlugs = [
-  'cetogenica', 'low-carb', 'mediterranea', 'jejum-intermitente', 'paleo',
-  'vegana', 'iifym', 'detox', 'dash', 'atkins',
-] as const;
 export const dietOccasions = [
   'breakfast', 'meal', 'snack', 'dessert', 'pre-training', 'post-training',
 ] as const;
@@ -1182,6 +1188,7 @@ export type FavoriteInput = z.infer<typeof favoriteInputSchema>;
 export type AvoidedInput = z.infer<typeof avoidedInputSchema>;
 export type MeasureInput = z.infer<typeof measureInputSchema>;
 export type FoodMeasure = z.infer<typeof foodMeasureSchema>;
+export type MealTies = z.infer<typeof mealTiesSchema>;
 export type SavedMealInput = z.infer<typeof savedMealInputSchema>;
 export type WaterInput = z.infer<typeof waterInputSchema>;
 export type NutritionDayView = z.infer<typeof nutritionDaySchema>;

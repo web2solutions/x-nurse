@@ -1,6 +1,4 @@
-import {
-  dietSlugs, type FoodShelfView, type SavedMealInput, type ShelfFood,
-} from '@x-nurse/contracts';
+import type { FoodShelfView, SavedMealInput, ShelfFood } from '@x-nurse/contracts';
 import { api } from '../../api';
 import { refOf } from './amounts';
 import type { Saved } from './use-nutrition';
@@ -25,7 +23,7 @@ export async function keepMeal(
 ): Promise<Saved> {
   if (before === null) {
     const id = await api.saveMeal(token, input);
-    return { text, undo: (bearer) => api.deleteSavedMeal(bearer, id) };
+    return { text, undo: async (bearer) => { await api.deleteSavedMeal(bearer, id); } };
   }
   await api.saveMeal(token, input, before.id);
   const old = inputOf(before);
@@ -38,29 +36,16 @@ export async function keepMeal(
 }
 
 /**
- * Deletes a meal. The way back saves it again with its diets. It may run again after it failed
- * halfway, so a meal that an earlier try saved is found and never saved twice (029/FR-005).
+ * Deletes a meal. The way back saves it with its id, its diets, and its places in the plan, all
+ * in one write, so running it again after a failure never saves it twice (029/FR-005).
  */
 export async function dropMeal(token: string, meal: SavedMeal, text: string): Promise<Saved> {
-  const { meals } = await api.dietTags(token);
-  const tagged: readonly string[] = meals.find(({ id }) => id === meal.id)?.diets ?? [];
-  const diets = dietSlugs.filter((slug) => tagged.includes(slug));
-  await api.deleteSavedMeal(token, meal.id);
+  const ties = await api.deleteSavedMeal(token, meal.id);
   const old = inputOf(meal);
-  let known: ReadonlySet<string> | null = null;
   return {
     text,
     undo: old === null ? null : async (bearer) => {
-      const { savedMeals } = await api.foodShelf(bearer);
-      const earlier = known;
-      known ??= new Set(savedMeals.map(({ id }) => id));
-      const saved = earlier === null ? undefined : savedMeals.find((one) => (
-        one.name === old.name && !earlier.has(one.id)
-      ));
-      const id = saved?.id ?? await api.saveMeal(bearer, { ...old, restored: true });
-      if (diets.length > 0) {
-        await api.saveDietTags(bearer, id, { diets });
-      }
+      await api.saveMeal(bearer, { ...old, restored: { id: meal.id, ...ties } });
     },
   };
 }

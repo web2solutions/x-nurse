@@ -203,7 +203,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       ...Array.from({ length: 5 }, (): [number, unknown] => [204, null]),
       [201, { id: '00000000-0000-4000-8000-000000000003' }],
       [200, { id: '00000000-0000-4000-8000-000000000003' }],
-      [204, null],
+      [200, { diets: ['vegana'], planned: [] }],
       [201, { id: '00000000-0000-4000-8000-000000000004' }],
       [200, { millilitres: 250 }],
       [204, null],
@@ -238,7 +238,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect(await api.saveMeal('tok', { name: 'Almoço', yieldPortions: null, items: [] }))
       .toBe('00000000-0000-4000-8000-000000000003');
     await api.saveMeal('tok', { name: 'Bolo', yieldPortions: 8, items: [] }, 's1');
-    await api.deleteSavedMeal('tok', 's1');
+    expect(await api.deleteSavedMeal('tok', 's1')).toEqual({ diets: ['vegana'], planned: [] });
     expect(await api.addWater('tok', { localDay: '2026-12-17', millilitres: 250 }))
       .toBe('00000000-0000-4000-8000-000000000004');
     expect(await api.removeWater('tok', 'w1')).toBe(250);

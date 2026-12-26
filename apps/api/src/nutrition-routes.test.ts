@@ -562,7 +562,7 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await read('shelf')).savedMeals).toContainEqual(expect.objectContaining({
         id: pot.id, yieldPortions: 5,
       }));
-      await send('DELETE', `saved-meals/${pot.id}`, undefined, 204);
+      await send('DELETE', `saved-meals/${pot.id}`, undefined, 200);
       await send('PUT', 'avoided', { ...ref, avoided: true }, 204);
       await send('PUT', 'avoided', { foodId: MISSING_ID, ownFoodId: null, avoided: true }, 404);
       const pan = await send('POST', 'measures', { ...ref, label: 'pote', grams: 180 }, 201);
@@ -652,7 +652,7 @@ describe('nutrition routes (008/T-103)', () => {
       // The history keeps the names of foods that are gone (014/FR-004).
       const kept = (await read(`day?day=${back(1)}`)).entries as { foodName: string }[];
       expect(kept.map((one) => one.foodName)).toEqual(['Arroz branco', 'Barra']);
-      await send('DELETE', `saved-meals/${saved.id}`, undefined, 204);
+      await send('DELETE', `saved-meals/${saved.id}`, undefined, 200);
 
       // A preview answers the new target and stores nothing (014/AC-040.2).
       const before = await read('target');

@@ -146,29 +146,21 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
 
   async overwrite(
     memberId: string,
-    meals: readonly MealKey[],
-    items: readonly PlanItem[],
-    dishes: readonly PlannedDish[],
+    days: readonly string[],
+    write: (source: PlanContents) => PlanContents & { readonly meals: readonly MealKey[] },
   ): Promise<PlanContents | null> {
     return this.#locked(memberId, async (transaction) => {
+      const { meals, items, dishes } = write(
+        await this.#contents(transaction, 'local_day IN (:days)', { memberId, days }),
+      );
       const keys = JSON.stringify(meals);
       if (await this.#anyClosed(transaction, memberId, keys)) {
         return null;
       }
-      const before = await this.#run<ItemRow>(
-        transaction,
-        `SELECT ${itemColumns} FROM plan_items WHERE account_id = :memberId AND ${inMeals}
-         ORDER BY local_day, meal_slot, position`,
-        { memberId, keys },
-      );
-      const named = await this.#run<DishRow>(
-        transaction,
-        `SELECT ${dishColumns} FROM planned_dishes WHERE account_id = :memberId AND ${inMeals}`,
-        { memberId, keys },
-      );
+      const before = await this.#contents(transaction, inMeals, { memberId, keys });
       await this.#clear(transaction, memberId, keys);
       await this.#insert(transaction, memberId, items, dishes);
-      return { items: before.map(itemOf), dishes: named.map(dishOf) };
+      return before;
     });
   }
 
@@ -444,6 +436,26 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
       replacements,
     );
     return rows.map(itemOf);
+  }
+
+  /** The foods and dishes of some meals, under the lock of the plan. */
+  async #contents(
+    transaction: Transaction,
+    where: string,
+    replacements: Record<string, unknown>,
+  ): Promise<PlanContents> {
+    const items = await this.#run<ItemRow>(
+      transaction,
+      `SELECT ${itemColumns} FROM plan_items WHERE account_id = :memberId AND ${where}
+       ORDER BY local_day, meal_slot, position`,
+      replacements,
+    );
+    const dishes = await this.#run<DishRow>(
+      transaction,
+      `SELECT ${dishColumns} FROM planned_dishes WHERE account_id = :memberId AND ${where}`,
+      replacements,
+    );
+    return { items: items.map(itemOf), dishes: dishes.map(dishOf) };
   }
 
   async #anyClosed(
