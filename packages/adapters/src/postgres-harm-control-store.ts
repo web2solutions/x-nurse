@@ -80,30 +80,43 @@ export default class PostgresHarmControlStore {
     });
   }
 
-  /** Stores each sourced context once. A second run, or an equal one of an operator, adds none. */
+  /**
+   * Makes the sourced contexts equal to the committed ones, in one transaction: a new one enters, a
+   * corrected source replaces the old one, and one that left the file goes. A context an operator
+   * stored has no source, so it stays as it is, and an equal one of the file adds nothing to it.
+   * Answers with how many entered.
+   */
   seed(rows: readonly SourcedHarmControlContext[]): Promise<number> {
+    const replacements = {
+      rows: JSON.stringify(rows.map(({ productSlug, ...row }) => ({ slug: productSlug, ...row }))),
+    };
+    const wanted = `jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
+      slug text, collateral text, cycle text, complaint text, sex text, source text)`;
+    const same = `h.product_slug = v.slug AND h.collateral = v.collateral
+      AND h.cycle IS NOT DISTINCT FROM v.cycle
+      AND h.complaint IS NOT DISTINCT FROM v.complaint
+      AND h.sex IS NOT DISTINCT FROM v.sex`;
     return this.#as('app_operator', async (transaction) => {
+      const options = { replacements, transaction };
+      await this.#sequelize.query(
+        `DELETE FROM harm_control_contexts AS h
+          WHERE h.source IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${wanted} WHERE ${same})`,
+        options,
+      );
+      await this.#sequelize.query(
+        `UPDATE harm_control_contexts AS h SET source = v.source
+           FROM ${wanted}
+          WHERE h.source IS NOT NULL AND h.source <> v.source AND ${same}`,
+        options,
+      );
       const [added] = await this.#sequelize.query(
         `INSERT INTO harm_control_contexts
            (id, product_slug, collateral, cycle, complaint, sex, source)
          SELECT gen_random_uuid(), v.slug, v.collateral, v.cycle, v.complaint, v.sex, v.source
-           FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(
-             slug text, collateral text, cycle text, complaint text, sex text, source text)
-          WHERE NOT EXISTS (
-            SELECT 1 FROM harm_control_contexts AS h
-             WHERE h.product_slug = v.slug AND h.collateral = v.collateral
-               AND h.cycle IS NOT DISTINCT FROM v.cycle
-               AND h.complaint IS NOT DISTINCT FROM v.complaint
-               AND h.sex IS NOT DISTINCT FROM v.sex)
+           FROM ${wanted}
+          WHERE NOT EXISTS (SELECT 1 FROM harm_control_contexts AS h WHERE ${same})
          RETURNING id`,
-        {
-          replacements: {
-            rows: JSON.stringify(rows.map(({ productSlug, ...row }) => ({
-              slug: productSlug, ...row,
-            }))),
-          },
-          transaction,
-        },
+        options,
       );
       return added.length;
     });
