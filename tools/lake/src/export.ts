@@ -1,7 +1,7 @@
 import { SQL } from 'bun';
 import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import {
-  mkdir, mkdtemp, readFile, writeFile,
+  mkdir, mkdtemp, readdir, readFile, writeFile,
 } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -14,6 +14,7 @@ const sources = [
   'product_formula_components', 'product_import_profiles', 'product_launch', 'product_texts',
   'products', 'program_days', 'program_exercises', 'programs', 'published_measures',
   'published_nutrients', 'stack_members', 'stack_phases', 'stacks',
+  'nutrient_estimates', 'food_index_sources',
 ];
 
 type Row = { body: string };
@@ -35,7 +36,19 @@ export default class LocalCatalog {
     if (!names?.length) throw new Error('Missing 019 inputs');
     const files = names.filter((name) => name.endsWith('.json'));
     files.push('tools/seed/data/change-set.json', 'tools/seed/data/demo-programs.json');
-    return Promise.all(files.map(async (name) => {
+    const migrations = 'packages/adapters/migrations';
+    const derivations = names.filter((name) => !name.endsWith('.json'));
+    const cards = 'tools/seed/src/peptide-cards.ts';
+    if (derivations.join(',') !== [cards, migrations].join(',')) {
+      throw new Error('Unexpected catalog derivation');
+    }
+    const scripts = (await readdir(migrations)).filter((name) => name.endsWith('.cjs')).sort();
+    const paths = [cards, ...scripts.map((file) => join(migrations, file))];
+    files.push('packages/adapters/data/sourced-nutrient-fills-3.json');
+    const hashes = await Promise.all(paths.map(async (name) => ({
+      name, sha256: createHash('sha256').update(await readFile(name)).digest('hex'),
+    })));
+    const inputs = await Promise.all(files.map(async (name) => {
       if (!/^(seed|tools\/seed\/data|packages\/adapters\/data)\/[\w-]+\.json$/u.test(name)) {
         throw new Error('Unexpected input');
       }
@@ -43,6 +56,8 @@ export default class LocalCatalog {
       JSON.parse(raw);
       return { name, raw };
     }));
+    inputs.push({ name: 'seed/lake-derivations.json', raw: JSON.stringify(hashes) });
+    return inputs;
   }
 
   static async verifyPromotion(files?: Record<string, string>): Promise<void> {
@@ -53,6 +68,20 @@ export default class LocalCatalog {
     if (Object.keys(promotion).length !== inputs.length || inputs.some(({ name, raw }) => (
       promotion[name] !== createHash('sha256').update(raw).digest('hex')
     ))) throw new Error('Seed differs from the promoted catalog. Restore the approved artifact.');
+  }
+
+  private static sourceQuery(table: string) {
+    if (table === 'guide_articles' || table === 'glossary_terms') {
+      const kind = table === 'guide_articles' ? 'article' : 'term';
+      return `SELECT DISTINCT ON (p.entry_id) jsonb_build_object(
+        'id', p.entry_id, 'version', p.version, 'slug', p.snapshot->'slug',
+        'fields', p.snapshot->'fields')::text AS body
+        FROM public.publications p JOIN public."${table}" e ON e.id = p.entry_id
+        WHERE p.kind = '${kind}' AND e.state = 'published' AND p.visible_from <= now()
+        ORDER BY p.entry_id, p.version DESC`;
+    }
+    return `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
+      FROM public."${table}" AS t ORDER BY body`;
   }
 
   static async snapshot(
@@ -66,13 +95,12 @@ export default class LocalCatalog {
     const privateProducts = await query(`SELECT 1 FROM products WHERE creator_group_id IS NOT NULL
       OR visibility IS DISTINCT FROM 'public' LIMIT 1`);
     if (privateProducts.length) throw new Error('Isolate the public catalog before export');
+    const counts: Record<string, number> = {};
     const dump = async (index: number): Promise<void> => {
       const table = sources[index];
       if (!table) return;
-      const rows = await query(
-        `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
-         FROM public."${table}" AS t ORDER BY body`,
-      ) as Row[];
+      const rows = await query(LocalCatalog.sourceQuery(table)) as Row[];
+      counts[table] = rows.length;
       await writeFile(join(dir, `${table}.jsonl`), rows.map((r) => r.body).join('\n'));
       await dump(index + 1);
     };
@@ -86,7 +114,7 @@ export default class LocalCatalog {
       cipher.final(), cipher.getAuthTag()]);
     await writeFile(join(dir, 'demo.sealed'), sealed, { mode: 0o600 });
     await writeFile(join(dir, 'seeds.json'), JSON.stringify(files));
-    await writeFile(join(dir, 'complete.json'), JSON.stringify({ tables: sources, demos: demos.length }));
+    await writeFile(join(dir, 'complete.json'), JSON.stringify({ tables: sources, counts, demos: demos.length }));
     return dir;
   }
 

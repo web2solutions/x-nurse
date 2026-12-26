@@ -17,6 +17,17 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
   const key = randomBytes(32);
   try {
     await migrateUp(db, migrationsDirectory);
+    // 034/T-002 and 003/FR-009: neither a working edit nor a scheduled version is public.
+    await db.query(`INSERT INTO glossary_terms (id, slug, state, definition_pt)
+      VALUES ('00000000-0000-4000-8000-000000000012', 'term', 'published', 'private-edit');
+      INSERT INTO publications (id, kind, entry_id, version, snapshot, published_at, visible_from)
+      SELECT gen_random_uuid(), 'term', id, 1,
+        '{"slug":"term","fields":{"definitionPt":"visible-text"}}', now(), now()
+        FROM glossary_terms WHERE slug = 'term';
+      INSERT INTO publications (id, kind, entry_id, version, snapshot, published_at, visible_from)
+      SELECT gen_random_uuid(), 'term', id, 2,
+        '{"slug":"term","fields":{"definitionPt":"future-text"}}', now(), now() + interval '1 day'
+        FROM glossary_terms WHERE slug = 'term';`);
     const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
       const [rows] = await db.query(statement);
       return rows.map((row) => {
@@ -25,13 +36,21 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
       });
     });
     const manifest = JSON.parse(await readFile(join(dir, 'complete.json'), 'utf8')) as {
-      tables: string[]; demos: number;
+      tables: string[]; demos: number; counts: Record<string, number>;
     };
-    expect(manifest.tables).toHaveLength(35);
+    expect(manifest.tables).toHaveLength(37);
+    expect(manifest.counts.glossary_terms).toBe(1);
+    expect(manifest.counts.guide_articles).toBe(0);
+    expect(manifest.counts.nutrient_estimates).toBe(0);
+    expect(manifest.counts.food_index_sources).toBe(0);
     expect(manifest.tables).not.toContain('profiles');
     expect(manifest.tables).not.toContain('lake_member_projection');
     expect(manifest.demos).toBe(0);
     expect(await readFile(join(dir, 'products.jsonl'), 'utf8')).toBe('');
+    const terms = await readFile(join(dir, 'glossary_terms.jsonl'), 'utf8');
+    expect(terms).toContain('visible-text');
+    expect(terms).not.toContain('private-edit');
+    expect(terms).not.toContain('future-text');
     const bytes = await readFile(join(dir, 'demo.sealed'));
     const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
     decipher.setAuthTag(bytes.subarray(-16));

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { identity, projection } from './lake-projection';
 import { origins } from './origins';
 import {
   createOperator, lastLink, operatorPassword, signUpCustomer,
@@ -15,6 +16,14 @@ const { backoffice } = origins;
 test('XNU-67 support requests, the account confirms, support completes a deletion', async ({ browser, page, request }) => {
   test.setTimeout(180_000);
   const email = await signUpCustomer(page, request);
+  // 034/AC-012.3. Keep consent enabled until the real deletion completes.
+  const subject = await identity(email);
+  await page.getByRole('link', { name: 'Meu perfil' }).first().click();
+  await page.getByLabel('Peso (kg)').fill('72,5');
+  await page.getByRole('checkbox', { name: /Autorizo o uso/ }).check();
+  await page.getByRole('button', { name: 'Salvar perfil' }).click();
+  await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
+  expect(await projection(subject)).toHaveLength(1);
 
   const office = await (await browser.newContext()).newPage();
   const agent = createOperator('support');
@@ -72,6 +81,7 @@ test('XNU-67 support requests, the account confirms, support completes a deletio
   await expect(detail.getByTestId('deletion-state')).toHaveText('Concluído');
   await expect(detail).toContainText('Titular pediu por e-mail, chamado 9001');
   await expect(detail).toContainText(agent);
+  expect(await projection(subject)).toHaveLength(0);
 
   await office.keyboard.press('Escape');
   await menu.getByRole('link', { name: 'Contas', exact: true }).click();
