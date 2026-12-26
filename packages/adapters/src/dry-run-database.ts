@@ -87,7 +87,11 @@ export async function dryRunDatabase(): Promise<Sequelize> {
           if (item === null) {
             return 'NULL';
           }
-          return String(asPg(item));
+          const written = String(asPg(item));
+          // PostgreSQL quotes an element that the literal could not hold as it is.
+          return Array.isArray(item) || !/^$|^null$|[\s,"{}\\]/iu.test(written)
+            ? written
+            : `"${written.replace(/["\\]/gu, '\\$&')}"`;
         }).join(',');
         return `{${inner}}`;
       };

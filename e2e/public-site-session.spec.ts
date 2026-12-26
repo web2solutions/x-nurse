@@ -168,6 +168,8 @@ test('005/AC-033.1 an anonymous visitor sees sign-in and account creation', asyn
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
+  // 005/AC-035.4: a phone keeps account creation on the row and sign-in in the menu.
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
 });
@@ -227,7 +229,7 @@ test('005/AC-033.3 XNU-239 catalog sign-out still ends the session after another
   await page.getByRole('button', { name: `Conta de ${email}` }).click();
   await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
-  await expect(page.getByText('Could not sign out. Try again.')).toHaveCount(0);
+  await expect(page.getByText('Não foi possível sair. Tente de novo.')).toHaveCount(0);
 
   await page.goto(`${web}/hoje`);
   await expect(page).toHaveURL(/\/entrar/u);
@@ -252,8 +254,8 @@ test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and show
   }));
   await page.getByRole('button', { name: `Conta de ${email}` }).click();
   await page.getByRole('menu').getByRole('menuitem', { name: 'Sair' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Could not sign out. Try again.' }))
-    .toHaveText('Could not sign out. Try again.');
+  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível sair. Tente de novo.' }))
+    .toHaveText('Não foi possível sair. Tente de novo.');
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();

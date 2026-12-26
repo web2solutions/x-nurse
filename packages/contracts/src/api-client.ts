@@ -138,8 +138,9 @@ import {
 } from './catalog';
 import {
   stackControlSchema, stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
-  harmControlContextListSchema, harmControlContextSchema, harmControlPaths,
-  type HarmControlContext,
+  collateralKnowledgeSchema, harmControlContextListSchema, harmControlContextSchema,
+  harmControlPaths, productFactListSchema,
+  type CollateralKnowledge, type HarmControlContext, type ProductFact,
 } from './stacks';
 import { healthResponseSchema, type HealthResponse } from './health';
 import {
@@ -1422,6 +1423,15 @@ export default class ApiClient {
     return harmControlContextListSchema.parse(
       await this.#get(harmControlPaths.publicContexts),
     ).contexts;
+  }
+
+  async publicCollaterals(): Promise<CollateralKnowledge> {
+    return collateralKnowledgeSchema.parse(await this.#get(harmControlPaths.publicCollaterals));
+  }
+
+  async publicProductFacts(slug: string): Promise<ProductFact[]> {
+    const path = catalogPath(harmControlPaths.productFacts, { slug });
+    return productFactListSchema.parse(await this.#get(path)).facts;
   }
 
   async adminMarkStackControl(

@@ -303,7 +303,22 @@
     "iupac": "(2S)-N-[(2S)-1-[[(2S)-1-[[(2S)-1-[[(2S)-1-[[(2R)-1-[[(2S)-1-[[(2S)-1-[(2S)-2-[(2-amino-2-oxoethyl)carbamoyl]pyrrolidin-1-yl]-5-(diaminomethylideneamino)-1-oxopentan-2-yl]amino]-4-methyl-1-oxopentan-2-yl]amino]-3-(1H-indol-3-yl)-1-oxopropan-2-yl]amino]-3-(4-hydroxyphenyl)-1-oxopropan-2-yl]amino]-3-hydroxy-1-oxopropan-2-yl]amino]-3-(1H-indol-3-yl)-1-oxopropan-2-yl]amino]-3-(1H-imidazol-5-yl)-1-oxopropan-2-yl]-5-oxopyrrolidine-2-carboxamide",
     "query": "Triptorelin"
   },
-  "proviron": null,
+  "proviron": {
+    "cid": 15020,
+    "formula": "C20H32O2",
+    "molarMass": 304.5,
+    "cas": "1424-00-6",
+    "iupac": "(1S,5S,8R,9S,10S,13S,14S,17S)-17-hydroxy-1,10,13-trimethyl-1,2,4,5,6,7,8,9,11,12,14,15,16,17-tetradecahydrocyclopenta[a]phenanthren-3-one",
+    "query": "1α-methyl-4,5α-dihydrotestosterone"
+  },
+  "losartan": {
+    "cid": 3961,
+    "formula": "C22H23ClN6O",
+    "molarMass": 422.9,
+    "cas": "114798-26-4",
+    "iupac": "[2-butyl-5-chloro-3-[[4-[2-(2H-tetrazol-5-yl)phenyl]phenyl]methyl]imidazol-4-yl]methanol",
+    "query": "Losartana"
+  },
   "trestolone": null,
   "sustanon-250": null,
   "ac-262": null,
@@ -321,5 +336,110 @@
   "propranolol": null,
   "raloxifene": null,
   "rosuvastatin": null,
-  "toremifene": null
+  "toremifene": null,
+  "tadalafil": {
+    "cid": 110635,
+    "formula": "C22H19N3O4",
+    "molarMass": 389.4,
+    "cas": "171596-29-5",
+    "iupac": "(2R,8R)-2-(1,3-benzodioxol-5-yl)-6-methyl-3,6,17-triazatetracyclo[8.7.0.03,8.011,16]heptadeca-1(10),11,13,15-tetraene-4,7-dione",
+    "query": "Tadalafila"
+  },
+  "sildenafil": {
+    "cid": 135398744,
+    "formula": "C22H30N6O4S",
+    "molarMass": 474.6,
+    "cas": "139755-83-2",
+    "iupac": "5-[2-ethoxy-5-(4-methylpiperazin-1-yl)sulfonylphenyl]-1-methyl-3-propyl-6H-pyrazolo[4,5-d]pyrimidin-7-one",
+    "query": "Sildenafila"
+  },
+  "vardenafil": {
+    "cid": 135400189,
+    "formula": "C23H32N6O4S",
+    "molarMass": 488.6,
+    "cas": "224785-90-4",
+    "iupac": "2-[2-ethoxy-5-(4-ethylpiperazin-1-yl)sulfonylphenyl]-5-methyl-7-propyl-3H-imidazo[5,1-f][1,2,4]triazin-4-one",
+    "query": "Vardenafila"
+  },
+  "finasteride": {
+    "cid": 57363,
+    "formula": "C23H36N2O2",
+    "molarMass": 372.5,
+    "cas": "98319-26-7",
+    "iupac": "(1S,3aS,3bS,5aR,9aR,9bS,11aS)-N-tert-butyl-9a,11a-dimethyl-7-oxo-1,2,3,3a,3b,4,5,5a,6,9b,10,11-dodecahydroindeno[5,4-f]quinoline-1-carboxamide",
+    "query": "Finasteride"
+  },
+  "dutasteride": {
+    "cid": 6918296,
+    "formula": "C27H30F6N2O2",
+    "molarMass": 528.5,
+    "cas": "164656-23-9",
+    "iupac": "(1S,3aS,3bS,5aR,9aR,9bS,11aS)-N-[2,5-bis(trifluoromethyl)phenyl]-9a,11a-dimethyl-7-oxo-1,2,3,3a,3b,4,5,5a,6,9b,10,11-dodecahydroindeno[5,4-f]quinoline-1-carboxamide",
+    "query": "Dutasteride"
+  },
+  "minoxidil": {
+    "cid": 4201,
+    "formula": "C9H15N5O",
+    "molarMass": 209.25,
+    "cas": "38304-91-5",
+    "iupac": "3-hydroxy-2-imino-6-piperidin-1-ylpyrimidin-4-amine",
+    "query": "Minoxidil"
+  },
+  "isotretinoin": {
+    "cid": 5282379,
+    "formula": "C20H28O2",
+    "molarMass": 300.4,
+    "cas": "4759-48-2",
+    "iupac": "(2Z,4E,6E,8E)-3,7-dimethyl-9-(2,6,6-trimethylcyclohexen-1-yl)nona-2,4,6,8-tetraenoic acid",
+    "query": "Isotretinoin"
+  },
+  "spironolactone": {
+    "cid": 5833,
+    "formula": "C24H32O4S",
+    "molarMass": 416.6,
+    "cas": "52-01-7",
+    "iupac": "S-[(7R,8R,9S,10R,13S,14S,17R)-10,13-dimethyl-3,5'-dioxospiro[2,6,7,8,9,11,12,14,15,16-decahydro-1H-cyclopenta[a]phenanthrene-17,2'-oxolane]-7-yl] ethanethioate",
+    "query": "Spironolactone"
+  },
+  "metformin": {
+    "cid": 4091,
+    "formula": "C4H11N5",
+    "molarMass": 129.16,
+    "cas": "657-24-9",
+    "iupac": "3-(diaminomethylidene)-1,1-dimethylguanidine",
+    "query": "Metformina"
+  },
+  "bromocriptine": {
+    "cid": 31101,
+    "formula": "C32H40BrN5O5",
+    "molarMass": 654.6,
+    "cas": "25614-03-3",
+    "iupac": "(6aR,9R)-5-bromo-N-[(1S,2S,4R,7S)-2-hydroxy-7-(2-methylpropyl)-5,8-dioxo-4-propan-2-yl-3-oxa-6,9-diazatricyclo[7.3.0.02,6]dodecan-4-yl]-7-methyl-6,6a,8,9-tetrahydro-4H-indolo[4,3-fg]quinoline-9-carboxamide",
+    "query": "Bromocriptine"
+  },
+  "lisinopril": {
+    "cid": 5362119,
+    "formula": "C21H31N3O5",
+    "molarMass": 405.5,
+    "cas": "76547-98-3",
+    "iupac": "(2S)-1-[(2S)-6-amino-2-[[(1S)-1-carboxy-3-phenylpropyl]amino]hexanoyl]pyrrolidine-2-carboxylic acid",
+    "query": "Lisinopril"
+  },
+  "amlodipine": {
+    "cid": 2162,
+    "formula": "C20H25ClN2O5",
+    "molarMass": 408.9,
+    "cas": "88150-42-9",
+    "iupac": "3-O-ethyl 5-O-methyl 2-(2-aminoethoxymethyl)-4-(2-chlorophenyl)-6-methyl-1,4-dihydropyridine-3,5-dicarboxylate",
+    "query": "Amlodipine"
+  },
+  "clascoterone": {
+    "cid": 11750009,
+    "formula": "C24H34O5",
+    "molarMass": 402.5,
+    "cas": "19608-29-8",
+    "iupac": "[(8R,9S,10R,13S,14S,17R)-17-(2-hydroxyacetyl)-10,13-dimethyl-3-oxo-2,6,7,8,9,11,12,14,15,16-decahydro-1H-cyclopenta[a]phenanthren-17-yl] propanoate",
+    "query": "Clascoterone"
+  },
+  "follitropin-alfa": null
 }

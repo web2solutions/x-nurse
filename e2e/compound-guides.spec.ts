@@ -167,7 +167,7 @@ test('AC-029.3 a jar of the shelf filters the list and keeps the search', async 
   await expect(opening.locator('dl[aria-label="Notas de 0 a 10"]')).toContainText('9');
 });
 
-test('AC-028.1, AC-030.1 a drawer opens its class, and the sheet names the stacks of the supply', async ({ page, supply }) => {
+test('AC-028.1, AC-030.1 a signal opens its items, and the sheet names the stacks of the supply', async ({ page, supply }) => {
   const client = await db();
   const [id, slug] = [randomUUID(), `e2e-stack-${randomUUID().slice(0, 8)}`];
   try {
@@ -181,9 +181,37 @@ test('AC-028.1, AC-030.1 a drawer opens its class, and the sheet names the stack
        VALUES ($1, $2, 0, $3, $4, 'week', 1, 1, 'mg')`,
       [randomUUID(), id, supply.slug, supply.name],
     );
+    // The body has a point only where a stored place has one, so the test brings its own.
+    await client.query(
+      'INSERT INTO body_places (slug, name) VALUES ($1, $2)',
+      [slug, `Lugar ${slug}`],
+    );
+    await client.query(
+      `INSERT INTO body_place_points (place_slug, sex, x, y, z, concepts)
+       VALUES ($1, 'men', 0.052, 0.851, 0.248, '{FMA13884}'),
+              ($1, 'women', 0.044, 0.649, 0.211, '{FMA13884}')`,
+      [slug],
+    );
+    // Only a stored source ties the item to a collateral (023/FR-019).
+    await client.query(
+      `INSERT INTO collaterals (slug, name, label, summary, position, place)
+       VALUES ($1, $2, $2, 'Colateral com fonte.', 97, $1)`,
+      [slug, `Sinal ${slug}`],
+    );
+    await client.query(
+      `INSERT INTO collateral_evidence
+         (product_slug, collateral_slug, role, scope, kind, statement, source_title, source_url)
+       VALUES ($1, $2, 'control', 'compound', 'label', 'Age no teste.', 'Bula do teste', $3)`,
+      [supply.slug, slug, `https://example.test/${slug}`],
+    );
     await open(page, '/guia/controle-de-danos');
-    await reach(page, page.getByTestId('drawer-stage').locator('p.public-display'), 'SERMs');
-    await page.getByTestId('drawer-items').getByRole('link', { name: supply.name }).click();
+    const names = page.getByRole('navigation', { name: 'Colateral', exact: true });
+    await stage(page).focus();
+    await page.keyboard.press('Home');
+    await expect(page.getByTestId('signal-items')).toBeVisible();
+    await page.getByRole('button', { name: 'Todos os colaterais' }).click();
+    await names.getByRole('button', { name: new RegExp(`^Sinal ${slug}`, 'u') }).click();
+    await page.getByTestId('signal-items').getByRole('link', { name: supply.name }).click();
     await expect(page).toHaveURL(new RegExp(`/controle-de-danos/${supply.slug}$`, 'u'));
     const opening = page.locator('[data-sheet-opening="supply"]');
     await expect(opening).toContainText('Entra em 1 stack');
@@ -191,6 +219,8 @@ test('AC-028.1, AC-030.1 a drawer opens its class, and the sheet names the stack
     await expect(page).toHaveURL(new RegExp(`/stacks/${slug}$`, 'u'));
   } finally {
     await client.query('DELETE FROM stacks WHERE id = $1', [id]);
+    await client.query('DELETE FROM collaterals WHERE slug = $1', [slug]);
+    await client.query('DELETE FROM body_places WHERE slug = $1', [slug]);
     await client.end();
   }
 });

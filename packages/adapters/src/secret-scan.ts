@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -31,7 +31,8 @@ export function scanTrackedFiles(root: URL): string[] {
   });
   return listed.split('\0').filter(Boolean).flatMap((relative) => {
     const file = path.join(directory, relative);
-    if (!existsSync(file)) {
+    // A tracked link to a folder has no text; the files of that folder are listed by themselves.
+    if (!statSync(file, { throwIfNoEntry: false })?.isFile()) {
       return [];
     }
     const text = readFileSync(file, 'utf8');

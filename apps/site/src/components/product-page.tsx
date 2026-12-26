@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import {
   ArrowLeft, ArrowRight, Clock, FlaskConical, Plus,
 } from 'lucide-react';
@@ -33,7 +33,11 @@ import { vialOptionsMg } from '../lib/vial-options';
 import { ApplicationWizard } from './application-wizard';
 import { CompoundDossier } from './compound-dossier';
 import { hasWorld } from '../lib/domain-guides';
+import { harmCatalog, noHarm } from '../lib/harm-control';
+import { classLabel } from '../lib/harm-items';
 import { SheetHero } from './guides/guide-frame';
+import { HarmLinks } from './guides/harm-links';
+import { ProductFacts } from './guides/product-facts';
 import { SheetOpening } from './guides/sheet-opening';
 import { HeroFacts } from './hero-facts';
 import { HeroPrep } from './hero-prep';
@@ -410,12 +414,18 @@ function BlendLink({ slug, name, siblings }: {
 /** Server-rendered published content; client widgets own transient local interaction only. */
 export async function ProductPage({ slug, section }: { slug: string; section: Section }) {
   const p = await published(slug, section);
-  if (!p) notFound();
-  const [categories, siblings, citations, recommendations] = await Promise.all([
+  if (!p) {
+    // Harm control crosses types: an item of another catalog has its sheet there (023/AC-007.4).
+    const other = section === 'controle-de-danos' ? await catalog.publicProduct(slug) : null;
+    if (other && ['peptide', 'supplement'].includes(other.type)) permanentRedirect(productHref(other));
+    notFound();
+  }
+  const [categories, siblings, citations, recommendations, { classes }] = await Promise.all([
     catalog.publicCategories(),
     catalog.publicProducts(p.type),
     catalog.publicCitations(p.id),
     catalog.publicProductRecommendations(p.id),
+    harmCatalog().catch(() => noHarm),
   ]);
   const view = new GuideView(p);
   const ins = guideInsights(view.guide?.insights);
@@ -438,6 +448,9 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   };
   const back = backs[section];
   const guideKind = guideKindLabel(p.type);
+  // A category that repeats the name of its catalog says nothing new.
+  const named = categoryName(categories, p.categoryId);
+  const category = named === back[1] ? '' : named;
   const summary = withoutDoseNotice(localText(p.texts, 'summary'));
   const description = localText(p.texts, 'description');
   const summaryDetails = !!summary && GuideView.short(summary) !== summary;
@@ -666,6 +679,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   );
   const sections = compoundSections({
     type: p.type,
+    // A mixture has parts, not a compound profile.
+    productClass: view.guide?.blendComponents?.length ? null : p.profile.productClass,
     evidenceGrade: p.facts.evidenceGrade,
     safetyGrade: p.facts.safetyGrade,
     hasSequence: sequence !== '',
@@ -747,7 +762,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
   const openingVial = isBlend ? 0 : (vials[0] ?? vialMg ?? 0);
   return <GuideSyncProvider initialPhase={openingPhase} initialVialMg={sections.compound ? 0 : openingVial} initialWaterMl={sections.compound ? 0 : 2} initialDoseMcg={defaultDose ?? 0} publishedVialMg={isBlend || sections.compound ? null : (vialMg ?? null)} publishedWaterMl={sections.compound ? null : waterMl}><main className="guide-page mx-auto w-full max-w-[1360px] px-4 py-4 lg:px-8" data-design="public-product">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</gu, '\\u003c') }} />
-    <nav aria-label="Trilha" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span><span>{categoryName(categories, p.categoryId)}</span><span aria-hidden>/</span><span className="text-foreground">{p.name}</span></nav>
+    <nav aria-label="Trilha" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted"><Link href={back[0]} className="inline-flex min-h-8 items-center gap-2 hover:text-foreground"><ArrowLeft className="size-3.5" aria-hidden />{back[1]}</Link><span aria-hidden>/</span>{category ? <><span>{category}</span><span aria-hidden>/</span></> : null}<span className="text-foreground">{p.name}</span></nav>
     <SheetHero
       kind={hasWorld(p.type) ? p.type : null}
       scene={(
@@ -764,13 +779,13 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
         </div>
       )}
     >
-      <p className="public-kicker" data-testid="guide-kicker">Guia de {guideKind} · {categoryName(categories, p.categoryId)}</p>        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
+      <p className="public-kicker" data-testid="guide-kicker">{[`Guia de ${guideKind}`, category].filter(Boolean).join(' · ')}</p>        <h1 className="public-display mt-3 text-4xl sm:text-5xl">{p.name}</h1>
         {p.scientificName ? <p className="mt-2 text-sm italic text-muted">{p.scientificName}</p> : null}
         {p.profile.synonyms.length > 0 ? (
           <p className="mt-2 text-sm text-muted">Também chamado: {p.profile.synonyms.join(', ')}</p>
         ) : null}
         {p.profile.productClass ? (
-          <p className="mt-2 text-sm text-muted">Classe: {p.profile.productClass}</p>
+          <p className="mt-2 text-sm text-muted">Classe: {classLabel(p, classes)}</p>
         ) : null}
         {summary ? <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg" data-testid="product-summary">{GuideView.short(summary)}</p> : null}
         {ins?.bestFor.length ? <div className="mt-4"><BestFor items={ins.bestFor} /></div> : null}
@@ -792,6 +807,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <ShareBar title={p.name} dock />
     {sections.compound ? null : <p className="my-4 text-xs leading-relaxed text-muted">Nenhuma faixa de dose descrita no catálogo é uma dose para você.</p>}
     <GuideNav links={links} />
+    <HarmLinks product={p} />
+    <ProductFacts slug={p.slug} />
     <div className="space-y-5 py-6">
       {compoundPage ? (
         <CompoundDossier

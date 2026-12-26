@@ -20,6 +20,8 @@ import {
   PostgresAffiliateStore, PostgresOperationsStore, PostgresSessionStore,
   PostgresAffiliateProgramStore,
   PostgresScheduleStore, PostgresStackStore, PostgresHarmControlStore,
+  PostgresCollateralStore,
+  PostgresProductFactStore,
   PostgresGroupExportStore, PostgresProductProvenanceStore,
   RandomTokens, SystemClock, UuidSource, HttpGoogleIdTokenVerifier,
   PostgresSiteRefreshQueue, HttpSiteCaller, PostgresJobRuns, HttpPtaxSource, HttpLabelReader,
@@ -254,6 +256,8 @@ export default class Container {
       new PostgresHarmControlStore(this.sequelize),
       operators,
       editor,
+      new PostgresCollateralStore(this.sequelize),
+      new PostgresProductFactStore(this.sequelize),
     );
     const gate = new CustomerGate(sessions, readAccess);
     const inventoryStore = new PostgresInventoryStore(this.sequelize);
@@ -738,6 +742,9 @@ export default class Container {
       .add('GET', stackPaths.publicStack, (request) => stacks.one(request.params?.slug ?? ''))
       .add('PUT', stackPaths.adminControl, (request) => stacks.mark(request))
       .add('GET', harmControlPaths.publicContexts, () => harmControl.published())
+      .add('GET', harmControlPaths.publicCollaterals, () => harmControl.collaterals())
+      .add('GET', harmControlPaths.productFacts, (request) => (
+        harmControl.facts(request.params?.slug ?? '')))
       .add('GET', harmControlPaths.adminContexts, (request) => harmControl.list(request))
       .add('POST', harmControlPaths.adminContexts, (request) => harmControl.add(request))
       .add('GET', inventoryPaths.items, (request) => inventory.list(request, false))

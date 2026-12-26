@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ChemistryLookupError from './chemistry-error.ts';
 import { fetchChemistry, type ChemistryCache } from './chemistry.ts';
-import buildCompoundGuides, { snapshotRows } from './compound-guide.ts';
+import buildCompoundGuides, { harmControlTypes, snapshotRows } from './compound-guide.ts';
 import { readStacks, type SourceCache } from './source-facts.ts';
 import fetchSources from './source-fetch.ts';
 import SourceLookupError from './source-error.ts';
@@ -124,7 +124,7 @@ async function compoundGuides(
   const rows = [
     ...snapshotRows(steroids, 'steroid'),
     ...snapshotRows(sarms, 'SARM'),
-    ...snapshotRows(sarms, 'supply'),
+    ...snapshotRows(sarms, ...harmControlTypes),
   ];
   const stacks = readStackFile(paths.stacks);
   if ('failure' in stacks) {

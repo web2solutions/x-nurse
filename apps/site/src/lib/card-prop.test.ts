@@ -23,8 +23,34 @@ describe('the drawing of a card (005/FR-029)', () => {
     expect(cardProp(item('supplement', null))).toBeNull();
   });
 
-  it('names the drawer of a supply and leaves the other types alone', () => {
-    expect(cardProp(item('supply', null))).toMatchObject({ kind: 'drawer', label: 'Item' });
+  it('lights the place of the collateral a record ties to it, and none without a record', () => {
+    const heart = {
+      slug: 'coracao',
+      name: 'Coração',
+      system: 'cardiovascular' as const,
+      women: null,
+      men: {
+        x: 0.05, y: 0.85, z: 0.25, concepts: ['FMA13884'],
+      },
+    };
+    const domain = {
+      contexts: [{ productSlug: 'item', collateral: 'Pressão' }],
+      compounds: [],
+      evidence: [],
+      paths: [],
+      effects: [],
+      classes: [],
+      places: [heart],
+      collaterals: [{
+        slug: 'pressao', name: 'Pressão', label: 'Pressão alta', summary: 'x', care: null, place: 'coracao',
+      }],
+    };
+    expect(cardProp(item('supply', null), domain)).toMatchObject({ kind: 'signals', places: [heart], lit: 0 });
+    expect(cardProp(item('supply', null), { ...domain, contexts: [] })).toBeNull();
+    expect(cardProp(item('supply', null))).toBeNull();
+  });
+
+  it('leaves the types without an object alone', () => {
     expect(cardProp(item('peptide', '9HR'))).toBeNull();
     expect(cardProp(item('blend', null))).toBeNull();
   });

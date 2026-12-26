@@ -1900,8 +1900,7 @@
       "Provironum",
       "Vistimon",
       "1-methyl-DHT",
-      "1α-methyl-4",
-      "5α-dihydrotestosterone"
+      "1α-methyl-4,5α-dihydrotestosterone"
     ],
     "productClass": "Oral DHT Derivative (Ancillary)",
     "categorySlug": "st-oral-dht-derivative-ancillary",
@@ -1974,8 +1973,7 @@
       "1-Androsterone",
       "1-DHEA",
       "3β-hydroxy-5α-androst-1-en-17-one",
-      "1-androstene-3β-ol",
-      "17-one",
+      "1-androstene-3β-ol,17-one",
       "Alpha-1"
     ],
     "productClass": "Prohormone",
@@ -2049,8 +2047,7 @@
       "Sdrol",
       "Methyldrostanolone",
       "Methasteron",
-      "2α",
-      "17α-dimethyl-5α-DHT"
+      "2α,17α-dimethyl-5α-DHT"
     ],
     "productClass": "Oral 17α-Alkylated DHT Derivative",
     "categorySlug": "st-oral-17-alkylated-dht-derivative",
@@ -2517,8 +2514,7 @@
       "Tren A",
       "Tren E",
       "Tren Hex",
-      "19-nor-δ9",
-      "11-testosterone"
+      "19-nor-δ9,11-testosterone"
     ],
     "productClass": "Injectable 19-Nor Anabolic Steroid",
     "categorySlug": "st-injectable-19-nor-anabolic-steroid",
@@ -2664,10 +2660,10 @@
   {
     "externalId": null,
     "slug": "serenoa",
-    "name": "Serenoa",
+    "name": "Saw Palmetto",
     "type": "supplement",
     "synonyms": [
-      "Saw palmetto",
+      "Serenoa",
       "Serenoa repens"
     ],
     "productClass": "Botanical",

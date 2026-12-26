@@ -21,10 +21,15 @@ export function SiteSearch({
   records,
   variant = 'header',
   initial = '',
+  focusOnOpen = false,
+  onNavigate,
 }: {
   records: SearchRecord[];
   variant?: 'header' | 'hero';
   initial?: string;
+  /** The field takes the focus when it mounts: it was just opened by a control. */
+  focusOnOpen?: boolean;
+  onNavigate?: () => void;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -32,6 +37,7 @@ export function SiteSearch({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const shown = useMemo(() => matchSearch(records, query, '', limit), [records, query]);
   const visible = open && query.trim().length > 0;
   const chosen = shown[active];
@@ -44,8 +50,17 @@ export function SiteSearch({
     return () => document.removeEventListener('mousedown', onPointer);
   }, []);
 
-  const go = (href: string) => {
+  useEffect(() => {
+    if (focusOnOpen) field.current?.focus();
+  }, [focusOnOpen]);
+
+  const leave = () => {
     setOpen(false);
+    onNavigate?.();
+  };
+
+  const go = (href: string) => {
+    leave();
     router.push(href);
   };
 
@@ -63,6 +78,7 @@ export function SiteSearch({
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input
+            ref={field}
             id={`${listId}-q`}
             type="search"
             role="combobox"
@@ -73,8 +89,10 @@ export function SiteSearch({
             aria-activedescendant={visible && chosen ? `${listId}-${active}` : undefined}
             placeholder={variant === 'hero' ? 'Buscar BPC-157, semaglutida, creatina…' : 'Buscar no catálogo'}
             className={cn(
-              'w-full min-w-0 rounded-lg border border-input bg-surface pl-10 pr-9 text-sm placeholder:text-muted',
-              variant === 'hero' ? 'h-12' : 'h-10',
+              'w-full min-w-0 rounded-lg border border-input bg-surface pl-10 text-sm placeholder:text-muted',
+              '[&::-webkit-search-cancel-button]:hidden',
+              query ? 'pr-9' : 'pr-3',
+              variant === 'hero' ? 'h-12' : 'h-11',
             )}
             value={query}
             onChange={(event) => {
@@ -132,7 +150,7 @@ export function SiteSearch({
                 )}
                 onMouseEnter={() => setActive(index)}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setOpen(false)}
+                onClick={leave}
               >
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{searchKindLabel[hit.kind]}</span>
                 <span className="block truncate text-sm font-semibold">{hit.title}</span>
@@ -144,7 +162,7 @@ export function SiteSearch({
           )}
           {shown.length ? (
             <li className="border-t border-border px-3 py-2 text-xs">
-              <Link href={searchHref(query)} className="text-primary hover:underline" onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(false)}>
+              <Link href={searchHref(query)} className="text-primary hover:underline" onMouseDown={(event) => event.preventDefault()} onClick={leave}>
                 Ver todos os resultados
               </Link>
             </li>

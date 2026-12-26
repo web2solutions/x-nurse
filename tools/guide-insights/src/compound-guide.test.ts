@@ -4,7 +4,7 @@ import { guideInsightsSchema } from '@x-nurse/contracts';
 import { peptideGuideNumberKeys, peptideGuideStringKeys, peptideGuideTextKeys } from '@x-nurse/domain';
 import CompoundSnapshot, { type CompoundRow } from '@x-nurse/seed/src/compound-snapshot.ts';
 import { chemicalCandidates, type ChemistryCache } from './chemistry.ts';
-import buildCompoundGuides, { halfLifeHours, snapshotRows } from './compound-guide.ts';
+import buildCompoundGuides, { halfLifeHours, harmControlTypes, snapshotRows } from './compound-guide.ts';
 import { readStacks, type SourceCache } from './source-facts.ts';
 
 const notice = 'Não é prescrição, não é oferta de dose e não substitui avaliação profissional.';
@@ -249,7 +249,7 @@ describe('committed steroid and SARM guides', () => {
     'utf8',
   ));
   const sarms = snapshotRows(sarmFile, 'SARM');
-  const supplies = snapshotRows(sarmFile, 'supply');
+  const supplies = snapshotRows(sarmFile, ...harmControlTypes);
   const cache = JSON.parse(readFileSync(
     new URL('../data/pubchem-cache.json', import.meta.url),
     'utf8',
@@ -297,14 +297,25 @@ describe('committed steroid and SARM guides', () => {
     expect(guarded.insights).toEqual({});
   });
 
+  it('knows the drugs of harm control by their own names, and leaves only a protein as a gap (023/FR-018)', () => {
+    expect(chemicalCandidates('Tadalafil', ['Tadalafila', 'Cialis'])).toEqual(['Tadalafila', 'Tadalafil']);
+    ['tadalafil', 'finasteride', 'minoxidil', 'isotretinoin', 'spironolactone', 'metformin',
+      'bromocriptine', 'lisinopril', 'amlodipine', 'clascoterone'].forEach((slug) => {
+      expect(cache[slug]?.cid, slug).toBeGreaterThan(0);
+    });
+    expect(cache['follitropin-alfa']).toBeNull();
+    // An item of the snapshot may have no half-life at all.
+    expect(halfLifeHours(undefined)).toBeNull();
+  });
+
   it('matches the change set and the insights file, with no source notes', () => {
     expect(built.errors).toEqual([]);
-    expect(built.guides).toHaveLength(57);
+    expect(built.guides).toHaveLength(72);
     const owned = new Set(guideFile.guides
       .filter((guide) => guide.attach === undefined)
       .map((guide) => guide.slug));
     const written = built.guides.filter((guide) => !owned.has(String(guide.slug)));
-    expect(written).toHaveLength(55);
+    expect(written).toHaveLength(70);
     expect(owned.has('hcg')).toBe(true);
     expect(owned.has('hmg')).toBe(true);
     const attached = guideFile.guides.filter((guide) => guide.attach !== undefined);
@@ -333,6 +344,11 @@ describe('committed steroid and SARM guides', () => {
       }
       const block = insightsFile[record.slug];
       expect(block).toEqual(built.insights[record.slug]);
+      if (record.slug === 'follitropin-alfa') {
+        // A protein with no single record of chemistry and no stored half-life has nothing to show.
+        expect(block).toBeUndefined();
+        return;
+      }
       expect(guideInsightsSchema.safeParse(block).success).toBe(true);
     });
   });
