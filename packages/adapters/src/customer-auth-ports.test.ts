@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { confirmationMessage, recoveryMessage } from './auth-mail-messages';
-import GmailMailer from './gmail-mailer';
 import { verifyGoogleIdToken } from './google-id-token';
+import SmtpMailer from './smtp-mailer';
 
-describe('Gmail and Google', () => {
-  it('sends recovery from the Gmail account', async () => {
+describe('mail and Google', () => {
+  it('sends recovery from the configured address', async () => {
     const sent: { from: string; to: string; subject: string; text: string }[] = [];
-    const mailer = new GmailMailer('owner@gmail.com', {
+    const mailer = new SmtpMailer('owner@example.com', {
       sendMail: async (message) => {
         sent.push(message);
       },
@@ -16,18 +16,18 @@ describe('Gmail and Google', () => {
     await mailer.sendRecovery('person@example.com', 'https://app.example/recover?token=abc');
 
     expect(sent).toEqual([{
-      from: 'owner@gmail.com',
+      from: 'owner@example.com',
       to: 'person@example.com',
       ...confirmationMessage('https://app.example/confirm?token=abc'),
     }, {
-      from: 'owner@gmail.com',
+      from: 'owner@example.com',
       to: 'person@example.com',
       ...recoveryMessage('https://app.example/recover?token=abc'),
     }]);
   });
 
   it('refuses to build a mailer without a from address', () => {
-    expect(() => new GmailMailer('', { sendMail: async () => undefined })).toThrow('from address');
+    expect(() => new SmtpMailer('', { sendMail: async () => undefined })).toThrow('from address');
   });
 
   it('accepts a Google token only for this client', async () => {

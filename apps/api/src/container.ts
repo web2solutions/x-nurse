@@ -3,8 +3,8 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
   AesSecretBox, ApiLogin, ArgonHasher, authorizeAccess, bundledBreachedPasswords,
-  createGmailTransport, createIdempotencyStore, createSequelize, DatabaseHealth,
-  DiscardMailer, GmailMailer,
+  createIdempotencyStore, createSequelize, DatabaseHealth,
+  DiscardMailer, SmtpMailer,
   HealthFieldVault,
   HmacAccessIssuer,
   MailpitMailer, nodeHmacSha1, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
@@ -139,7 +139,7 @@ export default class Container {
     const health = new HealthController(new DatabaseHealth(this.sequelize));
     const clock = new SystemClock();
     const mailer = Container.#mailer(config, fetchImpl);
-    const owner = config.mail.mode === 'gmail' ? config.mail.user : 'security@x-nurse.local';
+    const owner = config.mail.mode === 'smtp' ? config.mail.securityTo : 'security@x-nurse.local';
     this.#securityEvents = new SecurityEvents(
       config.accessTokenSecret,
       (alert, reference) => mailer.sendSecurityAlert(owner, alert, reference),
@@ -224,7 +224,7 @@ export default class Container {
       new PostgresSiteRefreshQueue(this.sequelize, 'app_operator', ports.ids),
       new HttpSiteCaller(
         fetchImpl,
-        `${config.siteOrigin}/internal/refresh`,
+        `${config.siteInternalOrigin}/internal/refresh`,
         config.siteRefreshSecrets,
       ),
       clock,
@@ -1175,15 +1175,15 @@ export default class Container {
     return readers.length === 0 ? null : new FirstMealReader(readers);
   }
 
-  /** Gmail, Mailpit, or the preview discard. Never more than one. */
+  /** The SMTP queue, Mailpit, or the preview discard. Never more than one. */
   static #mailer(
     config: ApiConfig,
     fetchImpl: HttpFetch,
-  ): GmailMailer | MailpitMailer | DiscardMailer {
-    if (config.mail.mode === 'gmail') {
-      return new GmailMailer(
+  ): SmtpMailer | MailpitMailer | DiscardMailer {
+    if (config.mail.mode === 'smtp') {
+      return new SmtpMailer(
         config.mail.from,
-        createGmailTransport(config.mail.user, config.mail.appPassword),
+        SmtpMailer.transport(config.mail.host, config.mail.port),
       );
     }
     if (config.mail.mode === 'preview') {

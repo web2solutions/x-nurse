@@ -5,8 +5,7 @@ import {
 } from '../lib/catalog';
 import { publishedDomains } from '../lib/domain-guides';
 import { publishedArticles, publishedNews } from '../lib/editorial';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3100';
+import { SITE_URL } from '../lib/seo';
 
 export const dynamic = 'force-dynamic';
 

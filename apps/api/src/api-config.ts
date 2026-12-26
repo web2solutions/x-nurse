@@ -33,12 +33,16 @@ export default class ApiConfig {
   readonly backofficeOrigin: string | null;
 
   /**
-   * Account mail: Gmail SMTP in production (002/FR-028), Mailpit in local and CI,
-   * and a discard transport on the hosted preview (APP_ENV=preview), which has
-   * neither. The union narrows so the container never mixes the transports.
+   * Account mail: the SMTP queue of the same host in production (002/FR-028, 035/FR-009),
+   * Mailpit in local and CI, and a discard transport on a preview (APP_ENV=preview), which has
+   * neither. The union narrows so the container never mixes the transports. `securityTo`
+   * receives the security alerts of the operation: the sender address has no inbox.
    */
   readonly mail:
-  | { readonly mode: 'gmail'; readonly user: string; readonly appPassword: string; readonly from: string }
+  | {
+    readonly mode: 'smtp'; readonly host: string; readonly port: number;
+    readonly from: string; readonly securityTo: string;
+  }
   | { readonly mode: 'mailpit'; readonly url: string; readonly from: string }
   | { readonly mode: 'preview'; readonly from: string };
 
@@ -61,8 +65,14 @@ export default class ApiConfig {
    */
   readonly ptaxUrl: string;
 
-  /** Origin of the public site; the signed refresh call goes here (002/FR-024). */
+  /** Public origin of the site; the links people open point to it. */
   readonly siteOrigin: string;
+
+  /**
+   * Where this API reaches the site for the signed refresh (002/FR-024, 035/FR-003). On the
+   * server it is a local address, so the call never leaves the host. Default: the public origin.
+   */
+  readonly siteInternalOrigin: string;
 
   /**
    * HMAC secrets of the signed site refresh call, newest first (005/FR-019). One or two
@@ -144,29 +154,15 @@ export default class ApiConfig {
       throw new Error('BACKOFFICE_ORIGIN must be the origin of the backoffice web app.');
     }
     // An explicit preview wins over the NODE_ENV=production that Vercel sets,
-    // so this host does not demand Gmail. Official production stays APP_ENV=production.
+    // so this host does not demand a mail queue. Official production stays APP_ENV=production.
     if (env.APP_ENV === 'preview') {
       const from = env.MAIL_FROM?.trim() || 'no-reply@x-coach.preview';
       if (!from.includes('@')) {
         throw new Error('MAIL_FROM must be an e-mail address.');
       }
       this.mail = Object.freeze({ mode: 'preview', from });
-    } else if (env.APP_ENV === 'production' || env.NODE_ENV === 'production') {
-      const user = env.GMAIL_USER?.trim() ?? '';
-      if (!/^[^\s@]+@gmail\.com$/u.test(user)) {
-        throw new Error('GMAIL_USER must be the full @gmail.com address that sends production mail (002/FR-028).');
-      }
-      const appPassword = env.GMAIL_APP_PASSWORD?.replace(/\s/gu, '') ?? '';
-      if (appPassword.length !== 16) {
-        throw new Error('GMAIL_APP_PASSWORD must be a 16-character Gmail app password; the account password is never accepted.');
-      }
-      const from = env.MAIL_FROM?.trim() || user;
-      if (!from.includes('@')) {
-        throw new Error('MAIL_FROM must be an e-mail address.');
-      }
-      this.mail = Object.freeze({
-        mode: 'gmail', user, appPassword, from,
-      });
+    } else if (env.APP_ENV === 'production' || env.NODE_ENV === 'production' || env.SMTP_HOST?.trim()) {
+      this.mail = ApiConfig.#parseSmtp(env);
     } else {
       if (!env.MAILPIT_URL) {
         throw new Error('MAILPIT_URL is required: local and CI mail goes to Mailpit (docker-compose.yml).');
@@ -187,7 +183,11 @@ export default class ApiConfig {
     }
     const siteRaw = env.SITE_URL?.trim() ?? '';
     if (!URL.canParse(siteRaw)) {
-      throw new Error('SITE_URL must be the origin of the public site; the signed refresh call goes there.');
+      throw new Error('SITE_URL must be the origin of the public site.');
+    }
+    const siteInternalRaw = env.SITE_INTERNAL_URL?.trim() || siteRaw;
+    if (!/^https?:\/\//u.test(siteInternalRaw) || !URL.canParse(siteInternalRaw)) {
+      throw new Error('SITE_INTERNAL_URL must be the HTTP address where the API reaches the site.');
     }
     const siteSecrets = (env.SITE_REFRESH_SECRET ?? '')
       .split(',')
@@ -206,6 +206,7 @@ export default class ApiConfig {
     }
     this.ptaxUrl = ptaxRaw;
     this.siteOrigin = new URL(siteRaw).origin;
+    this.siteInternalOrigin = new URL(siteInternalRaw).origin;
     this.siteRefreshSecrets = Object.freeze(siteSecrets);
     this.healthFieldKeys = ApiConfig.#parseHealthFieldKeys(env.HEALTH_FIELD_KEYS ?? '');
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
@@ -231,6 +232,36 @@ export default class ApiConfig {
     const required = [this.siteOrigin, appOrigin, this.backofficeOrigin]
       .filter((origin): origin is string => origin !== null);
     this.allowedOrigins = Object.freeze([...new Set([...listed, ...required])]);
+  }
+
+  /**
+   * The mail queue of this host (decision 0057). The connection has no TLS and no password, and
+   * the messages carry sign-in links, so any address outside the host is refused.
+   */
+  static #parseSmtp(env: Env): Extract<ApiConfig['mail'], { mode: 'smtp' }> {
+    const host = env.SMTP_HOST?.trim() ?? '';
+    if (!['127.0.0.1', '::1', 'localhost'].includes(host)) {
+      throw new Error('SMTP_HOST must be the mail queue of this host: 127.0.0.1, ::1, or localhost (decision 0057).');
+    }
+    const port = Number(env.SMTP_PORT?.trim() || '25');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('SMTP_PORT must be a port number.');
+    }
+    return Object.freeze({
+      mode: 'smtp',
+      host,
+      port,
+      from: ApiConfig.#address(env.MAIL_FROM, 'MAIL_FROM', 'sends account mail'),
+      securityTo: ApiConfig.#address(env.SECURITY_MAIL_TO, 'SECURITY_MAIL_TO', 'receives security alerts'),
+    });
+  }
+
+  static #address(value: string | undefined, name: string, purpose: string): string {
+    const address = value?.trim() ?? '';
+    if (!/^[^\s@]+@[^\s@]+$/u.test(address)) {
+      throw new Error(`${name} must be the e-mail address that ${purpose}.`);
+    }
+    return address;
   }
 
   static #parseGoogle(env: Env): ApiConfig['google'] {

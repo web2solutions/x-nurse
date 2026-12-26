@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const API_ORIGIN = 'https://x-coach-api.vercel.app';
+/** Read on each call: the server sets it when it starts, not when the site is built. */
+const apiOrigin = () => process.env.API_ORIGIN?.trim() || 'http://127.0.0.1:8788';
 
-/** Drop encodings the platform already decoded, and keep every Set-Cookie. */
+/** Drop encodings that fetch already decoded, and keep every Set-Cookie. */
 function proxyHeaders(upstream: Headers): Headers {
   const headers = new Headers();
   upstream.forEach((value, key) => {
@@ -15,11 +16,11 @@ function proxyHeaders(upstream: Headers): Headers {
   return headers;
 }
 
-/** Browser calls stay on this host. The API answers without a Vercel login (decision 0034). */
+/** Browser calls stay on this host, and the API answers behind it (decision 0034, 035/FR-001). */
 export async function middleware(request: NextRequest) {
   const url = new URL(request.url);
   if (url.pathname !== '/v1' && !url.pathname.startsWith('/v1/')) return NextResponse.next();
-  const target = new URL(url.pathname + url.search, API_ORIGIN);
+  const target = new URL(url.pathname + url.search, apiOrigin());
   const headers = new Headers(request.headers);
   headers.delete('host');
   const init: RequestInit & { duplex?: 'half' } = {

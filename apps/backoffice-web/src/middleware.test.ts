@@ -3,10 +3,11 @@ import {
 } from 'bun:test';
 import middleware from '../middleware.js';
 
-// Decision 0034: the API answers without a Vercel login, so the backoffice proxy does
-// not send a protection bypass even when a leftover env value is present.
+// Decision 0034: browser calls stay on the backoffice host. 035/FR-010: the API address comes from
+// the settings, never from the code.
 describe('backoffice /v1 proxy', () => {
   const realFetch = globalThis.fetch;
+  const origin = process.env.API_ORIGIN;
   const calls: { input: unknown; init?: RequestInit }[] = [];
 
   beforeEach(() => {
@@ -22,16 +23,22 @@ describe('backoffice /v1 proxy', () => {
 
   afterEach(() => {
     globalThis.fetch = realFetch;
-    delete process.env.API_PROTECTION_BYPASS;
+    if (origin === undefined) delete process.env.API_ORIGIN;
+    else process.env.API_ORIGIN = origin;
   });
 
-  it('forwards /v1 to the API without a Vercel protection bypass', async () => {
-    process.env.API_PROTECTION_BYPASS = 'unused-wall-secret';
-    const response = await middleware(new Request('https://x-coach-backoffice.vercel.app/v1/health'));
+  it('forwards /v1 to the API of the settings', async () => {
+    process.env.API_ORIGIN = 'http://127.0.0.1:9911';
+    const response = await middleware(new Request('https://office.x-coach.app/v1/health'));
     expect(response?.status).toBe(200);
     expect(calls).toHaveLength(1);
-    expect(String(calls[0]?.input)).toBe('https://x-coach-api.vercel.app/v1/health');
-    const headers = new Headers(calls[0]?.init?.headers);
-    expect(headers.has('x-vercel-protection-bypass')).toBe(false);
+    expect(String(calls[0]?.input)).toBe('http://127.0.0.1:9911/v1/health');
+  });
+
+  it('answers 503 instead of guessing an address when the setting is missing', async () => {
+    delete process.env.API_ORIGIN;
+    const response = await middleware(new Request('https://office.x-coach.app/v1/health'));
+    expect(response?.status).toBe(503);
+    expect(calls).toHaveLength(0);
   });
 });
