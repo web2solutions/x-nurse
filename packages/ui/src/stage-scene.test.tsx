@@ -231,4 +231,45 @@ describe('024/FR-006 stage scene', () => {
     frames.mockRestore();
     clock.mockRestore();
   });
+
+  test('a slow machine gets a lighter picture, and then fewer of them (005/AC-036.6)', () => {
+    let now = performance.now();
+    let frame: FrameRequestCallback | null = null;
+    const clock = spyOn(performance, 'now').mockImplementation(() => now);
+    const frames = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((next) => {
+      frame = next;
+      return 1;
+    });
+    const host = hostBox();
+    Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    let drawn = 0;
+    const scene = new StageScene(host, { kind: 'signals', color: '#2dd4bf', places: [place('rosto')] }, null, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      onPlaces: () => { drawn += 1; },
+    });
+    /** How many pictures come out of these frames, each one this long. */
+    const pictures = (count: number, long: number) => {
+      const before = drawn;
+      for (let index = 0; index < count; index += 1) {
+        now += long;
+        frame?.(now);
+      }
+      return drawn - before;
+    };
+    // One long frame, while the files of the body arrive, changes nothing.
+    pictures(1, 2000);
+    expect(pictures(60, 1000 / 60)).toBe(60);
+    // Two runs of very slow frames, and the page gets most of the time.
+    pictures(8, 250);
+    const slow = pictures(40, 250);
+    expect(slow).toBeGreaterThan(8);
+    expect(slow).toBeLessThan(21);
+    scene.dispose();
+    host.remove();
+    frames.mockRestore();
+    clock.mockRestore();
+  });
 });

@@ -146,8 +146,15 @@ export default class StageScene {
 
   #last = performance.now();
 
-  /** Slow frames in a row, and how many times the picture was made lighter. */
+  /** Slow frames in a row, the seconds they took, and how many times the picture was made lighter. */
   #slow = 0;
+
+  #late = 0;
+
+  /** On the slowest machines, no picture before this moment: the page answers in between. */
+  #next = 0;
+
+  #painted = false;
 
   #lighter = 0;
 
@@ -927,31 +934,44 @@ export default class StageScene {
   }
 
   /**
-   * Keeps the page answering on a slow machine: after a run of slow frames the scene drops its
-   * shadows, then draws at half the resolution.
+   * Keeps the page answering on a slow machine: after a second of slow frames the scene drops its
+   * shadows, then draws at half the resolution, and then leaves the page two
+   * thirds of the time.
    */
-  #lighten(step: number): void {
-    this.#slow = step > 0.05 ? this.#slow + 1 : 0;
-    if (this.#slow < 15 || this.#lighter === 2) return;
+  #lighten(took: number): void {
+    const slow = took > 0.05;
+    this.#slow = slow ? this.#slow + 1 : 0;
+    this.#late = slow ? this.#late + took : 0;
+    // A few long frames alone are the files of a body on their way to the screen.
+    if (this.#slow < 4 || this.#late < 0.75 || this.#lighter === 3) return;
+    // A machine this slow would spend seconds on each step, so it takes two at once.
+    this.#lighter = Math.min(3, this.#lighter + (this.#late / this.#slow > 0.2 ? 2 : 1));
     this.#slow = 0;
-    this.#lighter += 1;
-    if (this.#lighter === 1) {
-      this.#scene.traverse((object) => {
-        if (object instanceof THREE.Light) Object.assign(object, { castShadow: false });
-      });
-    } else this.#renderer.setPixelRatio(0.5);
+    this.#late = 0;
+    this.#scene.traverse((object) => {
+      if (object instanceof THREE.Light) Object.assign(object, { castShadow: false });
+    });
+    if (this.#lighter > 1) this.#renderer.setPixelRatio(0.5);
   }
 
   #animate = () => {
     this.#frame = requestAnimationFrame(this.#animate);
     const now = performance.now();
-    const step = Math.min((now - this.#last) / 1000, 0.1);
+    if (this.#lighter === 3 && this.#painted) {
+      this.#painted = false;
+      this.#next = now + Math.min((now - this.#last) * 2, 1000);
+    }
+    if (now < this.#next) return;
+    const took = (now - this.#last) / 1000;
     this.#last = now;
     if (!this.#visible || document.hidden) {
       this.#slow = 0;
+      this.#late = 0;
       return;
     }
-    this.#lighten(step);
+    if (this.#lighter < 3) this.#lighten(took);
+    // Far-apart pictures move further each time, so the camera still arrives.
+    const step = Math.min(took, this.#lighter === 3 ? 0.4 : 0.1);
     const { kind } = this.#spec;
     const previous = this.#angle;
     if (this.#target !== null) {
@@ -991,6 +1011,7 @@ export default class StageScene {
     } else if (this.#drag?.moved) this.#hover(null);
     this.#probe = false;
     this.#renderer.render(this.#scene, this.#camera);
+    this.#painted = true;
     if (this.#spec.kind === 'signals') this.#tellPlaces(this.#spec);
   };
 

@@ -88,19 +88,23 @@ test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the 
 });
 
 test('005/AC-037.1 a laptop shows every collateral name whole, above the foot of the scene', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`${origins.site}/controle-de-danos`);
   const names = page.getByRole('navigation', { name: 'Colateral', exact: true }).getByRole('link');
-  await expect(names.first()).toBeVisible();
-  const stage = (await page.getByTestId('signal-stage').locator('[data-stage="signals"]').boundingBox())!;
-  const boxes = await names.evaluateAll((links) => links.map((link) => {
-    const { top, bottom } = link.getBoundingClientRect();
-    return { name: link.textContent, top, bottom };
-  }));
-  expect(boxes.length).toBeGreaterThan(15);
+  /** The names that the foot or the header of the scene cuts, in a window this high. */
+  const cut = async (height: number) => {
+    await page.setViewportSize({ width: 1280, height });
+    await page.goto(`${origins.site}/controle-de-danos`);
+    await expect(names.first()).toBeVisible();
+    const stage = (await page.getByTestId('signal-stage').locator('[data-stage="signals"]').boundingBox())!;
+    const boxes = await names.evaluateAll((links) => links.map((link) => {
+      const { top, bottom } = link.getBoundingClientRect();
+      return { name: link.textContent, top, bottom };
+    }));
+    expect(boxes.length).toBeGreaterThan(15);
+    return boxes.filter(({ top, bottom }) => top < stage.y || bottom > stage.y + stage.height);
+  };
+  expect(await cut(800)).toEqual([]);
   // The foot of the scene keeps the choice of the system whole too.
   const system = page.getByLabel('Sistema em foco');
   expect((await system.boundingBox())!.width).toBeGreaterThan(130);
-  expect(boxes.filter(({ top, bottom }) => top < stage.y || bottom > stage.y + stage.height))
-    .toEqual([]);
+  expect(await cut(720)).toEqual([]);
 });

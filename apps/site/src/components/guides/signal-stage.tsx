@@ -79,7 +79,7 @@ function Names({
   const name = (index: number, right: boolean) => {
     const { key, label, items } = signals[index]!;
     const place = placeIn(signals[index]!, sex);
-    const look = cn('group pointer-events-auto flex min-h-10 max-w-full items-center gap-2 text-[13px] font-semibold leading-[1.15] hover:text-[var(--domain)] lg:min-h-9 lg:text-base', right ? 'text-left' : 'flex-row-reverse text-right');
+    const look = cn('group pointer-events-auto flex min-h-10 max-w-full items-center gap-2 text-[13px] font-semibold leading-[1.15] hover:text-[var(--domain)] lg:min-h-6 lg:text-base', right ? 'text-left' : 'flex-row-reverse text-right');
     const body = (
       <>
         {place ? <Loose id={`nome-${key}`} /> : <i className={end} aria-hidden />}
