@@ -1,0 +1,33 @@
+{
+  "Snapshot": "b7a4c736d576e7d221c863e7f150526bd6a616ec3672ddd0145ecb02dfeb6da3",
+  "Gold": "615109a44fe759f6670174671b587a0a75b80ef765a8b2fcb1f1d4dc817d0372",
+  "Files": {
+    "packages/adapters/data/exercises.json": "87277b81a3a11b86d4db3519d5404add7d859475b80c16c9a119c2b41b7dec52",
+    "packages/adapters/data/food-corrections.json": "a265c77a8f669a8925a240374d05c2b5c2b2bb5be8beeb155063001d5bef2984",
+    "packages/adapters/data/keto-food-sources.json": "3dab90be9d0d8c0bcbb274244e722a6706f9a8af6bb85b16e9a5f34676e75a28",
+    "packages/adapters/data/sourced-nutrient-fills-2.json": "06936ce19466b26ca083f6640e48f728f132bdb457038dcb9e5f38b099d805b4",
+    "packages/adapters/data/sourced-nutrient-fills-3.json": "2c01f7413998f5f54b1c2339566f5d3f9d9e2ca90f3c561738546fce59d6b00e",
+    "packages/adapters/data/sourced-nutrient-fills.json": "326af3145593e9311752ee7a6b596c438ef53e6d2781a120d554074251e2ea4b",
+    "packages/adapters/data/sr-legacy-empty-fills.json": "18910c592ef8db23ded00d0f6c6487a3adec41488f9434e20c2173e2a4fccda6",
+    "seed/glossary-import.json": "8c04675d07b329d5be2d307726f1437f4455c693fa2cad7ccfb6fb07d4cabde2",
+    "seed/lake-derivations.json": "fe9af6d512f58309549220eadf69b5d26649903970d9469c0054c95d7667f812",
+    "seed/offered-vial-mg.json": "13a1c3ea52e9bff0501bd7ebfb62aa61069c4457d6f5618813fb2394f82dce92",
+    "seed/peptide-guide-insights.json": "f1d6573e0555e7ef03df1667949e128e65bfde0d715a1b9768ef0c71cad0418f",
+    "seed/peptide-guide.json": "dfe7517e718b148656e5f2192bd324fb2c6cd47217dc378d0979bfdadd863c3f",
+    "seed/sarms-supplies.json": "93d09e6528e9751f48d320a4068071babbe15e8adb41b561283016b0f2cd5dc1",
+    "seed/stacks.json": "a26a9f1a778d12568c5980163c60d38e6806eb8c5a091f7edb5f9638483e21c9",
+    "tools/seed/data/change-set.json": "29569c38020e3bca74b16374249a96f0c3952e1e41fe0918871dbcead71aa1cc",
+    "tools/seed/data/compounds.json": "9e99eafe2a40b953dfd4830fb610d8b23d01d3005f32d159b7ab8eb594686c34",
+    "tools/seed/data/demo-programs.json": "23184da8a0290a8bfc92c46b197e17455a314528af1edbbf1ac813bb1cd16e6c",
+    "tools/seed/data/diet-menus.json": "20e68a293e973e21ce6caa8ec7a28c79aaacd67ac5524c7c2d0b82dcc1745d86",
+    "tools/seed/data/diet-recipes.json": "03d2227b51d9960a5eed936e5951fd4e1f7f5a0a5603902d24183013f03fa3de",
+    "tools/seed/data/diets.json": "ad6c1f7f72ba9979866392dfb03336f791f17f8d5ecff299ee84c81861345bce",
+    "tools/seed/data/foods.json": "9e58a17b4ddece9a0f034f476cebafce229d0be0033d86868287aa003f041876",
+    "tools/seed/data/glycemic-indices.json": "3f2e240285adb27e9fb798c0dfdf9ed05860584e78311219ddea6e644282ea90",
+    "tools/seed/data/ingredient-names.json": "98808a609771ab925b05291f4178b85f24f0a84178471f4b4fa67912645cd96e",
+    "tools/seed/data/keto-foods.json": "3bce3854e5988a5b714eb939291319da0ff0b62118ddf97f097bb6c74d95371c",
+    "tools/seed/data/pharmacopoeia-items.json": "45a98fe5cc18b85788fe3b98c1fb9432c7877a38c56b45bf04db1ff281d155b7",
+    "tools/seed/data/scientific-names.json": "8b9a218919e6eef9662d818dded6ca7e77a42d4fd755c8e0415ca843100c3119",
+    "tools/seed/data/supplement-names.json": "90e8bf69cd0aa75a82234440e5ccca889733aa3611bbae32217f83c4cf510b81"
+  }
+}

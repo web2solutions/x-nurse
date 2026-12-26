@@ -78,6 +78,9 @@ fi
 seed_inputs=(
   tools/seed/data/compounds.json
   tools/seed/data/foods.json
+  tools/seed/data/change-set.json
+  tools/seed/data/demo-programs.json
+  packages/adapters/data/sourced-nutrient-fills-3.json
   tools/seed/data/keto-foods.json
   tools/seed/data/pharmacopoeia-items.json
   tools/seed/data/scientific-names.json
@@ -102,6 +105,10 @@ seed_inputs=(
   packages/adapters/data/sourced-nutrient-fills-2.json
   packages/adapters/data/exercises.json
 )
+
+# 034/FR-018. The release descriptor triggers refresh but cannot hash itself.
+seed_inputs+=(tools/lake/promotion.json)
+bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/lake/src/export.ts --verify
 
 digest() {
   if command -v sha256sum >/dev/null 2>&1; then
