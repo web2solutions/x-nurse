@@ -10,15 +10,17 @@ import { formatKg, formatNumber, formatNutrient } from '../../format';
 import { nutrientName } from '../../nutrients';
 import { dayReference, dayText } from './amounts';
 import { weightSources } from './copy';
-import type { Run } from './use-nutrition';
+import { useFoodShelf, type Run } from './use-nutrition';
 
 type Act = { run: Run; busy: boolean; onFailure: (text: string | null) => void };
 
-function Block({ title, aside, children }: {
-  title: string; aside?: ReactNode; children: ReactNode;
+function Block({
+  title, aside, children, testId,
+}: {
+  title: string; aside?: ReactNode; children: ReactNode; testId?: string;
 }) {
   return (
-    <Card className="p-4">
+    <Card className="p-4" data-testid={testId}>
       <section aria-label={title}>
         <div className="mb-3 flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold">{title}</h2>
@@ -108,13 +110,33 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
     }).catch(() => undefined);
   };
   const drink = (millilitres: number, done?: () => void) => write(
-    (token) => api.addWater(token, { localDay: day.localDay, millilitres }).then(() => undefined),
+    async (token) => {
+      await api.addWater(token, { localDay: day.localDay, millilitres });
+      const { water } = await api.nutritionDay(token, day.localDay);
+      return {
+        text: `${litres(millilitres)} de água`,
+        undo: water.lastId === null || water.lastId === lastId
+          ? null : (bearer) => api.removeWater(bearer, water.lastId!),
+      };
+    },
     done,
   );
+  /** The last record goes out, and its amount is what the total lost. */
+  const spill = (id: string) => write(async (token) => {
+    await api.removeWater(token, id);
+    const { water } = await api.nutritionDay(token, day.localDay);
+    const millilitres = totalMl - water.totalMl;
+    return {
+      text: 'Último registro de água removido',
+      undo: millilitres < 1 || millilitres > 5000
+        ? null : (bearer) => api.addWater(bearer, { localDay: day.localDay, millilitres }),
+    };
+  });
   const level = goalMl === null ? 0 : Math.min(1, totalMl / goalMl);
   return (
     <Block
       title="Água"
+      testId="water"
       aside={(
         <button type="button" data-testid="water-goal-open" className="-my-2 py-2 text-xs font-medium text-primary-text underline-offset-2 hover:underline" onClick={() => setGoal(goal === null ? String(goalMl ?? '') : null)}>
           {goalMl === null ? 'Definir meta' : 'Mudar meta'}
@@ -134,7 +156,7 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
           {goalMl === null ? null : <span className="text-sm text-muted">{` de ${litres(goalMl)}`}</span>}
         </p>
         {lastId === null ? null : (
-          <Button variant="ghost" size="icon" className="ml-auto" disabled={act.busy} aria-label="Remover o último registro de água" data-testid="water-undo" onClick={() => write((token) => api.removeWater(token, lastId))}><Minus /></Button>
+          <Button variant="ghost" size="icon" className="ml-auto" disabled={act.busy} aria-label="Remover o último registro de água" data-testid="water-undo" onClick={() => spill(lastId)}><Minus /></Button>
         )}
       </div>
       {goal === null ? (
@@ -158,7 +180,9 @@ function Water({ day, act }: { day: NutritionDayView; act: Act }) {
           className="mt-3 space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
-            write((token) => api.setWaterGoal(token, goal.trim() === '' ? null : Number(goal)).then(() => undefined), () => setGoal(null));
+            write((token) => api.setWaterGoal(token, goal.trim() === '' ? null : Number(goal)).then(() => ({
+              text: 'Meta de água salva', undo: (bearer) => api.setWaterGoal(bearer, goalMl),
+            })), () => setGoal(null));
           }}
         >
           <label className="block text-xs text-muted" htmlFor="water-goal">Sua meta por dia, em ml. Deixe vazio para não usar meta.</label>
@@ -194,6 +218,7 @@ const first = ['fiber', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', '
 /** Each total says how many of the foods had the value, so a low number is not misread. */
 function Micros({ day }: { day: NutritionDayView }) {
   const [all, setAll] = useState(false);
+  const amounts: Readonly<Record<string, number>> = useFoodShelf().data?.reference.amounts ?? {};
   const lines = day.nutrients.filter((line) => line.unit !== 'kcal' && !['protein', 'carbohydrate', 'fat'].includes(line.key));
   const main = first.flatMap((key) => lines.filter((line) => line.key === key));
   const shown = all ? [...main, ...lines.filter((line) => !first.includes(line.key))] : main;
@@ -207,6 +232,9 @@ function Micros({ day }: { day: NutritionDayView }) {
                 <span>{nutrientName(line.key)}</span>
                 <span className="text-right">
                   <span className="tabular-nums">{`${formatNutrient(line.total)} ${line.unit}`}</span>
+                  {amounts[line.key] === undefined ? null : (
+                    <span className="block text-xs text-muted" data-testid={`micro-share-${line.key}`}>{`${formatNumber((line.total / amounts[line.key]!) * 100, 0)}% da referência do dia`}</span>
+                  )}
                   {line.known === line.foods ? null : (
                     <span className="block text-xs text-muted">{`dado de ${line.known} em ${line.foods} alimentos`}</span>
                   )}

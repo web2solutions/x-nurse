@@ -89,15 +89,15 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-027
 - [x] T-028
 - [x] T-029
-- [ ] T-030
-- [ ] T-031
-- [ ] T-032
-- [ ] T-033
-- [ ] T-034
-- [ ] T-035
-- [ ] T-036
-- [ ] T-037
-- [ ] T-038
+- [x] T-030
+- [x] T-031
+- [x] T-032
+- [x] T-033
+- [x] T-034
+- [x] T-035
+- [x] T-036
+- [x] T-037
+- [x] T-038
 - [ ] T-040
 - [ ] T-041
 - [ ] T-042
@@ -130,8 +130,8 @@ T-030 came forward from D4 to answer it.
 | The catalog was a wall of equal names | Recipes with the same foods share one card. Those with the same grams share one link until T-022 retires them |
 | A diet opened with four paragraphs | A diet opens with three of its plates, and the text comes after the action |
 
-T-030 stays open: the plates of the plan and of the day record belong to T-034 and T-036.
-T-031 stays open for the test with a delayed network.
+T-034 and T-036 brought the same plate to the day and to the plan, and T-031 has its test with a
+delayed network, so T-030 and T-031 are closed.
 
 The audit of every tab, with what was fixed and the task that closes the rest, is in
 [audit.md](audit.md).
@@ -140,14 +140,14 @@ The audit of every tab, with what was fixed and the task that closes the rest, i
 
 FR-005 asks for an undo on every write that can go back. T-010 gives it to a logged meal, a
 planned meal, a meal eaten as planned or replaced, adjusted portions, a copied recipe, the
-goal weight, and the active diet. An entry deleted from the diary already had one. The
+goal weight, and the active diet. An entry deleted from the diary already had one. D4 gives it
+to the amount and the meal of an entry, the copy of a logged meal or day, water, a favorite, a
+saved meal, the check-in, the copy of the plan, a filled week, and the shopping list. The
 writes below say that they were saved and have no way back yet. Each one is closed by the
 task that rebuilds its screen, and that task is not checked before it.
 
 | Write | Closed by |
 | --- | --- |
-| Amount or meal of a diary entry, copy of a logged meal or day, water, favorite, saved meal, check-in | T-035 |
-| Copy of the plan to other days, tick of the shopping list | T-036 |
 | Own food, food measure, and own recipe: create, edit, and delete | T-041 |
 | Marks on the chart | T-052 |
 | Goal, measures, and the assessment record | T-054 |
@@ -207,6 +207,16 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | Until the catalog is imported again, a database has no stored limits | The game does not appear, and nothing else on the page changes |
 | Orange was drawn as lime, garlic as onion, tuna as beef, and corn as bread, because their group lent the drawing | Ten more foods have a drawing of their own, flat and in 3D, and a test names them |
 | Spec 015 removed values borrowed from another food, so corn couscous has no known sodium and its dish cannot be a DASH one | The dish lost the DASH tag, and Aveia dormida com morango e chia, with 11 mg of sodium a portion, got it. Each diet keeps 30 recipes. The owner can reverse the choice |
+
+## Agora and Semana (D4)
+
+| Finding | Mitigation |
+| --- | --- |
+| On a machine without a graphics card each frame of the plate took about a second, so a click waited two seconds and the size could not be dragged | The plate has the light mode that the public scenes already had: no shadow, half the resolution, foods already in place, and one frame for each change. Six slow frames in a row turn it on elsewhere |
+| At 375 px the row of other dishes made the page wider than the screen | The row scrolls inside its own box, and AC-020.1 measures the width of both screens |
+| The button that logs the meal was below the fold on a laptop | It comes right after the name and the energy, before the numbers |
+| The five past days of the week took most of the screen | On a phone they are behind one button, and on a wide screen an empty past day is a narrow column |
+| Dishes come from the catalog, so a test that reads the plate depends on what is published | Each test chooses its meal on the strip, or publishes its own dishes while it holds the catalog |
 
 ### XNU-365 • T-010 CI regression
 

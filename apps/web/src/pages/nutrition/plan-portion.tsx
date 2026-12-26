@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { MealSlot, PlanMealInput, PlateFood } from '@x-nurse/contracts';
 import { Button } from '@x-nurse/ui';
-import { api } from '../../api';
 import { dayText, shiftDay } from './amounts';
 import { mealNames, refusals } from './copy';
 import { DishPlate } from './dish-plate';
-import { dishOf, mealTitle, restorable } from './plan-data';
+import { mealTitle } from './plan-data';
+import { placeMeal } from './plan-write';
 import { usePlan, type Run } from './use-nutrition';
 
 type Portion = { foodId: string | null; ownFoodId: string | null; grams: number };
@@ -93,20 +93,9 @@ export function PlanPortion({
           data-testid="recipe-plan-save"
           disabled={busy || day === undefined || closed}
           onClick={() => {
-            run(async (token) => {
-              const saved = await api.savePlannedMeal(token, {
-                localDay, mealSlot: slot, items: foods, ...(dish === null ? {} : { dish }),
-              });
-              const before = restorable(meal);
-              return {
-                text: `${mealNames[slot]} no plano`,
-                undo: before === null ? null : async (bearer) => {
-                  await api.savePlannedMeal(bearer, {
-                    localDay, mealSlot: slot, items: before, expected: saved.items, ...dishOf(meal),
-                  });
-                },
-              };
-            }).then((reason) => {
+            run((token) => placeMeal(token, {
+              localDay, mealSlot: slot, items: foods, ...(dish === null ? {} : { dish }),
+            }, meal)).then((reason) => {
               onFailure(reason);
               if (reason === null) {
                 onDone();

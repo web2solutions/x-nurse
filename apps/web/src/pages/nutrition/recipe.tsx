@@ -1,7 +1,6 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Minus, Plus } from 'lucide-react';
 import { mealSlots, type DietRecipeView, type MealSlot } from '@x-nurse/contracts';
 import {
   Button, ToastViewport, Toasts, cn,
@@ -27,6 +26,7 @@ import { Notice } from './notice';
 import { AvoidedNotice } from './picker';
 import { PlanPortion } from './plan-portion';
 import { portions } from './recipes';
+import { SizeSlider } from './size-slider';
 import {
   undoLog, useNutritionDay, useRun, type Run,
 } from './use-nutrition';
@@ -84,23 +84,16 @@ function RecipeHero({
               eaten: day!.consumed.calories / target.calories, adds: calories / target.calories,
             }}
           />
-          <div className="mx-auto flex max-w-md items-center gap-3">
-            <Button variant="outline" size="icon" aria-label="Menos meia porção" disabled={size <= step} onClick={() => onSize(size - step)}><Minus /></Button>
-            <input
-              type="range"
-              aria-label="Tamanho do prato"
-              aria-valuetext={portions(size)}
-              className="size-slider h-11 min-w-0 flex-1 cursor-pointer"
-              style={{ '--filled': `${((size - step) / (mostPortions - step)) * 100}%` } as CSSProperties}
-              data-testid="recipe-size"
-              min={step}
-              max={mostPortions}
-              step={step}
-              value={size}
-              onChange={(event) => onSize(Number(event.target.value))}
-            />
-            <Button variant="outline" size="icon" aria-label="Mais meia porção" disabled={size >= mostPortions} onClick={() => onSize(size + step)}><Plus /></Button>
-          </div>
+          <SizeSlider
+            size={size}
+            least={step}
+            most={mostPortions}
+            step={step}
+            text={portions(size)}
+            stepName="meia porção"
+            testId="recipe-size"
+            onSize={onSize}
+          />
         </div>
         <div className="space-y-6">
           <div className="space-y-2">

@@ -184,7 +184,10 @@ test('029/AC-016.1 the day puts the planned meal on the plate, and confirming it
   const { today } = await readDay(request, a.token);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
+  // Today may have a dish that fits (029/FR-010); a day that is over and has no food says so.
+  await page.getByTestId('day-previous').click();
   await expect(page.getByTestId('meal-table-empty')).toContainText('vazio');
+  await page.getByTestId('day-today').click();
   // The last meal of the day is always still to come.
   expect(await planMeal(request, a.token, today, 'supper', [{ foodId: bean!, grams: 100 }])).toBe(200);
   const logged = await request.post(`${root}/diary/meals`, {
@@ -207,10 +210,10 @@ test('029/AC-016.1 the day puts the planned meal on the plate, and confirming it
   await expect(table.getByTestId('dish-facts')).toContainText('30 g');
   await table.getByTestId('meal-profile-toggle').click();
   await expect(table.getByTestId('meal-carbohydrate')).toHaveText('30,0 g');
-  await table.getByTestId('table-slot-breakfast').click();
+  await page.getByTestId('strip-breakfast').click();
   await expect(table.getByTestId('meal-table-state')).toHaveText('No diário');
   await expect(table).toContainText('100 kcal');
-  await table.getByTestId('table-slot-supper').click();
+  await page.getByTestId('strip-supper').click();
   await table.getByTestId('meal-table-eat').click();
   await expect(table.getByTestId('meal-table-state')).toHaveText('No diário');
   expect((await readDay(request, a.token)).entries.map(({ foodName }) => foodName).sort())
@@ -454,7 +457,9 @@ test('AC-048.1 the plan, its outcomes, and the list are private, exported, and d
   const read = async (token: string) => (
     (await (await request.get(`${root}/export`, { headers: bearer(token) })).json()).plan
   );
-  const empty = { items: [], outcomes: [], shopping: [] };
+  const empty = {
+    items: [], outcomes: [], shopping: [], dishes: [],
+  };
   expect(await read(a.token)).toMatchObject({
     items: [{ grams: 10 }], outcomes: [{ outcome: 'eaten' }], shopping: [{ foodKey: food }],
   });

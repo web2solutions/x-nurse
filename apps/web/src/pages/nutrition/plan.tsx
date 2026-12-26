@@ -1,24 +1,28 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  ChevronLeft, ChevronRight, CopyPlus, SlidersHorizontal,
+  ChevronLeft, ChevronRight, CopyPlus, SlidersHorizontal, WandSparkles,
 } from 'lucide-react';
 import type { MealSlot } from '@x-nurse/contracts';
 import {
   Button, ToastViewport, Toasts,
 } from '@x-nurse/ui';
+import { api } from '../../api';
 import { NutritionNav } from '../nutrition-hooks';
 import { dayText, shiftDay } from './amounts';
-import { planCopy } from './copy';
+import { mealNames, planCopy } from './copy';
+import { dishName } from './dish-data';
+import { DishTray, foodsOf, type TrayDish } from './dish-tray';
 import { PlanAdjust } from './plan-adjust';
 import { PlanCopy } from './plan-copy';
 import {
-  adherenceText, canAdjust, isOpenDay, nextWeekPairs,
+  adherenceText, canAdjust, freeMeals, isOpenDay, mealCount, nextWeekPairs,
 } from './plan-data';
 import { PlanDayPanel } from './plan-day';
 import { PlanMealEditor } from './plan-meal';
 import { Shopping } from './plan-shopping';
 import { PlanWeek } from './plan-week';
+import { placeMeal } from './plan-write';
 import { usePlan, useRun } from './use-nutrition';
 import { Notice } from './notice';
 
@@ -41,6 +45,7 @@ export function NutritionPlanPage() {
   const [open, setOpen] = useState<Open | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [closed, setClosed] = useState<string | null>(null);
+  const [held, setHeld] = useState<TrayDish | null>(null);
   const view = query.data;
   const go = (day: string) => {
     setFailure(null);
@@ -67,6 +72,45 @@ export function NutritionPlanPage() {
   // While another week loads, the one on the screen keeps a day of its own chosen.
   const day = days.find(({ localDay }) => localDay === (wanted ?? today)) ?? days[0]!;
   const close = () => setOpen(null);
+  const free = days.reduce((sum, one) => sum + freeMeals(one, today).length, 0);
+  const title = free === 0 ? '' : `: ${mealCount(free)} ${free === 1 ? 'livre' : 'livres'}`;
+  const place = (localDay: string, slot: MealSlot) => {
+    const dish = held;
+    if (dish === null || busy) {
+      return;
+    }
+    setHeld(null);
+    const before = days.find((one) => one.localDay === localDay)?.meals
+      .find(({ mealSlot }) => mealSlot === slot);
+    run(async (token) => {
+      const items = await foodsOf(token, dish);
+      if (items === null) {
+        return { text: `${dishName(dish.name).dish} tem alimento que saiu do catálogo e não foi para o plano`, undo: null };
+      }
+      return placeMeal(token, {
+        localDay,
+        mealSlot: slot,
+        items: [...items],
+        dish: { recipeId: dish.recipeId, savedMealId: dish.savedMealId, scale: 1 },
+      }, before, `${dishName(dish.name).dish} em ${mealNames[slot]}, ${short(localDay)}`);
+    }).then(setFailure).catch(() => undefined);
+  };
+  const fill = () => {
+    run(async (token) => {
+      const { fillId, filled, unfilled } = await api.fillPlan(token, day.localDay);
+      const low = unfilled.filter(({ reason }) => reason === 'low-energy-day').length;
+      const without = unfilled.length - low;
+      const notes = [
+        ...(without === 0 ? [] : [`${mealCount(without)} sem prato que sirva`]),
+        ...(low === 0 ? [] : [`${mealCount(low)} em dia de jejum`]),
+      ];
+      return {
+        text: `${filled.length === 1 ? '1 refeição preenchida' : `${filled.length} refeições preenchidas`}${notes.length === 0 ? '' : `. Ficou livre: ${notes.join(', ')}`}`,
+        undo: filled.length === 0
+          ? null : async (bearer) => { await api.undoPlanFill(bearer, fillId); },
+      };
+    }).then(setFailure).catch(() => undefined);
+  };
   const thisWeek = days.some(({ localDay }) => localDay === today);
   const edited = open?.view === 'meal' ? days.find(({ localDay }) => localDay === open.day) : undefined;
   const lock = closed ?? (isOpenDay(day.localDay, today) ? null : planCopy.past);
@@ -77,7 +121,10 @@ export function NutritionPlanPage() {
     <div className="space-y-6">
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:text-3xl">Plano da semana</h1>
+        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:text-3xl" data-testid="plan-title">
+          Plano da semana
+          <span className="text-primary-text">{title}</span>
+        </h1>
         <div className="flex items-center">
           <Button variant="ghost" size="icon" className="size-10" title="Semana anterior" data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}>
             <ChevronLeft />
@@ -97,6 +144,12 @@ export function NutritionPlanPage() {
           </p>
         )}
         <div className="flex flex-wrap gap-2 xl:ml-auto">
+        {free === 0 ? null : (
+          <Button data-testid="plan-fill" disabled={busy} onClick={fill}>
+            <WandSparkles />
+            Preencher o que falta
+          </Button>
+        )}
         {day.meals.length === 0 ? null : (
           <Button variant="outline" data-testid="plan-copy" onClick={() => setOpen({ view: 'copy-day' })}>
             <CopyPlus />
@@ -124,21 +177,31 @@ export function NutritionPlanPage() {
       {lock === null ? null : (
         <p role="status" data-testid="plan-lock" className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">{lock}</p>
       )}
-      <div aria-busy={query.isPlaceholderData} className="space-y-6">
-        <PlanWeek
-          days={days}
-          today={today}
-          chosen={day.localDay}
-          onChoose={go}
-          onClosed={setClosed}
-          onEdit={(localDay, slot) => {
-            setClosed(null);
-            setOpen({ view: 'meal', day: localDay, slot });
-          }}
-        />
+      <div aria-busy={query.isPlaceholderData} className="flex flex-col gap-6">
+        {/* The dish comes before its space, and close to it; a phone opens on the week. */}
+        {free === 0 && !days.some(({ localDay }) => isOpenDay(localDay, today)) ? null : (
+          <DishTray held={held} onHold={setHeld} />
+        )}
+        <div className="max-lg:-order-1">
+          <PlanWeek
+            days={days}
+            today={today}
+            chosen={day.localDay}
+            onChoose={go}
+            onClosed={setClosed}
+            held={held}
+            onPlace={place}
+            onEdit={(localDay, slot) => {
+              setClosed(null);
+              setOpen({ view: 'meal', day: localDay, slot });
+            }}
+          />
+        </div>
         <PlanDayPanel
           day={day}
           today={today}
+          held={held}
+          onPlace={(slot) => place(day.localDay, slot)}
           onEdit={(slot) => setOpen({ view: 'meal', day: day.localDay, slot })}
         />
         <Shopping lines={view.shopping} week={monday} run={run} onFailure={setFailure} />

@@ -90,7 +90,10 @@ export function CheckIn({ day, act }: {
     setDraft((current) => (current === null ? current : { ...current, ...patch }))
   );
   const save = (record: DayCheckIn) => {
-    act.run((token) => api.saveCheckIn(token, record).then(() => 'Como foi o dia: salvo')).then((reason) => {
+    act.run((token) => api.saveCheckIn(token, record).then(() => ({
+      text: 'Como foi o dia: salvo',
+      undo: async (bearer) => { await api.saveCheckIn(bearer, saved ?? blank(day.localDay)); },
+    }))).then((reason) => {
       act.onFailure(reason);
       if (reason === null) setDraft(null);
     }).catch(() => undefined);

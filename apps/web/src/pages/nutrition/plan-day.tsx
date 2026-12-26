@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
@@ -7,10 +8,12 @@ import { dayText, leftText, macros } from './amounts';
 import {
   macroNames, mealNames, planCopy,
 } from './copy';
+import type { TrayDish } from './dish-tray';
 import { FoodThumb } from './food-thumb';
 import { MealTable } from './meal-table';
 import {
-  isOpenDay, type Amounts, type PlanDay, type PlanMeal,
+  amountsOf, canPlace, isOpenDay, loggedIn, type Amounts, type LoggedMeal, type PlanDay,
+  type PlanMeal,
 } from './plan-data';
 import { OutcomeIcon } from './plan-week';
 import { tableOfPlan } from './table-data';
@@ -18,8 +21,12 @@ import { tableOfPlan } from './table-data';
 const macroBar = { protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success' } as const;
 
 /** Planned amounts beside the target of the day (014/AC-041.1). */
-export function Against({ planned, target, testId }: {
+export function Against({
+  planned, target, testId, without = 'kcal planejadas',
+}: {
   planned: Amounts; target: Amounts | null; testId: string;
+  /** What the energy is, on a day without a target. */
+  without?: string;
 }) {
   const bar = (key: keyof Amounts) => (target === null || target[key] === 0
     ? 0
@@ -28,7 +35,7 @@ export function Against({ planned, target, testId }: {
     <div className="space-y-3" data-testid={testId}>
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-3xl font-semibold tabular-nums">{formatNumber(planned.calories, 0)}</span>
-        <span className="text-sm text-muted">{target === null ? 'kcal planejadas' : `de ${formatNumber(target.calories, 0)} kcal`}</span>
+        <span className="text-sm text-muted">{target === null ? without : `de ${formatNumber(target.calories, 0)} kcal`}</span>
         {target === null ? null : (
           <span className="text-sm font-medium">{leftText(target.calories - planned.calories, 'kcal', 0)}</span>
         )}
@@ -55,12 +62,41 @@ export function Against({ planned, target, testId }: {
 }
 
 function Meal({
-  slot, meal, open, onEdit,
+  slot, meal, logged, editable, held, onPlace, onEdit,
 }: {
-  slot: MealSlot; meal: PlanMeal | undefined; open: boolean; onEdit: (slot: MealSlot) => void;
+  slot: MealSlot;
+  meal: PlanMeal | undefined;
+  /** What the diary has, on the current day. */
+  logged: LoggedMeal | undefined;
+  editable: boolean;
+  held: TrayDish | null;
+  onPlace: (slot: MealSlot) => void;
+  onEdit: (slot: MealSlot) => void;
 }) {
   const name = mealNames[slot];
-  const editable = open && (meal?.outcome ?? null) === null;
+  if (logged !== undefined) {
+    return (
+      <li className="min-w-0 rounded-lg border border-success/50 bg-success/10 p-3" data-testid={`plan-meal-${slot}`} data-state="logged">
+        <div className="flex min-h-9 items-center gap-3">
+          <h3 className="flex-1 text-sm font-semibold">{name}</h3>
+          <span className="text-sm tabular-nums">{`${formatNumber(logged.calories, 0)} kcal`}</span>
+        </div>
+        <p className="text-xs text-muted">
+          {`No diário${meal?.outcome ? `, ${planCopy.outcomes[meal.outcome]}` : ''}`}
+        </p>
+        <ul className="mt-2 space-y-2">
+          {logged.foods.map(({ foodName, category, grams }, index) => (
+            // The same food can be logged twice in a meal.
+            <li key={`${foodName}-${index}`} className="flex items-center gap-3 text-sm">
+              <FoodThumb name={foodName} category={category} className="size-8" />
+              <span className="min-w-0 flex-1 truncate">{foodName}</span>
+              <span className="tabular-nums text-muted">{`${formatNumber(grams, 0)} g`}</span>
+            </li>
+          ))}
+        </ul>
+      </li>
+    );
+  }
   return (
     <li className="min-w-0 rounded-lg border border-border bg-surface p-3" data-testid={`plan-meal-${slot}`}>
       <div className="flex min-h-9 items-center gap-3">
@@ -80,6 +116,11 @@ function Meal({
           </Button>
         ) : null}
       </div>
+      {editable && held !== null ? (
+        <Button size="sm" className="mt-2 w-full lg:hidden" data-testid={`plan-place-${slot}`} onClick={() => onPlace(slot)}>
+          {meal === undefined ? 'Pôr o prato aqui' : 'Trocar por este prato'}
+        </Button>
+      ) : null}
       {meal?.dish ? <p className="mt-1 text-sm font-medium" data-testid={`plan-dish-${slot}`}>{meal.dish.name}</p> : null}
       {meal === undefined ? null : (
         <ul className="mt-2 space-y-2">
@@ -101,16 +142,19 @@ function Meal({
 
 /** The chosen day of the plan, with everything that can be done to it. */
 export function PlanDayPanel({
-  day, today, onEdit,
+  day, today, held, onPlace, onEdit,
 }: {
   day: PlanDay;
   today: string;
+  held: TrayDish | null;
+  onPlace: (slot: MealSlot) => void;
   onEdit: (slot: MealSlot) => void;
 }) {
+  const [picked, setPicked] = useState<string | null>(null);
   const open = isOpenDay(day.localDay, today);
-  const editable = open
-    ? day.meals.filter(({ outcome }) => outcome === null).map(({ mealSlot }) => mealSlot)
-    : [];
+  const editable = day.meals.map(({ mealSlot }) => mealSlot)
+    .filter((slot) => canPlace(day, slot, today));
+  const { logged } = day;
   return (
     <Card className="space-y-5 p-4 sm:p-5" data-testid="plan-day" data-day={day.localDay}>
       <div className="flex flex-wrap items-center gap-2">
@@ -118,7 +162,15 @@ export function PlanDayPanel({
           {dayText(day.localDay, { weekday: 'long', day: 'numeric', month: 'long' })}
         </h2>
       </div>
-      <Against planned={day.planned} target={day.target} testId="plan-against" />
+      <Against
+        planned={amountsOf(day)}
+        target={day.target}
+        testId="plan-against"
+        without={logged === null ? 'kcal planejadas' : 'kcal no diário'}
+      />
+      {logged === null || logged.ahead <= 0 ? null : (
+        <p className="text-sm text-muted" data-testid="plan-ahead">{`E mais ${formatNumber(logged.ahead, 0)} kcal no plano, ainda não comidas.`}</p>
+      )}
       {day.target === null && open ? (
         <p className="rounded-lg border border-border bg-surface p-3 text-sm text-muted">
           {`${planCopy.noTarget} `}
@@ -130,9 +182,11 @@ export function PlanDayPanel({
         key={day.localDay}
         meals={tableOfPlan(day)}
         now={null}
+        picked={picked}
+        onPick={setPicked}
         energy={day.planned.calories}
         target={day.target?.calories ?? null}
-        stateNames={{ logged: 'Comido', planned: 'No plano' }}
+        stateNames={{ logged: 'Comido', planned: 'No plano', suggested: 'Sugestão' }}
         actions={({ slot }) => (
           slot !== null && editable.includes(slot) ? (
             <Button variant="outline" data-testid="meal-table-edit" onClick={() => onEdit(slot)}>
@@ -148,7 +202,10 @@ export function PlanDayPanel({
             key={slot}
             slot={slot}
             meal={day.meals.find(({ mealSlot }) => mealSlot === slot)}
-            open={open}
+            logged={loggedIn(day, slot)}
+            editable={canPlace(day, slot, today)}
+            held={held}
+            onPlace={onPlace}
             onEdit={onEdit}
           />
         ))}

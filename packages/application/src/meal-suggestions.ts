@@ -137,7 +137,7 @@ export default class MealSuggestions {
       left,
       dishes: DishFit.rank(dishes, mealSlot, aim)
         .filter(({ dish }) => dish.key !== (own?.recipeId ?? own?.savedMealId))
-        .slice(0, offers)
+        .slice(0, states[mealSlot] === 'planned' ? offers - 1 : offers)
         .map(MealSuggestions.#offer),
     };
   }

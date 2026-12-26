@@ -1183,7 +1183,7 @@ describe('nutrition routes (008/T-103)', () => {
       // Lunch gets 0.3 of the 0.7 still open: 801 kcal, or 1.2 portions.
       expect(next.dishes[0]).toMatchObject({ name: 'Arroz da casa', scale: 1.2 });
       expect(next.dishes[0].foods).toMatchObject([{ grams: 500, food: { foodId: rice } }]);
-      expect((await send('GET', `day/next?day=${day(1)}`, 400)).fields).toEqual(['day-invalid']);
+      expect((await send('GET', `day/next?day=${day(1)}`, 422)).fields).toEqual(['day']);
       await send('POST', 'diary/meals', 201, { ...snack, mealSlot: 'supper' });
       expect(await send('GET', `day/next?day=${day(-1)}`, 200))
         .toMatchObject({ mealSlot: null, dishes: [] });

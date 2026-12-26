@@ -8,6 +8,7 @@ import {
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
 import PropFigure from './prop-figure';
 import StageSet from './stage-set';
+import softwareDrawing from './software-drawing';
 
 const FOV = 34;
 const HALF = Math.tan((FOV * Math.PI) / 360);
@@ -166,7 +167,7 @@ export default class StageScene {
   ) {
     this.#spec = spec;
     this.#selected = selected;
-    const weak = StageScene.#software();
+    const weak = softwareDrawing();
     this.#renderer = new THREE.WebGLRenderer({ antialias: !weak, alpha: true });
     this.#renderer.setPixelRatio(weak ? 0.5 : Math.min(window.devicePixelRatio, 2));
     this.#renderer.shadowMap.enabled = !weak;
@@ -933,15 +934,6 @@ export default class StageScene {
     this.#look.copy(whole.look);
     this.#distance = whole.distance * 1.35;
     this.#drawn = true;
-  }
-
-  /** Whether the browser draws without a graphics card, by the name of what draws. */
-  static #software(): boolean {
-    const context = document.createElement('canvas').getContext('webgl2');
-    const names = context?.getExtension('WEBGL_debug_renderer_info');
-    const name = names ? String(context!.getParameter(names.UNMASKED_RENDERER_WEBGL)) : '';
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-    return /swiftshader|llvmpipe|softpipe|software|basic render/iu.test(name);
   }
 
   /**

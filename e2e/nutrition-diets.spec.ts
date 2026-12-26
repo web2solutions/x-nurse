@@ -702,6 +702,8 @@ test('029/AC-009.2 a food of unknown fiber is named in a recipe and in a meal', 
   await page.getByTestId('recipe-eat').click();
   await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
   await page.goto('/nutricao');
+  // The next meal is on the plate, so the one just eaten is opened from the strip (029/FR-014).
+  await page.getByTestId('day-strip').locator('[data-state="logged"]').click();
   await page.getByTestId('meal-profile-toggle').click();
   await expect(index).toContainText('Sem número: falta o índice ou a fibra de');
   await expect(index).toContainText('Pão francês');

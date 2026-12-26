@@ -51,7 +51,7 @@ export default class NutritionPlanController {
       const today = await this.#services.today(memberId);
       const day = request.query.get('day') ?? today;
       if (!NutritionPlan.isDay(day) || day > today) {
-        return fail(400, 'refused', ['day-invalid']);
+        return fail(422, 'validation_failed', ['day']);
       }
       await this.#services.day.recordTarget(memberId, today);
       return ok(await this.#services.suggestions.next(
