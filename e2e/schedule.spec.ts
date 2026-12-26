@@ -71,6 +71,9 @@ test('AC-011.2 AC-018.1 AC-019.1 AC-019.2 AC-020.2 a protocol drives the day and
   await page.getByRole('link', { name: 'Hoje' }).first().click();
   const dose = page.getByTestId('dose-row').filter({ hasText: product.name });
   await expect(dose.getByText('Pendente')).toBeVisible();
+  await page.reload();
+  await expect(dose).toHaveCount(1);
+  await expect(dose.getByText('Pendente')).toBeVisible();
   await dose.getByRole('button', { name: /^Confirmar/u }).click();
   // A suggested site opens the choice dialog; submitting it confirms with the suggestion
   // (001/FR-022, XNU-175).

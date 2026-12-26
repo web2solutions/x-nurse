@@ -60,12 +60,24 @@ test('XNU-169 the keyed dose confirmation replays the stored response and refuse
   // The first request runs the confirmation; the identical replay answers the stored response
   // instead of the `not_pending` conflict an unkeyed second confirmation gets.
   const keyed = { ...headers, 'idempotency-key': `e2e-${randomUUID()}` };
-  const first = await request.post(confirmUrl, { headers: keyed, data: {} });
+  await page.reload();
+  const row = page.getByTestId('dose-row').filter({ hasText: product.name });
+  await expect(row.getByText('Pendente')).toBeVisible();
+  // Supply a client key only for the real button action. Never intercept its response.
+  await page.setExtraHTTPHeaders({ 'idempotency-key': keyed['idempotency-key'] });
+  const sent = page.waitForResponse((response) => response.url() === confirmUrl
+    && response.request().method() === 'POST');
+  await row.getByRole('button', { name: /^Confirmar/u }).click();
+  await page.getByRole('button', { name: 'Confirmar dose' }).click();
+  const first = await sent;
+  await page.setExtraHTTPHeaders({});
+  await expect(row.getByText('Feita')).toBeVisible();
+  const data = first.request().postDataJSON() as Record<string, unknown>;
   expect(first.status()).toBe(200);
   const firstBody = await first.json() as Record<string, unknown>;
   expect(firstBody).toMatchObject({ state: 'taken' });
 
-  const replay = await request.post(confirmUrl, { headers: keyed, data: {} });
+  const replay = await request.post(confirmUrl, { headers: keyed, data });
   expect(replay.status()).toBe(200);
   expect(await replay.json()).toEqual(firstBody);
 
@@ -76,9 +88,14 @@ test('XNU-169 the keyed dose confirmation replays the stored response and refuse
   });
   expect(conflict.status()).toBe(422);
   expect(await conflict.json()).toEqual({ code: 'idempotency_conflict', fields: [] });
-  const after = await request.post(confirmUrl, { headers: keyed, data: {} });
+  const after = await request.post(confirmUrl, { headers: keyed, data });
   expect(after.status()).toBe(200);
   expect(await after.json()).toEqual(firstBody);
+
+  await page.getByRole('link', { name: 'Estoque' }).first().click();
+  await page.reload();
+  const item = page.getByTestId('inventory-row').filter({ hasText: product.name });
+  await expect(item.getByTestId('remaining')).toHaveText('9,5 mg de 10 mg');
 
   // On the real Postgres the row keeps the request hash and the 24-hour expiry of the first
   // request; the table forces row-level security, so the read goes through the group scope.
@@ -96,7 +113,13 @@ test('XNU-169 the keyed dose confirmation replays the stored response and refuse
       'SELECT request_hash, expires_at FROM idempotency_keys WHERE idempotency_key = $1',
       [keyed['idempotency-key']],
     );
+    // Reconstitution records a zero-quantity event. Count every nonzero stock movement.
+    const usage = await client.query<{ quantity: number }>(
+      'SELECT quantity::float8 AS quantity FROM usage_logs WHERE item_id = $1 AND quantity <> 0',
+      [itemId],
+    );
     await client.query('ROLLBACK');
+    expect(usage.rows).toEqual([{ quantity: 0.5 }]);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.request_hash).toMatch(/^[0-9a-f]{64}$/u);
     expect(rows[0]!.expires_at.getTime() - Date.now()).toBeGreaterThan(23 * 60 * 60 * 1000);

@@ -133,14 +133,14 @@ and this PR's own CI gate exercise these flows with PostgreSQL.
 
 | Tasks | Browser proof | Observable result |
 | --- | --- | --- |
-| T-009, T-109, T-144 | idempotency | A keyed confirmation replays the original result and rejects a changed body. |
-| T-016, T-116 | schedule, group-settings | A protocol populates the day and respects the group's day boundary. |
-| T-017, T-117 | routine-windows, group-settings | A closed window records an assumed dose. Undo restores stock. |
-| T-023, T-123 | deletion-requests, account-succession | Account and member requests pass through confirmation, completion and succession. |
+| T-009, T-109, T-144 | idempotency | Confirm on screen with a client key. Replay the same payload, reject a changed body, then check 9.5 mg remaining and exactly one 0.5 mg deduction in PostgreSQL. |
+| T-016, T-116 | schedule, group-settings | The day contains a single matching dose after consecutive reads for the same period. |
+| T-017, T-117 | routine-windows, group-settings | A second read preserves one assumed dose and the once-reduced balance. Undo restores stock. |
+| T-023, T-123 | deletion-requests, account-succession | Read a PDF before support deletion. The same grant returns 404 after deletion, storage and exam links disappear and the audit identifies the requesting operator. Also exercise member deletion and succession. |
 | T-024, T-124 | operators, operator-areas, operator-boundaries, audit | Operator actions and their visibility follow the active role. |
 | T-025, T-125 | group-products, catalog-publish | A private formula stays in its group and a published product reaches another group. |
 | T-026, T-126 | affiliate-side, affiliates | A referral earns a commission and finance processes the payout. |
-| T-028, T-128 | operations | An authorized rerun appears as another run. Support and finance cannot trigger it. |
+| T-028, T-128 | operations | Fail the second site refresh completion. Recovery leaves the first row version intact. Another authorized run leaves both rows unchanged. Support and finance cannot trigger it. |
 
 XNU-43 repeated customer-auth, operator-auth and operator-session in Chromium
 against isolated PostgreSQL. All nine cases passed without retries. Operational

@@ -209,3 +209,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 
 - Recheck the 006/T-035 production build boundary and 002/FR-004 sign-in flows.
 - Record the deployment and account inventory evidence separately from build tests.
+
+- T-109, T-116, T-117, T-144. Verify the quantity after replay and repeated reads.
+- T-123. Verify loss of attachment access and the requesting operator in the audit.
+- T-128. Verify persisted effects across a partial failure and rerun.

@@ -141,3 +141,11 @@ its existing verification. Do not trust timestamps from request bodies.
 Reconcile the test matrix with the current browser suite. Exercise 006/AC-023.3
 independently of hosted credentials. Separate local build results, redacted hosting
 metadata and controls that still require operational verification.
+
+### Review of the browser evidence • XNU-228
+
+Exercise the first keyed dose confirmation from the real screen. Replay its
+actual payload and verify one deduction in inventory and PostgreSQL. Repeat
+today's read before confirming or undoing. Verify attachment access and audit
+across a support deletion and check that a partial job rerun leaves prior
+effects intact. Keep the existing Playwright identities and the real services.
