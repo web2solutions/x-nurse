@@ -25,7 +25,7 @@
 | T-014 | nftables limits, unknown names, and `fail2ban` | FR-014 / AC-014.2 | T-005 | XNU-385 | An insistent address is closed, and opens after ten minutes |
 | T-015 | nginx limits and visitor address | FR-014 / AC-014.1, AC-014.3 | T-005 | XNU-385 | Burst beside a second visitor; forged header |
 | T-029 | Certificates of `api` and `office`, and their renewal | FR-001 / AC-001.1, AC-001.2 | T-005, T-011 | XNU-385 | Valid certificate; renewal test |
-| T-016 | PostgreSQL, roles, migrations, catalog | FR-004, NFR-006 / AC-004.1, AC-004.2, AC-004.3 | T-005, T-009 | XNU-372 | Row counts |
+| T-016 | PostgreSQL, roles, migrations, catalog | FR-004, NFR-006 / AC-004.1, AC-004.2, AC-004.3 | T-005, T-009 | XNU-372 | Row counts; a sign-up with the final roles |
 | T-017 | `release-package.yml`: gates, build, checksum, attestation | FR-005 / AC-005.1, AC-005.2 | T-006, T-007, T-008 | XNU-373 | Commit without gates refused |
 | T-018 | `xnurse-release` and its automatic return | FR-006, NFR-002 / AC-006.1 | T-016, T-017 | XNU-373 | Broken package returns |
 | T-019 | First release and browser suite by tunnel | FR-001 / AC-001.1, AC-001.2, AC-001.3 | T-010, T-015, T-018 | XNU-373 | Playwright on the server |

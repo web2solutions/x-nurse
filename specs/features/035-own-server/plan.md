@@ -263,9 +263,10 @@ with long cache times, except `index.html` and the service worker.
 
 ### 2.8 Phase E: database, services, and release (XNU-372, XNU-373)
 
-**Database.** Owner role `xnurse_owner`, used only to migrate. API login `xnurse_api`, made by
-`db:migrate`. `listen_addresses = 'localhost'`, `scram-sha-256` on the local address. Check first
-which rights the migrations need to create the application roles, and give no more.
+**Database.** Owner role `xnurse_owner`, used only to migrate: `LOGIN`, `CREATEROLE`, and `BYPASSRLS`, never
+a superuser. Without `BYPASSRLS` every sign-up fails, because the functions that run as their owner read
+tables that force row-level security (drill of 2026-12-26). API login `xnurse_api`, made by
+`db:migrate`. `listen_addresses = 'localhost'`, `scram-sha-256` on the local address.
 
 **Files.**
 
@@ -352,7 +353,8 @@ files of `/etc/xnurse` are not in it.
 
 **Drill.** In an empty PostgreSQL 16 outside the server, the owner opens the file with the private
 key. The number of migrations and of catalog rows must match, a known record must come back, and a
-sealed field must open. Record it in `specs/features/002-platform-backend/restore-drill.md`. Repeat
+sealed field must open. The API must start on the restored database, and a sign-up must work: counts
+alone do not prove the owners and the roles. Record it in `specs/features/002-platform-backend/restore-drill.md`. Repeat
 every three months.
 
 **Alerts.** The monitoring of the server company warns about processor, memory, and disk. A check
@@ -472,7 +474,7 @@ needs E. G needs all of them. H needs G.
 | Point | Where it is settled |
 | --- | --- |
 | Size of the package, and whether the seed needs development dependencies | Phase B, first build |
-| Rights the migrations need from the owner role | Phase B, in a disposable PostgreSQL 16 |
+| Rights the migrations need from the owner role | `CREATEROLE` and `BYPASSRLS`: checked on 2026-12-26 in PostgreSQL 16 |
 | Whether the site build needs a running API | It does not: checked on 2026-12-26 with no API |
 | Memory of the two Bun processes under load | Phase E |
 | Values of the ImprovMX records | Phase D, from its panel |

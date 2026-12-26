@@ -44,14 +44,20 @@ files on every backup run (no file was old enough to prune on 2026-12-16).
 
 ## Drill 2026-12-26 — the script of the owner's server
 
-`infra/server/backup.sh` (035/T-009) ran in disposable PostgreSQL 16 containers with the real
-`pg_dump`, `age`, and `rclone`. No server and no remote storage were used: the remote was a
-local directory. The first drill on the server is 035/T-022.
+`infra/server/backup.sh` (035/T-009) ran between two disposable PostgreSQL 16 servers with the real
+`pg_dump`, `age`, and `rclone`. The source had an owner role that is not a superuser, as the server
+will have. The remote storage was a local directory. The first drill on the server is 035/T-022.
 
 | Step | Result |
 | --- | --- |
-| Backup as a role without `BYPASSRLS` | Refused by `pg_dump`, and no file or success was recorded |
-| Backup as the backup role | One encrypted dump of 2.8 MB, and one file with the roles and the counts |
-| Restore into an empty second cluster | 115 migrations and 406 products, equal to the source |
-| Structure | 154 tables and 226 row-level security policies, equal to the source |
+| Backup as a role without `BYPASSRLS` | Refused by `pg_dump`, and no success was recorded |
+| Backup while products were being written | The copy had 498 products in the counts and in the dump. The source went from 497 to 575 (XNU-408) |
+| Failed upload after a good backup | `status` failed until a new backup succeeded (XNU-409, XNU-410) |
+| Restore into an empty second server | 115 migrations and 498 products. Tables and functions belong to the owner role, the 17 memberships have the same effect, and no superuser was added (XNU-407) |
+| `db:migrate` on the restored database | Gave the API its login back: not a superuser, no `BYPASSRLS` |
+| The real API on the restored database | Sign-up, confirmation, and sign-in worked. Without a role, the login cannot read accounts. As a customer without an account, it sees none |
 | Restore over an existing database, and with another key | Refused |
+
+**Found by this drill:** the owner role needs `BYPASSRLS`. The functions that run as their owner read
+tables that force row-level security, so with a plain owner every sign-up failed with `group … does not
+exist`, in the source too. The plan of 035 creates the role with it. The API login never has it.
