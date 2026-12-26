@@ -1,9 +1,9 @@
 # 0059: The API runs on Elysia, in several Bun processes kept by PM2
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Deciders:** Eduardo Almeida, who chose nginx, PM2 in cluster mode, Bun, and Elysia, and asked for the classes `Application` and `Server`
-- **Related specs:** 035-own-server, 002-platform-backend. When accepted, it amends 0055 (systemd services of the API and the site) and 0005 (the HTTP adapter), and ends the Vercel function of `apps/api/api`.
+- **Related specs:** 035-own-server, 002-platform-backend. It amends 0055 (systemd services of the API and the site) and 0005 (the HTTP adapter), and ends the Vercel function of `apps/api/api`.
 
 ## Context
 

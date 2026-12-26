@@ -236,3 +236,4 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | Administration by key from any network, because the owner's address is not fixed. The owner decided against a private tunnel | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Approved by the owner. The defaults of section 11 apply. The new server, the cutover, and the removal of the old server still wait for one yes each | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-016 (Proposed): nginx, PM2 with Bun in cluster mode, more than one instance, and a backend on Elysia with the classes `Application` and `Server`, as the owner asked. Decision 0059 waits for approval | Claude Code for Eduardo Almeida |
+| 2026-12-26 | FR-016 and decision 0059 approved by the owner, with Elysia, one step for each pull request | Claude Code for Eduardo Almeida |

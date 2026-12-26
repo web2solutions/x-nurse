@@ -27,8 +27,8 @@
 
 > On 2026-12-26 the owner decided that PM2 runs the API and the site with Bun in cluster mode, with
 > more than one instance when needed, and that the backend moves to Elysia (XNU-406). Section 2.12
-> describes it, and waits for the approval of decision 0059. Where it differs from another section,
-> section 2.12 wins.
+> describes it, and decision 0059 records it. Where it differs from another section, section 2.12
+> wins.
 
 ```
 visitor ──HTTPS──> firewall ──80, 443──> nginx ──> /app and backoffice files
@@ -398,7 +398,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 
 | Step | Change | Proof |
 | --- | --- | --- |
-| 1 | `Server`, the port: `register`, `start`, `stop`. The present `node:http` code becomes its first adapter. `Application` takes the database, the check of the database role, the server, and the order of closing. `serve.ts` only starts it and passes on the signals | Present tests; a stop during a request finishes the request |
+| 1 | `Server`, the port: `register`, `start`, `stop`. The present `node:http` code becomes its first adapter. `Application` takes the database, the check of the database role, the server, and the order of closing. `serve.ts` only starts it and passes on the signals | Present tests; a stop during a request finishes the request, and a connection kept open by a client does not hold the process |
 | 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method and path is the same before and after, compared by a test |
 | 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal. An architecture test refuses `elysia` outside `ElysiaServer` |
 | 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
@@ -531,7 +531,7 @@ No change. The database starts from the committed migrations and catalog.
 ## 8. Decisions
 
 [0055](../../decisions/0055-own-server.md), [0057](../../decisions/0057-account-mail-relay.md), and
-[0058](../../decisions/0058-server-protection.md). [0059](../../decisions/0059-elysia-pm2.md) is Proposed. 0056 (Jenkins) is on hold.
+[0058](../../decisions/0058-server-protection.md). [0059](../../decisions/0059-elysia-pm2.md) is Accepted. 0056 (Jenkins) is on hold.
 
 ## 9. Rollout
 
