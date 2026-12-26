@@ -1,4 +1,3 @@
-import type { Server } from 'node:http';
 import { createHmac } from 'node:crypto';
 import {
   afterAll, beforeAll, describe, expect, it,
@@ -11,7 +10,8 @@ import {
   professionalListSchema, professionalMeSchema,
 } from '@x-nurse/contracts';
 import type { Sequelize } from 'sequelize';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -32,15 +32,6 @@ const registration = {
   name: 'Clara Lima', council: 'CRN', region: 'BR', registration: '12345',
 };
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 function totp(secret: string, at: Date): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
@@ -54,8 +45,7 @@ function totp(secret: string, at: Date): string {
 
 describe('professional account and access (021/FR-020 to FR-028)', () => {
   let database: Sequelize;
-  let container: Container;
-  let server: Server;
+  let application: Application;
   let base = '';
   let support = '';
   let finance = '';
@@ -118,15 +108,17 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
   beforeAll(async () => {
     database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
-    container = new Container(env, () => database, async (_url, init) => {
-      if (mailDown) {
-        throw new Error('connection refused');
-      }
-      sent.push(JSON.parse(String(init.body)) as { Text: string });
-      return new Response('{}', { status: 200 });
+    application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        if (mailDown) {
+          throw new Error('connection refused');
+        }
+        sent.push(JSON.parse(String(init.body)) as { Text: string });
+        return new Response('{}', { status: 200 });
+      },
     });
-    server = container.server().create();
-    base = await listen(server);
+    base = await listenForTest(application);
     const hash = await hashPassword('operator long password');
     await database.query(
       `INSERT INTO operators (id, email, password_hash, roles) VALUES
@@ -143,8 +135,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
   }, 60_000);
 
   afterAll(async () => {
-    await new Promise((resolve) => { server.close(resolve); });
-    await container.close();
+    await application.stop();
   });
 
   it('answers the same for a new, a known, and a customer address', async () => {

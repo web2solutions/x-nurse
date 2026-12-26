@@ -1,8 +1,8 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -16,15 +16,6 @@ const env = {
   SITE_URL: 'http://127.0.0.1:3100',
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
-
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
 
 describe('injection-site routes (XNU-175, 001/FR-022, FR-044, AC-022.1, AC-044.1)', () => {
   it('lists the system sites, adds a member site, and confirms doses with rotation sites', async () => {
@@ -40,12 +31,14 @@ describe('injection-site routes (XNU-175, 001/FR-022, FR-044, AC-022.1, AC-044.1
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -157,8 +150,7 @@ describe('injection-site routes (XNU-175, 001/FR-022, FR-044, AC-022.1, AC-044.1
         siteId: (added.body as { id: string }).id,
       })).status).toBe(404);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 });

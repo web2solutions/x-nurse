@@ -4,11 +4,11 @@ import {
 } from 'lucide-react';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import { Button, Card, cn } from '@x-nurse/ui';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { formatNumber } from '../../format';
 import { dayText } from './amounts';
 import { mealNames, planCopy, weekdayNames } from './copy';
 import { plateOf } from './dish-data';
-import { DishPlate } from './dish-plate';
 import type { TrayDish } from './dish-tray';
 import {
   amountsOf, canPlace, isOpenDay, loggedIn, mealCount, type PlanDay, type PlanMeal,

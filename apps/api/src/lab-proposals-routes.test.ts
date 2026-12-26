@@ -1,8 +1,8 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -24,15 +24,6 @@ const report = Buffer.from(
   'latin1',
 );
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 // 001/FR-040, AC-040.2, AC-040.3 (XNU-176): the sealed lab result proposal routes — upload,
 // keep, confirm with the origin recorded, discard, and the job-secret expiry sweep.
 describe('lab proposal routes (001/FR-040, decision 0019 item 19)', () => {
@@ -40,12 +31,14 @@ describe('lab proposal routes (001/FR-040, decision 0019 item 19)', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -175,8 +168,7 @@ describe('lab proposal routes (001/FR-040, decision 0019 item 19)', () => {
         .toMatchObject({ proposals: [{ id: fourth.body.id }] });
       // The backoffice read of scheduled work lists the sweep (002/FR-022).
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 120_000);
 });

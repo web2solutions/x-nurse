@@ -9,7 +9,8 @@ site (`apps/site`, server-side) through one versioned HTTP contract under `/v1`.
 - Bun runs TypeScript sources directly. Vercel runs the Bun-targeted bundle on Bun 1.4.x.
 - No web framework: routing is the project's own `Router` class (`src/router.ts`); every
   handler is an object-oriented controller wired by constructor injection in
-  `src/container.ts` (constitution XI).
+  `src/modules/` (constitution XI). Elysia replaces the web server in a later step of
+  decision 0059.
 - Sequelize 6 on PostgreSQL (through `@x-nurse/adapters`); zod for input validation.
 - Refresh tokens travel only in `HttpOnly`, `Secure`, `SameSite=Strict` cookies; the API
   refuses to start with a database role that bypasses row-level security.
@@ -41,8 +42,12 @@ it and use 0.
 
 ```
 src/
-├── serve.ts             # entrypoint: builds the Container, listens, handles SIGINT/SIGTERM
-├── container.ts         # composition root: builds adapters/use cases and registers every route
+├── serve.ts             # entrypoint: starts the Application, handles SIGINT/SIGTERM
+├── application.ts       # life of the backend: settings, database, modules, web server
+├── server.ts            # port of the web server: register, start, stop
+├── api-server.ts        # its node:http adapter
+├── shared-services.ts   # adapters and use cases that more than one module needs
+├── modules/             # one module per area: builds its controllers, returns its routes
 ├── router.ts            # method+path router with :param segments; 404/405 answers
 ├── api-config.ts        # environment parsing and validation (all env vars below)
 ├── *-controller.ts      # one controller per area: auth, admin-auth, catalog, inventory,
@@ -52,7 +57,7 @@ src/
 ```
 
 Route paths live in `@x-nurse/contracts` (`*-paths`), so clients and server share the
-same strings; `container.ts` binds them to controllers.
+same strings; each module binds its own to its controllers.
 
 ## Workspace dependencies
 

@@ -92,7 +92,8 @@ dish that an operator refused, or writes its replacement, so the day returns whe
 
 ## 5. Interfaces and contracts
 
-All under `/v1/admin/recipes`, for `recipes:review`.
+All are routes of the backoffice API, under `/v1/admin/recipes`, for `recipes:review`. The reviewer
+has no API of its own.
 
 | Route | Purpose | Refusals |
 | --- | --- | --- |
@@ -101,6 +102,7 @@ All under `/v1/admin/recipes`, for `recipes:review`.
 | `GET /:id/impact` | Menu days that lose the recipe, dishes that fit each day, and what each diet keeps | 404 |
 | `POST /:id/decisions` | `{ revision, decision, note?, replacements? }` | 400, 404; 409 `changed`; 422 `rule`, `last_of_diet`, or `replacement` |
 | `PUT /:id/preparation` | `{ revision, steps, approve }` writes a version, and approves it when asked | 400, 404; 409 `changed`; 422 `rule` |
+| `POST /:id/preparation/check` | `{ steps }` answers the foods that no step names, and saves nothing (FR-026) | 400, 404 |
 | `POST /:id/undo` | `{ revision }` undoes the last decision, by the same operator | 404, 409 |
 
 The browser holds the six seconds of the undo, as in 029/FR-005. The server accepts the undo only

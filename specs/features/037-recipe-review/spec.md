@@ -40,6 +40,7 @@ into the committed recipe file. Four things follow from that:
 - Editing the name, the diets, the portions, or the foods of a recipe in the backoffice. Such a correction is asked for in a note and arrives with the recipe file.
 - Creating a recipe, and reviewing recipes that a member wrote. Those are private to the member.
 - Changing the review rules of 029/FR-033, FR-034, and FR-042, or the limits of a diet.
+- An API or a service of its own. The area is part of the backoffice: its routes are routes of the backoffice API (`/v1/admin`), with the operator session, the role matrix, and the audit of 003.
 - Any change to the hosted database. It is written only when the owner turns that on (019/FR-011).
 
 ## 4. Users and roles
@@ -252,3 +253,4 @@ them.
 | 2026-12-26 | Created, In Review | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Approved by the owner with every default of section 11 | Eduardo Almeida |
 | 2026-12-26 | Amended by order of the owner: the preparation is edited in the backoffice (FR-025 to FR-028). Salt was considered and left out by the owner | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner states that the reviewer has no API of its own, because it is part of the backoffice (section 3) | Claude Code for Eduardo Almeida |

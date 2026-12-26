@@ -1,9 +1,9 @@
 import { memo, useId, type ReactNode } from 'react';
 import type { PlateFood } from '@x-nurse/contracts';
-import { cn } from '@x-nurse/ui';
+import { cn } from '../../cn';
 import {
   arrange, drawingOf, drops, pools, type Drawing,
-} from './dish-data';
+} from '../../plate-drawing';
 
 // Food keeps its own colors in every theme; the ring and the text use the shared tokens.
 

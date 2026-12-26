@@ -142,6 +142,13 @@ import {
   harmControlPaths, productFactListSchema,
   type CollateralKnowledge, type HarmControlContext, type ProductFact,
 } from './stacks';
+import {
+  recipeImpactSchema, recipePreparationCheckSchema, recipeReviewDetailSchema,
+  recipeReviewListSchema, recipeReviewPaths, recipeReviewSavedSchema,
+  type RecipeDecisionBody, type RecipeImpactView, type RecipePreparationBody,
+  type RecipeReviewDetailView, type RecipeReviewFilterInput, type RecipeReviewListView,
+  type RecipeReviewSaved,
+} from './recipe-review';
 import { healthResponseSchema, type HealthResponse } from './health';
 import {
   inventoryItemSchema,
@@ -1453,6 +1460,71 @@ export default class ApiClient {
     return stackControlSchema.parse(
       await this.#post(path, { controlStack }, ApiClient.#bearer(token), 'PUT'),
     );
+  }
+
+  /** The recipes under review, with how many are in each state (037/FR-003). */
+  async adminRecipes(
+    token: string,
+    filter: RecipeReviewFilterInput = {},
+  ): Promise<RecipeReviewListView> {
+    const query = new URLSearchParams();
+    Object.entries(filter).forEach(([name, value]) => {
+      if (value) query.set(name, value);
+    });
+    return recipeReviewListSchema.parse(
+      await this.#get(`${recipeReviewPaths.list}?${query.toString()}`, token),
+    );
+  }
+
+  async adminRecipe(token: string, id: string): Promise<RecipeReviewDetailView> {
+    return recipeReviewDetailSchema.parse(
+      await this.#get(catalogPath(recipeReviewPaths.one, { id }), token),
+    );
+  }
+
+  /** The menu days and the diets that a refusal reaches (037/FR-010). */
+  async adminRecipeImpact(token: string, id: string): Promise<RecipeImpactView> {
+    return recipeImpactSchema.parse(
+      await this.#get(catalogPath(recipeReviewPaths.impact, { id }), token),
+    );
+  }
+
+  async adminDecideRecipe(
+    token: string,
+    id: string,
+    input: RecipeDecisionBody,
+  ): Promise<RecipeReviewSaved> {
+    const path = catalogPath(recipeReviewPaths.decisions, { id });
+    return recipeReviewSavedSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  async adminUndoRecipe(token: string, id: string, revision: number): Promise<RecipeReviewSaved> {
+    const path = catalogPath(recipeReviewPaths.undo, { id });
+    return recipeReviewSavedSchema.parse(
+      await this.#post(path, { revision }, ApiClient.#bearer(token)),
+    );
+  }
+
+  /** Saves the preparation as a new version (037/FR-027). */
+  async adminPrepareRecipe(
+    token: string,
+    id: string,
+    input: RecipePreparationBody,
+  ): Promise<RecipeReviewSaved> {
+    const path = catalogPath(recipeReviewPaths.preparation, { id });
+    return recipeReviewSavedSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token), 'PUT'),
+    );
+  }
+
+  /** The foods that no step names, before anything is saved (037/FR-026). */
+  async adminCheckPreparation(token: string, id: string, steps: string[]): Promise<string[]> {
+    const path = catalogPath(recipeReviewPaths.preparationCheck, { id });
+    return recipePreparationCheckSchema.parse(
+      await this.#post(path, { steps }, ApiClient.#bearer(token)),
+    ).unnamed;
   }
 
   async adminHarmControl(token: string): Promise<HarmControlContext[]> {

@@ -38,7 +38,9 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
     expect(violations(planted, ['apps', 'packages'])).toEqual([
       'domain-imports-nothing: packages/domain/src/rule.ts -> packages/adapters/src/store.ts',
       'frontends-use-contracts-only: apps/web/src/page.ts -> packages/domain/src/rule.ts',
+      'modules-do-not-know-the-server: apps/api/src/modules/health-module.ts -> apps/api/src/server.ts',
       'no-test-database-in-production: packages/adapters/src/runtime.ts -> packages/adapters/src/dry-run-database.ts',
+      'server-knows-no-controller: apps/api/src/server.ts -> apps/api/src/health-controller.ts',
     ]);
   });
 

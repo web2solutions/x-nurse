@@ -1,12 +1,12 @@
 import { createHash, createHmac } from 'node:crypto';
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import {
   hashPassword, migrateUp, migrationsDirectory, PostgresFeedStore,
 } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import type { Sequelize } from 'sequelize';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -37,20 +37,10 @@ function totp(secret: string, at: Date): string {
   return String((digest.readUInt32BE(offset) % 0x80000000) % 1_000_000).padStart(6, '0');
 }
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 type Rig = {
   base: string;
   database: Sequelize;
-  container: Container;
-  server: Server;
+  application: Application;
   sent: string[];
 };
 
@@ -58,20 +48,21 @@ async function startRig(): Promise<Rig> {
   const database = await dryRunDatabase();
   await migrateUp(database, migrationsDirectory);
   const sent: string[] = [];
-  const container = new Container(env, () => database, async (_url, init) => {
-    sent.push(String(init.body));
-    return new Response('{}', { status: 200 });
+  const application = new Application(env, {
+    open: () => database,
+    fetch: async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    },
   });
-  const server = container.server().create();
-  const base = await listen(server);
+  const base = await listenForTest(application);
   return {
-    base, database, container, server, sent,
+    base, database, application, sent,
   };
 }
 
 async function stopRig(rig: Rig): Promise<void> {
-  await new Promise((resolve) => { rig.server.close(resolve); });
-  await rig.container.close();
+  await rig.application.stop();
 }
 
 type Caller = (method: string, path: string, token?: string, body?: unknown) => Promise<Response>;
@@ -774,20 +765,17 @@ describe('training routes (007/T-103)', () => {
     const logFile = `/tmp/x-nurse-route-test-${process.pid}.log`;
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
-    const container = new Container(
-      { ...env, API_LOG_FILE: logFile },
-      () => database,
-      async () => new Response('{}', { status: 200 }),
-    );
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application({ ...env, API_LOG_FILE: logFile }, {
+      open: () => database,
+      fetch: async () => new Response('{}', { status: 200 }),
+    });
+    const base = await listenForTest(application);
     try {
       expect((await fetch(`${base}/v1/health`)).status).toBe(200);
       const { readFileSync } = await import('node:fs');
       expect(readFileSync(logFile, 'utf8')).toContain('GET /v1/health 200');
     } finally {
-      await new Promise<void>((resolve) => { server.close(() => resolve()); });
-      await container.close();
+      await application.stop();
     }
   });
 });

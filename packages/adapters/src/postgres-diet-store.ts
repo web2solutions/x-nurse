@@ -375,9 +375,13 @@ export default class PostgresDietStore {
         { replacements: { diet }, transaction },
       );
       const menus = rows as { day_kind: string; occasion: string; recipe_id: string }[];
+      // A day that lost a dish is in review until it is complete again (037/FR-011).
+      const incomplete = new Set(
+        menus.filter((row) => !byId.has(row.recipe_id)).map((row) => row.day_kind),
+      );
       return menus.flatMap((row) => {
         const recipe = byId.get(row.recipe_id);
-        return recipe === undefined ? [] : [{
+        return recipe === undefined || incomplete.has(row.day_kind) ? [] : [{
           dayKind: row.day_kind, occasion: row.occasion, recipe,
         }];
       });

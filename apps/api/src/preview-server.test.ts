@@ -54,24 +54,24 @@ describe('preview request path', () => {
 });
 
 describe('preview server', () => {
-  it('does not cache a container that failed to open', async () => {
+  it('does not cache an application that failed to open', async () => {
     let calls = 0;
     const open = () => {
       calls += 1;
       throw new Error('open failed');
     };
-    await expect(PreviewServer.container(env, open)).rejects.toThrow('open failed');
-    await expect(PreviewServer.container(env, open)).rejects.toThrow('open failed');
+    await expect(PreviewServer.application(env, open)).rejects.toThrow('open failed');
+    await expect(PreviewServer.application(env, open)).rejects.toThrow('open failed');
     expect(calls).toBe(2);
   });
 
   it('takes the client address from the header Vercel sets (002/AC-021.2)', async () => {
-    const container = await PreviewServer.container(env, () => fakeDatabase);
-    expect(container.config.clientAddressHeader).toBe('x-vercel-forwarded-for');
+    const application = await PreviewServer.application(env, () => fakeDatabase);
+    expect(application.config.clientAddressHeader).toBe('x-vercel-forwarded-for');
   });
 
-  it('serves through the existing pipeline and reuses the container', async () => {
-    await PreviewServer.container(env, () => fakeDatabase);
+  it('serves through the existing pipeline and reuses the application', async () => {
+    await PreviewServer.application(env, () => fakeDatabase);
     const first = call('/api/v1/health');
     await PreviewServer.handle(first.request, first.response, env);
     expect(first.request.url).toBe('/v1/health');
@@ -80,13 +80,13 @@ describe('preview server', () => {
     const second = call('/v1/health');
     await PreviewServer.handle(second.request, second.response, env);
     expect(second.response.statusCode).toBe(first.response.statusCode);
-    await expect(PreviewServer.container(env, () => {
-      throw new Error('must reuse the open container');
+    await expect(PreviewServer.application(env, () => {
+      throw new Error('must reuse the open application');
     })).resolves.toBeDefined();
   });
 
   it('the Vercel entry uses the preview server', async () => {
-    await PreviewServer.container(env, () => fakeDatabase);
+    await PreviewServer.application(env, () => fakeDatabase);
     const pair = call('/api/v1/health');
     await handler(pair.request, pair.response);
     expect(pair.request.url).toBe('/v1/health');

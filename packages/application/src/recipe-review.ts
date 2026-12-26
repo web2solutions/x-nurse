@@ -1,5 +1,5 @@
 import {
-  OperatorGate, RecipeDifferences, RecipeReviewPolicy,
+  OperatorGate, RecipeCheck, RecipeDifferences, RecipeReviewPolicy,
   type OperatorRole, type RecipeContent, type RecipeReviewDecision, type RecipeReviewStanding,
 } from '@x-nurse/domain';
 import type { OperatorContext } from './catalog-ports';
@@ -150,6 +150,29 @@ export default class RecipeReview {
         note: note === '' ? null : note,
       };
     });
+  }
+
+  /** The foods that the steps on the screen do not name; nothing is saved (FR-026). */
+  async unnamed(
+    operator: OperatorContext,
+    id: string,
+    steps: readonly string[],
+  ): Promise<RecipeReviewOutcome<{ unnamed: string[] }>> {
+    if (!await this.#allowed(operator, `recipe:${id}`)) {
+      return { status: 'denied' };
+    }
+    const recipe = new RecipeDesk(await this.#store.book()).find(id);
+    return recipe === undefined
+      ? { status: 'not_found' }
+      : {
+        status: 'ok',
+        value: {
+          unnamed: RecipeCheck.unnamedFoods(
+            recipe.content.items.map(({ foodName }) => foodName),
+            steps,
+          ),
+        },
+      };
   }
 
   /** Writes the preparation as a new version, and approves it when asked (FR-025 to FR-028). */

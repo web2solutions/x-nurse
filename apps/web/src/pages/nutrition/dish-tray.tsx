@@ -5,6 +5,7 @@ import type { DietRecipeView, PlateFood } from '@x-nurse/contracts';
 import {
   Button, Card, Input, cn,
 } from '@x-nurse/ui';
+import { DishPlate } from '@x-nurse/ui/dish';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { useToken } from '../nutrition-hooks';
@@ -14,7 +15,6 @@ import {
 import { Chips } from './chips';
 import { occasionNames } from './diet-text';
 import { dishName, plateOf } from './dish-data';
-import { DishPlate } from './dish-plate';
 import { useFoodShelf } from './use-nutrition';
 
 /** A dish in the hand of the member, on its way to a space of the week (029/FR-021). */
