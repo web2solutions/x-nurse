@@ -1,6 +1,6 @@
 # Spec 036: Jenkins verification
 
-- **Status:** In Review
+- **Status:** Draft
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
 - **Last updated:** 2026-12-26
@@ -9,6 +9,9 @@
 > The owner decided on 2026-12-26 to install Jenkins and to stop using CircleCI and GitHub
 > Actions. This spec names the tools because replacing them is the request. Lines marked
 > `[PROPOSAL]` are defaults the owner has not confirmed yet.
+
+> On hold since 2026-12-26: the owner said that verification stays as it is, because there is
+> no machine for Jenkins. GitHub Actions stays the active provider. Do not implement.
 
 ## 1. Problem
 
@@ -147,3 +150,4 @@ Each one has a default that applies when the owner approves the spec without cha
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-26 | Created from the owner's decision to use Jenkins only | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Put on hold by the owner: no machine for Jenkins | Claude Code for Eduardo Almeida |

@@ -104,7 +104,7 @@ Only `Approved` (or later) specs may be implemented.
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |
 | 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
 | 035 | Own server | In Review (XNU-366) | Eduardo Almeida |
-| 036 | Jenkins verification | In Review (XNU-367) | Eduardo Almeida |
+| 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -173,7 +173,9 @@ new image-approval round and instructed implementation of the approved public ex
 | 0053 | Catalog data lake on the owner Mac | Accepted (XNU-352) |
 | 0054 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
 | 0055 | The product runs on the owner's own server | Proposed (spec 035) |
-| 0056 | Jenkins is the only verification provider | Proposed (spec 036) |
+| 0056 | Jenkins is the only verification provider | Proposed, on hold (spec 036) |
+| 0057 | Account mail through a local queue and an outside relay (supersedes 0009) | Proposed (spec 035) |
+| 0058 | Cloudflare in front of the server | Proposed (spec 035) |
 
 ## Security
 

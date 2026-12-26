@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
 - **Last updated:** 2026-12-26
-- **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 036 (Jenkins verification), decision 0055, XNU-366, XNU-364, XNU-346
+- **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 026 (verification providers), decisions 0055, 0057 and 0058, XNU-366, XNU-364, XNU-346
 
 > The owner decided on 2026-12-26 that the product leaves its hosting provider and its
 > managed database, and runs on a server the owner bought. The owner chose a clean Ubuntu
@@ -16,8 +16,9 @@ The product is offline. On 2026-12-26 the public site, the customer app, the API
 backoffice all answered `402 DEPLOYMENT_DISABLED` from the hosting provider (XNU-364).
 The product depends on two outside services that the owner no longer wants to use. The
 new server has little memory, no network firewall, and no automatic backup, and it came
-with a control panel the product does not need. It cannot reach the mail transport of
-decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
+with a control panel the product does not need. Its company blocks the usual mail ports on
+every server, so the mail transport of decision 0009 cannot work there. The domain has no
+mail records, and its present policy sends unsigned mail to quarantine.
 
 ## 2. Goals
 
@@ -28,15 +29,17 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
   stated on 2026-12-26 that the former database holds no official data and that the data
   the product needs is local.
 - A release is verified first, happens only when the owner asks, and can be undone.
+- The domain leads to the product, sends signed mail, and receives mail.
+- Only necessary traffic reaches the server, and a flood does not stop the product.
 - A lost server can be rebuilt from the repository, the secrets, and a backup.
 
 ## 3. Non-goals
 
 - New product behavior, or a change to customer or operator authentication.
-- Running verification or Jenkins on this server (spec 036).
+- Changing the verification gates. They stay as they are, because there is no other machine.
 - More than one product server, automatic scaling, or a separate staging server.
 - Copying accounts or health records from the former database or from a local one.
-- Running a mail server.
+- Mailboxes on the server, or a mail server open to the internet.
 - Hosting other products of the owner on this server.
 
 ## 4. Users and roles
@@ -45,18 +48,20 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
 | --- | --- | --- |
 | Visitor and customer | Uses the site and the app | The product answers, and a new account can be created and used |
 | Operator | Uses the backoffice | A first operator account, with a second factor |
-| Owner | Holds the server and the domain | Approves the erase, the cutover, and each release |
+| Owner | Holds the server and the domain | Approves the new server, the cutover, each release, and the removal of the old server |
 | Engineer | Maintains the product | A repeatable setup and a release that reports success or failure |
 
 ## 5. User scenarios
 
 ### Scenario 1: The move
 
-1. The owner confirms that the server holds nothing worth keeping and approves the erase.
-2. The server is set up from the repository and locked down.
+1. The owner approves a new server with a clean Ubuntu 24.04, because the present one cannot
+   be changed to another system family. The present one stays untouched until the end.
+2. The new server is set up from the repository and locked down.
 3. The database is created empty, and the catalog of the repository is loaded.
-4. The product is tested there under a temporary name.
+4. The product is tested there with its final names, before the domain points to it.
 5. The owner approves the cutover, and the domain points to the new server.
+6. After the product is proven, the owner approves the removal of the old server.
 
 ### Scenario 2: A release
 
@@ -83,7 +88,11 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
 | FR-008 | Scheduled work runs on time and a failed run is visible. | Must |
 | FR-009 | Account mail and Google sign-in work from the new server before the cutover. | Must |
 | FR-010 | After the cutover, no product code, setting, or pipeline depends on the former providers. | Must |
-| FR-011 | The owner learns when the product stops answering or the server runs short of disk or memory. | Should |
+| FR-011 | The owner learns when the product stops answering, mail stops leaving, or the server runs short of disk or memory. | Must |
+| FR-012 | The domain records lead every product address to the product, and nothing else. | Must |
+| FR-013 | The domain proves that its mail is genuine, and mail sent to its contact addresses reaches the owner. | Must |
+| FR-014 | A flood of requests or connections is stopped before the server when it is large, and limited for each visitor when it is small. | Must |
+| FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
 
 ### Acceptance criteria
 
@@ -98,7 +107,8 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
 - **AC-002.1** — Given an empty Ubuntu 24.04, when the procedure runs twice, then the
   product answers after the first run and the second run changes nothing.
 - **AC-003.1** — Given the server is ready, when its public ports are tested from outside,
-  then only 22, 80, and 443 answer, on IPv4 and on IPv6.
+  then none answers a stranger, on IPv4 and on IPv6. Web traffic enters only through the
+  protection service, and administration only from the addresses the owner lists.
 - **AC-003.2** — Given an administrator without the key, when they try a password or the
   root account, then the server refuses.
 - **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
@@ -127,6 +137,20 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
   code, setting, or pipeline names the former providers.
 - **AC-011.1** — Given the product stops answering, when five minutes pass, then the owner
   receives a message.
+- **AC-012.1** — Given the cutover, when each product address is looked up, then it leads to
+  the protection service, and the address of the server does not appear in any record.
+- **AC-013.1** — Given a message from the product, when an outside inbox receives it, then
+  SPF, DKIM, and DMARC all pass.
+- **AC-013.2** — Given a message to the contact address of the domain, when it is sent from
+  outside, then the owner receives it.
+- **AC-014.1** — Given one visitor above the limit, when they keep asking, then they receive
+  a refusal (429), and another visitor is served as usual.
+- **AC-014.2** — Given a request that goes straight to the server, when it arrives, then the
+  server does not answer it.
+- **AC-014.3** — Given a forged visitor address in a request, when the limits count it, then
+  they use the real one.
+- **AC-015.1** — Given the outside mail service is down, when an account asks for a message
+  and the service returns within four hours, then the message is delivered once.
 
 ## 7. Non-functional requirements
 
@@ -156,19 +180,28 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
   are kept outside the database and outside its backups.
 - **Keys:** the server gets new keys for health fields and operator secrets, because no
   sealed record is brought over. The owner keeps a copy outside the server.
-- **Backups:** encrypted before they leave the server.
+- **Outside services:** the protection service sees the traffic, and must not store or log
+  its content. The mail service sees the account address and the message, which never holds
+  health data. The backup storage sees only encrypted files.
+- **Backups:** encrypted before they leave the server, with a key the server cannot use to
+  open them.
 - **Retention and deletion:** backups are kept 30 days (002/NFR-005). The owner closes the
   former database after the cutover.
 
 ## 10. Edge cases and errors
 
-- **The server is erased with something useful on it.** The erase needs its own explicit
-  approval, after the owner confirms there is nothing to keep.
+- **The old server has something useful on it.** It is not touched until the owner confirms
+  that there is nothing to keep and approves its removal.
 - **A catalog change exists only in a local database.** It is not on the server. It enters
   the committed catalog first, through spec 006.
-- **Outgoing mail ports are blocked.** This is the present state. A new decision replaces
-  the transport of decision 0009 before the cutover, because without mail nobody can
-  confirm an account.
+- **The usual mail ports are blocked.** Mail leaves through another port of the outside mail
+  service, which answered from the server on 2026-12-26 (decision 0057).
+- **The outside mail service refuses or reaches its limit.** Messages wait up to four hours,
+  the owner is told, and the service can be exchanged without a new release.
+- **The owner's own network address changes.** Administration stops. The owner updates the
+  list in the panel of the server company, which does not depend on the server.
+- **The protection service fails.** The owner can point the domain straight to the server and
+  open the firewall, by a written procedure.
 - **Both the server and its network panel are lost.** The backup lives with a different
   access than the server.
 - **A migration fails.** The release stops, the previous version keeps answering, and the
@@ -183,11 +216,15 @@ decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
 Each one has a default that applies when the owner approves the spec without changing it.
 
 - [PROPOSAL: the addresses of AC-001.1.]
-- [PROPOSAL: the off-server backup goes to object storage of the same company, with a
-  separate access, and costs extra. The alternative is another company.]
-- [PROPOSAL: account mail keeps the same sender account and leaves over HTTPS, through the
-  mail provider's own interface, because the mail ports are blocked. The alternative is to
-  ask the server company to open them.]
+- [PROPOSAL: the protection service is Cloudflare, on its free plan, and it also holds the
+  domain records. It opens the traffic to inspect it, so health data passes through it in
+  readable form. Without it, only the server's own small limits protect the product.]
+- [PROPOSAL: the outside mail service is Resend, on its free plan of 100 messages a day and
+  3,000 a month.]
+- [PROPOSAL: `contato@`, `postmaster@`, and `abuse@` of the domain are forwarded to an inbox
+  the owner chooses.]
+- [PROPOSAL: the off-server backup goes to storage of a company other than the server's, so
+  that losing one account does not lose both.]
 - [PROPOSAL: the server grows to 4 GB only if NFR-001 asks for it.]
 
 ## 12. Changelog
@@ -196,3 +233,4 @@ Each one has a default that applies when the owner approves the spec without cha
 | --- | --- | --- |
 | 2026-12-26 | Created from the owner's decision to leave both providers and to use a clean Ubuntu 24.04 | Claude Code for Eduardo Almeida |
 | 2026-12-26 | No data copy: the owner stated that the former database has no official data. Mail ports found blocked. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner asked for domain records, simple mail with its records, a minimal firewall, and rules against floods; verification stays as it is. The move uses a new server, because the present one cannot change system family. | Claude Code for Eduardo Almeida |

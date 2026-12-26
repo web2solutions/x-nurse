@@ -1,0 +1,450 @@
+# Plan 035: Own server
+
+- **Spec:** [spec.md](spec.md) (must be `Approved`)
+- **Status:** Draft
+- **Author:** Claude Code for Eduardo Almeida
+- **Last updated:** 2026-12-26
+
+> The owner gave the server work to one agent. This plan is complete enough for another agent
+> to take over, but only when the owner says so. Nothing here has been executed. Names in
+> angle brackets, such as `<server-address>`, are never written in the repository.
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I. Spec first | Pass when approved | Spec 035 is In Review |
+| II. Spec is source of truth | Pass | Every phase names its requirements |
+| III. Testable requirements | Pass | Section 3 |
+| IV. Traceability | Pass | `tasks.md` and Linear |
+| V. Explicit uncertainty | Pass | Section 10 lists what was not verified |
+| VI. Health data is sensitive | Pass | Section 6; the owner accepts decision 0058 |
+| VII. Simplicity | Pass | One server, packages of the system, no containers |
+| VIII. Decisions are recorded | Pass | 0055, 0057, 0058 |
+| IX. Public artifacts stay neutral | Pass | No address, key, or account is written here |
+
+## 2. Approach
+
+```
+visitor ──HTTPS──> Cloudflare ──443, client certificate──> nginx ──> /app and backoffice files
+                   records, floods                           ├─────> API   127.0.0.1:8788
+owner's address ──22, key──> server                          └─────> site  127.0.0.1:3100
+API ──> PostgreSQL 16 (127.0.0.1:5432)
+API ──> Postfix queue (127.0.0.1:25) ──2465, TLS──> relay ──> inbox
+timers ──> API /v1/jobs/*
+daily dump ──encrypted──> storage of another company
+```
+
+### 2.1 What was verified on 2026-12-26
+
+| Fact | How |
+| --- | --- |
+| The present server is x86_64, 2 vCPUs, 1707 MB usable, 1 GB of swap, UTC | Read over SSH |
+| Rebuild accepts only the same system family | Company documentation |
+| Ports 25, 465, and 587 are blocked on every server of the company | Company documentation, and a test of 465 and 587 to Gmail |
+| `smtp.resend.com:2465` answers with a valid certificate and a greeting | Test from the present server |
+| Ports 2525 of Mailgun, SendGrid, Postmark, and Brevo, and 2465 of Amazon SES, open | Connection test from the present server |
+| The domain has name servers at the registrar, one A record to the former host, `www`, a DMARC record, and no MX, SPF, DKIM, CAA, or DS | Public lookup |
+| The cloud firewall is free and holds 50 rules; Cloudflare publishes 15 IPv4 and 7 IPv6 ranges | Documentation and published lists |
+
+### 2.2 What the owner provides
+
+| Item | When | Where it goes |
+| --- | --- | --- |
+| Approval of spec 035 and decisions 0055, 0057, 0058 | Before phase B | Written in the chat, then in the files |
+| Creation of the server, or approval to create it in the panel | Phase A | Company panel |
+| The addresses that may administer the server | Phase A | Cloud firewall only |
+| A Cloudflare account, and the change of name servers at the registrar | Phase D | Done by the owner |
+| A Resend account and its key | Phase C | Typed by the owner on the server |
+| The inbox that receives contact mail and alerts | Phase C and D | Cloudflare and `/etc/aliases` |
+| The Google client, with the final address allowed | Before the cutover | Google console and `/etc/xnurse` |
+| An encryption key pair for backups | Phase F | Private part stays with the owner |
+| Approval of the cutover, and later of the removal of the old server | Phases G and H | One explicit yes each |
+
+An agent never types a password, a key, or a token, and never prints one. The owner runs the
+command that asks for it.
+
+### 2.3 Phase A: new server (XNU-369)
+
+1. Create it in the same region and size as the present one, with the plain **Ubuntu 24.04
+   (LTS) x64** image, IPv6 on, the owner's key chosen at creation, monitoring on, and company
+   backups off (0055). Name: `xnurse-prod-1`.
+2. Attach the cloud firewall of section 2.4 at creation.
+3. Record the host key from the panel console, and compare it at the first connection.
+4. Do not touch the old server.
+
+**Gate:** `ssh` answers with the key from a listed address, `lsb_release -rs` prints `24.04`,
+and `uname -m` prints `x86_64`.
+
+### 2.4 Phase A: setup and firewall (XNU-370)
+
+Everything lives in `infra/server/` and is applied by `infra/server/setup.sh`, which can run
+again without a change. It installs from the Ubuntu archive only: `nginx`, `postgresql-16`,
+`postfix`, `nftables`, `unattended-upgrades`, `age`, `rclone`, and `jq`. `fail2ban` is not
+needed, because strangers cannot reach port 22. Bun is downloaded at the version of
+`.bun-version` and checked against a checksum kept in the repository.
+
+**Cloud firewall, the first barrier.**
+
+| Direction | Port | From or to | Reason |
+| --- | --- | --- | --- |
+| In | 443/tcp | The published ranges of Cloudflare, IPv4 and IPv6 | Web |
+| In | 22/tcp | The addresses the owner lists | Administration |
+| In | everything else | refused | 80, 25, 5432, 3100, and 8788 included |
+| Out | 443/tcp, 80/tcp | Any | Packages, Google, PTAX, push, backup |
+| Out | 2465/tcp | Any | Mail relay (2525 only if the relay is exchanged) |
+| Out | 53/tcp and udp, 123/udp | Any | Names and clock |
+
+**nftables, the second barrier.** The same input rules, default `drop`, loopback and
+established traffic accepted, and new connections to 22 limited to 10 a minute. The Cloudflare
+ranges are two named sets in `/etc/nftables.d/cloudflare.nft`. Weekly, a timer downloads the
+published lists, and only warns the owner when they differ: the change is applied by hand in
+both places. New rules are loaded with a five-minute automatic return, so that a mistake does
+not close the administration port.
+
+**System.**
+
+- User `admin` with the owner's key and `sudo`. `PermitRootLogin no`,
+  `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `AllowUsers admin`. The root
+  sign-in closes only after `admin` was tested in a second session.
+- Users without a shell: `xnurse-api`, `xnurse-site`, `xnurse-jobs`, `xnurse-backup`.
+- Security updates on, automatic restart at 07:00 UTC (04:00 in Brasília) only when needed.
+- 2 GB of swap with `vm.swappiness=10`, `net.ipv4.tcp_syncookies=1`, clock in UTC.
+- `journald` limited to 500 MB and 30 days. nginx logs rotate daily, 14 files, without query
+  strings, because links in messages carry tokens.
+
+**Memory, starting values for 2 GB.** The load test of phase E confirms or changes them.
+
+| Part | Limit |
+| --- | --- |
+| PostgreSQL | `shared_buffers` 256 MB, `max_connections` 40, `work_mem` 4 MB |
+| API | `MemoryMax` 500 MB |
+| Site | `MemoryMax` 500 MB |
+| nginx, Postfix, system | about 250 MB |
+
+`OOMScoreAdjust=-500` protects PostgreSQL, so that a leak stops the API or the site, which
+systemd starts again.
+
+### 2.5 Phase B: code (XNU-384)
+
+Lands on `dev` through a pull request, with the present verification.
+
+| Change | Files | Why |
+| --- | --- | --- |
+| No fixed address of the former host. In production a missing address fails the build | `apps/web/vite.config.ts`, `apps/site/src/lib/urls.ts`, `apps/site/src/lib/browser-api.ts`, `apps/site/src/middleware.ts`, `apps/backoffice-web/middleware.js` | They point to hosts that answer 402 |
+| nginx forwards `/v1`; the site middleware reads `API_ORIGIN`, and the backoffice one is removed at the end | the same middleware files | One hop less |
+| Mail mode `smtp` with `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`; production needs it in place of `GMAIL_*` | `apps/api/src/api-config.ts`, `container.ts`, `packages/adapters/src/gmail-mailer.ts` | 0057. Without it the API does not start |
+| `SITE_INTERNAL_URL`, by default `SITE_URL`, for the signed refresh | `api-config.ts`, `container.ts` | The call stays on the local address and is not public |
+| Backup and restore against a server, with a check that works in an empty product | `infra/server/backup.sh`, beside `tools/dev/db-backup.sh` | The present script needs Docker and counts `groups`, which starts empty |
+| The setup, nginx, systemd, Postfix, and release files | `infra/server/` | FR-002 |
+
+Tests: unit tests of the settings and of the transport; the existing browser suites; a shell
+check of `infra/server`; and the setup run twice in a disposable Ubuntu 24.04.
+
+### 2.6 Phase C: mail (XNU-371)
+
+Postfix, in `infra/server/postfix/main.cf`:
+
+```
+myhostname = mail.x-coach.app
+inet_interfaces = loopback-only
+mydestination =
+mynetworks = 127.0.0.0/8
+relayhost = [smtp.resend.com]:2465
+smtp_tls_wrappermode = yes
+smtp_tls_security_level = secure
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+smtp_sasl_auth_enable = yes
+smtp_sasl_security_options = noanonymous
+smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
+smtpd_relay_restrictions = permit_mynetworks, reject
+minimal_backoff_time = 60s
+maximal_backoff_time = 600s
+maximal_queue_lifetime = 4h
+bounce_queue_lifetime = 4h
+```
+
+- The owner writes the key in `/etc/postfix/sasl_passwd` (root, mode `600`) with a command that
+  does not show it, and `postmap` builds the table.
+- Turn off open and click tracking at Resend. Links in account messages must not be rewritten.
+- **Exchange of the relay.** Change `relayhost`, the password table, and, for a service on 2525,
+  `smtp_tls_wrappermode = no`. Add its DKIM and return-path records, open its port in the cloud
+  firewall, then `postfix reload` and `postqueue -f`. Waiting messages leave by the new service.
+- **Alerts.** Every five minutes a timer counts messages older than ten minutes and warns the
+  owner outside the mail path (section 2.9).
+
+**Gate:** AC-009.1, AC-013.1, and AC-015.1, the last one by blocking the port for five minutes.
+
+### 2.7 Phase D: domain and floods (XNU-385)
+
+**Order.** First copy the present records to Cloudflare, unproxied, and only then change the name
+servers. This changes nothing for a visitor. DNSSEC is off today, so no signature can break; it
+is turned on after the change is complete. The records of the product change only in phase G.
+
+| Name | Type | Value | Proxied | Phase |
+| --- | --- | --- | --- | --- |
+| `x-coach.app` | A, AAAA | `<server-address>` | Yes | G |
+| `www` | CNAME | `x-coach.app` | Yes, redirects to it | G |
+| `api` | A, AAAA | `<server-address>` | Yes | G |
+| `office` | A, AAAA | `<server-address>` | Yes | G |
+| `x-coach.app` | MX | The three hosts Email Routing shows | No | D |
+| `x-coach.app` | TXT | `v=spf1 include:_spf.mx.cloudflare.net ~all`, as Email Routing shows it | No | D |
+| `send` | MX and TXT | The return-path host and SPF Resend shows | No | C |
+| `resend._domainkey` | TXT | The DKIM key Resend shows | No | C |
+| `_dmarc` | TXT | `v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:dmarc@x-coach.app` | No | C, then `p=reject` after 14 clean days |
+
+- There is one SPF record for each name. The two services do not share one, because Resend uses
+  the `send` name.
+- The values shown by a panel win over this table.
+- Email Routing sends `contato@`, `postmaster@`, `abuse@`, and `dmarc@` to the owner's inbox.
+- No record names the server without the proxy, not even `mail`. After the cutover, check it.
+
+**Cloudflare settings.** TLS mode Full (strict), with an origin certificate for `x-coach.app` and
+`*.x-coach.app` on the server. Minimum TLS 1.2. Always HTTPS on. Client certificate to the origin
+at zone level, with our own certificate. Cache bypass for `/v1/*`, `/internal/*`, `/app`, and all
+of `api` and `office`. Rewriting of pages, scripts, and addresses off, so that the content policy
+stays true.
+
+**Rules against floods.**
+
+| Layer | Rule | Starting value |
+| --- | --- | --- |
+| Cloudflare | Automatic protection of layers 3, 4, and 7 | Always on |
+| Cloudflare | The one free rate rule: paths with `/auth/` | 20 requests in 10 s for one address, refused for 10 s |
+| Firewall | Only Cloudflare reaches 443 | Section 2.4 |
+| nginx | Requests to `/v1` for one visitor | 20 a second, burst 60 |
+| nginx | Sign-in, sign-up, password, and invitation routes | 30 a minute, burst 10 |
+| nginx | Pages of the site | 20 a second, burst 60 |
+| nginx | Connections for one visitor | 40 |
+| nginx | Slow requests | header 10 s, body 15 s, send 15 s, keep-alive 30 s |
+| nginx | Size of a body | 1 MB, and 8 MB for the upload routes the API lists |
+| API | Present attempt limits (002/FR-021) | Unchanged |
+
+The visitor address, without which every limit would count Cloudflare as one visitor:
+
+```
+include /etc/nginx/cloudflare-ranges.conf;   # set_real_ip_from, one line per range
+real_ip_header CF-Connecting-IP;
+proxy_set_header x-real-ip $remote_addr;     # overwrites what the visitor sent
+```
+
+The API gets `CLIENT_ADDRESS_HEADER=x-real-ip`.
+
+**During an attack:** turn on Under Attack mode at Cloudflare, read the addresses and paths in its
+panel, block them there, and turn it off when the traffic is normal. It shows a challenge that can
+stop the API for the app, so it is the last measure. **If Cloudflare is down:** with the owner's
+approval, open 443 to every address in both firewalls, turn off the client certificate, install a
+public certificate, and unproxy the records. Rehearse the commands, not the change.
+
+**Gate:** AC-012.1, AC-013.2, AC-014.1, AC-014.2, AC-014.3.
+
+### 2.8 Phase E: database, services, and release (XNU-372, XNU-373)
+
+**Database.** Owner role `xnurse_owner`, used only to migrate. API login `xnurse_api`, made by
+`db:migrate`. `listen_addresses = 'localhost'`, `scram-sha-256` on the local address. Check first
+which rights the migrations need to create the application roles, and give no more.
+
+**Files.**
+
+```
+/opt/xnurse/bun/<version>/bun
+/opt/xnurse/releases/<commit>/        read-only for the services
+/opt/xnurse/current -> releases/<commit>
+/etc/xnurse/{api,site,migrate,jobs,backup}.env     root, 600, read by systemd
+/var/lib/xnurse/{backups,downloads}
+```
+
+**Settings.** Secrets are new, made on the server, and never printed.
+
+| File | Names |
+| --- | --- |
+| `api.env` | `APP_ENV=production`, `API_HOST=127.0.0.1`, `API_PORT=8788`, `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY`, `HEALTH_FIELD_KEYS`, `JOB_SECRET`, `SITE_URL`, `SITE_INTERNAL_URL=http://127.0.0.1:3100`, `SITE_REFRESH_SECRET`, `APP_ORIGIN`, `BACKOFFICE_ORIGIN`, `ALLOWED_ORIGINS`, `CLIENT_ADDRESS_HEADER=x-real-ip`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `MAIL_FROM`, `GUIDE_SEED=off`, `PUBLIC_NAME_GUARD_FILE` |
+| `api.env`, optional | `GOOGLE_CLIENT_ID` and secret, the three `PUSH_VAPID_*`, `LABEL_READER_*`, `MEAL_READER_KEY`, `MEAL_READER_FREE_*`. A missing one turns that feature off |
+| `site.env` | `APP_ENV=production`, `API_ORIGIN=http://127.0.0.1:8788`, `SITE_REFRESH_SECRET` |
+| `migrate.env` | `APP_ENV=production`, `MIGRATION_DATABASE_URL`, `DATABASE_URL` |
+| Build only, public | `VITE_API_URL=https://api.x-coach.app`, `VITE_SITE_URL=https://x-coach.app`, `VITE_BASE=/app/`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` |
+
+`APP_ORIGIN` is an origin without `/app`; the site already redirects the links of the messages.
+`VITE_PREVIEW_LOGIN` is never set. The owner keeps a copy of `HEALTH_FIELD_KEYS` and
+`OPERATOR_SECRET_KEY` outside the server: without them a restored backup cannot be read.
+
+**Package.** `.github/workflows/release-package.yml`, started by hand, replaces
+`deploy-vercel.yml` in phase H. It refuses a commit that is not on `main` or without its gates
+(`bun run ci:gate`), builds on `ubuntu-24.04` x86_64, because `argon2` is native, and publishes
+`xnurse-<commit>.tar.zst` with its SHA-256 and a build attestation. The package has the source,
+the production dependencies, the built API, site, app, and backoffice, and
+`breached-passwords.sha1.txt`. The repository is public, so the job fails when a secret or an
+address is found in it. The gates themselves do not change.
+
+**Release.** On the server, `sudo xnurse-release <commit> <sha256>`:
+
+1. Take a lock. Refuse with less than 5 GB free.
+2. Download the package and compare the checksum the administrator verified with the attestation.
+3. Unpack in a new directory and check the Bun version.
+4. Back up the database.
+5. Migrate, then seed, with `migrate.env`.
+6. Start the new API on a spare port, and wait for `/v1/health`.
+7. Move `current`, restart the API and the site, and check the four parts through nginx.
+8. On any failure after step 6, move `current` back, restart, check again, and exit with an error.
+9. Keep the three newest releases.
+
+A return does not undo a migration, because migrations are additive (0041). If data is wrong, the
+backup of step 4 is restored with the owner's approval.
+
+**First operator.** The owner runs `bun run operator:create` on the server, and the command asks
+for the password without showing it.
+
+**Test before the cutover.** The final names are fixed in the build, so the test uses them. An SSH
+tunnel reaches a second nginx listener on `127.0.0.1:8443`, and Playwright maps the names to it
+with `--host-resolver-rules`. No record changes.
+
+**Load test.** 50 visitors for ten minutes, on pages, the catalog, and sign-in, from the tunnel or
+the server. Pass: no error, 95% of answers under one second, and memory under 80%. Otherwise the
+owner chooses 4 GB. **It never runs through Cloudflare.**
+
+**Gate:** AC-001.*, AC-004.*, AC-005.*, AC-006.1, NFR-001, NFR-002.
+
+### 2.9 Phase F: schedule, backup, and alerts (XNU-374)
+
+| Timer | Call | Interval | Source |
+| --- | --- | --- | --- |
+| `xnurse-site-refresh` | `/v1/jobs/site-refresh` | 1 minute | 005 plan |
+| `xnurse-device-alerts` | `/v1/jobs/device-alerts` | 1 minute | Proposal; a repeated call is safe |
+| `xnurse-exchange-rate` | `/v1/jobs/exchange-rate` | 1 hour | 002/FR-012 |
+| `xnurse-training-drafts` | `/v1/jobs/training-drafts` | 1 hour | Proposal; a draft lives 24 hours |
+| `xnurse-exam-expiry` | `/v1/jobs/exam-proposal-expiry` | 1 day | 001/FR-040 |
+| `xnurse-backup` | `backup.sh` | 1 day, 06:00 UTC | 002/NFR-005 |
+| `xnurse-watch` | disk, memory, queue, age of the backup, failed timers | 5 minutes | FR-011 |
+
+The secret of the jobs reaches `curl` through a file, never the command line, where other users
+could read it.
+
+**Backup.** `pg_dump -Fc`, encrypted with `age` for the owner's public key, sent with `rclone` to a
+bucket whose key can write and not delete, and locked for 30 days. Default: Cloudflare R2, which
+has 10 GB free. The server keeps the last two encrypted copies. The database passwords and the
+files of `/etc/xnurse` are not in it.
+
+**Drill.** In an empty PostgreSQL 16 outside the server, the owner opens the file with the private
+key. The number of migrations and of catalog rows must match, a known record must come back, and a
+sealed field must open. Record it in `specs/features/002-platform-backend/restore-drill.md`. Repeat
+every three months.
+
+**Alerts.** The monitoring of the server company warns about processor, memory, and disk. A check
+from outside opens the site and `/v1/health` every minute. `xnurse-watch` calls a second outside
+address every five minutes, and that service warns when the call stops or reports a failure: it
+works even when mail does not. Check the price of the outside check before choosing it.
+
+**Gate:** AC-007.*, AC-008.1, AC-011.1.
+
+### 2.10 Phase G: cutover (XNU-375)
+
+Needs one explicit yes from the owner, after every line is checked:
+
+- [ ] Gates of phases A to F passed on the commit that will be released
+- [ ] A restore drill passed, and a forced failed release returned
+- [ ] Mail reached two different outside inboxes, not in spam
+- [ ] The Google client allows `https://x-coach.app`
+- [ ] The edge certificate of Cloudflare is active for the four names. `.app` domains open only
+  over HTTPS, so there is no fallback
+- [ ] The first operator signs in with a second factor
+
+Then create the proxied records of section 2.7, run the browser suite against the real addresses
+with a test account that is deleted afterwards, and watch for one hour. **Return:** put back the
+former record. That host answers 402, so the real return is a fix or the previous release.
+
+### 2.11 Phase H: after (XNU-376, XNU-386)
+
+1. Remove `deploy-vercel.yml`, the hosted database job, the `vercel.json` files, the preview
+   server, the pooler client, the certificate of the former database, `HOSTED_DATABASE_REFRESH`,
+   and `VERCEL_DEPLOY`. Amend 019 and 026. The three gates stay.
+2. The owner closes the two former accounts and deletes their secrets.
+3. After 14 days without a failure, `_dmarc` moves to `p=reject`.
+4. With a separate yes, the old server is removed.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001 | 2.5, 2.8, 2.10 | Playwright on the server, by tunnel and then by the real names |
+| FR-002 | `infra/server/setup.sh` | Two runs in a disposable Ubuntu 24.04 |
+| FR-003 | 2.4 | Port test from outside, IPv4 and IPv6, from a listed and an unlisted address |
+| FR-004 | 2.8 | Row counts against a clean local load |
+| FR-005, FR-006 | `release-package.yml`, `xnurse-release` | Refused commit; a package with a broken health check |
+| FR-007 | 2.9 | Restore drill; an old backup raises the alert |
+| FR-008 | 2.9 | Rows of the job record after two hours |
+| FR-009, FR-013, FR-015 | 2.6, 2.7 | Outside inboxes and their headers; five minutes with the port blocked |
+| FR-010 | 2.11 | Architecture test that refuses the former names |
+| FR-011 | 2.9 | Stop the API, and measure the time to the message |
+| FR-012 | 2.7 | Public lookups |
+| FR-014 | 2.4, 2.7 | Burst from one address beside a second one; a direct call; a forged header |
+
+## 4. Data model
+
+No change. The database starts from the committed migrations and catalog.
+
+## 5. Interfaces and contracts
+
+- New API settings: `SMTP_HOST`, `SMTP_PORT`, `SITE_INTERNAL_URL`. Removed: `GMAIL_USER`,
+  `GMAIL_APP_PASSWORD`.
+- Commands on the server: `setup.sh`, `xnurse-release <commit> <sha256>`, `xnurse-return`,
+  `backup.sh backup`, `backup.sh restore <file> <database>`.
+- No product route changes. `/internal/*` stops answering from outside.
+
+## 6. Security and privacy
+
+- Three barriers before the API: Cloudflare, two firewalls, and the client certificate.
+- Services have no shell, cannot write their own code, and see only their own secrets.
+- Health fields stay sealed in the database, in the dumps, and in the backups. Cloudflare can read
+  traffic in transit, which the owner accepts in 0058.
+- Logs hold method, path, status, and visitor address, for 14 days, and no body or query.
+- The server address is not in the repository, in Linear, or in a record.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| 2 GB is not enough | Memory limits, load test before the cutover, 4 GB as the known next step |
+| The relay suspends the account or reaches 100 messages a day | Queue of four hours, alert, and a written exchange of the relay |
+| Sign-up is abused to send mail | Limits on the route at three layers, and an alert on the number of messages |
+| The administrator is locked out | Five-minute automatic return of the rules, and the panel console, which does not use port 22 |
+| The owner's network address changes | The list is changed in the panel |
+| Cloudflare ranges change | Weekly comparison and warning |
+| A migration breaks the previous release | Additive migrations (0041), backup before each release |
+| A stolen package or a wrong one | Checksum and attestation verified before the command |
+| The server is lost | Setup from the repository, encrypted backup elsewhere, keys kept by the owner |
+| Two agents change the server | Only the agent the owner named. See section 9 |
+
+## 8. Decisions
+
+[0055](../../decisions/0055-own-server.md), [0057](../../decisions/0057-account-mail-relay.md), and
+[0058](../../decisions/0058-edge-protection.md). 0056 (Jenkins) is on hold.
+
+## 9. Rollout
+
+Phases A, B, and D can start together after the approval. C needs A and B. E needs A, B, and C. F
+needs E. G needs all of them. H needs G.
+
+**To take over.** Only when the owner says so. Then:
+
+1. Read `AGENTS.md`, spec 035, this plan, `tasks.md`, the three decisions, and the comments of
+   XNU-366. In ai-memory, read `decisions/own-server-and-jenkins-2026-12-26.md`.
+2. Ask the owner for the server address, the user, and the place of the key. They are written
+   nowhere. Never copy the key.
+3. Claim the Linear issue of one phase. Register an action there before running it.
+4. Compare the state of the server with the last comment of the issue before changing anything.
+5. After each phase, comment what changed, the result of its gate, and what is open. No address, no
+   secret.
+6. Stop and ask before creating, paying for, or removing something, before changing records or name
+   servers, and before the cutover.
+
+## 10. Not verified yet
+
+| Point | Where it is settled |
+| --- | --- |
+| Size of the package, and whether the seed needs development dependencies | Phase B, first build |
+| Rights the migrations need from the owner role | Phase B, in a disposable PostgreSQL 16 |
+| Whether the site build needs a running API | Phase B |
+| Memory of the two Bun processes under load | Phase E |
+| Price of the outside availability check | Phase F |
+| Exact values of the mail records | Phases C and D, from the panels |
+| Whether the free relay accepts the domain without a manual review | Phase C |
