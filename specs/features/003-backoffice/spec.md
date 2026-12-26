@@ -3,7 +3,7 @@
 - **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-26
 - **Related:** [001 — MVP domain](../001-mvp-domain/spec.md), [002 — backend](../002-platform-backend/spec.md), [0002 — backend and backoffice](../../decisions/0002-backend-backoffice.md), XNU-229
 
 The backoffice is the internal web application the team uses to run x-nurse: catalog and guides, news, accounts and groups for support, feedback, affiliates, operators, audit, and scheduled work health. It is separate from the customer app, is not distributed in the stores, and only accepts operators.
@@ -91,7 +91,7 @@ An operator may hold more than one role.
 | FR-019 | A super admin sees scheduled work status (last run, duration, items, failures) and triggers a re-run. | Must |
 | FR-020 | A super admin sees the current exchange rate and its history, and records a manual rate with a reason when the source fails. | Must |
 | FR-021 | The home dashboard shows aggregate numbers with no personal data: accounts, groups, active in the last 30 days, items, active protocols, confirmed doses per day, and scheduled-work failures. | Must |
-| FR-022 | Every data-changing action asks for confirmation before saving; destructive actions require typing the target's name or e-mail. | Must |
+| FR-022 | Every data-changing action asks for confirmation before saving; destructive actions require typing the target's name or e-mail. In the recipe review (037), approving and asking for a correction are saved at once and can be undone for six seconds, and a refusal asks for confirmation without typing, because approving brings the recipe back. | Must |
 | FR-023 | The interface exists in English and Portuguese. | Must |
 | FR-024 | A super admin publishes new versions of the terms of use and privacy policy. Customers must then accept the new version (spec 001, Legal acceptance). | Must |
 | FR-025 | Catalog editors create, edit, define, publish, and archive glossary terms in English and Portuguese, including the drafts seeded by the import (006/FR-019). | Must |
@@ -115,6 +115,7 @@ Confirmed by the owner on 2026-11-29.
 | Import runs | Read | Read | — | — |
 | Imported field provenance | Read | Read | — | — |
 | News | Write | Write | Read | — |
+| Recipe review | Write | Write | — | — |
 | Accounts and groups | Read | — | Read | — |
 | Reveal health data | With justification | — | With justification | — |
 | Deletion on request | Write | — | Write | — |
@@ -232,3 +233,4 @@ Nothing in this spec is still open.
 | 2026-12-22 | Spec 025: support and a super admin invite, credential, and manage professional accounts (FR-032). The operator still does not read a member's health suggestion. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | AC-010.2 (XNU-323): a version withdrawn from the public does not return when a later version is scheduled. The owner approved the correction on 2026-12-24. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | AC-010.2 (XNU-323), upgrade of stored news: a withdrawal made before the upgrade is read from the audit trail. Where the trail does not have every publish of an entry with a later version scheduled, the earlier version is held private and the migration log names the entry for an operator to review. Publishing again releases it. From the review of pull request 325. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Amended by spec 037, approved by the owner: a row for the recipe review in section 6.1, and its own confirmation rule in FR-022. | Claude Code for Eduardo Almeida |

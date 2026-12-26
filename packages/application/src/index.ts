@@ -75,6 +75,13 @@ export { default as CatalogEditor } from './catalog-editor';
 export type {
   CatalogArchiveResult, CatalogResult, CatalogPublishResult, Denied, OperatorContext,
 } from './catalog-editor';
+export { default as RecipeReview, recipeReviewStates } from './recipe-review';
+export type {
+  LastDecision, MenuSlot, RecipeAuditRow, RecipeBook, RecipeChange, RecipeDecisionInput,
+  RecipeHistoryEntry, RecipeImpact, RecipeMoment, RecipeReviewDetail, RecipeReviewFilter,
+  RecipeReviewList, RecipeReviewOutcome, RecipeReviewStore, ReviewedRecipe, ReviewFood,
+  ShownReviewState,
+} from './recipe-review-ports';
 export { default as SiteRefresh } from './site-refresh';
 export type {
   SiteCaller, SiteRefreshQueueItem, SiteRefreshQueueStore, SiteRefreshState,

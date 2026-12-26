@@ -56,8 +56,6 @@ export type MenuRefusal = {
   readonly reason: 'dish' | 'occasion' | 'diet' | 'repeated' | 'energy';
 };
 
-type Amount = 'calories' | 'carbohydrate' | 'sodium';
-
 /** The least energy of one portion, in kcal (029/FR-034). */
 const minimumEnergy: ReadonlyMap<string, number> = new Map([
   ['breakfast', 150],
@@ -85,6 +83,15 @@ export default class DietCatalogRules {
 
   constructor(limits: readonly DietLimits[]) {
     this.#limits = new Map(limits.map((diet) => [diet.slug, diet]));
+  }
+
+  /** The least energy of one portion on an occasion, in kcal. Null for an unknown occasion. */
+  static minimumEnergy(occasion: string): number | null {
+    return minimumEnergy.get(occasion) ?? null;
+  }
+
+  limitsOf(diet: string): DietLimits | null {
+    return this.#limits.get(diet) ?? null;
   }
 
   /** The dishes that cannot be published, each with the first rule it breaks. */
@@ -125,15 +132,16 @@ export default class DietCatalogRules {
     );
   }
 
-  #refusal(
+  /** The first rule the dish breaks, whoever reviewed it. `others` it must not repeat. */
+  brokenRule(
     dish: CatalogDish,
-    earlier: readonly CatalogDish[],
+    others: readonly CatalogDish[] = [],
   ): Omit<DishRefusal, 'slug'> | null {
     const minimum = minimumEnergy.get(dish.occasion);
     if (minimum === undefined) {
       return { reason: 'occasion', detail: dish.occasion };
     }
-    const calories = DietCatalogRules.#portion(dish, 'calories');
+    const calories = DietCatalogRules.portionOf(dish, 'calories');
     if (calories === null || calories < minimum) {
       return {
         reason: 'energy',
@@ -144,13 +152,24 @@ export default class DietCatalogRules {
     if (diet !== null) {
       return { reason: 'diet', detail: diet };
     }
-    const unnamed = DietCatalogRules.#unnamedFood(dish);
-    if (unnamed !== null) {
+    const unnamed = DietCatalogRules.unnamedFoods(
+      dish.items.map(({ foodName }) => foodName),
+      dish.steps,
+    )[0];
+    if (unnamed !== undefined) {
       return { reason: 'steps', detail: unnamed };
     }
-    const twin = earlier.find((other) => DietCatalogRules.#sameDish(dish, other));
-    if (twin !== undefined) {
-      return { reason: 'duplicate', detail: twin.slug };
+    const twin = others.find((other) => DietCatalogRules.#sameDish(dish, other));
+    return twin === undefined ? null : { reason: 'duplicate', detail: twin.slug };
+  }
+
+  #refusal(
+    dish: CatalogDish,
+    earlier: readonly CatalogDish[],
+  ): Omit<DishRefusal, 'slug'> | null {
+    const broken = this.brokenRule(dish, earlier);
+    if (broken !== null) {
+      return broken;
     }
     return DietCatalogRules.#reviewed(dish)
       ? null
@@ -180,7 +199,7 @@ export default class DietCatalogRules {
       ['carbohydrate', limits.maxCarbohydrate],
       ['sodium', limits.maxSodium],
     ] as const).find(([key, most]) => {
-      const amount = DietCatalogRules.#portion(dish, key);
+      const amount = DietCatalogRules.portionOf(dish, key);
       return most !== null && (amount === null || amount > most);
     });
     if (over !== undefined) {
@@ -208,12 +227,20 @@ export default class DietCatalogRules {
     if (new Set(dishes.map(({ slug }) => slug)).size < dishes.length) {
       return 'repeated';
     }
-    const calories = dishes.map((dish) => DietCatalogRules.#portion(dish, 'calories'));
+    const calories = dishes.map((dish) => DietCatalogRules.portionOf(dish, 'calories'));
     return new DietDayEnergy(calories).isFullDay() ? null : 'energy';
   }
 
   /** One portion of the dish. Null when a food does not publish the value. */
-  static #portion(dish: CatalogDish, key: Amount): number | null {
+  static portionOf<Key extends string>(
+    dish: {
+      readonly yieldPortions: number;
+      readonly items: readonly (
+        { readonly grams: number } & Readonly<Record<Key, number | null>>
+      )[];
+    },
+    key: Key,
+  ): number | null {
     if (dish.items.length === 0 || dish.yieldPortions <= 0) {
       return null;
     }
@@ -226,7 +253,7 @@ export default class DietCatalogRules {
   }
 
   static #fitsPhase(dish: CatalogDish): boolean {
-    const carbohydrate = DietCatalogRules.#portion(dish, 'carbohydrate');
+    const carbohydrate = DietCatalogRules.portionOf(dish, 'carbohydrate');
     const index = phaseCarbohydrate.findIndex((most) => (
       carbohydrate !== null && carbohydrate <= most
     ));
@@ -252,13 +279,12 @@ export default class DietCatalogRules {
     return shares;
   }
 
-  /** A food of the dish that no step names, or the lack of steps. */
-  static #unnamedFood({ items, steps }: CatalogDish): string | null {
+  /** The foods that no step names. Without steps, all of them. */
+  static unnamedFoods(foodNames: readonly string[], steps: readonly string[]): string[] {
     const said = new Set(DietCatalogRules.#words(steps.join(' ')));
-    const unnamed = items.find(({ foodName }) => (
-      !DietCatalogRules.#words(foodName).some((word) => said.has(word))
+    return foodNames.filter((name) => (
+      !DietCatalogRules.#words(name).some((word) => said.has(word))
     ));
-    return unnamed?.foodName ?? null;
   }
 
   static #words(text: string): string[] {

@@ -316,6 +316,17 @@ export { default as NextMeal } from './next-meal';
 export type { MealState } from './next-meal';
 export { default as WeekFill } from './week-fill';
 export type { FillDay, FilledMeal, WeekFillResult } from './week-fill';
+export { default as RecipeDifferences } from './recipe-content';
+export type { RecipeContent, RecipeDifference } from './recipe-content';
+export { default as RecipeReviewPolicy } from './recipe-review-policy';
+export type {
+  RecipeArrival, RecipeFileReview, RecipeReviewDecision, RecipeReviewStanding, RecipeReviewState,
+  TakenDecision,
+} from './recipe-review-policy';
+export { default as RecipeCheck, recipeNutrients } from './recipe-check';
+export type {
+  CheckedDish, CheckedDishItem, RecipeAmount, RecipeFindings, RecipeLimit, RecipeNutrient,
+} from './recipe-check';
 export { default as DietCatalogRules } from './diet-catalog-rules';
 export type {
   CatalogDish, CatalogDishItem, CatalogMenuRow, DietLimits, DishRefusal, MenuRefusal,

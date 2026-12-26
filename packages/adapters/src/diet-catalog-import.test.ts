@@ -103,7 +103,14 @@ describe('diet catalog import (029/T-022)', () => {
 
   it('029/AC-033.1 stores who reviewed a recipe and its timed steps', async () => {
     expect(await run(reviewed(dish('1')))).toEqual({
-      diets: 2, recipes: 1, menus: 0, skipped: 0, retired: 0, refused: [], refusedMenus: [],
+      diets: 2,
+      recipes: 1,
+      menus: 0,
+      skipped: 0,
+      retired: 0,
+      refused: [],
+      refusedMenus: [],
+      differences: [],
     });
     const [rows] = await database.query(
       'SELECT reviewed_by, reviewed_on::text AS reviewed_on, steps::text FROM catalog_recipes',
