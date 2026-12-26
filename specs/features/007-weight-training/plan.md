@@ -143,3 +143,12 @@ database that is not identified as test-only, and close connections and remove i
 immediately after the rejected import. Verify the empty import separately. An unrelated
 member session created through the real API during the observation window must not affect
 these assertions. Other acceptance tests remain parallel and production code is unchanged.
+
+### XNU-363 · Stable catalog layout evidence
+
+For T-118 and NFR-004, seed long names eligible before and after launch.
+Measure the actual catalog card and viewport with normal motion, then use
+the same page with reduced motion for a stable screenshot and a second
+width check. Use distinct pages at their final widths so moving from mobile
+to desktop does not resize a live 3D scene. Wait for the heading, card and fonts.
+Retain both captures, the original test identifier and its 60-second budget.
