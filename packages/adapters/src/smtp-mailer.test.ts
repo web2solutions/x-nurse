@@ -4,12 +4,13 @@ import {
   emailChangeConfirmationMessage, emailChangedNoticeMessage, passwordChangedNoticeMessage,
   ProfessionalMailMessages, recoveryMessage, secondFactorNoticeMessage,
 } from './auth-mail-messages';
-import GmailMailer, { createGmailTransport } from './gmail-mailer';
+import SmtpMailer from './smtp-mailer';
+import SmtpSink from '../../../tools/e2e/src/smtp-sink';
 
-describe('gmail mailer', () => {
+describe('smtp mailer', () => {
   it('sends confirmation, recovery, and the FR-028 notice through the injected transport', async () => {
     const sent: { from: string; to: string; subject: string; text: string }[] = [];
-    const mailer = new GmailMailer('no-reply@x-nurse.app', {
+    const mailer = new SmtpMailer('no-reply@x-nurse.app', {
       sendMail: async (message) => {
         sent.push(message);
       },
@@ -72,9 +73,31 @@ describe('gmail mailer', () => {
     }]);
   });
 
-  it('builds the real Gmail transport without connecting', () => {
-    const transport = createGmailTransport('ops.xnurse@gmail.com', 'abcdefghijklmnop');
-    expect(typeof transport.sendMail).toBe('function');
+  it('035/FR-009 delivers over a real SMTP connection, without a password or an upgrade', async () => {
+    const sink = await SmtpSink.open();
+    try {
+      const mailer = new SmtpMailer('no-reply@x-nurse.app', SmtpMailer.transport('127.0.0.1', sink.port));
+      await mailer.sendConfirmation('person@example.com', 'https://app.example/confirmar#abc');
+      expect(sink.messages).toHaveLength(1);
+      expect(sink.messages[0]).toMatchObject({ from: 'no-reply@x-nurse.app', to: ['person@example.com'] });
+      expect(sink.messages[0]!.data).toContain('https://app.example/confirmar#abc');
+      expect(sink.commands.some((line) => /^(AUTH|STARTTLS)/iu.test(line))).toBe(false);
+    } finally {
+      await sink.close();
+    }
+  });
+
+  it('035/FR-015 reports a queue that refuses the message or does not answer', async () => {
+    const sink = await SmtpSink.open({ refuse: true });
+    const { port } = sink;
+    try {
+      const mailer = new SmtpMailer('no-reply@x-nurse.app', SmtpMailer.transport('127.0.0.1', port));
+      await expect(mailer.sendRecovery('person@example.com', 'https://app.example/x#y')).rejects.toThrow();
+    } finally {
+      await sink.close();
+    }
+    const gone = new SmtpMailer('no-reply@x-nurse.app', SmtpMailer.transport('127.0.0.1', port));
+    await expect(gone.sendRecovery('person@example.com', 'https://app.example/x#y')).rejects.toThrow();
   });
 
   it('keeps the FR-028 notice free of secrets and sign-in links', () => {
@@ -86,7 +109,7 @@ describe('gmail mailer', () => {
 
 it('002/T-141 sends only the event type and reference to the operational owner', async () => {
   const sent: string[] = [];
-  const mailer = new GmailMailer('alias@example.test', {
+  const mailer = new SmtpMailer('alias@example.test', {
     sendMail: async (message) => { sent.push(message.to, message.subject, message.text); },
   });
   await mailer.sendSecurityAlert('owner@example.test', 'renewal_reuse', 'event-reference');

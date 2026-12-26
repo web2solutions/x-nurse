@@ -71,8 +71,11 @@ All variables are documented with examples in the root `.env.example`. The API r
 - `BACKOFFICE_ORIGIN` — backoffice origin used in operator invite links (003/FR-004); without it the API refuses invites.
 - `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY` (AES-256-GCM for operator second factors),
   `HEALTH_FIELD_KEYS` (envelope-encryption master keys for health fields, key rotation).
-- `MAIL_FROM`, `MAILPIT_URL` (local/CI), `GMAIL_USER`/`GMAIL_APP_PASSWORD` (production,
-  decision 0009).
+- `MAIL_FROM`, `MAILPIT_URL` (local/CI), `SMTP_HOST`/`SMTP_PORT` (production: the
+  mail queue of the same host, decision 0057), `SECURITY_MAIL_TO` (production: who receives the
+  security alerts).
+- `SITE_URL`, `SITE_REFRESH_SECRET`, and `SITE_INTERNAL_URL` (optional: where this API reaches the
+  site, when it is not the public address).
 - `JOB_SECRET` — bearer token authorizing the `/v1/jobs/*` routes.
 - `API_LOG_FILE` (optional; method, path and status only). Without it, unexpected errors go to
   standard error, without the error message.
@@ -92,5 +95,5 @@ All variables are documented with examples in the root `.env.example`. The API r
 - Decisions [0001](../../specs/decisions/0001-platform.md) (platform),
   [0002](../../specs/decisions/0002-backend-backoffice.md) (backend),
   [0005](../../specs/decisions/0005-web-platform-and-code-standard.md) (clients and session
-  cookies), [0009](../../specs/decisions/0009-production-mail-gmail.md) (production mail).
+  cookies), [0057](../../specs/decisions/0057-account-mail-relay.md) (production mail).
 - Security checklist: [OWASP ASVS 4.0.3 Level 2](../../specs/security/asvs-l2.md).

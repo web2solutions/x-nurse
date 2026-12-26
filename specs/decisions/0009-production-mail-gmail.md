@@ -1,6 +1,6 @@
 # 0009: Production mail through Gmail SMTP
 
-- **Status:** Accepted
+- **Status:** Accepted (superseded by 0057 when spec 035 is released)
 - **Date:** 2026-12-07
 - **Deciders:** Eduardo Almeida (accepted 2026-12-19); Kimi builder (under 002/FR-028, XNU-88)
 - **Related specs:** 002-platform-backend

@@ -8,12 +8,12 @@ describe('robots policy', () => {
       rules: { userAgent: '*', allow: '/', disallow: ['/internal', '/p', '/convite'] },
       sitemap: 'http://127.0.0.1:3100/sitemap.xml',
     });
-    expect(robotsPolicy({ NEXT_PUBLIC_SITE_URL: 'https://x-coach.vercel.app' }).sitemap)
-      .toBe('https://x-coach.vercel.app/sitemap.xml');
+    expect(robotsPolicy({ NEXT_PUBLIC_SITE_URL: 'https://x-coach.app' }).sitemap)
+      .toBe('https://x-coach.app/sitemap.xml');
   });
 
   it('asks crawlers to stay out of the hosted preview', () => {
-    expect(robotsPolicy({ APP_ENV: 'preview', NEXT_PUBLIC_SITE_URL: 'https://x-coach.vercel.app' }))
+    expect(robotsPolicy({ APP_ENV: 'preview', NEXT_PUBLIC_SITE_URL: 'https://x-coach.app' }))
       .toEqual({ rules: { userAgent: '*', disallow: '/' } });
     const previous = process.env.APP_ENV;
     process.env.APP_ENV = 'preview';

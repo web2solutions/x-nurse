@@ -96,26 +96,62 @@ describe('api config', () => {
     expect(config.healthFieldKeys.k2).toHaveLength(32);
   });
 
-  it('wires Gmail in production and refuses anything less than an app password', () => {
+  it('035/FR-009 needs the local queue, a sender, and a security contact in production', () => {
     const production = { ...auth, DATABASE_URL: 'postgres://x', APP_ENV: 'production' };
-    const gmail = { GMAIL_USER: 'ops.xnurse@gmail.com', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' };
-    expect(() => new ApiConfig(production)).toThrow('GMAIL_USER');
-    expect(() => new ApiConfig({ ...production, GMAIL_USER: 'ops@x-nurse.app' })).toThrow('GMAIL_USER');
-    expect(() => new ApiConfig({ ...production, ...gmail, GMAIL_APP_PASSWORD: 'short' })).toThrow('GMAIL_APP_PASSWORD');
-    expect(new ApiConfig({ ...production, ...gmail })).toMatchObject({
-      mail: {
-        mode: 'gmail',
-        user: 'ops.xnurse@gmail.com',
-        appPassword: 'abcdefghijklmnop',
-        from: 'ops.xnurse@gmail.com',
-      },
+    const smtp = {
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: '25',
+      MAIL_FROM: ' no-reply@x-nurse.app ',
+      SECURITY_MAIL_TO: ' security@x-nurse.app ',
+    };
+    expect(new ApiConfig({ ...production, ...smtp }).mail).toEqual({
+      mode: 'smtp',
+      host: '127.0.0.1',
+      port: 25,
+      from: 'no-reply@x-nurse.app',
+      securityTo: 'security@x-nurse.app',
     });
-    expect(new ApiConfig({ ...production, ...gmail, MAIL_FROM: 'no-reply@x-nurse.app' }))
-      .toMatchObject({ mail: { mode: 'gmail', from: 'no-reply@x-nurse.app' } });
-    expect(() => new ApiConfig({ ...production, ...gmail, MAIL_FROM: 'nope' })).toThrow('MAIL_FROM');
-    expect(() => new ApiConfig({
-      ...auth, DATABASE_URL: 'postgres://x', NODE_ENV: 'production',
-    })).toThrow('GMAIL_USER');
+    expect(new ApiConfig({ ...production, ...smtp, SMTP_PORT: '' }).mail).toMatchObject({ port: 25 });
+    expect(() => new ApiConfig(production)).toThrow('SMTP_HOST');
+    expect(() => new ApiConfig({ ...auth, DATABASE_URL: 'postgres://x', NODE_ENV: 'production' }))
+      .toThrow('SMTP_HOST');
+    ['0', '65536', '2.5', 'smtp'].forEach((port) => {
+      expect(() => new ApiConfig({ ...production, ...smtp, SMTP_PORT: port })).toThrow('SMTP_PORT');
+    });
+    ['', 'nope', 'a b@x.test', 'a@b@c'].forEach((address) => {
+      expect(() => new ApiConfig({ ...production, ...smtp, MAIL_FROM: address })).toThrow('MAIL_FROM');
+      expect(() => new ApiConfig({ ...production, ...smtp, SECURITY_MAIL_TO: address }))
+        .toThrow('SECURITY_MAIL_TO');
+    });
+  });
+
+  it('035/FR-009 refuses a queue outside this host, because that leg has no TLS', () => {
+    const base = {
+      ...auth,
+      DATABASE_URL: 'postgres://x',
+      MAIL_FROM: 'no-reply@x-nurse.app',
+      SECURITY_MAIL_TO: 'security@x-nurse.app',
+    };
+    ['smtp.example.test', '10.0.0.4', '127.0.0.1.example.test', '0.0.0.0'].forEach((host) => {
+      expect(() => new ApiConfig({ ...base, SMTP_HOST: host })).toThrow('SMTP_HOST');
+    });
+    ['127.0.0.1', '::1', 'localhost'].forEach((host) => {
+      expect(new ApiConfig({ ...base, SMTP_HOST: host }).mail).toMatchObject({ mode: 'smtp', host });
+    });
+  });
+
+  it('035/FR-003 sends the signed refresh to the internal address of the site', () => {
+    const base = { ...auth, DATABASE_URL: 'postgres://x', SITE_URL: 'https://site.test' };
+    expect(new ApiConfig(base).siteInternalOrigin).toBe('https://site.test');
+    expect(new ApiConfig({ ...base, SITE_INTERNAL_URL: ' ' }).siteInternalOrigin).toBe('https://site.test');
+    const config = new ApiConfig({ ...base, SITE_INTERNAL_URL: 'http://127.0.0.1:3100/x' });
+    expect(config).toMatchObject({
+      siteOrigin: 'https://site.test', siteInternalOrigin: 'http://127.0.0.1:3100',
+    });
+    expect(config.allowedOrigins).not.toContain('http://127.0.0.1:3100');
+    ['nope', 'file:///tmp/x', 'localhost:3100'].forEach((url) => {
+      expect(() => new ApiConfig({ ...base, SITE_INTERNAL_URL: url })).toThrow('SITE_INTERNAL_URL');
+    });
   });
 
   it('discards mail on an explicit preview even when the platform sets production', () => {
@@ -177,8 +213,9 @@ describe('api config', () => {
       ...auth,
       DATABASE_URL: 'postgres://x',
       APP_ENV: 'production',
-      GMAIL_USER: 'ops.xnurse@gmail.com',
-      GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop',
+      SMTP_HOST: '127.0.0.1',
+      MAIL_FROM: 'no-reply@x-nurse.app',
+      SECURITY_MAIL_TO: 'security@x-nurse.app',
       GOOGLE_CLIENT_ID: 'client',
       GOOGLE_TOKENINFO_URL: 'http://127.0.0.1:3215/tokeninfo',
     })).toThrow('GOOGLE_TOKENINFO_URL');

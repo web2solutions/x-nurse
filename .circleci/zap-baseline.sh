@@ -114,12 +114,13 @@ build() {
     . ./tools/toolchain/environment.sh
     if [ "$target" = site ] || [ "$target" = all ]; then
       NODE_ENV=production API_ORIGIN="$API_ORIGIN" \
+        NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-$API_ORIGIN}" \
         NEXT_PUBLIC_APP_URL="${APP_ORIGIN:-http://127.0.0.1:${WEB_PORT}}" \
         NEXT_PUBLIC_SITE_URL="${SITE_ORIGIN:-http://127.0.0.1:${SITE_PORT}}" \
         bun run --filter @x-nurse/site build --webpack
     fi
     if [ "$target" = web ] || [ "$target" = all ]; then
-      bun run --filter @x-nurse/web build
+      VITE_API_URL="${VITE_API_URL:-$API_ORIGIN}" bun run --filter @x-nurse/web build
     fi
     if [ "$target" = backoffice ] || [ "$target" = all ]; then
       bun run --filter @x-nurse/backoffice-web build

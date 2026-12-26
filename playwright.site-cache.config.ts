@@ -4,6 +4,7 @@ import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
 import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
+import IsolatedServices from './tools/e2e/src/isolated-services';
 
 // XNU-165: the site-cache suite. Run it with `bun run e2e:site-cache`, which creates and
 // migrates an isolated database and points DATABASE_URL at it before this file loads. Unlike
@@ -18,12 +19,15 @@ if (process.env.E2E_SUITE !== 'site-cache') {
 const tooling = new EngineeringProcess();
 const env = {
   ...process.env,
+  ...IsolatedServices.of(origins.site),
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
   BACKOFFICE_ORIGIN: origins.backoffice,
   APP_URL: origins.web,
-  SITE_URL: origins.site,
+  // 035/FR-003: the public address answers nothing here, so this suite passes only when the
+  // signed refresh goes to the internal address, which IsolatedServices sets.
+  SITE_URL: 'https://site.invalid',
   NEXT_PUBLIC_APP_URL: origins.web,
   NEXT_PUBLIC_SITE_URL: origins.site,
   NEXT_PUBLIC_API_URL: origins.api,

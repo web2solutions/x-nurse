@@ -11,11 +11,12 @@ export default defineConfig(({ mode }) => {
     || process.env.X_COACH_GOOGLE_CLIENT_ID || env.X_COACH_GOOGLE_CLIENT_ID || '';
   const googleGisUrl = process.env.VITE_GOOGLE_GIS_URL || env.VITE_GOOGLE_GIS_URL
     || 'https://accounts.google.com/gsi/client';
-  const browserApi = process.env.VITE_API_URL || env.VITE_API_URL || (
-    mode === 'production' && !process.env.API_ORIGIN && !env.API_ORIGIN
-      ? 'https://x-coach-api.vercel.app'
-      : api
-  );
+  const browserApi = process.env.VITE_API_URL || env.VITE_API_URL
+    || (mode === 'production' ? '' : api);
+  // 035/FR-010: the address is written in the bundle, so a build without it must stop.
+  if (browserApi === '') {
+    throw new Error('VITE_API_URL is required in a production build of the customer app.');
+  }
   const base = process.env.VITE_BASE || '/';
   const rooted = base.endsWith('/') ? base : `${base}/`;
   return {

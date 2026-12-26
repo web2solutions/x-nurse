@@ -160,6 +160,11 @@ jobs:
           no_output_timeout: 20m
       - run:
           name: Build the web apps
+          environment:
+            NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
+            NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
+            NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+            VITE_API_URL: http://127.0.0.1:8788
           command: |
             [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
             . ./tools/toolchain/environment.sh
