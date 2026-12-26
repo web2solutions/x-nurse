@@ -43,8 +43,9 @@ Node installed:
   not import, build, or look for a controller, a use case, or a store.
   `ElysiaServer` is its only adapter, and the only file that imports Elysia. Controllers keep the
   present `ApiRequest` and `ApiResponse` and do not know the framework.
-- **Modules.** `Container` is divided into one composition class for each area, such as
-  `NutritionModule`. Each one builds its stores, use cases, and controllers, and returns its
+- **Modules.** `Container` is deprecated and then deleted: it does not stay beside `Application`.
+  Its work goes to one composition class for each area, such as `NutritionModule`, and to
+  `SharedServices`, which makes once the adapters that several areas use. Each one builds its stores, use cases, and controllers, and returns its
   routes: method, path, and handler. It does not know the server, and `Application` does not know
   how a controller is built.
 - **One pipeline.** The checks of the present `ApiServer` (origin, body limits, correlation, CSRF,

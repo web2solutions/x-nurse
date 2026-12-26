@@ -399,7 +399,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 | Step | Change | Proof |
 | --- | --- | --- |
 | 1 | `Server`, the port: `register`, `start`, `stop`. The present `node:http` code becomes its first adapter. `Application` takes the database, the check of the database role, the server, and the order of closing. `serve.ts` only starts it and passes on the signals | Present tests; a stop during a request finishes the request |
-| 2 | `Container` is divided into composition classes by area. Each returns its own routes, and `Application` injects them in the `Server` | The list of method and path is the same before and after, compared by a test |
+| 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method and path is the same before and after, compared by a test |
 | 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal |
 | 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
 | 5 | The import of guides leaves the start of the API and becomes a step of the release | Two instances start together and write nothing |
@@ -415,7 +415,8 @@ servers for long: step 3 changes the adapter and removes the former one.
 | `ElysiaServer` | Its adapter, the only file that imports Elysia | `apps/api` |
 | `RequestPipeline` | Ordered checks before and after a route | `apps/api` |
 | `RouteTable` | Routes with their methods, from the present `Router`: match, and the path a log may show | `apps/api` |
-| `<Area>Module` | Builds the stores, use cases, and controllers of one area, and returns its routes | `apps/api`, composition |
+| `SharedServices` | The adapters that more than one area uses, made once: database, clock, ids, mail, health vault, limits, and sessions | `apps/api`, composition |
+| `<Area>Module` | Receives `SharedServices`. Builds the stores, use cases, and controllers of one area, and returns its routes | `apps/api`, composition |
 | `InstanceState` | Reports ready to PM2, the version, and that it is closing | `apps/api` |
 
 Elysia receives one route for everything and gives it to the pipeline. The order of the matches,
