@@ -113,6 +113,13 @@ write, clear enrollment state, audit and end every other session atomically. Rej
 stale requests and keep the change committed if the subsequent notice fails.
 Never make the operator action available to a professional or a mandatory role.
 
+For AC-005.2, offer an unchecked enrollment choice when an operator signs in with a
+password. A valid password starts setup only if the factor is absent and enrollment
+was requested or is required by policy. An existing factor still demands a code.
+Use the same single-use ticket, notice and session revocation for first enrollment
+and reactivation. Before granting a session its current roles, end it if the policy
+now requires a factor and none is enrolled (AC-005.3).
+
 ### XNU-43 · 002/NFR-002 · T-106
 
 Check the salt independently of the hash prefix. Register two accounts with the
@@ -120,3 +127,11 @@ same password and verify distinct salts of at least 16 bytes in PostgreSQL.
 Return only the aggregate pass conditions to the browser test, never the hashes.
 
 Serialize second-factor enrollment with session creation and revocation. Bind acceptance to the pending ticket, sealed secret and expiry. Reject stale sign-ins, including a login that started without a factor. Derive successful login identifiers from verified responses only.
+
+### XNU-235 · Fresh proof for sensitive changes
+
+FR-029 and decision 0038 require a fresh Google ID token. Use the issue time
+returned by the configured verifier ([Google ID token claims](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)).
+Allow at most five minutes for the confirmation, using the API clock. Reject
+absent, malformed or future issue times on this path. Ordinary sign-in retains
+its existing verification. Do not trust timestamps from request bodies.

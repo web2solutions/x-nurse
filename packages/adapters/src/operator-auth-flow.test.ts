@@ -244,5 +244,36 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     expect(notices).toEqual([`${email} removed`]);
     expect((await ports.store.findById(id))?.totpSecretSealed).toBeNull();
     expect(await signIn.session(actor.token)).not.toBeNull();
+
+    // 002/T-108, AC-005.3. The surviving session must not inherit privileged access.
+    await store.setRoles(id, ['catalog editor', 'support']);
+    expect(await signIn.session(actor.token)).toBeNull();
+    expect((await store.findSession(change.tokenHash))?.ended).toBe(true);
+    await store.setRoles(id, ['catalog editor']);
+    expect(await signIn.session(actor.token)).toBeNull();
+    const editor = await signIn.signIn({ email, password, origin });
+    if (editor.status !== 'signed_in') throw new Error('expected editor session');
+    await store.setRoles(id, ['super admin']);
+    expect(await signIn.session(editor.token)).toBeNull();
+    expect((await store.findSession(ports.tokens.hash(editor.token)))?.ended).toBe(true);
+  });
+
+  it('002/T-108 AC-005.2 enrolls a willing editor and never replaces a live factor on sign-in', async () => {
+    const email = 'enroll-editor@example.com';
+    await create(email, 'catalog editor');
+    const credentials = { email, password, origin: 'editor' };
+    const editor = await signIn.signIn(credentials);
+    if (editor.status !== 'signed_in') throw new Error('expected editor session');
+    const request = { ...credentials, enrollFactor: true };
+    expect(await signIn.signIn({ ...request, password: 'wrong' })).toEqual({ status: 'rejected' });
+    const setup = await signIn.signIn(request);
+    if (setup.status !== 'enroll') throw new Error('expected voluntary enrollment');
+    expect(await signIn.session(editor.token)).not.toBeNull();
+    const enrolled = await signIn.enroll({
+      ticket: setup.ticket, code: await totp.code(setup.secret, now), origin: 'editor',
+    });
+    expect(enrolled).toMatchObject({ status: 'signed_in', canRemoveFactor: true });
+    expect(await signIn.session(editor.token)).toBeNull();
+    expect(await signIn.signIn(request)).toEqual({ status: 'code_required' });
   });
 });

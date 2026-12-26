@@ -275,7 +275,12 @@ export default class CustomerSessions {
     }
     if (account.googleSubject && proof.idToken && this.#ports.google) {
       const identity = await this.#ports.google.verify(proof.idToken);
-      return identity?.subject === account.googleSubject ? 'ok' : 'reauth_failed';
+      if (identity?.subject !== account.googleSubject || identity.issuedAtSeconds === undefined) {
+        return 'reauth_failed';
+      }
+      const now = Math.floor(this.#ports.clock.now().getTime() / 1000);
+      const age = now - identity.issuedAtSeconds;
+      return age >= 0 && age <= 5 * 60 ? 'ok' : 'reauth_failed';
     }
     return 'reauth_failed';
   }

@@ -5,6 +5,7 @@ type TokenInfo = {
   sub?: string;
   email?: string;
   email_verified?: string;
+  iat?: unknown;
 };
 
 type FetchResponse = {
@@ -48,7 +49,11 @@ export async function verifyGoogleIdToken(
   if (!payload.sub || !payload.email) {
     return null;
   }
-  return { subject: payload.sub, email: payload.email };
+  const identity = { subject: payload.sub, email: payload.email };
+  const issued = typeof payload.iat === 'string' && /^\d+$/u.test(payload.iat)
+    ? Number(payload.iat) : payload.iat;
+  if (typeof issued !== 'number' || !Number.isSafeInteger(issued) || issued <= 0) return identity;
+  return { ...identity, issuedAtSeconds: issued };
 }
 
 /** Production Google ID-token check (001/FR-001, decision 0038). */

@@ -194,6 +194,13 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 
 ### XNU-235 operator completion
 
+- [x] XNU-43 / XNU-235 · T-108, AC-005.2 and AC-005.3. Test voluntary enrollment,
+  removal and reactivation through the backoffice, API and PostgreSQL. Prove a
+  promoted editor cannot keep a session without a required factor and verify the
+  removal label in both audit languages.
+
 - [x] T-137, T-138, T-139. Test refusal for mandatory roles and reused codes, the exact-email confirmation, the password and fresh code gate, revocation of another live session, the surviving actor, the audit record and the secret-free notice in `e2e/operator-auth.spec.ts`. Exercise the database preconditions in `operator-auth-flow.test.ts`.
 
 - [x] XNU-43 / XNU-235 · T-108, T-139, T-141 · FR-005, FR-030, FR-032. Race two real enrollments and verify exactly one session. Reject stale credential snapshots and test security event identity for federated login and enrollment.
+
+- [x] XNU-235 · T-138, FR-029 (`e2e/customer-auth.spec.ts`, `google-id-token.test.ts`, `customer-auth-flow.test.ts`). Check the verifier's issue time with the application clock, cover both tokeninfo encodings and invalid ages, and verify that both browser sessions survive a stale confirmation before fresh proof ends them.

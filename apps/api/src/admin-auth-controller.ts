@@ -28,12 +28,18 @@ export default class AdminAuthController {
     if (!parsed.success) {
       return fail(400, 'validation_failed');
     }
-    const { email, password, code } = parsed.data;
+    const {
+      email, password, code, enrollFactor,
+    } = parsed.data;
     if (!await this.#limits.allow('operator_sign_in', addressOf(request), email)) {
       return rateLimited;
     }
     const result = await this.#operators.signIn({
-      email, password, origin: AdminAuthController.#origin(request), ...(code ? { code } : {}),
+      email,
+      password,
+      origin: AdminAuthController.#origin(request),
+      ...(code ? { code } : {}),
+      ...(enrollFactor ? { enrollFactor } : {}),
     });
     if (result.status === 'rejected') {
       const burst = await this.#limits.failed('operator_sign_in', email);

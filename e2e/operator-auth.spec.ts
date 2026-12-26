@@ -27,10 +27,15 @@ function totp(secret: string, at = new Date()): string {
   return String((digest.readUInt32BE(offset) % 0x80000000) % 1_000_000).padStart(6, '0');
 }
 
-async function signInWithPassword(page: Page, email: string) {
+async function signInWithPassword(page: Page, email: string, enrollFactor = false) {
   await page.goto(`${backoffice}/entrar`);
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(password);
+  if (enrollFactor) {
+    const optIn = page.getByRole('checkbox', { name: 'Ativar o segundo fator neste acesso' });
+    await expect(optIn).not.toBeChecked();
+    await optIn.check();
+  }
   await page.getByRole('button', { name: 'Continuar' }).click();
 }
 
@@ -165,7 +170,11 @@ test('XNU-235 optional removal requires fresh proof, keeps the actor and revokes
     await signInWithPassword(page, email);
     const used = totp(secret, new Date(Date.now() + 30_000));
     await page.getByLabel('Código').fill(used);
+    const signedIn = page.waitForResponse((response) => (
+      response.url().endsWith('/v1/admin/auth/sign-in') && response.request().method() === 'POST'
+    ));
     await page.getByRole('button', { name: 'Verificar' }).click();
+    const actor = await (await signedIn).json() as { token: string };
     await expect(page.getByTestId('operator-email')).toHaveText(email);
     const open = page.getByRole('button', { name: 'Remover segundo fator' });
     await open.click();
@@ -208,9 +217,33 @@ test('XNU-235 optional removal requires fresh proof, keeps the actor and revokes
     expect(Text).not.toContain(secret);
     expect(Text).not.toContain(password);
     expect(Text).not.toMatch(/https?:/u);
-    await page.getByRole('button', { name: 'Sair' }).click();
+
+    // AC-005.3. A promotion cannot upgrade the surviving password-only session.
+    const current = () => request.get(`${api}/v1/admin/me`, {
+      headers: { authorization: `Bearer ${actor.token}` },
+    });
+    expect((await current()).status()).toBe(200);
+    await owner.query("UPDATE operators SET roles = ARRAY['support'] WHERE email = $1", [email]);
+    expect((await current()).status()).toBe(401);
+    await owner.query("UPDATE operators SET roles = ARRAY['catalog editor'] WHERE email = $1", [email]);
+    expect((await current()).status()).toBe(401);
+    // The server has ended this session. Background reads may already have opened /entrar.
     await signInWithPassword(page, email);
     await expect(page.getByTestId('operator-email')).toHaveText(email);
+
+    // AC-005.2. After removal an editor can opt back in and must use the new factor.
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await signInWithPassword(page, email, true);
+    await expect(page.getByTestId('totp-qr')).toBeVisible();
+    const replacement = (await page.getByTestId('totp-secret').innerText()).trim();
+    expect(replacement).not.toBe(secret);
+    await page.getByLabel('Código').fill(totp(replacement));
+    await page.getByRole('button', { name: 'Verificar' }).click();
+    await expect(open).toBeVisible();
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await signInWithPassword(page, email, true);
+    await expect(page.getByLabel('Código')).toBeVisible();
+    await expect(page.getByTestId('totp-secret')).toHaveCount(0);
   } finally {
     await owner.end();
   }

@@ -58,7 +58,7 @@ export default class OperatorSignIn {
   }
 
   async signIn(input: {
-    email: string; password: string; code?: string; origin: string;
+    email: string; password: string; code?: string; enrollFactor?: boolean; origin: string;
   }): Promise<OperatorSignInResult> {
     const { store, hasher } = this.#ports;
     const operator = await store.findByEmail(input.email.trim().toLowerCase());
@@ -80,7 +80,7 @@ export default class OperatorSignIn {
       }
       return this.#open(operator, input.origin, 'operator_sign_in');
     }
-    if (this.#policy.requiresSecondFactor(operator.roles)) {
+    if (this.#policy.requiresSecondFactor(operator.roles) || input.enrollFactor) {
       return this.#startEnrollment(operator);
     }
     return this.#open(operator, input.origin, 'operator_sign_in');
@@ -173,6 +173,11 @@ export default class OperatorSignIn {
     }
     const operator = await store.findById(session.operatorId);
     if (!operator || operator.disabled) {
+      return null;
+    }
+    // 002/AC-005.3. A role change can make a previously optional factor mandatory.
+    if (!operator.totpSecretSealed && this.#policy.requiresSecondFactor(operator.roles)) {
+      await store.endSession(hash, now);
       return null;
     }
     await store.touchSession(hash, now);

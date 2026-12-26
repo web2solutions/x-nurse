@@ -11,6 +11,7 @@ import { OfficeSessionProvider } from './session';
 import { api as client } from './api';
 import { AcceptInvitePage } from './pages/accept-invite';
 import { OfficeSignIn } from './pages/sign-in';
+import { actionName } from './pages/audit-names';
 import { OptionalFactor } from './optional-factor';
 
 const api = new LiveCoverageApi();
@@ -114,10 +115,35 @@ describe('024/FR-006 office sign-in against the live API', () => {
       await submit(LiveCoverageApi.totp(setup.secret, new Date(Date.now() + 30_000)));
       await FrontEndCoverage.waitUntilText(host, act, /Segundo fator removido/u, 20_000);
       expect(api.latestMailText()).toContain('foi removido');
+      expect(actionName('operator_second_factor_removed', 'pt')).toBe('Removeu o segundo fator');
+      expect(actionName('operator_second_factor_removed', 'en')).toBe('Removed the second factor');
     } finally {
       await act(async () => { root.unmount(); });
       host.remove();
     }
+    const page = await mount();
+    try {
+      await page.act(async () => {
+        fill(page.host, 'email', email);
+        fill(page.host, 'password', password);
+        const optIn = page.host.querySelector<HTMLInputElement>('input[name="enrollFactor"]');
+        expect(optIn?.checked).toBe(false);
+        optIn?.click();
+        page.host.querySelector('form')?.requestSubmit();
+      });
+      await FrontEndCoverage.waitUntilSelector(page.host, page.act, '[data-testid="totp-qr"]', 20_000);
+      const secret = page.host.querySelector('[data-testid="totp-secret"]')?.textContent;
+      if (!secret) throw new Error('Expected a new setup key');
+      expect(secret).not.toBe(setup.secret);
+      await page.act(async () => {
+        fill(page.host, 'code', LiveCoverageApi.totp(secret));
+        page.host.querySelector('form')?.requestSubmit();
+      });
+      await FrontEndCoverage.waitUntilText(page.host, page.act, /Painel aberto/u, 20_000);
+    } finally {
+      await page.close();
+    }
+    expect(await client.adminSignIn({ email, password })).toEqual({ status: 'code_required' });
   }, 60_000);
 
   test('003/FR-004, 024/T-007 activates the invitation and enrolls a support operator', async () => {

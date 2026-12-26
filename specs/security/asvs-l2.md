@@ -84,7 +84,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 2.3.1 | Initial passwords random and short-lived | Gap | Operator invitations let the recipient choose the password. Non-production demos have a documented fixed password. | 006/FR-013, FR-023. See §16 and 002 traceability for the seed exception. |
 | 2.4.1 | Passwords hashed with a vetted slow function | Verified | Argon2id | `passwords.test.ts` and 002/T-106 (PostgreSQL hash prefix) |
 | 2.4.2 | Salt of at least 32 bits | Verified | Argon2 random 16-byte salt | `passwords.test.ts`, `e2e/account-sessions.spec.ts` compares two stored salt lengths and distinct values in PostgreSQL |
-| 2.4.4 | Work factor as strong as performance allows | In place | Argon2id, 19 MiB, two iterations, one lane | `packages/adapters/src/passwords.ts`. 002/T-130 times reads and dose confirmation. A password cost measurement is outstanding. |
+| 2.4.4 | Work factor as strong as performance allows | In place | Argon2id, 19 MiB, two iterations, one lane | `packages/adapters/src/passwords.ts`. 002/T-130 times reads and dose confirmation. Local [password measurements](../features/002-platform-backend/load-report.md#password-cost) cover one and four concurrent calls. Repeat at production limits. |
 | 2.5.1 | Recovery secret not sent in clear | Verified | Single-use recovery link, no password sent | `CustomerRecovery`, `e2e/password-recovery.spec.ts` |
 | 2.5.2 | No password hints or knowledge questions | Verified | None in any spec | `CustomerRecovery` and `apps/web/src/pages/auth.tsx` review |
 | 2.5.3 | Recovery does not reveal the password | Verified | Recovery sets a new password | `e2e/password-recovery.spec.ts` |

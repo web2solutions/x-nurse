@@ -6,6 +6,7 @@ export const adminSignInRequestSchema = z.object({
   email: z.string().max(254),
   password: z.string().max(1024),
   code: z.string().regex(/^\d{6}$/u).optional(),
+  enrollFactor: z.boolean().optional(),
 });
 
 export const adminEnrollRequestSchema = z.object({
