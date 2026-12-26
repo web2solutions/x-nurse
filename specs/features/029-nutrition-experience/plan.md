@@ -162,3 +162,12 @@ request changes nothing.
 2. D1 is a filter in the API: a menu below 1,200 kcal is not returned. It needs no migration and is reverted by reverting its commit.
 3. D3 runs the importer, on the hosted database only when the owner asks for it. To go back, the earlier file is imported again: its recipes return, because retirement is a mark and not a deletion.
 4. From D4 on, each tab replaces its old screen in the pull request that covers it, and the old address redirects in the same pull request.
+
+### XNU-365 • T-010 browser synchronization
+
+Today and Nutrition share a cached day. Start with an empty day visible on Today.
+Create the lunch plan from the other session before navigating to Nutrition. Only
+a fresh day read can now render that lunch. Remove it remotely after the browser
+can act on it. Check the refused write and the resulting diary without changing
+timeouts or bypassing actionability. In the undo case, start the persisted diary
+check alongside the receipt check to avoid spending the undo window on serial reads.

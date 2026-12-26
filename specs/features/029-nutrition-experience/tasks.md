@@ -207,3 +207,9 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | Until the catalog is imported again, a database has no stored limits | The game does not appear, and nothing else on the page changes |
 | Orange was drawn as lime, garlic as onion, tuna as beef, and corn as bread, because their group lent the drawing | Ten more foods have a drawing of their own, flat and in 3D, and a test names them |
 | Spec 015 removed values borrowed from another food, so corn couscous has no known sodium and its dish cannot be a DASH one | The dish lost the DASH tag, and Aveia dormida com morango e chia, with 11 mg of sodium a portion, got it. Each diet keeps 30 recipes. The owner can reverse the choice |
+
+### XNU-365 • T-010 CI regression
+
+- AC-005.1 and AC-005.2. Reproduce the stale button and repeat the two real
+  device flows in Chromium against the API and isolated PostgreSQL. Keep the
+  six-second undo window, the actual second write and all persistence checks.
