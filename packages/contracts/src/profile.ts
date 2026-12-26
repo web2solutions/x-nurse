@@ -9,6 +9,7 @@ const text = (max: number) => z.string().max(max);
 
 export const profileSchema = z.object({
   name: text(200),
+  lakeConsent: z.boolean().optional(),
   contactEmail: text(400).nullable(),
   mobilePhone: text(100).nullable(),
   weightKg: z.number().nullable(),

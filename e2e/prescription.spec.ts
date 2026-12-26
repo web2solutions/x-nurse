@@ -1,9 +1,11 @@
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import { identity, projection } from './lake-projection';
 import { lastLink } from './support';
 import {
-  api, bearer, inviteProfessional, logMeal, member, seedFoods, signInMemberUi, supportToken,
+  api, bearer, inviteProfessional, logMeal, member, seedFoods, setProfile, signInMemberUi,
+  supportToken,
 } from './nutrition-support';
 import {
   accountId, resetAttempts, db, shareGroup, totp,
@@ -151,6 +153,9 @@ test('025 Coach suggests only after consent and the client keeps records', async
   expect((await request.post(`${api}/v1/app/coach/clients/${link.id}/consent`, {
     headers: bearer(client.token),
   })).status()).toBe(200);
+  // 034/AC-012.1. A Coach link does not grant lake consent.
+  await setProfile(request, client.token, { heightCm: 171 });
+  expect(await projection(await identity(client.email))).toHaveLength(0);
   const diary = await (await request.get(`${api}/v1/app/nutrition/diary`, {
     headers: bearer(client.token),
   })).json() as { entries: { id: string }[] };

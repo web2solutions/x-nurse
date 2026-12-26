@@ -9,6 +9,7 @@ export type TrainingType = 'weight_training' | 'cardio' | 'mixed' | 'none';
 export type Profile = {
   /** The member's name; the group's member list shows the same value. */
   name: string;
+  lakeConsent?: boolean | undefined;
   contactEmail: string | null;
   mobilePhone: string | null;
   weightKg: number | null;

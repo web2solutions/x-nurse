@@ -102,6 +102,7 @@ Only `Approved` (or later) specs may be implemented.
 | 029 | Nutrition experience | Implementing (XNU-332) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Done (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |
+| 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -167,7 +168,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0050 | Nutrition dishes in 3D (extends 0026) | Accepted (spec 029) |
 | 0051 | Anatomical atlas from openly licensed models (amends 0026) | Accepted (XNU-329) |
 | 0052 | Collaterals, evidence, and facts as sourced records | Accepted (XNU-329) |
-| 0053 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
+| 0053 | Catalog data lake on the owner Mac | Accepted (XNU-352) |
+| 0054 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
 
 ## Security
 
