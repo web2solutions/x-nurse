@@ -32,8 +32,9 @@ export const ports = {
   // A second API over the same database, with no meal reader configured (021/AC-015.2)
   // and with account mail over SMTP, as in production (035/FR-009).
   apiWithoutMealReader: 3214 + offset,
+  // 3216 is the frozen API of e2e/nutrition-privacy.spec.ts.
   // The SMTP queue of that second API (035/FR-009); a real connection, never a real relay.
-  smtpSink: 3216 + offset,
+  smtpSink: 3217 + offset,
   // The e2e Google GIS and tokeninfo stub (001/AC-001.2); never a real Google call.
   googleStub: 3215 + offset,
 };
