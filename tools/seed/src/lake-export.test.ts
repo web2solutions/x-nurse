@@ -37,9 +37,19 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
         FROM guide_articles CROSS JOIN generate_series(1,3) v WHERE slug='guide';
       INSERT INTO guide_recommendation_publications
         (owner_kind,owner_id,version,recommendation_id,text_pt,text_en,population_pt,
-        population_en,evidence_kind_pt,evidence_kind_en,position)
+        population_en,evidence_kind_pt,evidence_kind_en,position,
+        citation_id,citation_class,title,journal,year,public_id)
         SELECT owner_kind,owner_id,version,gen_random_uuid(),'version-'||version,
-        'en','pt','en','pt','en',1 FROM guide_recommendation_sets;
+        'en','pt','en','pt','en',1,gen_random_uuid(),'pubmed','Title','Journal',2025,'123'
+        FROM guide_recommendation_sets;
+      INSERT INTO guide_recommendation_publications
+        (owner_kind,owner_id,version,recommendation_id,text_pt,text_en,population_pt,
+        population_en,evidence_kind_pt,evidence_kind_en,position,
+        citation_id,citation_class,title,journal,year,public_id)
+        SELECT owner_kind,owner_id,version,gen_random_uuid(),'unlinked-'||n,
+        'en','pt','en','pt','en',n,CASE WHEN n=2 THEN NULL ELSE gen_random_uuid() END,
+        'publication','Title',CASE WHEN n=3 THEN ' ' ELSE 'Journal' END,2025,'123'
+        FROM guide_recommendation_sets CROSS JOIN generate_series(2,3) n WHERE version=2;
       INSERT INTO guide_recommendations
         (id,article_id,text_pt,text_en,population_pt,population_en,evidence_kind_pt,evidence_kind_en)
         SELECT gen_random_uuid(),id,'private-recommendation','en','pt','en','pt','en'
@@ -51,13 +61,14 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
         FROM product_categories WHERE slug='drafts';
       INSERT INTO product_texts (product_id,kind,language,body)
         SELECT id,'summary','en','hidden-body' FROM products WHERE slug='hidden';`);
-    const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
+    const snapshot = () => LocalCatalog.snapshot(root, key, async (statement) => {
       const [rows] = await db.query(statement);
       return rows.map((row) => {
         if (typeof row !== 'object' || row === null) throw new Error('Expected a database row');
         return row;
       });
     });
+    const dir = await snapshot();
     const manifest = JSON.parse(await readFile(join(dir, 'complete.json'), 'utf8')) as {
       tables: string[]; demos: number; counts: Record<string, number>;
     };
@@ -78,9 +89,15 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
     const recommendations = await readFile(join(dir, 'guide_recommendations.jsonl'), 'utf8');
     expect(recommendations).toContain('version-2');
     expect(recommendations).not.toContain('private-recommendation');
+    expect(recommendations).not.toContain('unlinked-');
     expect(recommendations).not.toMatch(/version-[13]/u);
     expect(manifest.counts.guide_recommendation_publications).toBe(1);
     expect(manifest.counts.guide_recommendation_sets).toBe(1);
+    await db.query('DELETE FROM guide_recommendation_publications WHERE version=2');
+    const empty = await snapshot();
+    expect(await readFile(join(empty, 'guide_recommendations.jsonl'), 'utf8')).toBe('');
+    const sets = await readFile(join(empty, 'guide_recommendation_sets.jsonl'), 'utf8');
+    expect(JSON.parse(sets)).toMatchObject({ version: 2 });
     const bytes = await readFile(join(dir, 'demo.sealed'));
     const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
     decipher.setAuthTag(bytes.subarray(-16));

@@ -83,12 +83,16 @@ export default class LocalCatalog {
   }
 
   private static recommendations(sets: boolean) {
+    // 005/FR-026. Filter after selecting the set, so an empty set supersedes older rows.
     const selection = sets ? 'SELECT owner_kind, owner_id, version FROM current_sets'
       : `SELECT owner_kind, owner_id, version, recommendation_id, text_pt, text_en,
           population_pt, population_en, evidence_kind_pt, evidence_kind_en, citation_id,
           citation_class, title, journal, year, public_id, position
          FROM public.guide_recommendation_publications
-         JOIN current_sets USING (owner_kind, owner_id, version)`;
+         JOIN current_sets USING (owner_kind, owner_id, version)
+         WHERE citation_id IS NOT NULL AND citation_class IN ('publication', 'pubmed')
+           AND year IS NOT NULL AND title ~ '[^[:space:]]' AND journal ~ '[^[:space:]]'
+           AND public_id ~ '[^[:space:]]'`;
     return `WITH visible AS (
       SELECT kind, entry_id, max(version) AS version FROM public.publications
       WHERE visible_from <= now() AND (
