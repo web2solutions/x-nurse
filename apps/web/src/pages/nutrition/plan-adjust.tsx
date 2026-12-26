@@ -46,6 +46,7 @@ export function PlanAdjust({
                   localDay: day.localDay,
                   portions: foods.filter(({ id }) => fresh.has(id))
                     .map(({ id, grams }) => ({ id, grams })),
+                  expected: [...result!.portions],
                 }),
               }))).then((reason) => {
                 setFailure(reason);

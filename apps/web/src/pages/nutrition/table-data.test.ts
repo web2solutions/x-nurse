@@ -12,7 +12,7 @@ const entry = (mealSlot: string | null, change = {}) => ({
   glycemicIndex: 73,
   grams: 200,
   nutrients: {
-    calories: 260, protein: 5, carbohydrate: 56, fat: 1, zinc: null,
+    calories: 260, protein: 5, carbohydrate: 56, fat: 1, fiber: 0, zinc: null,
   },
   mealSlot,
   eatenAt: null,

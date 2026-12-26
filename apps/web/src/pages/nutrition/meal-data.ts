@@ -2,9 +2,14 @@ import type { RecipeSummaryView, ShelfFood } from '@x-nurse/contracts';
 import { nutrientSheet } from '../../nutrients';
 import { macros, type Macro } from './amounts';
 
-/** A food in the sum of the glycemic index: its carbohydrate without fiber, and its own index. */
+/** A food in the sum of the glycemic index. */
 export type CarbohydrateSource = {
-  readonly name: string; readonly carbohydrate: number | null; readonly index: number | null;
+  readonly name: string;
+  /** With the fiber. Null when it is unknown. */
+  readonly whole: number | null;
+  /** Without the fiber. Null when either is unknown: an unknown fiber is not a zero. */
+  readonly carbohydrate: number | null;
+  readonly index: number | null;
 };
 
 export type GlycemicEstimate =
@@ -31,23 +36,30 @@ const leastShare = 0.75;
 /**
  * The index of a mixed meal: the published index of each food, weighted by its carbohydrate
  * without fiber. Below three quarters of the carbohydrate there is no number (029/FR-009).
+ * A food of unknown fiber is not covered, and counts with all the carbohydrate it can have.
  */
 export function glycemicOf(sources: readonly CarbohydrateSource[]): GlycemicEstimate {
-  const total = sources.reduce((sum, { carbohydrate }) => sum + (carbohydrate ?? 0), 0);
+  const total = sources.reduce((sum, { whole, carbohydrate }) => (
+    sum + (carbohydrate ?? whole ?? 0)
+  ), 0);
   const missing = sources
     .filter(({ carbohydrate, index }) => (
-      carbohydrate === null || (index === null && carbohydrate >= 1)
+      carbohydrate === null || (index === null && carbohydrate > 0)
     ))
     .map(({ name }) => name);
-  if (sources.some(({ carbohydrate }) => carbohydrate === null)) {
+  if (sources.some(({ whole }) => whole === null)) {
     return { kind: 'unknown', missing };
   }
   if (total < leastCarbohydrate) {
     return { kind: 'little' };
   }
-  const known = sources.filter(({ index }) => index !== null);
+  const known = sources.filter(({ carbohydrate, index }) => (
+    carbohydrate !== null && index !== null
+  ));
   const covered = known.reduce((sum, { carbohydrate }) => sum + carbohydrate!, 0);
-  return covered / total < leastShare ? { kind: 'unknown', missing } : {
+  // Without the foods of unknown fiber there may be too little carbohydrate for an index.
+  const certain = sources.reduce((sum, { carbohydrate }) => sum + (carbohydrate ?? 0), 0);
+  return certain < leastCarbohydrate || covered / total < leastShare ? { kind: 'unknown', missing } : {
     kind: 'value',
     value: Math.round(
       known.reduce((sum, { carbohydrate, index }) => sum + carbohydrate! * index!, 0) / covered,
@@ -83,13 +95,16 @@ export function mealOf(portions: readonly Portion[]): Meal {
     fat: whole('fat'),
     foods: portions.length,
     nutrients,
-    glycemic: glycemicOf(portions.map(({ food, grams }) => ({
-      name: food.name,
-      carbohydrate: typeof food.per100.carbohydrate === 'number'
-        ? (Math.max(0, food.per100.carbohydrate - (food.per100.fiber ?? 0)) * grams) / 100
-        : null,
-      index: food.glycemicIndex,
-    }))),
+    glycemic: glycemicOf(portions.map(({ food, grams }) => {
+      const { carbohydrate = null, fiber = null } = food.per100;
+      const unknown = carbohydrate === null || (fiber === null && carbohydrate > 0);
+      return {
+        name: food.name,
+        whole: carbohydrate === null ? null : (carbohydrate * grams) / 100,
+        carbohydrate: unknown ? null : (Math.max(0, carbohydrate - (fiber ?? 0)) * grams) / 100,
+        index: food.glycemicIndex,
+      };
+    })),
   };
 }
 
@@ -107,6 +122,7 @@ export function mealOfRecipe(recipe: RecipeSummaryView, portions = 1): Meal {
     ))),
     glycemic: glycemicOf(recipe.plate.map((food) => ({
       name: food.foodName,
+      whole: whole(food.carbohydrate),
       carbohydrate: whole(food.digestibleCarbohydrate),
       index: food.glycemicIndex,
     }))),

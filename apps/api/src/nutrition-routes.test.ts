@@ -958,7 +958,7 @@ describe('nutrition routes (008/T-103)', () => {
       expect(empty.days[0]).toMatchObject({ meals: [], target: null });
 
       // Planning, and what cannot be planned (AC-041.1, AC-041.3).
-      await send('PUT', 'plan/meals', lunch);
+      await send('PUT', 'plan/meals', lunch, 200);
       const planned = await dayOf(tomorrow);
       expect(planned.planned.calories).toBe(390);
       expect(planned.meals).toMatchObject([{
@@ -967,6 +967,23 @@ describe('nutrition routes (008/T-103)', () => {
         calories: 390,
         items: [{ foodName: 'Arroz branco', grams: 100 }, { foodName: 'Feijão', grams: 200 }],
       }]);
+      // An undo that finds another plan writes nothing (029/AC-005.4).
+      const held = planned.meals[0].items.map(({ id, grams }: { id: string; grams: number }) => (
+        { id, grams }
+      ));
+      const stale = [{ ...held[0], grams: 99 }, held[1]];
+      expect((await send('PUT', 'plan/meals', { ...lunch, items: [], expected: stale }, 400)).fields)
+        .toEqual(['plan-changed']);
+      expect((await send('PUT', 'plan/portions', {
+        localDay: tomorrow, portions: held, expected: stale,
+      }, 400)).fields).toEqual(['plan-changed']);
+      expect((await send('PUT', 'plan/portions', {
+        localDay: tomorrow,
+        portions: [{ id: MISSING_ID, grams: 5 }],
+        expected: [{ id: MISSING_ID, grams: 6 }],
+      }, 400)).fields).toEqual(['plan-changed']);
+      await send('PUT', 'plan/portions', { localDay: tomorrow, portions: held, expected: held });
+      expect((await dayOf(tomorrow)).meals).toEqual(planned.meals);
       const yesterday = await send('PUT', 'plan/meals', { ...lunch, localDay: back(1) }, 400);
       expect(yesterday.fields).toEqual(['day-closed']);
       expect((await send('PUT', 'plan/meals', { ...lunch, localDay: '2026-02-30' }, 400)).fields)
@@ -981,7 +998,7 @@ describe('nutrition routes (008/T-103)', () => {
       const pairs = (from: string, ...to: string[]) => (
         { pairs: to.map((toDay) => ({ fromDay: from, toDay })) }
       );
-      await send('PUT', 'plan/meals', { ...lunch, localDay: back(-2), mealSlot: 'supper' });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: back(-2), mealSlot: 'supper' }, 200);
       await send('POST', 'plan/copies', pairs(tomorrow, back(-2), back(-3)));
       expect((await dayOf(back(-2))).meals.map((one: { mealSlot: string }) => one.mealSlot))
         .toEqual(['lunch']);
@@ -1020,7 +1037,7 @@ describe('nutrition routes (008/T-103)', () => {
 
       // Comi writes the diary once; undoing removes only those entries (AC-043.1).
       const now = { localDay: back(0), mealSlot: 'lunch' };
-      await send('PUT', 'plan/meals', { ...lunch, ...now });
+      await send('PUT', 'plan/meals', { ...lunch, ...now }, 200);
       await send('POST', 'diary/meals', {
         ...now,
         eatenAt: null,
@@ -1077,8 +1094,8 @@ describe('nutrition routes (008/T-103)', () => {
 
       // The list sums a food over the week and keeps its tick (AC-044.1).
       const monday = back(-14);
-      await send('PUT', 'plan/meals', { ...lunch, localDay: monday });
-      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, mealSlot: 'dinner' });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday }, 200);
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, mealSlot: 'dinner' }, 200);
       await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: true });
       await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: true });
       await send('PUT', 'plan/shopping', { localDay: '2026-02-30', key: rice, ticked: true }, 400);
@@ -1103,7 +1120,7 @@ describe('nutrition routes (008/T-103)', () => {
       expect(exported.plan.shopping).toHaveLength(1);
       expect(exported.plan.items.length).toBeGreaterThan(8);
       await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: false });
-      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, items: [] });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, items: [] }, 200);
       expect((await read(`plan?day=${monday}`)).shopping[0]).toMatchObject({
         grams: 100, ticked: false,
       });

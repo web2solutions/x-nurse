@@ -441,6 +441,7 @@ export {
   planMealInputSchema,
   plannedMealSchema,
   planOutcomeInputSchema,
+  planMealResultSchema,
   planPortionsInputSchema,
   planViewSchema,
   shoppingTickInputSchema,

@@ -85,12 +85,19 @@ export const diaryCopyResultSchema = z.object({
   logged: z.number().int(), skipped: z.array(z.string()),
 });
 
+/** Planned foods as one write left them, to undo only what it wrote (029/AC-005.4). */
+const planPortion = z.object({ id: z.uuid(), grams });
+
 /** The foods of one planned meal; none removes the meal from the plan (014/FR-041). */
 export const planMealInputSchema = z.object({
   localDay,
   mealSlot,
   items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).max(30),
+  /** The write is refused when the meal is no longer this. Left out, it replaces any meal. */
+  expected: z.array(planPortion).max(30).optional(),
 });
+
+export const planMealResultSchema = z.object({ items: z.array(planPortion) });
 
 /** Whole days copied over others: one day to several, or a week to the next (014/AC-041.2). */
 export const planCopySchema = z.object({
@@ -105,8 +112,10 @@ export const planAdjustmentInputSchema = z.object({
 
 export const planPortionsInputSchema = z.object({
   localDay,
-  portions: z.array(z.object({ id: z.uuid(), grams })).min(1).max(180)
+  portions: z.array(planPortion).min(1).max(180)
     .refine((portions) => new Set(portions.map((one) => one.id)).size === portions.length),
+  /** The write is refused when one of these foods is gone or has other grams. */
+  expected: z.array(planPortion).max(180).optional(),
 });
 
 const planOutcomes = ['eaten', 'replaced'] as const;
@@ -715,7 +724,9 @@ export const plateFoodSchema = z.object({
 export const recipePlateFoodSchema = plateFoodSchema.extend({
   /** Published for the food. Null when no value is published. */
   glycemicIndex: z.number().nullable().default(null),
-  /** The grams of carbohydrate without the fiber. Null when the carbohydrate is unknown. */
+  /** The grams of carbohydrate with the fiber. Null when it is unknown. */
+  carbohydrate: z.number().nullable().default(null),
+  /** The grams of carbohydrate without the fiber. Null when either of them is unknown. */
   digestibleCarbohydrate: z.number().nullable().default(null),
 });
 export const recipeSummarySchema = z.object({
@@ -1064,6 +1075,7 @@ export type PlanAdjustment = z.infer<typeof planAdjustmentSchema>;
 export type PlanMealInput = z.infer<typeof planMealInputSchema>;
 export type PlanCopyInput = z.infer<typeof planCopySchema>;
 export type PlanAdjustmentInput = z.infer<typeof planAdjustmentInputSchema>;
+export type PlanMealResult = z.infer<typeof planMealResultSchema>;
 export type PlanPortionsInput = z.infer<typeof planPortionsInputSchema>;
 export type PlanOutcomeInput = z.infer<typeof planOutcomeInputSchema>;
 export type ShoppingTickInput = z.infer<typeof shoppingTickInputSchema>;

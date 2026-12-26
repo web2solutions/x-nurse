@@ -317,14 +317,15 @@ describe('api client nutrition calls (008/T-103)', () => {
       today: day, days: [], adherence: { planned: 4, eaten: 3, days: 30 }, shopping: [],
     };
     const { api, calls } = client([
-      [200, week], [200, week], [204, null], [204, null],
+      [200, week], [200, week], [200, { items: [{ id, grams: 120 }] }], [204, null],
       [200, { portions: [{ id, grams: 120 }], planned: macros }],
       [204, null], [204, null], [204, null], [204, null],
     ]);
     expect((await api.nutritionPlan('tok')).adherence.eaten).toBe(3);
     await api.nutritionPlan('tok', day);
     const meal = { localDay: day, mealSlot: 'lunch' } as const;
-    await api.savePlannedMeal('tok', { ...meal, items: [] });
+    expect((await api.savePlannedMeal('tok', { ...meal, items: [] })).items)
+      .toEqual([{ id, grams: 120 }]);
     await api.copyPlan('tok', { pairs: [{ fromDay: day, toDay: '2026-12-19' }] });
     expect((await api.adjustPlan('tok', { localDay: day, ids: [id] })).portions[0]!.grams).toBe(120);
     await api.savePlanPortions('tok', { localDay: day, portions: [{ id, grams: 120 }] });

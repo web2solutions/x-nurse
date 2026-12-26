@@ -58,6 +58,7 @@ export type RecipeSummary = {
     grams: number;
     glycemicIndex: number | null;
     /** Without the fiber. Null when the carbohydrate is unknown (029/FR-009). */
+    carbohydrate: number | null;
     digestibleCarbohydrate: number | null;
   }[];
   /** Fiber, vitamins, and minerals of one portion, and how many foods have the value. */
@@ -703,16 +704,21 @@ export default class PostgresDietStore {
         fat: fat === null ? null : Math.round(fat * 10) / 10,
         phase: row.phase ?? null,
         plate: parts.map((item) => {
-          const { carbohydrate: total, fiber = 0 } = item.per100;
+          const { carbohydrate: total, fiber } = item.per100;
           const grams = item.grams / yieldPortions;
+          // Two decimals would turn a trace into zero, and hide the food (029/FR-009).
+          const portionOf = (per100: number) => Math.round(per100 * grams * 1e4) / 1e6;
+          // Without carbohydrate there is none to take fiber from, known or not.
+          const digestible = total === undefined || (fiber === undefined && total > 0)
+            ? null
+            : portionOf(Math.max(0, total - (fiber ?? 0)));
           return {
             foodName: item.foodName,
             category: item.category,
             grams: Math.round(grams * 100) / 100,
             glycemicIndex: item.glycemicIndex,
-            digestibleCarbohydrate: total === undefined
-              ? null
-              : Math.round(Math.max(0, total - fiber) * grams) / 100,
+            carbohydrate: total === undefined ? null : portionOf(total),
+            digestibleCarbohydrate: digestible,
           };
         }),
         nutrients: PostgresDietStore.#micronutrients(parts, yieldPortions),

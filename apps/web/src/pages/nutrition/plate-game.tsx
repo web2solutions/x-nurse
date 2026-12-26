@@ -10,7 +10,7 @@ import {
 } from './amounts';
 import { BasketRow } from './basket';
 import { Chips } from './chips';
-import { mealNames } from './copy';
+import { genericFailure, mealNames } from './copy';
 import { plateOf } from './dish-data';
 import { DishStage } from './dish-stage';
 import { FoodThumb } from './food-thumb';
@@ -21,7 +21,9 @@ import { PlanPortion } from './plan-portion';
 import {
   goalsOf, roundOf, type Tray, type TrayFood,
 } from './plate-game-data';
-import { useFoodShelf, useNutritionDay, useRun } from './use-nutrition';
+import {
+  useFoodShelf, useNutritionDay, useRun, type Run,
+} from './use-nutrition';
 
 /**
  * Compose a meal of the diet (029/FR-047): the foods it leaves out stay off the plate, the goals
@@ -30,17 +32,22 @@ import { useFoodShelf, useNutritionDay, useRun } from './use-nutrition';
 export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
   const toasts = useMemo(() => new Toasts(), []);
   const { run, busy } = useRun(toasts);
-  const shelf = useFoodShelf().data;
+  const preferences = useFoodShelf();
+  const shelf = preferences.data;
   const day = useNutritionDay(undefined).data;
   const [round, setRound] = useState(0);
-  const [items, setItems] = useState<BasketItem[]>([]);
+  const [picked, setItems] = useState<BasketItem[]>([]);
   const [refused, setRefused] = useState<readonly string[]>([]);
   const [said, setSaid] = useState('');
   const [chosen, setChosen] = useState<string | null>(null);
   const [slot, setSlot] = useState<MealSlot>(slotNow);
   const [planning, setPlanning] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const foods = roundOf(tray, round, new Set(shelf?.avoided.map(({ foodId }) => foodId)));
+  const avoided = new Set(shelf?.avoided.map(({ foodId }) => foodId));
+  // A food marked to avoid after it was chosen leaves the plate (029/AC-047.3).
+  const items = picked.filter(({ food }) => !avoided.has(food.foodId));
+  const left = picked.filter(({ food }) => avoided.has(food.foodId)).map(({ food }) => food.name);
+  const foods = roundOf(tray, round, avoided);
   const portions = portionsOf(items).filter(({ grams }) => grams > 0);
   const meal = mealOf(portions);
   const goals = goalsOf(meal, {
@@ -48,7 +55,19 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
   });
   const won = goals.every(({ met }) => met);
   const drop = (key: string) => setItems(items.filter(({ food }) => keyOf(food) !== key));
+  /** Another device may have marked a food since: the list is read again before each save. */
+  const save: Run = async (action, basket) => {
+    const { data: now, isError } = await preferences.refetch();
+    if (isError || now === undefined) return genericFailure;
+    const refusedNow = items.filter(({ food }) => (
+      now.avoided.some(({ foodId }) => foodId === food.foodId)
+    ));
+    return refusedNow.length > 0
+      ? `Você evita ${refusedNow.map(({ food }) => food.name).join(', ')}. O prato não foi salvo.`
+      : run(action, basket);
+  };
   const touch = ({ food, grams, leftOut }: TrayFood) => {
+    setFailure(null);
     if (leftOut) {
       setRefused([...refused, keyOf(food)]);
       setSaid(`${food.name} fica fora da dieta ${page.name}.`);
@@ -97,8 +116,15 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
           </ul>
         </div>
         <div className="min-w-0 space-y-5">
+          {shelf === undefined && preferences.isError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
+              <p>Não foi possível abrir os alimentos que você evita.</p>
+              <Button size="sm" variant="outline" onClick={() => { preferences.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+            </div>
+          ) : null}
+          {shelf === undefined && !preferences.isError ? <p role="status" className="text-sm text-muted">Abrindo os alimentos…</p> : null}
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Alimentos para o prato">
-            {foods.map((one) => {
+            {shelf === undefined ? null : foods.map((one) => {
               const key = keyOf(one.food);
               const on = items.some(({ food }) => keyOf(food) === key);
               const out = refused.includes(key);
@@ -126,7 +152,8 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
               );
             })}
           </ul>
-          <p role="status" className="min-h-5 text-sm text-muted" data-testid="plate-game-said">{said}</p>
+          <p role="status" className="min-h-5 text-sm text-muted" data-testid="plate-game-said">{left.length === 0 ? said : `Saiu do prato, porque você evita: ${left.join(', ')}.`}</p>
+          {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
           {items.length === 0 ? null : (
             <>
               <DishFacts meal={meal} />
@@ -160,7 +187,6 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
             {planning ? null : (
               <Button data-testid="plate-game-plan" disabled={day === undefined} onClick={() => setPlanning(true)}>Pôr no plano</Button>
             )}
-            {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
             {planning && day !== undefined ? (
               <PlanPortion
                 plate={plateOf(portions.map(({ food, grams }) => ({
@@ -169,8 +195,8 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
                 today={day.today}
                 slot={slot}
                 foods={portions.map(({ food, grams }) => ({ ...refOf(food), grams }))}
-                run={run}
-                busy={busy}
+                run={save}
+                busy={busy || preferences.isFetching}
                 onDone={() => setPlanning(false)}
                 onFailure={setFailure}
               />

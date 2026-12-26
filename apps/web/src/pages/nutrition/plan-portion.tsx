@@ -92,13 +92,17 @@ export function PlanPortion({
           disabled={busy || day === undefined || closed}
           onClick={() => {
             run(async (token) => {
-              await api.savePlannedMeal(token, { localDay, mealSlot: slot, items: foods });
+              const saved = await api.savePlannedMeal(token, {
+                localDay, mealSlot: slot, items: foods,
+              });
               const before = restorable(meal);
               return {
                 text: `${mealNames[slot]} no plano`,
-                undo: before === null ? null : (bearer) => (
-                  api.savePlannedMeal(bearer, { localDay, mealSlot: slot, items: before })
-                ),
+                undo: before === null ? null : async (bearer) => {
+                  await api.savePlannedMeal(bearer, {
+                    localDay, mealSlot: slot, items: before, expected: saved.items,
+                  });
+                },
               };
             }).then((reason) => {
               onFailure(reason);

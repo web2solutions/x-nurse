@@ -61,6 +61,7 @@ export const refusals: Record<string, string> = {
   'barcode-taken': 'Este código já está em outro alimento seu.',
   'day-closed': 'O plano de um dia que passou não muda.',
   'meal-closed': 'Esta refeição já foi registrada. Desfaça o registro em Hoje para mudar o plano.',
+  'plan-changed': 'O plano mudou depois de você salvar. Confira como ele está agora.',
   'nothing-planned': 'Não há plano para esta refeição.',
   'target-missing': 'Complete seus dados em Avaliação para ter uma meta.',
   factor: 'Use um fator maior que 0 e até 2,5.',

@@ -43,7 +43,7 @@ export function PlanMealEditor({
       return;
     }
     run(async (token) => {
-      await api.savePlannedMeal(token, {
+      const saved = await api.savePlannedMeal(token, {
         localDay: day.localDay,
         mealSlot: slot,
         items: items.map((item) => ({
@@ -53,9 +53,11 @@ export function PlanMealEditor({
       const before = restorable(meal);
       return {
         text: clearing ? `${mealNames[slot]} fora do plano` : `${mealNames[slot]} no plano`,
-        undo: before === null ? null : (bearer) => (
-          api.savePlannedMeal(bearer, { localDay: day.localDay, mealSlot: slot, items: before })
-        ),
+        undo: before === null ? null : async (bearer) => {
+          await api.savePlannedMeal(bearer, {
+            localDay: day.localDay, mealSlot: slot, items: before, expected: saved.items,
+          });
+        },
       };
     }, items).then((reason) => {
       setFailure(reason);

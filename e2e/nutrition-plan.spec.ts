@@ -186,7 +186,7 @@ test('029/AC-016.1 the day puts the planned meal on the plate, and confirming it
   await openNutrition(page);
   await expect(page.getByTestId('meal-table-empty')).toContainText('vazio');
   // The last meal of the day is always still to come.
-  expect(await planMeal(request, a.token, today, 'supper', [{ foodId: bean!, grams: 100 }])).toBe(204);
+  expect(await planMeal(request, a.token, today, 'supper', [{ foodId: bean!, grams: 100 }])).toBe(200);
   const logged = await request.post(`${root}/diary/meals`, {
     headers: bearer(a.token),
     data: {
@@ -227,10 +227,10 @@ test('AC-041.2 a planned day is copied to two others, and a week to the next one
   const [oat] = await seedFoods([{ namePt: name, nutrients: { calories: 380 } }]);
   const a = await member(request, 'plan-copy');
   const { today } = await readDay(request, a.token);
-  expect(await planMeal(request, a.token, today, 'breakfast', [{ foodId: oat!, grams: 40 }])).toBe(204);
-  expect(await planMeal(request, a.token, today, 'supper', [{ foodId: oat!, grams: 20 }])).toBe(204);
+  expect(await planMeal(request, a.token, today, 'breakfast', [{ foodId: oat!, grams: 40 }])).toBe(200);
+  expect(await planMeal(request, a.token, today, 'supper', [{ foodId: oat!, grams: 20 }])).toBe(200);
   const [first, second] = [shiftDay(today, 1), shiftDay(today, 2)];
-  expect(await planMeal(request, a.token, first, 'lunch', [{ foodId: oat!, grams: 99 }])).toBe(204);
+  expect(await planMeal(request, a.token, first, 'lunch', [{ foodId: oat!, grams: 99 }])).toBe(200);
   await openPlan(page, a.email);
   await page.getByTestId('plan-copy').click();
   await page.getByTestId(`plan-copy-to-${first}`).check();
@@ -258,7 +258,7 @@ test('AC-041.3 a past day and a logged meal keep their plan', async ({ page, req
   const portion = [{ foodId: bread!, grams: 50 }];
   const yesterday = shiftDay(today, -1);
   expect(await planMeal(request, a.token, yesterday, 'lunch', portion)).toBe(400);
-  expect(await planMeal(request, a.token, today, 'breakfast', portion)).toBe(204);
+  expect(await planMeal(request, a.token, today, 'breakfast', portion)).toBe(200);
   const close = () => request.post(`${root}/plan/outcomes`, {
     headers: bearer(a.token),
     data: {
@@ -311,7 +311,7 @@ test('AC-042.1 only the chosen foods change, inside their limits, and are shown 
   const grams = [300, 200, 10];
   expect(await planMeal(request, a.token, today, 'lunch', ids.map((foodId, index) => ({
     foodId, grams: grams[index]!,
-  })))).toBe(204);
+  })))).toBe(200);
   const stored = async () => (
     (await readPlan(request, a.token, today)).days.find(({ localDay }) => localDay === today)!
       .meals[0]!.items
@@ -348,8 +348,8 @@ test('AC-043.1 and AC-043.2 a planned meal is eaten, undone, and replaced on the
   const a = await member(request, 'plan-eat');
   const { today } = await readDay(request, a.token);
   const portion = [{ foodId: ids[0]!, grams: 200 }];
-  expect(await planMeal(request, a.token, today, 'lunch', portion)).toBe(204);
-  expect(await planMeal(request, a.token, today, 'dinner', portion)).toBe(204);
+  expect(await planMeal(request, a.token, today, 'lunch', portion)).toBe(200);
+  expect(await planMeal(request, a.token, today, 'dinner', portion)).toBe(200);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await expect(page.getByTestId('meal-plan-lunch')).toContainText(`${names[0]} 200 g`);
@@ -380,7 +380,7 @@ test('AC-043.3 Plano and Evolução count three of four past meals, and not the 
   const slots = ['breakfast', 'lunch', 'dinner', 'supper'];
   await slots.reduce<Promise<void>>(async (chain, slot) => {
     await chain;
-    expect(await planMeal(request, a.token, today, slot, portion)).toBe(204);
+    expect(await planMeal(request, a.token, today, slot, portion)).toBe(200);
   }, Promise.resolve());
   const client = await db();
   try {
@@ -393,7 +393,7 @@ test('AC-043.3 Plano and Evolução count three of four past meals, and not the 
   } finally {
     await client.end();
   }
-  expect(await planMeal(request, a.token, today, 'lunch', portion)).toBe(204);
+  expect(await planMeal(request, a.token, today, 'lunch', portion)).toBe(200);
   await slots.slice(0, 3).reduce<Promise<void>>(async (chain, mealSlot) => {
     await chain;
     const res = await request.post(`${root}/plan/outcomes`, {
@@ -418,8 +418,8 @@ test('AC-044.1 the list sums a food of two days and keeps its tick after a reloa
   // Monday and Tuesday of the next week, so both days are in one list on any day of the year.
   const { today } = await readDay(request, a.token);
   const monday = (await readPlan(request, a.token, shiftDay(today, 7))).days[0]!.localDay;
-  expect(await planMeal(request, a.token, monday, 'lunch', [{ foodId: rice!, grams: 600 }])).toBe(204);
-  expect(await planMeal(request, a.token, shiftDay(monday, 1), 'dinner', [{ foodId: rice!, grams: 650 }])).toBe(204);
+  expect(await planMeal(request, a.token, monday, 'lunch', [{ foodId: rice!, grams: 600 }])).toBe(200);
+  expect(await planMeal(request, a.token, shiftDay(monday, 1), 'dinner', [{ foodId: rice!, grams: 650 }])).toBe(200);
   await openPlan(page, a.email, monday);
   const line = page.getByTestId(`shopping-${rice}`);
   await expect(line).toHaveCount(1);
@@ -441,7 +441,7 @@ test('AC-048.1 the plan, its outcomes, and the list are private, exported, and d
   const b = await member(request, 'plan-other');
   const headers = bearer(a.token);
   const { today } = await readDay(request, a.token);
-  expect(await planMeal(request, a.token, today, 'lunch', [{ foodId: food!, grams: 10 }])).toBe(204);
+  expect(await planMeal(request, a.token, today, 'lunch', [{ foodId: food!, grams: 10 }])).toBe(200);
   expect((await request.post(`${root}/plan/outcomes`, {
     headers,
     data: {
@@ -471,8 +471,8 @@ test('a closed meal says why, and the week bar opens copy and the next week', as
   const { today } = await readDay(request, a.token);
   const yesterday = shiftDay(today, -1);
   const portion = [{ foodId: bread!, grams: 50 }];
-  expect(await planMeal(request, a.token, today, 'breakfast', portion)).toBe(204);
-  expect(await planMeal(request, a.token, today, 'lunch', portion)).toBe(204);
+  expect(await planMeal(request, a.token, today, 'breakfast', portion)).toBe(200);
+  expect(await planMeal(request, a.token, today, 'lunch', portion)).toBe(200);
   expect((await request.post(`${root}/plan/outcomes`, {
     headers: bearer(a.token),
     data: {
@@ -533,7 +533,7 @@ test('NFR-002 at 375 px the plan and its dialogs have no side scroll', async ({ 
   const [food] = await seedFoods([{ namePt: name, nutrients: { calories: 100 } }]);
   const a = await member(request, 'plan-phone');
   const { today } = await readDay(request, a.token);
-  expect(await planMeal(request, a.token, today, 'lunch', [{ foodId: food!, grams: 150 }])).toBe(204);
+  expect(await planMeal(request, a.token, today, 'lunch', [{ foodId: food!, grams: 150 }])).toBe(200);
   await page.setViewportSize({ width: 375, height: 812 });
   await signInMemberUi(page, a.email);
   await page.goto('/nutricao/plano');

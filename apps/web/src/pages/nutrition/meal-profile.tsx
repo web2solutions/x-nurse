@@ -25,8 +25,8 @@ const list = (names: readonly string[]) => names.join(', ');
 function Glycemic({ of }: { of: GlycemicEstimate }) {
   const text = {
     little: () => 'Quase sem carboidrato nesta refeição: o índice não se aplica.',
-    unknown: (missing: readonly string[]) => `Sem número: falta o índice publicado de ${list(missing)}.`,
-    value: (missing: readonly string[], share: number) => `Média dos índices publicados, cobre ${percent(share)} do carboidrato.${missing.length === 0 ? '' : ` Sem índice: ${list(missing)}.`}`,
+    unknown: (missing: readonly string[]) => `Sem número: falta o índice ou a fibra de ${list(missing)}.`,
+    value: (missing: readonly string[], share: number) => `Média dos índices publicados, cobre ${percent(share)} do carboidrato.${missing.length === 0 ? '' : ` Sem índice ou fibra: ${list(missing)}.`}`,
   };
   return (
     <div data-testid="meal-glycemic">

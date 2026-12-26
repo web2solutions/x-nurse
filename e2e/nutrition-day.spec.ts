@@ -377,14 +377,14 @@ test('029/AC-005.2 a refused write says so and shows what the server has', async
   expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
     headers,
     data: { localDay: today, mealSlot: 'lunch', items: [{ foodId, ownFoodId: null, grams: 150 }] },
-  })).status()).toBe(204);
+  })).status()).toBe(200);
   await signInMemberUi(page, a.email);
   await openNutrition(page);
   await expect(page.getByTestId('meal-eat-lunch')).toBeVisible();
   // Another device takes the meal out of the plan while this screen still shows it.
   expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
     headers, data: { localDay: today, mealSlot: 'lunch', items: [] },
-  })).status()).toBe(204);
+  })).status()).toBe(200);
   await page.getByTestId('meal-eat-lunch').click();
   await expect(page.getByTestId('nutrition-failure')).toHaveText('Não há plano para esta refeição.');
   await expect(page.getByTestId('meal-plan-lunch')).toHaveCount(0);

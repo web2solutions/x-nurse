@@ -25,7 +25,7 @@ const dish = (change: Partial<RecipeSummaryView>) => ({
   carbohydrate: 20,
   fat: 3,
   plate: [{
-    foodName: 'Aveia', category: 'Cereais', grams: 40, glycemicIndex: 55, digestibleCarbohydrate: 20,
+    foodName: 'Aveia', category: 'Cereais', grams: 40, glycemicIndex: 55, carbohydrate: 24, digestibleCarbohydrate: 20,
   }],
   nutrients: { iron: { amount: 2, known: 1 } },
   ...change,
@@ -34,10 +34,18 @@ const dish = (change: Partial<RecipeSummaryView>) => ({
 describe('029/FR-009 the glycemic index of a meal', () => {
   test('weighs each index by its carbohydrate and names the foods without one', () => {
     expect(glycemicOf([
-      { name: 'Arroz', carbohydrate: 30, index: 70 },
-      { name: 'Banana', carbohydrate: 10, index: 50 },
-      { name: 'Tomate', carbohydrate: 2, index: null },
-      { name: 'Azeite', carbohydrate: 0, index: null },
+      {
+        name: 'Arroz', whole: 30, carbohydrate: 30, index: 70,
+      },
+      {
+        name: 'Banana', whole: 10, carbohydrate: 10, index: 50,
+      },
+      {
+        name: 'Tomate', whole: 2, carbohydrate: 2, index: null,
+      },
+      {
+        name: 'Azeite', whole: 0, carbohydrate: 0, index: null,
+      },
     ])).toEqual({
       kind: 'value', value: 65, share: 40 / 42, missing: ['Tomate'],
     });
@@ -45,8 +53,12 @@ describe('029/FR-009 the glycemic index of a meal', () => {
 
   test('has a number at 75% of the carbohydrate, and none below it', () => {
     const at = (carbohydrate: number) => glycemicOf([
-      { name: 'Arroz', carbohydrate, index: 70 },
-      { name: 'Quinoa', carbohydrate: 100 - carbohydrate, index: null },
+      {
+        name: 'Arroz', whole: carbohydrate, carbohydrate, index: 70,
+      },
+      {
+        name: 'Quinoa', whole: 100 - carbohydrate, carbohydrate: 100 - carbohydrate, index: null,
+      },
     ]);
     expect(at(75).kind).toBe('value');
     expect(at(74)).toEqual({ kind: 'unknown', missing: ['Quinoa'] });
@@ -54,11 +66,88 @@ describe('029/FR-009 the glycemic index of a meal', () => {
 
   test('does not apply without carbohydrate, and is unknown when a food does not say', () => {
     expect(glycemicOf([])).toEqual({ kind: 'little' });
-    expect(glycemicOf([{ name: 'Couve', carbohydrate: 4.9, index: null }])).toEqual({ kind: 'little' });
+    expect(glycemicOf([{
+      name: 'Couve', whole: 4.9, carbohydrate: 4.9, index: null,
+    }])).toEqual({ kind: 'little' });
     expect(glycemicOf([
-      { name: 'Arroz', carbohydrate: 40, index: 70 },
-      { name: 'Barra', carbohydrate: null, index: null },
+      {
+        name: 'Arroz', whole: 40, carbohydrate: 40, index: 70,
+      },
+      {
+        name: 'Barra', whole: null, carbohydrate: null, index: null,
+      },
     ])).toEqual({ kind: 'unknown', missing: ['Barra'] });
+  });
+
+  // The same foods as a meal and as a recipe: both paths must say the same.
+  const paths = (foods: readonly {
+    name: string; carbohydrate: number; fiber: number | null; index: number | null;
+  }[]) => [
+    mealOf(foods.map(({
+      name, carbohydrate, fiber, index,
+    }) => ({
+      food: food({ name, per100: { carbohydrate, fiber }, glycemicIndex: index }), grams: 100,
+    }))).glycemic,
+    mealOfRecipe(dish({
+      plate: foods.map(({
+        name, carbohydrate, fiber, index,
+      }) => ({
+        foodName: name,
+        category: null,
+        grams: 100,
+        glycemicIndex: index,
+        carbohydrate,
+        digestibleCarbohydrate: fiber === null && carbohydrate > 0
+          ? null : Math.max(0, carbohydrate - (fiber ?? 0)),
+      })),
+    })).glycemic,
+  ];
+  const rice = (carbohydrate: number) => ({
+    name: 'Arroz', carbohydrate, fiber: 0, index: 70,
+  });
+  const trace = (name: string, carbohydrate: number) => ({
+    name, carbohydrate, fiber: 0, index: null,
+  });
+
+  test('029/AC-009.1 names every fraction without an index, at, below, and above 75%', () => {
+    const three = (each: number) => [trace('Alho', each), trace('Salsa', each), trace('Ovo', each)];
+    const missing = ['Alho', 'Salsa', 'Ovo'];
+    paths([rice(5), ...three(0.75)]).forEach((estimate) => {
+      expect(estimate).toEqual({ kind: 'unknown', missing });
+    });
+    paths([rice(6.75), ...three(0.75)]).forEach((estimate) => {
+      expect(estimate).toEqual({
+        kind: 'value', value: 70, share: 0.75, missing,
+      });
+    });
+    paths([rice(12), ...three(0.25)]).forEach((estimate) => {
+      expect(estimate).toMatchObject({ kind: 'value', value: 70, missing });
+    });
+  });
+
+  test('029/AC-009.2 counts a food of unknown fiber as not covered, and never as zero fiber', () => {
+    const bread = (carbohydrate: number) => ({
+      name: 'Pão', carbohydrate, fiber: null, index: 75,
+    });
+    paths([rice(30), bread(10)]).forEach((estimate) => {
+      expect(estimate).toEqual({
+        kind: 'value', value: 70, share: 0.75, missing: ['Pão'],
+      });
+    });
+    paths([rice(30), bread(11)]).forEach((estimate) => {
+      expect(estimate).toEqual({ kind: 'unknown', missing: ['Pão'] });
+    });
+    // It may be under 5 g without the fiber nobody knows.
+    paths([rice(4.5), bread(1)]).forEach((estimate) => {
+      expect(estimate).toEqual({ kind: 'unknown', missing: ['Pão'] });
+    });
+    paths([rice(3), bread(1)]).forEach((estimate) => {
+      expect(estimate).toEqual({ kind: 'little' });
+    });
+    // No carbohydrate, no fiber to know.
+    paths([rice(30), { ...bread(0), name: 'Frango' }]).forEach((estimate) => {
+      expect(estimate).toMatchObject({ kind: 'value', share: 1, missing: [] });
+    });
   });
 });
 

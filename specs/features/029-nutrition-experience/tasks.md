@@ -16,7 +16,7 @@ test passes through the real screen, the API, and Postgres.
 | T-003 | Script that fails when an AC of this spec has no test naming it, limited to the deliveries already released | NFR-003 | T-001 | `tools/architecture/src/criterion-coverage.test.ts`, run by `bun run arch`: it fails with a missing AC. Test titles name `029/AC-xxx.x` |
 | T-004 | Menus below 1,200 kcal are not returned, and the diet page says that the menu is being reviewed | FR-042 | T-001 | `nutrition-diets.spec.ts`: a 379 kcal menu is absent and the diet text stays |
 | **D2** | **Actions and orientation (XNU-335 to XNU-338)** | | | |
-| T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2 | T-004 | e2e: undo in time, and a refused write shows the stored state |
+| T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2, AC-005.3, AC-005.4 | T-004 | e2e: undo in time, and a refused write shows the stored state |
 | T-011 | Log and plan from a recipe page | FR-005, FR-032 | T-010 | e2e: the diary and the plan hold the recipe |
 | T-012 | Recipes in pages of up to 24 | FR-031 / AC-031.1 | T-001 | Contract test and e2e |
 | T-013 | Diet tag that fails returns and says so | FR-035 / AC-035.1 | T-010 | e2e with a refused write |
@@ -31,7 +31,7 @@ test passes through the real screen, the API, and Postgres.
 | T-024 | **The owner, or a person the owner names, reviews each recipe** | FR-033 / AC-033.1 | T-023 | `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request |
 | T-025 | Menus from the reviewed recipes, for training and rest days | FR-042 / AC-042.1 | T-024 | The rules pass on the file and on the seeded database |
 | T-026 | Import on the hosted database when the owner asks for it, measured again | FR-033 | T-022, T-025, owner request | Figures written in XNU-334 |
-| T-027 | Nutrition of the whole meal in the plan dialog, the logger, and the recipe, and on the cards | FR-008, FR-009 / AC-008.1, AC-009.1 | T-025 | Unit for the sums and the index, and e2e in both dialogs |
+| T-027 | Nutrition of the whole meal in the plan dialog, the logger, and the recipe, and on the cards | FR-008, FR-009 / AC-008.1, AC-009.1, AC-009.2 | T-025 | Unit for the sums and the index, and e2e in both dialogs |
 | T-028 | The diet text as a game | FR-046 / AC-046.1 | T-025 | Seed test: one statement for each paragraph. e2e by keyboard |
 | T-029 | The dish in 3D, over its drawing | FR-004, NFR-001, decision 0050 | T-030 | Scene test for every food, and e2e with and without reduced motion |
 | **D4** | **Agora and Semana (XNU-343, after XNU-330)** | | | |
@@ -53,7 +53,7 @@ test passes through the real screen, the API, and Postgres.
 | T-045 | Dietas: rule, today's foods, full day, evidence, and activation | FR-040, FR-041, FR-044 / AC-040.1, AC-040.2, AC-044.1, AC-044.2 | T-037, T-043, T-044 | e2e |
 | T-046 | Eating window that moves, with 5:2 kept | FR-045 / AC-045.1 | T-045 | e2e, and the 5:2 tests of 020 pass |
 | T-047 | One meal at a time in 3D on the day and on the plan | FR-016 / AC-016.1 | T-027, T-029 | Unit for the first meal, and e2e |
-| T-048 | Monte o prato, with the limits of each diet stored | FR-047 / AC-047.1, AC-047.2 | T-027, T-029 | Unit for the rounds and the goals, and e2e that reads the plan |
+| T-048 | Monte o prato, with the limits of each diet stored | FR-047 / AC-047.1, AC-047.2, AC-047.3 | T-027, T-029 | Unit for the rounds and the goals, and e2e that reads the plan |
 | **D6** | **Resultado, Minha meta, and Quem vê (XNU-339)** | | | |
 | T-050 | The first sentence, and the days that count | FR-050, FR-052 / AC-050.1, AC-050.2, AC-052.1 | T-001 | Unit with zero, one, and two weights, and e2e |
 | T-051 | One chosen day through the whole screen | FR-051 / AC-051.1 | T-050 | e2e |

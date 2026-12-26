@@ -9,6 +9,7 @@ import { TOAST_TTL_MS, Toasts } from '@x-nurse/ui';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
 import { failureText, pickOf, type BasketItem } from './amounts';
+import { refusals } from './copy';
 
 const keys = {
   day: ['nutrition-day'],
@@ -191,8 +192,24 @@ export function useRun(toasts: Toasts): Writer {
     try {
       await back(token);
       toasts.push({ title: 'Desfeito' });
-    } catch {
-      toasts.push({ tone: 'failure', title: 'Não foi possível desfazer. Confira o que ficou registrado.' });
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status < 500) {
+        const known = error.fields.map((field) => refusals[field])
+          .find((text) => text !== undefined);
+        toasts.push({
+          tone: 'failure',
+          title: known ?? 'Não foi possível desfazer. Confira o que ficou registrado.',
+        });
+      } else {
+        // Part of it may be undone. What is already gone counts as undone, so the same way back
+        // runs again, and the notice stays until the member decides (029/AC-005.3).
+        toasts.push({
+          tone: 'failure',
+          title: 'Não foi possível desfazer tudo.',
+          ttlMs: 0,
+          action: { label: 'Tentar de novo', run: () => { undo(back).catch(() => undefined); } },
+        });
+      }
     } finally {
       await refresh();
       setBusy(false);

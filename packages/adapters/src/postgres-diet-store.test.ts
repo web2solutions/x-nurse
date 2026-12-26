@@ -95,8 +95,16 @@ describe('diet store (020)', () => {
       category: 'Outros',
       grams: 100,
       glycemicIndex: null,
-      digestibleCarbohydrate: 4,
+      carbohydrate: 4,
+      // 029/AC-009.2: nobody published its fiber, so this is unknown and not 4.
+      digestibleCarbohydrate: null,
     });
+    await database.query(
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       VALUES ('${foodId}', 'fiber', 3.9977, 3.9977)`,
+    );
+    expect((await store.listRecipes(memberA, { diet: 'vegana' }))[0]?.plate[0])
+      .toMatchObject({ carbohydrate: 4, digestibleCarbohydrate: 0.0023 });
     expect((await store.dishesByDiet(memberA)).get('vegana')?.map(({ id }) => id))
       .toEqual([recipeId]);
     const recipe = await store.readRecipe(memberA, recipeId);
