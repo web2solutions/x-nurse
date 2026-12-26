@@ -1,6 +1,6 @@
 # 0005: Web platform, code standard, and catalog source
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0059](0059-elysia-pm2.md)
 - **Date:** 2026-12-06
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 001-mvp-domain, 002-platform-backend, 003-backoffice, 005-public-site, 006-seed-and-catalog-import

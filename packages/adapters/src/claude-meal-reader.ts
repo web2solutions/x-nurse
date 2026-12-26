@@ -7,9 +7,16 @@ import SeenFoods from './seen-foods';
 export default class ClaudeMealReader implements MealReaderPort {
   static readonly model = 'claude-haiku-5-5';
 
+  static readonly timeoutMs = 15_000;
+
   readonly #client: Anthropic;
 
-  constructor(fetchImpl: HttpFetch, endpoint: string, key: string, timeoutMs = 15_000) {
+  constructor(
+    fetchImpl: HttpFetch,
+    endpoint: string,
+    key: string,
+    timeoutMs = ClaudeMealReader.timeoutMs,
+  ) {
     this.#client = new Anthropic({
       apiKey: key,
       // Only the key of this reader counts, never a token left in the environment.

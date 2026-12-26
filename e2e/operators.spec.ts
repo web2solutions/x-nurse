@@ -10,7 +10,7 @@ import { totp } from './training-support';
 // 003/FR-004 (T-105, XNU-67): a super admin invites an operator by e-mail, the invite link sets
 // the password, roles change with a confirmation, and deactivation ends the operator's session
 // at once. Real screens, real API, real mail (Mailpit), real Postgres. AC-004.1 (the last super
-// admin) is proven on Postgres in container.test.ts and operator-admin-flow.test.ts: the shared
+// admin) is proven on Postgres in api-routes.test.ts and operator-admin-flow.test.ts: the shared
 // e2e database always holds several super admins, so the last one cannot be staged here.
 
 const { backoffice } = origins;

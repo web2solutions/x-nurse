@@ -1,4 +1,3 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import {
   hashPassword, migrateUp, migrationsDirectory,
@@ -7,7 +6,8 @@ import {
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { Food } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -26,20 +26,10 @@ const EDITOR_ID = '00000000-0000-4000-8000-000000000721';
 const FINANCE_ID = '00000000-0000-4000-8000-000000000722';
 const MISSING_ID = '00000000-0000-4000-8000-000000000799';
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 type Rig = {
   base: string;
   database: Sequelize;
-  container: Container;
-  server: Server;
+  application: Application;
   sent: string[];
 };
 
@@ -57,22 +47,23 @@ async function startRig(extra: Record<string, string> = {}, answer = '{}'): Prom
   const database = await dryRunDatabase();
   await migrateUp(database, migrationsDirectory);
   const sent: string[] = [];
-  const container = new Container({ ...env, ...extra }, () => database, async (url, init) => {
-    sent.push(String(init.body));
-    return new Response(url.startsWith(mealReader.MEAL_READER_URL) ? answer : '{}', {
-      status: 200, headers: { 'content-type': 'application/json' },
-    });
+  const application = new Application({ ...env, ...extra }, {
+    open: () => database,
+    fetch: async (url, init) => {
+      sent.push(String(init.body));
+      return new Response(url.startsWith(mealReader.MEAL_READER_URL) ? answer : '{}', {
+        status: 200, headers: { 'content-type': 'application/json' },
+      });
+    },
   });
-  const server = container.server().create();
-  const base = await listen(server);
+  const base = await listenForTest(application);
   return {
-    base, database, container, server, sent,
+    base, database, application, sent,
   };
 }
 
 async function stopRig(rig: Rig): Promise<void> {
-  await new Promise((resolve) => { rig.server.close(resolve); });
-  await rig.container.close();
+  await rig.application.stop();
 }
 
 type Caller = (method: string, path: string, token?: string, body?: unknown) => Promise<Response>;

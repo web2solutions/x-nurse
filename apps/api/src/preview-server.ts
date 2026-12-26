@@ -1,16 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createSequelize } from '@x-nurse/adapters';
-import type { Sequelize } from 'sequelize';
 import type { Env } from './api-config';
-import Container from './container';
+import Application, { type OpenDatabase } from './application';
 
 /** Headers a rewrite may use to keep the caller's path when the function URL differs. */
 const pathHeaders = ['x-forwarded-uri', 'x-invoke-path', 'x-vercel-original-url'];
 
 /** Vercel sets this header itself and overwrites a value the client sends (002/FR-021). */
 const vercelAddressHeader = 'x-vercel-forwarded-for';
-
-export type OpenDatabase = (url: string) => Sequelize;
 
 function absolutePath(value: string, fallback: string | undefined): string {
   try {
@@ -40,18 +37,18 @@ export function requestPath(
   return path.replace(/^\/api(?=\/v1(?:\/|$|\?))/, '');
 }
 
-/** One container per function instance. A failed open is not cached. */
+/** One application per function instance. A failed open is not cached. */
 export default class PreviewServer {
-  static #pending: Promise<Container> | undefined;
+  static #pending: Promise<Application> | undefined;
 
   static reset(): void {
     PreviewServer.#pending = undefined;
   }
 
-  static container(
+  static application(
     env: Env,
     open: OpenDatabase = (url) => createSequelize(url, { max: 1 }),
-  ): Promise<Container> {
+  ): Promise<Application> {
     if (PreviewServer.#pending === undefined) {
       // The rejection handler must not clear a newer open. A failed open runs
       // its catch only after this assignment, so a synchronous throw is not cached.
@@ -75,13 +72,16 @@ export default class PreviewServer {
     if (path !== request.url) {
       request.url = path;
     }
-    const container = await PreviewServer.container(env);
-    await container.server().respond(request, response);
+    const application = await PreviewServer.application(env);
+    await application.server.respond(request, response);
   }
 
-  static async #open(env: Env, open: OpenDatabase): Promise<Container> {
-    const container = new Container({ CLIENT_ADDRESS_HEADER: vercelAddressHeader, ...env }, open);
-    await container.verify();
-    return container;
+  static async #open(env: Env, open: OpenDatabase): Promise<Application> {
+    const application = new Application(
+      { CLIENT_ADDRESS_HEADER: vercelAddressHeader, ...env },
+      { open },
+    );
+    await application.verify();
+    return application;
   }
 }

@@ -1,40 +1,31 @@
-import {
-  createSequelize, glossarySeedFile, ImportGlossaryCli, ImportGuidesCli,
-  peptideGuideSeedFile, peptideInsightsSeedFile, peptideVialSeedFile,
-} from '@x-nurse/adapters';
-import Container from './container';
+import Application from './application';
+import SeedImport from './seed-import';
+import SeedImportFailure from './seed-import-failure';
 
-const container = new Container(process.env);
-await container.verify();
-if (process.env.GUIDE_SEED !== 'off') {
-  const seeded = await new ImportGuidesCli(createSequelize).run(
-    process.env,
-    peptideGuideSeedFile,
-    peptideInsightsSeedFile,
-    peptideVialSeedFile,
-  );
-  if (seeded.code !== 0) {
-    process.stderr.write(seeded.out);
-    await container.close();
-    process.exit(seeded.code);
-  }
-  // XNU-154: the in-house glossary as drafts (origin 'import'); matched by slug, idempotent.
-  const glossary = await new ImportGlossaryCli(createSequelize).run(process.env, glossarySeedFile);
-  if (glossary.code !== 0) {
-    process.stderr.write(glossary.out);
-    await container.close();
-    process.exit(glossary.code);
-  }
-}
-const { host, port } = container.config;
-const server = container.server().create();
-server.listen(port, host, () => {
-  process.stdout.write(`x-nurse API listening on http://${host}:${port}\n`);
-});
+const seed = new SeedImport(process.env);
+const application = new Application(process.env, { prepare: () => seed.run() });
+
 const stop = () => {
-  server.close(() => {
-    container.close().finally(() => process.exit(0));
-  });
+  application.stop().then(
+    () => process.exit(0),
+    (error: unknown) => {
+      process.stderr.write(`x-nurse API did not close cleanly: ${String(error)}\n`);
+      process.exit(1);
+    },
+  );
 };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
+
+try {
+  const address = await application.start();
+  if (address !== null) {
+    process.stdout.write(`x-nurse API listening on http://${address.host}:${address.port}\n`);
+  }
+} catch (error) {
+  if (!(error instanceof SeedImportFailure)) {
+    throw error;
+  }
+  process.stderr.write(error.message);
+  process.exit(error.code);
+}
