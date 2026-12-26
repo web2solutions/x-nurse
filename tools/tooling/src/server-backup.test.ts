@@ -34,6 +34,23 @@ describe('server backup (035/FR-007)', () => {
       ...extra,
     },
   });
+  const roles = 'DO role;';
+  /** The backup session answers as it reads; the other calls carry one query as an argument. */
+  const psql = (options: { ending?: string; counts?: string; roles?: string } = {}) => [
+    'case "$*" in',
+    '  *"-c "*"datname = \'"*) ;;',
+    `  *"-c "*"WITH RECURSIVE"*) echo "${options.roles ?? roles}" ;;`,
+    `  *"-c "*SequelizeMeta*) echo "${options.counts ?? 'migrations 12 products 34'}" ;;`,
+    '  *"-c "*) ;;',
+    '  *"-d "*) cat > /dev/null ;;',
+    '  *) while IFS= read -r line; do case "$line" in',
+    '       *"-- snapshot"*) echo "-- snapshot: 0001-1" ;;',
+    '       *"-- owner"*) echo "-- owner: xnurse_owner" ;;',
+    `       *"-- expected"*) echo "${roles}"; echo "-- expected: ${options.counts ?? 'migrations 12 products 34'}" ;;`,
+    `       *"-- end"*) ${options.ending ?? 'echo "-- end"'} ;;`,
+    '     esac; done ;;',
+    'esac',
+  ].join('\n');
   const log = () => (existsSync(path.join(root, 'log')) ? readFileSync(path.join(root, 'log'), 'utf8') : '');
   const copies = () => readdirSync(backups).filter((name) => name.endsWith('.age')).sort();
 
@@ -43,12 +60,12 @@ describe('server backup (035/FR-007)', () => {
     mkdirSync(path.join(root, 'bin'));
     mkdirSync(backups);
     stub('flock', 'exit 0');
-    stub('psql', 'case "$*" in *SequelizeMeta*) echo "migrations 12 products 34" ;; *pg_database*) ;; *) echo "DO role;" ;; esac');
+    stub('psql', psql());
     stub('pg_dump', 'echo secret-row');
     stub('pg_restore', 'cat > /dev/null');
     // Encryption: writes a marker in place of the content, so a readable copy would be seen.
     stub('age', [
-      'if [ "$1" = -d ]; then [ -r "$3" ] || exit 1; echo "-- expected: migrations 12 products 34"; exit 0; fi',
+      'if [ "$1" = -d ]; then [ -r "$3" ] || exit 1; printf "%s\\n" "-- owner: xnurse_owner" "DO role;" "-- expected: migrations 12 products 34" "-- end"; exit 0; fi',
       'if [ $# -ge 5 ]; then cat "$5" > /dev/null; else cat > /dev/null; fi',
       'echo sealed > "$4"',
     ].join('\n'));
@@ -67,6 +84,7 @@ describe('server backup (035/FR-007)', () => {
     copies().forEach((name) => {
       expect(readFileSync(path.join(backups, name), 'utf8')).toBe('sealed\n');
     });
+    expect(log()).toContain('pg_dump -Fc --snapshot=0001-1');
     expect(run(['status']).status).toBe(0);
     expect(result.stdout + result.stderr + log()).not.toContain('never-print-this');
   });
@@ -78,15 +96,42 @@ describe('server backup (035/FR-007)', () => {
         const original = readFileSync(file, 'utf8');
         stub(name, body);
         expect(run(['backup']).status).not.toBe(0);
-        expect(readdirSync(backups).filter((entry) => entry !== '.lock')).toEqual([]);
+        expect(readdirSync(backups).filter((entry) => entry !== '.lock')).toEqual(['last-failure']);
+        rmSync(path.join(backups, 'last-failure'));
         writeFileSync(file, original);
       });
     expect(run(['status']).stderr).toContain('no backup was recorded');
   });
 
+  it('XNU-410 sends nothing when a query of the session fails, even after it printed counts', () => {
+    // The first stops before the end; the second prints everything, and then reports an error.
+    ['exit 1', 'echo "-- end"; cat > /dev/null; exit 1'].forEach((ending) => {
+      stub('psql', psql({ ending }));
+      expect(run(['backup']).status).toBe(1);
+      expect(log()).not.toContain('rclone');
+      expect(existsSync(path.join(backups, 'last-success'))).toBe(false);
+    });
+    stub('psql', psql({ counts: 'migrations 0 products 34' }));
+    expect(run(['backup']).stderr).toContain('counts could not be read');
+  });
+
+  it('XNU-409 keeps a failed attempt visible until one succeeds, however fresh the last copy is', () => {
+    expect(run(['backup']).status).toBe(0);
+    expect(run(['status']).status).toBe(0);
+    stub('rclone', 'exit 1');
+    expect(run(['backup']).status).toBe(1);
+    expect(run(['status']).stderr).toContain('the last attempt failed');
+    stub('rclone', 'exit 0');
+    expect(run(['backup']).status).toBe(0);
+    expect(run(['status']).status).toBe(0);
+    expect(run(['backup'], { AGE_RECIPIENT: '' }).status).toBe(2);
+    expect(run(['status']).status).toBe(1);
+  });
+
   it('refuses a second run at the same time', () => {
     stub('flock', 'exit 1');
     expect(run(['backup']).status).toBe(75);
+    expect(existsSync(path.join(backups, 'last-failure'))).toBe(false);
     expect(log()).not.toContain('pg_dump');
   });
 
@@ -123,7 +168,7 @@ describe('server backup (035/FR-007)', () => {
     });
     expect(run(['backup'], { KEEP_LOCAL: '0' }).status).toBe(2);
     expect(run([]).status).toBe(2);
-    expect(log()).toBe('');
+    expect(log()).not.toMatch(/psql|pg_dump|rclone/u);
   });
 
   describe('restore', () => {
@@ -140,10 +185,15 @@ describe('server backup (035/FR-007)', () => {
       const result = run(['restore', file, 'drill'], { AGE_IDENTITY_FILE: identity });
       expect(result.stderr).toBe('');
       expect(result.stdout).toContain('drill is complete (migrations 12 products 34)');
-      stub('psql', 'case "$*" in *SequelizeMeta*) echo "migrations 11 products 34" ;; esac');
+      expect(log()).toContain('pg_restore --exit-on-error -d drill');
+      expect(log()).toContain('CREATE DATABASE drill OWNER xnurse_owner');
+      stub('psql', psql({ counts: 'migrations 11 products 34' }));
       const short = run(['restore', file, 'drill'], { AGE_IDENTITY_FILE: identity });
       expect(short.status).toBe(1);
       expect(short.stderr).toContain("the backup had 'migrations 12 products 34'");
+      stub('psql', psql({ roles: 'DO other role;' }));
+      expect(run(['restore', file, 'drill'], { AGE_IDENTITY_FILE: identity }).stderr)
+        .toContain('owners or roles of drill differ');
     });
 
     it('refuses the live database, an existing one, and a name that is not plain', () => {
