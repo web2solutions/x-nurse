@@ -46,7 +46,7 @@ Node installed:
 - **HTTP handler.** Between the inner layers and the `Server` there is one function for each route. It
   receives our `ApiRequest`, calls the controller, and returns our `ApiResponse`. It imports no web
   framework, so another `Server` serves the same handlers without a change. Jumentix has this layer
-  too, but writes each handler again for each framework: 423 files for 12 of them. Here the
+  too, but writes each handler again for each framework: 794 files for 11 of them. Here the
   handler is written once, and only the `Server` translates the request and the answer.
 - **Modules.** `Container` is deprecated and then deleted: it does not stay beside `Application`.
   Its work goes to one composition class for each area, such as `NutritionModule`, and to
