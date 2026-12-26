@@ -25,6 +25,9 @@ export default class Application {
 
   readonly #prepare: () => Promise<void>;
 
+  /** The role check and the preparation, from the call of `start`. */
+  #preparing: Promise<void> | undefined;
+
   #stopping: Promise<void> | undefined;
 
   constructor(env: Env, options: ApplicationOptions = {}) {
@@ -37,17 +40,17 @@ export default class Application {
 
   /** The address in use, or null when `stop` arrived before the server could listen. */
   async start(): Promise<Address | null> {
-    try {
-      // Fails when the database role could bypass row-level security (035/NFR-006).
-      await ApiLogin.assertLeastPrivilege(this.#database);
-      await this.#prepare();
-      if (this.#stopping === undefined) {
-        const { host, port } = this.#config;
-        return await this.#server.start({ host, port });
-      }
-    } catch (error) {
-      if (this.#stopping === undefined) {
-        await this.stop();
+    if (this.#stopping === undefined) {
+      this.#preparing = this.#makeReady();
+      try {
+        await this.#preparing;
+        if (this.#stopping === undefined) {
+          const { host, port } = this.#config;
+          return await this.#server.start({ host, port });
+        }
+      } catch (error) {
+        // `stop` rejects with the same failure of the preparation, so only this one is thrown.
+        await this.stop().catch(() => {});
         throw error;
       }
     }
@@ -55,17 +58,32 @@ export default class Application {
     return null;
   }
 
-  /** Safe to call more than once: every caller waits for the same closing. */
+  /**
+   * Safe to call more than once: every caller waits for the same closing. It waits for a
+   * preparation that already began, and rejects when that preparation fails.
+   */
   stop(): Promise<void> {
     this.#stopping ??= this.#close();
     return this.#stopping;
   }
 
+  async #makeReady(): Promise<void> {
+    // Fails when the database role could bypass row-level security (035/NFR-006).
+    await ApiLogin.assertLeastPrivilege(this.#database);
+    if (this.#stopping === undefined) {
+      await this.#prepare();
+    }
+  }
+
   async #close(): Promise<void> {
     try {
-      await this.#server.stop();
+      await this.#preparing;
     } finally {
-      await this.#database.close();
+      try {
+        await this.#server.stop();
+      } finally {
+        await this.#database.close();
+      }
     }
   }
 }

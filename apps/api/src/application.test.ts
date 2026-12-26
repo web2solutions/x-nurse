@@ -24,14 +24,18 @@ class RecordingDatabase {
 
   readonly #unsafe: boolean;
 
-  constructor(unsafe = false) {
+  readonly #check: Promise<void>;
+
+  constructor(unsafe = false, check: Promise<void> = Promise.resolve()) {
     this.#unsafe = unsafe;
+    this.#check = check;
   }
 
   open(): Sequelize {
     return {
       query: async () => {
         this.events.push('query');
+        await this.#check;
         return [[{ unsafe: this.#unsafe }]];
       },
       close: async () => { this.events.push('close'); },
@@ -53,8 +57,19 @@ function application(
   return made;
 }
 
+/** An application whose preparation begins and then waits for the test. */
+function held(database: RecordingDatabase) {
+  const began = Promise.withResolvers<void>();
+  const end = Promise.withResolvers<void>();
+  const app = application(database, async () => {
+    began.resolve();
+    await end.promise;
+  });
+  return { app, began: began.promise, end };
+}
+
 afterEach(async () => {
-  await Promise.all(running.splice(0).map((made) => made.stop()));
+  await Promise.allSettled(running.splice(0).map((made) => made.stop()));
 });
 
 describe('Application (035/FR-016, T-031)', () => {
@@ -92,16 +107,51 @@ describe('Application (035/FR-016, T-031)', () => {
     await expect(fetch(`http://${address!.host}:${address!.port}/v1/health`)).rejects.toThrow();
   });
 
-  it('never listens when it is stopped while it prepares', async () => {
-    const database = new RecordingDatabase();
-    let release = () => {};
-    const preparing = new Promise<void>((resolve) => { release = resolve; });
-    const app = application(database, () => preparing);
+  it('waits for the role check, and then neither prepares nor listens (XNU-436)', async () => {
+    const check = Promise.withResolvers<void>();
+    const database = new RecordingDatabase(false, check.promise);
+    const app = application(database, async () => { database.events.push('prepare'); });
     const started = app.start();
-    const stopped = app.stop();
-    release();
+    const stopped = app.stop().then(() => { database.events.push('stopped'); });
+    await Bun.sleep(5);
+    expect(database.events).toEqual(['query']);
+    check.resolve();
     expect(await started).toBeNull();
     await stopped;
-    expect(database.events.at(-1)).toBe('close');
+    expect(database.events).toEqual(['query', 'close', 'stopped']);
+  });
+
+  it('waits for a preparation that began, and never listens (XNU-436)', async () => {
+    const database = new RecordingDatabase();
+    const { app, began, end } = held(database);
+    const started = app.start();
+    await began;
+    const stopped = app.stop().then(() => { database.events.push('stopped'); });
+    await Bun.sleep(5);
+    expect(database.events).toEqual(['query']);
+    end.resolve();
+    expect(await started).toBeNull();
+    await stopped;
+    expect(database.events).toEqual(['query', 'close', 'stopped']);
+  });
+
+  it('reports a preparation that fails during a stop, to both callers (XNU-436)', async () => {
+    const database = new RecordingDatabase();
+    const { app, began, end } = held(database);
+    const started = app.start().catch((error: Error) => error.message);
+    await began;
+    const stopped = app.stop().catch((error: Error) => error.message);
+    end.reject(new Error('no seed'));
+    expect(await started).toBe('no seed');
+    expect(await stopped).toBe('no seed');
+    expect(database.events).toEqual(['query', 'close']);
+  });
+
+  it('does not touch the database when it is stopped before it starts', async () => {
+    const database = new RecordingDatabase();
+    const app = application(database);
+    await app.stop();
+    expect(await app.start()).toBeNull();
+    expect(database.events).toEqual(['close']);
   });
 });
