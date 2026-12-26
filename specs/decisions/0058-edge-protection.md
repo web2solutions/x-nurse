@@ -1,6 +1,6 @@
 # 0058: Cloudflare stands in front of the server
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 035-own-server, 002-platform-backend (FR-021)
@@ -35,7 +35,7 @@ registrar's name servers, with no DNSSEC.
 
 - Strangers cannot open any port of the server.
 - Cloudflare ends the visitor's TLS, so it can read the traffic, health data included. The owner
-  accepts this by accepting this decision.
+  was told this and accepted it on 2026-12-26.
 - If Cloudflare stops, the product stops, until the written bypass is used.
 - The ranges of Cloudflare change at times. A weekly check compares them and warns.
 

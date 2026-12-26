@@ -22,7 +22,7 @@ and the pinned Bun.
 
 ## Decision
 
-- **Machine.** A new server is created with Ubuntu 24.04 LTS and the owner's key. The present
+- **Machine.** A new server is created with 4 GB of memory, Ubuntu 24.04 LTS, and the owner's key. The present
   one is removed only after the cutover is proven. The address changes, which costs nothing,
   because the domain does not point to the present one.
 - **Processes.** The API and the public site run on the pinned Bun, each as a systemd service
@@ -53,7 +53,8 @@ and the pinned Bun.
 - One server is one point of failure. The daily backup and the repeatable setup limit the
   loss. They do not prevent an interruption.
 - Two servers are paid for while both exist.
-- 2 GB is tight. A load test decides, before the cutover, whether the server grows.
+- 4 GB costs more than the present 2 GB. A load test confirms the memory limits before the
+  cutover.
 - The automatic backup of the server company stays off by default. It would copy secrets and
   health data in a form we do not encrypt, and the setup is already repeatable.
 

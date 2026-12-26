@@ -1,8 +1,8 @@
 # 0057: Account mail leaves through a local queue and an outside relay
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26
-- **Deciders:** Eduardo Almeida
+- **Deciders:** Eduardo Almeida, who chose Resend among the relays compared here
 - **Related specs:** 035-own-server, 002-platform-backend (FR-028). When accepted, it supersedes 0009.
 
 ## Context

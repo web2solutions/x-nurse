@@ -51,7 +51,7 @@ daily dump ──encrypted──> storage of another company
 
 | Item | When | Where it goes |
 | --- | --- | --- |
-| Approval of spec 035 and decisions 0055, 0057, 0058 | Before phase B | Written in the chat, then in the files |
+| Approval of spec 035 and decision 0055 (0057 and 0058 are accepted) | Before phase B | Written in the chat, then in the files |
 | Creation of the server, or approval to create it in the panel | Phase A | Company panel |
 | The addresses that may administer the server | Phase A | Cloud firewall only |
 | A Cloudflare account, and the change of name servers at the registrar | Phase D | Done by the owner |
@@ -66,8 +66,9 @@ command that asks for it.
 
 ### 2.3 Phase A: new server (XNU-369)
 
-1. Create it in the same region and size as the present one, with the plain **Ubuntu 24.04
-   (LTS) x64** image, IPv6 on, the owner's key chosen at creation, monitoring on, and company
+1. Create it in the same region as the present one, with 4 GB of memory and at least 2 vCPUs.
+   Show the owner the price in the panel first. Use the plain **Ubuntu 24.04
+   (LTS) x64** image, with IPv6 on, the owner's key chosen at creation, monitoring on, and company
    backups off (0055). Name: `xnurse-prod-1`.
 2. Attach the cloud firewall of section 2.4 at creation.
 3. Record the host key from the panel console, and compare it at the first connection.
@@ -113,13 +114,13 @@ not close the administration port.
 - `journald` limited to 500 MB and 30 days. nginx logs rotate daily, 14 files, without query
   strings, because links in messages carry tokens.
 
-**Memory, starting values for 2 GB.** The load test of phase E confirms or changes them.
+**Memory, starting values for 4 GB.** The load test of phase E confirms or changes them.
 
 | Part | Limit |
 | --- | --- |
-| PostgreSQL | `shared_buffers` 256 MB, `max_connections` 40, `work_mem` 4 MB |
-| API | `MemoryMax` 500 MB |
-| Site | `MemoryMax` 500 MB |
+| PostgreSQL | `shared_buffers` 1 GB, `max_connections` 40, `work_mem` 8 MB |
+| API | `MemoryMax` 900 MB |
+| Site | `MemoryMax` 900 MB |
 | nginx, Postfix, system | about 250 MB |
 
 `OOMScoreAdjust=-500` protects PostgreSQL, so that a leak stops the API or the site, which
@@ -135,6 +136,7 @@ Lands on `dev` through a pull request, with the present verification.
 | nginx forwards `/v1`; the site middleware reads `API_ORIGIN`, and the backoffice one is removed at the end | the same middleware files | One hop less |
 | Mail mode `smtp` with `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`; production needs it in place of `GMAIL_*` | `apps/api/src/api-config.ts`, `container.ts`, `packages/adapters/src/gmail-mailer.ts` | 0057. Without it the API does not start |
 | `SITE_INTERNAL_URL`, by default `SITE_URL`, for the signed refresh | `api-config.ts`, `container.ts` | The call stays on the local address and is not public |
+| Redirects of `/confirmar-email` and `/profissional/senha` to the app, and a test that every link a message can hold opens a page | `apps/site/next.config.mjs` | Without them, two account messages lead to a missing page. Check that the app has the page of the second link |
 | Backup and restore against a server, with a check that works in an empty product | `infra/server/backup.sh`, beside `tools/dev/db-backup.sh` | The present script needs Docker and counts `groups`, which starts empty |
 | The setup, nginx, systemd, Postfix, and release files | `infra/server/` | FR-002 |
 
@@ -264,7 +266,8 @@ which rights the migrations need to create the application roles, and give no mo
 | `migrate.env` | `APP_ENV=production`, `MIGRATION_DATABASE_URL`, `DATABASE_URL` |
 | Build only, public | `VITE_API_URL=https://api.x-coach.app`, `VITE_SITE_URL=https://x-coach.app`, `VITE_BASE=/app/`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` |
 
-`APP_ORIGIN` is an origin without `/app`; the site already redirects the links of the messages.
+`APP_ORIGIN` is an origin without `/app`, so the site redirects the links of the messages. It does
+not redirect `/confirmar-email` and `/profissional/senha` today: phase B adds both.
 `VITE_PREVIEW_LOGIN` is never set. The owner keeps a copy of `HEALTH_FIELD_KEYS` and
 `OPERATOR_SECRET_KEY` outside the server: without them a restored backup cannot be read.
 
@@ -300,7 +303,7 @@ with `--host-resolver-rules`. No record changes.
 
 **Load test.** 50 visitors for ten minutes, on pages, the catalog, and sign-in, from the tunnel or
 the server. Pass: no error, 95% of answers under one second, and memory under 80%. Otherwise the
-owner chooses 4 GB. **It never runs through Cloudflare.**
+limits change, or the owner chooses a larger server. **It never runs through Cloudflare.**
 
 **Gate:** AC-001.*, AC-004.*, AC-005.*, AC-006.1, NFR-001, NFR-002.
 
@@ -403,7 +406,7 @@ No change. The database starts from the committed migrations and catalog.
 
 | Risk | Mitigation |
 | --- | --- |
-| 2 GB is not enough | Memory limits, load test before the cutover, 4 GB as the known next step |
+| 4 GB is not enough | Memory limits, load test before the cutover, and a larger size in the same panel |
 | The relay suspends the account or reaches 100 messages a day | Queue of four hours, alert, and a written exchange of the relay |
 | Sign-up is abused to send mail | Limits on the route at three layers, and an alert on the number of messages |
 | The administrator is locked out | Five-minute automatic return of the rules, and the panel console, which does not use port 22 |

@@ -9,7 +9,7 @@
 
 | ID | Task | Covers | Depends on | Linear | Verification |
 | --- | --- | --- | --- | --- | --- |
-| T-001 | **Owner:** approve spec 035 and decisions 0055, 0057, 0058 | All | — | XNU-368 | Status changed in the files |
+| T-001 | **Owner:** approve spec 035 and decision 0055 | All | — | XNU-368 | Status changed in the files |
 | T-002 | **Owner:** approve and create the Ubuntu 24.04 server | FR-002 | T-001 | XNU-369 | Gate of plan 2.3 |
 | T-003 | Cloud firewall, with the owner's list of addresses | FR-003 / AC-003.1 | T-002 | XNU-370 | Port test from outside |
 | T-004 | `infra/server/setup.sh` and its test in a disposable Ubuntu | FR-002, NFR-004, NFR-005 / AC-002.1 | T-001 | XNU-370 | Second run changes nothing |
@@ -28,7 +28,7 @@
 | T-017 | `release-package.yml`: gates, build, checksum, attestation | FR-005 / AC-005.1, AC-005.2 | T-006, T-007, T-008 | XNU-373 | Commit without gates refused |
 | T-018 | `xnurse-release` and its automatic return | FR-006, NFR-002 / AC-006.1 | T-016, T-017 | XNU-373 | Broken package returns |
 | T-019 | First release and browser suite by tunnel | FR-001 / AC-001.1, AC-001.2, AC-001.3 | T-010, T-015, T-018 | XNU-373 | Playwright on the server |
-| T-020 | Load test and choice of memory | NFR-001 | T-019 | XNU-373 | Recorded numbers |
+| T-020 | Load test and memory limits | NFR-001 | T-019 | XNU-373 | Recorded numbers |
 | T-021 | Timers of the jobs | FR-008 / AC-008.1 | T-018 | XNU-374 | Two hourly runs recorded |
 | T-022 | **Owner:** backup keys and storage. Daily backup and drill | FR-007, NFR-003 / AC-007.1, AC-007.2 | T-016 | XNU-374 | Drill recorded |
 | T-023 | Alerts for availability, disk, memory, queue, and backup | FR-011 / AC-011.1 | T-021, T-022 | XNU-374 | API stopped; message in five minutes |

@@ -98,8 +98,9 @@ mail records, and its present policy sends unsigned mail to quarantine.
 
 - **AC-001.1** — Given the server is ready, when a visitor opens the site, the customer
   app, the API health address, and the backoffice, then each answers over HTTPS with a
-  valid certificate. [PROPOSAL: `x-coach.app` for the site and `/app`, `api.x-coach.app`
-  for the API, and `office.x-coach.app` for the backoffice. The domain already exists.]
+  valid certificate. The
+  addresses are `x-coach.app` for the site and `/app`, `api.x-coach.app` for the API, and
+  `office.x-coach.app` for the backoffice.
 - **AC-001.2** — Given an address typed with plain HTTP, when it is opened, then it leads
   to the HTTPS address.
 - **AC-001.3** — Given a signed-in customer, when the public site is opened, then it
@@ -156,7 +157,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
-| NFR-001 | The product fits the server. [PROPOSAL: start with the present 2 GB of memory; move to 4 GB if use stays above 80% in the load test.] | Load test recorded before the cutover |
+| NFR-001 | The product fits the server. The server has 4 GB of memory, and use stays under 80%. | Load test recorded before the cutover |
 | NFR-002 | A release interrupts the product for at most 30 seconds. | Measured during a release |
 | NFR-003 | At most 24 hours of data can be lost, and the product returns in at most 4 hours. | Restore drill |
 | NFR-004 | No secret, server address, or key is stored in the repository or printed in a log. | Repository check and log review |
@@ -214,18 +215,13 @@ mail records, and its present policy sends unsigned mail to quarantine.
 ## 11. Open questions
 
 Each one has a default that applies when the owner approves the spec without changing it.
+Decided by the owner on 2026-12-26: the addresses, Cloudflare as the protection service with
+its view of the traffic, Resend as the mail service, and 4 GB of memory.
 
-- [PROPOSAL: the addresses of AC-001.1.]
-- [PROPOSAL: the protection service is Cloudflare, on its free plan, and it also holds the
-  domain records. It opens the traffic to inspect it, so health data passes through it in
-  readable form. Without it, only the server's own small limits protect the product.]
-- [PROPOSAL: the outside mail service is Resend, on its free plan of 100 messages a day and
-  3,000 a month.]
 - [PROPOSAL: `contato@`, `postmaster@`, and `abuse@` of the domain are forwarded to an inbox
   the owner chooses.]
 - [PROPOSAL: the off-server backup goes to storage of a company other than the server's, so
   that losing one account does not lose both.]
-- [PROPOSAL: the server grows to 4 GB only if NFR-001 asks for it.]
 
 ## 12. Changelog
 
@@ -234,3 +230,4 @@ Each one has a default that applies when the owner approves the spec without cha
 | 2026-12-26 | Created from the owner's decision to leave both providers and to use a clean Ubuntu 24.04 | Claude Code for Eduardo Almeida |
 | 2026-12-26 | No data copy: the owner stated that the former database has no official data. Mail ports found blocked. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner asked for domain records, simple mail with its records, a minimal firewall, and rules against floods; verification stays as it is. The move uses a new server, because the present one cannot change system family. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner chose the addresses, Cloudflare, Resend, and 4 GB of memory | Claude Code for Eduardo Almeida |
