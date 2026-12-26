@@ -651,7 +651,7 @@ test('029/AC-005.4 undoing on one device keeps what another one planned after it
     },
   })).status()).toBe(200);
   await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(page.getByText('O plano mudou depois de você salvar.')).toBeVisible();
+  await expect(page.getByText('O plano mudou em outro lugar.')).toBeVisible();
   const plan = await request.get(`${api}/v1/app/nutrition/plan?day=${today}`, { headers: bearer(a.token) });
   const { days } = await plan.json() as PlannedWeek;
   expect(days.find(({ localDay }) => localDay === today)!.meals

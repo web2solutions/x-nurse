@@ -1086,7 +1086,7 @@ describe('nutrition routes (008/T-103)', () => {
       }, 400)).fields).toEqual(['plan-changed']);
       expect((await send('POST', 'plan/outcomes', {
         ...eaten, mealSlot: 'supper', expected: seen,
-      }, 400)).fields).toEqual(['plan-changed']);
+      }, 400)).fields).toEqual(['nothing-planned']);
       expect((await read('day')).entries).toHaveLength(1);
       await send('POST', 'plan/outcomes', { ...eaten, expected: seen });
       expect((await send('POST', 'plan/outcomes', eaten, 400)).fields).toEqual(['meal-closed']);

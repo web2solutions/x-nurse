@@ -395,7 +395,7 @@ test('029/AC-005.4 the undo of a copy keeps what another device changed, and sur
   await copy();
   const other = await now();
   await undo(page).click();
-  await expect(page.getByText('O plano mudou depois de você salvar')).toBeVisible();
+  await expect(page.getByText('O plano mudou em outro lugar')).toBeVisible();
   expect(await now()).toEqual(other);
 });
 

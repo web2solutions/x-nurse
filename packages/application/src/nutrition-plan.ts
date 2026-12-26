@@ -544,7 +544,7 @@ export default class NutritionPlan {
     const planned = (await this.#store.items(memberId, localDay, localDay))
       .filter((item) => item.mealSlot === mealSlot);
     if (planned.length === 0) {
-      return refused(expected === undefined ? 'nothing-planned' : 'plan-changed');
+      return refused('nothing-planned');
     }
     if (expected !== undefined && !samePortions(planned, expected)) {
       return refused('plan-changed');
