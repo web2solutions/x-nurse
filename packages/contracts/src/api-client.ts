@@ -361,6 +361,7 @@ import {
   dietTagsSchema,
   remindersSchema,
   planAdjustmentSchema,
+  planMealResultSchema,
   planViewSchema,
   bodyFatViewSchema,
   diaryEntryViewSchema,
@@ -384,6 +385,7 @@ import {
   type PlanCopyInput,
   type PlanMealInput,
   type PlanOutcomeInput,
+  type PlanMealResult,
   type PlanPortionsInput,
   type PlanView,
   type ShoppingTickInput,
@@ -394,6 +396,7 @@ import {
   type DietChoiceInput,
   type DietListView,
   type DietPageView,
+  type DietRecipeListView,
   type DietRecipeView,
   type DietTagsInput,
   type BodyFatResultView,
@@ -2378,16 +2381,20 @@ export default class ApiClient {
 
   async nutritionDietRecipes(
     token: string,
-    filter: { diet?: string; occasion?: string; q?: string } = {},
-  ): Promise<{ recipes: DietRecipeView[] }> {
+    filter: {
+      diet?: string; occasion?: string; q?: string; after?: string; limit?: number;
+    } = {},
+  ): Promise<DietRecipeListView> {
     const query = new URLSearchParams();
     if (filter.diet) query.set('diet', filter.diet);
     if (filter.occasion) query.set('occasion', filter.occasion);
     if (filter.q) query.set('q', filter.q);
+    if (filter.after) query.set('after', filter.after);
+    if (filter.limit) query.set('limit', String(filter.limit));
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return dietRecipeListSchema.parse(
       await this.#get(`${nutritionPaths.memberDietRecipes}${suffix}`, token),
-    ) as { recipes: DietRecipeView[] };
+    );
   }
 
   async nutritionDietRecipe(token: string, id: string): Promise<DietRecipeView> {
@@ -2454,8 +2461,11 @@ export default class ApiClient {
     return planViewSchema.parse(await this.#get(`${nutritionPaths.memberPlan}${query}`, token));
   }
 
-  async savePlannedMeal(token: string, input: PlanMealInput): Promise<void> {
-    await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT');
+  /** Answers the foods as they are now in the plan, which is what undoing it expects. */
+  async savePlannedMeal(token: string, input: PlanMealInput): Promise<PlanMealResult> {
+    return planMealResultSchema.parse(
+      await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT'),
+    );
   }
 
   async copyPlan(token: string, input: PlanCopyInput): Promise<void> {

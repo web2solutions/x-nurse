@@ -122,3 +122,85 @@ html:not([data-guide-mode='profissional']) [data-pro] {
   .coach-mark { color: inherit; }
   [data-rising-x] path { fill: currentColor; }
 }
+
+/* A slider with a thick track, filled up to its value (`--filled`), and a thumb for a finger. */
+.size-slider {
+  appearance: none;
+  background: transparent;
+}
+
+.size-slider::-webkit-slider-runnable-track {
+  height: 0.625rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-primary-text) var(--filled, 0%),
+    var(--color-input) var(--filled, 0%)
+  );
+}
+
+.size-slider::-moz-range-track {
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-input);
+}
+
+.size-slider::-moz-range-progress {
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-primary-text);
+}
+
+.size-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.5625rem;
+  border: 4px solid var(--color-primary-text);
+  border-radius: 999px;
+  background: var(--color-foreground);
+}
+
+.size-slider::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 4px solid var(--color-primary-text);
+  border-radius: 999px;
+  background: var(--color-foreground);
+}
+
+/* A row that slides sideways on a phone, with no bar over its content. */
+.slide-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.slide-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* A checkbox that follows the theme when it is empty too. */
+.tick {
+  display: inline-grid;
+  place-content: center;
+  appearance: none;
+  border: 2px solid var(--color-subtle);
+  border-radius: 0.375rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tick:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.tick:checked::before {
+  content: '';
+  width: 0.375rem;
+  height: 0.625rem;
+  margin-top: -0.125rem;
+  border: solid var(--color-primary-foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}

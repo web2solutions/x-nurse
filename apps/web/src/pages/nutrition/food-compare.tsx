@@ -78,7 +78,7 @@ export function FoodCompare({ foods, shelf, onRemove }: {
                   const { food, grams } = columns[index]!;
                   const amount = value === null ? null : (value * grams) / 100;
                   return (
-                    <td key={keyOf(food)} className="px-2 py-2 font-mono tabular-nums">
+                    <td key={keyOf(food)} className="px-2 py-2 tabular-nums">
                       {amount === null ? <span className="font-sans text-muted">{foodsCopy.noData}</span> : `${row.key === 'calories' ? formatNumber(amount, 0) : formatNutrient(amount)} ${row.unit}`}
                     </td>
                   );

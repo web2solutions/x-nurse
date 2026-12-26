@@ -54,7 +54,8 @@ test('AC-001.1: the diary shows only non-zero secondary nutrients, in Portuguese
   const entry = page.getByTestId(/^diary-entry-/u).filter({ hasText: 'Alimento Auditoria' });
   await expect(entry).toBeVisible();
   // The line shows the macros, never the raw nutrient dump of the snapshot.
-  await expect(entry).toContainText('P 10,0 · C 12,0 · G 2,0');
+  // 029/FR-004 rounds them to whole grams in the row.
+  await expect(entry).toContainText('P 10 · C 12 · G 2');
   await expect(entry).toContainText('120 kcal');
   await expect(entry).not.toContainText('vitaminC');
   await expect(entry).not.toContainText('Vitamina C');

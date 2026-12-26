@@ -246,7 +246,8 @@ test('AC-017.1 the target and the body fat screens label the numbers as calculat
   await expect(page.getByText('Calculado a partir das suas medidas e configurações')).toBeVisible();
   await expect(page.getByText(/cálculo informativo/u)).toBeVisible();
   await expect(page.getByText('Não é orientação médica.')).toBeVisible();
-  await expect(page.getByText('Sugestão de prescrição. Ainda não foi aceita.')).toBeVisible();
+  // 029/FR-006 amends 008/FR-017: the target here is in force, so nothing waits to be accepted.
+  await expect(page.getByText('Ainda não foi aceita')).toHaveCount(0);
   await expect(page.getByText(/diagnóst/iu)).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Medidas' }).click();

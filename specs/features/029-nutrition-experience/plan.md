@@ -95,8 +95,9 @@ food has its own drawing or the drawing of its category. The categories are the 
 | Change | Detail | Delivery |
 | --- | --- | --- |
 | `catalog_recipes.retired` | `boolean NOT NULL DEFAULT false`. A retired recipe is not listed, planned, or suggested. Opened by id, it stays readable, so an old link works | D3 |
-| `catalog_recipes.reviewed_by`, `reviewed_on` | Written from the file. Null keeps the recipe out of the catalog once D3 is released | D3 |
+| `catalog_recipes.reviewed_by`, `reviewed_on` | Written from the file. Both or neither. Null keeps the recipe out of the catalog. The file also says in `review` whether the person read the recipe alone or approved it with the others | D3 |
 | `catalog_recipes.steps` | Each step becomes `{ text, minutes }`, with `minutes` null when the step has no wait. The reader accepts the old text form | D3 |
+| `limits` in `diets.json` | Categories and foods the diet leaves out, its exceptions, and the most carbohydrate and sodium of one portion. Read by the importer | D3 |
 | `diet_pages.excludes` | `jsonb` with categories and foods the diet leaves out | D5 |
 | `planned_dishes` | Account, day, meal, dish name, recipe or saved meal, scale, and `fill_id`. One row for each planned meal that came from a dish. Forced row-level security | D4 |
 | `home_foods` | Account and food or own food. One row for each food. Forced row-level security | D5 |
@@ -112,6 +113,8 @@ All under `/v1/app`, with the member's session. Schemas go to `packages/contract
 | --- | --- | --- | --- |
 | `GET /nutrition/day/next` | `day` | Next free meal or none, energy left, up to five dishes with foods, grams, and nutrients, and the reason when there is none | 422 future day |
 | `GET /nutrition/diet-recipes` | Existing filters, `after`, `limit` up to 24 | Page and next cursor | 422 limit |
+| `GET /nutrition/diet-recipes`, `GET /nutrition/diets/:slug` | Existing | Each recipe summary adds `plate`: the name, category, and grams of the foods in one portion | Existing |
+| `GET /nutrition/diets` | Existing | Each diet adds `dishes`: one summary for breakfast, one meal, and one snack | Existing |
 | `POST /nutrition/plan/meals` | Existing, plus an optional dish | Existing | 409 meal already logged |
 | `POST /nutrition/plan/fill` | Week, today | `fillId`, meals filled, meals left free with the reason | 409 nothing free |
 | `DELETE /nutrition/plan/fill/:id` | None | Meals cleared. A meal changed or logged after the fill stays | 404 |
@@ -150,6 +153,7 @@ request changes nothing.
 
 - [0043](../../decisions/0043-nutrition-in-portuguese.md), created by this work.
 - [0027](../../decisions/0027-product-english-only.md), with the exception above.
+- [0050](../../decisions/0050-nutrition-dishes-in-3d.md), the dish in 3D, created by this work.
 - 0005 for the interface base and the code standard.
 
 ## 9. Rollout

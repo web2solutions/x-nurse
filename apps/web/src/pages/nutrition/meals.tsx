@@ -15,6 +15,8 @@ import { formatNumber, formatNutrient } from '../../format';
 import { relevantNutrients } from '../../nutrients';
 import { dayReference } from './amounts';
 import { mealNames, noMeal } from './copy';
+import { plateOf } from './dish-data';
+import { DishPlate } from './dish-plate';
 import { FoodThumb } from './food-thumb';
 import type { PlanMeal } from './plan-data';
 import { OutcomeIcon } from './plan-week';
@@ -92,7 +94,7 @@ function EntryEditor({ entry, act, onDone }: {
               <li key={line.key} className="flex justify-between gap-3 border-b border-border/60 py-1">
                 <span>{line.label}</span>
                 {' '}
-                <span className="font-mono tabular-nums text-muted">{`${formatNutrient(line.value)} ${line.unit}`}</span>
+                <span className="tabular-nums text-muted">{`${formatNutrient(line.value)} ${line.unit}`}</span>
               </li>
             ))}
           </ul>
@@ -117,22 +119,22 @@ function EntryRow({ entry, act, onDelete }: {
           onClick={() => setOpen(!open)}
           className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left"
         >
-          <FoodThumb category={entry.category} />
+          <FoodThumb name={name} category={entry.category} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{name}</span>
+            <span className="line-clamp-2 text-sm leading-tight font-medium">{name}</span>
             {' '}
             <span className="block text-xs text-muted">
               {`${formatNumber(entry.grams, entry.grams % 1 === 0 ? 0 : 1)} g${
                 entry.eatenAt === null ? '' : ` · ${entry.eatenAt}`}`}
               <span className="hidden sm:inline">
-                {` · P ${formatNumber(entry.nutrients.protein ?? 0)} · C ${
-                  formatNumber(entry.nutrients.carbohydrate ?? 0)} · G ${
-                  formatNumber(entry.nutrients.fat ?? 0)}`}
+                {` · P ${formatNumber(entry.nutrients.protein ?? 0, 0)} · C ${
+                  formatNumber(entry.nutrients.carbohydrate ?? 0, 0)} · G ${
+                  formatNumber(entry.nutrients.fat ?? 0, 0)}`}
               </span>
             </span>
           </span>
           {' '}
-          <span className="font-mono text-sm tabular-nums">{`${formatNumber(entry.nutrients.calories ?? 0, 0)} kcal`}</span>
+          <span className="text-sm tabular-nums">{`${formatNumber(entry.nutrients.calories ?? 0, 0)} kcal`}</span>
           <ChevronDown className={cn('size-4 text-muted transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
         </button>
         <Button variant="ghost" size="icon" aria-label={`Excluir ${name}`} data-testid={`diary-delete-${entry.id}`} onClick={onDelete}><Trash2 /></Button>
@@ -202,6 +204,12 @@ function Planned({
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border bg-surface px-4 py-3" data-testid={`meal-plan-${slot}`}>
       {meal.outcome === null ? (
         <>
+          <DishPlate
+            foods={plateOf(meal.items.map(({ foodName, food, grams }) => (
+              { foodName, category: food?.category ?? null, grams }
+            )))}
+            className="size-14 shrink-0"
+          />
           <div className="min-w-48 flex-1 text-sm">
             <p className="flex items-center gap-2 text-xs font-medium text-muted">
               <CalendarCheck className="size-3.5 text-primary" aria-hidden />
@@ -256,12 +264,13 @@ function Meal({
   return (
     <Card data-testid={`meal-${slot ?? 'none'}`} className="overflow-hidden">
       <section aria-label={name}>
-        <div className="flex items-center gap-3 px-4 py-3">
-          <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
-            <h3 className="font-semibold">{name}</h3>
+        <div className={cn('flex items-center gap-3 px-4', entries.length === 0 ? 'py-1.5' : 'py-3')}>
+          {entries.length === 0 ? null : <DishPlate foods={plateOf(entries)} className="size-14 shrink-0" />}
+          <div className="min-w-0 flex-1">
+            <h3 className={entries.length === 0 && planned === undefined ? 'font-medium text-muted' : 'font-semibold'}>{name}</h3>
           {entries.length === 0 ? null : (
             <p className="text-sm text-muted">
-              <span className="font-mono tabular-nums text-foreground">{`${formatNumber(calories, 0)} kcal`}</span>
+              <span className="tabular-nums text-foreground">{`${formatNumber(calories, 0)} kcal`}</span>
               {share === null ? null : ` · ${share}% da meta`}
             </p>
           )}
@@ -278,7 +287,10 @@ function Meal({
               <Button variant="ghost" size="icon" aria-label={`Salvar ${name} para usar de novo`} data-testid={`meal-save-${slot ?? 'none'}`} onClick={() => setSaving(true)}><BookmarkPlus /></Button>
             ) : null}
             {slot === null ? null : (
-              <Button variant="ghost" size="icon" aria-label={`Adicionar em ${name}`} data-testid={`meal-add-${slot}`} onClick={() => onAdd(slot)}><Plus /></Button>
+              <Button variant="ghost" className="px-2.5 text-primary-text" aria-label={`Adicionar em ${name}`} data-testid={`meal-add-${slot}`} onClick={() => onAdd(slot)}>
+                <Plus />
+                <span className="hidden sm:inline">Adicionar</span>
+              </Button>
             )}
           </div>
         </div>

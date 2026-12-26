@@ -28,6 +28,8 @@ export type LoggedEntry = {
   readonly entry: DiaryEntry;
   /** The catalog group of the food; null for an own food or one that left the catalog. */
   readonly category: string | null;
+  /** Published for the catalog food; null for the others (029/FR-009). */
+  readonly glycemicIndex: number | null;
 };
 
 export type LogMealResult =
@@ -122,7 +124,10 @@ export default class LogMeal {
       entries: entries.map((entry, index) => {
         const food = foods[index]!;
         return {
-          id: ids[index]!, entry, category: food instanceof OwnFood ? null : food.category,
+          id: ids[index]!,
+          entry,
+          category: food instanceof OwnFood ? null : food.category,
+          glycemicIndex: food instanceof OwnFood ? null : food.glycemicIndex,
         };
       }),
     };

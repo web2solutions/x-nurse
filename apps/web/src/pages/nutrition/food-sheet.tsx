@@ -72,7 +72,7 @@ function Measures({
             <li key={measure.id ?? measure.label} className="flex min-h-11 items-center gap-3 px-3 py-1 text-sm">
               <span className="flex-1">{measure.label}</span>
               <span className="text-xs text-muted">{measure.source === null ? 'sua medida' : measureCite(measure.source)}</span>
-              <span className="w-16 text-right font-mono tabular-nums">{`${formatNumber(measure.grams, measure.grams % 1 === 0 ? 0 : 1)} g`}</span>
+              <span className="w-16 text-right tabular-nums">{`${formatNumber(measure.grams, measure.grams % 1 === 0 ? 0 : 1)} g`}</span>
               {measure.id === null ? null : (
                 <Button
                   variant="ghost"
@@ -128,7 +128,7 @@ export function FoodSheet({
   return (
     <div className="space-y-6" data-testid={`food-sheet-${keyOf(food)}`}>
       <div className="flex flex-wrap items-center gap-3">
-        <FoodThumb category={food.category} className="size-16" />
+        <FoodThumb name={food.name} category={food.category} className="size-16" />
         <p className="min-w-0 flex-1 text-sm text-muted">{food.category ?? food.brand ?? 'Meu alimento'}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" aria-pressed={favorite} disabled={busy} onClick={() => mark((token) => api.setFavoriteFood(token, { ...refOf(food), favorite: !favorite }))}>
@@ -148,8 +148,8 @@ export function FoodSheet({
         </div>
       </div>
       {food.label === null ? null : (
-        <p className="text-sm text-muted" lang="en" data-testid="food-sheet-label">
-          {`${labelDay(food.label.savedAt)}${food.label.barcode === null ? '' : ` · Barcode ${food.label.barcode}`}`}
+        <p className="text-sm text-muted" data-testid="food-sheet-label">
+          {`${labelDay(food.label.savedAt)}${food.label.barcode === null ? '' : ` · Código de barras ${food.label.barcode}`}`}
         </p>
       )}
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
@@ -165,12 +165,12 @@ export function FoodSheet({
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border border-border bg-surface p-3">
             <dt className="text-xs text-muted">Energia</dt>
-            <dd className="font-mono text-xl font-semibold tabular-nums" data-testid="food-sheet-calories">{`${formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal`}</dd>
+            <dd className="text-xl font-semibold tabular-nums" data-testid="food-sheet-calories">{`${formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal`}</dd>
           </div>
           {macros.map((macro) => (
             <div key={macro} className="rounded-lg border border-border bg-surface p-3">
               <dt className="text-xs text-muted">{macroNames[macro]}</dt>
-              <dd className="font-mono text-xl font-semibold tabular-nums">
+              <dd className="text-xl font-semibold tabular-nums">
                 {typeof food.per100[macro] === 'number' ? `${formatNumber(nutrientIn(food, macro, grams))} g` : foodsCopy.noData}
               </dd>
             </div>
@@ -187,7 +187,7 @@ export function FoodSheet({
                     {' '}
                     {line.per100 === null
                       ? <span className="text-muted">{foodsCopy.noData}</span>
-                      : <span className="font-mono tabular-nums">{`${formatNutrient((line.per100 * grams) / 100)} ${line.unit}`}</span>}
+                      : <span className="tabular-nums">{`${formatNutrient((line.per100 * grams) / 100)} ${line.unit}`}</span>}
                   </li>
                 ))}
               </ul>

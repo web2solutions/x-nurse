@@ -1,5 +1,5 @@
 import type {
-  ClosedMeal, MealKey, PlanAdherence, PlanItem, PlanOutcome, PlanStore,
+  ClosedMeal, MealKey, PlanAdherence, PlanItem, PlanOutcome, PlanPortion, PlanStore,
 } from '@x-nurse/application';
 import type { DiaryEntry, MealSlot } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -70,7 +70,8 @@ export default class PostgresPlanStore implements PlanStore {
     memberId: string,
     meals: readonly MealKey[],
     items: readonly PlanItem[],
-  ): Promise<boolean> {
+    expected?: readonly PlanPortion[],
+  ): Promise<'written' | 'closed' | 'changed'> {
     return this.#locked(memberId, async (transaction) => {
       const keys = JSON.stringify(meals);
       const named = `(local_day, meal_slot) IN (
@@ -82,7 +83,11 @@ export default class PostgresPlanStore implements PlanStore {
         { memberId, keys },
       );
       if (closed.length > 0) {
-        return false;
+        return 'closed';
+      }
+      if (expected !== undefined
+        && !await this.#holds(transaction, named, { memberId, keys }, expected)) {
+        return 'changed';
       }
       await this.#run(
         transaction,
@@ -100,7 +105,7 @@ export default class PostgresPlanStore implements PlanStore {
           { ...item, memberId, position },
         );
       }, Promise.resolve());
-      return true;
+      return 'written';
     });
   }
 
@@ -112,11 +117,20 @@ export default class PostgresPlanStore implements PlanStore {
   async setGrams(
     memberId: string,
     localDay: string,
-    portions: readonly { readonly id: string; readonly grams: number }[],
+    portions: readonly PlanPortion[],
+    expected?: readonly PlanPortion[],
   ): Promise<boolean> {
-    const rows = await this.#query(
-      memberId,
-      `WITH changed AS (
+    const rows = await withAccount(this.#sequelize, memberId, async (transaction) => {
+      const ids = JSON.stringify(expected?.map(({ id }) => id));
+      const named = `local_day = :localDay
+        AND id IN (SELECT value::uuid FROM jsonb_array_elements_text(CAST(:ids AS jsonb)))`;
+      if (expected !== undefined
+        && !await this.#holds(transaction, named, { memberId, localDay, ids }, expected)) {
+        return [];
+      }
+      return this.#run(
+        transaction,
+        `WITH changed AS (
          SELECT (portion->>'id')::uuid AS id, (portion->>'grams')::numeric AS grams
          FROM jsonb_array_elements(CAST(:portions AS jsonb)) AS portion
        )
@@ -129,8 +143,9 @@ export default class PostgresPlanStore implements PlanStore {
                WHERE closed.account_id = found.account_id AND closed.local_day = found.local_day
                  AND closed.meal_slot = found.meal_slot))
        RETURNING plan_items.id`,
-      { localDay, portions: JSON.stringify(portions) },
-    );
+        { memberId, localDay, portions: JSON.stringify(portions) },
+      );
+    });
     return rows.length > 0;
   }
 
@@ -254,6 +269,27 @@ export default class PostgresPlanStore implements PlanStore {
       foodName: row.food_name,
       grams: Number(row.grams),
     }));
+  }
+
+  /**
+   * Whether these foods are exactly the expected ones. The rows stay locked until the write that
+   * follows ends, because setGrams changes them without the lock of the account.
+   */
+  async #holds(
+    transaction: Transaction,
+    where: string,
+    replacements: Record<string, unknown>,
+    expected: readonly PlanPortion[],
+  ): Promise<boolean> {
+    const held = await this.#run<{ id: string; grams: string }>(
+      transaction,
+      `SELECT id, grams FROM plan_items WHERE account_id = :memberId AND ${where}
+       ORDER BY id FOR UPDATE`,
+      replacements,
+    );
+    const grams = new Map(expected.map((one) => [one.id, one.grams.toFixed(3)]));
+    return held.length === grams.size
+      && held.every((row) => grams.get(row.id) === Number(row.grams).toFixed(3));
   }
 
   /** One plan write of an account at a time, so closing and changing a meal never cross. */

@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import {
+  DietCatalogRules, mineralKeys, vitaminKeys, type DietLimits,
+} from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { accountTimeZone, withAccount } from './group-access';
 
@@ -16,6 +19,24 @@ export type DietPage = {
   name: string;
   summary: string;
   body: string;
+  /** One statement for each paragraph of the body, in the same order (029/FR-046). */
+  quiz: { statement: string; holds: boolean }[];
+};
+
+/** Foods to compose a meal of a diet, some of which it leaves out (029/FR-047). */
+export type DietTray = {
+  /** The most carbohydrate of one portion, in grams. Null when the diet has no such limit. */
+  maxCarbohydrate: number | null;
+  foods: {
+    foodId: string;
+    foodName: string;
+    category: string | null;
+    glycemicIndex: number | null;
+    per100: Record<string, number>;
+    /** The usual amount in one portion of the catalog dishes. */
+    grams: number;
+    leftOut: boolean;
+  }[];
 };
 
 export type RecipeSummary = {
@@ -30,10 +51,44 @@ export type RecipeSummary = {
   carbohydrate: number | null;
   fat: number | null;
   phase: number | null;
+  /** The foods of one portion. No category: the food left the catalog. */
+  plate: {
+    foodName: string;
+    category: string | null;
+    grams: number;
+    glycemicIndex: number | null;
+    /** Without the fiber. Null when the carbohydrate is unknown (029/FR-009). */
+    carbohydrate: number | null;
+    digestibleCarbohydrate: number | null;
+  }[];
+  /** Fiber, vitamins, and minerals of one portion, and how many foods have the value. */
+  nutrients: Record<string, { amount: number; known: number }>;
 };
 
+type RecipeFilter = { diet?: string | null; occasion?: string | null; q?: string | null };
+
+type RecipeRow = {
+  id: string; slug: string; name: string; occasion: string; yield_portions: string;
+  phase: number | null;
+};
+
+export type RecipePage = { recipes: RecipeSummary[]; total: number; next: string | null };
+
+/** The catalog recipes a filter keeps. A retired one is read by its id alone (029/T-021). */
+const kept = `catalog_recipes r
+         WHERE r.retired = false
+         AND (:diet::text IS NULL OR EXISTS (
+           SELECT 1 FROM catalog_recipe_diets d
+           WHERE d.recipe_id = r.id AND d.diet_slug = :diet
+         ))
+         AND (:occasion::text IS NULL OR r.occasion = :occasion)
+         AND (:q::text IS NULL OR r.name ILIKE '%' || :q || '%')`;
+
+/** A step of a recipe. `minutes` is null when the step has no wait (029/FR-032). */
+export type RecipeStep = { text: string; minutes: number | null };
+
 export type RecipeDetail = RecipeSummary & {
-  steps: string[];
+  steps: RecipeStep[];
   items: { foodId: string; foodName: string; grams: number; retired: boolean }[];
 };
 
@@ -53,12 +108,24 @@ export type CopyResult =
 
 type NutrientRow = {
   recipe_id: string;
+  food_name: string;
+  category: string | null;
   grams: string;
-  calories: string | null;
-  protein: string | null;
-  carbohydrate: string | null;
-  fat: string | null;
+  glycemic_index: string | number | null;
+  /** The known values in 100 g, as JSON text. */
+  per100: string;
 };
+
+type DishItem = {
+  recipeId: string;
+  foodName: string;
+  category: string | null;
+  grams: number;
+  glycemicIndex: number | null;
+  per100: Record<string, number>;
+};
+
+const trackedMinerals: readonly string[] = ['calcium', 'phosphorus', 'potassium', 'sodium'];
 
 const blankChoice: DietChoice = {
   dietSlug: null,
@@ -80,10 +147,34 @@ export default class PostgresDietStore {
   async listPages(memberId: string): Promise<DietPage[]> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        'SELECT slug, name, summary, body FROM diet_pages ORDER BY sort',
+        'SELECT slug, name, summary, body, quiz::text AS quiz FROM diet_pages ORDER BY sort',
         { transaction },
       );
-      return rows as DietPage[];
+      return (rows as (Omit<DietPage, 'quiz'> & { quiz: string })[]).map((row) => ({
+        ...row, quiz: JSON.parse(row.quiz) as DietPage['quiz'],
+      }));
+    });
+  }
+
+  /** The first breakfast, meal, and snack of each diet, so a list can show what it eats. */
+  async dishesByDiet(memberId: string): Promise<Map<string, RecipeSummary[]>> {
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT DISTINCT ON (d.diet_slug, r.occasion)
+                d.diet_slug, r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
+         FROM catalog_recipe_diets d
+         JOIN catalog_recipes r ON r.id = d.recipe_id
+         WHERE r.retired = false AND r.occasion IN ('breakfast', 'meal', 'snack')
+         ORDER BY d.diet_slug, r.occasion, r.name, r.id`,
+        { transaction },
+      );
+      const picked = rows as (RecipeRow & { diet_slug: string })[];
+      const recipes = await this.#summaries(transaction, picked);
+      const dishes = new Map<string, RecipeSummary[]>();
+      picked.forEach((row, index) => {
+        dishes.set(row.diet_slug, [...dishes.get(row.diet_slug) ?? [], recipes[index]!]);
+      });
+      return dishes;
     });
   }
 
@@ -92,47 +183,117 @@ export default class PostgresDietStore {
     return pages.find((page) => page.slug === slug) ?? null;
   }
 
-  async listRecipes(
-    memberId: string,
-    filter: { diet?: string | null; occasion?: string | null; q?: string | null },
-  ): Promise<RecipeSummary[]> {
+  /** The foods of the catalog meals, for one diet. Null while the diet has no stored limits. */
+  async tray(memberId: string, slug: string): Promise<DietTray | null> {
+    return this.#account(memberId, async (transaction) => {
+      const [[page]] = await this.#sequelize.query(
+        'SELECT limits::text AS limits FROM diet_pages WHERE slug = :slug',
+        { replacements: { slug }, transaction },
+      ) as unknown as [{ limits: string | null }[]];
+      if (page === undefined || page.limits === null) {
+        return null;
+      }
+      const limits = JSON.parse(page.limits) as Omit<DietLimits, 'slug'>;
+      const [rows] = await this.#sequelize.query(
+        `SELECT f.id, f.name_pt AS food_name, f.category, f.glycemic_index,
+                percentile_disc(0.5) WITHIN GROUP (ORDER BY i.grams / r.yield_portions) AS grams,
+                (SELECT COALESCE(jsonb_object_agg(n.nutrient, n.working)
+                   FILTER (WHERE n.working IS NOT NULL), '{}')::text
+                 FROM food_nutrients n WHERE n.food_id = f.id) AS per100
+         FROM catalog_recipe_items i
+         JOIN catalog_recipes r ON r.id = i.recipe_id
+         JOIN foods f ON f.id = i.food_id
+         WHERE r.retired = false AND r.occasion = 'meal' AND f.retired = false
+           AND f.name_pt IS NOT NULL
+         GROUP BY f.id, f.name_pt, f.category, f.glycemic_index
+         ORDER BY f.name_pt, f.id`,
+        { transaction },
+      );
+      return {
+        maxCarbohydrate: limits.maxCarbohydrate,
+        foods: (rows as (Omit<NutrientRow, 'recipe_id'> & { id: string })[]).map((row) => ({
+          foodId: row.id,
+          foodName: row.food_name,
+          category: row.category,
+          glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+          per100: JSON.parse(row.per100) as Record<string, number>,
+          grams: Math.max(5, Math.round(Number(row.grams) / 5) * 5),
+          leftOut: DietCatalogRules.leavesOut(
+            limits,
+            { foodName: row.food_name, category: row.category },
+          ),
+        })),
+      };
+    });
+  }
+
+  async listRecipes(memberId: string, filter: RecipeFilter): Promise<RecipeSummary[]> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
         `SELECT r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
-         FROM catalog_recipes r
-         WHERE (:diet::text IS NULL OR EXISTS (
-           SELECT 1 FROM catalog_recipe_diets d
-           WHERE d.recipe_id = r.id AND d.diet_slug = :diet
-         ))
-         AND (:occasion::text IS NULL OR r.occasion = :occasion)
-         AND (:q::text IS NULL OR r.name ILIKE '%' || :q || '%')
-         ORDER BY r.name`,
-        {
-          transaction,
-          replacements: {
-            diet: filter.diet ?? null,
-            occasion: filter.occasion ?? null,
-            q: filter.q && filter.q.trim() !== '' ? filter.q.trim() : null,
-          },
-        },
+         FROM ${kept}
+         ORDER BY r.name, r.id`,
+        { transaction, replacements: PostgresDietStore.#replacements(filter) },
       );
-      return this.#summaries(transaction, rows as {
-        id: string; slug: string; name: string; occasion: string; yield_portions: string;
-        phase: number | null;
-      }[]);
+      return this.#summaries(transaction, rows as RecipeRow[]);
+    });
+  }
+
+  /**
+   * One page of the recipes a filter keeps, in the order of `listRecipes` (029/FR-031). Null
+   * when `after` names no recipe, so a stale cursor is never read as the end of the list.
+   */
+  async pageRecipes(
+    memberId: string,
+    filter: RecipeFilter,
+    page: { readonly limit: number; readonly after?: string | null },
+  ): Promise<RecipePage | null> {
+    const after = page.after ?? null;
+    return this.#account(memberId, async (transaction) => {
+      const replacements = {
+        ...PostgresDietStore.#replacements(filter), after, limit: page.limit + 1,
+      };
+      const [facts] = await this.#sequelize.query(
+        `SELECT (SELECT count(*)::int FROM ${kept}) AS total,
+                (:after::uuid IS NULL OR EXISTS (
+                  SELECT 1 FROM catalog_recipes c WHERE c.id = :after::uuid
+                )) AS known`,
+        { transaction, replacements },
+      );
+      const { total, known } = facts[0] as { total: number; known: boolean };
+      if (!known) {
+        return null;
+      }
+      const [rows] = await this.#sequelize.query(
+        `SELECT r.id, r.slug, r.name, r.occasion, r.yield_portions, r.phase
+         FROM ${kept}
+         AND (:after::uuid IS NULL OR (r.name, r.id) > (
+           SELECT c.name, c.id FROM catalog_recipes c WHERE c.id = :after::uuid
+         ))
+         ORDER BY r.name, r.id
+         LIMIT :limit`,
+        { transaction, replacements },
+      );
+      const recipes = await this.#summaries(
+        transaction,
+        (rows as RecipeRow[]).slice(0, page.limit),
+      );
+      return {
+        recipes, total, next: rows.length > page.limit ? recipes.at(-1)!.id : null,
+      };
     });
   }
 
   async readRecipe(memberId: string, id: string): Promise<RecipeDetail | null> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(
-        `SELECT id, slug, name, occasion, yield_portions, steps, phase
+        `SELECT id, slug, name, occasion, yield_portions, steps::text AS steps, phase
          FROM catalog_recipes WHERE id = :id`,
         { replacements: { id }, transaction },
       );
       const row = rows[0] as {
         id: string; slug: string; name: string; occasion: string; yield_portions: string;
-        steps: unknown; phase: number | null;
+        steps: string; phase: number | null;
       } | undefined;
       if (row === undefined) {
         return null;
@@ -464,22 +625,24 @@ export default class PostgresDietStore {
     return unique.sort((left, right) => left - right).slice(0, 2);
   }
 
-  static #steps(value: unknown): string[] {
-    if (Array.isArray(value)) {
-      return value.map(String);
+  static #replacements(filter: RecipeFilter): Record<string, string | null> {
+    const q = filter.q?.trim() ?? '';
+    return { diet: filter.diet ?? null, occasion: filter.occasion ?? null, q: q === '' ? null : q };
+  }
+
+  /** The column is read as text, because drivers differ on a jsonb list. */
+  static #steps(column: string): RecipeStep[] {
+    const value = JSON.parse(column) as unknown;
+    return Array.isArray(value) ? value.map(PostgresDietStore.#step) : [];
+  }
+
+  /** The first catalog wrote each step as text. */
+  static #step(value: unknown): RecipeStep {
+    if (typeof value !== 'object' || value === null) {
+      return { text: String(value), minutes: null };
     }
-    if (typeof value !== 'string') {
-      return [];
-    }
-    if (value.startsWith('[')) {
-      const parsed = JSON.parse(value) as unknown;
-      return Array.isArray(parsed) ? parsed.map(String) : [];
-    }
-    if (value.startsWith('{') && value.endsWith('}')) {
-      const inner = value.slice(1, -1);
-      return inner === '' ? [] : inner.split(',').map((step) => step.replace(/^"|"$/gu, ''));
-    }
-    return [];
+    const { text, minutes } = value as { text?: unknown; minutes?: unknown };
+    return { text: String(text), minutes: typeof minutes === 'number' ? minutes : null };
   }
 
   async #summaries(
@@ -494,15 +657,15 @@ export default class PostgresDietStore {
     }
     const ids = rows.map((row) => row.id);
     const [nutrients] = await this.#sequelize.query(
-      `SELECT i.recipe_id, i.grams,
-              max(n.working) FILTER (WHERE n.nutrient = 'calories') AS calories,
-              max(n.working) FILTER (WHERE n.nutrient = 'protein') AS protein,
-              max(n.working) FILTER (WHERE n.nutrient = 'carbohydrate') AS carbohydrate,
-              max(n.working) FILTER (WHERE n.nutrient = 'fat') AS fat
+      `SELECT i.recipe_id, i.grams, i.food_name, f.category, f.glycemic_index,
+              COALESCE(jsonb_object_agg(n.nutrient, n.working)
+                FILTER (WHERE n.working IS NOT NULL), '{}')::text AS per100
        FROM catalog_recipe_items i
        LEFT JOIN food_nutrients n ON n.food_id = i.food_id
+       LEFT JOIN foods f ON f.id = i.food_id
        WHERE i.recipe_id IN (:ids)
-       GROUP BY i.recipe_id, i.position, i.grams`,
+       GROUP BY i.recipe_id, i.position, i.grams, i.food_name, f.category, f.glycemic_index
+       ORDER BY i.recipe_id, i.position`,
       { replacements: { ids }, transaction },
     );
     const [tags] = await this.#sequelize.query(
@@ -510,15 +673,16 @@ export default class PostgresDietStore {
        WHERE recipe_id IN (:ids) ORDER BY diet_slug`,
       { replacements: { ids }, transaction },
     );
+    const items = (nutrients as NutrientRow[]).map(PostgresDietStore.#item);
     return rows.map((row) => {
       const yieldPortions = Number(row.yield_portions);
-      const parts = (nutrients as NutrientRow[]).filter((item) => item.recipe_id === row.id);
+      const parts = items.filter((item) => item.recipeId === row.id);
       const sum = (key: 'calories' | 'protein' | 'carbohydrate' | 'fat'): number | null => {
-        if (parts.length === 0 || parts.some((item) => item[key] === null)) {
+        if (parts.length === 0 || parts.some(({ per100 }) => per100[key] === undefined)) {
           return null;
         }
         return parts.reduce(
-          (total, item) => total + (Number(item[key]) * Number(item.grams)) / 100,
+          (total, { per100, grams }) => total + (per100[key]! * grams) / 100,
           0,
         ) / yieldPortions;
       };
@@ -539,8 +703,58 @@ export default class PostgresDietStore {
         carbohydrate: carbohydrate === null ? null : Math.round(carbohydrate * 10) / 10,
         fat: fat === null ? null : Math.round(fat * 10) / 10,
         phase: row.phase ?? null,
+        plate: parts.map((item) => {
+          const { carbohydrate: total, fiber } = item.per100;
+          const grams = item.grams / yieldPortions;
+          // Two decimals would turn a trace into zero, and hide the food (029/FR-009).
+          const portionOf = (per100: number) => Math.round(per100 * grams * 1e4) / 1e6;
+          // Without carbohydrate there is none to take fiber from, known or not.
+          const digestible = total === undefined || (fiber === undefined && total > 0)
+            ? null
+            : portionOf(Math.max(0, total - (fiber ?? 0)));
+          return {
+            foodName: item.foodName,
+            category: item.category,
+            grams: Math.round(grams * 100) / 100,
+            glycemicIndex: item.glycemicIndex,
+            carbohydrate: total === undefined ? null : portionOf(total),
+            digestibleCarbohydrate: digestible,
+          };
+        }),
+        nutrients: PostgresDietStore.#micronutrients(parts, yieldPortions),
       };
     });
+  }
+
+  static #item(this: void, row: NutrientRow): DishItem {
+    const per100 = JSON.parse(row.per100) as Record<string, number>;
+    // A catalog food with the four at zero has no data for them (014/FR-024).
+    const untracked = trackedMinerals.every((key) => (per100[key] ?? 0) === 0);
+    return {
+      recipeId: row.recipe_id,
+      foodName: row.food_name,
+      category: row.category,
+      grams: Number(row.grams),
+      glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
+      per100: untracked
+        ? Object.fromEntries(Object.entries(per100)
+          .filter(([key]) => !trackedMinerals.includes(key)))
+        : per100,
+    };
+  }
+
+  /** The values of one portion. A food without a value is left out and not counted as zero. */
+  static #micronutrients(
+    items: readonly DishItem[],
+    yieldPortions: number,
+  ): RecipeSummary['nutrients'] {
+    return Object.fromEntries(['fiber', ...vitaminKeys, ...mineralKeys].flatMap((key) => {
+      const known = items.filter(({ per100 }) => per100[key] !== undefined);
+      const total = known.reduce((sum, { per100, grams }) => sum + (per100[key]! * grams) / 100, 0);
+      return known.length === 0 ? [] : [[key, {
+        amount: Math.round((total / yieldPortions) * 1000) / 1000, known: known.length,
+      }]];
+    }));
   }
 
   async #account<T>(memberId: string, work: (transaction: Transaction) => Promise<T>): Promise<T> {

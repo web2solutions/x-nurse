@@ -1,6 +1,6 @@
 import type { PlanView } from '@x-nurse/contracts';
 import { formatNumber } from '../../format';
-import { shiftDay } from './amounts';
+import { refOf, shiftDay } from './amounts';
 
 export type PlanDay = PlanView['days'][number];
 export type PlanMeal = PlanDay['meals'][number];
@@ -18,6 +18,20 @@ export function canAdjust(day: PlanDay, today: string): boolean {
     && day.meals.some(({ outcome, items }) => (
       outcome === null && items.some(({ food }) => food !== null)
     ));
+}
+
+/**
+ * What puts a meal of the plan back as it was; none is a meal that was free. Null when a food
+ * left the catalog: the server does not take it again, so there is no true way back.
+ */
+export function restorable(
+  meal: PlanMeal | undefined,
+): { foodId: string | null; ownFoodId: string | null; grams: number }[] | null {
+  const items = meal?.items ?? [];
+  const known = items.flatMap(({ food, grams }) => (
+    food === null ? [] : [{ ...refOf(food), grams }]
+  ));
+  return known.length === items.length ? known : null;
 }
 
 export const mealCount = (count: number): string => (

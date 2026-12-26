@@ -16,8 +16,8 @@ import type { Run } from './use-nutrition';
 
 export type SavedMeal = FoodShelfView['savedMeals'][number];
 
-const portions = (count: number) => (
-  `${formatNumber(count, count % 1 === 0 ? 0 : 1)} ${count === 1 ? 'porção' : 'porções'}`
+export const portions = (count: number) => (
+  `${formatNumber(count, count % 1 === 0 ? 0 : 1)} ${count <= 1 ? 'porção' : 'porções'}`
 );
 
 /** Saved meals and recipes, with what one portion supplies (014/FR-045). */
@@ -65,7 +65,7 @@ export function RecipeList({
                 </Button>
               </div>
               <p className="text-sm">
-                <span className="font-mono font-semibold tabular-nums">{`${formatNumber(one('calories'), 0)} kcal`}</span>
+                <span className="font-semibold tabular-nums">{`${formatNumber(one('calories'), 0)} kcal`}</span>
                 <span className="text-muted">
                   {`${meal.yieldPortions === null ? '' : ' por porção'} · ${macros.map((macro) => `${macroNames[macro]} ${formatNumber(one(macro), 0)} g`).join(' · ')}`}
                 </span>
@@ -81,10 +81,10 @@ export function RecipeList({
 
 export function NoRecipes({ onNew }: { onNew: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-10 text-center">
-      <ChefHat className="size-8 text-primary" aria-hidden />
-      <p className="max-w-sm text-sm text-muted">Monte a panela inteira, diga quantas porções ela rende e registre só a que você comeu.</p>
-      <Button onClick={onNew}>Criar receita</Button>
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border p-4">
+      <ChefHat className="size-6 shrink-0 text-primary-text" aria-hidden />
+      <p className="min-w-48 flex-1 text-sm text-muted">Monte a panela inteira, diga quantas porções ela rende e registre só a que você comeu.</p>
+      <Button variant="outline" onClick={onNew}>Criar receita</Button>
     </div>
   );
 }
@@ -190,7 +190,7 @@ export function RecipeEditor({
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
       <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-5 py-3">
         <p className="text-sm" data-testid="recipe-portion" aria-live="polite">
-          <span className="font-mono font-semibold tabular-nums">{`${formatNumber(total('calories'), 0)} kcal`}</span>
+          <span className="font-semibold tabular-nums">{`${formatNumber(total('calories'), 0)} kcal`}</span>
           <span className="text-muted">{count === null ? ' no total' : ' por porção'}</span>
         </p>
         <Button type="submit" disabled={!ready} data-testid="recipe-save">Salvar receita</Button>

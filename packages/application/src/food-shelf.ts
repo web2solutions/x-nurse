@@ -11,6 +11,8 @@ export type ShelfFood = FoodRef & {
   readonly category: string | null;
   readonly serving: { readonly unit: 'scoop' | 'unit'; readonly grams: number } | null;
   readonly per100: LoggedNutrientValues;
+  /** Published glycemic index; an own food has none (029/FR-009). */
+  readonly glycemicIndex: number | null;
   /** What only an own food has: its code and when its label was saved (021/FR-002). */
   readonly label: { readonly barcode: string | null; readonly savedAt: string } | null;
 };
@@ -300,6 +302,7 @@ export default class FoodShelf {
         category: null,
         serving: { unit: 'unit', grams: food.portionGrams },
         per100: food.working(),
+        glycemicIndex: null,
         label: {
           barcode: food.barcode?.code ?? null, savedAt: food.labelSavedAt.toISOString(),
         },
@@ -316,6 +319,7 @@ export default class FoodShelf {
       category: food.category,
       serving: measured ? { unit, grams } : null,
       per100: food.working(),
+      glycemicIndex: food.glycemicIndex,
       label: null,
     };
   }

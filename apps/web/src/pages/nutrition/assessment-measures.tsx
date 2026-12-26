@@ -198,7 +198,7 @@ export function MeasuresPart({ profile, ...writer }: { profile: ProfileView } & 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
       <Section title="Medir hoje" note="Escolha o método. A tela pede só o que ele usa." testId="measurement-guide">
-        <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <legend className="sr-only">Método</legend>
           {methods.map((id) => (
             <label

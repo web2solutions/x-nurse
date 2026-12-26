@@ -255,6 +255,17 @@ export async function withFoodCatalogWrite<T>(work: (client: Db) => T | Promise<
   }
 }
 
+/**
+ * Keeps the recipe catalog to one suite and answers how to let it go. The import retires a
+ * recipe that is not in its file (029/T-022), and a recipe of another suite changes the counts.
+ * The connection owns the lock, so a worker that dies releases it.
+ */
+export async function holdRecipeCatalog(): Promise<() => Promise<void>> {
+  const client = await db();
+  await client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]);
+  return () => client.end();
+}
+
 /** Writes a food snapshot file to a temp dir and answers its path (008/FR-018). */
 export function foodSnapshotFile(rows: unknown[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'xn-foods-'));
