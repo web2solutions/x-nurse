@@ -1,6 +1,6 @@
 # Spec 037: Recipe review in the backoffice
 
-- **Status:** In Review
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
 - **Last updated:** 2026-12-26
@@ -8,7 +8,8 @@
   (nutrition experience, FR-033, FR-034, FR-042), 019 (hosted catalog). Decisions 0020 and 0054.
 
 > Owner order, 2026-12-26: the recipe reviewer must be an app in the backoffice, and the
-> backoffice must reach every recipe, not only the published ones.
+> backoffice must reach every recipe, not only the published ones. Second order, the same day,
+> after the approval: the preparation can be edited right there.
 
 ## 1. Problem
 
@@ -31,12 +32,12 @@ into the committed recipe file. Four things follow from that:
 - The operator decides at a glance: the dish is drawn, its numbers stand beside the limits they
   must respect, and what deserves attention is said first.
 - Each decision says who took it, when, about which version of the recipe, and why.
+- A small fault in the preparation is fixed where it is found, by the person who found it.
 - The 70 recipes approved together get read, and the remaining number is always visible.
 
 ## 3. Non-goals
 
-- Editing the foods, the grams, the steps, or the diets of a recipe in the backoffice. A
-  correction is asked for in a note and arrives with the recipe file. Editing is a later spec.
+- Editing the name, the diets, the portions, or the foods of a recipe in the backoffice. Such a correction is asked for in a note and arrives with the recipe file.
 - Creating a recipe, and reviewing recipes that a member wrote. Those are private to the member.
 - Changing the review rules of 029/FR-033, FR-034, and FR-042, or the limits of a diet.
 - Any change to the hosted database. It is written only when the owner turns that on (019/FR-011).
@@ -73,14 +74,20 @@ This adds one row to the role matrix of 003 section 6.1:
 4. A corrected version arrives with the recipe file. It waits for review, and the operator sees
    what changed since the version that was read.
 
-### Scenario 3: refuse a recipe that members see
+### Scenario 3: fix the preparation
+
+1. A step does not say that the salmon is raw, and another one lacks its time.
+2. The operator opens the preparation, changes the first step, and gives the other its minutes.
+3. The operator saves and approves. Members read the new preparation.
+
+### Scenario 4: refuse a recipe that members see
 
 1. The operator chooses Recusar on a recipe that is in two menus.
 2. Before confirming, the screen names both menu days and offers dishes that can take the place.
 3. The operator picks one for each day and confirms.
 4. Members no longer find the recipe. Both menu days stay complete.
 
-### Scenario 4: bring a recipe back
+### Scenario 5: bring a recipe back
 
 1. The operator filters by refused, opens a recipe, reads the reason, and approves it.
 2. Members find it again.
@@ -113,6 +120,10 @@ This adds one row to the role matrix of 003 section 6.1:
 | FR-022 | No member response has the state of the review, a note, or the name of a reviewer. | Must |
 | FR-023 | The fixed texts exist in Portuguese and English (003/FR-023). Recipes and notes stay in the language they were written in. | Must |
 | FR-024 | The whole review can be done with the keyboard: move between recipes, decide, write the note, and undo. The keys are shown on the screen, and they do nothing while a text field has the focus. | Should |
+| FR-025 | The operator edits the preparation of a recipe where it is read: the text and the minutes of each step, their order, new steps, and removed steps. The rest of the recipe stays as it is. | Must |
+| FR-026 | While the preparation is edited, a food that no step names is pointed out before it is saved. | Must |
+| FR-027 | An edited preparation is a new version, with the operator who wrote it. It is saved to wait for review, or saved and approved in one action. Until it is approved, members keep the version they had. | Must |
+| FR-028 | A preparation has from 1 to 12 steps of 3 to 400 characters. A step has no time, or from 1 to 1,440 whole minutes. | Must |
 
 ### Acceptance criteria
 
@@ -138,13 +149,18 @@ This adds one row to the role matrix of 003 section 6.1:
 - **AC-016.1** — Given two operators with the same recipe open, when the first one refuses it and the second one approves it, then the approval is not saved, and the second screen shows the refusal.
 - **AC-017.1** — Given a refused recipe, when the import runs with the same file, then it stays refused.
 - **AC-017.2** — Given an approved recipe, when the import brings it with other grams, then members see the approved grams, and Receitas shows the new version to review with the change marked. When it is approved, then members see the new grams.
-- **AC-018.1** — Given a new database with the committed catalog, when Receitas opens, then 25 recipes are approved, 70 are to read again, and members find the 95.
+- **AC-018.1** — Given a new database with the committed catalog, when Receitas opens, then each recipe that the file says was read one by one is approved, every other one is to read again, and members find the 95.
 - **AC-019.1** — Given an approved recipe, when the import runs with a file without it, then members still find it, and the import names it as a difference.
 - **AC-020.1** — Given a member who logged and planned a recipe, when it is refused, then the diary and the plan keep the foods, and the link opens the recipe.
 - **AC-021.1** — Given a dish that Agora suggests, when it is refused, then the next read of Agora does not suggest it.
 - **AC-022.1** — Given a reviewed recipe with a note, when a member reads the list and the recipe, then neither response has the state, the note, or the reviewer.
 - **AC-023.1** — Given Portuguese, when the operator changes to English, then the fixed texts change and the recipe does not.
 - **AC-024.1** — Given the keyboard alone, when the operator approves one recipe, corrects the next with a note, and undoes it, then each step works, and typing the note triggers no decision.
+- **AC-025.1** — Given an open recipe, when the operator changes a step, adds one, moves it, and removes another, and saves and approves, then a member reads exactly those steps.
+- **AC-026.1** — Given an open preparation, when the operator removes the only step that names a food, then the screen names that food before anything is saved, and approving is not possible.
+- **AC-027.1** — Given a published recipe, when an edited preparation is saved without approval, then members keep the earlier one, and the recipe waits for review with the operator who wrote it.
+- **AC-027.2** — Given an edited and approved preparation, when the import runs with the same file, then the edited one stays.
+- **AC-028.1** — Given an empty step, or a preparation without steps, when it is sent, then it is refused with the name of the field, and nothing changes.
 
 ## 7. Non-functional requirements
 
@@ -196,6 +212,10 @@ Any state may receive a new decision, except that Bloqueada cannot be approved.
   is not hidden on its own.
 - The rules or the limits of a diet change: published recipes that break the new ones are shown as
   points to look at. The import does not hide a recipe that an operator approved.
+- Two operators edit the same preparation: the second one to save is told that the recipe changed,
+  and the text they wrote stays on the screen (FR-016).
+- A step names a food, and its removal leaves that food without a step: the rule of the steps
+  (029/FR-033) blocks the approval and names the food.
 - An undo comes after another operator decided: the undo is not accepted (FR-016).
 - The hosted database is not refreshed: the area does not work there until the owner turns the
   refresh on (019/FR-011). No step of this spec turns it on.
@@ -221,7 +241,7 @@ them.
 | Do members keep seeing a recipe that is to correct? | Yes | Hiding it would break menu days for a small correction. A recipe that should not be seen is refused |
 | Do the 70 recipes approved together stay published while they are read? | Yes | It is the owner's order of 2026-12-25 |
 | Which one wins, the file or the backoffice? | The backoffice, for each version that was read | A new import must not undo what a person decided |
-| Can the operator edit the recipe? | Not in this spec | The order asks for review. Editing needs its own rules for numbers, menus, and the file |
+| What can the operator edit? | The preparation | It is the owner's second order. Foods and grams change diets and menus, so they come with the file |
 | Does refusing offer another dish for the menu? | Yes (FR-011) | 62 of the 95 recipes are in a menu, so most refusals would leave a day incomplete |
 | Does support read this area? | No | It is the rule that Alimentos has today |
 
@@ -230,3 +250,5 @@ them.
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-26 | Created, In Review | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Approved by the owner with every default of section 11 | Eduardo Almeida |
+| 2026-12-26 | Amended by order of the owner: the preparation is edited in the backoffice (FR-025 to FR-028). Salt was considered and left out by the owner | Claude Code for Eduardo Almeida |
