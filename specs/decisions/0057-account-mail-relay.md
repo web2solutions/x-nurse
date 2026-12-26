@@ -28,8 +28,10 @@ of `quarantine`.
   replaces it without a release. Its account and records are made only when needed.
 - **Sender.** `no-reply@x-coach.app`. Resend signs with DKIM for the domain, and its return
   address uses the `send` subdomain, so it does not collide with the mail the domain receives.
-- **Receiving.** Cloudflare Email Routing forwards the contact addresses to an inbox of the
-  owner. The server has no mailbox.
+- **Receiving.** A forwarding service receives the contact addresses and sends them to an inbox of
+  the owner. The server has no mailbox. Default: ImprovMX, without cost for one domain, 25
+  addresses, and 500 messages a day. It reads those messages, so the contact page says not to
+  send health data by e-mail.
 - **Code.** The API gains one SMTP transport with host, port, and sender. Gmail settings are
   removed. Mailpit stays for local use and CI.
 
@@ -54,14 +56,13 @@ server. Every one works with the same Postfix settings.
 | Mailgun | 2525 | 3,000 a month, 100 a day | US$ 15 for 10,000 | Keeps logs for one day without cost |
 | Postmark | 2525 | 100 a month | US$ 15 for 10,000 | Made for account messages; too small without cost |
 | Amazon SES | 2465 | Credits for new customers | US$ 0.10 for each 1,000 | Cheapest at volume; new accounts wait for approval |
-| Cloudflare | not tested | Only to our own verified addresses | Paid plan, 3,000 included, then US$ 0.35 for each 1,000 | Beta on that day |
 
 ## Alternatives considered
 
 | Option | Why not chosen |
 | --- | --- |
+| Receiving at Resend | It keeps the messages in its panel, and forwarding them needs code of our own. |
 | A complete mail server | Its ports are blocked, new addresses are often refused by large inboxes, and it needs memory and care. |
 | Ask the company to open the ports | The documentation offers no exception, and the product would wait for an answer. |
 | Gmail over HTTPS | It needs a user's consent that can expire, and the sender would not be the domain. |
 | The relay straight from the API | A failure of the relay would lose the message, because the API does not try again. |
-| Sending through Cloudflare | It was in beta on 2026-12-26, and outside recipients need a paid plan. It stays the first replacement. |

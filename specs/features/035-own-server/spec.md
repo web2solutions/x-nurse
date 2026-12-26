@@ -91,7 +91,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-011 | The owner learns when the product stops answering, mail stops leaving, or the server runs short of disk or memory. | Must |
 | FR-012 | The domain records lead every product address to the product, and nothing else. | Must |
 | FR-013 | The domain proves that its mail is genuine, and mail sent to its contact addresses reaches the owner. | Must |
-| FR-014 | A flood of requests or connections is stopped before the server when it is large, and limited for each visitor when it is small. | Must |
+| FR-014 | A flood against the network is stopped before the server, and requests and connections are limited for each visitor. | Must |
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
 
 ### Acceptance criteria
@@ -108,8 +108,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-002.1** — Given an empty Ubuntu 24.04, when the procedure runs twice, then the
   product answers after the first run and the second run changes nothing.
 - **AC-003.1** — Given the server is ready, when its public ports are tested from outside,
-  then none answers a stranger, on IPv4 and on IPv6. Web traffic enters only through the
-  protection service, and administration only from the addresses the owner lists.
+  then only 80 and 443 answer a stranger, on IPv4 and on IPv6. Administration answers only
+  the addresses the owner lists.
 - **AC-003.2** — Given an administrator without the key, when they try a password or the
   root account, then the server refuses.
 - **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
@@ -139,15 +139,15 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-011.1** — Given the product stops answering, when five minutes pass, then the owner
   receives a message.
 - **AC-012.1** — Given the cutover, when each product address is looked up, then it leads to
-  the protection service, and the address of the server does not appear in any record.
+  the server, on IPv4 and on IPv6, and no record leads to the former host.
 - **AC-013.1** — Given a message from the product, when an outside inbox receives it, then
   SPF, DKIM, and DMARC all pass.
 - **AC-013.2** — Given a message to the contact address of the domain, when it is sent from
   outside, then the owner receives it.
 - **AC-014.1** — Given one visitor above the limit, when they keep asking, then they receive
   a refusal (429), and another visitor is served as usual.
-- **AC-014.2** — Given a request that goes straight to the server, when it arrives, then the
-  server does not answer it.
+- **AC-014.2** — Given an address that keeps going over the limit, when it insists, then the
+  server stops answering it for ten minutes.
 - **AC-014.3** — Given a forged visitor address in a request, when the limits count it, then
   they use the real one.
 - **AC-015.1** — Given the outside mail service is down, when an account asks for a message
@@ -181,8 +181,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
   are kept outside the database and outside its backups.
 - **Keys:** the server gets new keys for health fields and operator secrets, because no
   sealed record is brought over. The owner keeps a copy outside the server.
-- **Outside services:** the protection service sees the traffic, and must not store or log
-  its content. The mail service sees the account address and the message, which never holds
+- **Outside services:** no company reads the traffic between the visitor and the server. The
+  mail service sees the account address and the message, which never holds
   health data. The backup storage sees only encrypted files.
 - **Backups:** encrypted before they leave the server, with a key the server cannot use to
   open them.
@@ -201,27 +201,19 @@ mail records, and its present policy sends unsigned mail to quarantine.
   the owner is told, and the service can be exchanged without a new release.
 - **The owner's own network address changes.** Administration stops. The owner updates the
   list in the panel of the server company, which does not depend on the server.
-- **The protection service fails.** The owner can point the domain straight to the server and
-  open the firewall, by a written procedure.
-- **Both the server and its network panel are lost.** The backup lives with a different
-  access than the server.
-- **A migration fails.** The release stops, the previous version keeps answering, and the
-  backup taken before the migration is available.
-- **The disk fills up.** Old versions, logs, and local backups have fixed limits.
-- **There is no way back to the former host.** It answers `402`. The way back is the
-  previous version on the server and the last backup, so AC-006.1 and AC-007.1 must pass
-  before the cutover.
+- **A flood of valid requests from many addresses.** The limits reduce it and do not remove it.
+  The owner is told, and a written procedure says what to do.
 
 ## 11. Open questions
 
 Each one has a default that applies when the owner approves the spec without changing it.
-Decided by the owner on 2026-12-26: the addresses, Cloudflare as the protection service with
-its view of the traffic, Resend as the mail service, and 4 GB of memory.
+Decided by the owner on 2026-12-26: the addresses, no Cloudflare for any use, Resend as the
+mail service, and 4 GB of memory.
 
 - [PROPOSAL: `contato@`, `postmaster@`, and `abuse@` of the domain are forwarded to an inbox
-  the owner chooses.]
+  the owner chooses, by ImprovMX, which is free for one domain.]
 - [PROPOSAL: the off-server backup goes to storage of a company other than the server's, so
-  that losing one account does not lose both.]
+  that losing one account does not lose both. Backblaze B2 has 10 GB without cost.]
 
 ## 12. Changelog
 
@@ -230,4 +222,4 @@ its view of the traffic, Resend as the mail service, and 4 GB of memory.
 | 2026-12-26 | Created from the owner's decision to leave both providers and to use a clean Ubuntu 24.04 | Claude Code for Eduardo Almeida |
 | 2026-12-26 | No data copy: the owner stated that the former database has no official data. Mail ports found blocked. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner asked for domain records, simple mail with its records, a minimal firewall, and rules against floods; verification stays as it is. The move uses a new server, because the present one cannot change system family. | Claude Code for Eduardo Almeida |
-| 2026-12-26 | The owner chose the addresses, Cloudflare, Resend, and 4 GB of memory | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner chose the addresses, Resend, and 4 GB of memory, and decided against Cloudflare | Claude Code for Eduardo Almeida |

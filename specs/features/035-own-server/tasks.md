@@ -9,7 +9,7 @@
 
 | ID | Task | Covers | Depends on | Linear | Verification |
 | --- | --- | --- | --- | --- | --- |
-| T-001 | **Owner:** approve spec 035 and decision 0055 | All | — | XNU-368 | Status changed in the files |
+| T-001 | **Owner:** approve spec 035 and decisions 0055 and 0058 | All | — | XNU-368 | Status changed in the files |
 | T-002 | **Owner:** approve and create the Ubuntu 24.04 server | FR-002 | T-001 | XNU-369 | Gate of plan 2.3 |
 | T-003 | Cloud firewall, with the owner's list of addresses | FR-003 / AC-003.1 | T-002 | XNU-370 | Port test from outside |
 | T-004 | `infra/server/setup.sh` and its test in a disposable Ubuntu | FR-002, NFR-004, NFR-005 / AC-002.1 | T-001 | XNU-370 | Second run changes nothing |
@@ -19,11 +19,12 @@
 | T-008 | Tests, then code: `SITE_INTERNAL_URL` | FR-003 | T-001 | XNU-384 | Signed refresh by the local address |
 | T-009 | Tests, then `infra/server/backup.sh` | FR-007 | T-001 | XNU-384 | Dump, encrypt, open, restore |
 | T-010 | **Owner:** Resend account and key. Postfix and its records | FR-009, FR-013, FR-015 / AC-009.1, AC-013.1, AC-015.1 | T-005, T-012 | XNU-371 | Outside inbox headers; blocked port |
-| T-011 | Copy the present records to Cloudflare, unproxied | FR-012 | T-001 | XNU-385 | Same answers from both name servers |
-| T-012 | **Owner:** change the name servers at the registrar | FR-012 | T-011 | XNU-385 | Public lookup |
+| T-011 | **Owner:** records of `api`, `office`, and CAA at the registrar | FR-012 | T-002 | XNU-385 | Public lookup, IPv4 and IPv6 |
+| T-012 | **Owner:** ImprovMX account, MX and SPF records | FR-013 | T-001 | XNU-385 | Public lookup |
 | T-013 | Contact addresses forwarded to the owner | FR-013 / AC-013.2 | T-012 | XNU-385 | Message from outside arrives |
-| T-014 | Origin certificate, client certificate, cache and rate rules | FR-014 / AC-014.1, AC-014.2 | T-005, T-012 | XNU-385 | Direct call refused |
+| T-014 | nftables limits, unknown names, and `fail2ban` | FR-014 / AC-014.2 | T-005 | XNU-385 | An insistent address is closed, and opens after ten minutes |
 | T-015 | nginx limits and visitor address | FR-014 / AC-014.1, AC-014.3 | T-005 | XNU-385 | Burst beside a second visitor; forged header |
+| T-029 | Certificates of `api` and `office`, and their renewal | FR-001 / AC-001.1, AC-001.2 | T-005, T-011 | XNU-385 | Valid certificate; renewal test |
 | T-016 | PostgreSQL, roles, migrations, catalog | FR-004, NFR-006 / AC-004.1, AC-004.2, AC-004.3 | T-005, T-009 | XNU-372 | Row counts |
 | T-017 | `release-package.yml`: gates, build, checksum, attestation | FR-005 / AC-005.1, AC-005.2 | T-006, T-007, T-008 | XNU-373 | Commit without gates refused |
 | T-018 | `xnurse-release` and its automatic return | FR-006, NFR-002 / AC-006.1 | T-016, T-017 | XNU-373 | Broken package returns |
@@ -33,7 +34,7 @@
 | T-022 | **Owner:** backup keys and storage. Daily backup and drill | FR-007, NFR-003 / AC-007.1, AC-007.2 | T-016 | XNU-374 | Drill recorded |
 | T-023 | Alerts for availability, disk, memory, queue, and backup | FR-011 / AC-011.1 | T-021, T-022 | XNU-374 | API stopped; message in five minutes |
 | T-024 | **Owner:** Google client allows the final address | FR-009 / AC-009.2 | T-001 | XNU-375 | Sign-in after the cutover |
-| T-025 | **Owner:** approve the cutover. Proxied records | FR-001, FR-012 / AC-001.1, AC-012.1 | T-013, T-014, T-019 to T-024 | XNU-375 | Browser suite on the real names |
+| T-025 | **Owner:** approve the cutover. Record and certificate of `x-coach.app` | FR-001, FR-012 / AC-001.1, AC-012.1 | T-013, T-014, T-019 to T-024, T-029 | XNU-375 | Browser suite on the real names |
 | T-026 | Remove the former providers from the repository | FR-010 / AC-010.1 | T-025 | XNU-376 | Architecture test |
 | T-027 | `_dmarc` to `reject` after 14 clean days | FR-013 | T-025 | XNU-376 | Reports without a genuine failure |
 | T-028 | **Owner:** approve the removal of the old server | — | T-025 | XNU-386 | Panel shows one server |

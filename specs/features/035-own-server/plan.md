@@ -26,9 +26,10 @@
 ## 2. Approach
 
 ```
-visitor ──HTTPS──> Cloudflare ──443, client certificate──> nginx ──> /app and backoffice files
-                   records, floods                           ├─────> API   127.0.0.1:8788
-owner's address ──22, key──> server                          └─────> site  127.0.0.1:3100
+visitor ──HTTPS──> firewall ──80, 443──> nginx ──> /app and backoffice files
+                                           ├─────> API   127.0.0.1:8788
+                                           └─────> site  127.0.0.1:3100
+owner's address ──22, key──> server
 API ──> PostgreSQL 16 (127.0.0.1:5432)
 API ──> Postfix queue (127.0.0.1:25) ──2465, TLS──> relay ──> inbox
 timers ──> API /v1/jobs/*
@@ -45,18 +46,18 @@ daily dump ──encrypted──> storage of another company
 | `smtp.resend.com:2465` answers with a valid certificate and a greeting | Test from the present server |
 | Ports 2525 of Mailgun, SendGrid, Postmark, and Brevo, and 2465 of Amazon SES, open | Connection test from the present server |
 | The domain has name servers at the registrar, one A record to the former host, `www`, a DMARC record, and no MX, SPF, DKIM, CAA, or DS | Public lookup |
-| The cloud firewall is free and holds 50 rules; Cloudflare publishes 15 IPv4 and 7 IPv6 ranges | Documentation and published lists |
+| The cloud firewall is free and holds 50 rules. Protection on layers 3 and 4 is always on and free; layer 7 is not covered | Company documentation |
 
 ### 2.2 What the owner provides
 
 | Item | When | Where it goes |
 | --- | --- | --- |
-| Approval of spec 035 and decision 0055 (0057 and 0058 are accepted) | Before phase B | Written in the chat, then in the files |
+| Approval of spec 035 and decisions 0055 and 0058 (0057 is accepted) | Before phase B | Written in the chat, then in the files |
 | Creation of the server, or approval to create it in the panel | Phase A | Company panel |
 | The addresses that may administer the server | Phase A | Cloud firewall only |
-| A Cloudflare account, and the change of name servers at the registrar | Phase D | Done by the owner |
+| The records of section 2.7 at the registrar, and an ImprovMX account | Phases C, D, and G | Done by the owner, or by the agent with the owner signed in and a yes for each change |
 | A Resend account and its key | Phase C | Typed by the owner on the server |
-| The inbox that receives contact mail and alerts | Phase C and D | Cloudflare and `/etc/aliases` |
+| The inbox that receives contact mail and alerts | Phase C and D | ImprovMX and `/etc/aliases` |
 | The Google client, with the final address allowed | Before the cutover | Google console and `/etc/xnurse` |
 | An encryption key pair for backups | Phase F | Private part stays with the owner |
 | Approval of the cutover, and later of the removal of the old server | Phases G and H | One explicit yes each |
@@ -81,27 +82,26 @@ and `uname -m` prints `x86_64`.
 
 Everything lives in `infra/server/` and is applied by `infra/server/setup.sh`, which can run
 again without a change. It installs from the Ubuntu archive only: `nginx`, `postgresql-16`,
-`postfix`, `nftables`, `unattended-upgrades`, `age`, `rclone`, and `jq`. `fail2ban` is not
-needed, because strangers cannot reach port 22. Bun is downloaded at the version of
+`postfix`, `nftables`, `unattended-upgrades`, `certbot`, `fail2ban`, `age`, `rclone`, and
+`jq`. Bun is downloaded at the version of
 `.bun-version` and checked against a checksum kept in the repository.
 
 **Cloud firewall, the first barrier.**
 
 | Direction | Port | From or to | Reason |
 | --- | --- | --- | --- |
-| In | 443/tcp | The published ranges of Cloudflare, IPv4 and IPv6 | Web |
+| In | 80/tcp, 443/tcp | Any, IPv4 and IPv6 | Web. 80 only for the certificate check and the redirect |
 | In | 22/tcp | The addresses the owner lists | Administration |
-| In | everything else | refused | 80, 25, 5432, 3100, and 8788 included |
-| Out | 443/tcp, 80/tcp | Any | Packages, Google, PTAX, push, backup |
+| In | everything else | refused | All UDP, 25, 5432, 3100, and 8788 included |
+| Out | 443/tcp, 80/tcp | Any | Packages, certificate, Google, PTAX, push, backup |
 | Out | 2465/tcp | Any | Mail relay (2525 only if the relay is exchanged) |
 | Out | 53/tcp and udp, 123/udp | Any | Names and clock |
 
-**nftables, the second barrier.** The same input rules, default `drop`, loopback and
-established traffic accepted, and new connections to 22 limited to 10 a minute. The Cloudflare
-ranges are two named sets in `/etc/nftables.d/cloudflare.nft`. Weekly, a timer downloads the
-published lists, and only warns the owner when they differ: the change is applied by hand in
-both places. New rules are loaded with a five-minute automatic return, so that a mistake does
-not close the administration port.
+**nftables, the second barrier.** The same input rules, default `drop`, loopback and established
+traffic accepted. It adds, for each IPv4 address or IPv6 `/64`: at most 100 open connections, 50
+new connections a second with a burst of 100, and 10 new connections a minute on port 22. Ping is
+limited to 5 a second. New rules are loaded with a five-minute automatic return, so that a mistake
+does not close the administration port.
 
 **System.**
 
@@ -179,64 +179,74 @@ bounce_queue_lifetime = 4h
 
 ### 2.7 Phase D: domain and floods (XNU-385)
 
-**Order.** First copy the present records to Cloudflare, unproxied, and only then change the name
-servers. This changes nothing for a visitor. DNSSEC is off today, so no signature can break; it
-is turned on after the change is complete. The records of the product change only in phase G.
+**Order.** The records stay at the registrar. `api` and `office` do not exist today, so they are
+created in this phase and can be tested without touching the main address. `x-coach.app` still
+leads to the former host, and changes only in phase G. A day before it, its time to live goes down
+to 600 seconds.
 
-| Name | Type | Value | Proxied | Phase |
-| --- | --- | --- | --- | --- |
-| `x-coach.app` | A, AAAA | `<server-address>` | Yes | G |
-| `www` | CNAME | `x-coach.app` | Yes, redirects to it | G |
-| `api` | A, AAAA | `<server-address>` | Yes | G |
-| `office` | A, AAAA | `<server-address>` | Yes | G |
-| `x-coach.app` | MX | The three hosts Email Routing shows | No | D |
-| `x-coach.app` | TXT | `v=spf1 include:_spf.mx.cloudflare.net ~all`, as Email Routing shows it | No | D |
-| `send` | MX and TXT | The return-path host and SPF Resend shows | No | C |
-| `resend._domainkey` | TXT | The DKIM key Resend shows | No | C |
-| `_dmarc` | TXT | `v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:dmarc@x-coach.app` | No | C, then `p=reject` after 14 clean days |
+| Name | Type | Value | Phase |
+| --- | --- | --- | --- |
+| `api` | A, AAAA | `<server-address>` | D |
+| `office` | A, AAAA | `<server-address>` | D |
+| `x-coach.app` | A, AAAA | `<server-address>`, in place of the former host | G |
+| `www` | CNAME | `x-coach.app`, as today. nginx redirects it | — |
+| `x-coach.app` | CAA | `0 issue "letsencrypt.org"` | D |
+| `x-coach.app` | MX | The two hosts ImprovMX shows | D |
+| `x-coach.app` | TXT | The SPF record ImprovMX shows, ending in `~all` | D |
+| `send` | MX and TXT | The return-path host and SPF Resend shows | C |
+| `resend._domainkey` | TXT | The DKIM key Resend shows | C |
+| `_dmarc` | TXT | `v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:dmarc@x-coach.app` | C, then `p=reject` after 14 clean days |
 
 - There is one SPF record for each name. The two services do not share one, because Resend uses
   the `send` name.
 - The values shown by a panel win over this table.
-- Email Routing sends `contato@`, `postmaster@`, `abuse@`, and `dmarc@` to the owner's inbox.
-- No record names the server without the proxy, not even `mail`. After the cutover, check it.
+- The present `_dmarc` record sends its reports to the registrar's service. This one replaces it.
+- ImprovMX sends `contato@`, `postmaster@`, `abuse@`, and `dmarc@` to the owner's inbox.
 
-**Cloudflare settings.** TLS mode Full (strict), with an origin certificate for `x-coach.app` and
-`*.x-coach.app` on the server. Minimum TLS 1.2. Always HTTPS on. Client certificate to the origin
-at zone level, with our own certificate. Cache bypass for `/v1/*`, `/internal/*`, `/app`, and all
-of `api` and `office`. Rewriting of pages, scripts, and addresses off, so that the content policy
-stays true.
+**Certificate.** `certbot` with the HTTP check, first against the test service, then for `api` and
+`office` in this phase, and for `x-coach.app` and `www` in phase G, right after the record changes.
+Its timer renews it, and reloads nginx. An alert warns 14 days before the end. TLS 1.2 and 1.3 only.
 
 **Rules against floods.**
 
 | Layer | Rule | Starting value |
 | --- | --- | --- |
-| Cloudflare | Automatic protection of layers 3, 4, and 7 | Always on |
-| Cloudflare | The one free rate rule: paths with `/auth/` | 20 requests in 10 s for one address, refused for 10 s |
-| Firewall | Only Cloudflare reaches 443 | Section 2.4 |
+| Server company | Protection on layers 3 and 4 | Always on |
+| Company firewall | Everything except 80, 443, and the owner's 22 is refused | Section 2.4 |
+| nftables | Open and new connections for one address | 100 open, 50 a second |
+| System | SYN cookies, and a larger queue of new connections | `tcp_max_syn_backlog` 4096 |
+| nginx | A name that is not ours | Refused before the certificate |
 | nginx | Requests to `/v1` for one visitor | 20 a second, burst 60 |
 | nginx | Sign-in, sign-up, password, and invitation routes | 30 a minute, burst 10 |
 | nginx | Pages of the site | 20 a second, burst 60 |
 | nginx | Connections for one visitor | 40 |
 | nginx | Slow requests | header 10 s, body 15 s, send 15 s, keep-alive 30 s |
 | nginx | Size of a body | 1 MB, and 8 MB for the upload routes the API lists |
+| nginx | Connections of the whole server | 1,000 |
+| fail2ban | An address refused by the limits 30 times in a minute | Closed for 10 minutes |
 | API | Present attempt limits (002/FR-021) | Unchanged |
 
-The visitor address, without which every limit would count Cloudflare as one visitor:
+nginx answers 429 above a limit. An IPv6 visitor is counted by its `/64`. Nothing stands in front of
+nginx, so the visitor address is the one of the connection, and it overwrites what was sent:
 
 ```
-include /etc/nginx/cloudflare-ranges.conf;   # set_real_ip_from, one line per range
-real_ip_header CF-Connecting-IP;
-proxy_set_header x-real-ip $remote_addr;     # overwrites what the visitor sent
+proxy_set_header x-real-ip $remote_addr;
 ```
 
-The API gets `CLIENT_ADDRESS_HEADER=x-real-ip`.
+The API gets `CLIENT_ADDRESS_HEADER=x-real-ip`. The files of `/app` and of the backoffice are sent
+with long cache times, except `index.html` and the service worker.
 
-**During an attack:** turn on Under Attack mode at Cloudflare, read the addresses and paths in its
-panel, block them there, and turn it off when the traffic is normal. It shows a challenge that can
-stop the API for the app, so it is the last measure. **If Cloudflare is down:** with the owner's
-approval, open 443 to every address in both firewalls, turn off the client certificate, install a
-public certificate, and unproxy the records. Rehearse the commands, not the change.
+**During an attack.**
+
+1. Look at the network graph of the panel, the open connections, and the most frequent addresses
+   and paths of the nginx log.
+2. Few addresses: add them to the closed set of nftables.
+3. Many addresses on one path: lower its limit, or close that path for a time.
+4. Many addresses everywhere: lower the general limits by half, and close the ranges that have no
+   customers.
+5. The company stopped the traffic to the address: open a ticket, and wait for the time it states.
+   A new address, with the records changed, is the way out if it lasts.
+6. If it repeats, the owner decides again whether a service stands in front (0058).
 
 **Gate:** AC-012.1, AC-013.2, AC-014.1, AC-014.2, AC-014.3.
 
@@ -303,7 +313,7 @@ with `--host-resolver-rules`. No record changes.
 
 **Load test.** 50 visitors for ten minutes, on pages, the catalog, and sign-in, from the tunnel or
 the server. Pass: no error, 95% of answers under one second, and memory under 80%. Otherwise the
-limits change, or the owner chooses a larger server. **It never runs through Cloudflare.**
+limits change, or the owner chooses a larger server. It never leaves the server's own network.
 
 **Gate:** AC-001.*, AC-004.*, AC-005.*, AC-006.1, NFR-001, NFR-002.
 
@@ -323,7 +333,7 @@ The secret of the jobs reaches `curl` through a file, never the command line, wh
 could read it.
 
 **Backup.** `pg_dump -Fc`, encrypted with `age` for the owner's public key, sent with `rclone` to a
-bucket whose key can write and not delete, and locked for 30 days. Default: Cloudflare R2, which
+bucket whose key can write and not delete, and locked for 30 days. Default: Backblaze B2, which
 has 10 GB free. The server keeps the last two encrypted copies. The database passwords and the
 files of `/etc/xnurse` are not in it.
 
@@ -335,7 +345,7 @@ every three months.
 **Alerts.** The monitoring of the server company warns about processor, memory, and disk. A check
 from outside opens the site and `/v1/health` every minute. `xnurse-watch` calls a second outside
 address every five minutes, and that service warns when the call stops or reports a failure: it
-works even when mail does not. Check the price of the outside check before choosing it.
+works even when mail does not. Default for the check from outside: the one of the server company, one free and US$ 1 a month for each other.
 
 **Gate:** AC-007.*, AC-008.1, AC-011.1.
 
@@ -347,11 +357,11 @@ Needs one explicit yes from the owner, after every line is checked:
 - [ ] A restore drill passed, and a forced failed release returned
 - [ ] Mail reached two different outside inboxes, not in spam
 - [ ] The Google client allows `https://x-coach.app`
-- [ ] The edge certificate of Cloudflare is active for the four names. `.app` domains open only
-  over HTTPS, so there is no fallback
+- [ ] The certificates of `api` and `office` work and one renewal was tested. `.app` domains open
+  only over HTTPS, so the certificate of `x-coach.app` is issued minutes after the record changes
 - [ ] The first operator signs in with a second factor
 
-Then create the proxied records of section 2.7, run the browser suite against the real addresses
+Then change the record of `x-coach.app`, issue its certificate, run the browser suite against the real addresses
 with a test account that is deleted afterwards, and watch for one hour. **Return:** put back the
 former record. That host answers 402, so the real return is a fix or the previous release.
 
@@ -395,12 +405,13 @@ No change. The database starts from the committed migrations and catalog.
 
 ## 6. Security and privacy
 
-- Three barriers before the API: Cloudflare, two firewalls, and the client certificate.
+- Three barriers before the API: the company's protection and firewall, nftables, and nginx.
 - Services have no shell, cannot write their own code, and see only their own secrets.
-- Health fields stay sealed in the database, in the dumps, and in the backups. Cloudflare can read
-  traffic in transit, which the owner accepts in 0058.
+- Health fields stay sealed in the database, in the dumps, and in the backups. No
+  other company reads the traffic between the visitor and the server.
 - Logs hold method, path, status, and visitor address, for 14 days, and no body or query.
-- The server address is not in the repository, in Linear, or in a record.
+- The server address is public in the domain records, and is still not written in the repository or
+  in Linear.
 
 ## 7. Risks and mitigations
 
@@ -411,7 +422,9 @@ No change. The database starts from the committed migrations and catalog.
 | Sign-up is abused to send mail | Limits on the route at three layers, and an alert on the number of messages |
 | The administrator is locked out | Five-minute automatic return of the rules, and the panel console, which does not use port 22 |
 | The owner's network address changes | The list is changed in the panel |
-| Cloudflare ranges change | Weekly comparison and warning |
+| A flood of valid requests | Limits at three layers, alerts, and the procedure of section 2.7 |
+| A shared address of a mobile network reaches the limits | High starting values, adjusted with measured traffic |
+| The certificate is not renewed | Alert 14 days before the end |
 | A migration breaks the previous release | Additive migrations (0041), backup before each release |
 | A stolen package or a wrong one | Checksum and attestation verified before the command |
 | The server is lost | Setup from the repository, encrypted backup elsewhere, keys kept by the owner |
@@ -420,7 +433,7 @@ No change. The database starts from the committed migrations and catalog.
 ## 8. Decisions
 
 [0055](../../decisions/0055-own-server.md), [0057](../../decisions/0057-account-mail-relay.md), and
-[0058](../../decisions/0058-edge-protection.md). 0056 (Jenkins) is on hold.
+[0058](../../decisions/0058-server-protection.md). 0056 (Jenkins) is on hold.
 
 ## 9. Rollout
 
@@ -448,6 +461,5 @@ needs E. G needs all of them. H needs G.
 | Rights the migrations need from the owner role | Phase B, in a disposable PostgreSQL 16 |
 | Whether the site build needs a running API | Phase B |
 | Memory of the two Bun processes under load | Phase E |
-| Price of the outside availability check | Phase F |
 | Exact values of the mail records | Phases C and D, from the panels |
 | Whether the free relay accepts the domain without a manual review | Phase C |
