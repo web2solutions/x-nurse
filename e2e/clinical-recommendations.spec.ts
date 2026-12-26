@@ -3,6 +3,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import type { ProductInput } from '@x-nurse/contracts';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword, operatorSession } from './support';
 import { db, jobSecret, resetAttempts } from './training-support';
@@ -319,6 +320,7 @@ async function fillRecommendation(page: Page, citationTitle: string | null) {
     await page.getByLabel('Publicação').selectOption({ label: citationTitle });
   }
   await page.getByRole('button', { name: 'Salvar recomendação' }).click();
+  await confirmOfficeWrite(page);
 }
 
 test('005/FR-026 the operator form saves, refuses, discards, and publishes a recommendation', async ({
@@ -403,6 +405,7 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   );
 
   await page.getByRole('button', { name: 'Remover recomendação' }).click();
+  await confirmOfficeWrite(page, true);
   await expect(page.getByText('Sem publicação ligada')).toHaveCount(0);
 
   await fillRecommendation(page, paperTitle);
@@ -419,6 +422,7 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await page.getByLabel('Tipo de evidência (EN)').fill('Clinical trial.');
   await page.getByLabel('Publicação').selectOption({ label: paperTitle });
   await page.getByRole('button', { name: 'Salvar recomendação' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByText('Um rascunho posterior fica sem publicar.')).toBeVisible();
   await page.getByTestId('language-switch').click();
   await expect(page.getByRole('heading', { name: 'Clinical recommendations' })).toBeVisible();
@@ -810,6 +814,7 @@ async function saveNamedRecommendation(
   await form.getByLabel('Tipo de evidência (EN)').fill('Clinical trial.');
   await form.getByLabel('Publicação').selectOption({ label: citationTitle });
   await form.getByRole('button', { name: 'Salvar recomendação' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByText(textPt)).toBeVisible();
 }
 
@@ -897,6 +902,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
   await saveNamedRecommendation(page, firstPt, firstEn, paperTitle);
   await publishProductFromScreen(page, request, 1);
   await page.getByRole('button', { name: 'Remover recomendação' }).click();
+  await confirmOfficeWrite(page, true);
   await expect(page.getByText(firstPt)).toHaveCount(0);
   await saveNamedRecommendation(page, secondPt, secondEn, paperTitle);
   await publishProductFromScreen(page, request, 2);
@@ -976,6 +982,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
     .getByRole('button', { name: 'Publicar' }).click();
   await expect(editor.getByTestId('editorial-history-list').getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Remover recomendação' }).click();
+  await confirmOfficeWrite(page, true);
   await expect(page.getByText(firstPt)).toHaveCount(0);
   await saveNamedRecommendation(page, secondPt, secondEn, paperTitle);
   await editor.getByRole('button', { name: 'Publicar' }).click();

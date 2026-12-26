@@ -44,6 +44,8 @@ const ids = new Map<Name, string>();
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
+  // Another suite may hold the food catalog for the length of one of its tests.
+  test.setTimeout(300_000);
   expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile(rows)))).toContain('"upserts":2');
   const client = await db();
   try {
@@ -127,6 +129,7 @@ test('scenario 1: the diary records Limão with the published fiber and carbohyd
   await pickFood(page, idOf('Limão'), 'Limão');
   await page.getByLabel('Quantidade de Limão').fill('100');
   await page.getByTestId('nutrition-log').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const [entry] = (await readDay(request, a.token)).entries;
   expect(entry?.grams).toBe(100);
   expect(entry?.nutrients.carbohydrate).toBe(9.32);

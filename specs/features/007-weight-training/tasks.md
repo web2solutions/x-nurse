@@ -135,3 +135,7 @@ is a regression correction, not delivery of a new domain feature.
 - [x] Every acceptance criterion has a passing Playwright test in Phase B, through the real screen and API against Postgres
 - [x] No runtime path of this feature reads fixtures, keeps member data in memory, or returns hardcoded data
 - [x] Spec status set to `Done` and `specs/README.md` index updated
+
+XNU-363 maintains T-118 (007/FR-015, NFR-004). Check visible seeded cards
+and no horizontal overflow on mobile and desktop in `e2e/training-catalogs.spec.ts`.
+Require both screenshots and the full browser gate.

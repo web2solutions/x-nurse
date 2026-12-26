@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
+import { member } from './nutrition-support';
+import { shareGroup } from './training-support';
+import { identity, projection } from './lake-projection';
 import { signUpCustomer } from './support';
 import choose from './choice';
 
@@ -80,4 +83,67 @@ test('AC-002.1 NFR-005 a member saves the profile, reads it back, and out-of-ran
   await page.goto(`${new URL(page.url()).origin}/perfil`);
   await expect(page.getByLabel('Nível de atividade')).toHaveValue('Atleta');
   await expect(page.getByLabel('Objetivos')).toHaveValue('Ganhar massa magra');
+});
+
+// 034/T-005 AC-012.1–3. Check the actual sealed projection after each change.
+test('lake consent is separate, opt-in only and revocable', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const email = await signUpCustomer(page, request);
+  await page.getByRole('link', { name: 'Meu perfil' }).first().click();
+  const consent = page.getByRole('checkbox', { name: /Autorizo o uso/ });
+  await expect(consent).not.toBeChecked();
+  await page.getByLabel('Peso (kg)').fill('72,5');
+  const other = await member(request, 'lake-other');
+  const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await owner.connect();
+  try {
+    await shareGroup(owner, email, other.email);
+    const subject = await identity(email);
+    const partner = await identity(other.email);
+    const save = async (enabled: boolean) => {
+      await consent.setChecked(enabled);
+      const submit = page.getByRole('button', { name: 'Salvar perfil' });
+      if (enabled) {
+        // 034/FR-012. Hold the real write open while a second submission is attempted.
+        await owner.query('BEGIN');
+        try {
+          await owner.query('SELECT 1 FROM profiles WHERE member_id=$1 FOR UPDATE', [subject.member]);
+          await submit.click();
+          await expect(consent).toBeDisabled();
+          await expect(submit).toBeDisabled();
+          await submit.evaluate((button) => button.closest('form')?.requestSubmit());
+        } finally {
+          await owner.query('ROLLBACK');
+        }
+      } else await submit.click();
+      await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
+      await expect(consent).toBeEnabled();
+      await page.reload();
+      await expect(consent).toBeChecked({ checked: enabled });
+      const rows = await projection(subject);
+      expect(rows).toHaveLength(enabled ? 1 : 0);
+      if (enabled) expect(rows[0]?.sealed).not.toContain('72.5');
+      expect(await projection(partner, subject.member)).toHaveLength(0);
+    };
+    await save(false);
+    await save(true);
+    await save(false);
+
+    // 034/FR-012. Lose the response only after the real API commits the opt-in.
+    await consent.check();
+    await page.route('**/v1/app/profile', async (route) => {
+      expect(route.request().method()).toBe('PUT');
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+      await route.abort('failed');
+    }, { times: 1 });
+    await page.getByRole('button', { name: 'Salvar perfil' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    expect(await projection(subject)).toHaveLength(1);
+    await save(false);
+    const stored = await owner.query<{ lake_consent: boolean }>('SELECT lake_consent FROM profiles WHERE member_id=$1', [subject.member]);
+    expect(stored.rows[0]?.lake_consent).toBe(false);
+  } finally {
+    await owner.end();
+  }
 });

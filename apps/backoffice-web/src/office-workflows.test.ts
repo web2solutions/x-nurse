@@ -5,6 +5,7 @@ import {
   createElement, useEffect, type ReactElement, type ReactNode,
 } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -159,6 +160,7 @@ describe('024/FR-006 office workflows against the live API', () => {
       if (createForm instanceof HTMLFormElement) createForm.requestSubmit();
       else click(foods.host.querySelector('[data-testid="create-submit"]'));
     });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     expect(foods.host.querySelector('[data-testid="nutrition-admin-error"]')?.textContent ?? '')
       .toBe('');
@@ -183,6 +185,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     await foods.act(async () => {
       click(foods.host.querySelector('[data-testid^="confirm-save-"]'));
     });
+    await acceptWrite();
     const waitFor = async (selector: string) => {
       await FrontEndCoverage.waitUntilSelector(foods.host, foods.act, selector, 20_000);
     };
@@ -198,6 +201,7 @@ describe('024/FR-006 office workflows against the live API', () => {
       const submit = foods.host.querySelector<HTMLButtonElement>('[data-testid^="estimate-submit-"]');
       expect(submit?.disabled).toBe(false);
       await foods.act(async () => { click(submit); });
+      await acceptWrite();
     };
     await estimate('vitaminB9', '400');
     await waitFor('[data-testid^="estimate-error-"]');
@@ -208,6 +212,7 @@ describe('024/FR-006 office workflows against the live API', () => {
       .toMatch(/pendente|pending/iu);
     const accept = foods.host.querySelector('[data-testid="estimate-accept-vitaminB9"]');
     await foods.act(async () => { click(accept); });
+    await acceptWrite();
     await openSavedRow(foods, 'vitaminB9', /200/u);
     expect(foods.host.querySelector('[data-testid="prov-field-vitaminB9"]')?.textContent).toContain('200');
     expect(foods.host.querySelector('[data-testid^="estimate-error-"]')).toBeNull();
@@ -266,6 +271,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     await training.act(async () => {
       submitLaunch();
     });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilSettled(training.host, training.act);
     const { host, act } = training;
     await FrontEndCoverage.waitUntilSelector(host, act, '[role="alert"]', 5000);
@@ -275,6 +281,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     const toggle = async (expected: RegExp) => {
       await act(async () => { fill(launchPassword, 'operator long password'); });
       await act(async () => { submitLaunch(); });
+      await acceptWrite();
       const badge = host.querySelector<HTMLElement>('[data-testid="launch-state"]')!;
       await FrontEndCoverage.waitUntilText(badge, act, expected);
       expect(host.querySelector('[role="alert"]')).toBeNull();
@@ -297,11 +304,19 @@ describe('024/FR-006 office workflows against the live API', () => {
     await training.act(async () => {
       click(training.host.querySelector('[data-testid^="save-exercise-"]'));
     });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilSettled(training.host, training.act);
-    await training.act(async () => {
-      click(training.host.querySelector('[data-testid^="confirm-title-"]'));
-    });
-    await FrontEndCoverage.waitUntilSettled(training.host, training.act);
+    const titleToggle = () => host.querySelector<HTMLInputElement>('[data-testid^="confirm-title-"]');
+    const checked = titleToggle()?.checked;
+    const toggleTitle = async () => {
+      await training.act(async () => { click(titleToggle()); });
+      await acceptWrite();
+      await FrontEndCoverage.waitUntilSettled(training.host, training.act);
+    };
+    await toggleTitle();
+    expect(titleToggle()?.checked).toBe(!checked);
+    await toggleTitle();
+    expect(titleToggle()?.checked).toBe(checked);
     expect(training.host.textContent ?? '').toMatch(/Treino|Training|exerc/iu);
     const save = '[data-testid^="save-program-"]';
     await act(async () => {
@@ -309,6 +324,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     });
     expect(host.querySelector<HTMLButtonElement>(save)?.disabled).toBe(false);
     await act(async () => { click(host.querySelector(save)); });
+    await acceptWrite();
     const saved = `${save}[aria-label$="Rotina revisada"]:disabled`;
     await FrontEndCoverage.waitUntilSelector(host, act, saved, 5000);
     expect(host.querySelector(save)?.getAttribute('aria-label')).toContain('Rotina revisada');
@@ -317,6 +333,7 @@ describe('024/FR-006 office workflows against the live API', () => {
       if (!retire) throw new Error(`Missing retirement button for ${kind}`);
       const row = `[data-testid="${retire.closest('tr')!.dataset.testid}"]`;
       await act(async () => { retire.click(); });
+      await acceptWrite(true);
       const deadline = Date.now() + 5000;
       const untilRemoved = async (): Promise<void> => {
         if (!retire.isConnected || Date.now() >= deadline) return;
@@ -354,6 +371,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     await accounts.act(async () => {
       click(button(panel, /Salvar duração|Save duration/u));
     });
+    await acceptWrite();
     await waitFor('[data-testid="reveal-notice"]');
     expect(accounts.host.querySelector('[data-testid="reveal-notice"]')?.textContent)
       .toMatch(/10 min/u);
@@ -391,13 +409,14 @@ describe('024/FR-006 office workflows against the live API', () => {
       await open();
       await foods.act(async () => { fill(control('calorie-correction-value'), '80'); });
       await foods.act(async () => { click(control('calorie-correction-save')); });
+      await acceptWrite();
       await openSavedRow(foods, 'calories', /confirmado|confirmed/iu, control('provenance'));
       const data = foods.host.querySelector('[data-testid="prov-field-calories"]');
       expect(data?.textContent).toContain('80');
       expect(data?.textContent).toContain('10');
       expect(data?.textContent).toMatch(/confirmado|confirmed/iu);
       expect(control('calorie-correction')).toBeNull();
-      expect(control('provenance-flags')?.textContent).toContain('calorie-mismatch');
+      expect(control('provenance-flags')?.textContent).toContain('Calorias divergentes');
     } finally {
       await foods.close();
     }
@@ -421,6 +440,7 @@ describe('024/FR-006 office workflows against the live API', () => {
       if (!(form instanceof HTMLFormElement)) throw new Error('Missing invitation form');
       form.requestSubmit();
     });
+    await acceptWrite();
     const row = '[data-testid="operator-row-convidado@example.test"]';
     await FrontEndCoverage.waitUntilSelector(operators.host, operators.act, row);
     expect(operators.host.querySelector(row)?.textContent).toContain('convidado@example.test');
@@ -430,6 +450,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     const button = (label: RegExp) => [...operators.host.querySelectorAll(`${detail} button`)]
       .find((control) => label.test(control.textContent ?? ''));
     await operators.act(async () => { click(button(/Reenviar convite|Resend invite/u)); });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilText(
       operators.host,
       operators.act,
@@ -459,6 +480,7 @@ describe('024/FR-006 office workflows against the live API', () => {
     await foods.act(async () => {
       click(foods.host.querySelector('[data-testid^="estimate-submit-"]'));
     });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     await FrontEndCoverage.interact(foods.host, foods.act, 16);
     expect(foods.host.textContent ?? '').toMatch(/Foods|Alimentos|Arroz/u);

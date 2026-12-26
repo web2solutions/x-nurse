@@ -83,3 +83,12 @@ describe('gmail mailer', () => {
     expect(notice.text + notice.subject).not.toMatch(/token|senha temporária/i);
   });
 });
+
+it('002/T-141 sends only the event type and reference to the operational owner', async () => {
+  const sent: string[] = [];
+  const mailer = new GmailMailer('alias@example.test', {
+    sendMail: async (message) => { sent.push(message.to, message.subject, message.text); },
+  });
+  await mailer.sendSecurityAlert('owner@example.test', 'renewal_reuse', 'event-reference');
+  expect(sent).toEqual(['owner@example.test', 'Reutilização de sessão', 'Referência do evento: event-reference']);
+});

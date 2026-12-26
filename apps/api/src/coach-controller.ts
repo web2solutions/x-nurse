@@ -396,6 +396,7 @@ export default class CoachController {
     const header = request.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = token ? await this.#deps.operators.session(token) : null;
+    if (session) request.identify?.(session.id);
     if (!session) {
       return fail(401, 'session_ended');
     }

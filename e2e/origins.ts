@@ -1,3 +1,5 @@
+import PortOffset from '../tools/e2e/src/port-offset';
+
 // Where the end-to-end servers listen. E2E_PORT_OFFSET moves every port at once, so a run in one
 // checkout does not reuse servers another checkout already started on the default ports.
 // The empty-catalog suite (XNU-112) runs its own servers on its own database, 40 ports higher,
@@ -11,10 +13,7 @@ const suiteOffsets: Record<string, number> = {
 };
 const suiteOffset = suiteOffsets[process.env.E2E_SUITE ?? ''] ?? 0;
 const rawOffset = process.env.E2E_PORT_OFFSET;
-if (!process.env.CI && (rawOffset === undefined || rawOffset === '')) {
-  throw new Error('E2E_PORT_OFFSET is required so this run owns its database and ports (XNU-277).');
-}
-const offset = Number(rawOffset ?? '0') + suiteOffset;
+const offset = (process.env.CI ? Number(rawOffset ?? '0') : PortOffset.local(rawOffset)) + suiteOffset;
 
 export const ports = {
   api: 8788 + offset,

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword, signUpCustomer } from './support';
 import { api, jobSecret } from './training-support';
@@ -79,6 +80,7 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     const row = review.getByTestId('review-row').filter({ hasText: formula });
     await expect(row.getByTestId('review-composition')).toHaveText('BPC-157 5 mg · TB-500 2 mg');
     await row.getByTestId('review-approve').click();
+    await confirmOfficeWrite(page);
     await expect(review.getByTestId('review-row').filter({ hasText: formula })).toHaveCount(0);
 
     // Public, but not published: the public catalog does not show it yet.
@@ -90,6 +92,7 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     await page.getByLabel('Resumo (PT)').fill('Fórmula da casa, revisada pelo time.');
     await page.getByLabel('Resumo (EN)').fill('Household formula, reviewed by the team.');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     await page.getByRole('button', { name: 'Publicar' }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();

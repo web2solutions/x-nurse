@@ -6,6 +6,7 @@ import { LogOut, Timer } from 'lucide-react';
 import {
   Avatar, Button, DeniedPanel, Logo, OperatorShell, buttonVariants, cn,
 } from '@x-nurse/ui';
+import { OptionalFactor } from './optional-factor';
 import { RouterLink } from './router-link';
 import { useOfficeSession } from './session';
 import { LanguageSwitch, useLanguage } from './language';
@@ -79,6 +80,9 @@ function OperatorAccount() {
           <span className="max-w-48 truncate text-[10px] text-subtle" data-testid="operator-roles">{roles}</span>
         </span>
       </div>
+      {session?.canRemoveFactor ? (
+        <OptionalFactor key={email} token={session.token} email={email} />
+      ) : null}
       <Button
         variant="ghost"
         size="icon"

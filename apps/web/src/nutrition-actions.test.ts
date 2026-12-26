@@ -126,7 +126,7 @@ async function sendPhoto(host: HTMLElement, readable: boolean) {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     if (readable) await waitFor(host, id('photo-review'));
-    else await FrontEndCoverage.waitUntilText(host, act, /Could not read this photo/u);
+    else await FrontEndCoverage.waitUntilText(host, act, /Não foi possível ler esta foto/u);
   } finally {
     if (encoder) Object.defineProperty(canvas, 'toBlob', encoder);
     else Reflect.deleteProperty(canvas, 'toBlob');
@@ -441,7 +441,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       };
       await click(host, id('nutrition-start'));
       await scan();
-      await press(control(host, dialog), 'The label changed');
+      await press(control(host, dialog), 'O rótulo mudou');
       await fill(host, 'input[data-autofocus]', 'Iogurte revisado');
       await click(host, id('nutrition-own-food-save'));
       await untilGone(host, id('nutrition-own-food-form'));
@@ -521,7 +521,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       await fill(form, code, barcode);
       await click(form, id('nutrition-own-food-save'));
       const notice = await waitFor(form, id('barcode-taken'));
-      expect(notice.textContent).toContain('This code is already on Cereal original');
+      expect(notice.textContent).toContain('Este código já está em Cereal original');
       expect(await holders()).toMatchObject([{ ownFoodId: previous.ownFoodId }]);
       await click(notice, id('barcode-move'));
       await waitFor(host, id('nutrition-log'));
@@ -552,16 +552,16 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       await press(control(host, dialog), 'Lanche da tarde');
       await click(host, id('photo-open'));
       const notice = await waitFor(host, id('photo-notice'));
-      expect(notice.textContent).toContain('We do not keep the photo');
+      expect(notice.textContent).toContain('Não guardamos a foto');
       await click(host, id('photo-accept'));
       await sendPhoto(host, true);
       const review = control(host, id('photo-review'));
-      expect(review.textContent).toContain('cannot be used to check allergens');
+      expect(review.textContent).toContain('não serve para conferir alergênicos');
       expect(review.textContent).toContain('Jiló');
       const save = id('nutrition-log');
       expect(control(host, save).hasAttribute('disabled')).toBe(true);
-      expect(host.textContent).toContain('Enter the amount of Quinoa');
-      expect(control(host, id(`nutrition-item-${corn}`)).textContent).toContain('Check that');
+      expect(host.textContent).toContain('Informe a quantidade de Quinoa');
+      expect(control(host, id(`nutrition-item-${corn}`)).textContent).toContain('Confira se');
       expect(host.querySelectorAll(id('nutrition-estimate'))).toHaveLength(2);
       await click(host, id('photo-unmatched'));
       await waitFor(host, id('nutrition-food-search-empty'));
@@ -595,7 +595,7 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       await click(host, id('photo-withdraw'));
       await waitFor(host, id('photo-notice'));
       expect((await api.mealPhotoAccess(live.memberToken)).accepted).toBe(false);
-      await press(control(host, dialog), 'Not now');
+      await press(control(host, dialog), 'Agora não');
       expect(host.querySelector(id('nutrition-food-search'))).not.toBeNull();
       await key(control(host, dialog), 'Escape');
       expect(host.querySelector(id('nutrition-food-search'))).toBeNull();
@@ -1022,14 +1022,14 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
         live.connectBrowser('refuse-reads');
         await click(host, id('nutrition-start'));
         await click(host, id('barcode-open'));
-        await FrontEndCoverage.waitUntilText(host, act, /Could not open your foods/u);
+        await FrontEndCoverage.waitUntilText(host, act, /Não foi possível abrir os seus alimentos/u);
         live.connectBrowser();
-        await press(control(host, dialog), 'Try again');
+        await press(control(host, dialog), 'Tentar de novo');
         await waitFor(host, id('barcode-text'));
         await key(control(host, dialog), 'Escape');
         live.connectBrowser('refuse-reads');
         await click(host, id('photo-open'));
-        await FrontEndCoverage.waitUntilText(host, act, /Photo reading is not available/u);
+        await FrontEndCoverage.waitUntilText(host, act, /A leitura de foto não está disponível/u);
         await click(host, id('photo-search'));
         await fill(host, id('nutrition-food-search'), 'Milho');
         const retry = await waitFor(host, id('nutrition-food-search-error'));

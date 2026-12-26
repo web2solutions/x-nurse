@@ -3,15 +3,17 @@ import {
   Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Select, Textarea,
 } from '@x-nurse/ui';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
-type Owner = { kind: 'product' | 'article'; id: string };
+type Owner = { kind: 'product' | 'article'; id: string; name: string };
 
 /** Saves one clinical recommendation and the publication it links (005/FR-026). */
 export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revision?: number }) {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [rows, setRows] = useState<
   Awaited<ReturnType<typeof api.adminProductRecommendations>> | null
   >(null);
@@ -49,6 +51,7 @@ export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revi
       evidenceKindEn: text('evidenceKindEn'),
       citationId,
     };
+    if (!await confirmWrite(t('Salvar recomendação?', 'Save recommendation?'), owner.name)) return;
     try {
       if (owner.kind === 'product') {
         await api.adminSaveProductRecommendation(session.token, owner.id, input);
@@ -66,10 +69,13 @@ export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revi
     }
   };
 
-  const remove = async (recommendationId: string) => {
+  const remove = async (recommendationId: string, text: string) => {
     if (!session) {
       return;
     }
+    const excerpt = text.length > 90 ? `${text.slice(0, 90)}…` : text;
+    const action = t(`Remover “${excerpt}”?`, `Remove “${excerpt}”?`);
+    if (!await confirmWrite(action, owner.name, true)) return;
     try {
       if (owner.kind === 'product') {
         await api.adminDeleteProductRecommendation(session.token, owner.id, recommendationId);
@@ -88,6 +94,7 @@ export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revi
 
   return (
     <Card>
+      {writeDialog}
       <CardHeader>
         <CardTitle>{t('Recomendações clínicas', 'Clinical recommendations')}</CardTitle>
       </CardHeader>
@@ -110,7 +117,7 @@ export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revi
               type="button"
               variant="secondary"
               aria-label={t('Remover recomendação', 'Remove recommendation')}
-              onClick={() => { void remove(row.id); }}
+              onClick={() => { void remove(row.id, t(row.textPt, row.textEn)); }}
             >
               {t('Remover', 'Remove')}
             </Button>

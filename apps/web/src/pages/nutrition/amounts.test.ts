@@ -4,7 +4,7 @@ import {
 } from '@x-nurse/contracts';
 import {
   amountOf, dayReference, dayWithout, failureText, gramsOf, leftText, measuresOf, newItem,
-  nutrientIn, photoOf, pickOf, plateShares, proposedItem, portionOf, shiftDay, slotNow,
+  gramsAt, nutrientIn, pickOf, plateShares, proposedItem, portionOf, shiftDay, slotNow,
   sourcesOf, unitsOf, withMeasures, type BasketItem,
 } from './amounts';
 import { noFood } from './copy';
@@ -19,6 +19,7 @@ const food: ShelfFood = {
   category: 'Suplementos',
   serving: { unit: 'scoop', grams: 30 },
   per100: { calories: 400, protein: 80, fiber: null },
+  glycemicIndex: null,
   label: null,
 };
 
@@ -32,6 +33,7 @@ const entry = (id: string, nutrients: Record<string, number>): DiaryEntryView =>
   ownFoodId: null,
   foodName: id,
   category: null,
+  glycemicIndex: null,
   grams: 100,
   nutrients,
   mealSlot: 'lunch',
@@ -92,8 +94,9 @@ describe('portions', () => {
       confirmedFields: [],
       snapshot: {},
       working: {},
+      glycemicIndex: 73,
     };
-    expect(pickOf(view)).toMatchObject({ name: 'Rice', serving: null });
+    expect(pickOf(view)).toMatchObject({ name: 'Rice', serving: null, glycemicIndex: 73 });
     expect(pickOf({ ...view, servingMarkedDefault: false }).serving).toEqual({ unit: 'unit', grams: 100 });
   });
 });
@@ -125,6 +128,7 @@ describe('household measures and recipes (014/FR-045, FR-047)', () => {
       savedMeals: [],
       ownFoods: [],
       measures: [spoon, other],
+      reference: { amounts: {}, missing: [] },
     };
     expect(measuresOf(shelf, food)).toEqual([spoon]);
     expect(measuresOf(undefined, food)).toEqual([]);
@@ -212,7 +216,13 @@ describe('withMeasures (014/FR-047)', () => {
       id: null, foodId: 'f1', ownFoodId: null, label: 'colher de sopa', grams: 25, source: null,
     };
     const shelf = {
-      recent: [], favorites: [], avoided: [], savedMeals: [], ownFoods: [], measures: [measure],
+      recent: [],
+      favorites: [],
+      avoided: [],
+      savedMeals: [],
+      ownFoods: [],
+      measures: [measure],
+      reference: { amounts: {}, missing: [] },
     };
     const early = [item({})];
     expect(withMeasures(undefined, early)).toBe(early);
@@ -236,7 +246,11 @@ describe('texts of the day', () => {
   });
 
   test('a category without a picture has none', () => {
-    expect(photoOf('Grãos')).toEndWith('food/graos.jpg');
-    expect([photoOf('Suplementos'), photoOf(null)]).toEqual([null, null]);
+  });
+
+  test('029/FR-032 the grams of a recipe follow the portions and never reach zero', () => {
+    expect(gramsAt({ yieldPortions: 4 }, 400, 1.5)).toBe(150);
+    expect(gramsAt({ yieldPortions: 3 }, 100, 1)).toBe(33.33);
+    expect(gramsAt({ yieldPortions: 8 }, 0.02, 0.5)).toBe(0.01);
   });
 });

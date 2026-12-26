@@ -150,7 +150,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     if (second.status !== 'signed_in') return;
     expect(second.refreshToken).not.toBe(first.refreshToken);
 
-    await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused' });
+    await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused', accountId: expect.any(String) });
     await expect(sessions.renew(second.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
     await expect(sessions.renew('unknown', 'ua')).resolves.toEqual({ status: 'rejected' });
   });
@@ -274,7 +274,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
         revokeFamily: (family: string, at: Date) => store.revokeFamily(family, at),
       }),
     }, signUp);
-    await expect(racing.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused' });
+    await expect(racing.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused', accountId: expect.any(String) });
     await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
   });
 
@@ -617,7 +617,11 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       ...ports,
       google: {
         verify: async (idToken) => (idToken === 'good-token'
-          ? { subject: 'google-1', email: 'Google.User@Example.com' }
+          ? {
+            subject: 'google-1',
+            email: 'Google.User@Example.com',
+            issuedAtSeconds: Math.floor(now.getTime() / 1000),
+          }
           : null),
       },
     };
@@ -720,7 +724,11 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
       ...ports,
       google: {
         verify: async (idToken) => (idToken === 'good-token'
-          ? { subject: 'google-end', email: 'google-end@example.com' }
+          ? {
+            subject: 'google-end',
+            email: 'google-end@example.com',
+            issuedAtSeconds: Math.floor(now.getTime() / 1000),
+          }
           : null),
       },
     };
@@ -731,6 +739,21 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     if (created.status !== 'signed_in') throw new Error('google sign-in failed');
     const access = authorizeAccess(created.accessToken, 'app', secret, now);
     if (access.status !== 'authorized') throw new Error('access failed');
+    const issued = Math.floor(now.getTime() / 1000);
+    await Promise.all([undefined, -1, 301, 300].map(async (age) => {
+      const check = new CustomerSessions({
+        ...ports,
+        google: {
+          verify: async () => ({
+            subject: 'google-end',
+            email: 'google-end@example.com',
+            ...(age === undefined ? {} : { issuedAtSeconds: issued - age }),
+          }),
+        },
+      }, signUp);
+      await expect(check.confirmSensitive(access.accountId, { idToken: 'proof' }))
+        .resolves.toBe(age === 300 ? 'ok' : 'reauth_failed');
+    }));
     await expect(sessions.endAll(created.refreshToken, access.accountId, { idToken: 'bad-token' }))
       .resolves.toEqual({ status: 'reauth_failed' });
     await expect(sessions.endAll(created.refreshToken, access.accountId, { idToken: 'good-token' }))

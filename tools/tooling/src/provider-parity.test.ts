@@ -37,7 +37,7 @@ const actionsFile = () => load<Actions>('.github/workflows/ci.yml');
 
 /** Actions names its secrets and slices in the file; CircleCI injects both from outside. */
 const own = (environment: Environment = {}) => Object.fromEntries(Object.entries(environment)
-  .filter(([, value]) => !/^\$\{\{ (?:secrets|strategy)\./u.test(value)).sort());
+  .filter(([, value]) => !/^\$\{\{ (?:secrets|strategy|vars)\./u.test(value)).sort());
 const readToken = ['$', '{{ github.token }}'].join('');
 const step = (name: string, command: string, environment?: Environment, always = false) => (
   JSON.stringify([name, command.trim(), own(environment), always])
@@ -230,10 +230,12 @@ describe('workflow supply chain (026/NFR-002)', () => {
       .forEach((job) => expect(job.if).toBe(
         "vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'",
       ));
-    Object.values(jobs).filter((job) => job.if?.includes('refs/heads/main'))
-      .forEach((job) => expect(job.if).toBe(
-        "vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'",
-      ));
+    expect(jobs['sync-dev']!.if).toBe("vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'");
+    // 019/FR-011: only the owner's variable lets the pipeline write to the hosted database.
+    expect(jobs['hosted-catalog-seed']!.if).toBe(
+      "vars.CI_PROVIDER == 'actions' && vars.HOSTED_DATABASE_REFRESH == 'on' && github.ref == 'refs/heads/main'",
+    );
+    expect(Object.values(jobs).filter((job) => job.if?.includes('refs/heads/main'))).toHaveLength(2);
   });
 });
 
@@ -263,4 +265,17 @@ it('010/AC-006.2 T-361b runs the API, Next and managed functions on Bun', () => 
   const deploy = readFileSync('.github/workflows/deploy-vercel.yml', 'utf8');
   expect(deploy).toContain('bunx --bun vercel deploy');
   expect(readFileSync('apps/api/api/index.js', 'utf8')).toContain('process.versions.bun');
+});
+
+it('026/T-355 AC-006.1 verifies the pushed dev commit with one complete provider', () => {
+  const gate = load<Actions & { on: unknown }>('.github/workflows/dev-verified.yml');
+  expect(gate.on).toEqual({ push: { branches: ['dev'] } });
+  expect(gate.permissions).toEqual({ actions: 'read', contents: 'read', statuses: 'read' });
+  const job = gate.jobs['dev-verified']!;
+  expect(job.if).toBeUndefined();
+  const verifyStep = job.steps.at(-1)!;
+  expect(verifyStep.env).toEqual({ GH_TOKEN: readToken, SHA: ['$', '{{ github.sha }}'].join('') });
+  expect(verifyStep.run).toContain('bun run --silent ci:gate "$SHA"');
+  expect(verifyStep.run).toContain('actions|circleci) exit 0');
+  expect(verifyStep.run?.trim().endsWith('exit 1')).toBe(true);
 });

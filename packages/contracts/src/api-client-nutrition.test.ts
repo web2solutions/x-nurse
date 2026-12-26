@@ -17,6 +17,7 @@ const food = {
   confirmedFields: ['calories'],
   snapshot: { calories: 100 },
   working: { calories: 100 },
+  glycemicIndex: null,
 };
 
 const entry = {
@@ -27,6 +28,7 @@ const entry = {
   nutrients: { calories: 100, protein: 2 },
   ownFoodId: null,
   category: 'Grãos',
+  glycemicIndex: null,
   mealSlot: null,
   eatenAt: null,
 };
@@ -181,6 +183,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       category: null,
       serving: null,
       per100: {},
+      glycemicIndex: null,
       label: { barcode: '7891000315507', savedAt: '2026-12-19T10:00:00.000Z' },
     };
     const { api, calls } = client([
@@ -188,7 +191,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       [200, day],
       [200, day],
       [201, { localDay: '2026-12-17', entries: [entry] }],
-      [201, { logged: 2, skipped: ['Barra'] }],
+      [201, { logged: 2, ids: ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'], skipped: ['Barra'] }],
       [200, {
         recent: [], favorites: [own], avoided: [], savedMeals: [], ownFoods: [own], measures: [],
       }],
@@ -314,14 +317,15 @@ describe('api client nutrition calls (008/T-103)', () => {
       today: day, days: [], adherence: { planned: 4, eaten: 3, days: 30 }, shopping: [],
     };
     const { api, calls } = client([
-      [200, week], [200, week], [204, null], [204, null],
+      [200, week], [200, week], [200, { items: [{ id, grams: 120 }] }], [204, null],
       [200, { portions: [{ id, grams: 120 }], planned: macros }],
       [204, null], [204, null], [204, null], [204, null],
     ]);
     expect((await api.nutritionPlan('tok')).adherence.eaten).toBe(3);
     await api.nutritionPlan('tok', day);
     const meal = { localDay: day, mealSlot: 'lunch' } as const;
-    await api.savePlannedMeal('tok', { ...meal, items: [] });
+    expect((await api.savePlannedMeal('tok', { ...meal, items: [] })).items)
+      .toEqual([{ id, grams: 120 }]);
     await api.copyPlan('tok', { pairs: [{ fromDay: day, toDay: '2026-12-19' }] });
     expect((await api.adjustPlan('tok', { localDay: day, ids: [id] })).portions[0]!.grams).toBe(120);
     await api.savePlanPortions('tok', { localDay: day, portions: [{ id, grams: 120 }] });
@@ -582,10 +586,11 @@ describe('api client nutrition calls (008/T-103)', () => {
       carbohydrate: 20,
       fat: 1,
       phase: null,
+      plate: [],
     };
     const detail = {
       ...recipe,
-      steps: ['Cozinhe.'],
+      steps: [{ text: 'Cozinhe.', minutes: 10 }],
       items: [{
         foodId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
         foodName: 'Arroz',
@@ -595,7 +600,9 @@ describe('api client nutrition calls (008/T-103)', () => {
     };
     const { api, calls } = client([
       [200, {
-        diets: [{ slug: 'vegana', name: 'Vegana', summary: 'Sem animal.' }],
+        diets: [{
+          slug: 'vegana', name: 'Vegana', summary: 'Sem animal.', dishes: [],
+        }],
         choice: { dietSlug: null, fastingWindow: null, fastingLowDays: [] },
         suggestion: null,
         trainingToday: false,
@@ -610,8 +617,8 @@ describe('api client nutrition calls (008/T-103)', () => {
         menus: [],
         lowEnergyToday: false,
       }],
-      [200, { recipes: [recipe] }],
-      [200, { recipes: [recipe] }],
+      [200, { recipes: [recipe], total: 1, next: null }],
+      [200, { recipes: [recipe], total: 30, next: recipe.id }],
       [200, detail],
       [201, { id: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }],
       [200, {}],
@@ -623,10 +630,11 @@ describe('api client nutrition calls (008/T-103)', () => {
     expect((await api.nutritionDiets('tok')).diets[0]?.slug).toBe('vegana');
     expect((await api.nutritionDiet('tok', 'vegana')).name).toBe('Vegana');
     expect((await api.nutritionDietRecipes('tok')).recipes).toHaveLength(1);
-    expect((await api.nutritionDietRecipes('tok', {
-      diet: 'vegana', occasion: 'meal', q: 'Arroz',
-    })).recipes).toHaveLength(1);
-    expect((await api.nutritionDietRecipe('tok', recipe.id)).steps).toEqual(['Cozinhe.']);
+    expect(await api.nutritionDietRecipes('tok', {
+      diet: 'vegana', occasion: 'meal', q: 'Arroz', after: recipe.id, limit: 24,
+    })).toMatchObject({ total: 30, next: recipe.id });
+    expect((await api.nutritionDietRecipe('tok', recipe.id)).steps)
+      .toEqual([{ text: 'Cozinhe.', minutes: 10 }]);
     expect((await api.copyDietRecipe('tok', recipe.id)).id)
       .toBe('ffffffff-ffff-4fff-8fff-ffffffffffff');
     await api.saveDietChoice('tok', { dietSlug: 'vegana', fastingWindow: null });
@@ -635,6 +643,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     await api.saveDietTags('tok', 'ffffffff-ffff-4fff-8fff-ffffffffffff', { diets: ['vegana'] });
     expect(calls[2]!.url).toBe('http://api.test/v1/app/nutrition/diet-recipes');
     expect(calls[3]!.url).toContain('diet=vegana');
+    expect(calls[3]!.url).toContain(`after=${recipe.id}&limit=24`);
     expect(calls[5]!.method).toBe('POST');
     expect(calls[6]!.method).toBe('PUT');
   });

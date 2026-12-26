@@ -380,6 +380,26 @@ export default class NutritionEvolution {
     });
   }
 
+  /** The daily reference of one member for each vitamin and mineral, and fiber (029/FR-008). */
+  async reference(memberId: string, today: string): Promise<{
+    amounts: Record<string, number>; missing: readonly string[];
+  }> {
+    const profile = await this.#member.profile(memberId);
+    const person = {
+      sex: profile.biologicalSex,
+      ageYears: profile.birthDay === null
+        ? null
+        : LocalDayMath.completedYears(profile.birthDay, today),
+    };
+    return {
+      amounts: Object.fromEntries(micronutrients.flatMap((key) => {
+        const reference = NutrientReference.of(key, person);
+        return reference === null ? [] : [[key, reference.amount]];
+      })),
+      missing: NutritionEvolution.#missing(person),
+    };
+  }
+
   static #missing({ sex, ageYears }: Parameters<typeof NutrientReference.of>[1]): string[] {
     return [
       ...(sex === 'male' || sex === 'female' ? [] : ['biologicalSex']),

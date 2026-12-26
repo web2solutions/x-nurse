@@ -1,5 +1,5 @@
 import type { AttemptLimits, OperatorSignIn } from '@x-nurse/application';
-import { adminEnrollRequestSchema, adminSignInRequestSchema } from '@x-nurse/contracts';
+import { adminEnrollRequestSchema, adminRemoveFactorRequestSchema, adminSignInRequestSchema } from '@x-nurse/contracts';
 import {
   addressOf, rateLimited, type ApiRequest, type ApiResponse,
 } from './router';
@@ -28,16 +28,23 @@ export default class AdminAuthController {
     if (!parsed.success) {
       return fail(400, 'validation_failed');
     }
-    const { email, password, code } = parsed.data;
+    const {
+      email, password, code, enrollFactor,
+    } = parsed.data;
     if (!await this.#limits.allow('operator_sign_in', addressOf(request), email)) {
       return rateLimited;
     }
     const result = await this.#operators.signIn({
-      email, password, origin: AdminAuthController.#origin(request), ...(code ? { code } : {}),
+      email,
+      password,
+      origin: AdminAuthController.#origin(request),
+      ...(code ? { code } : {}),
+      ...(enrollFactor ? { enrollFactor } : {}),
     });
     if (result.status === 'rejected') {
-      await this.#limits.failed('operator_sign_in', email);
-      return fail(401, 'invalid_credentials');
+      const burst = await this.#limits.failed('operator_sign_in', email);
+      const denied = fail(401, 'invalid_credentials');
+      return burst ? { ...denied, security: { alert: 'failure_burst' } } : denied;
     }
     return { status: 200, body: result };
   }
@@ -53,6 +60,26 @@ export default class AdminAuthController {
     const origin = AdminAuthController.#origin(request);
     const result = await this.#operators.enroll({ ...parsed.data, origin });
     return result.status === 'signed_in' ? { status: 200, body: result } : fail(401, 'invalid_code');
+  }
+
+  async removeFactor(request: ApiRequest): Promise<ApiResponse> {
+    const token = AdminAuthController.#bearer(request);
+    const actor = token ? await this.#operators.session(token) : null;
+    if (!token || !actor) return fail(401, 'session_ended');
+    request.identify?.(actor.id);
+    const parsed = adminRemoveFactorRequestSchema.safeParse(request.body);
+    if (!parsed.success) return fail(400, 'validation_failed');
+    if (!await this.#limits.allow('operator_sign_in', addressOf(request), actor.email)) {
+      return rateLimited;
+    }
+    if (await this.#operators.removeFactor({
+      ...parsed.data,
+      token,
+      origin: AdminAuthController.#origin(request),
+    })) return { status: 200, body: { removed: true } };
+    const burst = await this.#limits.failed('operator_sign_in', actor.email);
+    const denied = fail(403, 'reauth_failed');
+    return burst ? { ...denied, security: { alert: 'failure_burst' } } : denied;
   }
 
   async me(request: ApiRequest): Promise<ApiResponse> {

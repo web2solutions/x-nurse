@@ -11,9 +11,17 @@ export const HOSTED = [...REQUIRED, 'hosted-catalog-seed'];
 export default class RequiredGate {
   constructor(private readonly repository: GitHubRepository) {}
 
-  async verifiedBy(sha: string, gates = REQUIRED): Promise<Provider | undefined> {
-    const statuses = await this.repository.statuses(sha);
-    if (gates.every((gate) => statuses.get(`ci/circleci: ${gate}`) === 'success')) return 'circleci';
+  /** With `only`, the success of the other provider does not count (019/AC-011.1). */
+  async verifiedBy(
+    sha: string,
+    gates = REQUIRED,
+    only?: Provider,
+  ): Promise<Provider | undefined> {
+    if (only !== 'actions') {
+      const statuses = await this.repository.statuses(sha);
+      if (gates.every((gate) => statuses.get(`ci/circleci: ${gate}`) === 'success')) return 'circleci';
+      if (only === 'circleci') return undefined;
+    }
     const newest = await this.newestRuns(sha);
     // sync-dev can verify the same SHA but only main can refresh the hosted database.
     const hosted = gates.includes('hosted-catalog-seed');

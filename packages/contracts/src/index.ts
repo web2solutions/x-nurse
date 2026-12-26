@@ -76,13 +76,14 @@ export type {
 export {
   adminAuthPaths,
   adminEnrollRequestSchema,
+  adminRemoveFactorRequestSchema,
   adminMeResponseSchema,
   adminSessionSchema,
   adminSignInRequestSchema,
   adminSignInResponseSchema,
 } from './admin-auth';
 export type {
-  AdminMeResponse, AdminSession, AdminSignInRequest, AdminSignInResponse,
+  AdminMeResponse, AdminRemoveFactorRequest, AdminSession, AdminSignInRequest, AdminSignInResponse,
 } from './admin-auth';
 export {
   catalogPath,
@@ -122,10 +123,17 @@ export type {
 export {
   stackControlSchema, stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema,
   stackSchema, stackSummarySchema, harmControlContextInputSchema, harmControlContextListSchema,
-  harmControlContextSchema, harmControlPaths,
+  harmControlContextSchema, harmControlPaths, collateralEvidenceSchema, collateralKnowledgeSchema,
+  bodyPlaceSchema, productClassSchema,
+  collateralSchema, collateralPathSchema, productFactListSchema, productFactSchema,
 } from './stacks';
 export type { Stack, StackSummary } from './stacks';
-export type { HarmControlContext } from './stacks';
+export type {
+  BodyPlace, ProductClass,
+  Collateral, CollateralEffect, CollateralEvidence, CollateralKnowledge, CollateralPath,
+  HarmControlContext,
+  ProductFact,
+} from './stacks';
 export {
   editItemSchema,
   inventoryItemSchema,
@@ -441,6 +449,7 @@ export {
   planMealInputSchema,
   plannedMealSchema,
   planOutcomeInputSchema,
+  planMealResultSchema,
   planPortionsInputSchema,
   planViewSchema,
   shoppingTickInputSchema,
@@ -449,6 +458,9 @@ export {
   dietListSchema,
   dietPageSchema,
   dietRecipeListSchema,
+  dietRecipePageQuerySchema,
+  plateFoodSchema,
+  recipePageSize,
   dietRecipeSchema,
   dietTagsInputSchema,
   assessmentInputSchema,
@@ -519,6 +531,8 @@ export type {
   DietChoiceInput,
   DietListView,
   DietPageView,
+  DietRecipeListView,
+  PlateFood,
   DietRecipeView,
   RecipeSummaryView,
   SettingsPatchInput,

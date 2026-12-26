@@ -592,6 +592,7 @@ export default class NutritionController {
     const header = request.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = token ? await this.#deps.operators.session(token) : null;
+    if (session) request.identify?.(session.id);
     if (!session) {
       return fail(401, 'session_ended');
     }
@@ -732,6 +733,7 @@ export default class NutritionController {
       confirmedFields: [...props.confirmedFields],
       snapshot: props.snapshot as Record<string, number | null>,
       working: props.working as Record<string, number | null>,
+      glycemicIndex: props.glycemicIndex ?? null,
     };
   }
 

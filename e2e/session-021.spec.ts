@@ -4,8 +4,8 @@ import {
 } from '@playwright/test';
 import { origins } from './origins';
 import {
-  accountId, api, bearer, db, inviteProfessional, member, newEmail, resetAttempts, seedFood,
-  signInMemberUi, site,
+  accountId, api, bearer, db, holdRecipeCatalog, inviteProfessional, member, newEmail,
+  resetAttempts, seedFood, signInMemberUi, site,
 } from './nutrition-support';
 import { lastLink, publishProduct } from './support';
 import { totp } from './training-support';
@@ -13,12 +13,15 @@ import { totp } from './training-support';
 const glance = { width: 1280, height: 800 };
 
 test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
-  test.setTimeout(300_000);
+  // The wait for the suite of the diet catalog is part of this time.
+  test.setTimeout(600_000);
+  const releaseCatalog = await holdRecipeCatalog();
   const client = await db();
   let foodId = '';
   let meatId = '';
   const extraMeatIds: string[] = [];
   let steroid: Awaited<ReturnType<typeof publishProduct>> | null = null;
+  let supply: Awaited<ReturnType<typeof publishProduct>> | null = null;
   const recipeId = randomUUID();
   const ketoRecipe = randomUUID();
   const tag = recipeId.slice(0, 8);
@@ -112,6 +115,15 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.locator('[data-food-control="Grupo"]')).toBeVisible();
     const strip = page.locator('[data-food-control="Grupo"]');
     expect(await strip.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
+    // 023/AC-002.1: replace the query so a missing group cannot pass as a filtered one.
+    const group = strip.getByRole('textbox', { name: 'Grupo' });
+    const options = strip.getByRole('link');
+    await group.fill('carnes');
+    await expect(options.filter({ hasText: /Carnes/u })).toBeVisible();
+    await group.fill('graos');
+    await expect(options.filter({ hasText: /Grãos/u })).toBeVisible();
+    await expect(options.filter({ hasNotText: /grãos/iu })).toHaveCount(0);
+    await group.clear();
     const header = page.locator('header[data-design="public-shell"]');
     const headerBox = await header.boundingBox();
     expect(headerBox).not.toBeNull();
@@ -214,9 +226,13 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.getByRole('navigation', { name: 'Principal' })).not.toContainText('Insumos');
     await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
 
+    // A catalog without a published item has no page (005/AC-002.4), so the test brings its own.
+    supply = await publishProduct(request, {
+      sealedShelfDays: null, reconstitutedShelfDays: null,
+    }, 'supply');
     const redirected = await page.goto(`${site}/insumos`);
     expect(redirected?.url()).toContain('/controle-de-danos');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Controle de danos');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/controle de danos$/iu);
     const compared = await page.goto(`${site}/insumos/comparar/a-vs-b`);
     expect(compared?.url()).toContain('/controle-de-danos/comparar/a-vs-b');
     await page.goto(`${site}/controle-de-danos`);
@@ -237,6 +253,8 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       await marks.end();
     }
     await page.goto(`${site}/controle-de-danos`);
+    // 023/AC-007.1 (XNU-312): a marked steroid stays on its own list.
+    await expect(page.locator('[data-list-opening="supply"]')).toBeVisible();
     await expect(page.getByRole('link', { name: steroid.name })).toHaveCount(0);
     await page.goto(`${site}/esteroides`);
     await expect(page.getByRole('link', { name: steroid.name })).toBeVisible();
@@ -267,6 +285,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(origins.site).toBe(site);
   } finally {
     if (steroid) await steroid.archive();
+    if (supply) await supply.archive();
     const cleanup = await db();
     try {
       await cleanup.query(
@@ -278,6 +297,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
       );
     } finally {
+      await releaseCatalog();
       await cleanup.end();
     }
   }
@@ -433,7 +453,7 @@ async function sealedRecording(attendanceId: string): Promise<string | null> {
   }
 }
 
-async function consentedAttendance(
+async function openProfessionalAttendance(
   browser: Browser,
   request: APIRequestContext,
 ): Promise<{
@@ -465,20 +485,6 @@ async function consentedAttendance(
   await expect(professionalPage.getByRole('heading', { name: 'Attendance' })).toBeVisible();
   const attendanceId = professionalPage.url().split('/').pop() ?? '';
   expect(attendanceId).toMatch(/^[0-9a-f-]{36}$/u);
-  expect((await request.post(`${api}/v1/professional/attendances/${attendanceId}/consent`, {
-    headers: bearer(token), data: {},
-  })).ok()).toBe(true);
-  expect((await request.post(`${api}/v1/app/attendances/${attendanceId}/consent`, {
-    headers: bearer(patient.token), data: {},
-  })).ok()).toBe(true);
-  const stored = await request.post(
-    `${api}/v1/professional/attendances/${attendanceId}/recording`,
-    {
-      headers: { ...bearer(token), 'content-type': 'application/json' },
-      data: { recording: 'dGVzdGU=' },
-    },
-  );
-  expect(stored.status()).toBe(200);
   return {
     professionalPage,
     token,
@@ -489,6 +495,112 @@ async function consentedAttendance(
     grantId: made.grant.id,
   };
 }
+
+async function consentedAttendance(browser: Browser, request: APIRequestContext) {
+  const opened = await openProfessionalAttendance(browser, request);
+  const { attendanceId, token, patientToken } = opened;
+  expect((await request.post(`${api}/v1/professional/attendances/${attendanceId}/consent`, {
+    headers: bearer(token), data: {},
+  })).ok()).toBe(true);
+  expect((await request.post(`${api}/v1/app/attendances/${attendanceId}/consent`, {
+    headers: bearer(patientToken), data: {},
+  })).ok()).toBe(true);
+  const stored = await request.post(
+    `${api}/v1/professional/attendances/${attendanceId}/recording`,
+    {
+      headers: { ...bearer(token), 'content-type': 'application/json' },
+      data: { recording: 'dGVzdGU=' },
+    },
+  );
+  expect(stored.status()).toBe(200);
+  return opened;
+}
+
+(['patient', 'professional'] as const).forEach((first) => {
+  test(`023/AC-015.1 recording waits when only the ${first} consents`, async ({
+    browser, page, request,
+  }) => {
+    test.setTimeout(240_000);
+    const opened = await openProfessionalAttendance(browser, request);
+    const { professionalPage, attendanceId } = opened;
+    const professionalUrl = `${api}/v1/professional/attendances/${attendanceId}`;
+    const patientUrl = `${api}/v1/app/attendances/${attendanceId}`;
+    try {
+      await signInMemberUi(page, opened.patientEmail);
+      await page.goto(`/atendimento/${attendanceId}`);
+      // The media denial shares the recording status line (XNU-307).
+      await expect(page.getByText('A conexão direta não abriu.')).toBeVisible();
+      await expect(professionalPage.getByText('The direct connection did not open.')).toBeVisible();
+      const patientFirst = first === 'patient';
+      const actingPage = patientFirst ? page : professionalPage;
+      const url = patientFirst ? patientUrl : professionalUrl;
+      const [consent] = await Promise.all([
+        actingPage.waitForResponse((response) => (
+          response.request().method() === 'POST' && response.url() === `${url}/consent`
+        )),
+        actingPage.getByRole('button', {
+          name: patientFirst ? 'Consentir gravação' : 'Consent to recording',
+        }).click(),
+      ]);
+      expect(consent.status()).toBe(200);
+      expect(await consent.json()).toMatchObject({
+        patientConsent: patientFirst, professionalConsent: !patientFirst, recordingStored: false,
+      });
+      await actingPage.getByRole('button', { name: patientFirst ? 'Gravar' : 'Record', exact: true }).click();
+      await expect(actingPage.getByText(patientFirst
+        ? 'A gravação espera o sim das duas partes.'
+        : 'Recording waits for both parties to agree.')).toBeVisible();
+      await Promise.all(([
+        [professionalUrl, opened.token], [patientUrl, opened.patientToken],
+      ] as const).map(async ([endpoint, token]) => {
+        const refused = await request.post(`${endpoint}/recording`, {
+          headers: bearer(token), data: { recording: 'dGVzdGU=' },
+        });
+        expect(refused.status()).toBe(409);
+        expect(await refused.json()).toMatchObject({ code: 'consent_required' });
+      }));
+      expect(await sealedRecording(attendanceId)).toBeNull();
+    } finally {
+      await professionalPage.context().close();
+    }
+  });
+});
+
+test('023/AC-015.2 professional deletion preserves the recording until the patient deletes it', async ({
+  browser, page, request,
+}) => {
+  test.setTimeout(240_000);
+  const opened = await consentedAttendance(browser, request);
+  const { attendanceId, professionalPage } = opened;
+  const professionalUrl = `${api}/v1/professional/attendances/${attendanceId}`;
+  const headers = bearer(opened.token);
+  try {
+    const kept = await sealedRecording(attendanceId);
+    expect(kept).toBeTruthy();
+    const refused = await request.delete(`${professionalUrl}/recording`, { headers });
+    expect(refused.status()).toBe(403);
+    expect(await refused.json()).toMatchObject({ code: 'patient_only' });
+    expect(await sealedRecording(attendanceId) === kept).toBe(true);
+    await signInMemberUi(page, opened.patientEmail);
+    await page.goto(`/atendimento/${attendanceId}`);
+    const remove = page.getByRole('button', { name: 'Apagar gravação' });
+    const [deleted] = await Promise.all([
+      page.waitForResponse((response) => (
+        response.request().method() === 'DELETE'
+        && response.url() === `${api}/v1/app/attendances/${attendanceId}/recording`
+      )),
+      remove.click(),
+    ]);
+    expect(deleted.status()).toBe(200);
+    await expect(remove).toHaveCount(0);
+    const remaining = await request.get(professionalUrl, { headers });
+    expect(remaining.status()).toBe(200);
+    expect(await remaining.json()).toMatchObject({ recordingStored: false });
+    expect(await sealedRecording(attendanceId)).toBeNull();
+  } finally {
+    await professionalPage.context().close();
+  }
+});
 
 test('021 suspension stops the next attendance read and recording (AC-021.2)', async ({
   browser, request,

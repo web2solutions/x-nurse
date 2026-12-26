@@ -50,5 +50,8 @@ describe('public food diets (023/FR-004)', () => {
     const rice = rows.find((row) => row.id === otherId);
     expect(tofu?.diets).toEqual(['vegana']);
     expect(rice?.diets).toEqual([]);
+    // 029/T-021: a recipe that left the catalog says nothing about the food.
+    await database.query('UPDATE catalog_recipes SET retired = true');
+    expect((await store.listPublic()).find((row) => row.id === foodId)?.diets).toEqual([]);
   });
 });

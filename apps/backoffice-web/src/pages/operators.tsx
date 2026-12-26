@@ -12,6 +12,7 @@ import {
   ApiFailure, type AdminOperator, type OperatorRoleName,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { roleLabels, roleLabelsEn } from '../areas';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
@@ -104,6 +105,7 @@ type Pending =
 export function OperatorsPage() {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [operators, setOperators] = useState<AdminOperator[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -158,6 +160,7 @@ export function OperatorsPage() {
       return;
     }
     const email = String(new FormData(event.currentTarget).get('email') ?? '');
+    if (!await confirmWrite(t('Enviar convite?', 'Send invitation?'), email)) return;
     setBusy(true);
     try {
       const result = await api.adminInviteOperator(session.token, { email, roles: inviteRoles });
@@ -179,6 +182,7 @@ export function OperatorsPage() {
     if (!session || !selected) {
       return;
     }
+    if (!await confirmWrite(t('Reenviar convite?', 'Resend invitation?'), selected.email)) return;
     setBusy(true);
     try {
       const result = await api.adminResendOperatorInvite(session.token, selected.id);
@@ -269,6 +273,7 @@ export function OperatorsPage() {
 
   return (
     <div className="space-y-4">
+      {writeDialog}
       <PageHeader
         title={t('Operadores', 'Operators')}
         description={count}

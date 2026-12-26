@@ -1,10 +1,10 @@
 # Spec 027: CircleCI Smarter Testing
 
-- **Status:** Done
+- **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
 - **Last updated:** 2026-12-25
-- **Related:** 010, 024, constitution III and XII, decisions 0022, 0039, 0044, 0045, 0046 and 0048, Linear XNU-328
+- **Related:** 010, 024, constitution III and XII, decisions 0022, 0039, 0044, 0045, 0046 and 0048, Linear XNU-328, XNU-362
 
 > The owner asked on 2026-12-24 to set up CircleCI Smarter Testing for this project.
 > The owner chose free capabilities only, and asked that both the unit suite and the

@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {
   expect, test, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword, signUpCustomer } from './support';
 import { totp } from './training-support';
@@ -50,6 +51,7 @@ test('XNU-45 typed confirmation, data table, and toast pass axe (009/FR-012, 003
   await editor.getByLabel('Nome em inglês').fill(`Axe category ${suffix}`);
   await axe(page);
   await editor.getByRole('button', { name: 'Salvar categoria' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId('categories-notice')).toBeVisible();
 
   // TypeToConfirmDialog: the delete button stays disabled until the name is typed (003/FR-022).

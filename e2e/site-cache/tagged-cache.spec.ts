@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import confirmOfficeWrite from '../office-write';
 import { origins } from '../origins';
 import { createOperator, operatorPassword } from '../support';
 import { db } from '../training-support';
@@ -30,6 +31,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await confirmOfficeWrite(page);
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
@@ -49,6 +51,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await page.getByLabel('Resumo (PT)').fill('Primeiro resumo publicado.');
   await page.getByLabel('Resumo (EN)').fill('First published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
@@ -65,6 +68,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await page.getByLabel('Resumo (PT)').fill('Segundo resumo publicado.');
   await page.getByLabel('Resumo (EN)').fill('Second published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();

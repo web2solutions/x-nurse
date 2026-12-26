@@ -1,10 +1,10 @@
 import type { EvolutionView } from '@x-nurse/contracts';
 import { formatKg, formatNumber, formatNutrient } from '../../format';
 import { nutrientName } from '../../nutrients';
-import { formulaLabels, nutritionNotice } from '../nutrition-hooks';
+import { formulaLabels } from '../nutrition-hooks';
 import { dayText } from './amounts';
 import { checkInFacts } from './check-in';
-import { evolutionCopy, measureNames } from './copy';
+import { evolutionCopy, measureNames, notices } from './copy';
 import type { LabSeries, Mark } from './evolution-data';
 import { adherenceText } from './plan-data';
 import { signed } from './evolution-parts';
@@ -48,7 +48,7 @@ export function EvolutionReport({ view, marks, labs }: {
     <article className="hidden print:block" data-testid="evolution-report">
       <h1 className="text-xl font-semibold">Relatório de evolução nutricional</h1>
       <p className="text-sm">{`${date(summary.from)} a ${date(summary.to)} (${summary.totalDays} dias)`}</p>
-      <p className="mt-2 text-xs">{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</p>
+      <p className="mt-2 text-xs">{notices.own}</p>
       <Sheet
         title="Resumo"
         head={['Indicador', 'Valor']}

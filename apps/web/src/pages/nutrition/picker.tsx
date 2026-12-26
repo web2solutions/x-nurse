@@ -2,7 +2,7 @@ import {
   useDeferredValue, useState, type KeyboardEvent, type ReactNode,
 } from 'react';
 import {
-  Ban, Camera, ChevronLeft, Pencil, Pill, Plus, ScanBarcode, Search, Star, Trash2,
+  Ban, Camera, ChevronLeft, Pencil, Plus, ScanBarcode, Search, Star, Trash2,
 } from 'lucide-react';
 import type { FoodShelfView, ShelfFood } from '@x-nurse/contracts';
 import {
@@ -11,11 +11,11 @@ import {
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
-  finePointer, keyOf, nutrientIn, photoOf, portionOf, refOf,
+  finePointer, keyOf, nutrientIn, portionOf, refOf,
 } from './amounts';
 import { noFood } from './copy';
 import { FoodThumb } from './food-thumb';
-import { useFoodSearch, type Run } from './use-nutrition';
+import { useFoodSearch, useFoodShelf, type Run } from './use-nutrition';
 
 const categories = [
   'Carnes', 'Frutos do Mar', 'Laticínios', 'Grãos', 'Leguminosas', 'Vegetais', 'Frutas',
@@ -38,6 +38,20 @@ export function AvoidedFlag() {
       <Ban className="size-3" aria-hidden />
       Evitar
     </span>
+  );
+}
+
+/** Names the foods of a dish that the member avoids. It can still be eaten (014/AC-046.2). */
+export function AvoidedNotice({ foods }: {
+  foods: readonly { name: string; foodId: string | null; ownFoodId: string | null }[];
+}) {
+  const avoided = new Set(useFoodShelf().data?.avoided.map(keyOf));
+  const names = foods.filter((food) => avoided.has(keyOf(food))).map(({ name }) => name);
+  return names.length === 0 ? null : (
+    <p role="status" className="flex items-start gap-2 rounded-xl border border-warning/50 p-3 text-sm" data-testid="avoided-notice">
+      <Ban className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+      {`Tem alimento que você evita: ${[...new Set(names)].join(', ')}.`}
+    </p>
   );
 }
 
@@ -77,7 +91,7 @@ export function FoodRow({
         onClick={onAdd}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
       >
-        <FoodThumb category={food.category} />
+        <FoodThumb name={food.name} category={food.category} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">
             {food.name}
@@ -111,35 +125,25 @@ export function FoodRow({
   );
 }
 
-/** The food groups of the catalog, each with its photograph. */
+/** The food groups of the catalog, each with a food of its own. */
 export function CategoryGrid({ onChoose, wide = false }: {
   onChoose: (category: string) => void; wide?: boolean;
 }) {
   return (
-    <ul className={cn('grid grid-cols-2 gap-2 sm:grid-cols-3', wide && 'lg:grid-cols-5')}>
-      {categories.map((name) => {
-        const photo = photoOf(name);
-        return (
-          <li key={name}>
-            <button
-              type="button"
-              data-food-pick
-              onClick={() => onChoose(name)}
-              className="relative flex h-20 w-full items-end overflow-hidden rounded-lg border border-border bg-elevated p-2 text-left text-sm font-medium hover:border-primary"
-            >
-              {photo === null ? (
-                <Pill className="absolute right-3 top-3 size-7 text-muted" aria-hidden />
-              ) : (
-                <>
-                  <img src={photo} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-                  <span className="absolute inset-0 bg-linear-to-t from-background to-background/20" aria-hidden />
-                </>
-              )}
-              <span className="relative">{name}</span>
-            </button>
-          </li>
-        );
-      })}
+    <ul className={cn('grid grid-cols-3 gap-2', wide && 'sm:grid-cols-4 sm:gap-3 xl:grid-cols-5')}>
+      {categories.map((name) => (
+        <li key={name}>
+          <button
+            type="button"
+            data-food-pick
+            onClick={() => onChoose(name)}
+            className="flex h-full w-full flex-col items-center gap-1 rounded-xl border border-border bg-card p-2 pb-3 text-center text-sm font-medium transition-colors hover:border-primary-text hover:bg-elevated motion-reduce:transition-none"
+          >
+            <FoodThumb name="" category={name} className="size-16 bg-transparent sm:size-20" />
+            <span className="leading-tight text-balance">{name}</span>
+          </button>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -197,7 +201,7 @@ function SavedMeals({
                     inputMode="decimal"
                     min="0.25"
                     step="any"
-                    className="w-16 text-center font-mono tabular-nums"
+                    className="w-16 text-center tabular-nums"
                     aria-label={`Porções de ${meal.name}`}
                     value={portions[meal.id] ?? '1'}
                     onChange={(event) => setPortions({
@@ -295,10 +299,10 @@ export function Picker({
         />
       </div>
       {onScan ? (
-        <Button variant="outline" size="icon" className="shrink-0" lang="en" aria-label="Scan a barcode" data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
+        <Button variant="outline" size="icon" className="shrink-0" aria-label="Ler código de barras" data-testid="barcode-open" onClick={onScan}><ScanBarcode /></Button>
       ) : null}
       {onPhoto ? (
-        <Button variant="outline" size="icon" className="shrink-0" lang="en" aria-label="Log from a photo" data-testid="photo-open" onClick={onPhoto}><Camera /></Button>
+        <Button variant="outline" size="icon" className="shrink-0" aria-label="Registrar por foto" data-testid="photo-open" onClick={onPhoto}><Camera /></Button>
       ) : null}
       </div>
       {category === null ? null : (

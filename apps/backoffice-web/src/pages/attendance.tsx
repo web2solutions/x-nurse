@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
@@ -9,6 +10,7 @@ export function OperatorAttendancePage() {
   const { id = '' } = useParams();
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const token = session?.token ?? '';
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
@@ -122,6 +124,7 @@ export function OperatorAttendancePage() {
   }, [id, t, token]);
 
   const consent = async () => {
+    if (!await confirmWrite(t('Consentir com a gravação?', 'Consent to recording?'), id)) return;
     const view = await api.consentOperatorAttendance(token, id);
     setBoth(view.professionalConsent && view.patientConsent);
   };
@@ -143,6 +146,7 @@ export function OperatorAttendancePage() {
       ));
       return;
     }
+    if (!await confirmWrite(t('Gravar e salvar o atendimento?', 'Record and save attendance?'), id)) return;
     const mixed = new MediaStream([...local.getTracks(), ...remote.getTracks()]);
     const chunks: Blob[] = [];
     const media = new MediaRecorder(mixed);
@@ -164,6 +168,7 @@ export function OperatorAttendancePage() {
 
   return (
     <main className="space-y-4">
+      {writeDialog}
       <h1 className="text-2xl font-semibold">{t('Atendimento', 'Attendance')}</h1>
       <p className="text-sm">{status}</p>
       <p className="text-sm text-muted">{`/atendimento/${id}`}</p>

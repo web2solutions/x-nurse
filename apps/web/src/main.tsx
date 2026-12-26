@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { serveAtlasFrom } from '@x-nurse/ui/atlas-files';
 import './styles.css';
 import { App } from './app';
 
@@ -13,6 +14,8 @@ if ('serviceWorker' in navigator) {
     type: 'classic',
   });
 }
+
+serveAtlasFrom(import.meta.env.BASE_URL);
 
 const queryClient = new QueryClient();
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;

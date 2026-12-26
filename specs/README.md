@@ -74,14 +74,14 @@ Only `Approved` (or later) specs may be implemented.
 | --- | --- | --- | --- |
 | 001 | MVP domain | Implementing (XNU-227; amendment Done: Agenda week calendar view, XNU-226) | Eduardo Almeida |
 | 002 | Platform backend | Implementing (XNU-228) | Eduardo Almeida |
-| 003 | Backoffice (product management) | Implementing (XNU-229) | Eduardo Almeida |
+| 003 | Backoffice (product management) | Done (XNU-229) | Eduardo Almeida |
 | 004 | Data model canvas | Done | Eduardo Almeida |
 | 005 | Public website | Implementing (XNU-218, XNU-239, XNU-240, XNU-256; FR-026 approved 2026-12-19, XNU-230; FR-032 one-glance openings approved 2026-12-18; FR-033 signed-in header and FR-034 live counts) | Eduardo Almeida |
 | 006 | Seed and catalog import | Approved (XNU-231) | Eduardo Almeida |
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
-| 010 | Faster development and verification | Implementing (XNU-223, XNU-224, XNU-361) | Eduardo Almeida |
+| 010 | Faster development and verification | Implementing (XNU-223, XNU-224, XNU-233, XNU-277, XNU-361) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Done (XNU-180) | Eduardo Almeida |
@@ -97,11 +97,12 @@ Only `Approved` (or later) specs may be implemented.
 | 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
-| 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
-| 027 | CircleCI Smarter Testing | Done (XNU-328) | Eduardo Almeida |
-| 029 | Nutrition experience | Approved (XNU-332) | Eduardo Almeida |
+| 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326, XNU-355) | Eduardo Almeida |
+| 027 | CircleCI Smarter Testing | Implementing (XNU-328, XNU-362) | Eduardo Almeida |
+| 029 | Nutrition experience | Implementing (XNU-332) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Done (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |
+| 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -164,6 +165,11 @@ new image-approval round and instructed implementation of the approved public ex
 | 0047 | Separate palette and appearance preferences | Accepted |
 | 0048 | Coverage reruns keep the CircleCI workspace identity | Accepted (XNU-328) |
 | 0049 | Bun for production and verification | Accepted (XNU-361) |
+| 0050 | Nutrition dishes in 3D (extends 0026) | Accepted (spec 029) |
+| 0051 | Anatomical atlas from openly licensed models (amends 0026) | Accepted (XNU-329) |
+| 0052 | Collaterals, evidence, and facts as sourced records | Accepted (XNU-329) |
+| 0053 | Catalog data lake on the owner Mac | Accepted (XNU-352) |
+| 0054 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
 
 ## Security
 

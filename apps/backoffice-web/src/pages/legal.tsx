@@ -126,12 +126,12 @@ export function LegalPage() {
       void api.adminSiteRefresh(session.token).then((status) => {
         if (!status.scopes.includes(scope)) {
           setSitePending(false);
-          setNotice('Site atualizado. A nova versão está no ar.');
+          setNotice(t('Site atualizado. A nova versão está no ar.', 'Site updated. The new version is live.'));
         }
       }, () => undefined);
     }, 2_000);
     return () => window.clearInterval(timer);
-  }, [sitePending, session, kind]);
+  }, [sitePending, session, kind, t]);
 
   const changed = current === null
     || bodyPt.trim() !== current.bodyPt

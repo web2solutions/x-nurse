@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword, signUpCustomer } from './support';
 
@@ -40,6 +41,7 @@ test('XNU-157 affiliate side: link, click, commission at sign-up, payout request
   await expect(setting.getByLabel('Comissão por cadastro (R$)')).toHaveValue('0,00');
   await setting.getByLabel('Comissão por cadastro (R$)').fill('20,00');
   await setting.getByRole('button', { name: 'Salvar comissão' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId('affiliates-message'))
     .toHaveText(/geram R\$\s*20,00 de comissão\./u);
 

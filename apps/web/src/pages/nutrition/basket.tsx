@@ -30,17 +30,19 @@ export function BasketRow({
   return (
     <li className="space-y-2 rounded-lg border border-border bg-surface p-3" data-testid={`nutrition-item-${keyOf(food)}`}>
       <div className="flex items-start gap-3">
-        <FoodThumb category={food.category} className="size-8" />
+        <FoodThumb name={food.name} category={food.category} className="size-8" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{food.name}</p>
           <p className="text-xs text-muted">
             {`${item.unit === 'g' ? '' : `${formatNumber(grams, 0)} g · `}${
               formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal · P ${
-              formatNumber(nutrientIn(food, 'protein', grams))} g`}
+              formatNumber(nutrientIn(food, 'protein', grams))} g · C ${
+              formatNumber(nutrientIn(food, 'carbohydrate', grams))} g · G ${
+              formatNumber(nutrientIn(food, 'fat', grams))} g`}
           </p>
-          {item.estimated ? <p className="text-xs font-medium" lang="en" data-testid="nutrition-estimate">Estimate from the photo. Check the grams.</p> : null}
-          {item.doubtful ? <p className="text-xs font-medium" lang="en" data-testid="nutrition-doubtful">Check that this is the right food.</p> : null}
-          {grams > 0 ? null : <p lang="en" className="text-xs font-medium text-danger">{`Enter the amount of ${food.name}.`}</p>}
+          {item.estimated ? <p className="text-xs font-medium" data-testid="nutrition-estimate">Estimativa pela foto. Confira os gramas.</p> : null}
+          {item.doubtful ? <p className="text-xs font-medium" data-testid="nutrition-doubtful">Confira se este é o alimento certo.</p> : null}
+          {grams > 0 ? null : <p className="text-xs font-medium text-danger">{`Informe a quantidade de ${food.name}.`}</p>}
         </div>
         {avoided ? <AvoidedFlag /> : null}
         <Button variant="ghost" size="icon" aria-label={`Tirar ${food.name}`} onClick={onRemove}><Trash2 /></Button>
@@ -52,7 +54,7 @@ export function BasketRow({
           inputMode="decimal"
           min="0"
           step="any"
-          className="w-20 shrink-0 text-center font-mono tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-20 shrink-0 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
           aria-label={`Quantidade de ${food.name}`}
           aria-invalid={grams > 0 ? undefined : true}
           data-testid="nutrition-quantity"

@@ -53,3 +53,14 @@ test('XNU-67 the operator switches the backoffice to English and back (AC-023.1)
   await expect(page.getByRole('button', { name: 'Exportar' })).toBeVisible();
   await expect(page.getByText('Só alterações e recusas')).toBeVisible();
 });
+
+test('003/T-103 AC-023.1: invitation fields and refusal follow the language switch', async ({ page }) => {
+  await page.goto(`${origins.backoffice}/convite`);
+  await expect(page.getByRole('alert')).toContainText('Este convite expirou');
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accept invitation');
+  await expect(page.getByLabel('New password')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('This invitation has expired');
+  await page.getByTestId('language-switch').click();
+  await expect(page.getByLabel('Repita a senha')).toBeVisible();
+});

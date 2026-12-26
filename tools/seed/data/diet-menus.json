@@ -3,720 +3,720 @@
     "diet": "cetogenica",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "cetogenica-breakfast-1"
+    "recipeSlug": "frittata-de-salmao-e-aspargos"
   },
   {
     "diet": "cetogenica",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "cetogenica-meal-1"
+    "recipeSlug": "frango-grelhado-com-brocolis-no-alho"
   },
   {
     "diet": "cetogenica",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "cetogenica-snack-1"
+    "recipeSlug": "ovos-de-codorna-com-azeitona-e-tomate"
   },
   {
     "diet": "cetogenica",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "cetogenica-dessert-1"
+    "recipeSlug": "creme-de-ricota-com-morango-e-amendoas"
   },
   {
     "diet": "cetogenica",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "cetogenica-pre-training-1"
+    "recipeSlug": "morangos-com-macadamia"
   },
   {
     "diet": "cetogenica",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "cetogenica-post-training-1"
+    "recipeSlug": "salada-de-sardinha-com-ovo"
   },
   {
     "diet": "cetogenica",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "cetogenica-breakfast-2"
+    "recipeSlug": "omelete-de-queijo-minas-e-tomate"
   },
   {
     "diet": "cetogenica",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "cetogenica-meal-2"
+    "recipeSlug": "salmao-assado-com-aspargos-e-limao"
   },
   {
     "diet": "cetogenica",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "cetogenica-snack-2"
+    "recipeSlug": "rolinhos-de-peru-com-abacate"
   },
   {
     "diet": "cetogenica",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "cetogenica-dessert-2"
+    "recipeSlug": "morangos-com-creme-de-leite"
   },
   {
     "diet": "cetogenica",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "cetogenica-pre-training-2"
+    "recipeSlug": "barquinhas-de-pepino-com-atum"
   },
   {
     "diet": "cetogenica",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "cetogenica-post-training-2"
+    "recipeSlug": "carne-moida-com-abobrinha-e-tomate"
   },
   {
     "diet": "low-carb",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "low-carb-breakfast-1"
+    "recipeSlug": "omelete-de-queijo-minas-e-tomate"
   },
   {
     "diet": "low-carb",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "low-carb-meal-1"
+    "recipeSlug": "salmao-assado-com-aspargos-e-limao"
   },
   {
     "diet": "low-carb",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "low-carb-snack-1"
+    "recipeSlug": "mix-de-castanha-do-para-nozes-e-amendoas"
   },
   {
     "diet": "low-carb",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "low-carb-dessert-1"
+    "recipeSlug": "pudim-de-chia-com-manga"
   },
   {
     "diet": "low-carb",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "low-carb-pre-training-1"
+    "recipeSlug": "iogurte-com-uva-e-aveia"
   },
   {
     "diet": "low-carb",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "low-carb-post-training-1"
+    "recipeSlug": "salada-de-camarao-com-abacate"
   },
   {
     "diet": "low-carb",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "low-carb-breakfast-2"
+    "recipeSlug": "frittata-de-salmao-e-aspargos"
   },
   {
     "diet": "low-carb",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "low-carb-meal-2"
+    "recipeSlug": "lombo-suino-com-repolho-refogado"
   },
   {
     "diet": "low-carb",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "low-carb-snack-2"
+    "recipeSlug": "espetinho-de-queijo-minas-tomate-e-manjericao"
   },
   {
     "diet": "low-carb",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "low-carb-dessert-2"
+    "recipeSlug": "creme-de-ricota-com-morango-e-amendoas"
   },
   {
     "diet": "low-carb",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "low-carb-pre-training-2"
+    "recipeSlug": "barquinhas-de-pepino-com-atum"
   },
   {
     "diet": "low-carb",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "low-carb-post-training-2"
+    "recipeSlug": "peru-com-pure-de-couve-flor"
   },
   {
     "diet": "mediterranea",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "mediterranea-breakfast-1"
+    "recipeSlug": "frittata-de-salmao-e-aspargos"
   },
   {
     "diet": "mediterranea",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "mediterranea-meal-1"
+    "recipeSlug": "macarrao-com-sardinha-e-tomate"
   },
   {
     "diet": "mediterranea",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "mediterranea-snack-1"
+    "recipeSlug": "homus-com-palitos-de-cenoura-e-pepino"
   },
   {
     "diet": "mediterranea",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "mediterranea-dessert-1"
+    "recipeSlug": "figo-com-ricota-e-mel"
   },
   {
     "diet": "mediterranea",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "mediterranea-pre-training-1"
+    "recipeSlug": "pao-integral-com-pasta-de-amendoa-e-banana"
   },
   {
     "diet": "mediterranea",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "mediterranea-post-training-1"
+    "recipeSlug": "atum-com-arroz-e-ervilha"
   },
   {
     "diet": "mediterranea",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "mediterranea-breakfast-2"
+    "recipeSlug": "iogurte-com-mamao-aveia-e-castanha-do-para"
   },
   {
     "diet": "mediterranea",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "mediterranea-meal-2"
+    "recipeSlug": "salmao-assado-com-aspargos-e-limao"
   },
   {
     "diet": "mediterranea",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "mediterranea-snack-2"
+    "recipeSlug": "ovos-de-codorna-com-azeitona-e-tomate"
   },
   {
     "diet": "mediterranea",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "mediterranea-dessert-2"
+    "recipeSlug": "creme-de-ricota-com-morango-e-amendoas"
   },
   {
     "diet": "mediterranea",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "mediterranea-pre-training-2"
+    "recipeSlug": "barquinhas-de-pepino-com-atum"
   },
   {
     "diet": "mediterranea",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "mediterranea-post-training-2"
+    "recipeSlug": "salada-morna-de-lentilha-com-ovo"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "jejum-intermitente-breakfast-1"
+    "recipeSlug": "mingau-de-aveia-com-banana"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "jejum-intermitente-meal-1"
+    "recipeSlug": "macarrao-com-sardinha-e-tomate"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "jejum-intermitente-snack-1"
+    "recipeSlug": "sanduiche-integral-de-atum"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "jejum-intermitente-dessert-1"
+    "recipeSlug": "arroz-doce-com-mel"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "jejum-intermitente-pre-training-1"
+    "recipeSlug": "batata-doce-com-ovo-cozido"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "jejum-intermitente-post-training-1"
+    "recipeSlug": "tilapia-com-mandioca-e-vinagrete"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "jejum-intermitente-breakfast-2"
+    "recipeSlug": "omelete-de-queijo-minas-e-tomate"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "jejum-intermitente-meal-2"
+    "recipeSlug": "peixada-de-tilapia-com-tomate-e-pimentao"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "jejum-intermitente-snack-2"
+    "recipeSlug": "milho-cozido-com-manteiga"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "jejum-intermitente-dessert-2"
+    "recipeSlug": "figo-com-ricota-e-mel"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "jejum-intermitente-pre-training-2"
+    "recipeSlug": "banana-com-aveia-e-mel"
   },
   {
     "diet": "jejum-intermitente",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "jejum-intermitente-post-training-2"
+    "recipeSlug": "atum-com-arroz-e-ervilha"
   },
   {
     "diet": "paleo",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "paleo-breakfast-1"
+    "recipeSlug": "ovos-mexidos-com-espinafre-e-cogumelos"
   },
   {
     "diet": "paleo",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "paleo-meal-1"
+    "recipeSlug": "escondidinho-de-batata-doce-com-frango"
   },
   {
     "diet": "paleo",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "paleo-snack-1"
+    "recipeSlug": "salada-de-frutas-com-castanha-de-caju"
   },
   {
     "diet": "paleo",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "paleo-dessert-1"
+    "recipeSlug": "figo-assado-com-amendoas"
   },
   {
     "diet": "paleo",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "paleo-pre-training-1"
+    "recipeSlug": "maca-com-castanha-do-para"
   },
   {
     "diet": "paleo",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "paleo-post-training-1"
+    "recipeSlug": "tilapia-com-mandioca-e-vinagrete"
   },
   {
     "diet": "paleo",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "paleo-breakfast-2"
+    "recipeSlug": "panqueca-de-banana-e-ovo"
   },
   {
     "diet": "paleo",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "paleo-meal-2"
+    "recipeSlug": "bife-acebolado-com-couve-refogada"
   },
   {
     "diet": "paleo",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "paleo-snack-2"
+    "recipeSlug": "rolinhos-de-peru-com-abacate"
   },
   {
     "diet": "paleo",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "paleo-dessert-2"
+    "recipeSlug": "maca-assada-com-nozes"
   },
   {
     "diet": "paleo",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "paleo-pre-training-2"
+    "recipeSlug": "morangos-com-macadamia"
   },
   {
     "diet": "paleo",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "paleo-post-training-2"
+    "recipeSlug": "carne-moida-com-abobrinha-e-tomate"
   },
   {
     "diet": "vegana",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "vegana-breakfast-1"
+    "recipeSlug": "aveia-dormida-com-morango-e-chia"
   },
   {
     "diet": "vegana",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "vegana-meal-1"
+    "recipeSlug": "grao-de-bico-com-espinafre-e-tomate"
   },
   {
     "diet": "vegana",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "vegana-snack-1"
+    "recipeSlug": "salada-de-frutas-com-castanha-de-caju"
   },
   {
     "diet": "vegana",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "vegana-dessert-1"
+    "recipeSlug": "pera-cozida-no-suco-de-uva"
   },
   {
     "diet": "vegana",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "vegana-pre-training-1"
+    "recipeSlug": "maca-com-castanha-do-para"
   },
   {
     "diet": "vegana",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "vegana-post-training-1"
+    "recipeSlug": "macarrao-com-ragu-de-lentilha"
   },
   {
     "diet": "vegana",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "vegana-breakfast-2"
+    "recipeSlug": "tofu-mexido-com-tomate-e-cebola"
   },
   {
     "diet": "vegana",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "vegana-meal-2"
+    "recipeSlug": "lentilha-com-quinoa-cenoura-e-abobrinha"
   },
   {
     "diet": "vegana",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "vegana-snack-2"
+    "recipeSlug": "guacamole-com-talos-de-aipo"
   },
   {
     "diet": "vegana",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "vegana-dessert-2"
+    "recipeSlug": "pudim-de-chia-com-manga"
   },
   {
     "diet": "vegana",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "vegana-pre-training-2"
+    "recipeSlug": "pao-integral-com-pasta-de-amendoa-e-banana"
   },
   {
     "diet": "vegana",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "vegana-post-training-2"
+    "recipeSlug": "baiao-de-feijao-fradinho-com-coentro"
   },
   {
     "diet": "iifym",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "iifym-breakfast-1"
+    "recipeSlug": "cuscuz-de-milho-com-ovo-e-tomate"
   },
   {
     "diet": "iifym",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "iifym-meal-1"
+    "recipeSlug": "macarrao-com-sardinha-e-tomate"
   },
   {
     "diet": "iifym",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "iifym-snack-1"
+    "recipeSlug": "sanduiche-integral-de-atum"
   },
   {
     "diet": "iifym",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "iifym-dessert-1"
+    "recipeSlug": "arroz-doce-com-mel"
   },
   {
     "diet": "iifym",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "iifym-pre-training-1"
+    "recipeSlug": "tapioca-com-banana"
   },
   {
     "diet": "iifym",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "iifym-post-training-1"
+    "recipeSlug": "frango-com-batata-doce-e-brocolis"
   },
   {
     "diet": "iifym",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "iifym-breakfast-2"
+    "recipeSlug": "omelete-de-queijo-minas-e-tomate"
   },
   {
     "diet": "iifym",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "iifym-meal-2"
+    "recipeSlug": "frango-com-quiabo"
   },
   {
     "diet": "iifym",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "iifym-snack-2"
+    "recipeSlug": "milho-cozido-com-manteiga"
   },
   {
     "diet": "iifym",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "iifym-dessert-2"
+    "recipeSlug": "figo-com-ricota-e-mel"
   },
   {
     "diet": "iifym",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "iifym-pre-training-2"
+    "recipeSlug": "banana-com-aveia-e-mel"
   },
   {
     "diet": "iifym",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "iifym-post-training-2"
+    "recipeSlug": "iogurte-grego-batido-com-whey-e-morango"
   },
   {
     "diet": "detox",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "detox-breakfast-1"
+    "recipeSlug": "aveia-dormida-com-morango-e-chia"
   },
   {
     "diet": "detox",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "detox-meal-1"
+    "recipeSlug": "frango-grelhado-com-brocolis-no-alho"
   },
   {
     "diet": "detox",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "detox-snack-1"
+    "recipeSlug": "salada-de-frutas-com-castanha-de-caju"
   },
   {
     "diet": "detox",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "detox-dessert-1"
+    "recipeSlug": "pera-cozida-no-suco-de-uva"
   },
   {
     "diet": "detox",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "detox-pre-training-1"
+    "recipeSlug": "maca-com-castanha-do-para"
   },
   {
     "diet": "detox",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "detox-post-training-1"
+    "recipeSlug": "tilapia-com-mandioca-e-vinagrete"
   },
   {
     "diet": "detox",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "detox-breakfast-2"
+    "recipeSlug": "batata-doce-com-ovos-e-couve"
   },
   {
     "diet": "detox",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "detox-meal-2"
+    "recipeSlug": "salmao-assado-com-aspargos-e-limao"
   },
   {
     "diet": "detox",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "detox-snack-2"
+    "recipeSlug": "maca-com-pasta-de-amendoa"
   },
   {
     "diet": "detox",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "detox-dessert-2"
+    "recipeSlug": "abacaxi-grelhado-com-castanha-de-caju"
   },
   {
     "diet": "detox",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "detox-pre-training-2"
+    "recipeSlug": "iogurte-com-uva-e-aveia"
   },
   {
     "diet": "detox",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "detox-post-training-2"
+    "recipeSlug": "salada-de-camarao-com-abacate"
   },
   {
     "diet": "dash",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "dash-breakfast-1"
+    "recipeSlug": "mingau-de-quinoa-com-maca-e-nozes"
   },
   {
     "diet": "dash",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "dash-meal-1"
+    "recipeSlug": "arroz-feijao-frango-e-salada"
   },
   {
     "diet": "dash",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "dash-snack-1"
+    "recipeSlug": "homus-com-palitos-de-cenoura-e-pepino"
   },
   {
     "diet": "dash",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "dash-dessert-1"
+    "recipeSlug": "pera-cozida-no-suco-de-uva"
   },
   {
     "diet": "dash",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "dash-pre-training-1"
+    "recipeSlug": "iogurte-com-uva-e-aveia"
   },
   {
     "diet": "dash",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "dash-post-training-1"
+    "recipeSlug": "salada-morna-de-lentilha-com-ovo"
   },
   {
     "diet": "dash",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "dash-breakfast-2"
+    "recipeSlug": "iogurte-com-mamao-aveia-e-castanha-do-para"
   },
   {
     "diet": "dash",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "dash-meal-2"
+    "recipeSlug": "peixada-de-tilapia-com-tomate-e-pimentao"
   },
   {
     "diet": "dash",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "dash-snack-2"
+    "recipeSlug": "pipoca-de-panela"
   },
   {
     "diet": "dash",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "dash-dessert-2"
+    "recipeSlug": "creme-gelado-de-iogurte-grego-com-morango"
   },
   {
     "diet": "dash",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "dash-pre-training-2"
+    "recipeSlug": "pao-integral-com-pasta-de-amendoa-e-banana"
   },
   {
     "diet": "dash",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "dash-post-training-2"
+    "recipeSlug": "frango-com-batata-doce-e-brocolis"
   },
   {
     "diet": "atkins",
     "dayKind": "training",
     "occasion": "breakfast",
-    "recipeSlug": "atkins-breakfast-1"
+    "recipeSlug": "frittata-de-salmao-e-aspargos"
   },
   {
     "diet": "atkins",
     "dayKind": "training",
     "occasion": "meal",
-    "recipeSlug": "atkins-meal-1"
+    "recipeSlug": "frango-grelhado-com-brocolis-no-alho"
   },
   {
     "diet": "atkins",
     "dayKind": "training",
     "occasion": "snack",
-    "recipeSlug": "atkins-snack-1"
+    "recipeSlug": "mix-de-castanha-do-para-nozes-e-amendoas"
   },
   {
     "diet": "atkins",
     "dayKind": "training",
     "occasion": "dessert",
-    "recipeSlug": "atkins-dessert-1"
+    "recipeSlug": "morangos-com-creme-de-leite"
   },
   {
     "diet": "atkins",
     "dayKind": "training",
     "occasion": "pre-training",
-    "recipeSlug": "atkins-pre-training-1"
+    "recipeSlug": "morangos-com-macadamia"
   },
   {
     "diet": "atkins",
     "dayKind": "training",
     "occasion": "post-training",
-    "recipeSlug": "atkins-post-training-1"
+    "recipeSlug": "carne-moida-com-abobrinha-e-tomate"
   },
   {
     "diet": "atkins",
     "dayKind": "rest",
     "occasion": "breakfast",
-    "recipeSlug": "atkins-breakfast-2"
+    "recipeSlug": "omelete-de-queijo-minas-e-tomate"
   },
   {
     "diet": "atkins",
     "dayKind": "rest",
     "occasion": "meal",
-    "recipeSlug": "atkins-meal-2"
+    "recipeSlug": "bife-acebolado-com-couve-refogada"
   },
   {
     "diet": "atkins",
     "dayKind": "rest",
     "occasion": "snack",
-    "recipeSlug": "atkins-snack-2"
+    "recipeSlug": "ovos-de-codorna-com-azeitona-e-tomate"
   },
   {
     "diet": "atkins",
     "dayKind": "rest",
     "occasion": "dessert",
-    "recipeSlug": "atkins-dessert-2"
+    "recipeSlug": "creme-de-ricota-com-morango-e-amendoas"
   },
   {
     "diet": "atkins",
     "dayKind": "rest",
     "occasion": "pre-training",
-    "recipeSlug": "atkins-pre-training-2"
+    "recipeSlug": "barquinhas-de-pepino-com-atum"
   },
   {
     "diet": "atkins",
     "dayKind": "rest",
     "occasion": "post-training",
-    "recipeSlug": "atkins-post-training-2"
+    "recipeSlug": "peru-com-pure-de-couve-flor"
   }
 ]

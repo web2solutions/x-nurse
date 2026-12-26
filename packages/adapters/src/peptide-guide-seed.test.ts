@@ -29,7 +29,7 @@ import PostgresGuideStore from './postgres-guide-store';
 import PostgresProductProvenanceStore from './postgres-product-provenance-store';
 import UuidSource from './uuid-source';
 
-const guideCount = 157;
+const guideCount = 172;
 
 const editor: OperatorContext = {
   operatorId: '00000000-0000-4000-8000-0000000000e1', roles: ['catalog editor'], origin: 'test',

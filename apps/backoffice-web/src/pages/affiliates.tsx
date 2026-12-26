@@ -11,6 +11,7 @@ import {
   type CommissionView, type PayoutDecisionInput, type PayoutView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
@@ -81,6 +82,7 @@ type Asking = { target: Target; action: Action } | null;
 export function AffiliatesPage() {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [rows, setRows] = useState<AffiliateSummaryView[] | null>(null);
   const [current, setCurrent] = useState<AffiliateDetailView | null>(null);
   const [tab, setTab] = useState<'commissions' | 'payouts'>('payouts');
@@ -174,6 +176,7 @@ export function AffiliatesPage() {
     if (!session || !commissionReady) {
       return;
     }
+    if (!await confirmWrite(t('Salvar comissão?', 'Save commission?'), money(commissionValue))) return;
     setSavingCommission(true);
     try {
       const listed = await api.adminSetCommission(session.token, commissionValue);
@@ -335,6 +338,7 @@ export function AffiliatesPage() {
 
   return (
     <div className="space-y-4">
+      {writeDialog}
       <PageHeader title={t('Afiliados', 'Affiliates')} description={rows === null ? t('Carregando…', 'Loading…') : t(`${rows.length} afiliados`, `${rows.length} affiliates`)} />
       {message && current === null ? <p role="status" data-testid="affiliates-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
       <form
@@ -419,7 +423,9 @@ export function AffiliatesPage() {
         open={asking !== null}
         onClose={() => setAsking(null)}
         title={title}
-        description={asking ? t(`Valor: ${money(asking.target.amountCents)}.`, `Amount: ${money(asking.target.amountCents)}.`) : undefined}
+        description={asking && current
+          ? `${current.code} · ${money(asking.target.amountCents)} · ${asking.target.id}`
+          : undefined}
       >
         <form onSubmit={(event) => { void decide(event); }} className="space-y-4">
           {asking?.action === 'reject' ? (

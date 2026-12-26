@@ -1,8 +1,9 @@
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -27,6 +28,9 @@ const fixtures: string[] = [];
 const seedInputs = [
   'tools/seed/data/compounds.json',
   'tools/seed/data/foods.json',
+  'tools/seed/data/change-set.json',
+  'tools/seed/data/demo-programs.json',
+  'packages/adapters/data/sourced-nutrient-fills-3.json',
   'tools/seed/data/keto-foods.json',
   'tools/seed/data/pharmacopoeia-items.json',
   'tools/seed/data/scientific-names.json',
@@ -38,6 +42,11 @@ const seedInputs = [
   'tools/seed/data/diet-menus.json',
   'seed/sarms-supplies.json',
   'seed/stacks.json',
+  'seed/harm-control.json',
+  'seed/collaterals.json',
+  'seed/body-places.json',
+  'seed/product-classes.json',
+  'seed/product-facts.json',
   'seed/peptide-guide.json',
   'seed/peptide-guide-insights.json',
   'seed/offered-vial-mg.json',
@@ -101,12 +110,25 @@ function git(cwd: string, args: readonly string[]): string {
   return ran.stdout.trim();
 }
 
+function writePromotion(root: string): void {
+  const hash = (data: string) => createHash('sha256').update(data).digest('hex');
+  const digest = (name: string) => hash(readFileSync(path.join(root, name), 'utf8'));
+  const files = Object.fromEntries(seedInputs.filter((f) => f.endsWith('.json'))
+    .map((name) => [name, digest(name)]));
+  const name = 'tools/seed/src/peptide-cards.ts';
+  files['seed/lake-derivations.json'] = hash(JSON.stringify([{ name, sha256: digest(name) }]));
+  writeFileSync(path.join(root, 'tools/lake/promotion.json'), JSON.stringify({ Files: files }));
+}
+
 function writeSeedTree(root: string): void {
   seedInputs.forEach((relative) => {
     const target = path.join(root, relative);
     mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, `${relative}\n`);
+    writeFileSync(target, JSON.stringify(relative));
   });
+  mkdirSync(path.join(root, 'tools/lake/src'), { recursive: true });
+  copyFileSync('tools/lake/src/export.ts', path.join(root, 'tools/lake/src/export.ts'));
+  writePromotion(root);
   writeFileSync(path.join(root, 'README.md'), 'hosted catalog seed fixture\n');
 }
 
@@ -243,6 +265,7 @@ function runSeed(
       DATABASE_URL: 'postgres://api:secret-api@db.example/xnurse',
       HOSTED_CATALOG_STATE_FILE: box.state,
       HOSTED_CATALOG_SKIP_FETCH: '1',
+      HOSTED_DATABASE_REFRESH: 'on',
       TMPDIR: extra.TMPDIR ?? tmpdir(),
       ...extra,
     },
@@ -256,6 +279,14 @@ describe('hosted catalog seed script (019)', () => {
     expect(refused.status).not.toBe(0);
     expect(refused.stderr + refused.stdout).toContain('runs only on main');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it.each(['', 'off', 'true', 'ON'])('019/AC-011.1 writes nothing while the refresh is "%s"', (value) => {
+    const box = fixture();
+    const refused = runSeed(box, { HOSTED_DATABASE_REFRESH: value });
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain('the hosted database refresh is off');
+    [box.log, box.curlLog, box.state].forEach((file) => expect(existsSync(file)).toBe(false));
   });
 
   it('019/AC-005.1 fails when a remote credential is missing and prints no secret', () => {
@@ -435,7 +466,9 @@ describe('hosted catalog seed script (019)', () => {
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
   });
 
-  it('019/FR-001 refreshes when a committed seed input changed since the last success', () => {
+  it.each(['tools/seed/data/foods.json', 'tools/seed/data/change-set.json',
+    'tools/seed/data/demo-programs.json', 'packages/adapters/data/sourced-nutrient-fills-3.json',
+    'tools/lake/promotion.json'])('034/FR-018 refreshes on a change to %s', (file) => {
     const box = gitFixture();
     writeFileSync(box.state, [
       'status=success',
@@ -443,10 +476,21 @@ describe('hosted catalog seed script (019)', () => {
       'inputs=old',
       '',
     ].join('\n'));
-    const changed = commitChange(box, 'tools/seed/data/foods.json', 'changed foods\n');
+    const body = readFileSync(path.join(box.dir, file), 'utf8');
+    const changed = commitChange(box, file, `${body}\n`);
+    if (file !== 'tools/lake/promotion.json') writePromotion(box.dir);
     const refreshed = runSeed(box, { XNU_CI_SHA: changed });
     expect(refreshed.status, refreshed.stderr).toBe(0);
     expect(readFileSync(box.log, 'utf8')).toContain('run seed');
+  });
+
+  it('034/FR-018 rejects mismatched promotion before skip or migration', () => {
+    const box = gitFixture();
+    writeFileSync(box.state, `status=success\ncommit=${box.commit}\n`);
+    writeFileSync(path.join(box.dir, 'tools/lake/promotion.json'), '{"Files":{}}');
+    const result = runSeed(box, { XNU_CI_SHA: box.commit });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Seed differs');
   });
 
   it('019/AC-003.2 retries after a failed refresh even when seed inputs still match', () => {

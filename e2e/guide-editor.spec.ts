@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { api, jobSecret } from './training-support';
@@ -50,6 +51,7 @@ async function startProduct(page: Page, suffix: string, slug: string) {
   await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await confirmOfficeWrite(page);
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Guia ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(slug);
@@ -75,6 +77,7 @@ test('AC-007.1 a guide section in Portuguese only is refused naming the English 
   await expect(page.getByTestId('guide-preview-panel')).toContainText('Atua na recuperação muscular.');
 
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   // The tab marks the section that holds the publish.
   await expect(page.getByTestId('guide-tab-mechanism')).toHaveAttribute('aria-label', /incompleta/iu);
@@ -92,6 +95,7 @@ test('AC-007.1 a guide section in Portuguese only is refused naming the English 
   await expect(page.getByTestId('guide-preview-panel')).toContainText('Acts on muscle recovery.');
 
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();

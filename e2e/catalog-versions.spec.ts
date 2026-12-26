@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { api, db, jobSecret } from './training-support';
@@ -30,6 +31,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await confirmOfficeWrite(page);
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
@@ -68,6 +70,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
 
   await expect(page.getByTestId('product-history-list')).toHaveCount(0);
@@ -85,6 +88,7 @@ test('AC-009.1 publish versions, history lists, and restore copies a version bac
   await page.getByLabel('Meia-vida').fill('8 horas');
   await page.getByLabel('Nome', { exact: true }).fill(`${name} revisto`);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await publish(page, request, 2);
   await visitor.reload();
@@ -166,6 +170,7 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
   await page.getByLabel('Nome da categoria (EN)').fill(`Test ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`test-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await confirmOfficeWrite(page);
   const types = ['peptide', 'steroid', 'SARM', 'supplement', 'supply', 'blend'];
   await types.reduce(async (previous, type) => {
     await previous;
@@ -187,6 +192,7 @@ test('003/AC-006.1 the editor requires a product type and saves all six catalog 
       new URL(request.url()).pathname === '/v1/admin/catalog/products' && request.method() === 'POST'
     ));
     await save.click();
+    await confirmOfficeWrite(page);
     const submitted = await creation;
     if (type === 'peptide') {
       const authorization = await submitted.headerValue('authorization');

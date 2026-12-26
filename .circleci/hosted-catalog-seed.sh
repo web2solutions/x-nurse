@@ -22,6 +22,13 @@ if [ "${XNU_CI_BRANCH:-}" != main ]; then
   fail 'runs only on main.'
 fi
 
+# 019/FR-011, decision 0054: the pipeline does not write to the hosted database on its own.
+# A failure, not a success: a success would let the deploy publish code that needs the new
+# schema (019/FR-009).
+if [ "${HOSTED_DATABASE_REFRESH:-}" != on ]; then
+  fail 'the hosted database refresh is off. Only the owner turns it on.'
+fi
+
 : "${XNU_CI_SHA:?Tested commit is required}"
 [[ "$XNU_CI_SHA" =~ ^[a-f0-9]{40}$ ]] || fail 'tested commit is not a full SHA.'
 
@@ -78,6 +85,9 @@ fi
 seed_inputs=(
   tools/seed/data/compounds.json
   tools/seed/data/foods.json
+  tools/seed/data/change-set.json
+  tools/seed/data/demo-programs.json
+  packages/adapters/data/sourced-nutrient-fills-3.json
   tools/seed/data/keto-foods.json
   tools/seed/data/pharmacopoeia-items.json
   tools/seed/data/scientific-names.json
@@ -89,6 +99,11 @@ seed_inputs=(
   tools/seed/data/diet-menus.json
   seed/sarms-supplies.json
   seed/stacks.json
+  seed/harm-control.json
+  seed/collaterals.json
+  seed/body-places.json
+  seed/product-classes.json
+  seed/product-facts.json
   seed/peptide-guide.json
   seed/peptide-guide-insights.json
   seed/offered-vial-mg.json
@@ -102,6 +117,10 @@ seed_inputs=(
   packages/adapters/data/sourced-nutrient-fills-2.json
   packages/adapters/data/exercises.json
 )
+
+# 034/FR-018. The release descriptor triggers refresh but cannot hash itself.
+seed_inputs+=(tools/lake/promotion.json)
+bun --no-env-file --preload ./tools/toolchain/runtime.cjs tools/lake/src/export.ts --verify
 
 digest() {
   if command -v sha256sum >/dev/null 2>&1; then

@@ -1,0 +1,59 @@
+import { describe, expect, test } from 'bun:test';
+import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
+import PlateScene from './components/UI/scenes/plate-scene';
+import { plateShapes, spots, type PlateItem } from './plate-layout';
+
+const item = (shape: PlateItem['shape'], x = 0, y = 0, size = 1): PlateItem => ({
+  key: shape, name: shape, shape, x, y, size,
+});
+
+const pointer = (canvas: Element, type: string, x: number, y: number) => {
+  canvas.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse',
+  }));
+};
+
+describe('029/T-029 the plate in 3D', () => {
+  test('spreads the pieces inside the food, always the same way', () => {
+    expect(spots(0, 1)).toHaveLength(1);
+    expect(spots(1, 1)[0]).toMatchObject({ x: 0, z: 0 });
+    const many = spots(60, 0.5);
+    expect(many.every(({ x, z }) => Math.hypot(x, z) <= 0.5)).toBe(true);
+    expect(spots(60, 0.5)).toEqual(many);
+  });
+
+  test('draws every food, changes the dish, answers the pointer, and leaves nothing behind', async () => {
+    FrontEndCoverage.ensureDom();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const picks: (number | null)[] = [];
+    let lost = 0;
+    const scene = new PlateScene(host, plateShapes.map((shape) => item(shape)), {
+      onPick: (index) => picks.push(index),
+      onHover: () => undefined,
+      onLost: () => { lost += 1; },
+    });
+    const canvas = host.querySelector('canvas')!;
+    expect(canvas.getAttribute('aria-hidden')).toBe('true');
+    scene.select(0);
+    scene.turn(0.4);
+    await FrontEndCoverage.pause(60);
+    scene.show([item('rice', 10, 0), item('egg', -20, 0, 1.3)]);
+    scene.show([item('rice', 20, 5), item('egg', -20, 0, 0.8), item('rice', 0, 0)]);
+    pointer(canvas, 'pointermove', 40, 40);
+    pointer(canvas, 'pointerdown', 40, 40);
+    pointer(canvas, 'pointermove', 90, 60);
+    pointer(canvas, 'pointerup', 90, 60);
+    expect(picks).toHaveLength(0);
+    pointer(canvas, 'pointerdown', 40, 40);
+    pointer(canvas, 'pointerup', 40, 40);
+    expect(picks).toHaveLength(1);
+    canvas.dispatchEvent(new Event('pointerleave'));
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(lost).toBe(1);
+    await FrontEndCoverage.pause(60);
+    scene.dispose();
+    expect(host.querySelector('canvas')).toBeNull();
+    host.remove();
+  });
+});

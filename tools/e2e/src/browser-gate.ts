@@ -13,6 +13,7 @@ const legal = 'e2e/legal-acceptance.spec.ts';
 // XNU-135 is the only local proof without a shared database on CircleCI.
 const localOnly = 'ef6db21e76dabf1be598-04386cbe16c2b43ffab0';
 const filePattern = /^e2e\/(?:[\w-]+\/)?[\w.-]+\.spec\.ts$/u;
+const scopePattern = /^[\w-]+$/u;
 const idPattern = /^[a-f0-9]{20}-[a-f0-9]{20}$/u;
 
 /** 024/AC-012.1. Compare independent, unfiltered discovery with each job's final results. */
@@ -23,14 +24,20 @@ export default class BrowserGate {
 
   private readonly workflow: string;
 
+  private readonly workspace: string | undefined;
+
   constructor(private readonly root: string, env: Record<string, string | undefined>) {
     const { XNU_CI_WORKFLOW_ID: workflow, XNU_CI_SHA: revision } = env;
-    if (!workflow || !/^[\w-]+$/u.test(workflow) || !revision || !/^[a-f0-9]{40}$/u.test(revision)) {
+    const workspace = env.XNU_CI_WORKSPACE_ID || undefined;
+    if (!workflow || !scopePattern.test(workflow) || (workspace && !scopePattern.test(workspace))
+      || !revision || !/^[a-f0-9]{40}$/u.test(revision)) {
       throw new Error('Browser evidence needs the CI workflow and revision.');
     }
+    // 027/AC-010.1. CircleCI reruns keep their workspace but get a fresh workflow id.
+    this.workspace = workspace;
     this.workflow = workflow;
     this.revision = revision;
-    this.folder = path.join(root, 'tools/e2e/.e2e-receipts', workflow);
+    this.folder = path.join(root, 'tools/e2e/.e2e-receipts', workspace ?? workflow);
   }
 
   inventory(suite: string, cases: BrowserIdentity[]): void {
@@ -69,14 +76,17 @@ export default class BrowserGate {
     if (!/^[\w-]+$/u.test(group) || !cases.length) throw new Error('Invalid or empty browser evidence.');
     mkdirSync(this.folder, { recursive: true });
     writeFileSync(path.join(this.folder, `${group}.json`), JSON.stringify({
-      revision: this.revision, workflow: this.workflow, group, cases,
+      revision: this.revision, workflow: this.workflow, workspace: this.workspace, group, cases,
     }), { flag: 'wx' });
   }
 
   private read(group: string): unknown[] {
     const record: unknown = JSON.parse(readFileSync(path.join(this.folder, `${group}.json`), 'utf8'));
     if (!record || typeof record !== 'object'
-      || !('workflow' in record) || record.workflow !== this.workflow
+      || !('workflow' in record) || typeof record.workflow !== 'string' || !scopePattern.test(record.workflow)
+      || (this.workspace
+        ? !('workspace' in record) || record.workspace !== this.workspace
+        : 'workspace' in record || record.workflow !== this.workflow)
       || !('revision' in record) || record.revision !== this.revision
       || !('group' in record) || record.group !== group
       || !('cases' in record) || !Array.isArray(record.cases) || !record.cases.length) {

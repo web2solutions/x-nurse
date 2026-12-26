@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  EnglishFormat, formatDay, formatKg, formatNumber, formatNutrient,
+  EnglishFormat, formatDate, formatDay, formatKg, formatNumber, formatNutrient,
 } from './format';
 
 describe('pt-BR formatting (011/FR-002)', () => {
@@ -31,5 +31,9 @@ describe('English formatting (decision 0027)', () => {
     expect(EnglishFormat.day('2026-03-04')).toBe('4 Mar 2026');
     expect(EnglishFormat.date(new Date(2026, 2, 4, 23, 59))).toBe('4 Mar 2026');
     expect(EnglishFormat.moment(new Date(2026, 2, 4, 9, 5))).toContain('09:05');
+  });
+
+  it('029/FR-003 writes the day of a moment as the member reads it', () => {
+    expect(formatDate(new Date(2026, 11, 4, 23, 59))).toBe('04/12/2026');
   });
 });

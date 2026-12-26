@@ -308,6 +308,10 @@ test('NFR-002 Evolução passes WCAG AA and fits a phone, empty or filled', asyn
 
   const book = await books(request, a.token);
   await book.weigh(shiftDay(today, -9), 82);
+  await page.reload();
+  // One weight is a weight, and the tile says what a second one brings.
+  await expect(page.getByTestId('tile-weight')).toContainText('82,0 kg');
+  await expect(page.getByTestId('tile-weight')).toContainText('Mais um peso mostra a mudança');
   await book.weigh(today, 80);
   await book.examine(today, [['Glicose', '95', 'mg/dL']]);
   await page.reload();

@@ -243,6 +243,7 @@ export default class FrontEndCoverage {
       moveTo: noop,
       lineTo: noop,
       arc: noop,
+      ellipse: noop,
       fill: noop,
       stroke: noop,
       clip: noop,
@@ -272,7 +273,7 @@ export default class FrontEndCoverage {
       ...constants,
       drawingBufferWidth: 300,
       drawingBufferHeight: 150,
-      getExtension: () => ({}),
+      getExtension: () => ({ loseContext: () => undefined }),
       getParameter: (parameter: number) => {
         if (parameter === constants.VERSION || parameter === constants.VENDOR
           || parameter === constants.RENDERER

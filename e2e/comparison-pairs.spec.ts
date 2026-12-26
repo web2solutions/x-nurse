@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 
@@ -74,6 +75,7 @@ test('XNU-51 an editor curates six pairs and the seventh is refused', async ({ p
     await drawer.getByLabel('Primeiro produto').selectOption({ label: names[a]! });
     await drawer.getByLabel('Segundo produto').selectOption({ label: names[b]! });
     await drawer.getByRole('button', { name: 'Adicionar par' }).click();
+    await confirmOfficeWrite(page);
     // Wait for the new row: the message of the previous add is already on screen.
     await expect(drawer.getByTestId('pairs-list').getByRole('listitem')).toHaveCount(index + 1);
     await expect(drawer.getByTestId('pairs-message')).toHaveText('Par adicionado.');
@@ -83,6 +85,7 @@ test('XNU-51 an editor curates six pairs and the seventh is refused', async ({ p
   await drawer.getByLabel('Primeiro produto').selectOption({ label: names[3]! });
   await drawer.getByLabel('Segundo produto').selectOption({ label: names[4]! });
   await drawer.getByRole('button', { name: 'Adicionar par' }).click();
+  await confirmOfficeWrite(page);
   await expect(drawer.getByTestId('pairs-message')).toHaveText('Esta categoria já tem 6 pares. Remova um antes de adicionar outro.');
   await expect(drawer.getByTestId('pairs-list').getByRole('listitem')).toHaveCount(6);
 
@@ -92,5 +95,6 @@ test('XNU-51 an editor curates six pairs and the seventh is refused', async ({ p
   await drawer.getByRole('listitem').filter({ hasText: names[0]! }).filter({ hasText: names[1]! })
     .getByRole('button', { name: /^Remover/u })
     .click();
+  await confirmOfficeWrite(page, true);
   await expect(drawer).toContainText('5 de 6 pares sugeridos no site');
 });

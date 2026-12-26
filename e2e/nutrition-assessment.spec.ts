@@ -75,6 +75,10 @@ test('AC-040.2 another goal shows the new target beside the current one and stor
   await page.getByText('Perder gordura').click();
   // A number the member typed stays when the goal changes after it.
   await expect(page.getByTestId('settings-protein-rate')).toHaveValue('2.3');
+  // The slider writes in the same field, and the field takes a number between its steps.
+  await page.getByTestId('settings-adjustment-slide').fill('-500');
+  await expect(page.getByTestId('settings-adjustment')).toHaveValue('-500');
+  await expect(comparison.getByRole('row', { name: /Energia/u })).toContainText('−500');
   await page.getByTestId('settings-adjustment').fill('-400');
   await expect(comparison.getByRole('row', { name: /Energia/u })).toContainText('−400');
   await page.getByTestId('target-save').click();

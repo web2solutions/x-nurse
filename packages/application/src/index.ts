@@ -60,7 +60,7 @@ export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
 } from './operator-sign-in';
 export type {
-  HmacSha1, OperatorAudit, OperatorChange, OperatorDirectory, OperatorInviteMailer,
+  FactorRemoval, HmacSha1, OperatorAudit, OperatorChange, OperatorDirectory, OperatorInviteMailer,
   OperatorListing, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
 } from './operator-ports';
 export { default as OperatorAdmin, operatorInviteDays } from './operator-admin';
@@ -161,9 +161,11 @@ export type {
   MeasurementHistoryPort, NutrientEvolution, NutrientSource, PeriodSummary, TimelineNote, Variety,
   WeightGoal, WeightHistoryPort,
 } from './nutrition-evolution';
+export { default as ServedDietMenus } from './served-diet-menus';
 export { default as NutritionPlan, planAdherenceDays } from './nutrition-plan';
 export type {
-  ClosedMeal, MealKey, PlanAdherence, PlanAdherenceReader, PlanItem, PlannedDay, PlannedMeal,
+  ClosedMeal, MealKey, PlanAdherence, PlanAdherenceReader, PlanItem,
+  PlanPortion, PlannedDay, PlannedMeal,
   PlanOutcome, PlanResult, PlanStore, PlanView, ShoppingLine,
 } from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';
@@ -502,3 +504,4 @@ export type {
   PushMessage,
   PushSender,
 } from './alert-ports';
+export { default as RecordSecurityEvent } from './record-security-event';

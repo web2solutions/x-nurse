@@ -3,8 +3,11 @@ name: Deploy Vercel
 # Publishes the hosted preview after one provider verified the tip of main: checks, e2e and
 # zap-baseline green from CircleCI, or all three from GitHub Actions, on the same commit
 # (026/FR-006). The same provider must also have migrated and refreshed the hosted database in
-# hosted-catalog-seed, so new code never meets the old schema (019/FR-009, decision 0041). A mix of the two providers never deploys. Vercel Git stays disconnected: this
-# workflow is the only deployer. The file that runs is the copy on the default branch.
+# hosted-catalog-seed, so new code never meets the old schema (019/FR-009, decision 0041). That
+# refresh is off by default, and so is this deploy (019/FR-011, FR-012, decision 0054): both
+# repository variables must hold exactly "on". A mix of the two providers never deploys, and the
+# event of one provider never uses the earlier success of the other. Vercel Git stays
+# disconnected: this workflow is the only deployer. The file that runs is the copy on the default branch.
 # A fork can name its branch main and its workflow CI, so its runs are refused by origin.
 # The conclusion of CI does not matter: a failed dev sync, which runs after the gates, must not
 # stop a deploy. The gate step reads the three gates and the refresh themselves.
@@ -23,14 +26,18 @@ permissions:
 
 env:
   SHA: ${{ github.event.workflow_run.head_sha || github.event.sha }}
+  DEPLOY_SWITCH: ${{ vars.VERCEL_DEPLOY }}
+  REFRESH_SWITCH: ${{ vars.HOSTED_DATABASE_REFRESH }}
 
 jobs:
   # Every status of every branch starts this workflow. This job has no concurrency group, so an
   # unrelated status cannot cancel a deploy that is waiting.
   verified:
+    # Off unless the owner sets both repository variables to "on" (019/FR-011, FR-012). This
+    # comparison ignores case, so it only saves a runner. The first step compares exactly.
     if: >-
       ${{
-        (
+        vars.VERCEL_DEPLOY == 'on' && vars.HOSTED_DATABASE_REFRESH == 'on' && ((
           github.event_name == 'workflow_run' &&
           github.event.workflow_run.conclusion != 'skipped' &&
           github.event.workflow_run.event != 'pull_request' &&
@@ -44,19 +51,24 @@ jobs:
             github.event.context == 'ci/circleci: zap-baseline' ||
             github.event.context == 'ci/circleci: hosted-catalog-seed'
           )
-        )
+        ))
       }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       deploy: ${{ steps.circleci.outputs.verified == 'true' || steps.gate.outputs.deploy == 'true' }}
     steps:
-      - name: Continue only on the tip of main
+      - name: Continue only while both switches are on, on the tip of main
         id: tip
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [ "${DEPLOY_SWITCH:-}" != on ] || [ "${REFRESH_SWITCH:-}" != on ]; then
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "The deploy or the hosted refresh is off. Only the exact value on turns it on."
+            exit 0
+          fi
           main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
           if [ "$main_sha" = "$SHA" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"
@@ -69,7 +81,7 @@ jobs:
       # them before anything slower. The names are HOSTED of tools/ci-provider.
       - name: Read the gates of CircleCI
         id: circleci
-        if: steps.tip.outputs.current == 'true'
+        if: steps.tip.outputs.current == 'true' && github.event_name == 'status'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -81,26 +93,28 @@ jobs:
           echo "verified=$verified" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        if: steps.tip.outputs.current == 'true' && github.event_name == 'workflow_run'
         with:
           ref: ${{ env.SHA }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        if: steps.tip.outputs.current == 'true' && github.event_name == 'workflow_run'
         with:
           bun-version-file: .bun-version
 
-      - name: Require every gate and the refresh from one provider
+      # A run of GitHub Actions is judged by its own jobs. When it skipped the refresh, an earlier
+      # success of CircleCI on the same commit does not stand in for it (019/AC-011.1).
+      - name: Require every gate and the refresh from GitHub Actions
         id: gate
-        if: steps.tip.outputs.current == 'true' && steps.circleci.outputs.verified != 'true'
+        if: steps.tip.outputs.current == 'true' && github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          provider="$(bun run --silent ci:gate "$SHA" --hosted)"
+          provider="$(bun run --silent ci:gate "$SHA" --hosted=actions)"
           echo "Verified by: $provider"
           case "$provider" in
-            circleci | actions) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
+            actions) echo "deploy=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "deploy=false" >> "$GITHUB_OUTPUT" ;;
           esac
 
@@ -114,12 +128,17 @@ jobs:
       cancel-in-progress: false
     steps:
       # main may have moved while this job waited for another deploy.
-      - name: Continue only on the tip of main
+      - name: Continue only while both switches are on, on the tip of main
         id: tip
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [ "${DEPLOY_SWITCH:-}" != on ] || [ "${REFRESH_SWITCH:-}" != on ]; then
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "The deploy or the hosted refresh is off. Only the exact value on turns it on."
+            exit 0
+          fi
           main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
           if [ "$main_sha" = "$SHA" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"

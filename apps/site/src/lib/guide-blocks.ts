@@ -27,17 +27,20 @@ export function guideKindLabel(type: ProductType): string {
 }
 
 /**
- * A steroid or SARM is always read as a compound. A supply is too, unless it already
- * carries a peptide guide (a grade, a sequence, or protocol tiers), as hCG and hMG do.
+ * A steroid or SARM is always read as a compound. A supply is too, and so is a peptide that has
+ * only a compound profile, unless it carries a peptide guide (a grade, a sequence, or protocol
+ * tiers), as hCG and hMG do.
  */
 export function compoundReading(input: {
   type: ProductType;
+  /** The published class of an imported compound; a peptide of the guide has none. */
+  productClass?: string | null;
   evidenceGrade: string | null;
   hasSequence: boolean;
   hasProtocolTiers: boolean;
 }): boolean {
   if (input.type === 'steroid' || input.type === 'SARM') return true;
-  if (input.type !== 'supply') return false;
+  if (input.type !== 'supply' && !(input.type === 'peptide' && input.productClass)) return false;
   return input.evidenceGrade === null && !input.hasSequence && !input.hasProtocolTiers;
 }
 
@@ -53,6 +56,7 @@ export interface CompoundSections {
 
 export function compoundSections(input: {
   type: ProductType;
+  productClass?: string | null;
   evidenceGrade: string | null;
   safetyGrade: string | null;
   hasSequence: boolean;

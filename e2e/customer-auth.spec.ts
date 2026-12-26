@@ -167,6 +167,13 @@ test('FR-029 a Google-only session ends the other sessions after a fresh Google 
   await page.getByRole('button', { name: 'End all sessions' }).click();
   const dialog = page.getByRole('dialog', { name: 'Confirm password' });
   await expect(dialog.getByRole('button', { name: 'Continuar com Google' })).toBeVisible();
+  // 002/T-138. A stale proof for the right account cannot end either session.
+  expect((await request.post(`${stub}/identity`, { data: { age: 301 } })).status()).toBe(204);
+  await dialog.getByRole('button', { name: 'Continuar com Google' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await otherPage.reload();
+  await expect(otherPage).toHaveURL(/\/hoje$/u);
+  expect((await request.post(`${stub}/identity`, { data: { age: 0 } })).status()).toBe(204);
   await dialog.getByRole('button', { name: 'Continuar com Google' }).click();
   await expect(page).toHaveURL(/\/entrar$/u);
   await otherPage.reload();

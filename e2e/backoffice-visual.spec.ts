@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import { api, jobSecret } from './training-support';
@@ -236,6 +237,7 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await confirmOfficeWrite(page);
 
   // The empty state adds a second "Novo produto" link on a fresh CI database.
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
@@ -246,6 +248,7 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByLabel('Categoria').selectOption({ label: categoryPt });
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
 
   // Confirmation first; the refused publish highlights the exact missing field.
@@ -275,6 +278,7 @@ test('publishing asks for confirmation, refused fields are highlighted, and unsa
   await page.getByRole('link', { name: `E2E Visual ${suffix}` }).click();
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();

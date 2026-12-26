@@ -42,7 +42,7 @@ The home dashboard shows only the aggregates in FR-021. Support search shows cou
 | FR-007 | Guide editor with English and Portuguese preview | End-to-end; one language cannot publish |
 | FR-008 | Archive action | End-to-end; existing stock items remain |
 | FR-009 | Version history and restore as a new draft | End-to-end of AC-009.1 |
-| FR-010 | News draft, schedule, publish, withdraw, both languages | End-to-end |
+| FR-010 | News draft, schedule, publish, withdraw, both languages; the entry keeps its last withdrawn version, and the public read ignores versions up to it (AC-010.2) | End-to-end |
 | FR-011 | Account search; health fields masked | End-to-end |
 | FR-012 | Reveal dialog with justification and a timer | End-to-end; audit row exists |
 | FR-013 | Deletion request confirmed by typing the e-mail | End-to-end |
@@ -167,3 +167,32 @@ Use the complete product type list for filtering (FR-005), including blends. Mat
 the selected category by its identifier alongside the type, lifecycle and search text.
 Count only matching rows. Keep product type required at input, in storage and at
 publication. Destructive confirmations require exact input and clear it on completion.
+
+### Confirming operator writes in both languages (XNU-229, XNU-360)
+
+For FR-022, ask for the specific action and target after local validation and
+before the first write. Use the shared confirmation dialogs. A destructive
+operation, including retirement, suspension or removal, requires an exact
+target. Cancel the pending decision on dismissal, navigation or unmount.
+Never carry it across saves or retries. Keep authentication, session checks,
+reads and WebRTC signaling separate from operator edits. Confirm attendance
+creation and the explicit choice to record before any recording can be saved.
+
+For FR-023, translate the invitation and remaining fixed labels and messages.
+Do not translate user input. Exercise both languages and a rejected save,
+cancel and retry through the browser. Check requests and persisted data.
+
+### Optional operator factor (XNU-235, FR-002)
+
+Only a signed-in operator with an enrolled optional factor gets the removal command
+in the account bar. Show the consequences in the chosen language, require password,
+one-time code and exact e-mail confirmation, and show an explicit success or refusal.
+Apply the session, notice and transaction rules of 002/FR-028 through FR-030.
+
+### XNU-229 integrated acceptance check
+
+Exercise AC-023.1 on every operator area. Check a fixed label within the page as
+well as the heading in Portuguese, English and Portuguese again. A heading alone
+cannot detect a failed translation on Feedback. Keep the independent permission
+matrix and verify AC-022.1 with the existing destructive workflows against
+PostgreSQL. Record coverage separately from browser acceptance.

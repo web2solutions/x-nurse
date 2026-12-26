@@ -81,6 +81,7 @@ export default class AuthController {
   async changeEmail(request: ApiRequest): Promise<ApiResponse> {
     const header = request.headers.authorization ?? '';
     const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
+    if (accountId) request.identify?.(accountId);
     if (!accountId) {
       return fail(401, 'unauthorized');
     }
@@ -141,8 +142,9 @@ export default class AuthController {
     if (result.status === 'signed_in') {
       return AuthController.#session(result);
     }
-    await this.#limits.failed('sign_in', input.email);
-    return fail(401, 'invalid_credentials');
+    const burst = await this.#limits.failed('sign_in', input.email);
+    const denied = fail(401, 'invalid_credentials');
+    return burst ? { ...denied, security: { alert: 'failure_burst' } } : denied;
   }
 
   /** Google ID-token sign-in (001/FR-001, AC-001.2, decision 0038). */
@@ -207,6 +209,9 @@ export default class AuthController {
       return AuthController.#ended();
     }
     const result = await this.#sessions.renew(token, request.headers['user-agent'] ?? '');
+    if (result.status === 'reused') {
+      return { ...AuthController.#ended(), security: { alert: 'renewal_reuse', accountId: result.accountId } };
+    }
     return result.status === 'signed_in' ? AuthController.#session(result) : AuthController.#ended();
   }
 
@@ -286,6 +291,7 @@ export default class AuthController {
   async me(request: ApiRequest): Promise<ApiResponse> {
     const header = request.headers.authorization ?? '';
     const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
+    if (accountId) request.identify?.(accountId);
     const profile = accountId ? await this.#sessions.profile(accountId) : null;
     return profile ? { status: 200, body: profile } : fail(401, 'unauthorized');
   }
@@ -325,6 +331,7 @@ export default class AuthController {
   #caller(request: ApiRequest): { accountId: string; refreshToken: string } | null {
     const header = request.headers.authorization ?? '';
     const accountId = header.startsWith('Bearer ') ? this.#readAccess(header.slice(7)) : null;
+    if (accountId) request.identify?.(accountId);
     const refreshToken = AuthController.#cookie(request);
     return accountId && refreshToken ? { accountId, refreshToken } : null;
   }

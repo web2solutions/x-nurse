@@ -1,6 +1,7 @@
 import {
   ApiClient, type Category, type Product, type ProductType,
 } from '@x-nurse/contracts';
+import { harmItems } from './harm-items';
 
 /** The API origin the site server calls; the browser never reaches it from these pages. */
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:8788';
@@ -106,5 +107,13 @@ export function productHref(p: Pick<Product, 'type' | 'slug'>): string {
  */
 export async function publishedSections(): Promise<CatalogSection[]> {
   const products = await catalog.publicProducts().catch(() => [] as Product[]);
-  return sections.filter((section) => products.some((p) => p.type === section.type));
+  const open = sections.filter(({ type }) => products.some((p) => p.type === type));
+  if (open.some(({ type }) => type === 'supply')) return open;
+  // Harm control also opens with a peptide or supplement alone (023/FR-007).
+  if (!products.length) return open;
+  const [contexts, evidence] = await Promise.all([
+    catalog.publicHarmControl().catch(() => []),
+    catalog.publicCollaterals().then((known) => known.evidence, () => []),
+  ]);
+  return harmItems(products, contexts, evidence).length ? [...open, sectionOf('supply')!] : open;
 }

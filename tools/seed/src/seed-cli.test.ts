@@ -1,9 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PostgresCatalogStore, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
+import {
+  DietCatalogImport, PostgresCatalogStore, migrateUp, migrationsDirectory,
+} from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { describe, expect, it } from 'bun:test';
 import SeedCli, { runSeedCommand } from './seed-cli.ts';
@@ -233,7 +237,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
       };
       expect(report.compounds.rejected).toBe(0);
       expect(report.foods.upserts).toBeGreaterThan(200);
-      expect(JSON.parse(first.out).diets).toMatchObject({ diets: 10, recipes: 300, skipped: 0 });
+      expect(JSON.parse(first.out).diets).toMatchObject({ diets: 10, recipes: 95, skipped: 0 });
       expect(report.demo).toMatchObject({
         skipped: null,
         accounts: 12,
@@ -262,7 +266,7 @@ describe('seed command (006/FR-021, FR-022)', () => {
       expect(JSON.parse(second.out).sarms.unchanged).toBeGreaterThan(0);
       expect(JSON.parse(second.out).stacks).toMatchObject({ created: 0, updated: 0 });
       expect(JSON.parse(second.out).stacks.unchanged).toBeGreaterThan(0);
-      expect(JSON.parse(second.out).diets).toMatchObject({ diets: 10, recipes: 300, skipped: 0 });
+      expect(JSON.parse(second.out).diets).toMatchObject({ diets: 10, recipes: 95, skipped: 0 });
       const [foodsAfterSecond] = await database.query('SELECT count(*)::int AS n FROM foods');
       expect(foodsAfterSecond).toEqual(foodsAfterFirst);
       const [catalogAfterSecond] = await database.query(
@@ -289,15 +293,54 @@ describe('seed command (006/FR-021, FR-022)', () => {
       );
       expect(result.code, result.out).toBe(0);
       const report = JSON.parse(result.out) as {
-        diets: { recipes: number; skipped: number };
+        diets: {
+          recipes: number; skipped: number; menus: number;
+          refused: unknown[]; refusedMenus: unknown[]; retired: number;
+        };
         demo: { skipped: string | null; accounts: number };
       };
-      expect(report.diets).toMatchObject({ recipes: 300, skipped: 0 });
+      expect(report.diets).toMatchObject({ recipes: 95, skipped: 0 });
       expect(report.demo).toMatchObject({ skipped: 'production', accounts: 0 });
       const [accounts] = await database.query(
         "SELECT count(*)::int AS n FROM accounts WHERE email LIKE '%@x-nurse.test'",
       );
       expect((accounts as { n: number }[])[0]?.n).toBe(0);
+
+      // 029/T-024: every recipe passes the rules on the values the members see.
+      // 029/AC-042.1: and so does every menu.
+      expect(report.diets).toMatchObject({
+        refused: [], retired: 0, menus: 120, refusedMenus: [],
+      });
+      const file = (name: string): string => (
+        new URL(`../data/${name}.json`, import.meta.url).pathname
+      );
+      const listed = async (): Promise<unknown> => {
+        const [rows] = await database.query(
+          'SELECT count(*)::int AS n FROM catalog_recipes WHERE retired = false',
+        );
+        return rows[0];
+      };
+      expect(await listed()).toEqual({ n: 95 });
+
+      const dir = mkdtempSync(path.join(tmpdir(), 'diet-draft-'));
+      try {
+        const catalog = JSON.parse(readFileSync(file('diet-recipes'), 'utf8')) as {
+          recipes: object[];
+        };
+        const draft = path.join(dir, 'recipes.json');
+        writeFileSync(draft, JSON.stringify({
+          format: 2,
+          recipes: catalog.recipes.map((recipe) => ({
+            ...recipe, reviewedBy: null, reviewedOn: null,
+          })),
+        }));
+        await expect(new DietCatalogImport(database).apply({
+          diets: file('diets'), recipes: draft, menus: file('diet-menus'),
+        })).rejects.toThrow('review (no person reviewed it)');
+        expect(await listed()).toEqual({ n: 95 });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     } finally {
       await database.close();
     }

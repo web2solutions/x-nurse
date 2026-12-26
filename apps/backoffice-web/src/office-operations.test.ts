@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router';
 import { ApiClient } from '@x-nurse/contracts';
+import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -180,10 +181,18 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     expect((await read())?.controlStack).toBe(false);
     await visit('/controle-de-danos', createElement(HarmControlAdminPage), async (host) => {
       await waitText(host, /Base diária/u);
+      await staleSession(async () => {
+        await press(host, 'Marcar controle');
+        await acceptWrite();
+        await waitText(host, /Não foi possível salvar/u);
+      });
+      expect((await read())?.controlStack).toBe(false);
       await press(host, 'Marcar controle');
+      await acceptWrite();
       await waitText(host, /Tirar marca/u);
       expect((await read())?.controlStack).toBe(true);
       await press(host, 'Tirar marca');
+      await acceptWrite();
       await waitText(host, /Marcar controle/u);
       expect((await read())?.controlStack).toBe(false);
     });
@@ -196,11 +205,13 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await waitText(host, /Base diária/u);
       const form = control(host, 'form');
       await press(form, 'Gravar contexto');
+      await acceptWrite();
       await waitText(host, /Revise o item/u);
       expect(await contexts()).toEqual(before);
       await complete(form, ['bpc-157', 'Colateral de teste', 'Ciclo A', 'Queixa A', 'Registro A']);
       await choose(control(form, 'select'), 'female');
       await press(form, 'Gravar contexto');
+      await acceptWrite();
       await waitText(host, /bpc-157 · Colateral de teste · Registro A/u);
       expect(host.textContent).not.toContain('Revise o item');
       expect(field(form, 'input').value).toBe('');
@@ -215,6 +226,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       });
       await complete(form, ['tb-500', 'Colateral sem registro', '', '', '']);
       await press(form, 'Gravar contexto');
+      await acceptWrite();
       await waitText(host, /tb-500 · Colateral sem registro · Sem mitigação gravada/u);
       const published = await client.publicHarmControl();
       expect(published.find((entry) => entry.collateral === 'Colateral sem registro')).toMatchObject({
@@ -301,21 +313,25 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await complete(form, [email, 'Ana Couto', 'BR', 'CRM', '45678']);
       await choose(control(form, 'select'), 'physician');
       await press(form, 'Enviar convite');
+      await acceptWrite();
       await untilRemoved(form, 'button[type="submit"]:disabled');
       expect(field(form, 'input').value).toBe('');
       const first = link();
       await enter(form, 'input', email);
       await press(form, 'Reenviar convite');
+      await acceptWrite();
       await untilRemoved(form, 'button[type="submit"]:disabled');
       const replacement = link();
       expect(replacement).not.toBe(first);
       const enroll = (token: string) => client.professionalSetPassword(token, 'correct horse battery');
       await expect(enroll(first)).rejects.toMatchObject({ status: 400, code: 'invalid_token' });
       await press(form, 'Revogar convite');
+      await acceptWrite(true);
       await untilRemoved(form, 'button[type="submit"]:disabled');
       await expect(enroll(replacement)).rejects.toMatchObject({ status: 400, code: 'invalid_token' });
       await enter(form, 'input', 'unregistered@example.test');
       await press(form, 'Reenviar convite');
+      await acceptWrite();
       await waitText(host, /Esta conta não existe mais/u);
       expect(link()).toBe(replacement);
     });
@@ -341,6 +357,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       const drawer = control(document.body, id('professional-detail'));
       await enter(drawer, 'textarea', reason);
       await press(drawer, 'Recusar');
+      await acceptWrite(true);
       await waitText(drawer, /Registro recusado/u);
       expect(control(drawer, id('professional-state')).textContent).toBe('Recusado');
       expect(drawer.textContent).toContain(reason);
@@ -353,6 +370,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
         status: 'approved', checked: listed,
       });
       await press(drawer, 'Aprovar');
+      await acceptWrite();
       await waitText(drawer, /O registro ou a situação mudou/u);
       const approved = await client.adminProfessionals(api.operatorToken, 'approved');
       expect(approved.some((one) => one.id === target.id)).toBe(true);
@@ -372,6 +390,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       expect(reset?.disabled).toBe(true);
       await enter(drawer, 'textarea', 'Troca de aparelho confirmada pelo profissional.');
       await press(drawer, label);
+      await acceptWrite(true);
       await waitText(drawer, /Segundo fator zerado/u);
       expect(drawer.textContent).not.toContain(label);
       const rows = await client.adminProfessionals(api.operatorToken, 'approved');
@@ -399,6 +418,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await waitFor(detail, id('group-members'));
       expect(detail.textContent).toContain(target.email);
       await press(detail, 'Iniciar KYC');
+      await acceptWrite();
       await waitFor(host, 'output');
       const destination = control(host, 'output').textContent;
       if (!destination) throw new Error('No attendance destination.');
@@ -456,6 +476,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await choose(control(host, 'select'), before.revealMinutes === 60 ? '5' : '60');
       await staleSession(async () => {
         await press(host, 'Salvar duração');
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       await press(control(host, id(`reveal-item-${masked.itemId}`)), 'Revelar');
@@ -548,10 +569,12 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       expect(row.querySelector('time')?.dateTime).toBe(picked.importedAt!);
       await staleSession(async () => {
         await press(row, 'Confirmar 47');
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(await options()).toEqual(before);
       await press(row, 'Confirmar 47');
+      await acceptWrite();
       await untilRemoved(host, id('nutrition-admin-error'));
       await untilPainted(() => !!control(host, choice).textContent?.includes('confirmado'));
       const saved = await options();
@@ -589,11 +612,13 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await enter(host, id('create-nutrient-fat'), '10');
       await staleSession(async () => {
         await click(host, id('create-submit'));
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(field(host, id('create-name-pt')).value).toBe(draft);
       expect(await rows()).toEqual(before);
       await click(host, id('create-submit'));
+      await acceptWrite();
       await untilRemoved(host, id('nutrition-admin-error'));
       expect(field(host, id('create-name-pt')).value).toBe('');
       await waitFor(host, '[aria-label="Salvar Farinha de milho integral"]');
@@ -604,9 +629,15 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await waitFor(host, id(`food-row-${food.id}`));
       await staleSession(async () => {
         await click(host, id(`retire-food-${food.id}`));
+        await acceptWrite(true);
         await waitText(host, /Sua sessão terminou/u);
       });
       expect((await rows()).find((entry) => entry.id === food.id)?.retired).toBe(false);
+      await enter(host, id(`food-name-en-${food.id}`), 'Whole corn flour');
+      await click(host, id(`save-food-${food.id}`));
+      await acceptWrite();
+      await untilRemoved(host, id('nutrition-admin-error'));
+      expect((await rows()).find((entry) => entry.id === food.id)?.nameEn).toBe('Whole corn flour');
     });
   });
 
@@ -632,6 +663,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await enter(host, id(`calorie-correction-value-${food}`), '80');
       await staleSession(async () => {
         await click(host, id(`calorie-correction-save-${food}`));
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(field(host, id(`calorie-correction-value-${food}`)).value).toBe('80');
@@ -644,10 +676,12 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await choose(control(host, id(`confirm-chosen-${food}`)), 'snapshot');
       await staleSession(async () => {
         await click(host, id(`confirm-save-${food}`));
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(await prov()).toEqual(before);
       await click(host, id(`confirm-save-${food}`));
+      await acceptWrite();
       await untilRemoved(host, error);
       await untilRemoved(host, panel);
       const saved = (await prov()).fields.find((one) => one.field === 'protein');
@@ -672,11 +706,13 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await waitFor(host, accept);
       await staleSession(async () => {
         await click(host, accept);
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(control(host, id(`estimate-${nutrient}`)).textContent).toContain('pendente');
       expect(await client.adminFoodProvenance(token, food.id)).toEqual(before);
       await click(host, accept);
+      await acceptWrite();
       await untilRemoved(host, id('nutrition-admin-error'));
       await untilRemoved(host, accept);
       const saved = await client.adminFoodProvenance(token, food.id);

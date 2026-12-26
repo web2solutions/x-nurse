@@ -11,6 +11,7 @@ import {
   type PublicationView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import { RecommendationForm } from './recommendation-form';
@@ -209,6 +210,7 @@ type Asking = 'publish' | 'withdraw' | { restore: number } | null;
  */
 export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   // A new object on every render would repeat the requests of the option lists without end.
   const spec = useMemo(() => editorialKinds(kind, t), [kind, t]);
   const { session } = useOfficeSession();
@@ -249,7 +251,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     const needs = new Set(spec.fields.map((field) => field.input));
     if (needs.has('category')) {
       void api.adminContentCategories(session.token, 'guide').then((list) => setCategories(
-        list.map((entry) => ({ id: entry.id, label: entry.namePt })),
+        list.map((entry) => ({ id: entry.id, label: t(entry.namePt, entry.nameEn) })),
       ), () => setCategories([]));
     }
     if (needs.has('products')) {
@@ -259,10 +261,10 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     }
     if (needs.has('terms')) {
       void api.adminEditorial(session.token, 'term').then((list) => setTerms(
-        list.map((entry) => ({ id: entry.id, label: String(entry.fields.termPt ?? entry.slug) })),
+        list.map((entry) => ({ id: entry.id, label: String(entry.fields[t('termPt', 'termEn')] || entry.fields.termPt || entry.slug) })),
       ), () => setTerms([]));
     }
-  }, [session, spec]);
+  }, [session, spec, t]);
 
   const open = async (entry: EditorialEntryView | null) => {
     setNotice(null);
@@ -296,6 +298,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
     if (!session || !editing) {
       return;
     }
+    if (!await confirmWrite(t('Salvar rascunho?', 'Save draft?'), String(editing.fields[spec.titleField] || editing.slug))) return;
     setBusy(true);
     setProblem(null);
     try {
@@ -354,12 +357,12 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
       void api.adminSiteRefresh(session.token).then((status) => {
         if (!status.scopes.includes(scope)) {
           setSitePending(false);
-          setNotice('Site atualizado. A alteração está no ar.');
+          setNotice(t('Site atualizado. A alteração está no ar.', 'Site updated. The change is live.'));
         }
       }, () => undefined);
     }, 2_000);
     return () => window.clearInterval(timer);
-  }, [sitePending, session, kind]);
+  }, [sitePending, session, kind, t]);
 
   const set = (name: string, value: string | string[] | null) => {
     if (!editing) return;
@@ -481,6 +484,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
 
   return (
     <div className="space-y-4">
+      {writeDialog}
       <PageHeader
         title={spec.title}
         description={shown}
@@ -556,7 +560,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
             </form>
             {current && kind === 'article' ? (
               <RecommendationForm
-                owner={{ kind: 'article', id: current.id }}
+                owner={{ kind: 'article', id: current.id, name: current.slug }}
                 revision={recommendationRevision}
               />
             ) : null}
@@ -642,7 +646,7 @@ export function EditorialPage({ kind }: { kind: EditorialKindValue }) {
       <ConfirmDialog
         open={asking !== null}
         title={confirmCopy(asking, t).title}
-        description={confirmCopy(asking, t).description}
+        description={`${current?.slug ?? ''} · ${confirmCopy(asking, t).description}`}
         confirmLabel={confirmCopy(asking, t).label}
         busy={busy}
         onConfirm={() => { void act(); }}

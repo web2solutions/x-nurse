@@ -95,12 +95,15 @@ export default class AttemptLimits {
     }], since, now);
   }
 
-  /** Counts a failed sign-in against the account. */
-  async failed(action: LimitedAction, account: string): Promise<void> {
+  /** Count this failure and reserve one burst alert across concurrent API instances (002/T-141). */
+  async failed(action: LimitedAction, account: string): Promise<boolean> {
     const rule = AttemptLimits.#accountRule(action, account);
-    if (rule) {
-      await this.#store.record([rule.key], this.#clock.now());
-    }
+    if (!rule) return false;
+    const now = this.#clock.now();
+    const since = new Date(now.getTime() - windowMs);
+    await this.#store.record([rule.key], now);
+    if (!await this.#store.reached([rule], since)) return false;
+    return this.#store.take([{ key: `burst:${rule.key}`, limit: 1 }], since, now);
   }
 
   static #accountRule(action: LimitedAction, account?: string): AttemptRule | null {

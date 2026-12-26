@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiClient } from '@x-nurse/contracts';
+import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -141,6 +142,7 @@ describe('024/FR-006 office desk workflows', () => {
     await page.act(async () => {
       click(add);
     });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilSettled(page.host, page.act);
     await FrontEndCoverage.waitUntilSelector(document.body, page.act, '[data-testid="feedback-notes"]');
     expect(document.querySelector('[data-testid="feedback-notes"]')?.textContent)
@@ -150,6 +152,7 @@ describe('024/FR-006 office desk workflows', () => {
     await page.act(async () => {
       click(read);
     });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilSettled(page.host, page.act);
     expect(document.querySelector('[data-testid="feedback-state"]')?.textContent)
       .toMatch(/Lida|Read/u);
@@ -178,6 +181,7 @@ describe('024/FR-006 office desk workflows', () => {
       FrontEndCoverage.writeField(reason, 'Registro em revisão pelo conselho.');
     });
     await page.act(async () => { click(action(/^(Suspender|Suspend)$/u)); });
+    await acceptWrite(true);
     await waitForDeskAction(
       document.body,
       page.act,
@@ -188,6 +192,7 @@ describe('024/FR-006 office desk workflows', () => {
     const reinstate = action(/^(Reativar|Reinstate)$/u);
     expect(reinstate?.disabled).toBe(false);
     await page.act(async () => { click(reinstate); });
+    await acceptWrite();
     await FrontEndCoverage.waitUntilText(document.body, page.act, /Registro aprovado|Registration approved/u);
     expect(state()).toMatch(/Aprovado|Approved/u);
     await page.close();
@@ -214,9 +219,13 @@ describe('024/FR-006 office desk workflows', () => {
     });
     const add = [...categories.host.querySelectorAll('button')]
       .find((button) => /Adicionar|Add/u.test(button.textContent ?? ''));
-    await categories.act(async () => {
-      click(add);
-    });
+    // A category with fewer than two published products has no pair to submit.
+    if (add && !add.disabled) {
+      await categories.act(async () => { click(add); });
+      await acceptWrite();
+    } else {
+      expect(add?.disabled).toBe(true);
+    }
     await FrontEndCoverage.waitUntilSettled(categories.host, categories.act);
     await FrontEndCoverage.interact(categories.host, categories.act, 8);
     await categories.close();
@@ -285,12 +294,14 @@ describe('024/FR-006 office desk workflows', () => {
       await client.sendAttendanceSignal(api.memberToken, id, 'answer', JSON.stringify({ type: 'answer', sdp: 'v=0' }));
       await client.sendAttendanceSignal(api.memberToken, id, 'ice', JSON.stringify({ candidate: 'candidate:second' }));
       await press(/Consentir gravação|Consent to recording/u);
+      await acceptWrite();
       await waitFor(async () => {
         const consent = await client.readAttendance(api.memberToken, id);
         return consent.professionalConsent;
       });
       await page.act(async () => { await FrontEndCoverage.pause(1100); });
       await press(/^(Gravar|Record)$/u);
+      await acceptWrite();
       expect(page.host.textContent).toMatch(/Gravando\.|Recording\./u);
       await press(/^(Parar|Stop)$/u);
       await FrontEndCoverage.waitUntilText(page.host, page.act, /Gravação guardada|Recording stored/u);

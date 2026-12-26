@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {
   expect, test, type APIRequestContext, type Browser, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { lastLink } from './support';
 import {
   accountId, api, backoffice, bearer, createOperator, db, inviteProfessional, logInto, member,
@@ -162,6 +163,7 @@ test('021 a member opens the diary to a checked professional and ends it', async
   await expect(detail).toContainText('12345');
   await expect(detail.getByRole('button', { name: 'Recusar' })).toBeDisabled();
   await detail.getByRole('button', { name: 'Aprovar' }).click();
+  await confirmOfficeWrite(office);
   await expect(detail.getByTestId('professional-state')).toHaveText('Aprovado');
 
   await pro.getByRole('button', { name: 'Try to accept again' }).click();
@@ -407,6 +409,7 @@ test('021 refusals: old invitations, a suspended account, and a group owner', as
   const detail = page.getByTestId('professional-detail');
   await detail.getByLabel('Motivo').fill('Registro cassado pelo conselho.');
   await detail.getByRole('button', { name: 'Suspender' }).click();
+  await confirmOfficeWrite(page, true);
   await expect(detail.getByTestId('professional-state')).toHaveText('Suspenso');
   expect(await readSection(request, pro.token, id, 'diary')).toBe(404);
 });

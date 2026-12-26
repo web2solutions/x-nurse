@@ -1020,3 +1020,9 @@ describe('training api client (007)', () => {
     await expect(client.downloadGroupExport('access-1', 'export-1')).resolves.toEqual(payload);
   });
 });
+
+it('002/FR-029 the interface requires explicit removal confirmation from the API', async () => {
+  const input = { email: 'editor@example.test', password: 'current password', code: '123456' };
+  const client = new ApiClient('', answering(200, { removed: false }));
+  await expect(client.adminRemoveFactor('session', input)).rejects.toThrow();
+});

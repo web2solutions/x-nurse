@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 
@@ -76,6 +77,7 @@ test('XNU-154 a term published in the backoffice appears on the site and disappe
   await editor.getByLabel('Definição (PT)').fill('Tempo para a quantidade cair pela metade.');
   await editor.getByLabel('Definição (EN)').fill('Time for the amount to halve.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(editor.getByTestId('editorial-notice')).toContainText('Rascunho salvo');
 
   // The operator session lives in memory: the site is checked in a second tab so the

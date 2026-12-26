@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { FoodMacros, PublicFoodSummary, StackSummary } from '@x-nurse/contracts';
 import type { Product } from './catalog';
+import { noHarm } from './harm-control';
 import {
   bestRank, energyShares, proteinPer100Kcal, rankings,
 } from './food-reading';
@@ -63,7 +64,7 @@ describe('list bands (005/AC-029.4)', () => {
     expect(bandsOf(steroids, result, 'inventada')).toEqual([]);
   });
 
-  it('bands peptides by chain and supplies by class', () => {
+  it('bands peptides by chain and supplies by collateral', () => {
     const peptides = [
       item('short', 'peptide', { sequence: 'GHK' }),
       item('medium', 'peptide', { sequence: 'GEPPPGKPADDAGLV' }),
@@ -73,13 +74,19 @@ describe('list bands (005/AC-029.4)', () => {
     expect(slugs(inBand(peptides, 'curtos'))).toEqual(['short']);
     const supplies = [
       item('serm', 'supply', { productClass: 'SERM' }),
-      item('ai', 'supply', { productClass: 'Aromatase Inhibitor' }),
+      item('caber', 'supply', { productClass: 'Dopamine D2 Agonist' }),
     ];
-    const bands = bandsOf(supplies);
+    const domain = {
+      ...noHarm,
+      contexts: [
+        { productSlug: 'serm', collateral: 'Estrogênio' }, { productSlug: 'caber', collateral: 'Prolactina' },
+      ],
+    };
+    const bands = bandsOf(supplies, supplies, '', domain);
     expect(bands).toHaveLength(2);
     bands.forEach(({ key, count }) => {
       expect(key).toMatch(/^[a-z0-9-]+$/u);
-      expect(inBand(supplies, key)).toHaveLength(count);
+      expect(inBand(supplies, key, supplies, domain)).toHaveLength(count);
     });
   });
 });

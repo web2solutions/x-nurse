@@ -50,7 +50,7 @@ one PR; no intermediate cutover reaches main.
 - [x] T-011
 - [ ] T-012
 - [x] T-013
-- [ ] T-014
+- [x] T-014 (XNU-233, paired medians and inventory in verification.md)
 - [ ] T-015
 - [ ] T-016
 - [ ] T-017
@@ -77,3 +77,5 @@ because a research probe or document exists.
 - [ ] T-361b (FR-006, AC-006.2) Test and migrate CI bootstrap, seed, ZAP, Vercel and deployment evidence.
 - [ ] T-361c (FR-007, AC-007.3, 024/AC-011.2) Test cross-branch Actions history, priority and complete fallback.
 - [ ] T-361d (FR-008, AC-008.1) Reconcile policies and current instructions and verify production and CI gates.
+
+- [x] T-277 · XNU-277 · FR-005 / AC-005.1. Exercise the local preflight before any migration. Preserve explicit owned offsets and the isolated CI services.

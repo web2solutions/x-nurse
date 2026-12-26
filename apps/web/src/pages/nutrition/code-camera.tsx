@@ -70,15 +70,15 @@ export function CodeCamera({ onCode }: { onCode: (code: string) => void }) {
   }, []);
 
   if (state === 'unavailable') {
-    return <p role="status" lang="en" data-testid="barcode-no-camera" className="rounded-lg border border-border bg-elevated p-3 text-sm">{barcodeCopy.noCamera}</p>;
+    return <p role="status" data-testid="barcode-no-camera" className="rounded-lg border border-border bg-elevated p-3 text-sm">{barcodeCopy.noCamera}</p>;
   }
   return (
-    <div lang="en" className="space-y-2">
+    <div className="space-y-2">
       <div className="relative overflow-hidden rounded-xl border border-border bg-black">
-        <video ref={video} muted playsInline aria-label="Camera image" className="aspect-video w-full object-cover" />
+        <video ref={video} muted playsInline aria-label="Imagem da câmera" className="aspect-video w-full object-cover" />
         <span className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 bg-primary" aria-hidden />
       </div>
-      <p role="status" className="text-sm text-muted">{state === 'opening' ? 'Opening the camera…' : barcodeCopy.aim}</p>
+      <p role="status" className="text-sm text-muted">{state === 'opening' ? 'Abrindo a câmera…' : barcodeCopy.aim}</p>
     </div>
   );
 }

@@ -96,3 +96,8 @@ Write each test before the code that makes it pass, and check a box only when it
 - [ ] Every acceptance criterion has a passing automated test, and the seed result is proven by T-033 through the real screens, API, and Postgres (NFR-005)
 - [ ] No runtime path reads fixtures or recorded responses
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+### T-035 regression • XNU-43 and XNU-228
+
+- [x] AC-023.3 — Exercise both helpers with production and preview flags set together.
+- [x] AC-023.3 — Verify blank email and password on both built sign-in screens.

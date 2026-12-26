@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { adminAuthPaths, adminRemoveFactorRequestSchema, adminRemoveFactorResponseSchema } from './admin-auth';
 import type { CompleteRoute } from './openapi';
 import { apiErrorSchema } from './parse-body';
 import { auditExportSchema, auditPageSchema } from './audit';
@@ -17,6 +18,7 @@ const auditInput = z.object({
 });
 
 export const adminRoutePaths = [
+  adminAuthPaths.removeFactor,
   '/v1/admin/accounts',
   '/v1/admin/catalog',
   '/v1/admin/audit',
@@ -26,6 +28,13 @@ export const adminRoutePaths = [
 ] as const;
 
 export const adminRoutes: readonly CompleteRoute[] = [
+  {
+    method: 'post',
+    path: adminAuthPaths.removeFactor,
+    input: adminRemoveFactorRequestSchema,
+    output: adminRemoveFactorResponseSchema,
+    error,
+  },
   {
     method: 'get',
     path: '/v1/admin/accounts',

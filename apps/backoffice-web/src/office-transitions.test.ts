@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { ApiClient } from '@x-nurse/contracts';
+import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider, LanguageSwitch, storedLanguage } from './language';
@@ -177,6 +178,7 @@ describe('003/T-121 operator state changes against the isolated API', () => {
         await fill(host, 'input[name=password]', 'unaccepted password');
         await fill(host, 'input[name=repeat]', 'unaccepted password');
         await click(host, 'button[type=submit]');
+        await acceptWrite();
         await waitText(host, /Este convite expirou/u);
         expect(host.querySelector('[data-testid=invite-accepted]')).toBeNull();
       }, null);
@@ -280,13 +282,16 @@ describe('003/T-121 operator state changes against the isolated API', () => {
       const field = await fill(host, '#feedback-note', 'Nota interna');
       await revoked(async () => {
         await press(host, 'Adicionar nota');
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
         expect(field.value).toBe('Nota interna');
       });
       await press(host, 'Adicionar nota');
+      await acceptWrite();
       await waitText(host, /Nota salva/u);
       await revoked(async () => {
         await click(host, '[aria-label^="Marcar como lida"]');
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(find(host, '[data-testid=feedback-state]').textContent).not.toBe('Lida');
@@ -397,6 +402,7 @@ describe('003/T-121 operator state changes against the isolated API', () => {
     try {
       await visit(createElement(OperatorAttendancePage), async (host) => {
         await press(host, 'Consentir gravação');
+        await acceptWrite();
         await FrontEndCoverage.waitUntilSettled(host, act);
         await press(host, 'Gravar');
         await waitText(host, /A gravação espera a conexão das duas partes/u);

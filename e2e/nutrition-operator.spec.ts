@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { totp, withLaunchState } from './training-support';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
@@ -44,6 +45,7 @@ test('AC-012.1 a folate estimate inside the bounds waits apart until the operato
   await page.getByTestId(`estimate-min-${foodId}`).fill('100');
   await page.getByTestId(`estimate-max-${foodId}`).fill('300');
   await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId('estimate-vitaminB9')).toContainText('pendente');
   // The working value stays null while the estimate is pending (008/FR-012).
   const pending = await db();
@@ -58,6 +60,7 @@ test('AC-012.1 a folate estimate inside the bounds waits apart until the operato
   }
 
   await page.getByTestId('estimate-accept-vitaminB9').click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId('prov-field-vitaminB9')).toContainText('200');
 });
 
@@ -88,6 +91,7 @@ test('AC-012.2 an estimate outside the bounds, or failing the calorie check, is 
   await page.getByTestId(`estimate-min-${foodId}`).fill('100');
   await page.getByTestId(`estimate-max-${foodId}`).fill('300');
   await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
     'A estimativa está fora dos limites enviados.',
   );
@@ -98,6 +102,7 @@ test('AC-012.2 an estimate outside the bounds, or failing the calorie check, is 
   await page.getByTestId(`estimate-min-${foodId}`).fill('800');
   await page.getByTestId(`estimate-max-${foodId}`).fill('1000');
   await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
     'A estimativa não passa na checagem de calorias.',
   );
@@ -131,6 +136,7 @@ test('AC-012.2 an estimate for a nutrient that already has a value is refused an
   await page.getByTestId(`estimate-min-${foodId}`).fill('90');
   await page.getByTestId(`estimate-max-${foodId}`).fill('130');
   await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await confirmOfficeWrite(page);
   // The refusal is explained next to the form: estimates are only for missing data (008/FR-012).
   await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
     'Estimativas servem apenas para dados ausentes.',
@@ -198,6 +204,7 @@ test('AC-016.1 both calorie values are visible; confirming keeps the value throu
   await page.getByTestId(`confirm-field-${foodId}`).selectOption('calories');
   await page.getByTestId(`confirm-chosen-${foodId}`).selectOption('working');
   await page.getByTestId(`confirm-save-${foodId}`).click();
+  await confirmOfficeWrite(page);
   // The list reload remounts the row (its key carries the confirmed fields), closing
   // the panel; reopen it and the badge is there (same remount as the XNU-127 test).
   await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
@@ -287,6 +294,7 @@ test('XNU-117 the operator accepts a calorie correction and the snapshot stays',
     return post && res.url().includes('/calories');
   });
   await page.getByTestId(`calorie-correction-save-${foodId}`).click();
+  await confirmOfficeWrite(page);
   await saved;
   await expect(page.getByTestId(`provenance-panel-${foodId}`)).toHaveCount(0);
   await page.getByTestId(`provenance-${foodId}`).click();
@@ -295,7 +303,7 @@ test('XNU-117 the operator accepts a calorie correction and the snapshot stays',
   await expect(row).toContainText('10');
   await expect(row).toContainText('confirmado');
   await expect(page.getByTestId(`calorie-correction-${foodId}`)).toHaveCount(0);
-  await expect(page.getByTestId(`provenance-flags-${foodId}`)).toContainText('calorie-mismatch');
+  await expect(page.getByTestId(`provenance-flags-${foodId}`)).toContainText('Calorias divergentes');
 
   const check = await db();
   try {
@@ -336,6 +344,7 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
       && res.ok(),
   );
   await page.getByTestId('create-submit').click();
+  await confirmOfficeWrite(page);
   await created;
 
   const client = await db();
@@ -362,6 +371,7 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
     (res) => res.url().includes('/confirm') && res.status() === 200,
   );
   await page.getByTestId(`confirm-save-${foodId}`).click();
+  await confirmOfficeWrite(page);
   await confirmed;
   // The list reload remounts the row (its key carries the confirmed fields), closing the
   // panel; reopen it and the badge is there.
@@ -473,6 +483,7 @@ test('XNU-123 a manually created food shows manual origin and no imported badge;
       && res.ok(),
   );
   await page.getByTestId('create-submit').click();
+  await confirmOfficeWrite(page);
   await created;
 
   const client2 = await db();

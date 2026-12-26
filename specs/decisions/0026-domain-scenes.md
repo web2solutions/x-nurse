@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-16
 - **Decided by:** Eduardo Almeida (approved plan of 2026-12-16), recorded by Claude
-- **Related:** spec 005 (FR-028 to FR-030), decision 0015, decision 0017
+- **Related:** spec 005 (FR-028 to FR-030), decision 0015, decision 0017, decision 0051 (amends the
+  rule on downloaded models for the body of Controle de danos)
 
 ## Context
 

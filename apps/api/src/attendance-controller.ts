@@ -384,6 +384,7 @@ export default class AttendanceController {
     const header = request.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = token ? await this.#professionals.session(token) : null;
+    if (session) request.identify?.(session.id);
     return session ? work(session.id) : fail(401, 'session_ended');
   }
 }

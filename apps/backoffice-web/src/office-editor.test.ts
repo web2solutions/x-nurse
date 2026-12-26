@@ -5,6 +5,7 @@ import {
   act, createElement, useEffect, type ReactElement, type ReactNode,
 } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { api as client } from './api';
@@ -169,14 +170,28 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await enter(draft, 'input:not([lang])', 'Peptídeos');
       await enter(draft, 'input[lang="en"]', 'Peptides');
       await press(draft, 'Salvar categoria');
+      await acceptWrite();
       await waitText(draft, /Já existe uma categoria com este identificador/u);
       await enter(draft, 'input:not([lang])', 'Tópicos novos');
       await enter(draft, 'input[lang="en"]', 'New topics');
       expect(field(draft, 'input[pattern]').value).toBe('topicos-novos');
       await press(draft, 'Salvar categoria');
+      await acceptWrite();
       const row = '[data-testid="category-row-topicos-novos"]';
       await waitFor(host, row);
       expect(control(host, row).textContent).toContain('New topics');
+      await press(control(host, row), 'Editar');
+      const edit = control(host, dialog);
+      await enter(edit, 'input[lang="en"]', 'Edited topics');
+      await enter(edit, 'input[type="color"]', '#0088ff');
+      await press(edit, 'Salvar categoria');
+      const prompt = control(document.body, '[data-testid="write-target"]');
+      await press(prompt.closest<HTMLElement>(dialog)!, 'Cancelar');
+      expect(control(host, row).textContent).toContain('New topics');
+      expect(field(edit, 'input[lang="en"]').value).toBe('Edited topics');
+      await press(edit, 'Salvar categoria');
+      await acceptWrite();
+      await waitText(host, /Edited topics/u);
       await press(control(host, row), 'Excluir');
       const deletion = control(host, dialog);
       await enter(deletion, 'input', 'Tópicos');
@@ -190,6 +205,8 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(host.querySelector(row)).toBeNull();
       const stored = await client.adminContentCategories(api.operatorToken, 'product');
       expect(stored.some((entry) => entry.slug === 'topicos-novos')).toBe(false);
+      await press(host, 'Guia');
+      await waitText(host, /Categorias do guia/u);
     });
   });
 
@@ -205,6 +222,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
         await choose(selects[0], first);
         await choose(selects[1], second);
         await press(drawer, 'Adicionar par');
+        await acceptWrite();
       };
       await add(firstProduct, firstProduct);
       await waitText(drawer, /Escolha dois produtos diferentes/u);
@@ -216,6 +234,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await waitText(drawer, /Este par já está na lista/u);
       expect(drawer.querySelectorAll(pair)).toHaveLength(1);
       await press(drawer, 'Remover');
+      await acceptWrite(true);
       await waitText(drawer, /Par removido/u);
       expect(drawer.querySelector(pair)).toBeNull();
       await add(firstProduct, secondProduct);
@@ -224,6 +243,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       if (!saved) throw new Error('Missing stored pair.');
       await client.adminRemovePair(api.operatorToken, categoryId, saved.id);
       await press(drawer, 'Remover');
+      await acceptWrite(true);
       await waitText(drawer, /Categoria ou par não encontrado/u);
       expect(await client.adminPairs(api.operatorToken, categoryId)).toEqual([]);
     });
@@ -251,13 +271,16 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await enter(host, 'input[name="nameEn"]', 'Review catalog');
       await enter(host, 'input[name="slug"]', 'peptideos');
       await press(host, 'Criar categoria');
+      await acceptWrite();
       await waitText(host, /Este slug já está em uso/u);
       await enter(host, 'input[name="slug"]', 'catalogo-de-revisao');
       await press(host, 'Criar categoria');
+      await acceptWrite();
       await waitText(host, new RegExp(`${count + 1} categorias no catálogo`, 'u'));
       expect(field(host, 'input[name="slug"]').value).toBe('');
       expect((await categories()).some((row) => row.slug === 'catalogo-de-revisao')).toBe(true);
       await press(control(host, queue), 'Manter privado');
+      await acceptWrite();
       await untilRemoved(host, queue);
       expect(await client.adminGroupProducts(api.operatorToken)).toEqual([]);
     });
@@ -282,6 +305,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await press(drawer, 'English');
       expect(control(drawer, preview).textContent).toContain('Coverage news');
       await press(drawer, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(drawer, /Rascunho salvo/u);
       expect(control(host, row).textContent).toContain('Alterações não publicadas');
       await press(drawer, 'Publicar');
@@ -316,10 +340,12 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(field(drawer, slug).value).toBe('nova-regra-editorial');
       await enter(drawer, slug, 'noticia-cobertura');
       await press(drawer, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(drawer, /Já existe outro item com este identificador/u);
       expect(drawer.querySelector('[aria-label^="Publicar"]')).toBeNull();
       await enter(drawer, slug, 'outra-noticia');
       await press(drawer, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(drawer, /Rascunho salvo/u);
       await press(drawer, 'Publicar');
       await press(control(host, dialog), 'Publicar');
@@ -340,10 +366,12 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await select(host, 'type', 'peptide');
       await select(host, 'categoryId', '00000000-0000-4000-8000-000000000801');
       await press(host, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(host, /Este slug já está em uso/u);
       expect(host.querySelector('[data-testid="product-status"]')).toBeNull();
       await enter(host, 'input[name="slug"]', 'produto-em-revisao');
       await press(host, 'Salvar rascunho');
+      await acceptWrite();
       await waitFor(host, '[aria-label="Publicar Produto em revisão"]');
       await press(host, 'Publicar');
       await press(control(host, dialog), 'Publicar no site');
@@ -362,6 +390,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await click(host, '[data-testid="guide-tab-mechanism"]');
       await enter(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])', 'Mecanismo guardado.');
       await press(host, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(host, /Rascunho salvo\./u);
     });
     await visit(peptide, createElement(ProductEditorPage), async (host) => {
@@ -398,6 +427,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await click(host, '[data-testid="guide-preview-en"]');
       expect(control(host, preview).textContent).toContain('Falta: Riscos (EN)');
       await press(host, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(host, /Rascunho salvo\./u);
       await press(host, 'Publicar');
       await press(control(host, dialog), 'Publicar no site');
@@ -405,6 +435,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(host.textContent).toContain('Esta seção exige os dois idiomas.');
       await enter(host, `${tab} textarea[lang="en"]`, 'Text under review.');
       await press(host, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(host, /Rascunho salvo\./u);
       await press(host, 'Publicar');
       await press(control(host, dialog), 'Publicar no site');
@@ -455,7 +486,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await waitText(host, /1 criados, 2 atualizados, 3 pulados, 0 falhos/u);
       await waitText(host, /Conflito em name · Importado de cobertura/u);
       await waitText(host, /Lacuna em primaryRoute · Importado de cobertura/u);
-      expect(control(host, '[data-testid="import-runs"]').textContent).toContain('succeeded');
+      expect(control(host, '[data-testid="import-runs"]').textContent).toContain('Concluída');
     });
     await visit('/catalogo/00000000-0000-4000-8000-0000000008c1', createElement(ProductEditorPage), async (host) => {
       await waitText(host, /publicação científica/u);
@@ -473,6 +504,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await act(async () => {
         form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
       });
+      await acceptWrite();
       await waitText(host, /Revise este campo\./u);
     });
   });
@@ -535,6 +567,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       expect(choice().querySelector('button')?.hasAttribute('disabled')).toBe(true);
       await enter(host, 'input[name="name"]', 'TB-500');
       await press(host, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(host, /Tudo salvo/u);
       await press(choice(), 'Confirmar este valor');
       await enter(host, 'input[name="name"]', 'Nome rascunho');
@@ -542,6 +575,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await waitText(host, /Salve as alterações do formulário antes de confirmar um valor/u);
       await enter(host, 'input[name="name"]', 'TB-500');
       await press(host, 'Salvar rascunho');
+      await acceptWrite();
       await waitText(host, /Tudo salvo/u);
       await press(choice(), 'Confirmar este valor');
       await api.bumpProvenanceRevision(secondProduct, 'src-b');
@@ -696,6 +730,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       }) as typeof fetch;
       try {
         await press(host, 'Salvar rascunho');
+        await acceptWrite();
         await waitText(host, /Não foi possível concluir/u);
         await waitText(host, /Tentar de novo/u);
         failHistory = true;
@@ -724,6 +759,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
         // A later failed reload must preserve the retry action even after a second failure.
         failProduct = true;
         await press(host, 'Salvar rascunho');
+        await acceptWrite();
         await waitText(host, /Tentar de novo/u);
         failProduct = true;
         await press(host, 'Tentar de novo');
@@ -743,10 +779,12 @@ describe('024/AC-006.2 office edits on the local API', () => {
       const setting = control(host, '[data-testid="commission-setting"]');
       await enter(setting, 'input', '12,34');
       await click(setting, 'button[type="submit"]');
+      await acceptWrite();
       await waitText(host, /Novos cadastros pelo link geram/u);
       expect(field(setting, 'input').value).toBe('12,34');
       await enter(setting, 'input', '0');
       await click(setting, 'button[type="submit"]');
+      await acceptWrite();
       await waitText(host, /Comissão desligada/u);
       expect(field(setting, 'input').value).toBe('0,00');
       await click(host, row);

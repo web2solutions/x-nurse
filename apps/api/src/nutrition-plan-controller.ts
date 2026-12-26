@@ -45,13 +45,13 @@ export default class NutritionPlanController {
   }
 
   async setMeal(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.write(request, planMealInputSchema, async (memberId, input) => (
-      NutritionPlanController.#answer(await this.#services.plan.setMeal(
-        memberId,
-        await this.#services.today(memberId),
-        input,
-      ))
-    ));
+    return this.#gate.write(request, planMealInputSchema, async (memberId, input) => {
+      const today = await this.#services.today(memberId);
+      const result = await this.#services.plan.setMeal(memberId, today, input);
+      return result.status === 'ok'
+        ? ok({ items: result.items })
+        : NutritionPlanController.#refusal(result);
+    });
   }
 
   async copy(request: ApiRequest): Promise<ApiResponse> {

@@ -89,7 +89,7 @@ export default class NutritionDayController {
         ...input, memberId, today: await services.today(memberId),
       });
       return result.status === 'ok'
-        ? ok({ logged: result.logged, skipped: result.skipped }, 201)
+        ? ok({ logged: result.logged, ids: result.ids, skipped: result.skipped }, 201)
         : fail(400, 'refused', [result.reason]);
     });
   }
@@ -130,9 +130,14 @@ export default class NutritionDayController {
   }
 
   async shelf(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.member(request, async (memberId) => (
-      ok(await this.#deps.services.shelf.view(memberId))
-    ));
+    return this.#gate.member(request, async (memberId) => {
+      const { services } = this.#deps;
+      const today = await services.today(memberId);
+      return ok({
+        ...await services.shelf.view(memberId),
+        reference: await services.evolution.reference(memberId, today),
+      });
+    });
   }
 
   async createOwnFood(request: ApiRequest): Promise<ApiResponse> {
@@ -227,13 +232,16 @@ export default class NutritionDayController {
     });
   }
 
-  static entry({ id, entry, category }: LoggedEntry): DiaryEntryView {
+  static entry({
+    id, entry, category, glycemicIndex,
+  }: LoggedEntry): DiaryEntryView {
     return {
       id,
       foodId: entry.foodId,
       ownFoodId: entry.ownFoodId,
       foodName: entry.foodName,
       category,
+      glycemicIndex,
       grams: entry.grams,
       nutrients: entry.snapshot() as Record<string, number | null>,
       mealSlot: entry.mealSlot,

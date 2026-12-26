@@ -19,8 +19,11 @@ import { CodeReader } from './code-reader';
 import { macroNames, mealNames, photoCopy } from './copy';
 import { MealPhoto } from './meal-photo';
 import { OwnFoodForm } from './own-food-form';
+import { mealOf } from './meal-data';
+import { MealPanel, portionsOf } from './meal-panel';
+import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
-import { useFoodShelf, type Run } from './use-nutrition';
+import { undoLog, useFoodShelf, type Run } from './use-nutrition';
 
 /** How the day stays after saving, before saving (014/FR-005). */
 function Preview({ day, items }: { day: NutritionDayView; items: readonly BasketItem[] }) {
@@ -32,7 +35,7 @@ function Preview({ day, items }: { day: NutritionDayView; items: readonly Basket
     <div className="space-y-1 text-sm" data-testid="nutrition-preview" aria-live="polite">
       <p>
         <span className="text-muted">Depois de salvar: </span>
-        <span className="font-mono font-semibold tabular-nums">{formatNumber(after, 0)}</span>
+        <span className="font-semibold tabular-nums">{formatNumber(after, 0)}</span>
         {day.target === null ? ' kcal' : ` de ${formatNumber(day.target.calories, 0)} kcal`}
       </p>
       <p className="text-xs text-muted">
@@ -109,10 +112,12 @@ export function Logger({
         eatenAt: eatenAt === '' ? null : eatenAt,
         items: items.map((item) => ({ ...refOf(item.food), ...amountOf(item) })),
       };
-      await (replacing
-        ? api.closePlannedMeal(token, { ...meal, outcome: 'replaced' })
-        : api.logMeal(token, meal));
-      return `${count} em ${mealNames[slot]}`;
+      const text = `${count} em ${mealNames[slot]}`;
+      if (replacing) {
+        await api.closePlannedMeal(token, { ...meal, outcome: 'replaced' });
+        return { text, undo: (bearer) => api.reopenPlannedMeal(bearer, day.localDay, slot) };
+      }
+      return { text, undo: undoLog(await api.logMeal(token, meal)) };
     }, items).then((reason) => {
       setFailure(reason);
       if (reason === null) {
@@ -180,7 +185,7 @@ export function Logger({
     };
     return (
       <CodeReader
-        action="Add to meal"
+        action="Pôr na refeição"
         onFood={(food) => goOn(() => add([{ food }]))}
         onEdit={(food) => goOn(() => setOwnFood({ food }))}
         onNew={(code) => goOn(() => setOwnFood({ food: null, code }))}
@@ -246,11 +251,11 @@ export function Logger({
           </div>
         ) : null}
         {fromPhoto ? (
-          <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" lang="en" data-testid="photo-review">
-            <p>{`Review before you save. ${photoCopy.limits} ${photoCopy.allergens}`}</p>
+          <div className="space-y-3 rounded-lg border border-border bg-elevated p-3 text-sm" data-testid="photo-review">
+            <p>{`Revise antes de salvar. ${photoCopy.limits} ${photoCopy.allergens}`}</p>
             {unmatched.length === 0 ? null : (
               <div className="flex flex-wrap items-center gap-2">
-                <span>Not found yet:</span>
+                <span>Ainda sem correspondência:</span>
                 {unmatched.map((name) => (
                   <Button
                     key={name}
@@ -272,7 +277,7 @@ export function Logger({
           </div>
         ) : null}
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <div className={cn(reviewing && items.length > 0 && 'hidden lg:block')}>
+          <div className={cn('lg:sticky lg:top-0 lg:-mx-1 lg:max-h-[calc(100dvh-13rem)] lg:self-start lg:overflow-y-auto lg:px-1', reviewing && items.length > 0 && 'hidden lg:block')}>
             <Picker
               shelf={shelf.data}
               onAdd={add}
@@ -290,6 +295,7 @@ export function Logger({
             className={cn('space-y-3', !reviewing && 'hidden lg:block')}
           >
             <h3 className="text-sm font-semibold">Nesta refeição</h3>
+            <MealPanel items={items} />
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
                 Escolha os alimentos. Você ajusta as porções aqui.
@@ -310,6 +316,7 @@ export function Logger({
                 ))}
               </ul>
             )}
+            {items.length === 0 ? null : <MealProfile meal={mealOf(portionsOf(items))} className="border-t border-border pt-4" />}
           </section>
         </div>
       </div>

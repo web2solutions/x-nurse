@@ -10,6 +10,7 @@ import {
   ApiFailure, type FeedbackCategoryValue, type FeedbackEntryView, type FeedbackStateValue,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
@@ -69,6 +70,7 @@ const stars = (value: number | null, t: Translate) => (value === null ? t('Sem n
 export function FeedbackPage() {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [entries, setEntries] = useState<FeedbackEntryView[] | null>(null);
   const [state, setState] = useState<'' | FeedbackStateValue>('new');
   const [selected, setSelected] = useState<FeedbackEntryView | null>(null);
@@ -100,6 +102,8 @@ export function FeedbackPage() {
     if (!session || !selected) {
       return;
     }
+    const label = feedbackStateLabel(next, t)[1];
+    if (!await confirmWrite(t(`Alterar para “${label}”?`, `Change to “${label}”?`), selected.message)) return;
     setBusy(true);
     try {
       keep(await api.adminSetFeedbackState(session.token, selected.id, next));
@@ -116,6 +120,7 @@ export function FeedbackPage() {
     if (!session || !selected || note.trim().length === 0) {
       return;
     }
+    if (!await confirmWrite(t('Adicionar nota?', 'Add note?'), selected.message)) return;
     setBusy(true);
     try {
       keep(await api.adminAddFeedbackNote(session.token, selected.id, note));
@@ -178,6 +183,7 @@ export function FeedbackPage() {
 
   return (
     <div className="space-y-4">
+      {writeDialog}
       <PageHeader title="Feedback" description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm" data-testid="feedback-notice">{notice}</p> : null}

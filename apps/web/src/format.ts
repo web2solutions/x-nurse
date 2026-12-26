@@ -77,6 +77,11 @@ export class EnglishFormat {
   }
 }
 
+/** The day of a moment where the reader is: `24/12/2026`. */
+export function formatDate(moment: Date): string {
+  return moment.toLocaleDateString('pt-BR');
+}
+
 /** An ISO day (`2026-12-12`) rendered as the member reads it: `12/12/2026`. */
 export function formatDay(isoDay: string): string {
   const [year, month, day] = isoDay.split('-');

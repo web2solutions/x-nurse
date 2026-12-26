@@ -1,10 +1,11 @@
 import type { MealSlot } from '@x-nurse/contracts';
-
-import { EnglishFormat } from '../../format';
+import { flowText } from '@x-nurse/i18n';
+import { formatDate } from '../../format';
 
 /**
  * Every fixed text of the nutrition follow-up (spec 014), in one place, so a change of
- * language touches one file. What spec 021 added is in English (decision 0027).
+ * language touches one file. The area is in Portuguese (decision 0043); `grantCopy` stays in
+ * English with its page until XNU-327 lands.
  */
 export const mealNames: Record<MealSlot, string> = {
   breakfast: 'Café da manhã',
@@ -14,6 +15,16 @@ export const mealNames: Record<MealSlot, string> = {
   dinner: 'Jantar',
   supper: 'Ceia',
 };
+
+/** What each screen says about its own values, once, and only what is true there (029/FR-006). */
+export const notices = {
+  own: `${flowText('pt', 'nutritionCalculationLabel')}. ${flowText('pt', 'nutritionCalculationNotice')}`,
+  record: 'As respostas são suas e não entram em nenhum cálculo. Não é orientação médica.',
+  foods: 'Valores do catálogo, ou do rótulo que você copiou. Não é orientação médica.',
+  diets: 'Textos informativos sobre cada dieta. Não é orientação médica.',
+  diet: 'Texto informativo. Os nutrientes das receitas são calculados dos alimentos do catálogo. Não é orientação médica.',
+  recipe: 'Os nutrientes da receita vêm dos alimentos do catálogo, e a meta do dia vem das suas medidas. Não é orientação médica.',
+} as const;
 
 export const noMeal = 'Sem refeição';
 
@@ -46,10 +57,11 @@ export const refusals: Record<string, string> = {
   'nutrient-missing': 'Preencha calorias, proteína, carboidrato e gordura.',
   'nutrient-invalid': 'Os valores do rótulo não podem ser negativos.',
   'macros-over-portion': 'Proteína, carboidrato e gordura somam mais que a porção. Confira o rótulo.',
-  'barcode-invalid': 'This code does not check out. Check the numbers under the bars.',
-  'barcode-taken': 'This code is already on another food of yours.',
+  'barcode-invalid': 'Este código não confere. Veja os números embaixo das barras.',
+  'barcode-taken': 'Este código já está em outro alimento seu.',
   'day-closed': 'O plano de um dia que passou não muda.',
   'meal-closed': 'Esta refeição já foi registrada. Desfaça o registro em Hoje para mudar o plano.',
+  'plan-changed': 'O plano mudou depois de você salvar. Confira como ele está agora.',
   'nothing-planned': 'Não há plano para esta refeição.',
   'target-missing': 'Complete seus dados em Avaliação para ter uma meta.',
   factor: 'Use um fator maior que 0 e até 2,5.',
@@ -64,9 +76,9 @@ export const refusals: Record<string, string> = {
 
 /** The barcode of an own food (021). */
 export const barcodeCopy = {
-  aim: 'Point at the barcode. The image does not leave your device.',
-  noCamera: 'The camera is not available. Type the code under the bars.',
-  digits: 'The numbers under the bars.',
+  aim: 'Aponte para o código de barras. A imagem não sai do seu aparelho.',
+  noCamera: 'A câmera não está disponível. Digite os números embaixo das barras.',
+  digits: 'Os números embaixo das barras.',
 };
 
 /** The meal photo (021, delivery 2). */
@@ -79,25 +91,25 @@ export const photoCopy: {
   allergens: string;
 } = {
   notice: [
-    'The photo goes to an external service that recognizes the foods.',
-    'Only the image is sent, with no place, date, name, account, or health data.',
-    'We do not keep the photo. You review each food before you save.',
-    'You can turn it off at any time.',
+    'A foto vai para um serviço externo que reconhece os alimentos.',
+    'Só a imagem é enviada, sem local, data, nome, conta nem dado de saúde.',
+    'Não guardamos a foto. Você revisa cada alimento antes de salvar.',
+    'Você pode desligar quando quiser.',
   ],
   failures: {
-    meal_reader_unavailable: 'Photo reading is not available now. Use the search to log your meal.',
-    daily_limit: 'You used the 10 photos of today. Use the search to log your meal.',
-    notice_required: 'Accept the notice to send the photo.',
-    unreadable: 'Could not read this photo. Try another one or use the search.',
+    meal_reader_unavailable: 'A leitura de foto não está disponível agora. Use a busca para registrar a refeição.',
+    daily_limit: 'Você usou as 10 fotos de hoje. Use a busca para registrar a refeição.',
+    notice_required: 'Aceite o aviso para enviar a foto.',
+    unreadable: 'Não foi possível ler esta foto. Tente outra ou use a busca.',
   },
-  hint: 'Take the whole plate, from above and with good light.',
-  nothing: 'No food recognized in this photo. Try another one or use the search.',
-  limits: 'A photo does not show every ingredient and cannot be used to check allergens.',
-  allergens: 'The catalog does not list allergens: always check the label.',
+  hint: 'Fotografe o prato inteiro, de cima e com boa luz.',
+  nothing: 'Nenhum alimento reconhecido nesta foto. Tente outra ou use a busca.',
+  limits: 'A foto não mostra todos os ingredientes e não serve para conferir alergênicos.',
+  allergens: 'O catálogo não informa alergênicos: confira sempre o rótulo.',
 };
 
 export const labelDay = (savedAt: string) => (
-  `Label saved on ${EnglishFormat.date(new Date(savedAt))}`
+  `Rótulo salvo em ${formatDate(new Date(savedAt))}`
 );
 
 export const genericFailure = 'Não foi possível salvar. Verifique a conexão e tente de novo.';
@@ -114,15 +126,15 @@ export const evolutionCopy = {
   },
   rangeRule: 'Dentro da faixa: energia entre 90% e 110% da meta do dia.',
   gapRule: 'Dia sem registro não vira zero e não entra nas médias.',
-  expenditure: 'Cálculo: consumo médio menos 7.700 kcal por quilo ganho, dividido pelos dias entre os pesos. Sugestão de prescrição. Ainda não foi aceita.',
+  expenditure: 'Cálculo: consumo médio menos 7.700 kcal por quilo ganho, dividido pelos dias entre os pesos.',
   labs: 'Valores como você registrou, sem faixa de referência e sem interpretação. Leve ao profissional que acompanha você.',
-  reference: 'Referência: Dietary Reference Intakes por sexo e idade, tabelas publicadas pela Health Canada. Serve de comparação. Sugestão de prescrição. Ainda não foi aceita.',
+  reference: 'Referência: Dietary Reference Intakes por sexo e idade, tabelas publicadas pela Health Canada. Serve de comparação.',
 } as const;
 
 /** Plano. */
 export const planCopy = {
   outcomes: { eaten: 'comido como planejado', replaced: 'trocado' },
-  adjustment: 'Sugestão de prescrição a partir da sua meta. Ainda não foi aceita. Cada alimento escolhido fica entre metade e o dobro da porção atual.',
+  adjustment: 'Cálculo a partir da sua meta. Cada alimento escolhido fica entre metade e o dobro da porção atual, e nada muda até você salvar.',
   shopping: 'Gramas do alimento como está no catálogo, cru ou pronto. O nome diz qual: confira antes de comprar.',
   gone: 'Fora do catálogo: escolha outro alimento.',
   past: 'Dia que passou: o plano fica como estava, para comparar com o que você comeu.',

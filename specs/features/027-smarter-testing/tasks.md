@@ -35,3 +35,23 @@
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [x] Every acceptance criterion has a passing automated test
 - [x] Spec status set to `Done` and `specs/README.md` index updated
+
+- [x] T-011 · XNU-362 · FR-010 / AC-010.1. Verify a complete retried slice in its original workspace and reject foreign, partial and duplicate results. Exercise a real browser lane.
+
+### XNU-362 • AC-010.1 evidence, 2026-12-26
+
+- Revision `17bfcb85c3322792ab0bfcff7634fbdbe8120052` on pipeline 809.
+  [Job 3271](https://app.circleci.com/pipelines/github/web2solutions/x-nurse/809/workflows/0b3ac411-8d38-4242-8b01-19b3134edf4e/jobs/3271)
+  contains six inventories, four main lanes and five isolated lanes. The isolated
+  lanes carry workflow `202d70ce-f95a-4f59-a29d-0d8ceb2f81e5`. Retaining the two
+  workflow directories reproduced the receipt-count failure.
+- The coordinated [full rerun, job 3290](https://app.circleci.com/pipelines/github/web2solutions/x-nurse/809/workflows/6d5eb9c4-3992-4a42-9f88-43fa2d97232a/jobs/3290)
+  succeeded. The original gate on that revision verified all 16 unmodified
+  receipts from that job alone, including legal. It counted 579 cases, one retry
+  and one local-only skip.
+- A separate local replay of the 15 receipts from 3271 through the current writer
+  used a test workspace key derived from that one artifact set. The old artifacts
+  predate workspace IDs. Before legal, 578 cases matched, with two retries and
+  one local-only skip. Removing a lane, changing its workspace or changing its
+  revision each failed verification. This tests the reconciliation locally.
+  The live operational proof is the full rerun. Never stitch jobs together.

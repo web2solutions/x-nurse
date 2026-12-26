@@ -419,7 +419,7 @@ export default class PostgresPrescriptionStore {
       const menu = dietSlug === null ? [] : (await this.#rows(
         transaction,
         `SELECT r.name FROM diet_menus m
-           JOIN catalog_recipes r ON r.id = m.recipe_id
+           JOIN catalog_recipes r ON r.id = m.recipe_id AND r.retired = false
           WHERE m.diet_slug = :dietSlug AND m.day_kind = 'rest'
           ORDER BY m.occasion`,
         { dietSlug },

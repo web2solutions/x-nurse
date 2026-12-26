@@ -3,6 +3,7 @@ import pg from 'pg';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { jobSecret } from './training-support';
@@ -72,6 +73,7 @@ test('XNU-51 glossary: publish refused until both definitions, versions and rest
   await editor.getByLabel('Termo (EN)').fill(`Half-life ${suffix}`);
   await expect(editor.getByLabel('Identificador')).toHaveValue(`meia-vida-${suffix}`);
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(editor.getByTestId('editorial-notice')).toContainText('Rascunho salvo');
 
   await editor.getByRole('button', { name: 'Publicar' }).click();
@@ -85,12 +87,14 @@ test('XNU-51 glossary: publish refused until both definitions, versions and rest
   await editor.getByLabel('Definição (PT)').fill('Primeira definição.');
   await editor.getByLabel('Definição (EN)').fill('First definition.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
   await expectPublished(page, request, 1);
 
   await editor.getByLabel('Definição (PT)').fill('Segunda definição.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
   await expectPublished(page, request, 2);
@@ -121,6 +125,7 @@ test('XNU-51 article publish names the missing Portuguese body (AC-026.1)', asyn
   await editor.getByLabel('Resumo (EN)').fill('Summary');
   await editor.getByLabel('Texto (EN)').fill('English body only.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(editor.getByTestId('editorial-notice')).toContainText('Rascunho salvo');
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('dialog', { name: 'Publicar no site?' }).getByRole('button', { name: 'Publicar' }).click();
@@ -148,6 +153,7 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1);
     await editor.getByLabel('Data da notícia').fill('2026-12-12');
     await editor.getByLabel('Publicar a partir de').fill('2099-01-01T09:00');
     await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await editor.getByRole('button', { name: 'Publicar' }).click();
     await confirm(page, 'Publicar no site?', 'Publicar');
     await expectPublished(page, request, 1);
@@ -163,6 +169,7 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1);
     // Clearing the schedule and publishing again shows it at once.
     await editor.getByLabel('Publicar a partir de').fill('');
     await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await editor.getByRole('button', { name: 'Publicar' }).click();
     await confirm(page, 'Publicar no site?', 'Publicar');
     await expectPublished(page, request, 2);
@@ -180,6 +187,95 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1);
     expect(withdrawn.rows).toHaveLength(1);
     expect(withdrawn.rows[0]!.state).toBe('withdrawn');
     expect(withdrawn.rows[0]!.withdrawn_at).not.toBeNull();
+  } finally {
+    await client.end();
+  }
+});
+
+test('XNU-300 a scheduled revision stays pending while its previous version is public (AC-010.1); XNU-323 a withdrawn version does not return (AC-010.2)', async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const suffix = randomUUID().slice(0, 6);
+  const slug = `revisao-${suffix}`;
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  const row = page.getByTestId(`editorial-row-${slug}`);
+  const feedTitle = async () => (await visible(request, 'news'))
+    .find((entry) => entry.slug === slug)?.fields.titlePt;
+  // Leaving and re-entering the section refetches the list.
+  const refetchList = async () => {
+    await page.keyboard.press('Escape');
+    await menu.getByRole('link', { name: 'Glossário' }).click();
+    await menu.getByRole('link', { name: 'Notícias' }).click();
+  };
+  const client = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await client.connect();
+  try {
+    await editorSignIn(page);
+    await menu.getByRole('link', { name: 'Notícias' }).click();
+    await page.getByRole('button', { name: 'Nova notícia' }).click();
+    const editor = page.getByTestId('editorial-editor');
+    await editor.getByLabel('Título (PT)').fill(`Revisão ${suffix}`);
+    await editor.getByLabel('Título (EN)').fill(`Revision ${suffix}`);
+    await editor.getByLabel('Resumo (PT)').fill('Resumo');
+    await editor.getByLabel('Resumo (EN)').fill('Summary');
+    await editor.getByLabel('Fonte').fill('Agência');
+    await editor.getByLabel('Link de destino').fill('https://example.com/revisao');
+    await editor.getByLabel('Data da notícia').fill('2026-12-12');
+    await editor.getByLabel('Identificador').fill(slug);
+    await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await editor.getByRole('button', { name: 'Publicar' }).click();
+    await confirm(page, 'Publicar no site?', 'Publicar');
+    await expectPublished(page, request, 1);
+
+    await editor.getByLabel('Título (PT)').fill(`Revisão nova ${suffix}`);
+    await editor.getByLabel('Publicar a partir de').fill('2099-01-01T09:00');
+    await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await editor.getByRole('button', { name: 'Publicar' }).click();
+    await confirm(page, 'Publicar no site?', 'Publicar');
+    await expectPublished(page, request, 2);
+
+    // The list names the pending revision; the public still reads version 1.
+    await refetchList();
+    await expect(row).toContainText('Agendado');
+    expect(await feedTitle()).toBe(`Revisão ${suffix}`);
+
+    // Move only version 2 to this moment, in place of waiting for the scheduled date. The
+    // XNU-173 test below waits for a real schedule to arrive.
+    const moved = await client.query(
+      `UPDATE publications SET visible_from = now()
+        WHERE version = 2 AND entry_id = (SELECT id FROM news_items WHERE slug = $1)`,
+      [slug],
+    );
+    expect(moved.rowCount).toBe(1);
+    expect(await feedTitle()).toBe(`Revisão nova ${suffix}`);
+    await refetchList();
+    await expect(row).toContainText('Publicado');
+
+    await row.click();
+    await editor.getByRole('button', { name: 'Retirar do ar' }).click();
+    await confirm(page, 'Retirar do ar?', 'Retirar do ar');
+    expect(await feedTitle()).toBeUndefined();
+
+    // 003/AC-010.2 (XNU-323): scheduling version 3 does not bring a withdrawn version back.
+    await editor.getByLabel('Título (PT)').fill(`Revisão final ${suffix}`);
+    await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
+    await editor.getByRole('button', { name: 'Publicar' }).click();
+    await confirm(page, 'Publicar no site?', 'Publicar');
+    await expectPublished(page, request, 3);
+    expect(await feedTitle()).toBeUndefined();
+    await client.query(
+      `UPDATE publications SET visible_from = now()
+        WHERE version = 3 AND entry_id = (SELECT id FROM news_items WHERE slug = $1)`,
+      [slug],
+    );
+    expect(await feedTitle()).toBe(`Revisão final ${suffix}`);
+    await refetchList();
+    await row.click();
+    await editor.getByRole('button', { name: 'Retirar do ar' }).click();
+    await confirm(page, 'Retirar do ar?', 'Retirar do ar');
+    expect(await feedTitle()).toBeUndefined();
   } finally {
     await client.end();
   }
@@ -212,6 +308,7 @@ test('XNU-173 scheduled news appears when its time arrives and the stored state 
     await editor.getByLabel('Data da notícia').fill('2026-12-12');
     await editor.getByLabel('Publicar a partir de').fill(stamp);
     await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await editor.getByRole('button', { name: 'Publicar' }).click();
     await confirm(page, 'Publicar no site?', 'Publicar');
     await expectPublished(page, request, 1);

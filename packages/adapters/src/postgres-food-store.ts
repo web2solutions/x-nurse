@@ -14,6 +14,7 @@ import {
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
+import TextArray from './text-array';
 
 type FoodRow = {
   id: string;
@@ -71,18 +72,6 @@ const plain = (expression: string): string => (
 const toTextArray = (fields: readonly string[]): string => (
   `{${fields.map((field) => `"${field.replaceAll('"', '')}"`).join(',')}}`
 );
-
-/** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
-const fromTextArray = (value: string[] | string): string[] => {
-  if (Array.isArray(value)) {
-    return value;
-  }
-  const inner = value.replace(/^\{|\}$/gu, '');
-  if (inner.trim() === '') {
-    return [];
-  }
-  return inner.split(',').map((field) => field.replace(/^"|"$/gu, ''));
-};
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
@@ -348,6 +337,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
            FROM (
              SELECT DISTINCT rd.diet_slug
              FROM catalog_recipe_items i
+             JOIN catalog_recipes r ON r.id = i.recipe_id AND r.retired = false
              JOIN catalog_recipe_diets rd ON rd.recipe_id = i.recipe_id
              WHERE i.food_id = f.id
            ) membership
@@ -389,7 +379,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
         glycemicIndex: row.glycemic_index === null ? null : Number(row.glycemic_index),
         glycemicCommunity: row.glycemic_index !== null && row.glycemic_rank === 'community',
         duplicateName: row.duplicate_name,
-        diets: row.diets === null ? [] : fromTextArray(row.diets),
+        diets: row.diets === null ? [] : TextArray.read(row.diets),
       }));
     });
   }
@@ -678,7 +668,7 @@ export default class PostgresFoodStore implements FoodCatalogStore, BackofficeFo
       nameEn: row.name_en,
       category: row.category as Food['category'],
       retired: row.retired,
-      flags: fromTextArray(row.flags) as Food['flags'][number][],
+      flags: TextArray.read(row.flags) as Food['flags'][number][],
       servingUnit: row.serving_unit as Food['servingUnit'],
       servingSizeGrams: nullableNumber(row.serving_size_grams),
       servingMarkedDefault: row.serving_marked_default,

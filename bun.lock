@@ -226,6 +226,17 @@
         "react": "^19",
       },
     },
+    "tools/anatomy": {
+      "name": "@x-nurse/anatomy",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@playwright/test": "1.65.2",
+        "@types/three": "^0.187.0",
+        "@x-nurse/ui": "workspace:*",
+        "meshoptimizer": "1.1.1",
+        "three": "^0.187.0",
+      },
+    },
     "tools/guide-insights": {
       "name": "@x-nurse/guide-insights",
       "version": "0.0.0",
@@ -242,6 +253,7 @@
       "dependencies": {
         "@x-nurse/adapters": "workspace:*",
         "@x-nurse/application": "workspace:*",
+        "@x-nurse/contracts": "workspace:*",
         "@x-nurse/domain": "workspace:*",
         "sanitize-html": "2.18.2",
         "zod": "4.6.7",
@@ -928,6 +940,8 @@
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.1", "", { "dependencies": { "@rolldown/pluginutils": "1.1.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="],
 
     "@x-nurse/adapters": ["@x-nurse/adapters@workspace:packages/adapters"],
+
+    "@x-nurse/anatomy": ["@x-nurse/anatomy@workspace:tools/anatomy"],
 
     "@x-nurse/api": ["@x-nurse/api@workspace:apps/api"],
 

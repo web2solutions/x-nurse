@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
+import confirmOfficeWrite from './office-write';
 import {
   api, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
   seedFood, signInCatalogEditorUi, site, withFoodCatalogWrite,
@@ -211,6 +212,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
         expect(new Set(keys).size).toBe(3);
         const response = page.waitForResponse((res) => res.url().endsWith(`/foods/${id}/confirm`));
         await row('B').getByRole('button').click();
+        await confirmOfficeWrite(page);
         const confirmed = await response;
         expect(confirmed.ok()).toBe(true);
         expect(confirmed.request().postDataJSON()).toMatchObject({

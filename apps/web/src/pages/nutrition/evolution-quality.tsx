@@ -44,7 +44,7 @@ function NutrientRow({ line }: { line: Line }) {
         </span>
       )}
       <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-xs text-muted">
-        <span>{`${line.known} de ${line.foods} alimentos com o dado`}</span>
+        {line.known === line.foods ? null : <span>{`${line.known} de ${line.foods} alimentos com o dado`}</span>}
         {scarce && line.reference !== null ? <span>Poucos dados para comparar</span> : null}
         {share === null ? null : <span className="tabular-nums">{`${formatNumber(share, 0)}% da referência`}</span>}
       </div>

@@ -4,7 +4,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
+import {
+  AtlasCredit, DomainStage, PropArt, type SceneSpec,
+} from '@x-nurse/ui/scenes';
 import { muscleLabel, partId, type BodyPart } from '../../lib/training-scenes';
 
 /**
@@ -61,6 +63,7 @@ export function BodyStage({
   }
   return (
     <div data-testid="body-stage" data-muscle={shown?.muscle ?? ''} className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div>
       <DomainStage
         spec={spec}
         label={`Corpo com ${groups.length} grupos musculares em 3D`}
@@ -70,6 +73,8 @@ export function BodyStage({
         className={className}
         poster={<PropArt prop={{ kind: 'body', color, lit: shown?.muscle ?? null }} className="h-[88%]" />}
       />
+      <AtlasCredit className="mt-2" />
+      </div>
       <div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Grupo muscular">
           {groups.map(({ muscle, exercises }, index) => (

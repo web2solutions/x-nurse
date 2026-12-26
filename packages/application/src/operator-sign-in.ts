@@ -21,7 +21,13 @@ export type OperatorSignInPorts = {
   mailer?: { sendSecondFactorNotice(to: string, action: 'enrolled' | 'removed'): Promise<void> };
 };
 
-export type OperatorSession = { status: 'signed_in'; token: string; email: string; roles: string[] };
+export type OperatorSession = {
+  status: 'signed_in';
+  token: string;
+  email: string;
+  roles: string[];
+  canRemoveFactor?: true;
+};
 
 export type OperatorSignInResult =
   | OperatorSession
@@ -52,7 +58,7 @@ export default class OperatorSignIn {
   }
 
   async signIn(input: {
-    email: string; password: string; code?: string; origin: string;
+    email: string; password: string; code?: string; enrollFactor?: boolean; origin: string;
   }): Promise<OperatorSignInResult> {
     const { store, hasher } = this.#ports;
     const operator = await store.findByEmail(input.email.trim().toLowerCase());
@@ -69,12 +75,12 @@ export default class OperatorSignIn {
       }
       const secret = this.#ports.box.open(operator.totpSecretSealed);
       const step = await this.#totp.matchingStep(secret, input.code, this.#ports.clock.now());
-      if (step === null || !await store.useStep(operator.id, step)) {
+      if (step === null || !await store.useStep(operator.id, step, operator.totpSecretSealed)) {
         return this.#refuse(operator, input.origin);
       }
       return this.#open(operator, input.origin, 'operator_sign_in');
     }
-    if (this.#policy.requiresSecondFactor(operator.roles)) {
+    if (this.#policy.requiresSecondFactor(operator.roles) || input.enrollFactor) {
       return this.#startEnrollment(operator);
     }
     return this.#open(operator, input.origin, 'operator_sign_in');
@@ -87,7 +93,8 @@ export default class OperatorSignIn {
       store, box, clock, tokens,
     } = this.#ports;
     const now = clock.now();
-    const operator = await store.findByPendingTicket(tokens.hash(input.ticket));
+    const ticketHash = tokens.hash(input.ticket);
+    const operator = await store.findByPendingTicket(ticketHash);
     const expiresAt = operator?.pendingExpiresAt;
     if (!operator?.pendingSecretSealed || !expiresAt || expiresAt <= now) {
       return { status: 'rejected' };
@@ -97,15 +104,58 @@ export default class OperatorSignIn {
     if (step === null) {
       return this.#refuse(operator, input.origin);
     }
-    await store.enroll(operator.id, operator.pendingSecretSealed, step);
-    await store.endAllSessions(operator.id, now);
+    const secretSealed = operator.pendingSecretSealed;
+    if (!await store.enroll({
+      operatorId: operator.id, ticketHash, secretSealed, step, now,
+    })) return this.#refuse(operator, input.origin);
     await this.#audit(operator, input.origin, 'operator_second_factor_enrolled', 'allowed');
     try {
       await this.#ports.mailer?.sendSecondFactorNotice(operator.email, 'enrolled');
     } catch {
       // The enrollment stands; a lost notice is not a sign-in failure (002/FR-028).
     }
-    return this.#open(operator, input.origin, 'operator_sign_in');
+    return this.#open({ ...operator, totpSecretSealed: secretSealed }, input.origin, 'operator_sign_in');
+  }
+
+  // 002/FR-028..030. Never weaken mandatory roles, even on a preview host.
+  #optional(roles: string[]): boolean {
+    return this.#ports.secondFactor !== 'always' && !new OperatorPolicy().requiresSecondFactor(roles);
+  }
+
+  async removeFactor(input: {
+    token: string; email: string; password: string; code: string; origin: string;
+  }): Promise<boolean> {
+    const {
+      store, clock, hasher, box, tokens, mailer,
+    } = this.#ports;
+    const session = await this.session(input.token);
+    if (!session || !store.removeFactor) return false;
+    const operator = await store.findById(session.id);
+    if (!operator || operator.disabled) return false;
+    const { passwordHash, totpSecretSealed: secret } = operator;
+    if (this.#optional(operator.roles) && operator.email === input.email && secret && passwordHash
+      && await hasher.verify(passwordHash, input.password)) {
+      const now = clock.now();
+      const step = await this.#totp.matchingStep(box.open(secret), input.code, now);
+      if (step !== null && await store.removeFactor({
+        operatorId: operator.id,
+        tokenHash: tokens.hash(input.token),
+        origin: input.origin,
+        passwordHash,
+        secret,
+        step,
+        now,
+      })) {
+        try {
+          await mailer?.sendSecondFactorNotice(operator.email, 'removed');
+        } catch {
+          // The audited change has committed. A transport failure cannot undo revocation.
+        }
+        return true;
+      }
+    }
+    await this.#audit(operator, input.origin, 'operator_second_factor_removed', 'rejected');
+    return false;
   }
 
   /** The operator behind a session token; refreshes the idle clock, or ends an idle session. */
@@ -123,6 +173,11 @@ export default class OperatorSignIn {
     }
     const operator = await store.findById(session.operatorId);
     if (!operator || operator.disabled) {
+      return null;
+    }
+    // 002/AC-005.3. A role change can make a previously optional factor mandatory.
+    if (!operator.totpSecretSealed && this.#policy.requiresSecondFactor(operator.roles)) {
+      await store.endSession(hash, now);
       return null;
     }
     await store.touchSession(hash, now);
@@ -159,13 +214,20 @@ export default class OperatorSignIn {
     operator: OperatorRecord,
     origin: string,
     action: 'operator_sign_in',
-  ): Promise<OperatorSession> {
+  ): Promise<OperatorSession | { status: 'rejected' }> {
     const token = this.#ports.tokens.newToken();
     const { store, tokens, clock } = this.#ports;
-    await store.createSession(tokens.hash(token), operator.id, clock.now());
+    if (!await store.createSession(tokens.hash(token), operator, clock.now())) {
+      return this.#refuse(operator, origin);
+    }
     await this.#audit(operator, origin, action, 'allowed');
     return {
-      status: 'signed_in', token, email: operator.email, roles: operator.roles,
+      status: 'signed_in',
+      token,
+      email: operator.email,
+      roles: operator.roles,
+      ...(operator.totpSecretSealed && this.#optional(operator.roles)
+        ? { canRemoveFactor: true as const } : {}),
     };
   }
 
@@ -177,7 +239,8 @@ export default class OperatorSignIn {
   #audit(
     operator: OperatorRecord,
     origin: string,
-    action: 'operator_sign_in' | 'operator_second_factor_enrolled' | 'operator_sign_out',
+    action: 'operator_sign_in' | 'operator_second_factor_enrolled'
+    | 'operator_second_factor_removed' | 'operator_sign_out',
     result: 'allowed' | 'rejected',
   ): Promise<void> {
     return this.#ports.store.audit({

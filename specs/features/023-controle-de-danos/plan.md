@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
 - **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-26
 
 ## 1. Constitution check
 
@@ -58,8 +58,10 @@ name. Diary meals already saved stay.
 Diary search `/v1/app/nutrition/foods` omits that leftover row. A new log of that leftover row is refused. A copy of that saved meal skips the leftover row and names it.
 Ordinary nutrient rows stay. A second seed leaves each supplement listed. The
 supplies routes redirect to the harm-control address. The harm-control
-list reads published supplies only. Peptide, steroid, and SARM stay on their own
-lists; a collateral of those types stays on that type's sheet. Scientific names
+list crosses the catalogs (FR-007): each item stays on its own sheet. Steroid and SARM stay on their own
+lists; a collateral of those types stays on that type's sheet. The page opens on a body
+with one signal for each class group (005/FR-028), the signal filters both the list and the
+collaterals, and the collateral section is absent when nothing is published. Scientific names
 and community citations are stored fields. Serenoa is stored as a supplement, not
 as a food. The attendance screen signals through the API and carries media between
 the two browsers. Recording waits for both consents.
@@ -79,15 +81,37 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | FR-004 | Food card diet marks | Unit |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
-| FR-007 | Harm-control list of published supplies only | Unit and Playwright |
-| FR-008 | Collateral reading without invented mitigation; peptide, steroid, and SARM collaterals stay on their own sheets | Unit and Playwright |
+| FR-007 | One list of supplies, and of peptides, supplements, and plants that a record or a source ties to a collateral (`harm-items.ts`) | Unit and Playwright |
+| FR-008 | Reading by collateral without invented mitigation; the published effects of a sheet stay on it; the section follows the filter and is absent when empty | Unit and Playwright |
+| FR-016 | `uso` filter: `harmOf` keeps the collaterals of the compound and drops what a limit leaves out | Unit and Playwright |
+| FR-017 | `collaterals`, `collateral_evidence`, `collateral_paths`; read by `/v1/public/collaterals` | Unit and Playwright |
+| FR-023 | `collateral_effects.look`; `atlas-person.ts` draws it on the body with skin | Unit and Playwright |
+| FR-019 | `body_places`, `body_place_points` (one point for each sex), `product_classes`, `collaterals.place`; read by `/v1/public/collaterals`; the points are written by `tools/anatomy` into `seed/body-places.json` | Unit and Playwright |
+| FR-022 | `collateral_effects`; read by `/v1/public/collaterals`; `effectsIn` and `pointsOf` in `harm-map.ts`; `SignalBoard` and `CollateralGroups` | Unit and Playwright |
+| FR-018 | `product_facts`; read by `/v1/public/product-facts` | Unit and Playwright |
 | FR-009 | No invented post-cycle link | Unit |
 | FR-010 | Serenoa repens as a supplement only, with a source | Seed test and Playwright |
 | FR-011 | Scientific name field, ingredient names from a source, unnamed community label; Chinese, classical-medicine, and biohacker identifiers from the source used | Unit and Playwright |
 | FR-012 | Pharmacopoeia or Chinese item as supplement only; Chinese item needs no official Chinese Pharmacopoeia identifier; upgraded database and second seed; identifier stored; monograph not copied; public page does not link | Seed test and Playwright |
 | FR-013 | Notice removed; dose range stays a range | Playwright |
 | FR-014 | Spec 021 attendance, operator identity-check and test sessions, ungated harm-control page | Playwright |
-| FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright |
+| FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright, including AC-015.1 and AC-015.2 with a signed-in professional (XNU-274) |
+
+### Attendance acceptance follow-up (XNU-274)
+
+Use the existing approved professional and confirmed grant flow in
+`e2e/session-021.spec.ts`. Exercise each sole consenting party separately through
+the real screen. Check refusal by both recording endpoints and verify that no
+sealed recording exists in PostgreSQL. Retain the existing zero-consent check.
+
+After both parties consent, save a test recording, attempt deletion with the
+professional's own credential and verify the same sealed value remains. The
+patient then deletes through the screen. Verify the API state and database
+after deletion. Keep the separate operator test. No application or schema change.
+
+### Public acceptance follow-up (XNU-274)
+
+Exercise both matching and excluded food groups in the browser. Compare the two contexts of one supply to isolate their saved text. Check the later stack phase against its stored weeks and keep a published supplement with stack membership alone out of the list. Inspect the rendered food links as well as the server response. These tests use the existing public routes, API and PostgreSQL. No new product rule or data migration is required.
 
 ## 4. Data model
 
@@ -101,7 +125,8 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 ## 5. Interfaces and contracts
 
 - Public food summary may include glycemic index, a community label when that value is community, and diet slugs when present. The public response has no source key.
-- Public harm-control list returns published supplies only.
+- Public harm-control list returns published supplies, and each peptide or supplement that a
+  stored context or public evidence ties to a collateral.
 - Public food list, rankings, search, title count, home food count, public food page, and nutrition sitemap omit pharmacopoeia supplements by the leftover food row's stored `sourceId` in `food_source_ids.source_id`.
 - Former `/insumos` and `/guia/insumos` redirect.
 - Attendance signaling stays on the API. Media stays between the two browsers.
@@ -121,7 +146,9 @@ key and no community source name.
 | Copied pharmacopoeia text | Store name, identifier, and source only. A Chinese item uses a stable identifier from the source used. An official Chinese Pharmacopoeia identifier is not required. Classical medicine from another country and a biohacker source follow the community rule and copy no monograph |
 | Pharmacopoeia item still listed as food | Seed writes the item as a supplement only. An upgraded database excludes the earlier food row by the leftover food row's stored `sourceId` in `food_source_ids.source_id`. Playwright checks list, rankings, search, title count, home count, public food page, sitemap, and `/suplementos`, including after a second seed. |
 | Exclusion drops ordinary nutrient rows | Match the leftover food row's stored `sourceId` in `food_source_ids.source_id` only. Do not match the pharmacopoeia `identifier` stored on the supplement, the whole Suplementos category, or the name. |
-| Marked steroid still listed on Controle de danos | Harm-control query keeps `supply` only; Playwright checks the list and the steroid list |
+| Marked steroid still listed on Controle de danos | `harm-items.ts` never lists a steroid or a SARM; Playwright checks the list and the steroid list |
+| A sentence says more than its source | One sentence per source, the kind of source and class scope in view, the link beside it; a health professional reviews the Portuguese text before launch (default: the text stays as descriptive, never as advice or dose) |
+| An item is offered where it does not act | `limit` evidence removes it from the path for that compound |
 | Attendance blocking urgent reading | Harm-control page opens without the call |
 | Recording without consent | Both consents required before capture starts |
 

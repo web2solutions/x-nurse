@@ -1,20 +1,19 @@
-import { Pill, UtensilsCrossed } from 'lucide-react';
+import { Pill } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
-import { photoOf } from './amounts';
+import { FoodDrawing } from './dish-plate';
 
 /**
- * The photograph of the food group, or a drawing where no free one exists, beside a name that
- * already says what the food is.
+ * The food itself, drawn from its name, beside the text that says it (029/FR-004). A photograph
+ * of the whole group showed a cucumber beside an onion.
  */
-export function FoodThumb({ category, className }: {
-  category: string | null; className?: string;
+export function FoodThumb({ name, category, className }: {
+  name: string; category: string | null; className?: string;
 }) {
-  const photo = photoOf(category);
-  const Icon = category === 'Suplementos' ? Pill : UtensilsCrossed;
-  const frame = cn('size-10 shrink-0 rounded-lg border border-border object-cover', className);
-  return photo === null ? (
-    <span className={cn(frame, 'grid place-items-center bg-elevated text-muted')} aria-hidden>
-      <Icon className="size-4" />
+  return (
+    <span className={cn('grid size-10 shrink-0 place-items-center rounded-lg bg-elevated', className)} aria-hidden>
+      {category === 'Suplementos'
+        ? <Pill className="size-1/2 text-muted" />
+        : <FoodDrawing food={{ foodName: name, category }} className="size-full" />}
     </span>
-  ) : <img src={photo} alt="" loading="lazy" className={frame} />;
+  );
 }

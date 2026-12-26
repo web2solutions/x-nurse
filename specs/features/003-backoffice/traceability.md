@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Tasks:** [tasks.md](tasks.md)
 - **Compiled:** 2026-12-16 (XNU-15), against `origin/main` at 696563ea
-- **Updated:** 2026-12-25 (XNU-229, XNU-357), operator and publication tests based on `origin/dev` at 67d41017.
+- **Updated:** 2026-12-26 (XNU-229, XNU-357, XNU-360), integrated verification on `origin/dev` at 75b54530.
 
 This map distinguishes domain checks from acceptance tests on the running product.
 Levels: **unit** (in-process), **integration** (real Postgres engine, PGlite locally,
@@ -34,7 +34,8 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-007.1 | `packages/domain/src/catalog-publication.test.ts` › "names the missing language of a guide section written in one language only"; `packages/adapters/src/catalog-flow.test.ts` (003/FR-007, XNU-155); `e2e/guide-editor.spec.ts` | unit, integration, e2e | Covered |
 | AC-008.1 | `e2e/catalog-provenance.spec.ts` creates stock, archives the product through a separate editor session, reloads the stored item and checks the new-item list against a second active product. | e2e | Covered |
 | AC-009.1 | `packages/adapters/src/catalog-flow.test.ts` › "003/FR-009, AC-009.1 (XNU-171): publish versions, history lists snapshots, and restore copies a version back as a draft"; `apps/api/src/container.test.ts`; `e2e/catalog-versions.spec.ts` | integration, e2e | Covered |
-| AC-010.1 | `packages/adapters/src/editorial-flow.test.ts` › "shows scheduled news only when its time arrives"; `e2e/editorial.spec.ts` (XNU-173: the stored state flips without a job) | integration, e2e | Covered |
+| AC-010.1 | `packages/adapters/src/editorial-flow.test.ts` › "shows scheduled news only when its time arrives"; `e2e/editorial.spec.ts` (XNU-173: the stored state flips without a job; XNU-300: a scheduled revision stays pending while its previous version is public, in both files) | integration, e2e | Covered |
+| AC-010.2 | `packages/adapters/src/editorial-flow.test.ts` › "keeps a withdrawn version private when a later one is scheduled"; `e2e/editorial.spec.ts` (XNU-323) | integration, e2e | Covered |
 | AC-011.1 | `packages/adapters/src/backoffice-account-search.test.ts` (literal wildcard, account isolation, group count and identifier search). `packages/adapters/src/health-reveal-flow.test.ts` (the list is masked); `e2e/health-reveal.spec.ts` (linked name search with no health value in the response). `e2e/backoffice-real-reads.spec.ts` (no health value in the first payload) | integration, e2e | Covered |
 | AC-012.1 | `packages/adapters/src/health-reveal-flow.test.ts` › "lists masked items, reveals one with a justification, and masks it after expiry"; `e2e/health-reveal.spec.ts` | integration, e2e | Covered |
 | AC-013.1 | `packages/adapters/src/deletion-request-flow.test.ts`; `e2e/deletion-requests.spec.ts` (XNU-67, XNU-153: the account leaves the search and the audit keeps who asked and why) | integration, e2e | Covered |
@@ -43,8 +44,8 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-018.1 | `packages/adapters/src/audit-query-flow.test.ts`; `apps/api/src/container.test.ts` (003/FR-018, AC-018.1); `e2e/audit.spec.ts` | integration, e2e | Covered |
 | AC-019.1 | `packages/adapters/src/operations-flow.test.ts` › "reads stale runs as failed and records a re-run with its result"; `e2e/operations.spec.ts` | integration, e2e | Covered |
 | AC-021.1 | `e2e/backoffice-real-reads.spec.ts` › "support searches a real account and the dashboard shows aggregates only" (no name, e-mail, or health datum) | e2e | Covered |
-| AC-022.1 | `apps/backoffice/src/confirm.test.ts` › "proceeds only when the typed value equals the target"; `e2e/deletion-requests.spec.ts` (completion refuses a different or padded e-mail and an incorrect member name). `e2e/catalog-provenance.spec.ts` checks the archive target, cancellation and reopening | unit, e2e | Covered |
-| AC-023.1 | `e2e/operator-areas.spec.ts` checks Portuguese and English headings across 19 areas. `e2e/catalog-provenance.spec.ts` (product origin and both conflict labels in both languages). `e2e/backoffice-language.spec.ts` (XNU-67: the operator switches the backoffice to English and back) | e2e | Covered |
+| AC-022.1 | `apps/backoffice/src/confirm.test.ts` › "proceeds only when the typed value equals the target"; `e2e/deletion-requests.spec.ts` (completion refuses a different or padded e-mail and an incorrect member name). `e2e/catalog-provenance.spec.ts` checks the archive target, cancellation and reopening. `e2e/categories.spec.ts` checks cancel, one request per decision and retry after a refusal. `e2e/comparison-pairs.spec.ts` checks an exact pair name | unit, e2e | Covered |
+| AC-023.1 | `e2e/operator-areas.spec.ts` checks the heading and an independent fixed label in each of 19 areas, switching from Portuguese to English and back. `e2e/catalog-provenance.spec.ts` (product origin and both conflict labels in both languages). `e2e/backoffice-language.spec.ts` (XNU-67: the operator switches the backoffice to English and back, including the invitation form and errors). `e2e/categories.spec.ts` covers the English confirmation and refusal flow | e2e | Covered |
 | AC-025.1 | `packages/adapters/src/editorial-flow.test.ts` › "refuses a glossary draft without definitions, then versions and restores it"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
 | AC-026.1 | `packages/adapters/src/editorial-flow.test.ts` › "names the missing Portuguese body of an article"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
 | AC-027.1 | `packages/adapters/src/content-categories-flow.test.ts` › "creates, renames, and refuses to delete a category in use"; `e2e/categories.spec.ts` | integration, e2e | Covered |
@@ -55,12 +56,48 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-031.2 | `packages/adapters/src/postgres-catalog-snapshot-store.test.ts` › "records an import run and keeps a confirmed field on the next import"; conflict hold and unchanged provenance rewrite; `packages/adapters/src/peptide-guide-seed.test.ts` › "keeps a confirmed peptide value when the guide seed runs again"; `e2e/catalog-provenance.spec.ts` (after the third import, the original and latest alternatives both remain visible as not chosen) | integration, e2e | Covered |
 | AC-031.3 | `e2e/catalog-provenance.spec.ts` › "a catalog editor cannot open a member account search from the provenance screen" (same editor token gets 200 for provenance, 401 for member sessions, training history, diary and measurements, and 403 for accounts. Support can open the product but gets 403 for provenance, issues and import runs). `packages/application/src/backoffice-food-editor.test.ts` AC-016.2; `packages/application/src/backoffice-training.test.ts` AC-013.3; `packages/domain/src/diary-access.test.ts` AC-016.2 | e2e, unit | Covered |
 
-## What blocks `Done`
+## Decision boundaries (XNU-229, XNU-360)
 
-- Keep both AC-006.2 rows until the owner renumbers them. Both have Playwright coverage.
-- T-103 still needs confirmation of all fixed text beyond the tested headings, shell and
-  selected workflows. Coordinate with XNU-349.
-- AC-022.1 passes for deletion. FR-022 applies to every write. XNU-360 tracks the
-  remaining confirmation dialogs and their cancellation tests under T-106.
-- Keep spec 003 in `Implementing` until these tasks and the release checks in
-  [tasks.md](tasks.md) have evidence.
+| Area | Decision before writing | Verification |
+| --- | --- | --- |
+| Catalog, categories, editorial and legal | Confirm the draft or publication separately. Removing a category, recommendation, pair or published product requires its exact target. | `catalog-versions`, `categories`, `editorial`, `clinical-recommendations`, `comparison-pairs`, `catalog-provenance`, `legal-acceptance`, `group-products` |
+| Support | Distinguish feedback transitions from notes, reveal from its duration setting, and consent from a decision to record. Deletion completion still requires the exact name or address. | `feedback`, `health-reveal`, `session-023-approved`, `deletion-requests`, `office-desk.test.ts`, `office-workflows.test.ts` |
+| Access and professional review | Confirm invitation, resend, activation and role changes. Type the email for deactivation, revocation, refusal, suspension or a second-factor reset. | `operators`, `nutrition-professional`, `office-operations.test.ts` |
+| Food and training | Confirm edit, value, estimate and launch changes. Type the name to retire an item. | `nutrition-operator`, `nutrition-glycemic-index`, `training-programs`, `training-public`, `office-workflows.test.ts` |
+| Operations, finance and harm control | Confirm jobs, rates, affiliate amounts, the stack mark and context entry. | `operations`, `exchange-rate`, `affiliate-side`, `affiliates`, `harm-control-admin` |
+
+Test names without an extension refer to `e2e/<name>.spec.ts`. The office tests
+exercise the isolated API. Authentication, automatic session activity, read
+audits, and the signaling messages of a confirmed call are not separate edits.
+A request to start a deletion never completes it.
+
+## Integrated verification
+
+On 2026-12-26 UTC, the following Chromium checks ran against the Bun API and
+an isolated PostgreSQL database on `75b54530`, with one worker and zero retries.
+
+- T-103 and T-106. All 34 cases in `operator-areas`, `backoffice-language`,
+  `categories`, `deletion-requests`, `catalog-provenance` and `comparison-pairs`
+  passed in 1.8 minutes. Exact-target checks include padded input, cancellation,
+  retry after rejection and reopening the dialog.
+- T-103. After strengthening `operator-areas`, all four role cases passed again
+  in 52.2 seconds. Super admin verifies a translated label in each area and
+  the disappearance of the previous label, even when the heading is identical.
+  These are repeated cases, not four additional workflows. XNU-349 owns the
+  wider localization work.
+- T-121. The [checks job](https://github.com/web2solutions/x-nurse/actions/runs/51967394415/job/160677936162)
+  produced the merged `coverage-report`. Applying `CoveragePolicy` and `LcovReport`
+  to that inventory gave 8,367 of 8,437 lines (99.17%) in the two backoffice
+  apps, including 7,730 of 7,800 (99.10%) in the web app and 637 of 637 in
+  the other app. Global coverage was 101,053 of 102,016.
+
+Both AC-006.2 rows retain their distinct meanings until the owner renumbers
+them. The full suite on the proposed revision remains a merge gate.
+
+Integrated local proof on 2026-12-26 UTC. The production site, Bun API,
+Mailpit and isolated PostgreSQL passed all nine targeted Chromium cases
+without retries (51.8 s). This includes the publication history reload and
+the two competing confirmations of a single enrollment ticket. Only one
+enrollment returned 200. An authenticated denial logged an opaque principal.
+Removal for a role with an optional factor required fresh authentication and
+revoked the other session. The full suite and coverage still gate integration.

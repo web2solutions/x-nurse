@@ -11,6 +11,7 @@ import {
   ApiFailure, productTypes, type Category, type Lifecycle, type Product, type ProductType,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
@@ -68,11 +69,13 @@ export function catalogFailure(failure: unknown, t: Translate): string {
 function NewCategory({ onCreated, count }: { onCreated: () => void; count: number }) {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [error, setError] = useState<string | null>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    if (!await confirmWrite(t('Criar categoria?', 'Create category?'), String(data.get(t('namePt', 'nameEn')) ?? ''))) return;
     setError(null);
     try {
       await api.adminCreateCategory(session!.token, {
@@ -89,6 +92,7 @@ function NewCategory({ onCreated, count }: { onCreated: () => void; count: numbe
   };
   return (
     <Panel title={t('Nova categoria', 'New category')} description={t(`${count} categorias no catálogo. O nome aparece no site em português e em inglês.`, `${count} categories in the catalog. The name shows on the site in Portuguese and in English.`)}>
+      {writeDialog}
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
         <Field label={t('Nome da categoria (PT)', 'Category name (PT)')}>{(id) => <Input id={id} name="namePt" required maxLength={120} />}</Field>
         <Field label={t('Nome da categoria (EN)', 'Category name (EN)')}>{(id) => <Input id={id} name="nameEn" required maxLength={120} />}</Field>
@@ -109,6 +113,7 @@ function NewCategory({ onCreated, count }: { onCreated: () => void; count: numbe
 export function GroupProductReview({ onChanged }: { onChanged: () => void }) {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [pending, setPending] = useState<Product[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -131,6 +136,10 @@ export function GroupProductReview({ onChanged }: { onChanged: () => void }) {
     if (!session) {
       return;
     }
+    const action = visibility === 'public'
+      ? t('Aprovar para o catálogo público?', 'Approve for the public catalog?')
+      : t('Manter no grupo?', 'Keep in group?');
+    if (!await confirmWrite(action, product.name)) return;
     setBusy(product.id);
     setError(null);
     try {
@@ -156,6 +165,7 @@ export function GroupProductReview({ onChanged }: { onChanged: () => void }) {
         'Compounded products created by groups. Only the group sees them by default; making one public does not publish it — it reaches the public catalog only after a publish.',
       )}
     >
+      {writeDialog}
       {error ? <p role="alert" className="mt-3 text-sm text-danger">{error}</p> : null}
       <ul className="space-y-3">
         {pending.map((product) => (
@@ -231,9 +241,11 @@ export function CatalogPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const categoryName = useCallback((id: string | null) => (
-    id ? categories.find((category) => category.id === id)?.namePt ?? '—' : t('Não consta no guia', 'Not in the guide')
-  ), [categories, t]);
+  const categoryName = useCallback((id: string | null) => {
+    if (!id) return t('Não consta no guia', 'Not in the guide');
+    const match = categories.find((category) => category.id === id);
+    return match ? t(match.namePt, match.nameEn) : '—';
+  }, [categories, t]);
 
   const needle = text.trim().toLocaleLowerCase('pt-BR');
   const rows = useMemo(() => (products ?? []).filter((product) => (
@@ -313,7 +325,7 @@ export function CatalogPage() {
               <li key={run.id}>
                 {new Date(run.startedAt).toLocaleString(language === 'en' ? 'en-US' : 'pt-BR')}
                 {' · '}
-                {run.status}
+                {{ running: t('Em execução', 'Running'), succeeded: t('Concluída', 'Succeeded'), failed: t('Falhou', 'Failed') }[run.status]}
                 {' · '}
                 {t(
                   `${run.createdCount} criados, ${run.updatedCount} atualizados, ${run.skippedCount} pulados, ${run.failedCount} falhos`,
@@ -359,7 +371,7 @@ export function CatalogPage() {
           {(id) => (
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-              <Input id={id} type="search" className="h-9 pl-9" value={text} onChange={(event) => setText(event.target.value)} placeholder="ex.: bpc-157" />
+              <Input id={id} type="search" className="h-9 pl-9" value={text} onChange={(event) => setText(event.target.value)} placeholder={t('ex.: bpc-157', 'e.g. bpc-157')} />
             </span>
           )}
         </FilterField>

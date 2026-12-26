@@ -65,7 +65,7 @@ function RemindersForm({ saved }: { saved: RemindersView }) {
       <fieldset className="space-y-3">
         <legend className="sr-only">Refeições</legend>
         <label className="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium">
-          <input type="checkbox" className="size-4 accent-primary" data-testid="reminders-meals" checked={meals.enabled} onChange={(event) => setMeals({ enabled: event.target.checked })} />
+          <input type="checkbox" className="tick size-5" data-testid="reminders-meals" checked={meals.enabled} onChange={(event) => setMeals({ enabled: event.target.checked })} />
           Lembrar das refeições
         </label>
         {meals.enabled ? (
@@ -86,7 +86,7 @@ function RemindersForm({ saved }: { saved: RemindersView }) {
       <fieldset className="space-y-3">
         <legend className="sr-only">Água</legend>
         <label className="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium">
-          <input type="checkbox" className="size-4 accent-primary" data-testid="reminders-water" checked={water.enabled} onChange={(event) => setWater({ enabled: event.target.checked })} />
+          <input type="checkbox" className="tick size-5" data-testid="reminders-water" checked={water.enabled} onChange={(event) => setWater({ enabled: event.target.checked })} />
           Lembrar da água
         </label>
         {water.enabled ? (

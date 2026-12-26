@@ -86,7 +86,7 @@ them. Spec 025 may show a diet as a prescription suggestion that the member has 
 ### Scenario 3: Copy and log
 
 1. The member opens a catalog recipe that yields four portions.
-2. Usar esta receita copies it into the account, with the same foods, grams, and yield.
+2. Copiar para as minhas receitas copies it into the account, with the same foods, grams, and yield.
 3. Logging one portion writes the diary by the rule of 014/FR-045.
 
 ### Scenario 4: A suggestion that does not diagnose
@@ -117,7 +117,7 @@ them. Spec 025 may show a diet as a prescription suggestion that the member has 
 | FR-007 | The member can set one active diet, or none. Intermittent fasting also stores the eating window: 16/8 or 5:2. The active diet filters catalog recipes and menus. It does not change a diary entry, a planned meal, or the daily target. | Must |
 | FR-008 | When the member has no active diet, Dietas may show one suggested diet. The suggestion uses only the nutrition goal already stored and whether a training plan exists. It never uses a lab result, a measurement interpretation, or a named condition. It never suggests Detox. An active diet suppresses the suggestion. The member can dismiss it. | Must |
 | FR-009 | Receitas shows the member's own recipes and the catalog. The member can filter the catalog by diet, by occasion, and by name. Opening a catalog recipe shows ingredients, steps, yield, and portion macros. | Must |
-| FR-010 | Usar esta receita copies a catalog recipe into the member's recipes. The copy is a recipe of 014/FR-045. Later edits of the catalog recipe do not change a copy already saved, and do not change a diary entry already logged. | Must |
+| FR-010 | Copiar para as minhas receitas copies a catalog recipe into the member's recipes. The copy is a recipe of 014/FR-045. Later edits of the catalog recipe do not change a copy already saved, and do not change a diary entry already logged. | Must |
 | FR-011 | The member can tag an own recipe with one or more of the ten diets, and can clear those tags. A tag does not change the recipe's foods or grams. | Must |
 | FR-012 | On a training day, when an active diet is set, Hoje shows that diet's pre-training recipes and its post-training recipes as separate shortcuts. Name order must not hide one of those two occasions. The shortcut does not log food. | Must |
 | FR-013 | Diet pages, catalog recipes, menus, the active diet, diet tags, and copied recipes belong to the rules of section 9. The export and the deletion of 008/FR-015 include the member's active diet, eating window, diet tags, and copied recipes. | Must |
@@ -240,5 +240,6 @@ On 2026-12-20 the owner asked to finish the open work and land it on `dev`. The 
 | 2026-12-22 | Spec 025: a diet may appear as a prescription suggestion that the member has not accepted. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Owner confirmed spec 020 is Done. The index follows that confirmation. Linear XNU-219 stays open until it is closed. | Grok Build for Eduardo Almeida |
 | 2026-12-24 | Amended by spec 029, approved by the owner: FR-003, AC-003.1, and FR-006. The count stays at 30 for each diet, each recipe is reviewed, and a menu has a minimum energy and is scaled to the target. | Claude Code for Eduardo Almeida |
+| 2026-12-24 | Amended by spec 029: the copy action of FR-010 is named Copiar para as minhas receitas, and the notice of FR-002 says only what is true of each screen. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Owner answer in the 2026-12-24 session: "Sim, 020 está Done; feche XNU-219". Spec 020 stays Done. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Added AC-006.4 so a published menu meets the 1,200 kcal floor and the scale, or is absent. | Cursor for Eduardo Almeida |

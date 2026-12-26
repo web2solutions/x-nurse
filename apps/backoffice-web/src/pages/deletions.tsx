@@ -271,7 +271,10 @@ export function DeletionsPage() {
       <ConfirmDialog
         open={asking === 'cancel'}
         title={t('Cancelar este pedido de exclusão?', 'Cancel this deletion request?')}
-        description={t('O link enviado deixa de valer e nada é excluído.', 'The sent link stops working and nothing is deleted.')}
+        description={t(
+          `${selected?.memberName ?? selected?.accountEmail ?? ''} · O link enviado deixa de valer e nada é excluído.`,
+          `${selected?.memberName ?? selected?.accountEmail ?? ''} · The sent link stops working and nothing is deleted.`,
+        )}
         confirmLabel={t('Cancelar pedido', 'Cancel request')}
         busy={busy}
         onConfirm={() => { void act(); }}

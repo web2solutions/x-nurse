@@ -497,8 +497,10 @@ describe('nutrition routes (008/T-103)', () => {
       // Repeating yesterday's lunch today.
       expect((await read('day')).previous).toEqual({ lunch: back(1) });
       const copied = { fromDay: back(1), toDay: day, mealSlot: 'lunch' };
-      expect(await send('POST', 'diary/copies', copied, 201)).toEqual({ logged: 2, skipped: [] });
+      const copy = await send('POST', 'diary/copies', copied, 201);
+      expect(copy).toMatchObject({ logged: 2, skipped: [] });
       const now = await read('day');
+      expect([...copy.ids].sort()).toEqual(now.entries.map(({ id }: { id: string }) => id).sort());
       expect(now.consumed.calories).toBe(355);
       expect(now.left.calories).toBe(now.target.calories - 355);
       expect(now.week.find((one: { localDay: string }) => one.localDay === day)).toEqual({
@@ -576,7 +578,14 @@ describe('nutrition routes (008/T-103)', () => {
       });
       expect(shelf.ownFoods[0]).toMatchObject({ name: 'Barra', serving: { unit: 'unit', grams: 40 } });
       expect((await read('shelf', other))).toEqual({
-        recent: [], favorites: [], avoided: [], savedMeals: [], ownFoods: [], measures: [],
+        recent: [],
+        favorites: [],
+        avoided: [],
+        savedMeals: [],
+        ownFoods: [],
+        measures: [],
+        // 029/FR-008: with no birth date and no sex there is no daily amount to compare with.
+        reference: { amounts: {}, missing: ['biologicalSex', 'dateOfBirth'] },
       });
 
       // Editing an own food changes the next entry, never a logged one.
@@ -634,10 +643,10 @@ describe('nutrition routes (008/T-103)', () => {
       expect(shrunk.recent).toHaveLength(1);
       expect(shrunk.savedMeals[0].items[0]).toMatchObject({ foodName: 'Arroz branco', food: null });
       expect(await send('POST', 'diary/copies', { ...copied, mealSlot: null }, 201))
-        .toEqual({ logged: 1, skipped: ['Arroz branco'] });
+        .toMatchObject({ logged: 1, skipped: ['Arroz branco'] });
       await send('DELETE', `own-foods/${barra.ownFoodId}`, undefined, 204);
       expect(await send('POST', 'diary/copies', copied, 201))
-        .toEqual({ logged: 0, skipped: ['Arroz branco', 'Barra'] });
+        .toEqual({ logged: 0, ids: [], skipped: ['Arroz branco', 'Barra'] });
       // The history keeps the names of foods that are gone (014/FR-004).
       const kept = (await read(`day?day=${back(1)}`)).entries as { foodName: string }[];
       expect(kept.map((one) => one.foodName)).toEqual(['Arroz branco', 'Barra']);
@@ -951,7 +960,7 @@ describe('nutrition routes (008/T-103)', () => {
       expect(empty.days[0]).toMatchObject({ meals: [], target: null });
 
       // Planning, and what cannot be planned (AC-041.1, AC-041.3).
-      await send('PUT', 'plan/meals', lunch);
+      await send('PUT', 'plan/meals', lunch, 200);
       const planned = await dayOf(tomorrow);
       expect(planned.planned.calories).toBe(390);
       expect(planned.meals).toMatchObject([{
@@ -960,6 +969,23 @@ describe('nutrition routes (008/T-103)', () => {
         calories: 390,
         items: [{ foodName: 'Arroz branco', grams: 100 }, { foodName: 'Feijão', grams: 200 }],
       }]);
+      // An undo that finds another plan writes nothing (029/AC-005.4).
+      const held = planned.meals[0].items.map(({ id, grams }: { id: string; grams: number }) => (
+        { id, grams }
+      ));
+      const stale = [{ ...held[0], grams: 99 }, held[1]];
+      expect((await send('PUT', 'plan/meals', { ...lunch, items: [], expected: stale }, 400)).fields)
+        .toEqual(['plan-changed']);
+      expect((await send('PUT', 'plan/portions', {
+        localDay: tomorrow, portions: held, expected: stale,
+      }, 400)).fields).toEqual(['plan-changed']);
+      expect((await send('PUT', 'plan/portions', {
+        localDay: tomorrow,
+        portions: [{ id: MISSING_ID, grams: 5 }],
+        expected: [{ id: MISSING_ID, grams: 6 }],
+      }, 400)).fields).toEqual(['plan-changed']);
+      await send('PUT', 'plan/portions', { localDay: tomorrow, portions: held, expected: held });
+      expect((await dayOf(tomorrow)).meals).toEqual(planned.meals);
       const yesterday = await send('PUT', 'plan/meals', { ...lunch, localDay: back(1) }, 400);
       expect(yesterday.fields).toEqual(['day-closed']);
       expect((await send('PUT', 'plan/meals', { ...lunch, localDay: '2026-02-30' }, 400)).fields)
@@ -974,7 +1000,7 @@ describe('nutrition routes (008/T-103)', () => {
       const pairs = (from: string, ...to: string[]) => (
         { pairs: to.map((toDay) => ({ fromDay: from, toDay })) }
       );
-      await send('PUT', 'plan/meals', { ...lunch, localDay: back(-2), mealSlot: 'supper' });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: back(-2), mealSlot: 'supper' }, 200);
       await send('POST', 'plan/copies', pairs(tomorrow, back(-2), back(-3)));
       expect((await dayOf(back(-2))).meals.map((one: { mealSlot: string }) => one.mealSlot))
         .toEqual(['lunch']);
@@ -1013,7 +1039,7 @@ describe('nutrition routes (008/T-103)', () => {
 
       // Comi writes the diary once; undoing removes only those entries (AC-043.1).
       const now = { localDay: back(0), mealSlot: 'lunch' };
-      await send('PUT', 'plan/meals', { ...lunch, ...now });
+      await send('PUT', 'plan/meals', { ...lunch, ...now }, 200);
       await send('POST', 'diary/meals', {
         ...now,
         eatenAt: null,
@@ -1070,8 +1096,8 @@ describe('nutrition routes (008/T-103)', () => {
 
       // The list sums a food over the week and keeps its tick (AC-044.1).
       const monday = back(-14);
-      await send('PUT', 'plan/meals', { ...lunch, localDay: monday });
-      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, mealSlot: 'dinner' });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday }, 200);
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, mealSlot: 'dinner' }, 200);
       await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: true });
       await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: true });
       await send('PUT', 'plan/shopping', { localDay: '2026-02-30', key: rice, ticked: true }, 400);
@@ -1096,7 +1122,7 @@ describe('nutrition routes (008/T-103)', () => {
       expect(exported.plan.shopping).toHaveLength(1);
       expect(exported.plan.items.length).toBeGreaterThan(8);
       await send('PUT', 'plan/shopping', { localDay: monday, key: rice, ticked: false });
-      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, items: [] });
+      await send('PUT', 'plan/meals', { ...lunch, localDay: monday, items: [] }, 200);
       expect((await read(`plan?day=${monday}`)).shopping[0]).toMatchObject({
         grams: 100, ticked: false,
       });
@@ -1598,6 +1624,25 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await call('GET', '/v1/app/nutrition/diet-recipes?diet=nope', token)).status).toBe(400);
       const recipes = await call('GET', '/v1/app/nutrition/diet-recipes?diet=vegana', token);
       expect(recipes.status).toBe(200);
+      const list = '/v1/app/nutrition/diet-recipes';
+      const refusals = [
+        ['limit=0', 'limit'], ['limit=25', 'limit'], ['limit=2.5', 'limit'], ['limit=x', 'limit'],
+        ['limit=', 'limit'], ['limit=1&after=nope', 'after'], [`limit=1&after=${MISSING_ID}`, 'after'],
+      ] as const;
+      await refusals.reduce<Promise<void>>(async (before, [query, field]) => {
+        await before;
+        const answer = await call('GET', `${list}?${query}`, token);
+        expect(answer.status).toBe(422);
+        expect(await answer.json()).toMatchObject({ code: 'validation_failed', fields: [field] });
+      }, Promise.resolve());
+      const page = await call('GET', `${list}?diet=vegana&limit=24`, token);
+      expect(await page.json()).toMatchObject({
+        recipes: [{ id: recipeId }], total: 1, next: null,
+      });
+      expect(await (await call('GET', `${list}?limit=24&after=${recipeId}`, token)).json())
+        .toEqual({ recipes: [], total: 1, next: null });
+      // Without a limit, a screen of an earlier version still reads the whole list.
+      expect(await recipes.json()).toMatchObject({ total: 1, next: null });
       expect((await call('GET', `/v1/app/nutrition/diet-recipes/${recipeId}`, token)).status).toBe(200);
       expect((await call('GET', '/v1/app/nutrition/diet-recipes/nope', token)).status).toBe(404);
       const missingCopy = await call(
@@ -1633,6 +1678,14 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await call('PUT', '/v1/app/nutrition/diets/choice', token, {
         dietSlug: 'jejum-intermitente', fastingWindow: '16/8',
       })).status).toBe(200);
+      const lowPage = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
+      const lowBody = await lowPage.json() as { menus: unknown[]; recipes: unknown[] };
+      expect(lowBody.menus).toEqual([]);
+      expect(lowBody.recipes).toHaveLength(1);
+      await rig.database.query(
+        'UPDATE catalog_recipe_items SET grams = 10000 WHERE recipe_id = :recipeId',
+        { replacements: { recipeId } },
+      );
       const fastingPage = await call('GET', '/v1/app/nutrition/diets/jejum-intermitente', token);
       expect(fastingPage.status).toBe(200);
       const fastingBody = await fastingPage.json() as { menus: { serveAt: string | null }[] };

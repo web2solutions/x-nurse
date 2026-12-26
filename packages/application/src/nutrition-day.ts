@@ -66,7 +66,13 @@ export interface WaterStore {
 }
 
 export type CopyResult =
-  | { readonly status: 'ok'; readonly logged: number; readonly skipped: readonly string[] }
+  | {
+    readonly status: 'ok';
+    readonly logged: number;
+    /** The entries this copy wrote, to take back only those (029/FR-005). */
+    readonly ids: readonly string[];
+    readonly skipped: readonly string[];
+  }
   | {
     readonly status: 'refused';
     readonly reason: 'day-invalid' | 'nothing-to-copy' | 'food-leftover' | 'food-retired';
@@ -226,19 +232,27 @@ export default class NutritionDay {
     skipped: readonly string[],
   ): Promise<CopyResult> {
     if (remaining.length === 0) {
-      return { status: 'ok', logged: 0, skipped };
+      return {
+        status: 'ok', logged: 0, ids: [], skipped,
+      };
     }
     const written = await this.#meals.log({
       memberId, localDay: toDay, items: remaining.map(NutritionDay.#item),
     });
     if (written.status === 'ok') {
-      return { status: 'ok', logged: written.entries.length, skipped };
+      return {
+        status: 'ok',
+        logged: written.entries.length,
+        ids: written.entries.map(({ id }) => id),
+        skipped,
+      };
     }
     const failed = remaining[written.index];
     if (failed === undefined) {
       return {
         status: 'ok',
         logged: 0,
+        ids: [],
         skipped: [
           ...skipped,
           ...remaining.flatMap((entry) => (entry.foodName === null ? [] : [entry.foodName])),

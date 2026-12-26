@@ -78,7 +78,9 @@ export function OfficeSignIn() {
       if (step.kind === 'password') {
         const email = value(form, 'email');
         const password = value(form, 'password');
-        follow(await api.adminSignIn({ email, password }), email, password);
+        const enrollFactor = new FormData(form).has('enrollFactor');
+        const input = { email, password, ...(enrollFactor ? { enrollFactor } : {}) };
+        follow(await api.adminSignIn(input), email, password);
       } else if (step.kind === 'code') {
         follow(await api.adminSignIn({ email: step.email, password: step.password, code: value(form, 'code') }), step.email, step.password);
       } else {
@@ -131,7 +133,7 @@ export function OfficeSignIn() {
     ],
     enroll: [
       t('Ative a verificação em duas etapas', 'Turn on two-step verification'),
-      t('Obrigatória para o seu papel antes de qualquer tela.', 'Your role needs it before any screen.'),
+      t('Confirme o código do autenticador para concluir a ativação.', 'Enter the code from your authenticator to finish setup.'),
     ],
   };
   const [title, description] = titles[step.kind];
@@ -169,6 +171,18 @@ export function OfficeSignIn() {
               'A conta de operador já está preenchida.',
               'The operator account is filled in.',
             )}</p> : null}
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="enrollFactor" className="mt-1" disabled={busy} />
+              <span>
+                {t('Ativar o segundo fator neste acesso', 'Set up two-step verification when I sign in')}
+                <span className="mt-1 block text-xs text-muted">
+                  {t(
+                    'Para suporte e superadministradores, a verificação é sempre obrigatória.',
+                    'Support staff and super admins always need two-step verification.',
+                  )}
+                </span>
+              </span>
+            </label>
             <Button type="submit" className="w-full" disabled={busy}><KeyRound /> {t('Continuar', 'Continue')}</Button>
           </>
         ) : (

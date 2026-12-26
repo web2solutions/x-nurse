@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ApiClient } from '@x-nurse/contracts';
+import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -202,11 +203,13 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       await waitFor(host, id('review-approve'));
       await staleSession(async () => {
         await click(host, id('review-approve'));
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(await client.adminGroupProducts(api.operatorToken)).toEqual(before);
       expect(control(host, id('review-approve')).hasAttribute('disabled')).toBe(false);
       await click(host, id('review-keep-private'));
+      await acceptWrite();
       await untilRemoved(host, id('review-row'));
       await FrontEndCoverage.waitUntilSettled(host, act);
       expect(await client.adminGroupProducts(api.operatorToken)).toHaveLength(0);
@@ -246,7 +249,7 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
     const token = api.operatorToken;
     const [article] = await client.adminEditorial(token, 'article');
     if (!article) throw new Error('Missing article.');
-    const owner = { kind: 'article' as const, id: article.id };
+    const owner = { kind: 'article' as const, id: article.id, name: article.slug };
     const read = async () => (
       (await client.adminArticleRecommendations(token, owner.id)).recommendations
     );
@@ -259,21 +262,25 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       await enter(host, '[name="evidenceKindEn"]', recommendation.evidenceKindEn);
       await staleSession(async () => {
         await press(host, 'Salvar recomendação');
+        await acceptWrite();
         await waitText(host, /A recomendação não foi salva/u);
       });
       expect(await read()).toHaveLength(0);
       expect(field(host, '[name="textPt"]').value).toBe(recommendation.textPt);
       await press(host, 'Salvar recomendação');
+      await acceptWrite();
       await waitText(host, /Sem publicação ligada/u);
       const saved = await read();
       expect(saved).toHaveLength(1);
       expect(saved[0]?.textEn).toBe(recommendation.textEn);
       await staleSession(async () => {
         await press(host, 'Remover');
+        await acceptWrite(true);
         await waitText(host, /A recomendação não foi removida/u);
       });
       expect(await read()).toEqual(saved);
       await press(host, 'Remover');
+      await acceptWrite(true);
       await untilRemoved(host, '[aria-label="Remover recomendação"]');
       expect(host.querySelector('[role="alert"]')).toBeNull();
       expect(await read()).toHaveLength(0);
@@ -401,10 +408,12 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       const retire = id(`retire-exercise-${exercise.id}`);
       await staleSession(async () => {
         await click(host, retire);
+        await acceptWrite(true);
         await waitText(host, /Sua sessão terminou/u);
       });
       expect((await rows()).find((one) => one.id === exercise.id)?.retiredAt).toBeNull();
       await click(host, retire);
+      await acceptWrite(true);
       await untilRemoved(host, retire);
       expect(host.querySelector(row)).toBeNull();
       expect((await rows()).some((one) => one.id === exercise.id)).toBe(false);
@@ -460,6 +469,7 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       await enter(setting, 'input', '41,26');
       await staleSession(async () => {
         await click(setting, 'button[type="submit"]');
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(field(setting, 'input').value).toBe('41,26');
@@ -522,12 +532,14 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       const submit = 'button[type="submit"]';
       await staleSession(async () => {
         await click(panel, submit);
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(field(panel, 'input[name="email"]').value).toBe(invitee);
       const rows = () => client.adminOperators(token);
       expect((await rows()).some((one) => one.email === invitee)).toBe(false);
       await click(panel, submit);
+      await acceptWrite();
       const row = id(`operator-row-${invitee}`);
       await waitFor(host, row);
       const original = api.inviteToken();
@@ -535,6 +547,7 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       const detail = control(host, id('operator-detail'));
       await staleSession(async () => {
         await press(detail, 'Reenviar convite');
+        await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
       });
       expect(api.inviteToken()).toBe(original);
@@ -594,7 +607,7 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       createElement(LegalPage),
       createElement(OperatorsPage),
       createElement(ProductEditorPage),
-      createElement(RecommendationForm, { owner: { kind: 'product', id: product } }),
+      createElement(RecommendationForm, { owner: { kind: 'product', id: product, name: product } }),
       createElement(TrainingAdminPage),
     );
     const send = globalThis.fetch;
@@ -668,6 +681,7 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
         const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
         await enter(drawer, 'input[type="datetime-local"]', `${future}T14:30`);
         await press(drawer, 'Salvar rascunho');
+        await acceptWrite();
         await waitText(drawer, /Rascunho salvo/u);
         await press(drawer, 'Publicar');
         await press(control(news, dialog), 'Publicar');

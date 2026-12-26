@@ -1,3 +1,4 @@
+import PortOffset from './src/port-offset.ts';
 import EngineeringProcess from '../tooling/engineering-process.mjs';
 import '../tooling/optional-env.mjs';
 // bun run e2e:empty-catalog (XNU-112): proves the empty-catalog states on a database with no
@@ -50,6 +51,7 @@ const env = {
 
 
 if (!process.env.CI) {
+  PortOffset.local(process.env.E2E_PORT_OFFSET);
   tooling.docker(['compose', '--profile', 'empty-catalog', 'up', '-d', '--wait', 'postgres-empty-catalog'], env);
 }
 tooling.step(['run', 'db:migrate'], env);

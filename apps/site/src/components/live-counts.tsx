@@ -5,6 +5,7 @@ import { ApiClient, type Product } from '@x-nurse/contracts';
 import { BROWSER_API_URL } from '../lib/browser-api';
 import { sectionOf } from '../lib/catalog';
 import type { DomainKind } from '../lib/home-domains';
+import { harmItems } from '../lib/harm-items';
 
 const REFRESH_MS = 60_000;
 
@@ -17,27 +18,38 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 
 type LiveCount = { count: number; unit: string };
 
-async function readCounts(): Promise<Partial<Record<DomainKind, LiveCount | null>>> {
-  const [products, foods, stacks, exercises, programs] = await Promise.all([
+type Counts = Partial<Record<DomainKind | 'sheets', LiveCount | null>>;
+
+async function readCounts(): Promise<Counts> {
+  const [products, foods, stacks, exercises, programs, contexts, evidence] = await Promise.all([
     api.publicProducts().then((list) => list, () => null),
     api.publicFoods().then((list) => list.length, () => null),
     api.publicStacks().then((list) => list.length, () => null),
     api.publicExerciseCatalog().then((list) => list.exercises.length, () => null),
     api.publicProgramCatalog().then((list) => list.programs.length, () => null),
+    api.publicHarmControl().catch(() => null),
+    api.publicCollaterals().then((known) => known.evidence, () => null),
   ]);
-  const counts: Partial<Record<DomainKind, LiveCount | null>> = {
+  const listed = products?.filter((product: Product) => sectionOf(product.type)) ?? null;
+  const sheets = listed?.length ?? 0;
+  const counts: Counts = {
+    // An item of harm control has one sheet, so the total counts it once.
+    sheets: listed && { count: sheets, unit: plural(sheets, 'ficha aberta', 'fichas abertas') },
     food: foods === null ? null : { count: foods, unit: plural(foods, 'alimento', 'alimentos') },
     exercise: exercises === null ? null : { count: exercises, unit: plural(exercises, 'exercício', 'exercícios') },
     program: programs === null ? null : { count: programs, unit: plural(programs, 'programa', 'programas') },
     stack: stacks === null ? null : { count: stacks, unit: plural(stacks, 'combinação', 'combinações') },
   };
   (['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as const).forEach((kind) => {
-    if (products === null) {
+    const items = kind === 'supply'
+      ? listed && contexts && evidence && harmItems(listed, contexts, evidence)
+      : listed?.filter((product) => product.type === kind);
+    // A count whose read failed stays as the page already shows it.
+    if (!items) {
       counts[kind] = null;
       return;
     }
-    const listed = products.filter((product: Product) => sectionOf(product.type));
-    const count = listed.filter((product) => product.type === kind).length;
+    const count = items.length;
     counts[kind] = { count, unit: plural(count, 'ficha', 'fichas') };
   });
   return counts;
@@ -54,7 +66,7 @@ function setHostHidden(host: Element | null, hidden: boolean): void {
   host.removeAttribute('hidden');
 }
 
-function paint(counts: Partial<Record<DomainKind, LiveCount | null>>): void {
+function paint({ sheets, ...counts }: Counts): void {
   Object.entries(counts).forEach(([kind, value]) => {
     if (!value) {
       return;
@@ -80,18 +92,14 @@ function paint(counts: Partial<Record<DomainKind, LiveCount | null>>): void {
       }
     });
   });
-  const sheets = (['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as const)
-    .map((kind) => counts[kind])
-    .filter((value): value is LiveCount => value !== null && value !== undefined);
-  if (sheets.length === 5) {
-    const total = sheets.reduce((sum, value) => sum + value.count, 0);
+  if (sheets) {
     const node = document.querySelector('[data-live-count="sheets"]');
     if (node) {
-      node.textContent = total.toLocaleString('pt-BR');
+      node.textContent = sheets.count.toLocaleString('pt-BR');
     }
     const unit = document.querySelector('[data-live-count="sheets-unit"]');
     if (unit) {
-      unit.textContent = total === 1 ? 'ficha aberta' : 'fichas abertas';
+      unit.textContent = sheets.unit;
     }
   }
 }

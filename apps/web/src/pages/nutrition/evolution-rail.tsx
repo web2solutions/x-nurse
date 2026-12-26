@@ -78,7 +78,10 @@ function WeightGoal({ view, run, busy }: Pick<RailProps, 'view' | 'run' | 'busy'
   const [draft, setDraft] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const save = (weightKg: number | null) => {
-    run((token) => api.setWeightGoal(token, weightKg).then(() => (weightKg === null ? 'Peso-alvo removido' : 'Peso-alvo salvo')))
+    run((token) => api.setWeightGoal(token, weightKg).then(() => ({
+      text: weightKg === null ? 'Peso-alvo removido' : 'Peso-alvo salvo',
+      undo: (bearer) => api.setWeightGoal(bearer, goal?.weightKg ?? null),
+    })))
       .then((reason) => {
         setProblem(reason);
         if (reason === null) setDraft(null);

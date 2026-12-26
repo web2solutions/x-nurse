@@ -9,6 +9,7 @@ import {
   emailChangedNoticeMessage, operatorInviteMessage, passwordChangedNoticeMessage,
   ProfessionalMailMessages, recoveryMessage, secondFactorNoticeMessage,
 } from './auth-mail-messages';
+import SecurityMailMessages from './security-mail-messages';
 
 /** The one nodemailer surface this mailer needs; tests inject a fake. */
 export interface SmtpTransport {
@@ -34,6 +35,10 @@ export default class GmailMailer implements AuthMailer, OperatorInviteMailer, Pr
 
   async sendConfirmation(to: string, link: string): Promise<void> {
     await this.#send(to, confirmationMessage(link));
+  }
+
+  async sendSecurityAlert(to: string, alert: 'failure_burst' | 'renewal_reuse', reference: string): Promise<void> {
+    await this.#send(to, SecurityMailMessages.alert(alert, reference));
   }
 
   async sendRecovery(to: string, link: string): Promise<void> {

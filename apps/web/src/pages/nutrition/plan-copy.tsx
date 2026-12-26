@@ -31,7 +31,7 @@ function Destinations({
             <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 text-sm hover:bg-elevated">
               <input
                 type="checkbox"
-                className="size-5 shrink-0 accent-primary"
+                className="tick size-5 shrink-0"
                 data-testid={`plan-copy-to-${day.localDay}`}
                 checked={chosen.has(day.localDay)}
                 // One request copies at most seven days.

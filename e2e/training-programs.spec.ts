@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import {
   api, bearer, changeSetFile, createOperator, db, importPrograms, memberToken, newEmail,
   openDraft, openNewRoutine, openTraining, resetAttempts, seedProgram, signInMemberUi,
@@ -113,6 +114,7 @@ test('AC-001.2 retiring a program hides it from the catalog and the public page;
   const operator = createOperator('catalog editor');
   await signInOperatorUi(page, operator);
   await page.getByTestId(`retire-program-${programId}`).click();
+  await confirmOfficeWrite(page, true);
   await expect(page.getByTestId(`admin-program-${programId}`)).toContainText('aposentado');
 
   const catalog = await request.get(`${api}/v1/app/training/programs`, { headers: bearer(token) });
@@ -209,6 +211,7 @@ test('AC-002.2 renaming the catalog program does not rename the member copy', as
   await signInOperatorUi(page, operator);
   await page.getByTestId(`program-title-${programId}`).fill('Nome trocado pelo editor');
   await page.getByTestId(`save-program-${programId}`).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId(`program-title-${programId}`)).toHaveValue('Nome trocado pelo editor');
 
   const routines = await request.get(`${api}/v1/app/training/routines`, { headers: bearer(token) });
@@ -321,6 +324,7 @@ test('AC-013.1 an operator title edit is recorded and the next import skips the 
   await signInOperatorUi(page, operator);
   await page.getByTestId(`program-title-${programId}`).fill('Título do operador');
   await page.getByTestId(`save-program-${programId}`).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId(`admin-program-${programId}`)).toContainText('editado');
 
   const out = importPrograms(changeSetFile([{ ...row, title: 'Título importado de novo' }]));
@@ -367,6 +371,7 @@ test('AC-013.2 a retired program leaves the member catalog', async ({ page, requ
   const operator = createOperator('catalog editor');
   await signInOperatorUi(page, operator);
   await page.getByTestId(`retire-program-${programId}`).click();
+  await confirmOfficeWrite(page, true);
   await expect(page.getByTestId(`admin-program-${programId}`)).toContainText('aposentado');
 
   const after = await request.get(`${api}/v1/app/training/programs`, { headers: bearer(token) });

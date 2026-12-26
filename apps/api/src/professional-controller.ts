@@ -149,8 +149,9 @@ export default class ProfessionalController {
       email, password, origin: addressOf(request), ...(code ? { code } : {}),
     });
     if (result.status === 'rejected') {
-      await limits.failed('professional_sign_in', email);
-      return fail(401, 'invalid_credentials');
+      const burst = await limits.failed('professional_sign_in', email);
+      const denied = fail(401, 'invalid_credentials');
+      return burst ? { ...denied, security: { alert: 'failure_burst' } } : denied;
     }
     return { status: 200, body: result };
   }
@@ -337,6 +338,7 @@ export default class ProfessionalController {
   ): Promise<ApiResponse> {
     const token = ProfessionalController.#bearer(request);
     const session = token ? await this.#deps.signIn.session(token) : null;
+    if (session) request.identify?.(session.id);
     return session ? work(session.id) : fail(401, 'session_ended');
   }
 

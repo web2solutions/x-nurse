@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  adherenceText, canAdjust, massText, mealCount, nextWeekPairs, shoppingGroups, type PlanDay,
+  adherenceText, canAdjust, massText, mealCount, nextWeekPairs, restorable, shoppingGroups,
+  type PlanDay, type PlanMeal,
 } from './plan-data';
 
 const none = {
@@ -44,6 +45,7 @@ describe('the plan on the screen', () => {
             category: 'Grãos',
             serving: null,
             label: null,
+            glycemicIndex: null,
             per100: none,
           },
         }],
@@ -69,5 +71,22 @@ describe('the plan on the screen', () => {
       .map(({ name, lines }) => [name, lines.length])).toEqual([
       ['Grãos', 2], ['Meus alimentos e outros', 1],
     ]);
+  });
+
+  test('029/FR-005 a replaced meal goes back only when every food can be saved again', () => {
+    const food = {
+      foodId: '11111111-1111-4111-8111-111111111111', ownFoodId: null, name: 'Arroz',
+    } as NonNullable<PlanMeal['items'][number]['food']>;
+    const meal = (foods: readonly (typeof food | null)[]): PlanMeal => ({
+      mealSlot: 'lunch',
+      outcome: null,
+      calories: 0,
+      items: foods.map((one, index) => ({
+        id: String(index), foodName: 'Arroz', grams: 77, food: one,
+      })),
+    });
+    expect(restorable(undefined)).toEqual([]);
+    expect(restorable(meal([food]))).toEqual([{ foodId: food.foodId, ownFoodId: null, grams: 77 }]);
+    expect(restorable(meal([food, null]))).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import type { ProductInput } from '@x-nurse/contracts';
@@ -173,4 +173,20 @@ export async function publishProduct(
     expect(archived.status(), await archived.text()).toBe(200);
   };
   return { slug, name, archive };
+}
+
+/** 002/T-141. Match only this request, even when parallel workers raise the same alert. */
+export async function expectSecurityAlert(
+  request: APIRequestContext,
+  correlation: string,
+  subject: string,
+): Promise<void> {
+  const reference = createHash('sha256').update(correlation).digest('hex');
+  await expect.poll(async () => {
+    const response = await request.get(`${mailpit}/api/v1/search`, {
+      params: { query: `to:security@x-nurse.local ${reference}` },
+    });
+    const result = await response.json() as { messages: { Subject: string }[] };
+    return result.messages.map((message) => message.Subject);
+  }).toEqual([subject]);
 }

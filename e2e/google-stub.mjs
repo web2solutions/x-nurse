@@ -8,6 +8,7 @@ const clientId = process.env.GOOGLE_CLIENT_ID ?? 'e2e-google-client';
 let identity = {
   email: 'e2e-google@example.test',
   subject: 'e2e-google-subject',
+  age: 0,
 };
 
 const gis = `window.google={accounts:{id:{
@@ -40,6 +41,7 @@ const server = createServer((request, response) => {
       identity = {
         email: String(body.email ?? identity.email),
         subject: String(body.subject ?? identity.subject),
+        age: Number(body.age ?? 0),
       };
       response.writeHead(204);
       response.end();
@@ -61,6 +63,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, { 'content-type': 'application/json' });
     response.end(JSON.stringify({
       aud: clientId,
+      iat: String(Math.floor(Date.now() / 1000) - identity.age),
       sub: identity.subject,
       email: identity.email,
       email_verified: 'true',

@@ -8,6 +8,7 @@ import {
   ApiFailure, type ComparisonPairView, type ContentCategoryView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
@@ -42,6 +43,7 @@ export function PairsDrawer({ category, writer, onClose }: {
 }) {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [pairs, setPairs] = useState<ComparisonPairView[]>([]);
   const [products, setProducts] = useState<{ id: string; name: string }[]>([]);
   const [first, setFirst] = useState('');
@@ -76,6 +78,8 @@ export function PairsDrawer({ category, writer, onClose }: {
     if (!session || !category) {
       return;
     }
+    const names = [first, second].map((id) => products.find((item) => item.id === id)?.name ?? id);
+    if (!await confirmWrite(t('Adicionar par?', 'Add pair?'), names.join(' × '))) return;
     setBusy(true);
     try {
       setPairs(await api.adminAddPair(session.token, category.id, [first, second]));
@@ -93,6 +97,7 @@ export function PairsDrawer({ category, writer, onClose }: {
     if (!session || !category) {
       return;
     }
+    if (!await confirmWrite(t('Remover par?', 'Remove pair?'), `${pair.first.name} × ${pair.second.name}`, true)) return;
     setBusy(true);
     try {
       setPairs(await api.adminRemovePair(session.token, category.id, pair.id));
@@ -124,6 +129,7 @@ export function PairsDrawer({ category, writer, onClose }: {
       subtitle={t(`${pairs.length} de ${limit} pares sugeridos no site`, `${pairs.length} of ${limit} pairs suggested on the site`)}
       testId="pairs-drawer"
     >
+      {writeDialog}
       <div className="space-y-6">
         {message ? <p role="status" data-testid="pairs-message" className="rounded-lg border border-border bg-card p-3 text-sm">{message}</p> : null}
         {pairs.length === 0 ? <p className="text-sm text-muted">{t('Nenhum par sugerido ainda.', 'No suggested pair yet.')}</p> : (

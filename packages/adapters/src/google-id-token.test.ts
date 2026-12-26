@@ -2,6 +2,22 @@ import { describe, expect, it } from 'bun:test';
 import HttpGoogleIdTokenVerifier, { verifyGoogleIdToken } from './google-id-token';
 
 describe('Google ID token (001/FR-001, decision 0038)', () => {
+  it('002/T-138 reads issue time in seconds only from verified tokeninfo', async () => {
+    const read = (iat: unknown) => verifyGoogleIdToken('token', 'client', async () => ({
+      ok: true,
+      json: async () => ({
+        aud: 'client', sub: 'account', email: 'a@example.com', email_verified: 'true', iat,
+      }),
+    }));
+    await Promise.all([1234567890, '1234567890'].map(async (time) => {
+      await expect(read(time)).resolves.toMatchObject({ issuedAtSeconds: 1234567890 });
+    }));
+    const invalid = ['1e9', ' 1234567890', '1.25', 1.25, null, true, {}, -1, '9007199254740993'];
+    await Promise.all(invalid.map(async (value) => {
+      expect((await read(value))?.issuedAtSeconds).toBeUndefined();
+    }));
+  });
+
   it('refuses a payload that is not tokeninfo, an empty token, and a fetch failure', async () => {
     await expect(verifyGoogleIdToken(
       'token',

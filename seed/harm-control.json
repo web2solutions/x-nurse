@@ -1,0 +1,898 @@
+[
+  {
+    "productSlug": "serenoa",
+    "collateral": "DHT",
+    "cycle": "Esteroides à base de DHT",
+    "complaint": null,
+    "sex": null,
+    "source": "Owner decision, spec 023/FR-010"
+  },
+  {
+    "productSlug": "serenoa",
+    "collateral": "DHT",
+    "cycle": null,
+    "complaint": "Próstata",
+    "sex": null,
+    "source": "Owner decision, spec 023/FR-010"
+  },
+  {
+    "productSlug": "serenoa",
+    "collateral": "DHT",
+    "cycle": null,
+    "complaint": "Virilização",
+    "sex": "female",
+    "source": "Owner decision, spec 023/FR-010"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Esteroides orais",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, nac, sourceNotes"
+  },
+  {
+    "productSlug": "nac",
+    "collateral": "Fígado",
+    "cycle": "Esteroides orais",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, nac, sourceNotes"
+  },
+  {
+    "productSlug": "lipo-c",
+    "collateral": "Fígado",
+    "cycle": "Esteroides orais",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, lipo-c, sourceNotes"
+  },
+  {
+    "productSlug": "dhm",
+    "collateral": "Fígado",
+    "cycle": "Esteroides orais",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dhm, sourceNotes"
+  },
+  {
+    "productSlug": "sam-e",
+    "collateral": "Fígado",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, sam-e, productClass"
+  },
+  {
+    "productSlug": "omega-3",
+    "collateral": "Colesterol",
+    "cycle": "Durante o ciclo",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, omega-3, sourceNotes"
+  },
+  {
+    "productSlug": "coq10",
+    "collateral": "Colesterol",
+    "cycle": "Durante o ciclo",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, omega-3, sourceNotes"
+  },
+  {
+    "productSlug": "omega-3",
+    "collateral": "Pressão",
+    "cycle": "Durante o ciclo",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, omega-3, sourceNotes"
+  },
+  {
+    "productSlug": "coq10",
+    "collateral": "Pressão",
+    "cycle": "Durante o ciclo",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, omega-3, sourceNotes"
+  },
+  {
+    "productSlug": "methylcobalamin",
+    "collateral": "Homocisteína",
+    "cycle": "Esteroides orais ou AAS em dose alta",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methylcobalamin, sourceNotes"
+  },
+  {
+    "productSlug": "methylfolate",
+    "collateral": "Homocisteína",
+    "cycle": "Esteroides orais ou AAS em dose alta",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methylcobalamin, sourceNotes"
+  },
+  {
+    "productSlug": "betaine",
+    "collateral": "Homocisteína",
+    "cycle": "Esteroides orais ou AAS em dose alta",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methylcobalamin, sourceNotes"
+  },
+  {
+    "productSlug": "hcg",
+    "collateral": "Eixo hormonal",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, hcg, productClass"
+  },
+  {
+    "productSlug": "hmg",
+    "collateral": "Eixo hormonal",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, hmg, productClass"
+  },
+  {
+    "productSlug": "gonadorelin",
+    "collateral": "Eixo hormonal",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, gonadorelin, productClass"
+  },
+  {
+    "productSlug": "kisspeptin",
+    "collateral": "Eixo hormonal",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, kisspeptin, productClass"
+  },
+  {
+    "productSlug": "triptorelin",
+    "collateral": "Eixo hormonal",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, triptorelin, productClass"
+  },
+  {
+    "productSlug": "gonadorelin-acetate",
+    "collateral": "Eixo hormonal",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/peptide-guide.json, gonadorelin-acetate, category"
+  },
+  {
+    "productSlug": "kisspeptin-10",
+    "collateral": "Eixo hormonal",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/peptide-guide.json, kisspeptin-10, category"
+  },
+  {
+    "productSlug": "dim",
+    "collateral": "Estrogênio",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, dim, productClass"
+  },
+  {
+    "productSlug": "calcium-d-glucarate",
+    "collateral": "Estrogênio",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, calcium-d-glucarate, productClass"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Epiandrosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, epi-andro, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "1-Andro",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, 1-andro, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Halotestin",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, halotestin, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Superdrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, superdrol, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Turinabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, turinabol, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Winstrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, winstrol, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Oxandrolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anavar, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Anadrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anadrol, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "tudca",
+    "collateral": "Fígado",
+    "cycle": "Methyltestosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methyltestosterone, sourceNotes"
+  },
+  {
+    "productSlug": "nac",
+    "collateral": "Fígado",
+    "cycle": "1-Andro",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, 1-andro, sourceNotes"
+  },
+  {
+    "productSlug": "nac",
+    "collateral": "Fígado",
+    "cycle": "Halotestin",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, halotestin, sourceNotes"
+  },
+  {
+    "productSlug": "nac",
+    "collateral": "Fígado",
+    "cycle": "Superdrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, superdrol, sourceNotes"
+  },
+  {
+    "productSlug": "nac",
+    "collateral": "Fígado",
+    "cycle": "Winstrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, winstrol, sourceNotes"
+  },
+  {
+    "productSlug": "nac",
+    "collateral": "Fígado",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "nac",
+    "collateral": "Fígado",
+    "cycle": "Methyltestosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methyltestosterone, sourceNotes"
+  },
+  {
+    "productSlug": "omega-3",
+    "collateral": "Colesterol",
+    "cycle": "Superdrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, superdrol, sourceNotes"
+  },
+  {
+    "productSlug": "omega-3",
+    "collateral": "Colesterol",
+    "cycle": "Winstrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, winstrol, sourceNotes"
+  },
+  {
+    "productSlug": "omega-3",
+    "collateral": "Colesterol",
+    "cycle": "Oxandrolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anavar, sourceNotes"
+  },
+  {
+    "productSlug": "omega-3",
+    "collateral": "Colesterol",
+    "cycle": "Primobolan",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, primobolan, sourceNotes"
+  },
+  {
+    "productSlug": "telmisartan",
+    "collateral": "Pressão",
+    "cycle": "Halotestin",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, halotestin, sourceNotes"
+  },
+  {
+    "productSlug": "telmisartan",
+    "collateral": "Pressão",
+    "cycle": "Superdrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, superdrol, sourceNotes"
+  },
+  {
+    "productSlug": "telmisartan",
+    "collateral": "Pressão",
+    "cycle": "Anadrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anadrol, sourceNotes"
+  },
+  {
+    "productSlug": "telmisartan",
+    "collateral": "Pressão",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "telmisartan",
+    "collateral": "Pressão",
+    "cycle": "Trestolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trestolone, sourceNotes"
+  },
+  {
+    "productSlug": "telmisartan",
+    "collateral": "Pressão",
+    "cycle": "Trenbolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trenbolone, sourceNotes"
+  },
+  {
+    "productSlug": "allium-sativum",
+    "collateral": "Pressão",
+    "cycle": "1-Andro",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, 1-andro, sourceNotes"
+  },
+  {
+    "productSlug": "coq10",
+    "collateral": "Pressão",
+    "cycle": "1-Andro",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, 1-andro, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Ginecomastia",
+    "cycle": "Anadrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anadrol, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Ginecomastia",
+    "cycle": "Methyltestosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methyltestosterone, sourceNotes"
+  },
+  {
+    "productSlug": "raloxifene",
+    "collateral": "Ginecomastia",
+    "cycle": "Methyltestosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methyltestosterone, sourceNotes"
+  },
+  {
+    "productSlug": "cabergoline",
+    "collateral": "Ginecomastia",
+    "cycle": "Trenbolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trenbolone, sourceNotes"
+  },
+  {
+    "productSlug": "cabergoline",
+    "collateral": "Prolactina",
+    "cycle": "Trenbolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trenbolone, sourceNotes"
+  },
+  {
+    "productSlug": "cabergoline",
+    "collateral": "Prolactina",
+    "cycle": "Nandrolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, nandrolone, sourceNotes"
+  },
+  {
+    "productSlug": "anastrozole",
+    "collateral": "Estrogênio",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "anastrozole",
+    "collateral": "Estrogênio",
+    "cycle": "Methyltestosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, methyltestosterone, sourceNotes"
+  },
+  {
+    "productSlug": "anastrozole",
+    "collateral": "Estrogênio",
+    "cycle": "Equipoise",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, equipoise, sourceNotes"
+  },
+  {
+    "productSlug": "anastrozole",
+    "collateral": "Estrogênio",
+    "cycle": "Trestolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trestolone, sourceNotes"
+  },
+  {
+    "productSlug": "anastrozole",
+    "collateral": "Estrogênio",
+    "cycle": "Sustanon 250",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, sustanon-250, sourceNotes"
+  },
+  {
+    "productSlug": "anastrozole",
+    "collateral": "Estrogênio",
+    "cycle": "Testosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, testosterone, sourceNotes"
+  },
+  {
+    "productSlug": "aromasin",
+    "collateral": "Estrogênio",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "aromasin",
+    "collateral": "Estrogênio",
+    "cycle": "Trestolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trestolone, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Estrogênio",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Epiandrosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, epi-andro, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Halotestin",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, halotestin, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Superdrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, superdrol, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Turinabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, turinabol, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Winstrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, winstrol, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Anadrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anadrol, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Equipoise",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, equipoise, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Primobolan",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, primobolan, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Masteron",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, masteron, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Dihydroboldenone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dhb, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Trestolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trestolone, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Nandrolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, nandrolone, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Sustanon 250",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, sustanon-250, sourceNotes"
+  },
+  {
+    "productSlug": "nolvadex",
+    "collateral": "Eixo hormonal",
+    "cycle": "Testosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, testosterone, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Epiandrosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, epi-andro, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "1-Andro",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, 1-andro, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Halotestin",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, halotestin, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Winstrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, winstrol, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Anadrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anadrol, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Dianabol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dianabol, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Equipoise",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, equipoise, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Masteron",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, masteron, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Dihydroboldenone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, dhb, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Trestolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trestolone, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Nandrolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, nandrolone, sourceNotes"
+  },
+  {
+    "productSlug": "clomid",
+    "collateral": "Eixo hormonal",
+    "cycle": "Testosterone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, testosterone, sourceNotes"
+  },
+  {
+    "productSlug": "enclomiphene",
+    "collateral": "Eixo hormonal",
+    "cycle": "1-Andro",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, 1-andro, sourceNotes"
+  },
+  {
+    "productSlug": "enclomiphene",
+    "collateral": "Eixo hormonal",
+    "cycle": "Anadrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, anadrol, sourceNotes"
+  },
+  {
+    "productSlug": "hcg",
+    "collateral": "Eixo hormonal",
+    "cycle": "Trenbolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, trenbolone, sourceNotes"
+  },
+  {
+    "productSlug": "hcg",
+    "collateral": "Eixo hormonal",
+    "cycle": "Nandrolone",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, nandrolone, sourceNotes"
+  },
+  {
+    "productSlug": "hcg",
+    "collateral": "Eixo hormonal",
+    "cycle": "Sustanon 250",
+    "complaint": "Volume testicular",
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, sustanon-250, sourceNotes"
+  },
+  {
+    "productSlug": "hcg",
+    "collateral": "Eixo hormonal",
+    "cycle": "Testosterone",
+    "complaint": "Volume testicular",
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, testosterone, sourceNotes"
+  },
+  {
+    "productSlug": "l-citrulline",
+    "collateral": "Pump",
+    "cycle": "Superdrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, superdrol, sourceNotes"
+  },
+  {
+    "productSlug": "taurine",
+    "collateral": "Pump",
+    "cycle": "Superdrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, superdrol, sourceNotes"
+  },
+  {
+    "productSlug": "vitamin-c",
+    "collateral": "Tendões",
+    "cycle": "Winstrol",
+    "complaint": null,
+    "sex": null,
+    "source": "tools/seed/data/compounds.json, winstrol, sourceNotes"
+  },
+  {
+    "productSlug": "letrozole",
+    "collateral": "Estrogênio",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, letrozole, productClass"
+  },
+  {
+    "productSlug": "toremifene",
+    "collateral": "Estrogênio",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, toremifene, productClass"
+  },
+  {
+    "productSlug": "pramipexole",
+    "collateral": "Prolactina",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, pramipexole, productClass"
+  },
+  {
+    "productSlug": "atorvastatin",
+    "collateral": "Colesterol",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, atorvastatin, productClass"
+  },
+  {
+    "productSlug": "rosuvastatin",
+    "collateral": "Colesterol",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, rosuvastatin, productClass"
+  },
+  {
+    "productSlug": "ezetimibe",
+    "collateral": "Colesterol",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, ezetimibe, productClass"
+  },
+  {
+    "productSlug": "nebivolol",
+    "collateral": "Pressão",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, nebivolol, productClass"
+  },
+  {
+    "productSlug": "propranolol",
+    "collateral": "Pressão",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, propranolol, productClass"
+  },
+  {
+    "productSlug": "hydrochlorothiazide",
+    "collateral": "Pressão",
+    "cycle": null,
+    "complaint": null,
+    "sex": null,
+    "source": "seed/sarms-supplies.json, hydrochlorothiazide, productClass"
+  }
+]

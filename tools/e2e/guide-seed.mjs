@@ -1,3 +1,4 @@
+import PortOffset from './src/port-offset.ts';
 import EngineeringProcess from '../tooling/engineering-process.mjs';
 import '../tooling/optional-env.mjs';
 // bun run e2e:guide-seed (XNU-135, must-fix 2): proves the peptide-guide seed end to end — the
@@ -11,10 +12,9 @@ import '../tooling/optional-env.mjs';
 // 3. runs playwright.guide-seed.config.ts with the servers pointed at that database and
 //    GUIDE_SEED left on.
 //
-// CircleCI migrates its dedicated service separately. Both paths seed the attached
-// compounds before Playwright starts the API.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+// CircleCI migrates its dedicated service separately. Both paths seed the committed
+// catalog before Playwright starts the API.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -27,8 +27,9 @@ function fail(message) {
   process.exit(1);
 }
 
-// Only seed products explicitly owned by attachments. Peptide-owned slugs must
-// still be created by the API import, even when a snapshot also includes them.
+// The committed catalog goes in first, as in a hosted environment: the products that own an
+// attached guide, and the collaterals with their sources (023/FR-017, FR-019). The peptides that
+// only the guide file holds are still created by the API import.
 function runSuite(environment) {
   const target = new URL(environment.DATABASE_URL);
   const isolated = /^\/xnurse_guide_seed_\d+$/u.test(target.pathname);
@@ -45,23 +46,9 @@ function runSuite(environment) {
   if (new Set([...compounds, ...extras].map((row) => row.slug)).size !== attached.size) {
     fail('The snapshots do not cover the guide attachments.');
   }
-  const dir = mkdtempSync(join(tmpdir(), 'guide-seed-'));
-  const input = (name, items) => {
-    const file = join(dir, name);
-    writeFileSync(file, JSON.stringify(items));
-    return file;
-  };
-  let seeded;
-  try {
-    seeded = tooling.run([
-      'tools/seed/src/seed-cli.ts', input('compounds.json', compounds),
-      input('foods.json', []), input('extras.json', extras),
-    ], environment);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const seeded = tooling.run(['tools/seed/src/seed-cli.ts'], environment);
   if (seeded.error) throw seeded.error;
-  if (seeded.status !== 0) fail('Could not seed the compound catalog.');
+  if (seeded.status !== 0) fail('Could not seed the committed catalog.');
   tooling.playwright(['test', '-c', 'playwright.guide-seed.config.ts', ...process.argv.slice(2)],
     environment);
 }
@@ -80,13 +67,7 @@ if (!owner || !login) {
   fail('MIGRATION_DATABASE_URL and DATABASE_URL are required (see .env.example).');
 }
 
-if (process.env.E2E_PORT_OFFSET === undefined || process.env.E2E_PORT_OFFSET === '') {
-  fail('E2E_PORT_OFFSET is required so this run owns its database and ports (XNU-277).');
-}
-const offset = Number(process.env.E2E_PORT_OFFSET);
-if (!Number.isInteger(offset) || offset < 0) {
-  fail('E2E_PORT_OFFSET must be a non-negative integer.');
-}
+const offset = PortOffset.local(process.env.E2E_PORT_OFFSET);
 const name = `xnurse_guide_seed_${offset}`;
 
 // The development database the local servers serve is never a valid e2e target.

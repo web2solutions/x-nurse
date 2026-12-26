@@ -7,7 +7,7 @@ import type {
 import BrowserGate from './browser-gate.ts';
 
 type Environment = Record<string, string | undefined>;
-type Stage = { category: string; title: string; error?: unknown };
+type Stage = { category: string; title: string; duration?: number; error?: unknown };
 const mealStages = ['frozen-time', 'write', 'storage', 'sign-in', 'screen', 'read'] as const;
 
 type CaseResult = {
@@ -46,6 +46,19 @@ export default class BrowserReporter implements Reporter {
     return { status, duration };
   }
 
+  static catalogTimes(steps: readonly Stage[]): string[] {
+    const stages = [
+      'database', 'mobile-navigation', 'mobile-ready', 'mobile-capture',
+      'desktop-navigation', 'desktop-ready', 'desktop-capture',
+    ];
+    return steps.flatMap(({ category, title, duration }) => {
+      if (category !== 'test.step' || duration === undefined
+        || !Number.isSafeInteger(duration) || duration < 0) return [];
+      const stage = stages.find((name) => title === `007/${name}`);
+      return stage ? [`${stage}=${duration}ms`] : [];
+    });
+  }
+
   static failureStage(steps: readonly Stage[]) {
     return mealStages.find((code) => steps.some((step) => (
       step.category === 'test.step' && step.error && step.title === `AC-015.4/${code}`
@@ -56,6 +69,10 @@ export default class BrowserReporter implements Reporter {
   onTestEnd(test: CaseResult, result: CaseResult['results'][number]): void {
     const { file, line, id } = this.identify(test);
     const { status, duration } = BrowserReporter.attempt(result);
+    if (file === 'e2e/training-catalogs.spec.ts') {
+      const times = BrowserReporter.catalogTimes(result.steps ?? []);
+      if (times.length) process.stdout.write(`007/NFR-004 ${times.join(' ')}\n`);
+    }
     if (status !== 'passed' && file === 'e2e/nutrition-privacy.spec.ts') {
       const stage = BrowserReporter.failureStage(result.steps ?? []);
       if (stage) process.stdout.write(`AC-015.4 failed stage ${stage}\n`);

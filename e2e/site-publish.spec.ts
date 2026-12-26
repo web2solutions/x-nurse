@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { api, db, jobSecret } from './training-support';
@@ -30,6 +31,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await confirmOfficeWrite(page);
   // The empty state adds a second "Novo produto" link on a fresh CI database.
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
@@ -71,6 +73,7 @@ test('AC-023.1 publishing refuses a product missing its English summary and name
 
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
 
@@ -94,6 +97,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
 
@@ -136,6 +140,7 @@ test('AC-019.1 an operator publishes a product and the site shows it on the next
     await page.getByLabel('Descrição (PT)').fill('[Descrição editorial atualizada.](https://doi.org/10.0000/editor)');
     await page.getByLabel('Descrição (EN)').fill('Updated editorial description.');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     await page.getByRole('button', { name: 'Publicar' }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();

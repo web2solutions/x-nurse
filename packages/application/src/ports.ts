@@ -185,7 +185,12 @@ export interface AccessIssuer {
   sign(accountId: string, expiresAt: Date): string;
 }
 
-export type GoogleIdentity = { subject: string; email: string };
+export type GoogleIdentity = {
+  subject: string;
+  email: string;
+  /** Unix seconds from the verified ID token. Required for sensitive actions (002/FR-029). */
+  issuedAtSeconds?: number;
+};
 
 /** Verifies a Google ID token (001/FR-001, decision 0038). */
 export interface GoogleIdTokenVerifier {

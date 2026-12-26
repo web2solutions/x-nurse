@@ -74,7 +74,7 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
     expect([await close(), await close()]).toEqual([true, false]);
     expect(await diary.listRows(memberA, meal.localDay)).toHaveLength(1);
     // A closed meal keeps its plan, and its grams.
-    expect(await plans.replace(memberA, [meal], [])).toBe(false);
+    expect(await plans.replace(memberA, [meal], [])).toBe('closed');
     expect(await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }])).toBe(false);
     expect(await plans.items(memberA, meal.localDay, meal.localDay)).toEqual([item]);
     expect(await plans.reopen(memberA, meal)).toBe(true);
@@ -83,6 +83,27 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
       { id: itemId, grams: 80 }, { id: memberB, grams: 1 },
     ])).toBe(false);
     expect(await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }])).toBe(true);
+  });
+
+  it('029/AC-005.4 undoes a write only while the plan is what that write left', async () => {
+    const now = () => plans.items(memberA, meal.localDay, meal.localDay);
+    const other = { ...item, id: memberB };
+    const left = [{ id: itemId, grams: item.grams }];
+    expect(await plans.replace(memberA, [meal], [item], [])).toBe('written');
+    // Another device changes the grams, and then the food.
+    expect(await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }], left))
+      .toBe(true);
+    expect(await plans.replace(memberA, [meal], [], left)).toBe('changed');
+    expect(await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 90 }], left))
+      .toBe(false);
+    expect(await now()).toEqual([{ ...item, grams: 80 }]);
+    expect(await plans.replace(memberA, [meal], [other])).toBe('written');
+    expect(await plans.replace(memberA, [meal], [], [{ id: itemId, grams: 80 }])).toBe('changed');
+    expect(await plans.replace(memberA, [meal], [item], [])).toBe('changed');
+    expect(await now()).toEqual([other]);
+    expect(await plans.replace(memberA, [meal], [], [{ id: memberB, grams: other.grams }]))
+      .toBe('written');
+    expect(await now()).toEqual([]);
   });
 
   it('writes neither the diary nor the outcome when one of them fails', async () => {

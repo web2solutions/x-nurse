@@ -9,6 +9,7 @@ import {
   ApiFailure, type CategoryKindValue, type ContentCategoryView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import { PairsDrawer } from './comparison-pairs';
@@ -50,6 +51,7 @@ const blank: Draft = {
 export function CategoriesPage() {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const writer = session?.roles.some((role) => role === 'super admin' || role === 'catalog editor') ?? false;
   const [kind, setKind] = useState<CategoryKindValue>('product');
   const [rows, setRows] = useState<ContentCategoryView[] | null>(null);
@@ -85,6 +87,7 @@ export function CategoriesPage() {
     if (!session || !draft) {
       return;
     }
+    if (!await confirmWrite(t('Salvar categoria?', 'Save category?'), t(draft.namePt, draft.nameEn))) return;
     setBusy(true);
     try {
       await api.adminSaveContentCategory(session.token, kind, draft.id, {
@@ -217,6 +220,7 @@ export function CategoriesPage() {
 
   return (
     <div className="space-y-4">
+      {writeDialog}
       <PageHeader
         title={t('Categorias', 'Categories')}
         description={shown}

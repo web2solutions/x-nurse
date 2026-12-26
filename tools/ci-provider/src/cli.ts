@@ -13,7 +13,8 @@ const REPOSITORY = 'web2solutions/x-nurse';
  *   decide      CircleCI decision job; prints the provider that verifies the commit
  *   switch      GitHub Actions, after a failed CircleCI status
  *   gate <sha>  prints the provider that verified the commit, or none; with --hosted, the
- *               same provider must also have refreshed the hosted database (019/FR-009)
+ *               same provider must also have refreshed the hosted database (019/FR-009);
+ *               --hosted=actions or --hosted=circleci asks that provider alone
  */
 export default class ProviderCli {
   constructor(
@@ -42,9 +43,12 @@ export default class ProviderCli {
 
   async execute([command, argument = '', option = '']: string[]): Promise<string> {
     if (command === 'gate') {
-      if (option !== '' && option !== '--hosted') throw new Error('Expected gate <sha> [--hosted].');
+      const only = (['actions', 'circleci'] as const).find((one) => option === `--hosted=${one}`);
+      if (option !== '' && option !== '--hosted' && only === undefined) {
+        throw new Error('Expected gate <sha> [--hosted[=actions|circleci]].');
+      }
       return await new RequiredGate(this.github('GH_TOKEN'))
-        .verifiedBy(ProviderCli.sha(argument), option === '' ? REQUIRED : HOSTED) ?? 'none';
+        .verifiedBy(ProviderCli.sha(argument), option === '' ? REQUIRED : HOSTED, only) ?? 'none';
     }
     if (command === 'decide') {
       const owner = this.github('XNU_CI_PROVIDER_TOKEN');
