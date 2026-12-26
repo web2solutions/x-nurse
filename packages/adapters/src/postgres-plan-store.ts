@@ -5,6 +5,7 @@ import type {
 import type { DiaryEntry, MealSlot } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import { withAccount } from './group-access';
+import PlanLock from './plan-lock';
 import type PostgresDiaryStore from './postgres-diary-store';
 
 type ItemRow = {
@@ -129,7 +130,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     expected?: readonly PlanPortion[],
     dishes: readonly PlannedDish[] = [],
   ): Promise<'written' | 'closed' | 'changed'> {
-    return this.#locked(memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const keys = JSON.stringify(meals);
       if (await this.#anyClosed(transaction, memberId, keys)) {
         return 'closed';
@@ -149,7 +150,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     days: readonly string[],
     write: (source: PlanContents) => PlanContents & { readonly meals: readonly MealKey[] },
   ): Promise<PlanContents | null> {
-    return this.#locked(memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const { meals, items, dishes } = write(
         await this.#contents(transaction, 'local_day IN (:days)', { memberId, days }),
       );
@@ -173,7 +174,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     items: readonly PlanItem[],
     dishes: readonly PlannedDish[],
   ): Promise<MealKey[]> {
-    return this.#locked(memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const taken = await this.#run<{ day: string; meal_slot: MealSlot }>(
         transaction,
         `SELECT to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot FROM (
@@ -194,7 +195,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
 
   /** Only a meal that still belongs to the fill at the deletion leaves the plan (029/FR-023). */
   async unfill(memberId: string, fillId: string): Promise<number | null> {
-    return this.#locked(memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const found = await this.#run(
         transaction,
         'SELECT 1 FROM planned_dishes WHERE account_id = :memberId AND fill_id = :fillId LIMIT 1',
@@ -229,7 +230,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     portions: readonly PlanPortion[],
     expected?: readonly PlanPortion[],
   ): Promise<boolean> {
-    const rows = await this.#locked(memberId, async (transaction) => {
+    const rows = await PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const ids = JSON.stringify(expected?.map(({ id }) => id));
       const named = `local_day = :localDay
         AND id IN (SELECT value::uuid FROM jsonb_array_elements_text(CAST(:ids AS jsonb)))`;
@@ -274,7 +275,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     entries: readonly DiaryEntry[],
     expected: readonly PlanPortion[],
   ): Promise<'written' | 'closed' | 'changed'> {
-    return this.#locked(memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const closed = await this.#run(
         transaction,
         `SELECT 1 FROM plan_outcomes WHERE ${oneMeal}`,
@@ -303,7 +304,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
   }
 
   async reopen(memberId: string, meal: MealKey): Promise<boolean> {
-    return this.#locked(memberId, async (transaction) => {
+    return PlanLock.hold(this.#sequelize, memberId, async (transaction) => {
       const reopened = await this.#run(
         transaction,
         `WITH reopened AS (DELETE FROM plan_outcomes WHERE ${oneMeal} RETURNING entry_ids),
@@ -497,21 +498,6 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     const grams = new Map(expected.map((one) => [one.id, one.grams.toFixed(3)]));
     return held.length === grams.size
       && held.every((row) => grams.get(row.id) === Number(row.grams).toFixed(3));
-  }
-
-  /** One plan write of an account at a time, so what a write checks holds until it ends. */
-  async #locked<Result>(
-    memberId: string,
-    work: (transaction: Transaction) => Promise<Result>,
-  ): Promise<Result> {
-    return withAccount(this.#sequelize, memberId, async (transaction) => {
-      await this.#run(
-        transaction,
-        "SELECT pg_advisory_xact_lock(hashtextextended('nutrition-plan:' || :memberId, 0))",
-        { memberId },
-      );
-      return work(transaction);
-    });
   }
 
   async #query<Row>(

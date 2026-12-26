@@ -289,10 +289,12 @@ test('029/FR-005 water, favorites, a copied plan, and the shopping list go back'
   await expect(page.getByTestId('water-total')).toHaveText(/^0 ml/u);
   await page.getByTestId('water-add-500').click();
   await expect(page.getByTestId('strip-water')).toContainText('500 ml');
+  // The notice of the earlier removal leaves first, so the one that comes is of this removal.
+  const removed = page.getByText('Último registro de água removido');
+  await expect(removed).toHaveCount(0);
   await page.getByTestId('water-undo').click();
   await expect(page.getByTestId('water-total')).toHaveText(/^0 ml/u);
-  // Notices of earlier writes may still be there, and their Desfazer is not this one.
-  await expect(page.getByText('Último registro de água removido').last()).toBeVisible();
+  await expect(removed).toBeVisible();
   await undo(page).click();
   await expect(page.getByTestId('water-total')).toHaveText(/^500 ml/u);
 
@@ -561,6 +563,81 @@ test('029/FR-005 a deleted meal comes back once, even when the answer of the fir
     'diet-tags',
   );
   expect(meals.filter(({ diets }) => diets.length > 0)).toMatchObject([{ id, diets: ['vegana'] }]);
+});
+
+test('029/FR-005 a meal is deleted and restored in turn with the other writes of the plan', async ({ request }) => {
+  const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 130 } }]);
+  const a = await member(request, 'meal-race');
+  const meal = { name: 'Prato da casa', items: [{ foodId: rice, ownFoodId: null, grams: 100 }] };
+  const created = await request.post(`${root}/saved-meals`, { headers: bearer(a.token), data: meal });
+  const { id } = await created.json() as { id: string };
+  const { today } = await readDay(request, a.token);
+  const day = shiftDay(today, 1);
+  const plan = (mealSlot: string, savedMealId: string | null, localDay = day) => (
+    write(request, a.token, 'plan/meals', {
+      localDay,
+      mealSlot,
+      items: meal.items,
+      ...(savedMealId === null ? {} : { dish: { recipeId: null, savedMealId, scale: 1 } }),
+    })
+  );
+  await plan('lunch', id);
+  const client = await db();
+  try {
+    const account = await accountId(client, a.email);
+    const waiting = async () => (await client.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_locks waits JOIN pg_locks mine
+         USING (locktype, database, classid, objid, objsubid)
+       WHERE waits.locktype = 'advisory' AND NOT waits.granted
+         AND mine.granted AND mine.pid = pg_backend_pid()`,
+    )).rows[0]!.n;
+    /** Both wait for the plan of the account, and run in the order they came. */
+    const inTurn = async <T>(first: () => Promise<void>, second: () => Promise<T>): Promise<T> => {
+      await client.query('BEGIN');
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended('nutrition-plan:' || $1, 0))",
+        [account],
+      );
+      const one = first();
+      await expect.poll(waiting).toBe(1);
+      const two = second();
+      await expect.poll(waiting).toBe(2);
+      await client.query('COMMIT');
+      await one;
+      return two;
+    };
+    // More days than one answer used to accept, so the undo is still offered.
+    await client.query(
+      `INSERT INTO planned_dishes (account_id, local_day, meal_slot, saved_meal_id, name, scale)
+       SELECT $1, CAST($2 AS date) + n, 'supper', $3, 'Prato da casa', 1
+         FROM generate_series(1, 1100) AS n`,
+      [account, day, id],
+    );
+    const deleted = await inTurn(
+      () => plan('dinner', id),
+      () => request.delete(`${root}/saved-meals/${id}`, { headers: bearer(a.token) }),
+    );
+    expect(deleted.status()).toBe(200);
+    const ties = await deleted.json() as { planned: { localDay: string; mealSlot: string }[] };
+    expect(ties.planned).toHaveLength(1102);
+    expect(ties.planned.filter(({ localDay }) => localDay === day).map(({ mealSlot }) => mealSlot))
+      .toEqual(['dinner', 'lunch']);
+    const restored = await inTurn(
+      () => plan('lunch', null),
+      () => request.post(`${root}/saved-meals`, {
+        headers: bearer(a.token), data: { ...meal, restored: { id, ...ties } },
+      }),
+    );
+    expect(restored.ok()).toBe(true);
+    const { rows } = await client.query<{ meal_slot: string; n: number }>(
+      `SELECT meal_slot, count(*)::int AS n FROM planned_dishes
+        WHERE account_id = $1 AND saved_meal_id = $2 GROUP BY meal_slot ORDER BY meal_slot`,
+      [account, id],
+    );
+    expect(rows).toEqual([{ meal_slot: 'dinner', n: 1 }, { meal_slot: 'supper', n: 1100 }]);
+  } finally {
+    await client.end();
+  }
 });
 
 test('029/AC-032.2 a dish of the member with an avoided food is named before it goes to the week', async ({ page, request }) => {

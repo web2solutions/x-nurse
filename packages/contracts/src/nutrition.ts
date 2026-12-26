@@ -229,7 +229,8 @@ export const dietSlugs = [
 /** What a deleted meal takes with it: its diets, and the planned meals it was the dish of. */
 export const mealTiesSchema = z.object({
   diets: z.array(z.enum(dietSlugs)).max(dietSlugs.length),
-  planned: z.array(z.object({ localDay, mealSlot, name: z.string().min(1).max(200) })).max(1_000),
+  // No limit of its own: the meal is gone when this is read, and a member plans any number of days.
+  planned: z.array(z.object({ localDay, mealSlot, name: z.string().min(1).max(200) })),
 });
 
 /** A saved meal; with a yield in portions it is a recipe (014/FR-045). */
