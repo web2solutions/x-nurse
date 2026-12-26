@@ -90,9 +90,10 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
         </Button>
       </div>
       <div className="grid gap-x-10 gap-y-6 rounded-3xl border border-border bg-card p-4 sm:p-8 lg:grid-cols-2">
-        <div className="min-w-0 space-y-5">
+        {/* On a phone the plate and the goals stay in sight while the foods are chosen. */}
+        <div className="sticky top-16 z-10 -mx-4 grid min-w-0 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3 self-start border-b border-border bg-card px-4 py-3 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:block lg:space-y-5 lg:border-0 lg:p-0">
           <DishStage
-            className="mx-auto w-full max-w-72 sm:max-w-sm"
+            className="w-full lg:mx-auto lg:max-w-sm"
             foods={plateOf(portions.map(({ food, grams }) => ({
               foodName: food.name, category: food.category, grams,
             })))}
@@ -104,13 +105,13 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
             {goals.map(({
               key, text, now, met,
             }) => (
-              <li key={key} className="flex items-center gap-3 rounded-xl bg-elevated px-3 py-2 text-sm" data-testid={`plate-goal-${key}`} data-met={met}>
-                {met ? <Check aria-hidden className="size-5 shrink-0 text-success" /> : <Circle aria-hidden className="size-5 shrink-0 text-muted" />}
+              <li key={key} className="flex items-center gap-3 rounded-xl bg-elevated px-3 py-2 text-sm max-lg:gap-2 max-lg:px-2 max-lg:py-1.5 max-lg:text-xs" data-testid={`plate-goal-${key}`} data-met={met}>
+                {met ? <Check aria-hidden className="size-5 shrink-0 text-success max-lg:size-4" /> : <Circle aria-hidden className="size-5 shrink-0 text-muted max-lg:size-4" />}
                 <span className="flex-1">
                   {text}
                   <span className="sr-only">{met ? ', cumprido' : ', ainda não'}</span>
                 </span>
-                <span className="font-semibold tabular-nums">{now}</span>
+                <span className="shrink-0 font-semibold tabular-nums">{now}</span>
               </li>
             ))}
           </ul>

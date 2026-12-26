@@ -15,7 +15,7 @@ import {
 } from './amounts';
 import { noFood } from './copy';
 import { FoodThumb } from './food-thumb';
-import { useFoodSearch, type Run } from './use-nutrition';
+import { useFoodSearch, useFoodShelf, type Run } from './use-nutrition';
 
 const categories = [
   'Carnes', 'Frutos do Mar', 'Laticínios', 'Grãos', 'Leguminosas', 'Vegetais', 'Frutas',
@@ -38,6 +38,20 @@ export function AvoidedFlag() {
       <Ban className="size-3" aria-hidden />
       Evitar
     </span>
+  );
+}
+
+/** Names the foods of a dish that the member avoids. It can still be eaten (014/AC-046.2). */
+export function AvoidedNotice({ foods }: {
+  foods: readonly { name: string; foodId: string | null; ownFoodId: string | null }[];
+}) {
+  const avoided = new Set(useFoodShelf().data?.avoided.map(keyOf));
+  const names = foods.filter((food) => avoided.has(keyOf(food))).map(({ name }) => name);
+  return names.length === 0 ? null : (
+    <p role="status" className="flex items-start gap-2 rounded-xl border border-warning/50 p-3 text-sm" data-testid="avoided-notice">
+      <Ban className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+      {`Tem alimento que você evita: ${[...new Set(names)].join(', ')}.`}
+    </p>
   );
 }
 

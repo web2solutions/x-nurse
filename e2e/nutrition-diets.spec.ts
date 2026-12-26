@@ -641,6 +641,35 @@ test('029/AC-005.4 undoing on one device keeps what another one planned after it
     .toEqual([[[later.foodName, 77]]]);
 });
 
+test('029/AC-032.2 a recipe with a food to avoid says so, there and in the plan, and can still be eaten', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'avoid-recipe');
+  const recipe = (await listRecipes(request, a.token, 'diet=vegana&occasion=meal')).recipes[0]!;
+  const detail = await request.get(`${api}/v1/app/nutrition/diet-recipes/${recipe.id}`, { headers: bearer(a.token) });
+  const { items } = await detail.json() as { items: { foodId: string; foodName: string }[] };
+  const [food, other] = items;
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto(`/nutricao/receitas/${recipe.id}`);
+  await expect(page.getByTestId('recipe-eat')).toBeEnabled();
+  await expect(page.getByTestId('avoided-notice')).toHaveCount(0);
+  expect((await request.put(`${api}/v1/app/nutrition/avoided`, {
+    headers: bearer(a.token), data: { foodId: food!.foodId, ownFoodId: null, avoided: true },
+  })).status()).toBe(204);
+  await page.reload();
+  const notice = page.getByTestId('avoided-notice');
+  await expect(notice).toHaveText(`Tem alimento que você evita: ${food!.foodName}.`);
+  await expect(notice).not.toContainText(other!.foodName);
+  await page.getByTestId('recipe-slot-lunch').click();
+  await page.getByTestId('recipe-plan-open').click();
+  await page.getByTestId('recipe-plan-save').click();
+  await expect(page.getByText('Almoço no plano')).toBeVisible();
+  await page.goto('/nutricao');
+  await expect(notice).toContainText(food!.foodName);
+  await page.getByTestId('meal-table-eat').click();
+  await expect(page.getByText('Almoço registrado como planejado')).toBeVisible();
+});
+
 test('029/AC-009.2 a food of unknown fiber is named in a recipe and in a meal', async ({ page, request }) => {
   test.setTimeout(120_000);
   const a = await member(request, 'unknown-fiber');
@@ -651,6 +680,7 @@ test('029/AC-009.2 a food of unknown fiber is named in a recipe and in a meal', 
   const index = page.getByTestId('meal-glycemic');
   await expect(index).toContainText('Sem número: falta o índice ou a fibra de');
   await expect(index).toContainText('Pão francês');
+  await expect(page.getByTestId('meal-fiber-known')).toHaveText('2 de 3 alimentos com o dado');
   await page.getByTestId('recipe-eat').click();
   await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
   await page.goto('/nutricao');

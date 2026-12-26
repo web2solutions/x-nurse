@@ -52,7 +52,7 @@ describe('CriterionCoverage (029/NFR-003)', () => {
       readFileSync(path.join(feature, 'spec.md'), 'utf8'),
       readFileSync(path.join(feature, 'tasks.md'), 'utf8'),
     );
-    expect(coverage.criteria()).toHaveLength(56);
+    expect(coverage.criteria()).toHaveLength(58);
     expect(coverage.problems(tests)).toEqual([]);
   });
 });

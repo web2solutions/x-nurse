@@ -497,8 +497,10 @@ describe('nutrition routes (008/T-103)', () => {
       // Repeating yesterday's lunch today.
       expect((await read('day')).previous).toEqual({ lunch: back(1) });
       const copied = { fromDay: back(1), toDay: day, mealSlot: 'lunch' };
-      expect(await send('POST', 'diary/copies', copied, 201)).toEqual({ logged: 2, skipped: [] });
+      const copy = await send('POST', 'diary/copies', copied, 201);
+      expect(copy).toMatchObject({ logged: 2, skipped: [] });
       const now = await read('day');
+      expect([...copy.ids].sort()).toEqual(now.entries.map(({ id }: { id: string }) => id).sort());
       expect(now.consumed.calories).toBe(355);
       expect(now.left.calories).toBe(now.target.calories - 355);
       expect(now.week.find((one: { localDay: string }) => one.localDay === day)).toEqual({
@@ -641,10 +643,10 @@ describe('nutrition routes (008/T-103)', () => {
       expect(shrunk.recent).toHaveLength(1);
       expect(shrunk.savedMeals[0].items[0]).toMatchObject({ foodName: 'Arroz branco', food: null });
       expect(await send('POST', 'diary/copies', { ...copied, mealSlot: null }, 201))
-        .toEqual({ logged: 1, skipped: ['Arroz branco'] });
+        .toMatchObject({ logged: 1, skipped: ['Arroz branco'] });
       await send('DELETE', `own-foods/${barra.ownFoodId}`, undefined, 204);
       expect(await send('POST', 'diary/copies', copied, 201))
-        .toEqual({ logged: 0, skipped: ['Arroz branco', 'Barra'] });
+        .toEqual({ logged: 0, ids: [], skipped: ['Arroz branco', 'Barra'] });
       // The history keeps the names of foods that are gone (014/FR-004).
       const kept = (await read(`day?day=${back(1)}`)).entries as { foodName: string }[];
       expect(kept.map((one) => one.foodName)).toEqual(['Arroz branco', 'Barra']);

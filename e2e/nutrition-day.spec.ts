@@ -184,7 +184,7 @@ test('AC-008.1 and AC-008.2 each nutrient has its unit and collagen stays out', 
   await expect(page.getByTestId('nutrition-micros')).toContainText('70,0 mg');
 });
 
-test('AC-009.1 and AC-009.2 a meal repeats with its grams and names what left the catalog', async ({ page, request }) => {
+test('029/AC-005.5 AC-009.1 and AC-009.2 a meal repeats with its grams and names what left the catalog', async ({ page, request }) => {
   test.setTimeout(150_000);
   const [bread, egg] = await seedFoods([
     { namePt: 'Pão e2e repetir', nutrients: { calories: 250 } },
@@ -216,6 +216,13 @@ test('AC-009.1 and AC-009.2 a meal repeats with its grams and names what left th
   const { entries } = await readDay(request, a.token);
   expect(entries.filter((entry) => entry.foodName === 'Pão e2e repetir')).toHaveLength(2);
   expect(entries.filter((entry) => entry.foodName === 'Ovo e2e repetir')).toHaveLength(1);
+
+  // 029/AC-005.5: only what the copy wrote goes away.
+  await page.getByRole('status').filter({ hasText: 'Fora do catálogo' })
+    .getByRole('button', { name: 'Desfazer' }).click();
+  await expect(page.getByText('Desfeito', { exact: true })).toBeVisible();
+  expect((await readDay(request, a.token)).entries.filter((entry) => entry.foodName === 'Pão e2e repetir'))
+    .toHaveLength(1);
 });
 
 test('AC-013.1 and AC-013.2 water adds up, undoes the last, and suggests no goal', async ({ page, request }) => {

@@ -26,8 +26,13 @@ describe('029/FR-004 a dish drawn from its foods and grams', () => {
       ['Berinjela', 'Vegetais'], ['Melancia', 'Frutas'], ['Suco de Uva', 'Bebidas'],
     ].map(([name, category]) => drawingOf(food(name!, category!)))).toEqual([
       'fish', 'orange', 'citrus', 'garlic', 'spinach', 'redPepper', 'greenPepper', 'corn', 'pea',
-      'almond', 'mango', 'grape', 'mushroom', 'oil', 'eggplant', 'apple', 'drink',
+      'almond', 'mango', 'grape', 'mushroom', 'honey', 'eggplant', 'apple', 'drink',
     ]);
+    expect([
+      ['Pera', 'Frutas'], ['Semente de Chia', 'Oleaginosas'], ['Leite Integral', 'Bebidas'],
+      ['Manteiga', 'Óleos e Gorduras'], ['Pasta de amêndoa', 'Oleaginosas'], ['Figo', 'Frutas'],
+    ].map(([name, category]) => drawingOf(food(name!, category!))))
+      .toEqual(['pear', 'seed', 'yogurt', 'cheese', 'mound', 'grape']);
     expect(drawingOf(food('Whey', 'Suplementos'))).toBe('mound');
     expect(drawingOf(food('Saiu', null))).toBe('mound');
   });

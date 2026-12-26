@@ -89,7 +89,7 @@ export default class NutritionDayController {
         ...input, memberId, today: await services.today(memberId),
       });
       return result.status === 'ok'
-        ? ok({ logged: result.logged, skipped: result.skipped }, 201)
+        ? ok({ logged: result.logged, ids: result.ids, skipped: result.skipped }, 201)
         : fail(400, 'refused', [result.reason]);
     });
   }

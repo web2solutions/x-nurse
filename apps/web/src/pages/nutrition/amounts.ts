@@ -51,7 +51,9 @@ export function gramsAt(
 
 export const refOf = (food: ShelfFood) => ({ foodId: food.foodId, ownFoodId: food.ownFoodId });
 
-export const keyOf = (food: ShelfFood): string => food.ownFoodId ?? food.foodId ?? food.name;
+export const keyOf = (food: Pick<ShelfFood, 'ownFoodId' | 'foodId' | 'name'>): string => (
+  food.ownFoodId ?? food.foodId ?? food.name
+);
 
 /** A catalog search result in the shape the logger picks from. */
 export function pickOf(food: FoodView): ShelfFood {

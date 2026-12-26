@@ -4,16 +4,21 @@ import type { PlateFood, RecipeSummaryView } from '@x-nurse/contracts';
 export type Drawing = 'salmon' | 'fish' | 'shellfish' | 'chicken' | 'beef' | 'egg' | 'eggWhite'
 | 'tofu' | 'cheese' | 'yogurt' | 'drink' | 'chickpea' | 'bean' | 'rice' | 'quinoa' | 'oat'
 | 'bread' | 'pasta' | 'sweetPotato' | 'potato' | 'broccoli' | 'cauliflower' | 'spinach' | 'kale' | 'lettuce'
-| 'tomato' | 'cucumber' | 'zucchini' | 'onion' | 'carrot' | 'avocado' | 'banana' | 'apple'
+| 'tomato' | 'cucumber' | 'zucchini' | 'onion' | 'carrot' | 'avocado' | 'banana' | 'apple' | 'pear'
 | 'strawberry' | 'citrus' | 'orange' | 'mango' | 'grape' | 'garlic' | 'redPepper' | 'greenPepper'
-| 'eggplant' | 'mushroom' | 'corn' | 'pea' | 'almond' | 'cashew' | 'chocolate' | 'oil' | 'mound';
+| 'eggplant' | 'mushroom' | 'corn' | 'pea' | 'almond' | 'cashew' | 'chocolate' | 'seed'
+| 'oil' | 'honey' | 'mound';
 
 /** The first name that matches wins, so a narrower name comes before a wider one. */
 const byName: readonly [RegExp, Drawing][] = [
   [/^clara de ovo/u, 'eggWhite'],
   [/^(ovo|gema)/u, 'egg'],
-  [/^(leite|suco|cha|refrigerante|cafe|kefir|leitelho)\b/u, 'drink'],
-  [/^(oleo|azeite|manteiga|banha|mel\b)/u, 'oil'],
+  // Milk is white in the glass and on the plate, as yogurt is.
+  [/^(leite|kefir|leitelho)\b/u, 'yogurt'],
+  [/^(suco|cha|refrigerante|cafe|vinagre)\b/u, 'drink'],
+  [/^(mel|melado)\b/u, 'honey'],
+  [/^manteiga/u, 'cheese'],
+  [/^(oleo|azeite|banha)/u, 'oil'],
   [/^creme de leite/u, 'yogurt'],
   [/^(atum|bacalhau|sardinha)/u, 'fish'],
   [/^(salmao|truta)/u, 'salmon'],
@@ -49,11 +54,15 @@ const byName: readonly [RegExp, Drawing][] = [
   [/^abacate/u, 'avocado'],
   [/^banana/u, 'banana'],
   [/^maca\b/u, 'apple'],
+  [/^pera\b/u, 'pear'],
+  [/^figo/u, 'grape'],
   [/^morango/u, 'strawberry'],
   [/^(limao|lima)\b/u, 'citrus'],
   [/^(laranja|tangerina|mexerica)/u, 'orange'],
   [/^(manga|mamao|abacaxi)/u, 'mango'],
   [/^(uva|azeitona|ameixa)/u, 'grape'],
+  [/^semente/u, 'seed'],
+  [/^pasta de/u, 'mound'],
   [/^castanha de caju/u, 'cashew'],
   [/^(amendoa|amendoim|noz|castanha)/u, 'almond'],
   [/^chocolate/u, 'chocolate'],
@@ -87,6 +96,8 @@ export function drawingOf({ foodName, category }: Omit<PlateFood, 'grams'>): Dra
 /** The grams at which a food covers its usual part of the plate. */
 const usualGrams: Partial<Record<Drawing, number>> = {
   oil: 8,
+  honey: 8,
+  seed: 12,
   almond: 14,
   cashew: 14,
   chocolate: 18,
@@ -113,6 +124,7 @@ export type Placed = { key: string; drawing: Drawing; x: number; y: number; size
 
 /** Liquids fill the plate, or lie over the food as drops; the rest has a place on it. */
 export const pools: readonly Drawing[] = ['yogurt', 'drink'];
+export const drops: readonly Drawing[] = ['oil', 'honey'];
 
 /** Past a full plate the food still grows, but less and less, so it stays on the plate. */
 const fullPlate = 1.35;
@@ -138,17 +150,17 @@ export function arrange(foods: readonly PlateFood[], portions: number | null): P
       key: `${index}-${food.foodName}`, drawing, size: drawnSize(drawing, food.grams * (portions ?? 1)),
     };
   });
-  const whole = Math.sqrt(measured.filter(({ drawing }) => drawing !== 'oil')
+  const whole = Math.sqrt(measured.filter(({ drawing }) => !drops.includes(drawing))
     .reduce((total, { size }) => total + size ** 2, 0));
   const scale = whole === 0 ? 1 : (portions === null ? listSize : heaped(whole)) / whole;
   const sized = measured.map((one) => ({ ...one, size: Math.min(1.7, one.size * scale) }));
-  const solid = sized.filter(({ drawing }) => drawing !== 'oil' && !pools.includes(drawing))
+  const solid = sized.filter(({ drawing }) => !drops.includes(drawing) && !pools.includes(drawing))
     .sort((left, right) => right.size - left.size);
   const mean = solid.reduce((total, { size }) => total + size, 0) / Math.max(1, solid.length);
   const reach = solid.length === 2 ? 30 : 37 + Math.max(0, solid.length - 4) * 5;
   const spread = solid.length < 2 ? 0 : reach * Math.min(1.15, mean);
   return [
-    ...sized.filter(({ drawing }) => drawing === 'oil' || pools.includes(drawing))
+    ...sized.filter(({ drawing }) => drops.includes(drawing) || pools.includes(drawing))
       .map((one) => ({ ...one, x: 0, y: 0 })),
     ...solid.map((one, index) => {
       if (spread === 0) {

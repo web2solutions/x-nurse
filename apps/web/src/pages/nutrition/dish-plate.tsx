@@ -2,7 +2,7 @@ import { memo, useId, type ReactNode } from 'react';
 import type { PlateFood } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
 import {
-  arrange, drawingOf, pools, type Drawing,
+  arrange, drawingOf, drops, pools, type Drawing,
 } from './dish-data';
 
 // Food keeps its own colors in every theme; the ring and the text use the shared tokens.
@@ -241,11 +241,20 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
     </g>
   )),
   banana: (size) => each(7, 28, size, () => slice('#d3a63c', '#fdefb9', 12, seeds(3, 3, '#c9a24a', 2))),
-  apple: (size) => each(5, 26, size, () => (
+  apple: (size) => each(4, 26, size, () => (
     <>
-      <path d="M-17-4C-12 15 12 15 17-4Z" fill="#c9302c" />
-      <path d="M-14-4C-9 10 9 10 14-4Z" fill="#fff3d6" />
-      <path d="M-3 1h.1M3 1h.1" stroke="#6b3d1f" strokeWidth="3" strokeLinecap="round" />
+      <path d="M0-12C7-19 19-14 17-1 15 11 7 17 0 14-7 17-15 11-17-1-19-14-7-19 0-12Z" fill="#c9302c" />
+      <path d="M0-9C6-15 15-11 14-1 12 9 6 13 0 11-6 13-12 9-14-1-15-11-6-15 0-9Z" fill="#fff6dc" />
+      <path d="M0-12Q1-18 5-20" stroke="#6b4a22" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <path d="M-3.6-1V3M3.6-1V3" stroke="#6b3d1f" strokeWidth="2.8" strokeLinecap="round" />
+    </>
+  )),
+  pear: (size) => each(4, 26, size, () => (
+    <>
+      <path d="M0-20C8-20 7-9 11-2 18 9 10 18 0 18-10 18-18 9-11-2-7-9-8-20 0-20Z" fill="#a5b53a" />
+      <path d="M0-16C5-16 4-7 8-1 14 8 8 15 0 15-8 15-14 8-8-1-4-7-5-16 0-16Z" fill="#fbf6d8" />
+      <path d="M0-20Q1-25 5-26" stroke="#6b4a22" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <path d="M-3.4 5V8M3.4 5V8" stroke="#6b4a22" strokeWidth="2.8" strokeLinecap="round" />
     </>
   )),
   strawberry: (size) => each(5, 27, size, () => (
@@ -310,6 +319,15 @@ const drawings: Record<Drawing, (size: number) => ReactNode> = {
       <ellipse rx={2.6 + tone} ry={2 + tone * 0.8} fill="#e2ad1f" opacity="0.8" />
       <ellipse cx="-1" cy="-1" rx="1.3" ry="0.8" fill="#fff4c2" />
     </>
+  )),
+  honey: (size) => each(8, 54, Math.min(1.2, Math.max(0.8, size)), ({ tone }) => (
+    <>
+      <ellipse rx={3.4 + tone} ry={2.6 + tone * 0.8} fill="#d98a14" opacity="0.9" />
+      <ellipse cx="-1.4" cy="-1.2" rx="1.5" ry="0.9" fill="#ffe0a0" />
+    </>
+  )),
+  seed: (size) => grains(size, '#6e5d4c', 60, 25, ({ tone }) => (
+    <ellipse rx="2.6" ry="1.7" fill={tone > 2 ? '#3b3029' : '#a08c76'} />
   )),
   mound: (size) => grains(size, '#cdbfa4', 26, 28, () => <circle r="4.4" fill="#e9dfc9" stroke="#b5a584" strokeWidth="0.8" />),
 };
@@ -397,7 +415,7 @@ export const DishPlate = memo(({
   );
 });
 
-/** One food alone, beside its name. A drink is drawn in a glass, and oil in its bottle. */
+/** One food alone, beside its name: a drink in a glass, oil in its bottle, honey in its jar. */
 export function FoodDrawing({ food, className }: {
   food: Omit<PlateFood, 'grams'>; className?: string;
 }) {
@@ -415,6 +433,14 @@ export function FoodDrawing({ food, className }: {
           <ellipse cy="19" rx="5" ry="6.5" fill="#6f8b2b" />
         </>
       ) : null}
+      {drawing === 'honey' ? (
+        <>
+          <rect x="-24" y="-22" width="48" height="62" rx="9" fill="#b86f0c" />
+          <rect x="-19" y="-12" width="38" height="47" rx="6" fill="#eda32a" />
+          <rect x="-26" y="-38" width="52" height="16" rx="4" fill="#4b3621" />
+          <path d="M-9 4 0-1 9 4V14L0 19-9 14Z" fill="#fff1c9" stroke="#b86f0c" strokeWidth="2" />
+        </>
+      ) : null}
       {liquid ? (
         <>
           <path d="M-26-34H26L19 38Q18 42 14 42H-14Q-18 42-19 38Z" fill="#c9d8ef" opacity="0.5" />
@@ -422,7 +448,7 @@ export function FoodDrawing({ food, className }: {
           <path d="M-18-28-14 28" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
         </>
       ) : null}
-      {liquid || drawing === 'oil' ? null : <g transform="scale(1.12)">{drawings[drawing](1)}</g>}
+      {liquid || drops.includes(drawing) ? null : <g transform="scale(1.12)">{drawings[drawing](1)}</g>}
     </svg>
   );
 }

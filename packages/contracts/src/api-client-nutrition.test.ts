@@ -191,7 +191,7 @@ describe('api client nutrition calls (008/T-103)', () => {
       [200, day],
       [200, day],
       [201, { localDay: '2026-12-17', entries: [entry] }],
-      [201, { logged: 2, skipped: ['Barra'] }],
+      [201, { logged: 2, ids: ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'], skipped: ['Barra'] }],
       [200, {
         recent: [], favorites: [own], avoided: [], savedMeals: [], ownFoods: [own], measures: [],
       }],

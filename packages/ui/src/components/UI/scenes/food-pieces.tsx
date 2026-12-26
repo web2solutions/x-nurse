@@ -406,6 +406,10 @@ const builders: Record<PlateShape, Build> = {
     disc(context, '#f6e9bd', 46);
     seeds(5, 30, '#5b3419', 11)(context);
   }, { radius: 0.3, height: 0.06, count: 5 }),
+  pear: slices('#a5b53a', '#fbf6d8', (context) => {
+    disc(context, '#f1ebbb', 50);
+    seeds(4, 24, '#6b4a22', 11)(context);
+  }, { radius: 0.3, height: 0.06, count: 5 }),
   citrus: slices('#7fae2e', '#f4f8cf', segments('#c6dc62')),
   orange: slices('#f0a321', '#fff3cf', segments('#f9b63a')),
   mango: cubes(['#ffb93c', '#f7a62a', '#ffc95f'], 0.23, 11),
@@ -428,6 +432,12 @@ const builders: Record<PlateShape, Build> = {
   }), Math.max(0.7, size), {
     count: 14, reach: 1.25, tones: ['#ffe28a', '#ffd25c'], lift: 0.03, lean: 0,
   })],
+  honey: (size) => [scatter(new THREE.SphereGeometry(0.1, 18, 10).scale(1, 0.32, 1), solid('#d98a14', {
+    transparent: true, opacity: 0.9, roughness: 0.06, clearcoat: 1,
+  }), Math.max(0.7, size), {
+    count: 14, reach: 1.1, tones: ['#f0a62c', '#d98a14'], lift: 0.04, lean: 0,
+  })],
+  seed: grains(() => new THREE.SphereGeometry(0.034, 8, 6).scale(1.5, 0.7, 1), ['#5a4a3c', '#7b6a58', '#3b3029'], 150, 0.5, 0.14),
   mound: (size) => [
     mound('#c49a5e', size, 0.55, 0.3),
     scatter(new THREE.IcosahedronGeometry(0.1, 1), matte('#fff'), size, {

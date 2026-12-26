@@ -24,6 +24,7 @@ import { DishStage } from './dish-stage';
 import { mealOfRecipe } from './meal-data';
 import { MealProfile } from './meal-profile';
 import { Notice } from './notice';
+import { AvoidedNotice } from './picker';
 import { PlanPortion } from './plan-portion';
 import { portions } from './recipes';
 import {
@@ -150,6 +151,11 @@ function RecipeHero({
             onChange={setSlot}
             options={mealSlots.map((value) => ({ value, label: mealNames[value] }))}
           />
+          <AvoidedNotice
+            foods={recipe.items.map(({ foodId, foodName }) => ({
+              foodId, ownFoodId: null, name: foodName,
+            }))}
+          />
           {gone.length === 0 ? null : (
             <p className="rounded-xl border border-warning/50 p-3 text-sm" data-testid="recipe-gone">
               {`Saiu do catálogo: ${gone.join(', ')}. Por isso esta receita não pode ser registrada nem planejada.`}
@@ -267,9 +273,11 @@ export function NutritionCatalogRecipePage() {
                   <div className="min-w-0">
                     <p className="text-xl font-semibold tabular-nums">{`${formatNumber(gramsAt(recipe, item.grams, size), 0)} g`}</p>
                     <p className="text-sm">{item.foodName}</p>
-                    <p className="text-xs text-muted">
-                      {item.retired ? 'saiu do catálogo' : `${formatNumber(item.grams, 0)} g na receita toda`}
-                    </p>
+                    {item.retired || recipe.yieldPortions > 1 ? (
+                      <p className="text-xs text-muted">
+                        {item.retired ? 'saiu do catálogo' : `${formatNumber(item.grams, 0)} g na receita toda`}
+                      </p>
+                    ) : null}
                   </div>
                   </button>
                 </li>

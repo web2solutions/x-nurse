@@ -3,9 +3,9 @@ export const plateShapes = [
   'salmon', 'fish', 'shellfish', 'chicken', 'beef', 'egg', 'eggWhite', 'tofu', 'cheese', 'yogurt',
   'drink', 'chickpea', 'bean', 'rice', 'quinoa', 'oat', 'bread', 'pasta', 'sweetPotato', 'potato',
   'broccoli', 'cauliflower', 'spinach', 'kale', 'lettuce', 'tomato', 'cucumber', 'zucchini', 'onion', 'carrot',
-  'avocado', 'banana', 'apple', 'strawberry', 'citrus', 'orange', 'mango', 'grape',
+  'avocado', 'banana', 'apple', 'pear', 'strawberry', 'citrus', 'orange', 'mango', 'grape',
   'garlic', 'redPepper', 'greenPepper', 'eggplant', 'mushroom', 'corn', 'pea', 'almond', 'cashew',
-  'chocolate', 'oil', 'mound',
+  'chocolate', 'seed', 'oil', 'honey', 'mound',
 ] as const;
 
 export type PlateShape = (typeof plateShapes)[number];

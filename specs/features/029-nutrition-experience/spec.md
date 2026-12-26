@@ -122,7 +122,7 @@ menus need a member session and were not read.
 | --- | --- | --- |
 | FR-030 | The member marks the foods they have at home. Dishes are ordered by the number of missing foods, then by time, and each names what is missing. | Must |
 | FR-031 | Cozinha keeps the food search, the food sheet, the comparison, own foods, favorites, and own recipes. Recipes load in pages of up to 24. | Must |
-| FR-032 | A recipe opens with its plate, a size control, the grams, and one step at a time with its duration. From any step the member can log it or place it in the week. Copying it to their recipes (020/FR-010) and its diet tags stay available. | Must |
+| FR-032 | A recipe opens with its plate, a size control, the grams, and one step at a time with its duration. From any step the member can log it or place it in the week. Copying it to their recipes (020/FR-010) and its diet tags stay available. A recipe or a planned meal with a food the member avoids names that food before it is eaten or planned, and stays available (014/AC-046.2). | Must |
 | FR-033 | A catalog recipe is published only when a person has reviewed it as a real dish, its steps match its foods, its portion suits its occasion, and no other recipe of the catalog has the same foods in the same proportion. | Must |
 | FR-034 | The minimum energy of a portion is 250 kcal for a meal, 150 kcal for breakfast, and 80 kcal for the other occasions. A recipe below it is not published. | Must |
 | FR-035 | A diet tag that fails to save says so and returns to its previous state. | Must |
@@ -178,8 +178,9 @@ menus need a member session and were not read.
 - **AC-008.1** — Given foods in the plan dialog or in the logger, when a food or its grams change, then the energy, the macronutrients, and each vitamin and mineral of the whole meal follow, and a value that a food lacks says so.
 - **AC-005.3** — Given an undo of several entries that the server stops halfway, when the member tries again, then the diary has none of those entries.
 - **AC-005.4** — Given a meal planned on one device and changed on another, when the first one chooses Desfazer, then the change stays and the screen says that the plan changed.
+- **AC-005.5** — Given meals copied from another day, when Desfazer is chosen, then only the copied entries leave the diary.
 - **AC-009.1** — Given foods whose published indices cover at least 75% of the carbohydrate, when the meal is shown, then the estimate, its coverage, and the foods without an index are shown. Given less, then there is no number and the missing foods are named.
-- **AC-009.2** — Given a food with carbohydrate and unknown fiber, when the meal is shown, then that food is named and its fiber is not taken as zero, in a meal and in a recipe.
+- **AC-009.2** — Given a food with carbohydrate and unknown fiber, when the meal is shown, then that food is named and its fiber is not taken as zero, in a meal and in a recipe. The fiber of the meal says how many foods have the value.
 - **AC-010.1** — Given a dish planned for dinner and no dinner logged, when Agora opens after lunch was logged, then that dish is on the plate.
 - **AC-010.2** — Given an active diet, when Agora offers dishes, then each one belongs to that diet.
 - **AC-010.3** — Given every meal logged, when Agora opens, then it says the day is closed and offers tomorrow.
@@ -197,6 +198,7 @@ menus need a member session and were not read.
 - **AC-030.1** — Given the member marks the last missing food of a dish, when the list updates, then that dish says that nothing is missing and comes first.
 - **AC-031.1** — Given the seeded catalog, when recipes open, then at most 24 are drawn until the member asks for more.
 - **AC-032.1** — Given the last step of a recipe, when Comi isto is chosen, then the diary has the recipe with the size shown.
+- **AC-032.2** — Given a food marked to avoid, when a recipe or a planned meal that has it opens, then that food is named, and the meal can still be planned and eaten.
 - **AC-033.1** — Given the committed catalog, when it is checked, then no two recipes have the same foods in the same proportion and each one records who reviewed it.
 - **AC-034.1** — Given a recipe below the minimum of its occasion, when the seed runs, then it is not published and the run names it.
 - **AC-035.1** — Given that saving a tag fails, when the member taps it, then the tag returns to its previous state and the screen says so.
@@ -330,3 +332,4 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-25 | FR-003 now matches decision 0043: the area is Portuguese, with no second language. AC-044.2 names the planned meals that stay when a diet is activated. | Cursor for Eduardo Almeida |
 | 2026-12-25 | AC-043.1 now matches FR-043: the screen says whether the scaled Cetogênica day respects the 50 g carbohydrate ceiling. | Cursor for Eduardo Almeida |
 | 2026-12-26 | The review of pull request 324 found four gaps, closed here: the game waits for the avoided foods (AC-047.3), an unknown fiber is not zero (AC-009.2), an undo can be tried again (AC-005.3), and it never erases a later change of the plan (AC-005.4). | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The author reviewed the whole branch at the request of the owner. A dish with a food to avoid says so (AC-032.2), copying a day can be undone (AC-005.5), the fiber says how many foods have it, and pear, honey, seeds, and milk have their own drawing. | Claude Code for Eduardo Almeida |

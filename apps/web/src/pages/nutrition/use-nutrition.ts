@@ -158,7 +158,7 @@ export type Run = (
 export type Writer = { run: Run; busy: boolean };
 
 /** Takes out of the diary what one write put there. An entry already gone counts as undone. */
-export const undoLog = (entries: readonly DiaryEntryView[]) => (token: string): Promise<void> => (
+export const undoLog = (entries: readonly Pick<DiaryEntryView, 'id'>[]) => (token: string): Promise<void> => (
   entries.reduce(async (before, { id }) => {
     await before;
     await api.deleteDiaryEntry(token, id).catch((error: unknown) => {

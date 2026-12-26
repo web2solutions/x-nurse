@@ -174,7 +174,7 @@ function DayPlate({ page }: { page: DietPageView }) {
         <Link className="text-lg font-semibold underline-offset-4 hover:underline" to={`/nutricao/receitas/${recipe.id}`}>{dishName(recipe.name).dish}</Link>
         <p className="text-sm text-muted tabular-nums">
           {food === undefined
-            ? `${formatNumber(recipe.calories ?? 0, 0)} kcal${macros.map((macro) => (recipe[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(recipe[macro], 0)} g`)).join('')}`
+            ? `${recipe.calories === null ? 'Energia não publicada' : `${formatNumber(recipe.calories, 0)} kcal`}${macros.map((macro) => (recipe[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(recipe[macro], 0)} g`)).join('')}`
             : `${food.foodName}: ${formatNumber(food.grams, 0)} g${food.digestibleCarbohydrate === null ? '' : `, com ${formatNumber(food.digestibleCarbohydrate)} g de carboidrato sem a fibra`}`}
         </p>
       </div>

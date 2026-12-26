@@ -16,7 +16,7 @@ test passes through the real screen, the API, and Postgres.
 | T-003 | Script that fails when an AC of this spec has no test naming it, limited to the deliveries already released | NFR-003 | T-001 | `tools/architecture/src/criterion-coverage.test.ts`, run by `bun run arch`: it fails with a missing AC. Test titles name `029/AC-xxx.x` |
 | T-004 | Menus below 1,200 kcal are not returned, and the diet page says that the menu is being reviewed | FR-042 | T-001 | `nutrition-diets.spec.ts`: a 379 kcal menu is absent and the diet text stays |
 | **D2** | **Actions and orientation (XNU-335 to XNU-338)** | | | |
-| T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2, AC-005.3, AC-005.4 | T-004 | e2e: undo in time, and a refused write shows the stored state |
+| T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2, AC-005.3, AC-005.4, AC-005.5 | T-004 | e2e: undo in time, and a refused write shows the stored state |
 | T-011 | Log and plan from a recipe page | FR-005, FR-032 | T-010 | e2e: the diary and the plan hold the recipe |
 | T-012 | Recipes in pages of up to 24 | FR-031 / AC-031.1 | T-001 | Contract test and e2e |
 | T-013 | Diet tag that fails returns and says so | FR-035 / AC-035.1 | T-010 | e2e with a refused write |
@@ -47,7 +47,7 @@ test passes through the real screen, the API, and Postgres.
 | **D5** | **Cozinha and Dietas (XNU-344)** | | | |
 | T-040 | Foods at home: migration, store, endpoint, export, and deletion | FR-030, spec section 9 | T-001 | Isolation test, and the professional does not read it |
 | T-041 | Cozinha: what is at home, the dishes in order, and every tool of Alimentos | FR-030, FR-031 / AC-030.1 | T-030, T-040 | e2e, with the existing food suites moved |
-| T-042 | Recipe one step at a time, from any tab | FR-032 / AC-032.1 | T-025, T-030 | e2e logs from the last step |
+| T-042 | Recipe one step at a time, from any tab | FR-032 / AC-032.1, AC-032.2 | T-025, T-030 | e2e logs from the last step |
 | T-043 | What each diet leaves out, as reviewed data. A food without a classification is said to have none | FR-040 / AC-040.1 | T-024 | Seed test, and e2e |
 | T-044 | `DietDay` rule and endpoint | FR-041, FR-043 / AC-041.1, AC-043.1 | T-025 | Unit for ten diets at four targets, and e2e |
 | T-045 | Dietas: rule, today's foods, full day, evidence, and activation | FR-040, FR-041, FR-044 / AC-040.1, AC-040.2, AC-044.1, AC-044.2 | T-037, T-043, T-044 | e2e |

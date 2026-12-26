@@ -82,7 +82,7 @@ export const diaryCopySchema = z.object({
 });
 
 export const diaryCopyResultSchema = z.object({
-  logged: z.number().int(), skipped: z.array(z.string()),
+  logged: z.number().int(), ids: z.array(z.uuid()), skipped: z.array(z.string()),
 });
 
 /** Planned foods as one write left them, to undo only what it wrote (029/AC-005.4). */

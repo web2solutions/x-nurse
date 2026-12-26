@@ -22,7 +22,9 @@ import { MealTable } from './meal-table';
 import { Meals } from './meals';
 import { Rail } from './rail';
 import { tableOfDay } from './table-data';
-import { useNutritionDay, useRun, useUndoableDelete } from './use-nutrition';
+import {
+  undoLog, useNutritionDay, useRun, useUndoableDelete,
+} from './use-nutrition';
 import { DietShortcut } from './diets';
 import { Notice } from './notice';
 
@@ -112,11 +114,14 @@ export function NutritionDayPage() {
       .then(setFailure).catch(() => undefined);
   };
   const copy = (fromDay: string, mealSlot: MealSlot | null) => run(async (token) => {
-    const { logged, skipped } = await api.copyDiary(token, {
+    const { logged, ids, skipped } = await api.copyDiary(token, {
       fromDay, toDay: day!.localDay, mealSlot,
     });
     const copied = logged === 1 ? '1 alimento copiado' : `${logged} alimentos copiados`;
-    return skipped.length === 0 ? copied : `${copied}. Fora do catálogo: ${skipped.join(', ')}`;
+    return {
+      text: skipped.length === 0 ? copied : `${copied}. Fora do catálogo: ${skipped.join(', ')}`,
+      undo: ids.length === 0 ? null : undoLog(ids.map((id) => ({ id }))),
+    };
   });
   const act = { run, busy, onFailure: setFailure };
 

@@ -9,6 +9,7 @@ import { plateOf } from './dish-data';
 import { DishStage } from './dish-stage';
 import { mealOf } from './meal-data';
 import { DishFacts, ProfileToggle } from './meal-profile';
+import { AvoidedNotice } from './picker';
 import { firstMeal, type TableMeal } from './table-data';
 
 const keyFor = ({ slot }: TableMeal) => slot ?? 'none';
@@ -89,6 +90,7 @@ export function MealTable({
               ? shown.portions.map(({ food }) => food.name).join(', ')
               : `${chosen}: ${formatNumber(up.reduce((total, { grams }) => total + grams, 0), 0)} g, ${of('calories')} kcal · P ${of('protein')} g · C ${of('carbohydrate')} g · G ${of('fat')} g`}
           </p>
+          <AvoidedNotice foods={shown.portions.map(({ food }) => food)} />
           {shown.gone.length === 0 ? null : <p className="text-sm text-warning">{`Fora do catálogo: ${shown.gone.join(', ')}.`}</p>}
           <div className="flex flex-wrap gap-2">{actions(shown)}</div>
         </div>

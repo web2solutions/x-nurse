@@ -94,7 +94,12 @@ export function MealProfile({ meal, className }: { meal: Meal; className?: strin
               <span data-testid={`meal-${macro}`}>{meal[macro] === null ? 'sem dado' : `${formatNumber(meal[macro])} g`}</span>
             </Amount>
           ))}
-          <Amount label="Fibra">{fiber === undefined ? 'sem dado' : `${formatNumber(fiber.amount)} g`}</Amount>
+          <Amount label="Fibra">
+            <span data-testid="meal-fiber">{fiber === undefined ? 'sem dado' : `${formatNumber(fiber.amount)} g`}</span>
+            {fiber === undefined || fiber.known === meal.foods ? null : (
+              <span className="block text-xs font-normal text-muted" data-testid="meal-fiber-known">{`${fiber.known} de ${meal.foods} alimentos com o dado`}</span>
+            )}
+          </Amount>
         </dl>
       </div>
       <Glycemic of={meal.glycemic} />

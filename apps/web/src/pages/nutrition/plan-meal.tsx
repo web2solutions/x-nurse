@@ -4,7 +4,7 @@ import { Button, Dialog } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
-  dayText, gramsOf, measuresOf, newItem, nutrientIn, portionOf, refOf, withMeasures,
+  dayText, gramsOf, keyOf, measuresOf, newItem, nutrientIn, portionOf, refOf, withMeasures,
   type BasketItem,
 } from './amounts';
 import { BasketRow } from './basket';
@@ -30,6 +30,7 @@ export function PlanMealEditor({
     ))
   ));
   const items = withMeasures(shelf.data, chosen);
+  const avoided = new Set(shelf.data?.avoided.map(keyOf));
   const [failure, setFailure] = useState<string | null>(null);
   const gone = (meal?.items ?? []).filter(({ food }) => food === null);
   const calories = items.reduce((sum, item) => sum + nutrientIn(item.food, 'calories', gramsOf(item)), 0);
@@ -123,6 +124,7 @@ export function PlanMealEditor({
                   <BasketRow
                     key={item.key}
                     item={item}
+                    avoided={avoided.has(keyOf(item.food))}
                     onChange={(change) => setItems(items.map((one) => (
                       one.key === item.key ? { ...one, ...change } : one
                     )))}
