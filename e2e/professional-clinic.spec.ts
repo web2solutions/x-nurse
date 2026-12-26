@@ -137,10 +137,17 @@ test('AC-009.4 AC-010.1 the professional writes plan and body on the chart and t
   const page = await (await browser.newContext()).newPage();
   await signInProfessionalUi(page, proEmail);
   await page.goto(`/pacientes/${invited.grant.id}`);
+  await expect(page.getByRole('tab', { name: /plan|plano/iu })).toBeVisible({ timeout: 20_000 });
   await page.getByRole('tab', { name: /plan|plano/iu }).click();
+  await expect(page.getByTestId('professional-plan-food-id')).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('professional-plan-food-id').fill(foodId!);
   await page.getByTestId('professional-plan-grams').fill('150');
+  const planPut = page.waitForResponse(
+    (res) => res.request().method() === 'PUT'
+      && res.url().includes(`/v1/professional/people/${invited.grant.id}/plan`),
+  );
   await page.getByTestId('professional-plan-save').click();
+  expect((await planPut).status()).toBe(204);
   await expect.poll(async () => {
     const plan = await request.get(`${api}/v1/app/nutrition/plan?day=${planDay}`, {
       headers: bearer(owner.token),
@@ -155,9 +162,15 @@ test('AC-009.4 AC-010.1 the professional writes plan and body on the chart and t
     return day?.meals.some((meal) => meal.items.some((item) => item.foodName.includes('Lentilha'))) === true;
   }, { timeout: 20_000 }).toBe(true);
 
-  await page.getByRole('tab', { name: /weight|peso|measurement|medição/iu }).click();
+  await page.getByRole('tab', { name: /weight|peso|measurement|medição|body|corpo/iu }).click();
+  await expect(page.getByTestId('professional-body-weight')).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('professional-body-weight').fill('68.4');
+  const bodyPut = page.waitForResponse(
+    (res) => res.request().method() === 'PUT'
+      && res.url().includes(`/v1/professional/people/${invited.grant.id}/body`),
+  );
   await page.getByTestId('professional-body-save').click();
+  expect((await bodyPut).status()).toBe(204);
   await expect.poll(async () => {
     const day = await readDay(request, owner.token, today) as DayBody & {
       weight?: { weightKg: number } | null;
