@@ -41,8 +41,13 @@ Node installed:
   the database. Nothing else reads the environment or ends the process.
 - **`Server`** orchestrates the web server. It is the port: receive the routes, start, stop. It does
   not import, build, or look for a controller, a use case, or a store.
-  `ElysiaServer` is its only adapter, and the only file that imports Elysia. Controllers keep the
-  present `ApiRequest` and `ApiResponse` and do not know the framework.
+  `ElysiaServer` is its only adapter, and the only file that imports Elysia. It turns the
+  request of the framework into an `ApiRequest`, and an `ApiResponse` into its answer.
+- **HTTP handler.** Between the inner layers and the `Server` there is one function for each route. It
+  receives our `ApiRequest`, calls the controller, and returns our `ApiResponse`. It imports no web
+  framework, so another `Server` serves the same handlers without a change. Jumentix has this layer
+  too, but writes each handler again for each framework: 423 files for 12 of them. Here the
+  handler is written once, and only the `Server` translates the request and the answer.
 - **Modules.** `Container` is deprecated and then deleted: it does not stay beside `Application`.
   Its work goes to one composition class for each area, such as `NutritionModule`, and to
   `SharedServices`, which makes once the adapters that several areas use. Each one builds its stores, use cases, and controllers, and returns its

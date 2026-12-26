@@ -400,7 +400,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 | --- | --- | --- |
 | 1 | `Server`, the port: `register`, `start`, `stop`. The present `node:http` code becomes its first adapter. `Application` takes the database, the check of the database role, the server, and the order of closing. `serve.ts` only starts it and passes on the signals | Present tests; a stop during a request finishes the request |
 | 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method and path is the same before and after, compared by a test |
-| 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal |
+| 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal. An architecture test refuses `elysia` outside `ElysiaServer` |
 | 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
 | 5 | The import of guides leaves the start of the API and becomes a step of the release | Two instances start together and write nothing |
 | 6 | The site refresh reaches every instance | AC-016.3 on two real instances |
@@ -413,6 +413,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 | `Application` | Life of the backend: settings, database, modules, server, and closing. Injects the handlers of the modules in the `Server` | `apps/api`, composition |
 | `Server` | Port of the web server. Receives routes and knows no controller | `apps/api` |
 | `ElysiaServer` | Its adapter, the only file that imports Elysia | `apps/api` |
+| `HttpHandler` | Function of one route, `(ApiRequest) => Promise<ApiResponse>`: calls the controller and knows no framework. It is the present `Handler` type | `apps/api` |
 | `RequestPipeline` | Ordered checks before and after a route | `apps/api` |
 | `RouteTable` | Routes with their methods, from the present `Router`: match, and the path a log may show | `apps/api` |
 | `SharedServices` | The adapters that more than one area uses, made once: database, clock, ids, mail, health vault, limits, and sessions | `apps/api`, composition |
