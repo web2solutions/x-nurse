@@ -348,6 +348,20 @@ describe('required gate (026/FR-006)', () => {
     // A failed dev sync stops nothing.
     expect(await hosted({ runs: [run], jobs: jobs({ ...all, 'sync-dev': 'failure' }) })).toBe('actions');
     await expect(Services.with().run('gate', sha, '--host')).rejects.toThrow('--hosted');
+    await expect(Services.with().run('gate', sha, '--hosted=vercel')).rejects.toThrow('--hosted');
+  });
+
+  it('019/AC-011.1 lends a run that skipped the refresh no success of the other provider', async () => {
+    const all = { ...green, 'hosted-catalog-seed': 'success' };
+    const skipped = { ...green, 'hosted-catalog-seed': 'skipped' };
+    const asked = (only: string, changes: Partial<World>) => (
+      Services.with(changes).run('gate', sha, `--hosted=${only}`)
+    );
+    const paused = { statuses: all, runs: [run], jobs: jobs(skipped) };
+    expect(await asked('actions', paused)).toBe('none');
+    expect(await asked('actions', { ...paused, jobs: jobs(all) })).toBe('actions');
+    expect(await asked('circleci', { statuses: skipped, runs: [run], jobs: jobs(all) })).toBe('none');
+    expect(await asked('circleci', { statuses: all })).toBe('circleci');
   });
 
   it('026/AC-006.2 ignores green gates that the pull request of a fork reports', async () => {

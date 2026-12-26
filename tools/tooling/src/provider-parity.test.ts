@@ -37,7 +37,7 @@ const actionsFile = () => load<Actions>('.github/workflows/ci.yml');
 
 /** Actions names its secrets and slices in the file; CircleCI injects both from outside. */
 const own = (environment: Environment = {}) => Object.fromEntries(Object.entries(environment)
-  .filter(([, value]) => !/^\$\{\{ (?:secrets|strategy)\./u.test(value)).sort());
+  .filter(([, value]) => !/^\$\{\{ (?:secrets|strategy|vars)\./u.test(value)).sort());
 const readToken = ['$', '{{ github.token }}'].join('');
 const step = (name: string, command: string, environment?: Environment, always = false) => (
   JSON.stringify([name, command.trim(), own(environment), always])
@@ -230,10 +230,12 @@ describe('workflow supply chain (026/NFR-002)', () => {
       .forEach((job) => expect(job.if).toBe(
         "vars.CI_PROVIDER == 'actions' || github.event_name == 'workflow_dispatch'",
       ));
-    Object.values(jobs).filter((job) => job.if?.includes('refs/heads/main'))
-      .forEach((job) => expect(job.if).toBe(
-        "vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'",
-      ));
+    expect(jobs['sync-dev']!.if).toBe("vars.CI_PROVIDER == 'actions' && github.ref == 'refs/heads/main'");
+    // 019/FR-011: only the owner's variable lets the pipeline write to the hosted database.
+    expect(jobs['hosted-catalog-seed']!.if).toBe(
+      "vars.CI_PROVIDER == 'actions' && vars.HOSTED_DATABASE_REFRESH == 'on' && github.ref == 'refs/heads/main'",
+    );
+    expect(Object.values(jobs).filter((job) => job.if?.includes('refs/heads/main'))).toHaveLength(2);
   });
 });
 

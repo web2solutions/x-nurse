@@ -3,6 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -264,6 +265,7 @@ function runSeed(
       DATABASE_URL: 'postgres://api:secret-api@db.example/xnurse',
       HOSTED_CATALOG_STATE_FILE: box.state,
       HOSTED_CATALOG_SKIP_FETCH: '1',
+      HOSTED_DATABASE_REFRESH: 'on',
       TMPDIR: extra.TMPDIR ?? tmpdir(),
       ...extra,
     },
@@ -277,6 +279,14 @@ describe('hosted catalog seed script (019)', () => {
     expect(refused.status).not.toBe(0);
     expect(refused.stderr + refused.stdout).toContain('runs only on main');
     expect(() => readFileSync(box.log, 'utf8')).toThrow();
+  });
+
+  it.each(['', 'off', 'true', 'ON'])('019/AC-011.1 writes nothing while the refresh is "%s"', (value) => {
+    const box = fixture();
+    const refused = runSeed(box, { HOSTED_DATABASE_REFRESH: value });
+    expect(refused.status).not.toBe(0);
+    expect(refused.stderr).toContain('the hosted database refresh is off');
+    [box.log, box.curlLog, box.state].forEach((file) => expect(existsSync(file)).toBe(false));
   });
 
   it('019/AC-005.1 fails when a remote credential is missing and prints no secret', () => {
