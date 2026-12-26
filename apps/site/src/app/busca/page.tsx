@@ -4,7 +4,9 @@ import { SearchScreen } from '../../components/search-screen';
 import { loadSearchRecords } from '../../lib/search-data';
 import { searchKind } from '../../lib/search';
 
-export const metadata: Metadata = pageMeta('Busca', '/busca', 'Busca por nome, sinônimo, número CAS, categoria e trecho das fichas publicadas.');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Busca', '/busca', 'Busca por nome, sinônimo, número CAS, categoria e trecho das fichas publicadas.');
+}
 
 export default async function Page({ searchParams }: {
   searchParams: Promise<{ q?: string | string[]; tipo?: string | string[] }>;

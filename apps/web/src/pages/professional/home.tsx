@@ -17,6 +17,7 @@ import { RegistrationFields, registrationOf } from './registration';
 import { codeOf, usePeople, useProfessional } from './session';
 
 import { say } from '../../say';
+
 const statuses = {
   pending: { tone: 'warning', name: 'Under review', text: 'Our team is checking your registration. You can accept invitations after the approval.' },
   approved: { tone: 'success', name: 'Approved', text: 'You can accept invitations.' },
@@ -46,7 +47,7 @@ function Registration({ me, token }: { me: ProfessionalMe; token: string }) {
   };
   return (
     <Section
-      title={say("Your registration")}
+      title={say('Your registration')}
       testId="professional-registration"
       actions={<Badge variant={tone} data-testid="professional-status">{name}</Badge>}
     >
@@ -61,7 +62,7 @@ function Registration({ me, token }: { me: ProfessionalMe; token: string }) {
         <form onSubmit={correct} className="max-w-xl space-y-4">
           <RegistrationFields stored={me} />
           {problem === null ? null : <p role="alert" className="text-sm text-danger">{problem}</p>}
-          <Button type="submit" disabled={busy}>{say("Submit for review")}</Button>
+          <Button type="submit" disabled={busy}>{say('Submit for review')}</Button>
         </form>
       ) : null}
     </Section>
@@ -89,18 +90,18 @@ function RemoveAccount({ token }: { token: string }) {
   };
   return (
     <>
-      <Button variant="ghost" size="sm" className="text-danger" onClick={() => setOpen(true)}>{say("Delete professional account")}</Button>
+      <Button variant="ghost" size="sm" className="text-danger" onClick={() => setOpen(true)}>{say('Delete professional account')}</Button>
       <ConfirmDialog
         open={open}
-        title={say("Delete the professional account?")}
-        description={say("Every access ends now and this cannot be undone. People still see your name in their history.")}
-        confirmLabel={say("Delete account")}
+        title={say('Delete the professional account?')}
+        description={say('Every access ends now and this cannot be undone. People still see your name in their history.')}
+        confirmLabel={say('Delete account')}
         destructive
         busy={busy || password === ''}
         onCancel={close}
         onConfirm={remove}
       >
-        <Field label={say("Your password")} error={problem ?? undefined}>
+        <Field label={say('Your password')} error={problem ?? undefined}>
           {(id) => <Password id={id} autoComplete="current-password" labels={passwordCopy} onChange={(event) => setPassword(event.currentTarget.value)} />}
         </Field>
       </ConfirmDialog>
@@ -129,8 +130,8 @@ export function ProfessionalHomePage() {
   return (
     <ProfessionalFrame>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{say("People who gave you access")}</h1>
-        <Button size="sm" variant="outline" disabled={people.isFetching} onClick={reload}>{say("Refresh list")}</Button>
+        <h1 className="text-2xl font-semibold tracking-tight">{say('People who gave you access')}</h1>
+        <Button size="sm" variant="outline" disabled={people.isFetching} onClick={reload}>{say('Refresh list')}</Button>
       </div>
       {approved ? (
         <Field label={say('Find a patient by name')}>
@@ -152,18 +153,18 @@ export function ProfessionalHomePage() {
             variant="outline"
             onClick={reload}
           >
-            {say("Try again")}
+            {say('Try again')}
           </Button>
         </div>
       ) : null}
       {approved && people.data?.length === 0 ? (
         <Nothing>
-          {say("Nobody has confirmed your access yet.")}
+          {say('Nobody has confirmed your access yet.')}
           {' '}
-          {say("Open the link the person sent you to accept the invitation.")}
+          {say('Open the link the person sent you to accept the invitation.')}
         </Nothing>
       ) : null}
-      <ul className="grid gap-3 sm:grid-cols-2" aria-label={say("People")}>
+      <ul className="grid gap-3 sm:grid-cols-2" aria-label={say('People')}>
         {(approved ? people.data ?? [] : [])
           .filter((person) => person.name.toLowerCase().includes(filter.trim().toLowerCase()))
           .map((person) => (
@@ -195,4 +196,3 @@ export function ProfessionalHomePage() {
     </ProfessionalFrame>
   );
 }
-

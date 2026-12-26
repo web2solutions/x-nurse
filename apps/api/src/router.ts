@@ -125,16 +125,17 @@ export default class Router {
     return handler({ ...request, params: found.params });
   }
 
-  /** Exact routes win over routes with parameters. */
+  /** Exact routes win over routes with parameters; method-serving routes win over literals. */
   #match(
     path: string,
-    method?: string,
+    method: string,
   ): { methods: Map<string, Handler>; params: Record<string, string> } | null {
     const parts = path.split('/');
     const candidates = this.#routes
-      .filter((route) => route.segments.length === parts.length
-        && (method === undefined || route.methods.has(method)))
       .map((route) => {
+        if (route.segments.length !== parts.length) {
+          return null;
+        }
         const params: Record<string, string> = {};
         const fits = route.segments.every((segment, index) => {
           const part = parts[index] ?? '';
@@ -149,7 +150,12 @@ export default class Router {
         return fits ? { methods: route.methods, params, exact } : null;
       })
       .filter((candidate) => candidate !== null);
-    return candidates.find((candidate) => candidate.exact) ?? candidates[0] ?? null;
+    if (candidates.length === 0) {
+      return null;
+    }
+    const serving = candidates.filter((candidate) => candidate.methods.has(method));
+    const pool = serving.length > 0 ? serving : candidates;
+    return pool.find((candidate) => candidate.exact) ?? pool[0] ?? null;
   }
 
   static #decode(part: string): string | null {

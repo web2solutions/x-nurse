@@ -117,7 +117,14 @@ describe('024/FR-006 professional granted sections', () => {
     await filled.reduce(async (previous, content, index) => {
       await previous;
       await act(async () => {
-        root.render(createElement(GrantedContent, { content }));
+        root.render(createElement(GrantedContent, {
+          content,
+          personId: 'person-1',
+          token: 'token',
+          today: '2026-12-20',
+          writable: false,
+          onWritten: () => {},
+        }));
       });
       const text = expected[index];
       if (!text) throw new Error(`Missing expectation for ${content.section}.`);

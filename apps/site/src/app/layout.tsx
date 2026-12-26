@@ -10,7 +10,8 @@ import { loadSearchRecords } from '../lib/search-data';
 import { publishedDomains } from '../lib/domain-guides';
 import { publishedArticles, publishedNews } from '../lib/editorial';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '../lib/seo';
-import { requestLocale, siteSay } from '../lib/site-copy';
+import { requestLocale } from '../lib/site-request-locale';
+import { siteSay } from '../lib/site-say';
 import SiteLocale from '../lib/site-locale';
 
 const inter = localFont({

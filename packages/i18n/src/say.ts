@@ -1,4 +1,4 @@
-import type { Locale } from './index';
+import type { Locale } from './locales';
 import { liveCopy } from './live-copy';
 import { uiCopy } from './ui-copy';
 

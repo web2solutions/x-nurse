@@ -14,6 +14,7 @@ import { ProfessionalFrame } from './frame';
 import { codeOf, usePeople, useProfessional } from './session';
 
 import { say } from '../../say';
+
 const statuses = {
   pending: { tone: 'warning' as const, name: 'Em revisão' },
   approved: { tone: 'success' as const, name: 'Aprovado' },
@@ -46,17 +47,17 @@ function PersonalSummary() {
   return (
     <section className="space-y-4" aria-labelledby="personal-summary">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="personal-summary" className="text-lg font-semibold tracking-tight">{say("Uso pessoal")}</h2>
-        <Link to="/hoje" className={buttonVariants({ variant: 'outline', size: 'sm' })}>{say("Abrir Hoje")}</Link>
+        <h2 id="personal-summary" className="text-lg font-semibold tracking-tight">{say('Uso pessoal')}</h2>
+        <Link to="/hoje" className={buttonVariants({ variant: 'outline', size: 'sm' })}>{say('Abrir Hoje')}</Link>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <StatCard
-          label={say("Doses hoje")}
+          label={say('Doses hoje')}
           value={today.data ? `${taken}/${doses.length}` : '—'}
           icon={<Syringe />}
         />
         <StatCard
-          label={say("Próxima dose")}
+          label={say('Próxima dose')}
           value={next ? next.dueTime : '—'}
           hint={next ? next.name : 'Nada pendente'}
           icon={<Clock />}
@@ -77,8 +78,8 @@ export function ProfessionalDashboardPage() {
   return (
     <ProfessionalFrame>
       <PageHeader
-        title={say("Painel")}
-        description={say("Pacientes, confirmações e o seu uso pessoal.")}
+        title={say('Painel')}
+        description={say('Pacientes, confirmações e o seu uso pessoal.')}
       />
       <div className="max-w-md" data-testid="dashboard-illustration">
         <ComingSoonArt />
@@ -92,7 +93,7 @@ export function ProfessionalDashboardPage() {
       ) : null}
       <Card data-testid="dashboard-registration">
         <CardHeader className="flex-row items-center justify-between">
-          <CardTitle>{say("Registro")}</CardTitle>
+          <CardTitle>{say('Registro')}</CardTitle>
           {status === null ? null : (
             <Badge variant={status.tone} data-testid="dashboard-status">{say(status.name)}</Badge>
           )}
@@ -105,17 +106,17 @@ export function ProfessionalDashboardPage() {
       </Card>
       <section className="space-y-3" aria-labelledby="dashboard-patients">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="dashboard-patients" className="text-lg font-semibold tracking-tight">{say("Pacientes")}</h2>
+          <h2 id="dashboard-patients" className="text-lg font-semibold tracking-tight">{say('Pacientes')}</h2>
           <Link to="/pacientes" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-            {say("Abrir lista")}
+            {say('Abrir lista')}
           </Link>
         </div>
         {people.data?.length === 0 ? (
           <Card className="p-6 text-center" data-testid="dashboard-empty-patients">
-            <p className="text-sm text-muted">{say("Ninguém confirmou seu acesso ainda.")}</p>
+            <p className="text-sm text-muted">{say('Ninguém confirmou seu acesso ainda.')}</p>
           </Card>
         ) : null}
-        <ul className="grid gap-3 sm:grid-cols-2" aria-label={say("Pacientes em atendimento")}>
+        <ul className="grid gap-3 sm:grid-cols-2" aria-label={say('Pacientes em atendimento')}>
           {(people.data ?? []).map((person) => (
             <li key={person.id}>
               <Link
@@ -148,12 +149,12 @@ export function ProfessionalDashboardPage() {
       </section>
       <section className="space-y-3" aria-labelledby="dashboard-waiting">
         <h2 id="dashboard-waiting" className="text-lg font-semibold tracking-tight">
-          {say("Esperando confirmação")}
+          {say('Esperando confirmação')}
         </h2>
         {waiting.data?.length === 0 ? (
-          <p className="text-sm text-muted">{say("Nenhum acesso esperando confirmação.")}</p>
+          <p className="text-sm text-muted">{say('Nenhum acesso esperando confirmação.')}</p>
         ) : null}
-        <ul className="grid gap-3" aria-label={say("Acessos esperando confirmação")}>
+        <ul className="grid gap-3" aria-label={say('Acessos esperando confirmação')}>
           {(waiting.data ?? []).map((one) => (
             <li
               key={one.id}
@@ -162,7 +163,7 @@ export function ProfessionalDashboardPage() {
             >
               <p className="font-medium">{one.name}</p>
               <p className="text-sm text-muted">
-                {say("Esperando a confirmação desta pessoa. Nenhum dado de saúde abre antes disso.")}
+                {say('Esperando a confirmação desta pessoa. Nenhum dado de saúde abre antes disso.')}
               </p>
             </li>
           ))}
@@ -172,4 +173,3 @@ export function ProfessionalDashboardPage() {
     </ProfessionalFrame>
   );
 }
-

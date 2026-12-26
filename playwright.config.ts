@@ -114,7 +114,10 @@ assertProductionSiteStamp(origins);
 // MIGRATION_DATABASE_URL, so one PGlite instance cannot serve both sides. Local runs isolate
 // themselves on the shared container with E2E_PORT_OFFSET (e2e/origins.ts) and with a database
 // of their own, xnurse_e2e_<offset> (XNU-135, tools/e2e/local-database.mjs).
-const isolatedSuites = ['empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**'];
+const isolatedSuites = [
+  'empty-catalog/**', 'guide-seed/**', 'development/**', 'site-cache/**', 'catalog-ac/**',
+  '**/clinic-proof-capture.spec.ts',
+];
 export default defineConfig({
   testDir: 'e2e',
   // The empty-catalog suite uses its own database: `bun run e2e:empty-catalog`.

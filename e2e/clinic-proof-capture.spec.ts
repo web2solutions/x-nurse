@@ -1,9 +1,11 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import {
   api, bearer, logInto, member, newEmail, readyProfessional, seedFoods, signInProfessionalUi,
 } from './nutrition-support';
 
-const media = '/Users/eduardo/Library/Application Support/Cursor/AgentStores/cursor_agent_stores/bc-1896fe53-33ff-45d4-96b2-6965dd3dca34/files/media';
+const media = join(tmpdir(), 'x-nurse-clinic-proof');
 
 test('capture clinic proof PNGs', async ({ browser, request }) => {
   test.setTimeout(120_000);
@@ -13,7 +15,9 @@ test('capture clinic proof PNGs', async ({ browser, request }) => {
   const [foodId] = await seedFoods([{
     namePt: 'Arroz proof',
     category: 'Leguminosas',
-    nutrients: { calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3 },
+    nutrients: {
+      calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+    },
   }]);
   const { today } = await (await request.get(`${api}/v1/app/nutrition/day`, {
     headers: bearer(owner.token),

@@ -1,6 +1,7 @@
-export const locales = ['en', 'pt'] as const;
+import type { Locale } from './locales';
 
-export type Locale = (typeof locales)[number];
+export { locales } from './locales';
+export type { Locale } from './locales';
 
 const validationMessages: Record<Locale, string> = {
   en: 'Check the highlighted fields.',

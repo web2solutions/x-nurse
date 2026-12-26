@@ -1,3 +1,4 @@
+/* eslint-disable max-classes-per-file -- locale formatters stay beside the shell selector */
 import { LocaleChoice, type Locale } from '@x-nurse/i18n';
 
 /**

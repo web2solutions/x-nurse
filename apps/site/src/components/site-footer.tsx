@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Locale } from '@x-nurse/i18n';
-import { siteSay } from '../lib/site-copy';
+import { siteSay } from '../lib/site-say';
 import SiteLocale from '../lib/site-locale';
 
 type FooterLink = { label: string; href: string; soon?: boolean };
@@ -55,7 +55,9 @@ const fixedCols = (guide: boolean, news: boolean): { title: string; links: Foote
   },
 ];
 
-export function SiteFooter({ catalogs, guide, news, locale }: {
+export function SiteFooter({
+  catalogs, guide, news, locale,
+}: {
   catalogs: FooterLink[]; guide: boolean; news: boolean; locale: Locale;
 }) {
   const say = (source: string) => siteSay(locale, source);

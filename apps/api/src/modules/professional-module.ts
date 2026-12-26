@@ -1,5 +1,5 @@
 import {
-  accountTimeZone, authorizeAccess, nodeHmacSha1, PostgresAttendanceStore,
+  accountTimeZone, authorizeAccess, PostgresAttendanceStore,
   PostgresGrantedReadingStore, PostgresPrescriptionAcceptance, PostgresPrescriptionStore,
   PostgresProfessionalStore,
 } from '@x-nurse/adapters';

@@ -1,4 +1,5 @@
-import type { Locale } from './index';
+/* eslint-disable import/prefer-default-export -- generated copy tables */
+import type { Locale } from './locales';
 
 /** Curated fixed copy for the shell, Hoje, sign-in, professional modules, and the site chrome. */
 export const uiCopy: Record<string, Record<Locale, string>> = {
@@ -220,7 +221,7 @@ export const uiCopy: Record<string, Record<Locale, string>> = {
   restantes: { en: 'remaining', pt: 'restantes' },
   remaining: { en: 'remaining', pt: 'restantes' },
   'Abrir estoque': { en: 'Open stock', pt: 'Abrir estoque' },
-  'Todos': { en: 'All', pt: 'Todos' },
+  Todos: { en: 'All', pt: 'Todos' },
   All: { en: 'All', pt: 'Todos' },
   'Até 10 aminoácidos': { en: 'Up to 10 amino acids', pt: 'Até 10 aminoácidos' },
   'De 11 a 30': { en: 'From 11 to 30', pt: 'De 11 a 30' },

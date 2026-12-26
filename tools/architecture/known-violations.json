@@ -1,4 +1,5 @@
 [
+  "api-reaches-core-through-use-cases: apps/api/src/professional-controller.ts -> packages/domain/src/index.ts",
   "domain-imports-nothing: packages/domain/src/operator-gate.ts -> packages/i18n/src/index.ts",
   "domain-imports-nothing: packages/domain/src/rate-limit.ts -> packages/i18n/src/index.ts",
   "domain-imports-nothing: packages/domain/src/rules.ts -> packages/i18n/src/index.ts",
@@ -34,6 +35,5 @@
   "frontends-use-contracts-only: apps/client/src/schedule-screen.ts -> packages/domain/src/index.ts",
   "frontends-use-contracts-only: apps/client/src/simulator-screen.ts -> packages/domain/src/index.ts",
   "frontends-use-contracts-only: apps/client/src/uses.ts -> packages/domain/src/index.ts",
-  "no-circular: packages/contracts/src/admin-routes.ts -> packages/contracts/src/openapi.ts",
-  "no-circular: packages/i18n/src/index.ts -> packages/i18n/src/screens.ts"
+  "no-circular: packages/contracts/src/admin-routes.ts -> packages/contracts/src/openapi.ts"
 ]

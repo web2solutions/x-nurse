@@ -1,4 +1,6 @@
-import { DiaryEntry, LocalDayMath, type MeasurementPatch, type NutrientValues } from '@x-nurse/domain';
+import {
+  DiaryEntry, LocalDayMath, type MeasurementPatch, type NutrientValues,
+} from '@x-nurse/domain';
 import type { DayCheckIn } from './day-check-in';
 import type { StoredAssessment } from './nutrition-assessment';
 import type { IdSource, TokenCodec } from './ports';
@@ -119,7 +121,7 @@ export interface GrantedReadingStore {
     section: GrantSection,
     range: GrantedRange,
   ): Promise<GrantedSectionView | null>;
-  /** Inserts diary entries under a grant; false when the grant does not allow writes (033/FR-009). */
+  /** Inserts diary entries under a grant; false when writes are not allowed (033/FR-009). */
   appendDiary(
     professionalId: string,
     person: GrantedPerson,

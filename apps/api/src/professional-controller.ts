@@ -320,9 +320,8 @@ export default class ProfessionalController {
         foodName: FoodShelf.present(found[index]!).name,
         grams: item.grams,
       }));
-      const saved = await this.#deps.reading.savePlan(
-        id, person, input.data.localDay, input.data.mealSlot, items,
-      );
+      const { localDay, mealSlot } = input.data;
+      const saved = await this.#deps.reading.savePlan(id, person, localDay, mealSlot, items);
       return saved ? done : fail(404, 'not_found');
     });
   }
@@ -345,9 +344,14 @@ export default class ProfessionalController {
           localDay,
           existing.values,
         );
-        const saved = restored.save(measurement.values);
+        const patchValues = Object.fromEntries(
+          Object.entries(measurement.values).flatMap(([key, value]) => (
+            value === undefined ? [] : [[key, value]]
+          )),
+        ) as import('@x-nurse/domain').MeasurementPatch;
+        const saved = restored.save(patchValues);
         if (!saved.ok) {
-          return fail(400, 'validation_failed', saved.refused);
+          return fail(400, 'validation_failed', [...saved.refused]);
         }
         patch = {
           values: saved.measurement.values(),
@@ -376,9 +380,8 @@ export default class ProfessionalController {
         this.#deps.clock.now(),
       );
       const sealed = this.#deps.vault.seal(JSON.stringify(input.data));
-      const saved = await this.#deps.reading.saveAssessment(
-        id, person, { ...input.data, updatedOn }, updatedOn, sealed,
-      );
+      const payload = { ...input.data, updatedOn };
+      const saved = await this.#deps.reading.saveAssessment(id, person, payload, updatedOn, sealed);
       return saved ? done : fail(404, 'not_found');
     });
   }
@@ -492,7 +495,8 @@ export default class ProfessionalController {
     work: (id: string, person: GrantedPerson) => Promise<ApiResponse>,
   ): Promise<ApiResponse> {
     return this.#approved(request, async (id) => {
-      const person = (await this.#deps.reading.people(id)).find((one) => one.id === request.params?.id);
+      const people = await this.#deps.reading.people(id);
+      const person = people.find((one) => one.id === request.params?.id);
       if (person === undefined || !person.sections.includes(section)) {
         return fail(404, 'not_found');
       }

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { MealSlot } from '@x-nurse/contracts';
 import { ApiFailure } from '@x-nurse/contracts';
-import { Button, Card, Field, Input } from '@x-nurse/ui';
+import {
+  Button, Card, Field, Input,
+} from '@x-nurse/ui';
 import { api } from '../../api';
 import { shiftDay } from '../nutrition/amounts';
 import { mealNames } from '../nutrition/copy';

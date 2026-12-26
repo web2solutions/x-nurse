@@ -8,6 +8,7 @@ import { api } from '../../api';
 import { RegistrationFields, registrationOf } from './registration';
 
 import { say } from '../../say';
+
 const statuses = {
   pending: { tone: 'warning' as const, name: 'Under review', text: 'Our team is checking your registration. The professional modules stay closed until the approval.' },
   approved: { tone: 'success' as const, name: 'Approved', text: 'Open Pacientes to see the people who gave you access.' },
@@ -64,16 +65,16 @@ export function ProfessionalRequestCard({ token }: { token: string }) {
   };
   return (
     <Card data-testid="professional-request">
-      <CardHeader><CardTitle>{say("Conta profissional")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{say('Conta profissional')}</CardTitle></CardHeader>
       <CardContent className="space-y-4">
-        {me.isPending ? <p className="text-sm text-muted">{say("Checking the registration.")}</p> : null}
+        {me.isPending ? <p className="text-sm text-muted">{say('Checking the registration.')}</p> : null}
         {me.data ? <RegistrationStatus me={me.data} /> : null}
         {missing || me.data?.status === 'refused' ? (
           <form onSubmit={send} className="max-w-xl space-y-4">
             <p className="text-sm text-muted">
-              {say("Ask to change this customer account to a professional account.")}
+              {say('Ask to change this customer account to a professional account.')}
               {' '}
-              {say("An operator reviews the request.")}
+              {say('An operator reviews the request.')}
             </p>
             <RegistrationFields stored={me.data} />
             {problem === null ? null : <p role="alert" className="text-sm text-danger">{problem}</p>}
@@ -86,4 +87,3 @@ export function ProfessionalRequestCard({ token }: { token: string }) {
     </Card>
   );
 }
-

@@ -12,7 +12,9 @@ import {
   AccumulationTool, BlendTool, ConverterTool, DiscardTool, LadderTool, ReverseTool,
 } from '../../components/tools';
 
-export const metadata: Metadata = pageMeta('Calculadoras', '/calculadoras');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Calculadoras', '/calculadoras');
+}
 
 type Tool = { id: string; icon: ReactNode; title: string; text: string; body: ReactNode };
 

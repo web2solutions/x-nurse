@@ -19,8 +19,9 @@ import { useSession } from '../session';
 import { GoogleSignIn } from '../google-sign-in';
 import { ProfessionalRequestCard } from './professional/request';
 
-import FormatLocale from '../format';
+import { FormatLocale } from '../format';
 import { say } from '../say';
+
 const failure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
   if (code === 'validation_failed') return 'Revise o nome (até 80 caracteres) e o fuso horário.';
@@ -210,60 +211,60 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title={say("Configurações")} description={say("Nome, fuso horário e confirmação das doses do grupo.")} />
+      <PageHeader title={say('Configurações')} description={say('Nome, fuso horário e confirmação das doses do grupo.')} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
       <ProfessionalRequestCard token={token} />
       {saved ? (
         <Card>
-          <CardHeader><CardTitle>{say("Grupo")}</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{say('Grupo')}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={save} className="space-y-5">
-              <Field label={say("Nome do grupo")}>{(id) => <Input id={id} name="name" maxLength={80} defaultValue={saved.name} />}</Field>
-              <Field label={say("Fuso horário")} hint={say("O dia da agenda e as validades seguem este fuso.")}>{(id) => (
+              <Field label={say('Nome do grupo')}>{(id) => <Input id={id} name="name" maxLength={80} defaultValue={saved.name} />}</Field>
+              <Field label={say('Fuso horário')} hint={say('O dia da agenda e as validades seguem este fuso.')}>{(id) => (
                 <Choice id={id} name="timeZone" defaultValue={saved.timeZone} required>
                   {zones.map((zone) => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
                 </Choice>
               )}
               </Field>
               <fieldset className="space-y-3">
-                <legend className="text-sm font-medium">{say("Confirmação das doses")}</legend>
+                <legend className="text-sm font-medium">{say('Confirmação das doses')}</legend>
                 <label className="flex gap-3 rounded-lg border border-border p-3 text-sm">
                   <input type="radio" name="mode" value="manual" checked={mode === 'manual'} onChange={() => setMode('manual')} className="mt-0.5 size-4" />
-                  <span><span className="font-medium">{say("Manual")}</span><span className="block text-subtle">{say("Nada é registrado como feito sem você confirmar.")}</span></span>
+                  <span><span className="font-medium">{say('Manual')}</span><span className="block text-subtle">{say('Nada é registrado como feito sem você confirmar.')}</span></span>
                 </label>
                 <label className="flex gap-3 rounded-lg border border-border p-3 text-sm">
                   <input type="radio" name="mode" value="assume" checked={mode === 'assume'} onChange={() => setMode('assume')} className="mt-0.5 size-4" />
-                  <span><span className="font-medium">{say("Assumir como feita")}</span><span className="block text-subtle">{say("No fim do dia, a dose pendente vira feita e baixa o estoque. Você pode desfazer.")}</span></span>
+                  <span><span className="font-medium">{say('Assumir como feita')}</span><span className="block text-subtle">{say('No fim do dia, a dose pendente vira feita e baixa o estoque. Você pode desfazer.')}</span></span>
                 </label>
                 {mode === 'assume' && saved.confirmationMode === 'manual' ? (
-                  <p className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm">{say("Ao salvar, as doses pendentes de dias anteriores serão assumidas como feitas na próxima vez que a agenda abrir.")}</p>
+                  <p className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm">{say('Ao salvar, as doses pendentes de dias anteriores serão assumidas como feitas na próxima vez que a agenda abrir.')}</p>
                 ) : null}
               </fieldset>
-              <div className="flex justify-end"><Button type="submit">{say("Salvar configurações")}</Button></div>
+              <div className="flex justify-end"><Button type="submit">{say('Salvar configurações')}</Button></div>
             </form>
           </CardContent>
         </Card>
       ) : null}
       {windowRows ? (
         <Card>
-          <CardHeader><CardTitle>{say("Janelas da rotina")}</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{say('Janelas da rotina')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-subtle">
-              {say("Cada dose entra na janela do seu horário e, no modo «Assumir como feita», fecha no fim\n              da janela. O fim é exclusivo; use 24:00 para a meia-noite.")}
+              {say('Cada dose entra na janela do seu horário e, no modo «Assumir como feita», fecha no fim\n              da janela. O fim é exclusivo; use 24:00 para a meia-noite.')}
             </p>
             {!windowsOwner && ownWindows ? (
-              <p className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm">{say("Você usa janelas próprias, no lugar das do grupo.")}</p>
+              <p className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-sm">{say('Você usa janelas próprias, no lugar das do grupo.')}</p>
             ) : null}
             {!windowsOwner && !ownWindows ? (
-              <p className="rounded-lg border border-border bg-surface p-3 text-sm text-subtle">{say("Estas são as janelas do grupo. Ao salvar, você cria janelas próprias só para você.")}</p>
+              <p className="rounded-lg border border-border bg-surface p-3 text-sm text-subtle">{say('Estas são as janelas do grupo. Ao salvar, você cria janelas próprias só para você.')}</p>
             ) : null}
             <ol className="space-y-2">
               {windowRows.map((row, index) => (
                 <li key={row.key} data-testid="window-row" className="flex flex-wrap items-center gap-2">
                   <Input aria-label={`Nome da janela ${index + 1}`} className="w-36" maxLength={40} value={row.name} onChange={(event) => changeRow(index, 'name', event.currentTarget.value)} />
                   <TimeField aria-label={`Início da janela ${index + 1}`} className="w-28" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.target.value)} />
-                  <span className="text-sm text-subtle">{say("até")}</span>
+                  <span className="text-sm text-subtle">{say('até')}</span>
                   <TimeField aria-label={`Fim da janela ${index + 1}`} className="w-28" allowMidnight value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.target.value)} />
                   <Button
                     type="button"
@@ -289,31 +290,31 @@ export function SettingsPage() {
                   key: crypto.randomUUID(), name: '', startsAt: '', endsAt: '',
                 }])}
               >
-                <Plus /> {say("Adicionar janela")}
+                <Plus /> {say('Adicionar janela')}
               </Button>
               <div className="flex gap-2">
                 {!windowsOwner && ownWindows ? (
-                  <Button type="button" variant="ghost" size="sm" onClick={dropOwnWindows}>{say("Voltar às janelas do grupo")}</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={dropOwnWindows}>{say('Voltar às janelas do grupo')}</Button>
                 ) : null}
-                <Button type="button" size="sm" data-testid="save-windows" onClick={saveWindows}>{say("Salvar janelas")}</Button>
+                <Button type="button" size="sm" data-testid="save-windows" onClick={saveWindows}>{say('Salvar janelas')}</Button>
               </div>
             </div>
           </CardContent>
         </Card>
       ) : null}
       <Card>
-        <CardHeader><CardTitle>{say("Security")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Security')}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-subtle">
-            {say("Active sessions for this account. Ending a session asks for the current password.")}
+            {say('Active sessions for this account. Ending a session asks for the current password.')}
           </p>
           {sessionError && ending === null ? (
             <p role="alert" className="text-sm text-danger">{sessionError}</p>
           ) : null}
           {sessions === null && sessionError === null ? (
-            <p className="text-sm">{say("Loading sessions.")}</p>
+            <p className="text-sm">{say('Loading sessions.')}</p>
           ) : null}
-          {sessions?.length === 0 ? <p className="text-sm">{say("No active sessions.")}</p> : null}
+          {sessions?.length === 0 ? <p className="text-sm">{say('No active sessions.')}</p> : null}
           <ul className="space-y-3">
             {(sessions ?? []).map((session) => (
               <li key={session.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -323,7 +324,7 @@ export function SettingsPage() {
                     {session.current ? ` · ${say('This session')}` : ''}
                   </p>
                   <p className="text-xs text-subtle">
-                    {say("Last used")} {new Date(session.lastUsedAt).toLocaleString(FormatLocale.tag())}
+                    {say('Last used')} {new Date(session.lastUsedAt).toLocaleString(FormatLocale.tag())}
                   </p>
                 </div>
                 <Button
@@ -333,7 +334,7 @@ export function SettingsPage() {
                   aria-label={`${say('End')} ${session.device}`}
                   onClick={() => { setSessionError(null); setEnding({ id: session.id }); }}
                 >
-                  {say("End")}
+                  {say('End')}
                 </Button>
               </li>
             ))}
@@ -343,19 +344,19 @@ export function SettingsPage() {
             variant="secondary"
             onClick={() => { setSessionError(null); setEnding({ id: null }); }}
           >
-            {say("End all sessions")}
+            {say('End all sessions')}
           </Button>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>{say("Senha")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Senha')}</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={changePassword} className="space-y-5">
-            <Field label={say("Senha atual")}>{(id) => (
+            <Field label={say('Senha atual')}>{(id) => (
               <Password id={id} name="currentPassword" autoComplete="current-password" />
             )}
             </Field>
-            <Field label={say("Nova senha")} hint={say("De 12 a 128 caracteres, sem regras de composição; frases longas são mais fortes.")}>{(id) => (
+            <Field label={say('Nova senha')} hint={say('De 12 a 128 caracteres, sem regras de composição; frases longas são mais fortes.')}>{(id) => (
               <Password
                 id={id}
                 autoComplete="new-password"
@@ -364,12 +365,12 @@ export function SettingsPage() {
             )}
             </Field>
             <PasswordStrengthMeter password={nextPassword} />
-            <div className="flex justify-end"><Button type="submit">{say("Alterar senha")}</Button></div>
+            <div className="flex justify-end"><Button type="submit">{say('Alterar senha')}</Button></div>
           </form>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>{say("E-mail")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('E-mail')}</CardTitle></CardHeader>
         <CardContent>
           <form
             className="space-y-5"
@@ -386,12 +387,12 @@ export function SettingsPage() {
               }, (problem: unknown) => setError(failure(problem)));
             }}
           >
-            <Field label={say("Novo e-mail")}>{(id) => (
+            <Field label={say('Novo e-mail')}>{(id) => (
               <Input id={id} name="nextEmail" type="email" autoComplete="email" required />
             )}
             </Field>
             {hasPassword ? (
-              <Field label={say("Senha atual")}>{(id) => (
+              <Field label={say('Senha atual')}>{(id) => (
                 <Password id={id} name="emailPassword" autoComplete="current-password" />
               )}
               </Field>
@@ -407,37 +408,37 @@ export function SettingsPage() {
                 }}
               />
             ) : null}
-            {hasPassword ? <div className="flex justify-end"><Button type="submit">{say("Alterar e-mail")}</Button></div> : null}
+            {hasPassword ? <div className="flex justify-end"><Button type="submit">{say('Alterar e-mail')}</Button></div> : null}
           </form>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>{say("Exportar dados do grupo")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Exportar dados do grupo')}</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>
-            {say("Baixa o JSON do grupo e os arquivos guardados. O link vale uma vez e por pouco tempo.")}
+            {say('Baixa o JSON do grupo e os arquivos guardados. O link vale uma vez e por pouco tempo.')}
           </p>
           <Button type="button" variant="secondary" onClick={() => setExporting(true)}>
-            {say("Exportar dados")}
+            {say('Exportar dados')}
           </Button>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>{say("Encerrar a conta")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{say('Encerrar a conta')}</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>
-            {say("Apaga a conta, o treino e a nutrição no servidor. Se outra conta\n            permanecer no grupo, o grupo passa para a conta mais antiga. Se esta\n            for a única, o grupo sai junto.")}
+            {say('Apaga a conta, o treino e a nutrição no servidor. Se outra conta\n            permanecer no grupo, o grupo passa para a conta mais antiga. Se esta\n            for a única, o grupo sai junto.')}
           </p>
           <Button type="button" variant="secondary" onClick={() => setClosing(true)}>
-            {say("Encerrar conta")}
+            {say('Encerrar conta')}
           </Button>
         </CardContent>
       </Card>
       <Dialog
         open={ending !== null}
         onClose={() => setEnding(null)}
-        title={say("Confirm password")}
-        description={say("The current password confirms that you are ending the session.")}
+        title={say('Confirm password')}
+        description={say('The current password confirms that you are ending the session.')}
       >
         <form
           className="space-y-4"
@@ -464,7 +465,7 @@ export function SettingsPage() {
         >
           {sessionError ? <p role="alert" className="text-sm text-danger">{sessionError}</p> : null}
           {hasPassword ? (
-            <Field label={say("Current password")}>{(id) => (
+            <Field label={say('Current password')}>{(id) => (
               <Password id={id} name="password" autoComplete="current-password" />
             )}
             </Field>
@@ -493,16 +494,16 @@ export function SettingsPage() {
             />
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setEnding(null)}>{say("Back")}</Button>
-            {hasPassword ? <Button type="submit">{say("End")}</Button> : null}
+            <Button type="button" variant="ghost" onClick={() => setEnding(null)}>{say('Back')}</Button>
+            {hasPassword ? <Button type="submit">{say('End')}</Button> : null}
           </div>
         </form>
       </Dialog>
       <Dialog
         open={exporting}
         onClose={() => setExporting(false)}
-        title={say("Exportar dados do grupo")}
-        description={say("A senha atual, ou um Google recente, confirma o pedido.")}
+        title={say('Exportar dados do grupo')}
+        description={say('A senha atual, ou um Google recente, confirma o pedido.')}
       >
         <form
           className="space-y-4"
@@ -524,7 +525,7 @@ export function SettingsPage() {
           }}
         >
           {hasPassword ? (
-            <Field label={say("Senha atual")}>{(id) => (
+            <Field label={say('Senha atual')}>{(id) => (
               <Password id={id} name="exportPassword" autoComplete="current-password" />
             )}
             </Field>
@@ -549,16 +550,16 @@ export function SettingsPage() {
             />
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setExporting(false)}>{say("Voltar")}</Button>
-            {hasPassword ? <Button type="submit">{say("Baixar")}</Button> : null}
+            <Button type="button" variant="ghost" onClick={() => setExporting(false)}>{say('Voltar')}</Button>
+            {hasPassword ? <Button type="submit">{say('Baixar')}</Button> : null}
           </div>
         </form>
       </Dialog>
       <Dialog
         open={closing}
         onClose={() => setClosing(false)}
-        title={say("Encerrar a conta")}
-        description={say("Apaga a conta, o treino e a nutrição no servidor. Se outra conta permanecer no grupo, o grupo passa para a conta mais antiga. Se esta for a única, o grupo sai junto.")}
+        title={say('Encerrar a conta')}
+        description={say('Apaga a conta, o treino e a nutrição no servidor. Se outra conta permanecer no grupo, o grupo passa para a conta mais antiga. Se esta for a única, o grupo sai junto.')}
       >
         <form
           className="space-y-4"
@@ -572,7 +573,7 @@ export function SettingsPage() {
           }}
         >
           {hasPassword ? (
-            <Field label={say("Senha atual")}>{(id) => (
+            <Field label={say('Senha atual')}>{(id) => (
               <Password id={id} name="closePassword" autoComplete="current-password" />
             )}
             </Field>
@@ -589,12 +590,11 @@ export function SettingsPage() {
             />
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setClosing(false)}>{say("Voltar")}</Button>
-            {hasPassword ? <Button type="submit" variant="destructive">{say("Apagar a conta")}</Button> : null}
+            <Button type="button" variant="ghost" onClick={() => setClosing(false)}>{say('Voltar')}</Button>
+            {hasPassword ? <Button type="submit" variant="destructive">{say('Apagar a conta')}</Button> : null}
           </div>
         </form>
       </Dialog>
     </div>
   );
 }
-

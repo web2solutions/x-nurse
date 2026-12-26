@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import SiteLocale from './lib/site-locale';
 
-const API_ORIGIN = 'https://x-coach-api.vercel.app';
+/** Read on each call: the server sets it when it starts, not when the site is built. */
+const apiOrigin = () => process.env.API_ORIGIN?.trim() || 'http://127.0.0.1:8788';
 
 /** Drop encodings the platform already decoded, and keep every Set-Cookie. */
 function proxyHeaders(upstream: Headers): Headers {
@@ -18,7 +19,7 @@ function proxyHeaders(upstream: Headers): Headers {
 
 async function proxyApi(request: NextRequest): Promise<Response> {
   const url = new URL(request.url);
-  const target = new URL(url.pathname + url.search, API_ORIGIN);
+  const target = new URL(url.pathname + url.search, apiOrigin());
   const headers = new Headers(request.headers);
   headers.delete('host');
   const init: RequestInit & { duplex?: 'half' } = {
@@ -74,11 +75,11 @@ export async function middleware(request: NextRequest) {
   if (skipLocale(url.pathname)) {
     return NextResponse.next();
   }
-  // A rewrite already chose the locale. The filesystem path must not bounce again.
-  if (request.headers.get(SiteLocale.header)) {
+  const locale = SiteLocale.localeOf(url.pathname);
+  // After a rewrite the path carries the locale; do not trust a bare client header.
+  if (locale !== null && request.headers.get(SiteLocale.header) === locale) {
     return NextResponse.next();
   }
-  const locale = SiteLocale.localeOf(url.pathname);
   if (!locale) {
     const first = url.pathname.split('/').filter(Boolean)[0] ?? '';
     if (/^[a-z]{2}$/u.test(first) && first !== 'p') {

@@ -5,7 +5,7 @@ import { buttonVariants, cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
 import { domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
-import { siteSay } from '../../lib/site-copy';
+import { siteSay } from '../../lib/site-say';
 import SiteLocale from '../../lib/site-locale';
 
 /** Item-page scene: tall enough to operate, short enough for one laptop glance (005/FR-032). */

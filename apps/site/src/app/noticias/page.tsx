@@ -6,7 +6,9 @@ import { pageMeta } from '../../lib/seo';
 import { publishedNews } from '../../lib/editorial';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta('Notícias', '/noticias', 'Notícias acompanhadas pela equipe, com fonte e link para a publicação original.');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Notícias', '/noticias', 'Notícias acompanhadas pela equipe, com fonte e link para a publicação original.');
+}
 
 const dateLabel = (iso: string): string => {
   const date = new Date(`${iso}T12:00:00Z`);

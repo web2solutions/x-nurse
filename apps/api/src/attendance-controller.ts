@@ -384,16 +384,7 @@ export default class AttendanceController {
     const header = request.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = token ? await this.#professionals.session(token) : null;
-    if (session === null) {
-      return fail(401, 'session_ended');
-    }
-    if (session.status === 'missing') {
-      return fail(404, 'not_found');
-    }
-    if (session.status === 'not_approved') {
-      return fail(403, 'not_approved');
-    }
-    request.identify?.(session.id);
-    return work(session.id);
+    if (session) request.identify?.(session.id);
+    return session ? work(session.id) : fail(401, 'session_ended');
   }
 }

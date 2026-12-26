@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
-  api, bearer, db, logInto, member, newEmail, readDay, readyProfessional, resetAttempts, type DayBody,
-  seedFoods, setProfile, shiftDay, signInMemberUi, signInProfessionalUi,
+  api, bearer, db, logInto, member, newEmail, readDay, readyProfessional, resetAttempts,
+  seedFoods, setProfile, shiftDay, signInMemberUi, signInProfessionalUi, type DayBody,
 } from './nutrition-support';
 
 // Spec 033: professional clinic visuals and granted writes.
@@ -22,7 +22,9 @@ test('AC-009.1 AC-010.1 the professional logs food on a granted diary and the me
   const [foodId] = await seedFoods([{
     namePt: 'Arroz clinic',
     category: 'Leguminosas',
-    nutrients: { calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3 },
+    nutrients: {
+      calories: 130, protein: 2.7, carbohydrate: 28, fat: 0.3,
+    },
   }]);
   const grantsPath = `${api}/v1/app/nutrition/professionals`;
   const invited = await (await request.post(grantsPath, {
@@ -47,7 +49,9 @@ test('AC-009.1 AC-010.1 the professional logs food on a granted diary and the me
       localDay: today,
       mealSlot: 'lunch',
       eatenAt: '12:00',
-      items: [{ foodId, ownFoodId: null, quantity: 120, unit: 'g' }],
+      items: [{
+        foodId, ownFoodId: null, quantity: 120, unit: 'g',
+      }],
     },
   });
   expect(write.status(), await write.text()).toBe(201);
@@ -80,7 +84,9 @@ test('AC-004.1 granted diary shows the nutrition plate', async ({ browser, reque
   const [foodId] = await seedFoods([{
     namePt: 'Feijão clinic',
     category: 'Leguminosas',
-    nutrients: { calories: 76, protein: 4.8, carbohydrate: 13.6, fat: 0.5 },
+    nutrients: {
+      calories: 76, protein: 4.8, carbohydrate: 13.6, fat: 0.5,
+    },
   }]);
   const { today } = await readDay(request, owner.token);
   expect(await logInto(request, owner.token, today, 'lunch', [{ foodId: foodId!, grams: 100 }])).toBe(201);
@@ -115,7 +121,9 @@ test('AC-009.4 AC-010.1 the professional writes plan and body on the chart and t
   const [foodId] = await seedFoods([{
     namePt: 'Lentilha clinic',
     category: 'Leguminosas',
-    nutrients: { calories: 116, protein: 9, carbohydrate: 20, fat: 0.4 },
+    nutrients: {
+      calories: 116, protein: 9, carbohydrate: 20, fat: 0.4,
+    },
   }]);
   await setProfile(request, owner.token, {
     biologicalSex: 'female', birthDay: '1990-01-01', heightCm: 165, activity: 'moderate',

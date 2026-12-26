@@ -3,7 +3,9 @@ import type {
   DayCheckIn, GrantedPerson, GrantedRange, GrantedReadingStore, GrantedSectionView, GrantSection,
   NutritionAssessment, StoredAssessment, WaitingAccess,
 } from '@x-nurse/application';
-import { DiaryEntry, LocalDayMath, mealSlots, type MeasurementPatch } from '@x-nurse/domain';
+import {
+  DiaryEntry, LocalDayMath, mealSlots, type MeasurementPatch,
+} from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 import type HealthFieldVault from './health-field-vault';
 
@@ -272,6 +274,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
         );
         for (let index = 0; index < entries.length; index += 1) {
           const entry = entries[index]!;
+          // eslint-disable-next-line no-await-in-loop -- microsecond-staggered created_at per row
           await query(
             `INSERT INTO diary_entries
                (id, account_id, local_day, food_id, own_food_id, food_name, grams, nutrients,
@@ -392,6 +395,7 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
         );
         for (let position = 0; position < items.length; position += 1) {
           const item = items[position]!;
+          // eslint-disable-next-line no-await-in-loop -- ordered plan_items positions
           await query(
             `INSERT INTO plan_items (id, account_id, local_day, meal_slot, position, food_id,
                                      own_food_id, food_name, grams)

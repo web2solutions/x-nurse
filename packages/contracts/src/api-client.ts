@@ -9,8 +9,6 @@ import {
   forgotPasswordResponseSchema,
   meResponseSchema,
   languageResponseSchema,
-  type LanguageRequest,
-  type LanguageResponse,
   changeEmailResponseSchema,
   confirmEmailChangeResponseSchema,
   resetPasswordResponseSchema,
@@ -21,6 +19,8 @@ import {
   type ChangePasswordRequest,
   type ForgotPasswordRequest,
   type MeResponse,
+  type LanguageRequest,
+  type LanguageResponse,
   type ResetPasswordRequest,
   type SessionProbe,
   type SessionResponse,
@@ -34,10 +34,12 @@ import {
 import {
   adminAuthPaths,
   adminMeResponseSchema,
+  adminRemoveFactorResponseSchema,
   adminSessionSchema,
   adminSignInResponseSchema,
   type AdminMeResponse,
   type AdminSession,
+  type AdminRemoveFactorRequest,
   type AdminSignInRequest,
   type AdminSignInResponse,
 } from './admin-auth';
@@ -70,12 +72,10 @@ import {
 } from './feedback';
 import {
   grantedPeopleSchema, grantedSectionViewSchema, grantInvitationSchema, grantListSchema,
-  grantReadListSchema, professionalDeviceSchema, professionalListingSchema, professionalListSchema,
-  professionalMeSchema, professionalPaths, waitingAccessListSchema,
-  type GrantedPersonView, type GrantedSectionResponse,
-  type GrantInviteInput,
-  type GrantPeriodValue, type GrantReadView, type GrantSectionValue, type GrantView,
-  type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
+  grantReadListSchema, professionalListingSchema, professionalListSchema, professionalMeSchema,
+  professionalPaths, waitingAccessListSchema, type GrantedPersonView, type GrantedSectionResponse,
+  type GrantInviteInput, type GrantPeriodValue, type GrantReadView, type GrantSectionValue,
+  type GrantView, type ProfessionalDecisionInput, type ProfessionalListingView, type ProfessionalMe,
   type ProfessionalRegistrationInput, type ProfessionalStatusValue, type WaitingAccessView,
 } from './professional';
 import {
@@ -127,6 +127,7 @@ import {
   productSchema,
   productProvenanceSchema,
   importRunListSchema,
+  provenanceIssueListSchema,
   publishedProductSchema,
   type Category,
   type CategoryInput,
@@ -140,8 +141,9 @@ import {
 } from './catalog';
 import {
   stackControlSchema, stackListSchema, stackPaths, stackSchema, type Stack, type StackSummary,
-  harmControlContextListSchema, harmControlContextSchema, harmControlPaths,
-  type HarmControlContext,
+  collateralKnowledgeSchema, harmControlContextListSchema, harmControlContextSchema,
+  harmControlPaths, productFactListSchema,
+  type CollateralKnowledge, type HarmControlContext, type ProductFact,
 } from './stacks';
 import {
   recipeImpactSchema, recipePreparationCheckSchema, recipeReviewDetailSchema,
@@ -371,12 +373,16 @@ import {
   remindersSchema,
   planAdjustmentSchema,
 <<<<<<< HEAD
+<<<<<<< HEAD
   planMealResultSchema,
   planCopyResultSchema,
   savedIdSchema, mealTiesSchema,
   waterRemovedSchema,
 =======
 >>>>>>> e35f4e9c (feat(032,033): isolate bilingual shell/site and professional clinic writes)
+=======
+  planMealResultSchema,
+>>>>>>> 665d90c0 (fix(032,033): address PR #338 review must-fix items)
   planViewSchema,
   nextMealSchema,
   planFillSchema,
@@ -407,6 +413,7 @@ import {
   type PlanRestoreInput,
   type PlanMealInput,
   type PlanOutcomeInput,
+  type PlanMealResult,
   type PlanPortionsInput,
   type PlanView,
   type ShoppingTickInput,
@@ -417,6 +424,7 @@ import {
   type DietChoiceInput,
   type DietListView,
   type DietPageView,
+  type DietRecipeListView,
   type DietRecipeView,
   type DietTagsInput,
   type BodyFatResultView,
@@ -478,8 +486,6 @@ export default class ApiClient {
   readonly #fetch: FetchLike;
 
   #csrfToken = '';
-
-  #professionalCsrf = '';
 
   constructor(baseUrl: string, fetchImpl: FetchLike) {
     this.#baseUrl = baseUrl.replace(/\/$/u, '');
@@ -629,6 +635,11 @@ export default class ApiClient {
     return adminSessionSchema.parse(await this.#post(adminAuthPaths.enroll, { ticket, code }));
   }
 
+  async adminRemoveFactor(token: string, input: AdminRemoveFactorRequest): Promise<void> {
+    const body = await this.#post(adminAuthPaths.removeFactor, input, ApiClient.#bearer(token));
+    adminRemoveFactorResponseSchema.parse(body);
+  }
+
   async adminMe(token: string): Promise<AdminMeResponse> {
     return adminMeResponseSchema.parse(await this.#call(adminAuthPaths.me, {
       headers: { accept: 'application/json', authorization: `Bearer ${token}` },
@@ -666,22 +677,28 @@ export default class ApiClient {
 
   async adminProductProvenance(token: string, id: string) {
     const path = catalogPath(catalogPaths.adminProductProvenance, { id });
-    return productProvenanceSchema.parse(await this.#get(path, token)).values;
+    return productProvenanceSchema.parse(await this.#get(path, token));
   }
 
   async adminConfirmProductField(
     token: string,
     id: string,
-    input: { field: string; valueId: string },
+    input: { field: string; valueId: string; revision: number },
   ) {
     const path = catalogPath(catalogPaths.adminProductProvenanceConfirm, { id });
     return productProvenanceSchema.parse(
       await this.#post(path, input, ApiClient.#bearer(token)),
-    ).values;
+    );
   }
 
   async adminImportRuns(token: string) {
     return importRunListSchema.parse(await this.#get(catalogPaths.adminImportRuns, token)).runs;
+  }
+
+  async adminProvenanceIssues(token: string) {
+    return provenanceIssueListSchema.parse(
+      await this.#get(catalogPaths.adminProvenanceIssues, token),
+    ).issues;
   }
 
   async adminCreateProduct(token: string, input: ProductInput): Promise<Product> {
@@ -1444,6 +1461,15 @@ export default class ApiClient {
     return harmControlContextListSchema.parse(
       await this.#get(harmControlPaths.publicContexts),
     ).contexts;
+  }
+
+  async publicCollaterals(): Promise<CollateralKnowledge> {
+    return collateralKnowledgeSchema.parse(await this.#get(harmControlPaths.publicCollaterals));
+  }
+
+  async publicProductFacts(slug: string): Promise<ProductFact[]> {
+    const path = catalogPath(harmControlPaths.productFacts, { slug });
+    return productFactListSchema.parse(await this.#get(path)).facts;
   }
 
   async adminMarkStackControl(
@@ -2479,16 +2505,20 @@ export default class ApiClient {
 
   async nutritionDietRecipes(
     token: string,
-    filter: { diet?: string; occasion?: string; q?: string } = {},
-  ): Promise<{ recipes: DietRecipeView[] }> {
+    filter: {
+      diet?: string; occasion?: string; q?: string; after?: string; limit?: number;
+    } = {},
+  ): Promise<DietRecipeListView> {
     const query = new URLSearchParams();
     if (filter.diet) query.set('diet', filter.diet);
     if (filter.occasion) query.set('occasion', filter.occasion);
     if (filter.q) query.set('q', filter.q);
+    if (filter.after) query.set('after', filter.after);
+    if (filter.limit) query.set('limit', String(filter.limit));
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return dietRecipeListSchema.parse(
       await this.#get(`${nutritionPaths.memberDietRecipes}${suffix}`, token),
-    ) as { recipes: DietRecipeView[] };
+    );
   }
 
   async nutritionDietRecipe(token: string, id: string): Promise<DietRecipeView> {
@@ -2555,8 +2585,11 @@ export default class ApiClient {
     return planViewSchema.parse(await this.#get(`${nutritionPaths.memberPlan}${query}`, token));
   }
 
-  async savePlannedMeal(token: string, input: PlanMealInput): Promise<void> {
-    await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT');
+  /** Answers the foods as they are now in the plan, which is what undoing it expects. */
+  async savePlannedMeal(token: string, input: PlanMealInput): Promise<PlanMealResult> {
+    return planMealResultSchema.parse(
+      await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT'),
+    );
   }
 
   /** The next meal of a day, and the dishes that fit it (029/FR-010). */
@@ -3174,9 +3207,7 @@ export default class ApiClient {
   async professionalSignIn(input: {
     email: string; password: string; code?: string;
   }): Promise<AdminSignInResponse> {
-    return adminSignInResponseSchema.parse(
-      await this.#post(professionalPaths.signIn, input, await this.#professionalTrustHeader()),
-    );
+    return adminSignInResponseSchema.parse(await this.#post(professionalPaths.signIn, input));
   }
 
   async professionalEnroll(ticket: string, code: string): Promise<AdminSession> {
@@ -3226,18 +3257,6 @@ export default class ApiClient {
     return waitingAccessListSchema.parse(await this.#get(professionalPaths.pending, token)).pending;
   }
 
-  async grantedSection(
-    token: string,
-    id: string,
-    section: GrantSectionValue,
-    from?: string,
-  ): Promise<GrantedSectionResponse> {
-    const path = catalogPath(professionalPaths.section, { id, section });
-    return grantedSectionViewSchema.parse(
-      await this.#get(from === undefined ? path : `${path}?from=${from}`, token),
-    );
-  }
-
   /** Logs a meal on the patient's diary when the grant allows (033/FR-009). */
   async writeGrantedDiary(token: string, id: string, input: MealLogInput): Promise<void> {
     const path = catalogPath(professionalPaths.writeDiary, { id });
@@ -3260,6 +3279,18 @@ export default class ApiClient {
   ): Promise<void> {
     const path = catalogPath(professionalPaths.writeBody, { id });
     await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async grantedSection(
+    token: string,
+    id: string,
+    section: GrantSectionValue,
+    from?: string,
+  ): Promise<GrantedSectionResponse> {
+    const path = catalogPath(professionalPaths.section, { id, section });
+    return grantedSectionViewSchema.parse(
+      await this.#get(from === undefined ? path : `${path}?from=${from}`, token),
+    );
   }
 
   // The support desk of professional accounts (021/FR-021).
@@ -3338,14 +3369,6 @@ export default class ApiClient {
    * the session probe, else the readable `__Host-xn_csrf` cookie. Empty outside a browser
    * when neither is present, so the guard never engages for a caller with no cookie jar.
    */
-  async #professionalTrustHeader(): Promise<Record<string, string>> {
-    if (!this.#professionalCsrf) {
-      const device = professionalDeviceSchema.parse(await this.#get(professionalPaths.device));
-      this.#professionalCsrf = device.csrfToken ?? '';
-    }
-    return this.#professionalCsrf ? { [csrfHeaderName]: this.#professionalCsrf } : {};
-  }
-
   #csrfMarker(): Record<string, string> {
     if (this.#csrfToken) {
       return { [csrfHeaderName]: this.#csrfToken };

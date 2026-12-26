@@ -1,10 +1,16 @@
 import type { Metadata } from 'next';
 import { LocaleChoice } from '@x-nurse/i18n';
 import SiteLocale from './site-locale';
-import { requestLocale, siteSay } from './site-copy';
+import PublicAddress from './public-address';
+import { requestLocale } from './site-request-locale';
+import { siteSay } from './site-say';
 
 /** Public site origin; absolute canonical and sharing URLs resolve against it (005/FR-017). */
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3100';
+export const SITE_URL = PublicAddress.required(
+  'NEXT_PUBLIC_SITE_URL',
+  process.env.NEXT_PUBLIC_SITE_URL,
+  'http://127.0.0.1:3100',
+);
 
 export const SITE_NAME = 'x-coach';
 
@@ -14,7 +20,11 @@ export const SITE_DESCRIPTION = 'Catálogos abertos de compostos, calculadoras, 
  * Every indexable page declares its canonical address, its language alternates, a title, a
  * description, and a social sharing preview (005/FR-017, 032/FR-006).
  */
-export async function pageMeta(title: string, path: string, description?: string): Promise<Metadata> {
+export async function pageMeta(
+  title: string,
+  path: string,
+  description?: string,
+): Promise<Metadata> {
   const locale = await requestLocale();
   const text = siteSay(locale, description ?? SITE_DESCRIPTION);
   const heading = siteSay(locale, title);

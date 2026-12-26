@@ -142,7 +142,7 @@ export default class ProfessionalAccounts {
   /** Nothing in the result tells whether the address has an account, like the customer sign-up. */
   async register(input: ProfessionalRegistration & { email: string }): Promise<void> {
     const email = ProfessionalAccounts.#email(input.email);
-    const { token, linkHash, linkExpiresAt } = this.#link();
+    const { linkHash, linkExpiresAt } = this.#link();
     const result = await this.#ports.directory.register({
       ...input,
       email,

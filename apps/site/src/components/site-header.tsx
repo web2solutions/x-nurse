@@ -7,11 +7,11 @@ import { Menu, X } from 'lucide-react';
 import {
   Button, cn,
 } from '@x-nurse/ui';
+import { CopyBook, type Locale } from '@x-nurse/i18n';
 import { SiteSearch } from './site-search';
 import type { SearchRecord } from '../lib/search';
 import { AccountNav } from './account-nav';
 import { SiteLanguage } from './site-language';
-import { CopyBook, type Locale } from '@x-nurse/i18n';
 import SiteLocale from '../lib/site-locale';
 
 type NavLink = { href: string; label: string };
@@ -93,7 +93,7 @@ export function SiteHeader({
             + ' lg:w-40 lg:max-w-40 lg:flex-none'
           }
         >
-          <SiteSearch records={records} locale={locale} />
+          <SiteSearch records={records} />
         </div>
         <div className="ml-auto flex items-center gap-2">
           <SiteLanguage />

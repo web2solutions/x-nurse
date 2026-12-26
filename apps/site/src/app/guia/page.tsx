@@ -8,7 +8,9 @@ import { publishedDomains } from '../../lib/domain-guides';
 import { publishedArticles } from '../../lib/editorial';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta('Guia', '/guia', 'Gire, toque e abra: peptídeos, esteroides, SARMs, suplementos, alimentos, treino e mais.');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Guia', '/guia', 'Gire, toque e abra: peptídeos, esteroides, SARMs, suplementos, alimentos, treino e mais.');
+}
 
 const dateLabel = (iso: string): string => {
   const date = new Date(`${iso}T12:00:00Z`);

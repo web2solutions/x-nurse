@@ -8,6 +8,7 @@ import { useProfessional } from './professional/session';
 import { ProfessionalFrame } from './professional/frame';
 
 import { say } from '../say';
+
 type AttendanceCopy = {
   title: string;
   waiting: string;
@@ -301,9 +302,9 @@ function AttendanceScreen({
       <h1 className="text-2xl font-semibold">{copy.title}</h1>
       {accessGone ? (
         <p role="alert" data-testid="access-gone" className="mt-2 rounded-lg border border-border bg-card p-4 text-sm">
-          {say("This access ended or changed.")}
+          {say('This access ended or changed.')}
           {' '}
-          {say("Ask the person for a new invitation if you still work together.")}
+          {say('Ask the person for a new invitation if you still work together.')}
         </p>
       ) : null}
       <p className="mt-2 text-sm">{status}</p>
@@ -320,7 +321,7 @@ function AttendanceScreen({
           className="mt-2 min-h-11 whitespace-nowrap rounded-lg border px-4"
           onClick={() => { void release(); }}
         >
-          {say("Liberar registro")}
+          {say('Liberar registro')}
         </button>
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -402,9 +403,9 @@ export function AttendanceListPage() {
   });
   return (
     <main className="mx-auto max-w-5xl px-4 py-6">
-      <h1 className="text-2xl font-semibold">{say("Atendimento")}</h1>
+      <h1 className="text-2xl font-semibold">{say('Atendimento')}</h1>
       {list.data?.length === 0 ? (
-        <p className="mt-3 text-sm text-muted">{say("Nenhum atendimento aberto.")}</p>
+        <p className="mt-3 text-sm text-muted">{say('Nenhum atendimento aberto.')}</p>
       ) : null}
       <ul className="mt-4 grid gap-3">
         {(list.data ?? []).map((attendance) => (
@@ -413,7 +414,7 @@ export function AttendanceListPage() {
               to={`/atendimento/${attendance.id}`}
               className="block rounded-xl border border-border p-4 text-sm"
             >
-              {say("Abrir atendimento")}
+              {say('Abrir atendimento')}
             </Link>
           </li>
         ))}
@@ -421,4 +422,3 @@ export function AttendanceListPage() {
     </main>
   );
 }
-

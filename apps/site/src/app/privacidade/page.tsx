@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { pageMeta } from '../../lib/seo';
 import { LegalPage, PublishedLegalPage, publishedLegal } from '../../components/legal-page';
 
-export const metadata: Metadata = pageMeta('Privacidade', '/privacidade');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Privacidade', '/privacidade');
+}
 
 /**
  * Privacy policy (005/FR-015 and FR-024): the version published in the backoffice; the

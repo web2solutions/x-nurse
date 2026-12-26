@@ -31,7 +31,7 @@ describe('site /v1 proxy', () => {
     const response = await middleware(new NextRequest('https://x-coach.app/v1/health'));
     expect(response.status).toBe(200);
     expect(calls).toHaveLength(1);
-    expect(String(calls[0]?.input)).toBe('https://x-coach-api.vercel.app/v1/health');
+    expect(String(calls[0]?.input)).toBe('http://127.0.0.1:8788/v1/health');
     const headers = new Headers(calls[0]?.init?.headers);
     expect(headers.has('x-vercel-protection-bypass')).toBe(false);
   });

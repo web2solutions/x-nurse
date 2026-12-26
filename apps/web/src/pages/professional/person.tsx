@@ -14,6 +14,7 @@ import { codeOf, usePeople, useProfessional } from './session';
 import { ProfessionalSuggest } from '../prescription';
 
 import { say } from '../../say';
+
 const weekly: readonly GrantSectionValue[] = ['diary', 'plan', 'record'];
 
 /**
@@ -54,9 +55,9 @@ export function ProfessionalPersonPage() {
     if (gone) {
       return (
         <p role="alert" data-testid="access-gone" className="rounded-lg border border-border bg-card p-4 text-sm">
-          {say("This access ended or changed.")}
+          {say('This access ended or changed.')}
           {' '}
-          {say("Ask the person for a new invitation if you still work together.")}
+          {say('Ask the person for a new invitation if you still work together.')}
         </p>
       );
     }
@@ -64,21 +65,21 @@ export function ProfessionalPersonPage() {
       return (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
           <p>{codeOf(people.error ?? view.error) === 'session_ended' ? say('Your session ended. Sign out and sign in again.') : say('Could not open this part.')}</p>
-          <Button size="sm" variant="outline" onClick={() => { (people.isError ? people : view).refetch().catch(() => undefined); }}>{say("Try again")}</Button>
+          <Button size="sm" variant="outline" onClick={() => { (people.isError ? people : view).refetch().catch(() => undefined); }}>{say('Try again')}</Button>
         </div>
       );
     }
     if (view.data === undefined || section === undefined) {
-      return <p role="status" className="text-sm text-muted">{say("Opening…")}</p>;
+      return <p role="status" className="text-sm text-muted">{say('Opening…')}</p>;
     }
     const { from: first, to, today } = view.data;
     return (
       <>
         {weekly.includes(section) ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="icon" variant="outline" aria-label={say("Previous week")} onClick={() => setFrom(shiftDay(first, -7))}><ChevronLeft /></Button>
+            <Button size="icon" variant="outline" aria-label={say('Previous week')} onClick={() => setFrom(shiftDay(first, -7))}><ChevronLeft /></Button>
             <p className="text-sm font-medium tabular-nums" aria-live="polite" data-testid="section-range">{`${EnglishFormat.day(first)} to ${EnglishFormat.day(to)}`}</p>
-            <Button size="icon" variant="outline" aria-label={say("Next week")} disabled={section !== 'plan' && to >= today} onClick={() => setFrom(shiftDay(first, 7))}><ChevronRight /></Button>
+            <Button size="icon" variant="outline" aria-label={say('Next week')} disabled={section !== 'plan' && to >= today} onClick={() => setFrom(shiftDay(first, 7))}><ChevronRight /></Button>
           </div>
         ) : null}
         <GrantedContent
@@ -99,7 +100,7 @@ export function ProfessionalPersonPage() {
     <ProfessionalFrame>
       <Link to="/pacientes" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
         <ChevronLeft className="size-4" aria-hidden />
-        {say("People")}
+        {say('People')}
       </Link>
       <div>
         <h1 className="break-words text-2xl font-semibold tracking-tight">{person?.name ?? 'Nutrition records'}</h1>
@@ -117,7 +118,7 @@ export function ProfessionalPersonPage() {
                 .catch(() => setStarting(false));
             }}
           >
-            {say("Start attendance")}
+            {say('Start attendance')}
           </Button>
         )}
         <p className="mt-2 flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted" data-testid="confidential">
@@ -128,7 +129,7 @@ export function ProfessionalPersonPage() {
       </div>
       {person === undefined || section === undefined || gone ? null : (
         <Tabs
-          label={say("Open parts")}
+          label={say('Open parts')}
           tabs={person.sections.map((one) => ({ id: one, label: grantCopy.sections[one].name }))}
           value={section}
           onChange={(next) => open(next as GrantSectionValue)}
@@ -138,4 +139,3 @@ export function ProfessionalPersonPage() {
     </ProfessionalFrame>
   );
 }
-

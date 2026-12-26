@@ -1,5 +1,6 @@
 import {
-  createContext, Fragment, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  createContext, Fragment, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef,
+  useState,
 } from 'react';
 import { CopyBook, LocaleChoice, type Locale } from '@x-nurse/i18n';
 import { api } from './api';

@@ -1,4 +1,4 @@
-import { locales, type Locale } from './index';
+import { locales, type Locale } from './locales';
 
 /** Parses a stored or chosen language. Unknown values are Portuguese (032/§10). */
 export default class LocaleChoice {

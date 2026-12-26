@@ -4,7 +4,9 @@ import { CatalogPage } from '../../components/catalog-page';
 import type { CatalogParams } from '../../lib/catalog-query';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = pageMeta('SARMs', '/sarms');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('SARMs', '/sarms');
+}
 
 export default async function Page({ searchParams }: {
   searchParams: Promise<CatalogParams>;

@@ -10,11 +10,13 @@ import { AccountOffer } from '../../components/account-nav';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = pageMeta(
-  'Sobre',
-  '/sobre',
-  'O que é o X-Coach: catálogos públicos de compostos, calculadoras, guias ilustrados e um app gratuito para protocolos, estoque, treino, nutrição e progresso.',
-);
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta(
+    'Sobre',
+    '/sobre',
+    'O que é o X-Coach: catálogos públicos de compostos, calculadoras, guias ilustrados e um app gratuito para protocolos, estoque, treino, nutrição e progresso.',
+  );
+}
 
 const pillars = [
   {

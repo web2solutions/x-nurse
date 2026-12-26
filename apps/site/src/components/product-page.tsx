@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import {
   ArrowLeft, ArrowRight, Clock, FlaskConical, Plus,
 } from 'lucide-react';
@@ -20,7 +20,7 @@ import {
 } from '@x-nurse/ui/guide';
 import { moleculeTabs } from '../lib/blend-molecules';
 import { SITE_NAME } from '../lib/seo';
-import { requestLocale } from '../lib/site-copy';
+import { requestLocale } from '../lib/site-request-locale';
 import SiteLocale from '../lib/site-locale';
 import { guideInsights } from '../lib/guide-insights';
 import {
@@ -408,7 +408,12 @@ function BlendLink({ slug, name, siblings }: {
 /** Server-rendered published content; client widgets own transient local interaction only. */
 export async function ProductPage({ slug, section }: { slug: string; section: Section }) {
   const p = await published(slug, section);
-  if (!p) notFound();
+  if (!p) {
+    // Harm control crosses types: an item of another catalog has its sheet there (023/AC-007.4).
+    const other = section === 'controle-de-danos' ? await catalog.publicProduct(slug) : null;
+    if (other && ['peptide', 'supplement'].includes(other.type)) permanentRedirect(productHref(other));
+    notFound();
+  }
   const [categories, siblings, citations, recommendations] = await Promise.all([
     catalog.publicCategories(),
     catalog.publicProducts(p.type),

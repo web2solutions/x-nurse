@@ -151,24 +151,22 @@ describe('access of a professional in the database (021/FR-022 to FR-026, NFR-00
     await Promise.all(abusive.map(async (sql) => {
       expect(await direct(professional, sql).then(() => 'done', () => 'refused')).toBe('refused');
     }));
-    expect(await reading.saveBody(
-      professional, person, '2026-12-17', 71.2, null,
-    )).toBe(true);
+    expect(await reading.saveBody(professional, person, '2026-12-17', 71.2, null)).toBe(true);
     const body = await reading.read(professional, person, 'body', range);
     expect((body as { weights: { localDay: string; weightKg: number }[] }).weights)
       .toEqual(expect.arrayContaining([{ localDay: '2026-12-17', weightKg: 71.2 }]));
-    expect(await reading.savePlan(
-      professional, person, '2026-12-18', 'lunch', [{
-        id: 'ffffffff-ffff-4fff-8fff-fffffffffff1',
-        foodId: null,
-        ownFoodId: null,
-        foodName: 'Arroz',
-        grams: 120,
-      }],
-    )).toBe(true);
+    expect(await reading.savePlan(professional, person, '2026-12-18', 'lunch', [{
+      id: 'ffffffff-ffff-4fff-8fff-fffffffffff1',
+      foodId: null,
+      ownFoodId: null,
+      foodName: 'Arroz',
+      grams: 120,
+    }])).toBe(true);
     const plan = await reading.read(professional, person, 'plan', range);
-    const meals = (plan as { days: { meals: { mealSlot: string; items: { foodName: string; grams: number }[] }[] }[] })
-      .days.flatMap(({ meals: slots }) => slots);
+    type PlanDay = {
+      meals: { mealSlot: string; items: { foodName: string; grams: number }[] }[];
+    };
+    const meals = (plan as { days: PlanDay[] }).days.flatMap(({ meals: slots }) => slots);
     expect(meals.some((meal) => (
       meal.mealSlot === 'lunch'
       && meal.items.some((item) => item.foodName === 'Arroz' && item.grams === 120)

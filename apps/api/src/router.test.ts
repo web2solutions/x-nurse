@@ -27,4 +27,28 @@ describe('Router', () => {
     expect(write.status).toBe(201);
     expect(write.body).toEqual({ via: 'put' });
   });
+
+  it('answers 405 when the path matches but the method does not (033/FR-009)', async () => {
+    const router = new Router()
+      .add('GET', '/v1/only-get', async () => ({ status: 200, body: {} }));
+
+    const wrongMethod = await router.handle({
+      method: 'POST',
+      path: '/v1/only-get',
+      query: new URLSearchParams(),
+      headers: {},
+      body: null,
+    });
+    expect(wrongMethod.status).toBe(405);
+    expect(wrongMethod.body).toEqual({ code: 'method_not_allowed', fields: [] });
+
+    const missing = await router.handle({
+      method: 'GET',
+      path: '/v1/missing',
+      query: new URLSearchParams(),
+      headers: {},
+      body: null,
+    });
+    expect(missing.status).toBe(404);
+  });
 });

@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { pageMeta } from '../../lib/seo';
 import { LegalPage, PublishedLegalPage, publishedLegal } from '../../components/legal-page';
 
-export const metadata: Metadata = pageMeta('Termos de uso', '/termos');
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta('Termos de uso', '/termos');
+}
 
 /**
  * Terms of use (005/FR-015): the version published in the backoffice; the preliminary draft
