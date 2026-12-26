@@ -404,7 +404,11 @@ test('029/AC-005.2 a refused write says so and shows what the server has', async
     data: { localDay: today, mealSlot: 'lunch', items: [{ foodId, ownFoodId: null, grams: 150 }] },
   })).status()).toBe(200);
   await signInMemberUi(page, a.email);
-  await openNutrition(page);
+  // A new load reads the day once. Coming from Hoje, the screen shows the day it has and reads it
+  // again, and that second read could take the meal away before the click.
+  const read = page.waitForResponse((response) => response.url().endsWith('/nutrition/day'));
+  await page.goto('/nutricao');
+  await read;
   await expect(page.getByTestId('meal-eat-lunch')).toBeVisible();
   // Another device takes the meal out of the plan while this screen still shows it.
   expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
