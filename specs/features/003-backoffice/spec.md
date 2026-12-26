@@ -1,6 +1,6 @@
 # Spec 003: Backoffice (product management)
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-11-29
 - **Last updated:** 2026-12-24

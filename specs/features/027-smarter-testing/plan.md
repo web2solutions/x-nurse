@@ -140,3 +140,9 @@ The gate rejected a missing main-1 lane. It verified 599 cases before legal and
 600 complete, with zero retries and one local-only skip. The test does not
 certify a live CircleCI rerun. If the provider omits the workspace id or
 two persisted layers collide, rerun the full workflow. Do not copy receipts.
+
+### XNU-362 • T-011 verification
+
+Inspect each archived CircleCI fan-in independently. Match discovery to the files
+and baseline on that revision. Reproduce the split, check the complete fallback
+unchanged, then replay the partial job with the current writer in a scratch directory.

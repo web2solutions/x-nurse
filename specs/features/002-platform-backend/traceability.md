@@ -54,8 +54,8 @@ The [ASVS checklist](../../security/asvs-l2.md#16-verification-runs) records the
 **Deployment and measurement evidence**
 
 - **2.4.4.** `ArgonHasher` calls `hashPassword` with the reviewed parameters. 002/NFR-004 and T-130 cover read and dose-confirmation latency. The [local cost sample](load-report.md#password-cost) covers one and four concurrent requests. Repeat at deployed limits and expected concurrency before signing off.
-- **2.5.4.** Record a redacted production account inventory confirming no demo identities. Check that official builds do not enable `VITE_PREVIEW_LOGIN` in either `dev-login.ts`. Missing production flags must not be treated as evidence of a safe deployment.
-- **2.10.1–3.** 002/NFR-002 keeps secrets out of source. Decision 0009 specifies a Gmail app password. The API checks a dedicated jobs credential and compares it in `OperationsController`. 026/NFR-004 and decision 0042 govern protected CI credentials. [Configuration review](configuration-review.md) records intended hosting, without a live-store inspection. Obtain redacted owner evidence of distinct production roles, secret storage and rotation, permissions on production configuration, and branch restrictions on provider environments. Record setting names, scope and review date only.
+- **2.5.4.** Record a redacted production account inventory confirming no demo identities. On 2026-12-26 both production builds with `VITE_PREVIEW_LOGIN=1` showed blank email and password fields on `/entrar` in fresh Chromium contexts. Neither emitted demo addresses in JavaScript. See 006/T-035. The hosted inventory remains a separate check.
+- **2.10.1–3.** 002/NFR-002 keeps secrets out of source. Decision 0009 specifies a Gmail app password. The API checks a dedicated jobs credential and compares it in `OperationsController`. 026/NFR-004 and decision 0042 govern protected CI credentials. [Configuration review](configuration-review.md) records hosting metadata and the remaining operational checks. Obtain redacted owner evidence of distinct production roles, secret storage and rotation, permissions on production configuration, and branch restrictions on provider environments. Record setting names, scope and review date only.
 
 ## Acceptance criteria
 
@@ -122,3 +122,26 @@ The [ASVS checklist](../../security/asvs-l2.md#16-verification-runs) records the
 - Most Phase B task checkboxes in [tasks.md](tasks.md) remain open: the tests above
   exist and pass, but the per-task e2e-against-real-Postgres proof of the reopened
   definition of done is recorded for only part of the list.
+
+## Integrated browser evidence • XNU-228 • 2026-12-26
+
+The matching phase A and B entries share a single proof. Browser files below
+are under `e2e/` with suffix `.spec.ts`. The lower-level tests in the acceptance
+table remain necessary for invariants such as transaction isolation. The
+[verified dev suite](https://github.com/web2solutions/x-nurse/actions/runs/51896139316)
+and this PR's own CI gate exercise these flows with PostgreSQL.
+
+| Tasks | Browser proof | Observable result |
+| --- | --- | --- |
+| T-009, T-109, T-144 | idempotency | A keyed confirmation replays the original result and rejects a changed body. |
+| T-016, T-116 | schedule, group-settings | A protocol populates the day and respects the group's day boundary. |
+| T-017, T-117 | routine-windows, group-settings | A closed window records an assumed dose. Undo restores stock. |
+| T-023, T-123 | deletion-requests, account-succession | Account and member requests pass through confirmation, completion and succession. |
+| T-024, T-124 | operators, operator-areas, operator-boundaries, audit | Operator actions and their visibility follow the active role. |
+| T-025, T-125 | group-products, catalog-publish | A private formula stays in its group and a published product reaches another group. |
+| T-026, T-126 | affiliate-side, affiliates | A referral earns a commission and finance processes the payout. |
+| T-028, T-128 | operations | An authorized rerun appears as another run. Support and finance cannot trigger it. |
+
+XNU-43 repeated customer-auth, operator-auth and operator-session in Chromium
+against isolated PostgreSQL. All nine cases passed without retries. Operational
+ASVS controls remain tracked separately in the configuration review.

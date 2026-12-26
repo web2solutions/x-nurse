@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved; the owner approved the amendment of 2026-12-25)
 - **Status:** Approved
 - **Author:** Grok for Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-26
 
 ## 1. Constitution check
 
@@ -108,6 +108,10 @@ After both parties consent, save a test recording, attempt deletion with the
 professional's own credential and verify the same sealed value remains. The
 patient then deletes through the screen. Verify the API state and database
 after deletion. Keep the separate operator test. No application or schema change.
+
+### Public acceptance follow-up (XNU-274)
+
+Exercise both matching and excluded food groups in the browser. Compare the two contexts of one supply to isolate their saved text. Check the later stack phase against its stored weeks and keep a published supplement with stack membership alone out of the list. Inspect the rendered food links as well as the server response. These tests use the existing public routes, API and PostgreSQL. No new product rule or data migration is required.
 
 ## 4. Data model
 

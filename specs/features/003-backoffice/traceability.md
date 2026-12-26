@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Tasks:** [tasks.md](tasks.md)
 - **Compiled:** 2026-12-16 (XNU-15), against `origin/main` at 696563ea
-- **Updated:** 2026-12-25 (XNU-229, XNU-357), operator and publication tests based on `origin/dev` at 67d41017.
+- **Updated:** 2026-12-26 (XNU-229, XNU-357, XNU-360), integrated verification on `origin/dev` at 75b54530.
 
 This map distinguishes domain checks from acceptance tests on the running product.
 Levels: **unit** (in-process), **integration** (real Postgres engine, PGlite locally,
@@ -45,7 +45,7 @@ and Edge stay in NFR-003 after the MVP per the owner's 2026-12-03 decision.
 | AC-019.1 | `packages/adapters/src/operations-flow.test.ts` › "reads stale runs as failed and records a re-run with its result"; `e2e/operations.spec.ts` | integration, e2e | Covered |
 | AC-021.1 | `e2e/backoffice-real-reads.spec.ts` › "support searches a real account and the dashboard shows aggregates only" (no name, e-mail, or health datum) | e2e | Covered |
 | AC-022.1 | `apps/backoffice/src/confirm.test.ts` › "proceeds only when the typed value equals the target"; `e2e/deletion-requests.spec.ts` (completion refuses a different or padded e-mail and an incorrect member name). `e2e/catalog-provenance.spec.ts` checks the archive target, cancellation and reopening. `e2e/categories.spec.ts` checks cancel, one request per decision and retry after a refusal. `e2e/comparison-pairs.spec.ts` checks an exact pair name | unit, e2e | Covered |
-| AC-023.1 | `e2e/operator-areas.spec.ts` checks Portuguese and English headings across 19 areas. `e2e/catalog-provenance.spec.ts` (product origin and both conflict labels in both languages). `e2e/backoffice-language.spec.ts` (XNU-67: the operator switches the backoffice to English and back, including the invitation form and errors). `e2e/categories.spec.ts` covers the English confirmation and refusal flow | e2e | Covered |
+| AC-023.1 | `e2e/operator-areas.spec.ts` checks the heading and an independent fixed label in each of 19 areas, switching from Portuguese to English and back. `e2e/catalog-provenance.spec.ts` (product origin and both conflict labels in both languages). `e2e/backoffice-language.spec.ts` (XNU-67: the operator switches the backoffice to English and back, including the invitation form and errors). `e2e/categories.spec.ts` covers the English confirmation and refusal flow | e2e | Covered |
 | AC-025.1 | `packages/adapters/src/editorial-flow.test.ts` › "refuses a glossary draft without definitions, then versions and restores it"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
 | AC-026.1 | `packages/adapters/src/editorial-flow.test.ts` › "names the missing Portuguese body of an article"; `e2e/editorial.spec.ts` | integration, e2e | Covered |
 | AC-027.1 | `packages/adapters/src/content-categories-flow.test.ts` › "creates, renames, and refuses to delete a category in use"; `e2e/categories.spec.ts` | integration, e2e | Covered |
@@ -71,14 +71,28 @@ exercise the isolated API. Authentication, automatic session activity, read
 audits, and the signaling messages of a confirmed call are not separate edits.
 A request to start a deletion never completes it.
 
-## What blocks `Done`
+## Integrated verification
 
-- Keep both AC-006.2 rows until the owner renumbers them. Both have Playwright coverage.
-- Run the changed workflows on real Postgres and verify the backoffice coverage gate
-  on the integrated revision before accepting T-103 and T-106. Coordinate any
-  further language changes with XNU-349.
-- Keep spec 003 in `Implementing` until these tasks and the release checks in
-  [tasks.md](tasks.md) have evidence.
+On 2026-12-26 UTC, the following Chromium checks ran against the Bun API and
+an isolated PostgreSQL database on `75b54530`, with one worker and zero retries.
+
+- T-103 and T-106. All 34 cases in `operator-areas`, `backoffice-language`,
+  `categories`, `deletion-requests`, `catalog-provenance` and `comparison-pairs`
+  passed in 1.8 minutes. Exact-target checks include padded input, cancellation,
+  retry after rejection and reopening the dialog.
+- T-103. After strengthening `operator-areas`, all four role cases passed again
+  in 52.2 seconds. Super admin verifies a translated label in each area and
+  the disappearance of the previous label, even when the heading is identical.
+  These are repeated cases, not four additional workflows. XNU-349 owns the
+  wider localization work.
+- T-121. The [checks job](https://github.com/web2solutions/x-nurse/actions/runs/51967394415/job/160677936162)
+  produced the merged `coverage-report`. Applying `CoveragePolicy` and `LcovReport`
+  to that inventory gave 8,367 of 8,437 lines (99.17%) in the two backoffice
+  apps, including 7,730 of 7,800 (99.10%) in the web app and 637 of 637 in
+  the other app. Global coverage was 101,053 of 102,016.
+
+Both AC-006.2 rows retain their distinct meanings until the owner renumbers
+them. The full suite on the proposed revision remains a merge gate.
 
 Integrated local proof on 2026-12-26 UTC. The production site, Bun API,
 Mailpit and isolated PostgreSQL passed all nine targeted Chromium cases

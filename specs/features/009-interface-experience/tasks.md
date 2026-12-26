@@ -50,12 +50,12 @@ which checks to run. A file reference alone does not certify a pass.
 | AC-009.1, AC-009.2 | `public-populated-visual`, `public-guide-insights` and `training-visual` cover published counts, missing sections and empty history. |
 | AC-011.1 | [Spec 004](../004-modelo-dados/tasks.md), `apps/model/src/read-schemas.test.ts` and `apps/model/src/render.test.ts` cover a bad file alongside readable data. `appearance` checks viewer controls without introducing a test-only schema into the running product. |
 | AC-012.1, AC-012.2 | `public-design-wave`, `public-home-catalog-brand`, `visual-foundation`, `appearance` and `ui-components-a11y` check page families, shared controls, keyboard feedback and accessibility. |
-| AC-013.1–013.2 | `public-molecular-explorer` checks calculated origin. `public-guide-read` and `public-guide-content` check invalid and absent geometry. The published record supplies one model. Keep the dual-source switch unverified until both source records can be exercised independently. |
+| AC-013.1–013.2 | `public-molecular-explorer` checks calculated origin. `public-guide-read` and `public-guide-content` check invalid and absent geometry. T-004 / XNU-232 exercises keyboard switching between a calculated model and a PDB citation without local coordinates. Check visible residue codes in accessible names and verify no stale geometry or measurement and a single restored renderer. Two independently usable structures are outside the current single-geometry contract. |
 | AC-014.1–014.3, AC-015.1–015.2 | `public-molecular-explorer` checks camera, displayed pixels, focus return, atom identity across representations, bond detail and explicit unmapped residues. |
 | AC-016.1–016.2, AC-017.1–017.2 | `public-molecular-explorer` checks partial and cleared selections, measurement invariance, keyboard access, graphics failure and retry. `public-guide-read` checks sequence access without usable coordinates. |
 | AC-018.1–018.2 | The same two files cover invalid geometry, actual context loss, measured FPS, pause, scroll re-entry and recovery. |
 
-For T-009, retain manual keyboard and screen-reader review, authorized media checks,
+For T-009, `public-guide-content` checks the inline vial drawing alongside the published step for an unspecified route. `guide-media.test` checks the local photo credit and license gate. Retain manual keyboard and screen-reader review, authorized media checks,
 representative English and Portuguese flows and the owner's visual review. Use the
 governing specs for remaining SSR, privacy and domain checks.
 

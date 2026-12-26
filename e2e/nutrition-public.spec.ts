@@ -75,7 +75,7 @@ test('AC-014.2 launch on: an unconfirmed calorie is absent from the page', async
   });
 });
 
-test('AC-014.3 a Suplementos food page links to no catalog product or compound', async ({ request }) => {
+test('AC-014.3 a Suplementos food page links to no catalog product or compound', async ({ request, page }) => {
   test.setTimeout(120_000);
   await withLaunchState(true, async () => {
     const client = await db();
@@ -91,11 +91,16 @@ test('AC-014.3 a Suplementos food page links to no catalog product or compound',
       await client.end();
     }
 
-    const page = await request.get(`${site}/alimentos/${foodId}`);
-    expect(page.status()).toBe(200);
-    const html = await page.text();
+    const response = await request.get(`${site}/alimentos/${foodId}`);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
     const hrefs = [...html.matchAll(/href="([^"]+)"/gu)].map((match) => match[1]!);
     expect(hrefs.filter((href) => /\/(suplementos|peptideos)\//u.test(href))).toHaveLength(0);
+    // 023/AC-012.1 also covers links added on the client after the server response.
+    await page.goto(`${site}/alimentos/${foodId}`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Suplemento e2e');
+    await expect(page.locator('main a[href*="/suplementos/"], main a[href*="/peptideos/"]'))
+      .toHaveCount(0);
   });
 });
 

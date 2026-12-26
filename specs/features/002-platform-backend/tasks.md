@@ -57,7 +57,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [x] T-006 (NFR-002, Argon2id at rest in `e2e/account-sessions.spec.ts`, verification in CI)
 - [x] T-007 (XNU-43, `e2e/customer-auth.spec.ts` and `e2e/password-recovery.spec.ts`)
 - [x] T-008 (AC-005.1 through AC-005.4, `e2e/operator-boundaries.spec.ts`, `e2e/operator-session.spec.ts` and `e2e/operator-auth.spec.ts`)
-- [ ] T-009 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-009 (paired with T-109)
 - [ ] T-010 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-011 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-012 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
@@ -65,19 +65,19 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-014 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres; the e2e half lands as XNU-95)
 - [ ] T-114 (dose note sealed at rest by the application envelope since XNU-95: `HealthFieldVault`, key ids per stored value for rotation; e2e proof in `e2e/schedule.spec.ts`; profile free text lands with the profile feature, photo and lab values with their own features)
 - [ ] T-015 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-016 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-017 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-016 (paired with T-116)
+- [x] T-017 (paired with T-117)
 - [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [x] T-019 (Web Push device registration with invalid-address retirement and 30-day sweep; e2e against real Postgres in XNU-62, `e2e/device-alerts.spec.ts`; FCM and APNs remain for the mobile app)
 - [x] T-020 (hourly PTAX job with stubbed source over the real /v1/jobs/exchange-rate route, one automatic row per hour, last rate kept on source failure: unit, Postgres flow, and e2e AC-012.1 in XNU-158)
 - [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-022 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-023 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-024 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-025 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-026 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-023 (paired with T-123)
+- [x] T-024 (paired with T-124)
+- [x] T-025 (paired with T-125)
+- [x] T-026 (paired with T-126)
 - [ ] T-027 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-028 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-028 (paired with T-128)
 - [ ] T-029 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-030 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [x] T-031 (drill 2026-12-16 on real Postgres; see restore-drill.md)
@@ -146,26 +146,26 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [x] T-106 (NFR-002, Argon2id at rest and independent salt length and uniqueness checks in `e2e/account-sessions.spec.ts`, verification in CI)
 - [x] T-107 (XNU-43: Google ID token sign-in, `POST /v1/app/auth/google`, `accounts.google_subject`; `e2e/customer-auth.spec.ts` AC-001.2; decision 0038)
 - [x] T-108 (AC-005.1 through AC-005.4, `e2e/operator-boundaries.spec.ts`, `e2e/operator-session.spec.ts` and `e2e/operator-auth.spec.ts`)
-- [ ] T-109
+- [x] T-109 (`e2e/idempotency.spec.ts`)
 - [ ] T-110
 - [ ] T-111
 - [ ] T-112
 - [ ] T-113
 - [ ] T-114
 - [ ] T-115
-- [ ] T-116
-- [ ] T-117
+- [x] T-116 (`e2e/schedule.spec.ts`, `e2e/group-settings.spec.ts`)
+- [x] T-117 (`e2e/routine-windows.spec.ts`, `e2e/group-settings.spec.ts`)
 - [ ] T-118
 - [x] T-119 (XNU-62: Web Push device registration with refresh of a known endpoint; the refused address is marked invalid and the 30-day sweep deletes it, while the other devices still receive — e2e proof in `e2e/device-alerts.spec.ts` AC-047.1/FR-011 with the HTTPS push stub; FCM and APNs remain for the mobile app)
 - [x] T-120 (AC-012.1 route, flow, and e2e proof in XNU-158)
 - [ ] T-121
 - [ ] T-122
-- [ ] T-123
-- [ ] T-124
-- [ ] T-125
-- [ ] T-126
+- [x] T-123 (`e2e/deletion-requests.spec.ts`, `e2e/account-succession.spec.ts`)
+- [x] T-124 (`e2e/operators.spec.ts`, `e2e/operator-areas.spec.ts`, `e2e/operator-boundaries.spec.ts`, `e2e/audit.spec.ts`)
+- [x] T-125 (`e2e/group-products.spec.ts`, `e2e/catalog-publish.spec.ts`)
+- [x] T-126 (`e2e/affiliate-side.spec.ts`, `e2e/affiliates.spec.ts`)
 - [ ] T-127
-- [ ] T-128
+- [x] T-128 (`e2e/operations.spec.ts`)
 - [ ] T-129
 - [ ] T-130
 - [x] T-131 (drill 2026-12-16 on real Postgres; see restore-drill.md)
@@ -181,7 +181,7 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [x] T-141 (AC-032.1, `e2e/sign-in-limits.spec.ts` and `e2e/account-sessions.spec.ts` with Mailpit)
 - [x] T-142
 - [x] T-143 (FR-028, `e2e/change-password.spec.ts` plus SMTP transport and production configuration tests)
-- [ ] T-144
+- [x] T-144 (`e2e/idempotency.spec.ts`)
 - [x] T-145
 - [x] T-146
 
@@ -204,3 +204,8 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [x] XNU-43 / XNU-235 · T-108, T-139, T-141 · FR-005, FR-030, FR-032. Race two real enrollments and verify exactly one session. Reject stale credential snapshots and test security event identity for federated login and enrollment.
 
 - [x] XNU-235 · T-138, FR-029 (`e2e/customer-auth.spec.ts`, `google-id-token.test.ts`, `customer-auth-flow.test.ts`). Check the verifier's issue time with the application clock, cover both tokeninfo encodings and invalid ages, and verify that both browser sessions survive a stale confirmation before fresh proof ends them.
+
+### Authentication evidence follow-up • XNU-43 and XNU-228
+
+- Recheck the 006/T-035 production build boundary and 002/FR-004 sign-in flows.
+- Record the deployment and account inventory evidence separately from build tests.
