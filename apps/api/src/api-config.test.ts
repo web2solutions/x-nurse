@@ -154,21 +154,11 @@ describe('api config', () => {
     });
   });
 
-  it('discards mail on an explicit preview even when the platform sets production', () => {
-    const preview = {
-      ...auth,
-      DATABASE_URL: 'postgres://x',
-      APP_ENV: 'preview',
-      NODE_ENV: 'production',
-      MAILPIT_URL: '',
-    };
-    expect(new ApiConfig(preview).mail).toEqual({
-      mode: 'preview',
-      from: 'no-reply@x-coach.preview',
-    });
-    expect(new ApiConfig({ ...preview, MAIL_FROM: 'ops@x-coach.preview' }).mail)
-      .toEqual({ mode: 'preview', from: 'ops@x-coach.preview' });
-    expect(() => new ApiConfig({ ...preview, MAIL_FROM: 'nope' })).toThrow('MAIL_FROM');
+  it('has no mode without mail delivery: a former preview must name its mail queue (T-034)', () => {
+    const preview = { ...auth, DATABASE_URL: 'postgres://x', APP_ENV: 'preview' };
+    expect(() => new ApiConfig({ ...preview, NODE_ENV: 'production', MAILPIT_URL: '' }))
+      .toThrow('SMTP_HOST');
+    expect(() => new ApiConfig({ ...preview, MAILPIT_URL: '' })).toThrow('MAILPIT_URL');
   });
 
   it('turns the meal readers on by key, and refuses half of a pair (021/FR-015, FR-017)', () => {
