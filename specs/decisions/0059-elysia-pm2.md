@@ -34,15 +34,19 @@ Node installed:
 
 ## Decision
 
-- **`Application`** orchestrates the backend: settings, database, modules, and server. It has
+- **`Application`** orchestrates the backend: settings, database, modules, and server. It injects the
+  handlers of the controllers in the `Server`: it asks each module for its routes and gives them to
+  the server before it starts. It has
   `start()` and `stop()`, checks the database role before it listens, and closes the requests, then
   the database. Nothing else reads the environment or ends the process.
-- **`Server`** orchestrates the web server. It is the port: register the routes, start, stop.
+- **`Server`** orchestrates the web server. It is the port: receive the routes, start, stop. It does
+  not import, build, or look for a controller, a use case, or a store.
   `ElysiaServer` is its only adapter, and the only file that imports Elysia. Controllers keep the
   present `ApiRequest` and `ApiResponse` and do not know the framework.
 - **Modules.** `Container` is divided into one composition class for each area, such as
-  `NutritionModule`. Each one builds its stores, use cases, and controllers, and registers its
-  routes. `Application` lists them.
+  `NutritionModule`. Each one builds its stores, use cases, and controllers, and returns its
+  routes: method, path, and handler. It does not know the server, and `Application` does not know
+  how a controller is built.
 - **One pipeline.** The checks of the present `ApiServer` (origin, body limits, correlation, CSRF,
   address, security headers, log) stay one ordered list in our own class. Elysia hooks call it.
   Validation stays in the contracts, with Zod: Elysia does not validate a second time.
