@@ -223,6 +223,8 @@ test('029/AC-013.1 Comi outra coisa reaches every way to log, with the recent fo
 });
 
 test('029/AC-014.1 a past day opened from Agora is logged, edited, and deleted', async ({ page, request }) => {
+  // The deletion alone waits six seconds for an undo.
+  test.setTimeout(90_000);
   const [oat] = await seedFoods([{ namePt: unique('Aveia'), nutrients: { calories: 380 } }]);
   const a = await member(request, 'now-past');
   const { today } = await readDay(request, a.token);
