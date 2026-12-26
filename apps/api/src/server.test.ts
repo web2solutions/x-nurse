@@ -69,6 +69,15 @@ describe('Server port over node:http (035/FR-016, T-031)', () => {
     }
   });
 
+  it('refuses a second handler for the same method and path', () => {
+    const route = {
+      method: 'GET', path: '/one', handler: async () => ({ status: 200, body: {} }),
+    };
+    const server = new ApiServer(new Router(), []).register([route]);
+    expect(() => server.register([route])).toThrow('GET /one is already registered');
+    expect(() => server.register([{ ...route, method: 'PUT' }])).not.toThrow();
+  });
+
   it('finishes the open request and does not wait for the idle client (AC-016.4)', async () => {
     const held = new HeldRoute();
     const server = new ApiServer(new Router(), []).register(held.routes());

@@ -1,8 +1,8 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -16,15 +16,6 @@ const env = {
   SITE_URL: 'http://127.0.0.1:3100',
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
-
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
 
 describe('agenda week (001/FR-052, FR-054)', () => {
   it('returns Monday through Sunday and refuses a bad day', async () => {
@@ -42,12 +33,14 @@ describe('agenda week (001/FR-052, FR-054)', () => {
             '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -132,8 +125,7 @@ describe('agenda week (001/FR-052, FR-054)', () => {
         .flatMap((column) => column.doses)
         .filter((dose) => dose.name === 'TB-500')).toEqual([]);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -152,12 +144,14 @@ describe('agenda week (001/FR-052, FR-054)', () => {
             '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -229,8 +223,7 @@ describe('agenda week (001/FR-052, FR-054)', () => {
         .flatMap((column) => column.doses);
       expect(memberDoses.every((dose) => dose.name === 'TB-500')).toBe(true);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 });

@@ -1,5 +1,4 @@
 import { createHash, createHmac } from 'node:crypto';
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import {
   hashPassword, migrateUp, migrationsDirectory, PostgresFoodStore,
@@ -7,7 +6,8 @@ import {
 import { Food } from '@x-nurse/application';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import type { Sequelize } from 'sequelize';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -23,15 +23,6 @@ const env = {
 };
 
 const editorId = '00000000-0000-4000-8000-000000000721';
-
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
 
 type Caller = (method: string, path: string, token?: string, body?: unknown) => Promise<Response>;
 
@@ -85,12 +76,14 @@ describe('coach routes', () => {
     const database: Sequelize = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call: Caller = (method, path, token, body) => fetch(`${base}${path}`, {
       method,
       headers: {
@@ -383,8 +376,7 @@ describe('coach routes', () => {
       expect(closed.status).toBe(200);
       expect(await closed.json()).toMatchObject({ deletedGroup: true, ownerAccountId: null });
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 });

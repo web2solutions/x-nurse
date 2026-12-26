@@ -3,7 +3,7 @@ import {
   peptideGuideSeedFile, peptideInsightsSeedFile, peptideVialSeedFile,
 } from '@x-nurse/adapters';
 import type { Env } from './api-config';
-import type { OpenDatabase } from './container';
+import type { OpenDatabase } from './application';
 import SeedImportFailure from './seed-import-failure';
 
 /** Guides and the in-house glossary (XNU-154), matched by slug: a second run changes nothing. */

@@ -141,8 +141,8 @@ Lands on `dev` through a pull request, with the present verification.
 | --- | --- | --- |
 | No fixed address of the former host. In production a missing address fails the build | `apps/web/vite.config.ts`, `apps/site/src/lib/urls.ts`, `apps/site/src/lib/browser-api.ts`, `apps/site/src/middleware.ts`, `apps/backoffice-web/middleware.js` | They point to hosts that answer 402 |
 | nginx forwards `/v1`; the site middleware reads `API_ORIGIN`, and the backoffice one is removed at the end | the same middleware files | One hop less |
-| Mail mode `smtp` with `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`; production needs it in place of `GMAIL_*` | `apps/api/src/api-config.ts`, `container.ts`, `packages/adapters/src/gmail-mailer.ts` | 0057. Without it the API does not start |
-| `SITE_INTERNAL_URL`, by default `SITE_URL`, for the signed refresh | `api-config.ts`, `container.ts` | The call stays on the local address and is not public |
+| Mail mode `smtp` with `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`; production needs it in place of `GMAIL_*` | `apps/api/src/api-config.ts`, `shared-services.ts`, `packages/adapters/src/gmail-mailer.ts` | 0057. Without it the API does not start |
+| `SITE_INTERNAL_URL`, by default `SITE_URL`, for the signed refresh | `api-config.ts`, `shared-services.ts` | The call stays on the local address and is not public |
 | Redirects of `/confirmar-email` and `/profissional/senha` to the app, and a test that every link a message can hold opens a page | `apps/site/next.config.mjs` | Without them, two account messages lead to a missing page. Check that the app has the page of the second link |
 | Backup and restore against a server, with a check that works in an empty product | `infra/server/backup.sh`, beside `tools/dev/db-backup.sh` | The present script needs Docker and counts `groups`, which starts empty |
 | The setup, nginx, systemd, Postfix, and release files | `infra/server/` | FR-002 |
@@ -399,7 +399,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 | Step | Change | Proof |
 | --- | --- | --- |
 | 1 | `Server`, the port: `register`, `start`, `stop`. The present `node:http` code becomes its first adapter. `Application` takes the database, the check of the database role, the server, and the order of closing. `serve.ts` only starts it and passes on the signals | Present tests; a stop during a request finishes the request, and a connection kept open by a client does not hold the process |
-| 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method and path is the same before and after, compared by a test |
+| 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method, path, and handler is the same before and after: compared once, and the result is in the pull request. A route registered twice stops the start |
 | 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal. An architecture test refuses `elysia` outside `ElysiaServer` |
 | 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
 | 5 | The import of guides leaves the start of the API and becomes a step of the release | Two instances start together and write nothing |
