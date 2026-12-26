@@ -126,7 +126,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0006 | Customer session lifetime | Accepted |
 | 0007 | x-coach name and domain extension | Accepted |
 | 0008 | Shared interface composition | Accepted |
-| 0009 | Production mail through Gmail SMTP | Accepted |
+| 0009 | Production mail through Gmail SMTP | Accepted, superseded by 0057 |
 | 0010 | Group settings and the assume-taken window | Accepted |
 | 0011 | Members, the single-use invitation, and what a linked member sees | Accepted |
 | 0012 | The profile belongs to the member, and its health fields are sealed | Accepted |

@@ -25,6 +25,10 @@
 
 ## 2. Approach
 
+> On 2026-12-26 the owner decided that PM2 runs the API and the site with Bun in cluster mode, with
+> more than one instance when needed, and that the backend moves to Elysia (XNU-406). Its own plan
+> will replace the systemd services of this one. Do not build those services before that.
+
 ```
 visitor ──HTTPS──> firewall ──80, 443──> nginx ──> /app and backoffice files
                                            ├─────> API   127.0.0.1:8788
@@ -141,6 +145,9 @@ Lands on `dev` through a pull request, with the present verification.
 | Redirects of `/confirmar-email` and `/profissional/senha` to the app, and a test that every link a message can hold opens a page | `apps/site/next.config.mjs` | Without them, two account messages lead to a missing page. Check that the app has the page of the second link |
 | Backup and restore against a server, with a check that works in an empty product | `infra/server/backup.sh`, beside `tools/dev/db-backup.sh` | The present script needs Docker and counts `groups`, which starts empty |
 | The setup, nginx, systemd, Postfix, and release files | `infra/server/` | FR-002 |
+
+The former deploy does not work with this code: it has no mail queue, and its backoffice has no
+`API_ORIGIN`. It is off (0054) and answers 402, and phase H removes it.
 
 Tests: unit tests of the settings and of the transport; the existing browser suites; a shell
 check of `infra/server`; and the setup run twice in a disposable Ubuntu 24.04.
@@ -274,15 +281,16 @@ which rights the migrations need to create the application roles, and give no mo
 
 | File | Names |
 | --- | --- |
-| `api.env` | `APP_ENV=production`, `API_HOST=127.0.0.1`, `API_PORT=8788`, `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY`, `HEALTH_FIELD_KEYS`, `JOB_SECRET`, `SITE_URL`, `SITE_INTERNAL_URL=http://127.0.0.1:3100`, `SITE_REFRESH_SECRET`, `APP_ORIGIN`, `BACKOFFICE_ORIGIN`, `ALLOWED_ORIGINS`, `CLIENT_ADDRESS_HEADER=x-real-ip`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `MAIL_FROM`, `GUIDE_SEED=off`, `PUBLIC_NAME_GUARD_FILE` |
+| `api.env` | `APP_ENV=production`, `API_HOST=127.0.0.1`, `API_PORT=8788`, `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY`, `HEALTH_FIELD_KEYS`, `JOB_SECRET`, `SITE_URL`, `SITE_INTERNAL_URL=http://127.0.0.1:3100`, `SITE_REFRESH_SECRET`, `APP_ORIGIN`, `BACKOFFICE_ORIGIN`, `ALLOWED_ORIGINS`, `CLIENT_ADDRESS_HEADER=x-real-ip`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `MAIL_FROM`, `SECURITY_MAIL_TO`, `GUIDE_SEED=off`, `PUBLIC_NAME_GUARD_FILE` |
 | `api.env`, optional | `GOOGLE_CLIENT_ID` and secret, the three `PUSH_VAPID_*`, `LABEL_READER_*`, `MEAL_READER_KEY`, `MEAL_READER_FREE_*`. A missing one turns that feature off |
 | `site.env` | `APP_ENV=production`, `API_ORIGIN=http://127.0.0.1:8788`, `SITE_REFRESH_SECRET` |
 | `migrate.env` | `APP_ENV=production`, `MIGRATION_DATABASE_URL`, `DATABASE_URL` |
-| Build only, public | `VITE_API_URL=https://api.x-coach.app`, `VITE_SITE_URL=https://x-coach.app`, `VITE_BASE=/app/`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` |
+| Build only, public | `VITE_API_URL=https://api.x-coach.app`, `VITE_SITE_URL=https://x-coach.app`, `VITE_BASE=/app/`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL=https://x-coach.app/app`, `NEXT_PUBLIC_SITE_URL` |
 
 `APP_ORIGIN` is an origin without `/app`, so the site redirects the links of the messages. It does
 not redirect `/confirmar-email` and `/profissional/senha` today: phase B adds both.
-`VITE_PREVIEW_LOGIN` is never set. The owner keeps a copy of `HEALTH_FIELD_KEYS` and
+The site needs `/app` in its own setting, because its links to pages such as `/hoje` have no
+redirect. `VITE_PREVIEW_LOGIN` is never set. The owner keeps a copy of `HEALTH_FIELD_KEYS` and
 `OPERATOR_SECRET_KEY` outside the server: without them a restored backup cannot be read.
 
 **Package.** `.github/workflows/release-package.yml`, started by hand, replaces
@@ -336,7 +344,8 @@ limits change, or the owner chooses a larger server. It never leaves the server'
 The secret of the jobs reaches `curl` through a file, never the command line, where other users
 could read it.
 
-**Backup.** `pg_dump -Fc`, encrypted with `age` for the owner's public key, sent with `rclone` to a
+**Backup.** The role `xnurse_backup` has `LOGIN`, `BYPASSRLS`, and `pg_read_all_data`, and no right to
+write: the tables force row-level security, so `pg_dump` refuses the owner role. `pg_dump -Fc`, encrypted with `age` for the owner's public key, sent with `rclone` to a
 bucket whose key can write and not delete, and locked for 30 days. Default: Backblaze B2, which
 has 10 GB free. The server keeps the last two encrypted copies. The database passwords and the
 files of `/etc/xnurse` are not in it.
@@ -401,7 +410,7 @@ No change. The database starts from the committed migrations and catalog.
 
 ## 5. Interfaces and contracts
 
-- New API settings: `SMTP_HOST`, `SMTP_PORT`, `SITE_INTERNAL_URL`. Removed: `GMAIL_USER`,
+- New API settings: `SMTP_HOST`, `SMTP_PORT`, `SECURITY_MAIL_TO`, `SITE_INTERNAL_URL`. Removed: `GMAIL_USER`,
   `GMAIL_APP_PASSWORD`.
 - Commands on the server: `setup.sh`, `xnurse-release <commit> <sha256>`, `xnurse-return`,
   `backup.sh backup`, `backup.sh restore <file> <database>`.
@@ -464,7 +473,7 @@ needs E. G needs all of them. H needs G.
 | --- | --- |
 | Size of the package, and whether the seed needs development dependencies | Phase B, first build |
 | Rights the migrations need from the owner role | Phase B, in a disposable PostgreSQL 16 |
-| Whether the site build needs a running API | Phase B |
+| Whether the site build needs a running API | It does not: checked on 2026-12-26 with no API |
 | Memory of the two Bun processes under load | Phase E |
 | Values of the ImprovMX records | Phase D, from its panel |
 | Whether the free relay accepts the domain without a manual review | Phase C |

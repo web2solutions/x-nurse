@@ -13,7 +13,7 @@ the Playwright proof where one exists.
 Spot-checked on 2026-12-16 in this worktree: `packages/contracts/src/openapi.test.ts`,
 `packages/contracts/src/parse-body.test.ts`, `packages/domain/src/interpreter.test.ts`,
 `packages/domain/src/stock-alerts.test.ts`, `packages/domain/src/session-policy.test.ts`,
-`packages/adapters/src/audience.test.ts`, `packages/adapters/src/gmail-mailer.test.ts`,
+`packages/adapters/src/audience.test.ts`, `packages/adapters/src/smtp-mailer.test.ts`,
 `packages/adapters/src/customer-auth-flow.test.ts` — 34 tests, 0 failures. The remaining
 rows name tests that run in the CI `checks` and `e2e` jobs on every pull request.
 
@@ -30,7 +30,7 @@ database, real API and Mailpit. They exercise the stored Argon2id prefix, missin
 marker, credential rotation, replay and the owner alert, seven idle days, thirty absolute
 days, the operator-to-customer boundary and the tenth failed customer sign-in. These
 assertions must pass again in CI on this change. A Mailpit result verifies the application's
-mail content and routing. Production Gmail delivery remains an operational check.
+mail content and routing. Production mail delivery remains an operational check.
 
 XNU-235 also exercised `e2e/operator-auth.spec.ts` separately on Chromium and PostgreSQL.
 A support operator could not remove a required factor. After moving to a role with an
@@ -55,7 +55,7 @@ The [ASVS checklist](../../security/asvs-l2.md#16-verification-runs) records the
 
 - **2.4.4.** `ArgonHasher` calls `hashPassword` with the reviewed parameters. 002/NFR-004 and T-130 cover read and dose-confirmation latency. The [local cost sample](load-report.md#password-cost) covers one and four concurrent requests. Repeat at deployed limits and expected concurrency before signing off.
 - **2.5.4.** Record a redacted production account inventory confirming no demo identities. On 2026-12-26 both production builds with `VITE_PREVIEW_LOGIN=1` showed blank email and password fields on `/entrar` in fresh Chromium contexts. Neither emitted demo addresses in JavaScript. See 006/T-035. The hosted inventory remains a separate check.
-- **2.10.1–3.** 002/NFR-002 keeps secrets out of source. Decision 0009 specifies a Gmail app password. The API checks a dedicated jobs credential and compares it in `OperationsController`. 026/NFR-004 and decision 0042 govern protected CI credentials. [Configuration review](configuration-review.md) records hosting metadata and the remaining operational checks. Obtain redacted owner evidence of distinct production roles, secret storage and rotation, permissions on production configuration, and branch restrictions on provider environments. Record setting names, scope and review date only.
+- **2.10.1–3.** 002/NFR-002 keeps secrets out of source. The API holds no mail password: the relay key stays in the queue of the server (decision 0057). The API checks a dedicated jobs credential and compares it in `OperationsController`. 026/NFR-004 and decision 0042 govern protected CI credentials. [Configuration review](configuration-review.md) records hosting metadata and the remaining operational checks. Obtain redacted owner evidence of distinct production roles, secret storage and rotation, permissions on production configuration, and branch restrictions on provider environments. Record setting names, scope and review date only.
 
 ## Acceptance criteria
 
@@ -90,7 +90,7 @@ The [ASVS checklist](../../security/asvs-l2.md#16-verification-runs) records the
 | AC-026.1 | `apps/api/src/csrf-guard.test.ts` (a cookie-authenticated request without the anti-forgery token is rejected); `e2e/account-sessions.spec.ts` (missing marker with a live cookie) | unit, e2e | Covered |
 | AC-026.2 | `packages/adapters/src/customer-auth-flow.test.ts` › "renews by replacing the credential and ends the sign-in on reuse", "treats a lost renewal race as reuse"; `packages/domain/src/session-policy.test.ts` › "treats a replaced credential as reuse"; `e2e/account-sessions.spec.ts` (replay from a separate request context ends the browser sign-in) | unit, integration, e2e | Covered |
 | AC-027.1 | `apps/api/src/container.test.ts` › "refuses an 11-character and a breached password, accepts 128 characters"; `packages/adapters/src/customer-auth-flow.test.ts` (002/FR-027); `e2e/customer-auth.spec.ts` | integration, e2e | Covered |
-| AC-028.1 | `packages/adapters/src/gmail-mailer.test.ts` › "keeps the FR-028 notice free of secrets and sign-in links"; `packages/adapters/src/mailpit-mailer.test.ts` (002/FR-028); `e2e/change-password.spec.ts` and `e2e/operator-auth.spec.ts` (Mailpit) | unit, e2e | Covered |
+| AC-028.1 | `packages/adapters/src/smtp-mailer.test.ts` › "keeps the FR-028 notice free of secrets and sign-in links"; `packages/adapters/src/mailpit-mailer.test.ts` (002/FR-028); `e2e/change-password.spec.ts` and `e2e/operator-auth.spec.ts` (Mailpit) | unit, e2e | Covered |
 | AC-029.1 | `e2e/customer-auth.spec.ts` (stale Google confirmation leaves sessions intact, fresh proof succeeds), `e2e/operator-auth.spec.ts` (factor removal), `e2e/account-security.spec.ts` › "an e-mail change without the current password is refused on the real screen"; `packages/adapters/src/customer-auth-flow.test.ts` › "refuses an e-mail change without the current password and completes it after confirmation"; `apps/api/src/container.test.ts` (change without password is 400, wrong password is 403); `e2e/account-succession.spec.ts` (close account asks for the current password) | e2e, integration | Covered |
 | AC-030.1 | `packages/adapters/src/customer-auth-flow.test.ts` (a password change ends every other session); `apps/api/src/container.test.ts` (AC-030.1); `e2e/password-recovery.spec.ts` (XNU-90); `e2e/change-password.spec.ts` (two browsers) | integration, e2e | Covered |
 | AC-030.2 | `packages/domain/src/session-policy.test.ts` › "ends after 7 days without use and 30 days after sign-in" (decision 0006); `packages/adapters/src/customer-auth-flow.test.ts` › "ends a session after 7 idle days and on sign-out"; `e2e/account-sessions.spec.ts` (independent idle and absolute clock changes) | unit, integration, e2e | Covered |

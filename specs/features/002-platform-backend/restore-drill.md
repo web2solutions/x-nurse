@@ -41,3 +41,17 @@ a restore defect — the restored database matched the source exactly.
 
 Retention: the script keeps `xnurse-*.dump` files for 30 days and prunes older
 files on every backup run (no file was old enough to prune on 2026-12-16).
+
+## Drill 2026-12-26 — the script of the owner's server
+
+`infra/server/backup.sh` (035/T-009) ran in disposable PostgreSQL 16 containers with the real
+`pg_dump`, `age`, and `rclone`. No server and no remote storage were used: the remote was a
+local directory. The first drill on the server is 035/T-022.
+
+| Step | Result |
+| --- | --- |
+| Backup as a role without `BYPASSRLS` | Refused by `pg_dump`, and no file or success was recorded |
+| Backup as the backup role | One encrypted dump of 2.8 MB, and one file with the roles and the counts |
+| Restore into an empty second cluster | 115 migrations and 406 products, equal to the source |
+| Structure | 154 tables and 226 row-level security policies, equal to the source |
+| Restore over an existing database, and with another key | Refused |

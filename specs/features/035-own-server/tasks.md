@@ -41,7 +41,8 @@
 
 ## Progress
 
-Linear holds the progress. T-001 was done on 2026-12-26.
+Linear holds the progress. T-001, T-006, T-007, T-008, and the script of T-009
+were done on 2026-12-26 (XNU-368, XNU-384). The proof on the server belongs to T-010, T-019, and T-022.
 
 ## Done when
 
