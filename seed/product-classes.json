@@ -1,0 +1,572 @@
+[
+  {
+    "name": "17α-Alkylated Oral AAS",
+    "label": "Esteroide oral 17α-alquilado",
+    "plant": false
+  },
+  {
+    "name": "17α-alkylated oral DHT-derivative",
+    "label": "Esteroide oral 17α-alquilado, derivado do DHT",
+    "plant": false
+  },
+  {
+    "name": "19-nor Anabolic-Androgenic Steroid",
+    "label": "Esteroide 19-nor",
+    "plant": false
+  },
+  {
+    "name": "5-Alpha-Reductase Inhibitor (Type I and II)",
+    "label": "Inibidor da 5-alfa-redutase (tipos I e II)",
+    "plant": false
+  },
+  {
+    "name": "5-Alpha-Reductase Inhibitor (Type II)",
+    "label": "Inibidor da 5-alfa-redutase (tipo II)",
+    "plant": false
+  },
+  {
+    "name": "ACE Inhibitor",
+    "label": "Inibidor da ECA",
+    "plant": false
+  },
+  {
+    "name": "AMPK Activator (Sesquiterpene Ketone)",
+    "label": "Ativador da AMPK (cetona sesquiterpênica)",
+    "plant": false
+  },
+  {
+    "name": "AMPK Activator / Isoquinoline Alkaloid",
+    "label": "Ativador da AMPK / alcaloide isoquinolínico",
+    "plant": false
+  },
+  {
+    "name": "Active B12 Vitamer",
+    "label": "Forma ativa da vitamina B12",
+    "plant": false
+  },
+  {
+    "name": "Adaptogen",
+    "label": "Adaptógeno",
+    "plant": false
+  },
+  {
+    "name": "Adaptogen / HPA-axis Modulator",
+    "label": "Adaptógeno / modulador do eixo HPA",
+    "plant": false
+  },
+  {
+    "name": "Adaptogenic Botanical",
+    "label": "Botânico adaptógeno",
+    "plant": true
+  },
+  {
+    "name": "Adrenergic Thermogenic (β3 Agonist)",
+    "label": "Termogênico adrenérgico (agonista β3)",
+    "plant": false
+  },
+  {
+    "name": "Aldosterone Antagonist / Antiandrogen",
+    "label": "Antagonista da aldosterona / antiandrógeno",
+    "plant": false
+  },
+  {
+    "name": "Alpha-2 Adrenergic Antagonist",
+    "label": "Antagonista alfa-2 adrenérgico",
+    "plant": false
+  },
+  {
+    "name": "Angiotensin II Receptor Blocker (ARB)",
+    "label": "Bloqueador do receptor de angiotensina II (BRA)",
+    "plant": false
+  },
+  {
+    "name": "Angiotensin II Receptor Blocker (ARB) / PPAR-γ Partial Agonist",
+    "label": "Bloqueador do receptor de angiotensina II (BRA) / agonista parcial do PPAR-γ",
+    "plant": false
+  },
+  {
+    "name": "Aromatase Inhibitor (Non-Steroidal, 3rd Generation)",
+    "label": "Inibidor não esteroidal da aromatase (3ª geração)",
+    "plant": false
+  },
+  {
+    "name": "Aryl-Propionamide SARM",
+    "label": "SARM aril-propionamida",
+    "plant": false
+  },
+  {
+    "name": "Aryl-Propionamide SARM (Full AR Agonist)",
+    "label": "SARM aril-propionamida (agonista total do receptor de androgênio)",
+    "plant": false
+  },
+  {
+    "name": "Benzoate-Ester SARM Prodrug",
+    "label": "Pró-fármaco de SARM (éster benzoato)",
+    "plant": false
+  },
+  {
+    "name": "Beta-Glucuronidase Inhibitor / Estrogen Clearance Adjunct",
+    "label": "Inibidor da beta-glicuronidase / apoio à depuração do estrogênio",
+    "plant": false
+  },
+  {
+    "name": "Biflavonoid / CYP3A4 Inhibitor",
+    "label": "Biflavonoide / inibidor da CYP3A4",
+    "plant": false
+  },
+  {
+    "name": "Biguanide",
+    "label": "Biguanida",
+    "plant": false
+  },
+  {
+    "name": "Botanical",
+    "label": "Botânico",
+    "plant": true
+  },
+  {
+    "name": "Brassinosteroid Analog / Steroidal Sapogenin",
+    "label": "Análogo de brassinosteroide / sapogenina esteroidal",
+    "plant": false
+  },
+  {
+    "name": "Calcium Channel Blocker",
+    "label": "Bloqueador do canal de cálcio",
+    "plant": false
+  },
+  {
+    "name": "Calcium Delivery Salt",
+    "label": "Sal de cálcio",
+    "plant": false
+  },
+  {
+    "name": "Chelated Magnesium Salt",
+    "label": "Sal de magnésio quelado",
+    "plant": false
+  },
+  {
+    "name": "Chelated Mineral",
+    "label": "Mineral quelado",
+    "plant": false
+  },
+  {
+    "name": "Conditionally Essential Amino Acid",
+    "label": "Aminoácido condicionalmente essencial",
+    "plant": false
+  },
+  {
+    "name": "DHT-Derived 17α-Alkylated Oral AAS",
+    "label": "Esteroide oral 17α-alquilado, derivado do DHT",
+    "plant": false
+  },
+  {
+    "name": "DHT-Derived Anabolic Steroid (Non-Aromatizing)",
+    "label": "Esteroide derivado do DHT (não aromatiza)",
+    "plant": false
+  },
+  {
+    "name": "Dopamine D2 Agonist / Prolactin Inhibitor",
+    "label": "Agonista dopaminérgico D2 / inibidor da prolactina",
+    "plant": false
+  },
+  {
+    "name": "Dopamine D2/D3 Agonist (Non-Ergot)",
+    "label": "Agonista dopaminérgico D2/D3 (não ergolínico)",
+    "plant": false
+  },
+  {
+    "name": "Ergogenic Amino Acid",
+    "label": "Aminoácido ergogênico",
+    "plant": false
+  },
+  {
+    "name": "Ergogenic Amino Acid Derivative",
+    "label": "Derivado ergogênico de aminoácido",
+    "plant": false
+  },
+  {
+    "name": "Essential Trace Mineral",
+    "label": "Mineral traço essencial",
+    "plant": false
+  },
+  {
+    "name": "Estrogen Metabolism Modulator",
+    "label": "Modulador do metabolismo do estrogênio",
+    "plant": false
+  },
+  {
+    "name": "Exogenous Ketone Body",
+    "label": "Corpo cetônico exógeno",
+    "plant": false
+  },
+  {
+    "name": "Fat-Soluble Antioxidant Vitamin",
+    "label": "Vitamina antioxidante lipossolúvel",
+    "plant": false
+  },
+  {
+    "name": "Flavonoid / CD38 Inhibitor",
+    "label": "Flavonoide / inibidor da CD38",
+    "plant": false
+  },
+  {
+    "name": "Flavonol / GABA-A Modulator",
+    "label": "Flavonol / modulador do GABA-A",
+    "plant": false
+  },
+  {
+    "name": "GABA-A Positive Allosteric Modulator",
+    "label": "Modulador alostérico positivo do GABA-A",
+    "plant": false
+  },
+  {
+    "name": "Glutathione Precursor / Antioxidant",
+    "label": "Precursor da glutationa / antioxidante",
+    "plant": false
+  },
+  {
+    "name": "GnRH Agonist",
+    "label": "Agonista do GnRH",
+    "plant": false
+  },
+  {
+    "name": "GnRH Superagonist",
+    "label": "Superagonista do GnRH",
+    "plant": false
+  },
+  {
+    "name": "Gonadotropin (FSH + LH)",
+    "label": "Gonadotrofina (FSH + LH)",
+    "plant": false
+  },
+  {
+    "name": "Gonadotropin (FSH)",
+    "label": "Gonadotrofina (FSH)",
+    "plant": false
+  },
+  {
+    "name": "HMG-CoA Reductase Inhibitor (Statin)",
+    "label": "Inibidor da HMG-CoA redutase (estatina)",
+    "plant": false
+  },
+  {
+    "name": "HPG-Axis Stimulator (KISS1R Agonist)",
+    "label": "Estimulador do eixo HPG (agonista do KISS1R)",
+    "plant": false
+  },
+  {
+    "name": "Hepatoprotective Bile Acid",
+    "label": "Ácido biliar hepatoprotetor",
+    "plant": false
+  },
+  {
+    "name": "Humic Phytocomplex / Natty-T Adjuvant",
+    "label": "Fitocomplexo húmico / apoio à testosterona natural",
+    "plant": false
+  },
+  {
+    "name": "Injectable 19-Nor AAS",
+    "label": "Esteroide 19-nor injetável",
+    "plant": false
+  },
+  {
+    "name": "Injectable 19-Nor Anabolic Steroid",
+    "label": "Esteroide 19-nor injetável",
+    "plant": false
+  },
+  {
+    "name": "Injectable AAS (5α-reduced boldenone analog / Δ1-DHT)",
+    "label": "Esteroide injetável (análogo 5α-reduzido da boldenona / Δ1-DHT)",
+    "plant": false
+  },
+  {
+    "name": "Injectable AAS (Base)",
+    "label": "Esteroide injetável (base)",
+    "plant": false
+  },
+  {
+    "name": "Injectable AAS (Testosterone Analog)",
+    "label": "Esteroide injetável (análogo da testosterona)",
+    "plant": false
+  },
+  {
+    "name": "Injectable DHT-Derivative AAS",
+    "label": "Esteroide injetável derivado do DHT",
+    "plant": false
+  },
+  {
+    "name": "Injectable Testosterone Blend (4-ester)",
+    "label": "Mistura injetável de testosterona (4 ésteres)",
+    "plant": false
+  },
+  {
+    "name": "Insulin-Sensitizing / Anxiolytic Supplement",
+    "label": "Sensibilizador à insulina / ansiolítico",
+    "plant": false
+  },
+  {
+    "name": "LH Analog / Gonadotropin",
+    "label": "Análogo do LH / gonadotrofina",
+    "plant": false
+  },
+  {
+    "name": "Lipotropic Nutrient Injection (MIC + carnitine + B-complex)",
+    "label": "Injeção de nutrientes lipotrópicos (MIC, carnitina e complexo B)",
+    "plant": false
+  },
+  {
+    "name": "Marine-derived PUFA",
+    "label": "Ácidos graxos poli-insaturados de origem marinha",
+    "plant": false
+  },
+  {
+    "name": "Medicinal Mushroom / Ergogenic Adaptogen",
+    "label": "Cogumelo medicinal / adaptógeno ergogênico",
+    "plant": false
+  },
+  {
+    "name": "Membrane Phospholipid / Cortisol Modulator",
+    "label": "Fosfolipídio de membrana / modulador do cortisol",
+    "plant": false
+  },
+  {
+    "name": "Methyl Donor / Folate Cofactor",
+    "label": "Doador de metila / cofator do folato",
+    "plant": false
+  },
+  {
+    "name": "Methyl Donor / Liver Support",
+    "label": "Doador de metila / apoio ao fígado",
+    "plant": false
+  },
+  {
+    "name": "Methyl Donor / Osmolyte",
+    "label": "Doador de metila / osmólito",
+    "plant": false
+  },
+  {
+    "name": "Mineral Chelate",
+    "label": "Mineral quelado",
+    "plant": false
+  },
+  {
+    "name": "Mineral/Vitamin Stack",
+    "label": "Combinação de minerais e vitamina",
+    "plant": false
+  },
+  {
+    "name": "Mitochondrial Cofactor / Lipid-Phase Antioxidant",
+    "label": "Cofator mitocondrial / antioxidante de fase lipídica",
+    "plant": false
+  },
+  {
+    "name": "NPC1L1 Inhibitor / Lipid Ancillary",
+    "label": "Inibidor da NPC1L1 / apoio lipídico",
+    "plant": false
+  },
+  {
+    "name": "Natural Testosterone Support Herb",
+    "label": "Erva de apoio à testosterona natural",
+    "plant": true
+  },
+  {
+    "name": "Nitric Oxide Precursor / Vasodilator",
+    "label": "Precursor do óxido nítrico / vasodilatador",
+    "plant": false
+  },
+  {
+    "name": "Non-Selective Beta-Blocker",
+    "label": "Betabloqueador não seletivo",
+    "plant": false
+  },
+  {
+    "name": "Non-Steroidal Aromatase Inhibitor (Type II)",
+    "label": "Inibidor não esteroidal da aromatase (tipo II)",
+    "plant": false
+  },
+  {
+    "name": "Non-Steroidal SARM (Partial AR Agonist)",
+    "label": "SARM não esteroidal (agonista parcial do receptor de androgênio)",
+    "plant": false
+  },
+  {
+    "name": "Nonsteroidal Selective Androgen Receptor Modulator",
+    "label": "Modulador seletivo não esteroidal do receptor de androgênio (SARM)",
+    "plant": false
+  },
+  {
+    "name": "Nrf2 Activator (Phenolic Diterpene)",
+    "label": "Ativador do Nrf2 (diterpeno fenólico)",
+    "plant": false
+  },
+  {
+    "name": "Oral 17α-Alkylated AAS",
+    "label": "Esteroide oral 17α-alquilado",
+    "plant": false
+  },
+  {
+    "name": "Oral 17α-Alkylated AAS (DHT-derived)",
+    "label": "Esteroide oral 17α-alquilado, derivado do DHT",
+    "plant": false
+  },
+  {
+    "name": "Oral 17α-Alkylated DHT Derivative",
+    "label": "Esteroide oral 17α-alquilado, derivado do DHT",
+    "plant": false
+  },
+  {
+    "name": "Oral Anabolic Steroid (17α-alkylated)",
+    "label": "Esteroide oral 17α-alquilado",
+    "plant": false
+  },
+  {
+    "name": "Oral C17α-Alkylated AAS (DHT-derivative)",
+    "label": "Esteroide oral 17α-alquilado, derivado do DHT",
+    "plant": false
+  },
+  {
+    "name": "Oral DHT Derivative (Ancillary)",
+    "label": "Derivado oral do DHT (apoio)",
+    "plant": false
+  },
+  {
+    "name": "PDE5 Inhibitor",
+    "label": "Inibidor da PDE5",
+    "plant": false
+  },
+  {
+    "name": "PPAR-δ Agonist",
+    "label": "Agonista do PPAR-δ",
+    "plant": false
+  },
+  {
+    "name": "Partial Agonist SARM",
+    "label": "SARM agonista parcial",
+    "plant": false
+  },
+  {
+    "name": "Pentose Sugar / ATP Substrate",
+    "label": "Pentose / substrato do ATP",
+    "plant": false
+  },
+  {
+    "name": "Peripheral Vasodilator / Hair Growth Stimulant",
+    "label": "Vasodilatador periférico / estímulo ao cabelo",
+    "plant": false
+  },
+  {
+    "name": "Phytoecdysteroid",
+    "label": "Fitoecdisteroide",
+    "plant": false
+  },
+  {
+    "name": "Polyphenolic Flavonol / Glucose Disposal Adjunct",
+    "label": "Flavonol polifenólico / apoio à captação de glicose",
+    "plant": false
+  },
+  {
+    "name": "Prohormone",
+    "label": "Pró-hormônio",
+    "plant": false
+  },
+  {
+    "name": "Prohormone (DHT Precursor)",
+    "label": "Pró-hormônio (precursor do DHT)",
+    "plant": false
+  },
+  {
+    "name": "Retinoid",
+    "label": "Retinoide",
+    "plant": false
+  },
+  {
+    "name": "SARM Prodrug Ester (Ostarine)",
+    "label": "Pró-fármaco de SARM (éster da ostarina)",
+    "plant": false
+  },
+  {
+    "name": "SERM (HPTA Stimulator)",
+    "label": "SERM (estimulador do eixo HPT)",
+    "plant": false
+  },
+  {
+    "name": "SERM (Selective Estrogen Receptor Modulator)",
+    "label": "Modulador seletivo do receptor de estrogênio (SERM)",
+    "plant": false
+  },
+  {
+    "name": "SERM (Triphenylethylene)",
+    "label": "SERM (trifeniletileno)",
+    "plant": false
+  },
+  {
+    "name": "Secosteroid Prohormone",
+    "label": "Pró-hormônio secosteroide",
+    "plant": false
+  },
+  {
+    "name": "Selective Androgen Receptor Modulator",
+    "label": "Modulador seletivo do receptor de androgênio (SARM)",
+    "plant": false
+  },
+  {
+    "name": "Selective Estrogen Receptor Modulator (SERM)",
+    "label": "Modulador seletivo do receptor de estrogênio (SERM)",
+    "plant": false
+  },
+  {
+    "name": "Serotonin / Melatonin Precursor Amino Acid",
+    "label": "Aminoácido precursor da serotonina e da melatonina",
+    "plant": false
+  },
+  {
+    "name": "Serotonin Precursor",
+    "label": "Precursor da serotonina",
+    "plant": false
+  },
+  {
+    "name": "Steroidal Aromatase Inhibitor (Suicide Inhibitor)",
+    "label": "Inibidor esteroidal da aromatase (irreversível)",
+    "plant": false
+  },
+  {
+    "name": "Steroidal SARM / Follistatin Inducer",
+    "label": "SARM esteroidal / indutor de folistatina",
+    "plant": false
+  },
+  {
+    "name": "Steroidogenic Botanical",
+    "label": "Botânico esteroidogênico",
+    "plant": true
+  },
+  {
+    "name": "Thiazide Diuretic",
+    "label": "Diurético tiazídico",
+    "plant": false
+  },
+  {
+    "name": "Third-Generation Beta Blocker",
+    "label": "Betabloqueador de terceira geração",
+    "plant": false
+  },
+  {
+    "name": "Thyroid Micronutrient",
+    "label": "Micronutriente da tireoide",
+    "plant": false
+  },
+  {
+    "name": "Topical Androgen Receptor Inhibitor",
+    "label": "Inibidor tópico do receptor de androgênio",
+    "plant": false
+  },
+  {
+    "name": "Ultratrace Mineral / SHBG Modulator",
+    "label": "Mineral ultratraço / modulador da SHBG",
+    "plant": false
+  },
+  {
+    "name": "Water-Soluble Vitamin / Collagen Cofactor",
+    "label": "Vitamina hidrossolúvel / cofator do colágeno",
+    "plant": false
+  }
+]

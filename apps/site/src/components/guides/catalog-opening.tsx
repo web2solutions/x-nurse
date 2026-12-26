@@ -1,19 +1,30 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import type { ProductClass, StackSummary } from '@x-nurse/contracts';
 import Link from 'next/link';
 import { cn } from '@x-nurse/ui';
 import type { Product } from '../../lib/catalog';
-import { durationProp, timedForms, timedProp } from '../../lib/compound-scenes';
-import { domainGuides, drawnChains, type WorldType } from '../../lib/domain-guides';
+import {
+  durationProp, timedForms, timedProp, type Signal,
+} from '../../lib/compound-scenes';
+import {
+  accentOf, domainGuides, drawnChains, type WorldType,
+} from '../../lib/domain-guides';
 import { objectives, type ObjectiveKey } from '../../lib/objectives';
 import { itemFacts, type FactName } from '../../lib/item-facts';
 import type { Band } from '../../lib/list-bands';
+import {
+  countKinds, kindNames, substanceKind, type KindKey,
+} from '../../lib/harm-items';
+import { stacksWith } from '../../lib/harm-map';
 import { BandFilter } from './band-filter';
 import { FigureList, type FigureEntry } from './figure-list';
 import { OpeningFrame } from './guide-frame';
 import { PeptideCurtain } from './peptide-curtain';
+import { ListSignals, type InUse } from './signal-stage';
 
 type Opening = {
-  products: Product[]; list: Product[]; objective: ObjectiveKey | '';
+  products: Product[]; list: Product[];
+  objective: ObjectiveKey | '';
   objectiveHref: (key: ObjectiveKey | '') => string;
   bands: Band[]; band: string; bandTotal: number; bandHref: (key: string) => string;
 };
@@ -89,25 +100,9 @@ const shelf = ({ products, objective, objectiveHref }: Opening): ReactNode => {
   );
 };
 
-/** A cabinet with one drawer for each item of the result. */
-const cabinet = ({ list }: Opening): ReactNode => (list.length ? (
-  <FigureList
-    layout="wall"
-    label={`Armário com ${list.length} gavetas em 3D`}
-    hint="Toque em uma gaveta"
-    about="Veja os dados, compare ou abra a ficha"
-    scope="supply"
-    entries={list.map((product) => ({
-      href: `/controle-de-danos/${product.slug}`,
-      name: product.name,
-      note: product.profile.productClass ?? '',
-      ...detail(product, 'Classe'),
-      prop: { kind: 'drawer', color: domainGuides.supply.color, label: product.name },
-    }))}
-  />
-) : null);
+type SceneType = Exclude<WorldType, 'supply'>;
 
-const openings: Record<WorldType, (opening: Opening) => ReactNode> = {
+const openings: Record<SceneType, (opening: Opening) => ReactNode> = {
   peptide: ({ list }) => {
     const chains = drawnChains(list);
     return chains.length ? (
@@ -120,22 +115,22 @@ const openings: Record<WorldType, (opening: Opening) => ReactNode> = {
   steroid: timed('steroid'),
   SARM: timed('SARM'),
   supplement: shelf,
-  supply: cabinet,
 };
 
-const bandNames: Record<WorldType, string> = {
-  peptide: 'Tamanho', steroid: 'Duração', SARM: 'Duração', supplement: 'Objetivo', supply: 'Classe',
+const bandNames: Record<SceneType, string> = {
+  peptide: 'Tamanho', steroid: 'Duração', SARM: 'Duração', supplement: 'Objetivo',
 };
 
 /** The opening of one catalog list: its color, its count, and the scene of the result shown. */
 export function CatalogOpening({
   type, title, total, ...opening
-}: Opening & { type: WorldType; title: string; total: number }) {
+}: Opening & { type: SceneType; title: string; total: number }) {
   return (
     <OpeningFrame
       kind={type}
       title={type === 'SARM' ? title : title.toLocaleLowerCase('pt-BR')}
       total={total}
+      overlap
       tools={opening.bands.length ? (
         <BandFilter
           label={bandNames[type]}
@@ -148,5 +143,49 @@ export function CatalogOpening({
     >
       {openings[type](opening)}
     </OpeningFrame>
+  );
+}
+
+/** The opening of harm control: the body fills the screen, with what relates to it (005/FR-037). */
+export function HarmOpening({
+  title, signals, band, bandHref, use, stacks, items, classes, kind, kindHref,
+}: {
+  title: string; signals: Signal[];
+  band: string; bandHref: (key: string) => string;
+  use: InUse; stacks: StackSummary[];
+  /** The items of the search, of every kind. */
+  items: Product[];
+  classes: readonly ProductClass[];
+  kind: KindKey | ''; kindHref: (key: KindKey | '') => string;
+}) {
+  const { color, slug } = domainGuides.supply;
+  const keys = ['', ...signals.map(({ key }) => key)];
+  const kinds = countKinds(items.map((own) => ({ kind: substanceKind(own, classes) })));
+  return (
+    <section
+      style={{ '--domain': accentOf(color) } as CSSProperties}
+      className="border-b border-border bg-[radial-gradient(60%_70%_at_50%_45%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]"
+      data-list-opening="supply"
+    >
+      <ListSignals
+        title={title}
+        use={use}
+        signals={signals}
+        chosen={band}
+        hrefs={Object.fromEntries(keys.map((key) => [key, bandHref(key)]))}
+        kinds={kinds.map(({ key, count }) => ({
+          label: kindNames[key][count === 1 ? 0 : 1],
+          count,
+          href: kindHref(kind === key ? '' : key),
+          on: kind === key,
+        }))}
+        stacksOf={Object.fromEntries(
+          signals.map((own) => [own.key, stacksWith(own.items, stacks)]),
+        )}
+        guide={`/guia/${slug}`}
+        color={color}
+        className="lg:h-[calc(100dvh-4.125rem)] lg:max-h-[60rem] lg:min-h-[41rem]"
+      />
+    </section>
   );
 }

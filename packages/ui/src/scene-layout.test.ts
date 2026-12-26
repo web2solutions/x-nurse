@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'bun:test';
+import { atlasOutline } from './atlas-men';
+import atlasOrgans from './atlas-organs';
 import {
-  STRAND_LIMIT, chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, pourPlaces, turnTo,
-  wallColumns, wallPlaces,
+  STRAND_LIMIT, bodySystems, chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf,
+  isBehind, muscles, pourPlaces, systemLabels, systemViews, womanViews, turnTo, wallColumns,
+  wallPlaces,
 } from './scene-layout';
 
 const span = (values: number[]) => Math.max(...values) - Math.min(...values);
@@ -54,8 +57,8 @@ describe('scene layout (005/FR-028)', () => {
 
 describe('walls and jars (005/FR-029)', () => {
   it('uses more columns on a wide stage than on a narrow one', () => {
-    const wide = wallColumns(24, 2, 'drawer');
-    const narrow = wallColumns(24, 0.6, 'drawer');
+    const wide = wallColumns(24, 2, 'ampoule');
+    const narrow = wallColumns(24, 0.6, 'ampoule');
     expect(wide).toBeGreaterThan(narrow);
     expect(narrow).toBeGreaterThanOrEqual(1);
     expect(wallColumns(0, 2, 'jar')).toBe(1);
@@ -85,5 +88,32 @@ describe('walls and jars (005/FR-029)', () => {
     expect(dropHeight(0.8)).toBeGreaterThan(0);
     expect(dropHeight(0.8)).toBeLessThan(0.2);
     expect(dropHeight(2)).toBe(0);
+  });
+});
+
+describe('the body (005/FR-036)', () => {
+  it('gives every system a name, its organs, and a view inside the body', () => {
+    bodySystems.forEach((system) => {
+      expect(systemLabels[system]).toBeTruthy();
+      ([['men', systemViews], ['women', womanViews]] as const).forEach(([sex, views]) => {
+        expect(atlasOrgans[sex][system].length).toBeGreaterThan(2);
+        const [middle, half] = views[system] ?? [0, 1.6];
+        expect(middle + half).toBeLessThan(1.9);
+        expect(middle - half).toBeGreaterThan(-1.8);
+      });
+    });
+  });
+
+  it('names the organs of each sex, and none of the other one (005/AC-036.4)', () => {
+    const { men, women } = atlasOrgans;
+    expect(women.reproductive).toEqual(expect.arrayContaining(['Ovários', 'Útero', 'Tubas uterinas']));
+    expect(men.reproductive).toEqual(expect.arrayContaining(['Pênis', 'Próstata', 'Testículos']));
+    expect(men.reproductive.filter((name) => women.reproductive.includes(name))).toEqual([]);
+  });
+
+  it('draws each training group on the side it is seen from', () => {
+    muscles.forEach((muscle) => {
+      expect(atlasOutline[isBehind(muscle) ? 'back' : 'front'][muscle]).toMatch(/^M[\d. ]+L[\d. MLZ]+Z$/u);
+    });
   });
 });

@@ -10,6 +10,7 @@
   "dependencies": {
     "@x-nurse/adapters": "workspace:*",
     "@x-nurse/application": "workspace:*",
+    "@x-nurse/contracts": "workspace:*",
     "@x-nurse/domain": "workspace:*",
     "sanitize-html": "2.18.2",
     "zod": "4.6.7"

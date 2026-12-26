@@ -8,6 +8,7 @@ import { DomainGlyph, DomainStage, type SceneSpec } from '@x-nurse/ui/scenes';
 import { cn } from '@x-nurse/ui';
 import type { OpenDomain } from '../../lib/domain-guides';
 import { guideStage } from './guide-frame';
+import { accentOf } from '../../lib/domain-guides';
 
 /** The guide hub: every published domain on one turntable (005/FR-028). */
 export function DomainWheel({ domains }: { domains: OpenDomain[] }) {
@@ -19,7 +20,7 @@ export function DomainWheel({ domains }: { domains: OpenDomain[] }) {
   const shown = domains[at] ?? domains[0];
   if (!shown) return null;
   return (
-    <div style={{ '--domain': shown.color } as React.CSSProperties} data-testid="domain-wheel">
+    <div style={{ '--domain': accentOf(shown.color) } as React.CSSProperties} data-testid="domain-wheel">
       <DomainStage
         spec={spec}
         label="Domínios do guia em 3D"
@@ -38,7 +39,7 @@ export function DomainWheel({ domains }: { domains: OpenDomain[] }) {
       </div>
       <ul className="mx-auto mt-8 grid max-w-5xl grid-cols-3 gap-2 px-4 sm:grid-cols-5 lg:grid-cols-9">
         {domains.map((domain, index) => (
-          <li key={domain.kind} style={{ '--domain': domain.color } as React.CSSProperties}>
+          <li key={domain.kind} style={{ '--domain': accentOf(domain.color) } as React.CSSProperties}>
             <button
               type="button"
               aria-pressed={index === at}

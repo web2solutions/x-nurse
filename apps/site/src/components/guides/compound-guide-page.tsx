@@ -4,22 +4,26 @@ import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { catalog, type Product } from '../../lib/catalog';
 import {
-  spreadForms, supplyDrawers, timedForms, type TimedForm,
+  harmSignals, spreadForms, timedForms, type TimedForm,
 } from '../../lib/compound-scenes';
 import { domainGuides } from '../../lib/domain-guides';
 import { timeLabel } from '../../lib/half-life';
+import { harmCatalog, noHarm } from '../../lib/harm-control';
+import type { HarmDomain } from '../../lib/harm-items';
 import { objectives } from '../../lib/objectives';
-import { DrawerStage } from './drawer-stage';
+import { CollateralIndex } from './collateral-groups';
 import { GuideFrame, Heading, guideStage } from './guide-frame';
 import { JarStage } from './jar-stage';
+import { GuideSignals } from './signal-stage';
+import { SupplyWeeks } from './supply-weeks';
 import { TimeStage } from './time-stage';
 
 type CompoundKind = 'steroid' | 'SARM' | 'supplement' | 'supply';
 type World = {
   list: string; noun: string; questions: [string, string][];
-  toy: (products: Product[]) => ReactNode;
+  toy: (products: Product[], domain: HarmDomain) => ReactNode;
   /** The second scene: the whole domain at a glance. */
-  glance: (products: Product[]) => ReactNode;
+  glance: (products: Product[], domain: HarmDomain) => ReactNode;
 };
 
 /** Every published half-life on one ruler; each step of the ruler is twice the one before. */
@@ -121,41 +125,45 @@ const worlds: Record<CompoundKind, World> = {
   supply: {
     list: '/controle-de-danos',
     noun: 'itens',
-    toy: (products) => (
-      <DrawerStage drawers={supplyDrawers(products)} color={domainGuides.supply.color} />
+    toy: (products, domain) => (
+      <GuideSignals
+        signals={harmSignals(products, domain)}
+        color={domainGuides.supply.color}
+        className="lg:h-[max(34rem,calc(100dvh-17rem))]"
+      />
     ),
-    glance: (products) => (
-      <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8" aria-labelledby="tudo">
-        <Heading id="tudo">Tudo aberto.</Heading>
-        <ul className="mt-10 gap-4 sm:columns-2 lg:columns-4">
-          {supplyDrawers(products).map(({ label, items }) => (
-            <li key={label} className="mb-4 break-inside-avoid rounded-2xl border border-border border-t-4 border-t-[var(--domain)] bg-card p-5">
-              <h3 className="public-display text-xl">{label}</h3>
-              <ul className="mt-2">
-                {items.map((item) => <li key={item.slug}><Link href={item.href} className="flex min-h-11 items-center text-muted hover:text-[var(--domain)]">{item.name}</Link></li>)}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      </section>
+    glance: (products, domain) => (
+      <>
+        <SupplyWeeks products={products} />
+        <Ruler forms={timedForms(products)} />
+        <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
+          <CollateralIndex signals={harmSignals(products, domain)} />
+        </div>
+      </>
     ),
     questions: [
-      ['O que decide a gaveta?', 'A classe publicada na ficha de cada insumo.'],
-      ['Onde eles entram?', 'Nos stacks. A ficha de cada insumo lista os stacks em que ele aparece.'],
+      ['Por onde começo?', 'Pelo colateral. O corpo mostra o ponto e a lista mostra o que se usa para ele. No catálogo dá para começar pelo composto em uso.'],
+      ['O ponto mostra onde o item age?', 'Não. É um desenho para achar o colateral. O que está publicado sobre cada item fica na ficha.'],
+      ['Quem diz que um composto causa um colateral?', 'Bulas da FDA e estudos publicados. Cada frase leva à fonte e diz se fala do composto ou da classe.'],
+      ['De onde vêm as semanas?', 'Dos stacks publicados. O guia mostra quando cada item entra, sem dose.'],
+      ['Só fármacos entram aqui?', 'Não. Entram fármacos, peptídeos, plantas e suplementos. Cada nome abre a ficha no catálogo dele.'],
+      ['Por que não há esteroides aqui?', 'Porque eles têm catálogo próprio. Aqui fica o que é usado para controlar colaterais.'],
     ],
   },
 };
 
 /** The guide of one compound domain: its toy, the domain at a glance, and short answers. */
 export async function CompoundGuidePage({ kind }: { kind: CompoundKind }) {
-  const products = await catalog.publicProducts(kind);
+  const domain = kind === 'supply' ? await harmCatalog()
+    : { ...noHarm, items: await catalog.publicProducts(kind) };
+  const products = domain.items;
   if (products.length === 0) notFound();
   const {
     list, noun, toy, glance, questions,
   } = worlds[kind];
   return (
-    <GuideFrame kind={kind} list={list} action={`Ver os ${products.length} ${noun}`} toy={toy(products)} questions={questions}>
-      {glance(products)}
+    <GuideFrame kind={kind} list={list} action={`Ver os ${products.length} ${noun}`} toy={toy(products, domain)} questions={questions}>
+      {glance(products, domain)}
     </GuideFrame>
   );
 }

@@ -19,8 +19,8 @@ test('the seeded guide serves every published peptide, DSIP included, with zero 
     products: { slug: string; name: string; categoryId: string | null }[];
   };
 
-  // 98 published guides in the change set, every one categorized and served.
-  expect(products).toHaveLength(98);
+  // 101 published peptides in the change set, every one categorized and served.
+  expect(products).toHaveLength(101);
   expect(products.map((product) => product.slug)).toContain('dsip');
   expect(products.every((product) => product.categoryId !== null)).toBe(true);
 
@@ -126,7 +126,7 @@ test('the import landed in Postgres, not in a runtime fake', async () => {
               count(*) FILTER (WHERE category_id IS NULL)::integer AS uncategorized
          FROM products WHERE type = 'peptide'`,
     );
-    expect(counts.rows[0]).toEqual({ total: 102, published: 98, uncategorized: 0 });
+    expect(counts.rows[0]).toEqual({ total: 105, published: 101, uncategorized: 0 });
     const dsip = await client.query(
       `SELECT p.slug, c.slug AS category
          FROM products p JOIN product_categories c ON c.id = p.category_id

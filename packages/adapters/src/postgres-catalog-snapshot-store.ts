@@ -7,6 +7,7 @@ import type {
   CatalogSnapshotStore, ProductProfile,
 } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import TextArray from './text-array';
 
 type Existing = {
   id: string;
@@ -562,16 +563,8 @@ export default class PostgresCatalogSnapshotStore implements CatalogSnapshotStor
     const number = (value: unknown): number | null => (
       value === null || value === undefined ? null : Number(value)
     );
-    const { synonyms } = row;
-    const list = Array.isArray(synonyms)
-      ? synonyms.map(String)
-      : String(synonyms ?? '')
-        .replace(/^\{|\}$/gu, '')
-        .split(',')
-        .filter((item) => item !== '')
-        .map((item) => item.replace(/^"|"$/gu, ''));
     return {
-      synonyms: list,
+      synonyms: TextArray.read(row.synonyms),
       productClass: (row.product_class as string | null) ?? null,
       externalId: (row.external_id as string | null) ?? null,
       doseFrequency: (row.dose_frequency as string | null) ?? null,

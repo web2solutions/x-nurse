@@ -123,10 +123,17 @@ export type {
 export {
   stackControlSchema, stackListSchema, stackMemberSchema, stackPaths, stackPhaseSchema,
   stackSchema, stackSummarySchema, harmControlContextInputSchema, harmControlContextListSchema,
-  harmControlContextSchema, harmControlPaths,
+  harmControlContextSchema, harmControlPaths, collateralEvidenceSchema, collateralKnowledgeSchema,
+  bodyPlaceSchema, productClassSchema,
+  collateralSchema, collateralPathSchema, productFactListSchema, productFactSchema,
 } from './stacks';
 export type { Stack, StackSummary } from './stacks';
-export type { HarmControlContext } from './stacks';
+export type {
+  BodyPlace, ProductClass,
+  Collateral, CollateralEffect, CollateralEvidence, CollateralKnowledge, CollateralPath,
+  HarmControlContext,
+  ProductFact,
+} from './stacks';
 export {
   editItemSchema,
   inventoryItemSchema,

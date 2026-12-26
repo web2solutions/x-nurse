@@ -1,8 +1,9 @@
 import type { PublicProgramCatalog, StackSummary } from '@x-nurse/contracts';
 import { readableChain } from '@x-nurse/ui/residues';
 import type { Product } from './catalog';
-import { supplyDrawers } from './compound-scenes';
+import { harmSignals } from './compound-scenes';
 import { halfLives } from './half-life';
+import type { HarmDomain } from './harm-items';
 import { weeksOf } from './stack-scenes';
 
 /**
@@ -39,22 +40,21 @@ const sizes: Rule<Product>[] = [
   { key: 'longos', label: 'Mais de 30', has: sized(31, Infinity) },
 ];
 
-const slugOf = (label: string): string => label.normalize('NFD').replace(/\p{M}/gu, '')
-  .toLowerCase().replace(/[^a-z0-9]+/gu, '-');
-
-const classes = (products: readonly Product[]): Rule<Product>[] => (
-  supplyDrawers(products).map(({ label, items }) => {
+const signals = (products: readonly Product[], domain?: HarmDomain): Rule<Product>[] => (
+  harmSignals(products, domain).map(({ key, label, items }) => {
     const inside = new Set(items.map(({ slug }) => slug));
-    return { key: slugOf(label), label, has: ({ slug }) => inside.has(slug) };
+    return { key, label, has: ({ slug }) => inside.has(slug) };
   })
 );
 
-const rulesOf = (products: readonly Product[]): Rule<Product>[] => {
+/** With a domain, the list is harm control, which mixes types. */
+const rulesOf = (products: readonly Product[], domain?: HarmDomain): Rule<Product>[] => {
+  if (domain) return signals(products, domain);
   switch (products[0]?.type) {
     case 'steroid':
     case 'SARM': return durations;
     case 'peptide': return sizes;
-    case 'supply': return classes(products);
+    case 'supply': return signals(products);
     default: return [];
   }
 };
@@ -90,13 +90,15 @@ export const bandsOf = (
   products: readonly Product[],
   result: readonly Product[] = products,
   chosen = '',
-): Band[] => countBands(rulesOf(products), result, chosen);
+  domain?: HarmDomain,
+): Band[] => countBands(rulesOf(products, domain), result, chosen);
 
 export const inBand = (
   products: readonly Product[],
   key: string,
   result: readonly Product[] = products,
-): Product[] => keepBand(rulesOf(products), key, result);
+  domain?: HarmDomain,
+): Product[] => keepBand(rulesOf(products, domain), key, result);
 
 const weeks = (from: number, to: number) => (stack: StackSummary): boolean => {
   const length = stack.compounds === 0 ? null : weeksOf(stack);

@@ -11,7 +11,10 @@ describe('committed SARM, supply, and stack seeds (006/FR-024)', () => {
     const loaded = StackFile.load(stacks);
     expect(extras.rejected).toEqual([]);
     expect(extras.ready.filter((item) => item.type === 'SARM')).toHaveLength(13);
-    expect(extras.ready.filter((item) => item.type === 'supply')).toHaveLength(24);
+    expect(extras.ready.filter((item) => item.type === 'supply')).toHaveLength(32);
+    // The items another catalog owns keep its type, and harm control links to them (023/FR-007).
+    expect(extras.ready.filter((item) => item.type === 'peptide').map(({ slug }) => slug)).toContain('hcg');
+    expect(extras.ready.filter((item) => item.type === 'supplement').map(({ slug }) => slug)).toContain('dim');
     const ostarine = extras.ready.find((item) => item.slug === 'ostarine');
     expect(ostarine?.texts.summary?.pt).not.toContain('Não é prescrição');
     expect(ostarine?.texts.summary?.pt?.length).toBeGreaterThan(0);

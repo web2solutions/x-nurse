@@ -99,6 +99,22 @@ describe('compound snapshot store (006/FR-022)', () => {
     }
   });
 
+  it('leaves a synonym with a comma unchanged on a second run', async () => {
+    const database = await dryRunDatabase();
+    await migrateUp(database, migrationsDirectory);
+    try {
+      const store = new PostgresCatalogSnapshotStore(database);
+      const row = draft();
+      const named = {
+        ...row, profile: { ...row.profile, synonyms: ['1-androstene-3β-ol,17-one', 'Alpha-1'] },
+      };
+      await store.apply([named], new Date());
+      expect((await store.apply([named], new Date())).updated).toEqual([]);
+    } finally {
+      await database.close();
+    }
+  });
+
   it('rebuilds a profile row that was removed', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);

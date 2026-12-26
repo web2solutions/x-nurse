@@ -8,7 +8,7 @@ import {
   Badge, Card, PageHeader,
 } from '@x-nurse/ui';
 import {
-  DomainStage, PropArt, type SceneSpec,
+  AtlasCredit, DomainStage, PropArt, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import { api } from '../../api';
 import { ListEmpty } from '../../empty';
@@ -97,6 +97,7 @@ export function TrainingExerciseSheetPage() {
             />
           ) : null}
           <p className="px-4 pb-3 text-xs text-muted">Em destaque: {muscleText[entry.primaryMuscle]}. Mais claro: músculos que ajudam.</p>
+          <AtlasCredit className="px-4 pb-3" />
         </Card>
       </div>
       <div className="grid gap-4 md:grid-cols-3">

@@ -65,11 +65,22 @@ describe('C1–C8: public catalog query', () => {
       sequencia: true,
       objetivo: '',
       faixa: '',
+      uso: '',
+      tipo: '',
       ordem: 'massa',
       vista: 'tabela',
     });
     expect(readQuery({ ordem: 'preco', vista: 'lista' })).toMatchObject({ ordem: 'nome', vista: 'grade' });
     expect(queryHref('/peptideos', readQuery({}))).toBe('/peptideos');
+    // 023/AC-008.5: harm control opens by collateral, and names any other view.
+    const harm = '/controle-de-danos';
+    expect(readQuery({}, harm).vista).toBe('colateral');
+    expect(readQuery({ vista: 'colateral' }).vista).toBe('grade');
+    expect(queryHref(harm, readQuery({}, harm), { uso: 'winstrol', faixa: 'figado' }))
+      .toBe(`${harm}?faixa=figado&uso=winstrol`);
+    expect(readQuery({ tipo: 'inventado' }, harm).tipo).toBe('');
+    expect(queryHref(harm, readQuery({ tipo: 'peptideo' }, harm))).toBe(`${harm}?tipo=peptideo`);
+    expect(queryHref(harm, readQuery({ vista: 'grade' }, harm))).toBe(`${harm}?vista=grade`);
     expect(queryHref('/peptideos', query, {
       categoria: 'sono', via: 'SC', status: 'Pesquisa', q: 'a b',
     }))

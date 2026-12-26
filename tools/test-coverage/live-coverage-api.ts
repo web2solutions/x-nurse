@@ -683,8 +683,10 @@ export default class LiveCoverageApi {
        SELECT id, true, true FROM products WHERE slug = 'cobertura-esteroide'`,
     );
     await this.database.query(
-      `INSERT INTO product_import_profiles (product_id, pct_required, ancillary_required)
-       SELECT id, true, true FROM products WHERE slug = 'cobertura-insumo'`,
+      `INSERT INTO product_import_profiles
+         (product_id, pct_required, ancillary_required, product_class)
+       SELECT id, true, true, 'Thiazide Diuretic'
+         FROM products WHERE slug = 'cobertura-insumo'`,
     );
     await this.database.query(
       `INSERT INTO stacks (id, slug, name, categories, risk, summary, control_stack)
@@ -699,8 +701,14 @@ export default class LiveCoverageApi {
        VALUES ('00000000-0000-4000-8000-000000000842', :longer, 0,
                'bpc-157', 'BPC-157', 1, 9, 'week', 0, 0, 'mg'),
               ('00000000-0000-4000-8000-000000000843', :longer, 1,
-               'tb-500', 'TB-500', 7, 12, 'week', 0, 0, 'mg')`,
+               'tb-500', 'TB-500', 7, 12, 'week', 0, 0, 'mg'),
+              ('00000000-0000-4000-8000-000000000845', :longer, 2,
+               'cobertura-insumo', 'Insumo de cobertura', 10, 12, 'week', 0, 0, 'mg')`,
       { replacements: { longer } },
+    );
+    await this.database.query(
+      `INSERT INTO harm_control_contexts (id, product_slug, collateral)
+       VALUES ('00000000-0000-4000-8000-000000000846', 'cobertura-insumo', 'Contexto gravado')`,
     );
     await this.database.query(
       `INSERT INTO programs (id, title, source_key, external_id, confirmed_fields)

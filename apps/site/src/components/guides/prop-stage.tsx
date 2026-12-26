@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  DomainStage, PropArt, type Prop, type SceneSpec,
+  AtlasCredit, DomainStage, PropArt, type Prop, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import { useMemo } from 'react';
 
@@ -9,17 +9,29 @@ import { useMemo } from 'react';
 export function PropStage({ prop, label, className }: {
   prop: Prop; label: string; className: string;
 }) {
-  const spec = useMemo<SceneSpec>(() => (prop.kind === 'body' && prop.lit
-    ? { kind: 'body', color: prop.color, muscles: [prop.lit] }
-    : { kind: 'domains', figures: [prop] }), [prop]);
+  const spec = useMemo<SceneSpec>(() => {
+    if (prop.kind === 'body' && prop.lit) return { kind: 'body', color: prop.color, muscles: [prop.lit] };
+    if (prop.kind === 'signals') {
+      return {
+        kind: 'signals', color: prop.color, places: prop.places, alone: true,
+      };
+    }
+    return { kind: 'domains', figures: [prop] };
+  }, [prop]);
+  const place = prop.kind === 'signals' ? prop.places[0] : null;
   return (
-    <DomainStage
-      spec={spec}
-      label={label}
-      selected={0}
-      onPick={() => {}}
-      className={className}
-      poster={<PropArt prop={prop} className="h-[85%]" />}
-    />
+    <>
+      <DomainStage
+        spec={spec}
+        label={label}
+        selected={0}
+        system={place?.system ?? null}
+        sex={place && !place.men ? 'women' : 'men'}
+        onPick={() => {}}
+        className={className}
+        poster={<PropArt prop={prop} className="h-[85%]" />}
+      />
+      {prop.kind === 'signals' || prop.kind === 'body' ? <AtlasCredit className="mt-2 px-4" /> : null}
+    </>
   );
 }

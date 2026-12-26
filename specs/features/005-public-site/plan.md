@@ -146,6 +146,7 @@ Each class lives in `packages/domain` and has unit tests.
 | NFR-006 | Separate origin; the site sends no `Set-Cookie` of its own and never reads the API cookie value | Cookie test |
 | FR-033 | Header probes `GET /v1/app/auth/session` with credentials; anonymous offers stay for 401; a 200 shows the avatar menu. The header re-reads that probe on focus, refreshes the CSRF marker before sign-out, retries once after `csrf_mismatch`, and shows a failed sign-out | e2e of AC-033.1 to AC-033.4 |
 | FR-034 | After the first paint the home page re-reads public catalog counts from the API, including foods, on focus and every 60 seconds. A zero count hides HTML and SVG catalog hosts and updates the accessible name | e2e of AC-034.1 and AC-034.2 |
+| FR-035 | Section 12: one-row header, Catálogos disclosure, overlay panels on narrow windows | e2e of AC-035.1 to AC-035.6 |
 | NFR-007 | `SafeRichText` re-sanitizes with the import allowlist before rendering | Component test with hostile markup |
 | NFR-008 | Playwright on Chromium, Firefox, WebKit, and the Edge channel; desktop and mobile viewports | Browser matrix in CI |
 | NFR-009 | Approved POC layout and `packages/ui` | Owner review |
@@ -302,3 +303,71 @@ FR-027 allows the official catalog name and forbids any other harm term.
 AC-027.3 still requires the map and card titles, then exempts every
 occurrence of that official name before the harm-term check. The test
 does not rename a fixture category.
+
+## 12. Site header (XNU-322, FR-035)
+
+The header wrapped because `globals.css` set `flex-wrap: wrap` on it after the component's
+own `flex-nowrap`. Earlier one-row fixes changed only the component. The e2e database
+publishes few catalogs, so the case passed while the published site was broken.
+
+- `site-header.tsx` groups the compound and stack catalogs under one disclosure button.
+  The panel holds plain links: it is navigation, not an application menu, so it takes no
+  `menu` role.
+- `use-dismiss.ts` closes a panel on Escape and on an outside press, for the header panels
+  and the account menu.
+- `use-session.ts` holds the session probe that the account control and the narrow menu read.
+- Below 1024 px the search and the menu are panels positioned over the page.
+- The wrap rules of the header stay only as the fallback for enlarged text.
+
+| Requirement | Design | Proof |
+| --- | --- | --- |
+| AC-035.1, AC-035.6 | Grouped links, flexible search field, wrap fallback | `e2e/site-header.spec.ts` with every catalog published |
+| AC-035.2 to AC-035.5 | Disclosure, `useDismiss`, `aria-current` | `e2e/site-header.spec.ts` |
+
+| Risk | Mitigation |
+| --- | --- |
+| A new catalog makes the row overflow again. | Catalogs grow the panel, not the row; the proof publishes every kind. |
+| Sign-in is harder to find on a phone. | It is the first item of the menu, and account creation stays on the row. |
+
+## 13. Harm control as a living anatomical plate (XNU-329, FR-028 to FR-030, FR-036, FR-037)
+
+The domain is a relation: a compound causes a collateral, and an item of any catalog acts on
+it, sometimes through another collateral. The opening draws that relation over a body.
+
+- `tools/anatomy` builds one glTF file for each system from the sources of decision 0051. The
+  files are in `apps/site/public/anatomia` and load only when a scene needs them.
+- Each system has a file for a man and one for a woman (`women-…`). `bodies.ts` poses both skins of
+  MakeHuman to the atlas; `woman.ts` seats the organs of the Human Reference Atlas and moves the
+  other parts to her proportions; `head.ts` gives both the face. The commands are `build`, `person`,
+  `places`, and `pictures`.
+- `person.glb` is the body with skin (023/FR-023). The hair loss and the spots are drawn by the
+  shader from shares stored in the model; the coarse hair is a mesh of its own (`hairs.ts`).
+- `compound-scenes.ts` turns contexts, evidence, and paths (023/FR-017) into signals. The place of
+  a collateral is stored (023/FR-019). An unknown one keeps its name and gets no place.
+- `harm-map.ts` puts each collateral on the side of its place and builds the case of a chosen one:
+  causes, items, and drivers. `signal-threads.tsx` draws the lines. The scene reports where each
+  place is on the screen on every frame, so the lines follow the body without a React render.
+- `signal-stage.tsx` holds the sentence with two native selects, the names, the places where a
+  collateral acts beside what acts on it, and the foot with its causes and with how it happens. `catalog-opening.tsx` gives it the whole width.
+- Without a chosen collateral the list is one row for each one (`CollateralIndex`). The sources
+  open with the collateral (`CollateralGroups`).
+- `stack-scenes.ts` gives the weeks of each item beside those of the other compounds. It carries
+  no dose and names no post-cycle phase (023/FR-009).
+
+| Requirement | Design | Proof |
+| --- | --- | --- |
+| AC-028.10, AC-029.5 | `ListSignals`, `GuideSignals` | `e2e/harm-control-signals.spec.ts`, `compound-scenes.test.ts` |
+| AC-028.11 | `entryPlans`, `SupplyWeeks` | `e2e/harm-control-signals.spec.ts`, `wave-scenes.test.ts` |
+| AC-036.1, AC-036.2 | `SystemFocus`, `AtlasCredit`, `tools/anatomy` | `e2e/harm-control-signals.spec.ts`, `atlas-figure.test.ts` |
+| AC-036.3 | `AtlasFigure`, `tools/anatomy` | `atlas-figure.test.ts`, `e2e/harm-control-signals.spec.ts` |
+| AC-036.4, AC-036.5 | `placeIn`, `SexChoice`, `atlas-person.ts`, `women-*.glb` | `atlas-figure.test.ts`, `harm-map.test.ts`, `hairs.test.ts`, `e2e/harm-control-signals.spec.ts` |
+| AC-037.1 to AC-037.5 | `harm-map.ts`, `SignalThreads` | `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, `e2e/guide-seed/harm-collaterals.spec.ts` |
+
+| Risk | Mitigation |
+| --- | --- |
+| A visitor reads the place as a place of action. | A fixed caption with the scene, on the list, the guide, and the item page. |
+| A new collateral is stored. | It keeps its name, its items, and its sources, and gets no point. |
+| The body weighs on a phone. | One file for each system, on demand, with a size cap in `atlas-figure.test.ts`; the SVG stays when the scene cannot run. |
+| A visitor takes the woman's muscles for a female atlas. | The page says which parts are adapted, beside the model. |
+| The skin is read as a photograph of a case. | The page says that it is an illustration on a synthetic body. |
+| A pressed name leaves the screen with the choice. | The focus goes to the way back. |

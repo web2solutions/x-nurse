@@ -14,6 +14,7 @@ import type {
   SnapshotFoodRow,
 } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
+import TextArray from './text-array';
 
 type FoodRow = {
   id: string;
@@ -33,18 +34,6 @@ type NutrientRow = {
   nutrient: string;
   snapshot: string | null;
   working: string | null;
-};
-
-/** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
-const fromTextArray = (value: string[] | string): string[] => {
-  if (Array.isArray(value)) {
-    return value;
-  }
-  const inner = value.replace(/^\{|\}$/gu, '');
-  if (inner.trim() === '') {
-    return [];
-  }
-  return inner.split(',').map((field) => field.replace(/^"|"$/gu, ''));
 };
 
 const nullableNumber = (value: string | null): number | null => (
@@ -297,7 +286,7 @@ export default class PostgresFoodImportStore implements FoodImportStore {
       nameEn: row.name_en,
       aliases: aliases.filter((entry) => entry.food_id === row.id).map((entry) => entry.name),
       category: row.category as FoodCategory,
-      flags: fromTextArray(row.flags) as FoodFlag[],
+      flags: TextArray.read(row.flags) as FoodFlag[],
       servingUnit: row.serving_unit as ServingUnit | null,
       servingSizeGrams: nullableNumber(row.serving_size_grams),
       servingMarkedDefault: row.serving_marked_default,

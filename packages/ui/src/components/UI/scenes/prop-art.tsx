@@ -1,6 +1,7 @@
+import { atlasFile } from '../../../atlas-files';
+import { atlasOutline } from '../../../atlas-men';
 import {
-  bodyShapes, isBehind, macroColors, muscleShapes, muscles, PLATE_LIMIT, platePlace,
-  type BodyShape, type Muscle, type Prop,
+  isBehind, macroColors, muscles, PLATE_LIMIT, platePlace, type BodySystem, type Look, type Muscle, type Prop,
 } from '../../../scene-layout';
 import { cn } from '../../../cn';
 
@@ -77,20 +78,6 @@ function Jar({ color, pills }: Extract<Prop, { kind: 'jar' }>) {
   );
 }
 
-function Drawer({ color, label }: Extract<Prop, { kind: 'drawer' }>) {
-  return (
-    <>
-      <path d="M10 46h80l6 12H4z" fill={color} fillOpacity="0.45" />
-      <Pill x={34} y={52} turn={20} color={color} />
-      <Pill x={62} y={52} turn={-25} color={color} />
-      <rect x="2" y="57" width="96" height="36" rx="4" fill="#22335a" stroke={color} strokeWidth="1.5" />
-      <rect x="10" y="62" width="80" height="14" rx="2" fill="#eef4ff" />
-      <text x="50" y="72" textAnchor="middle" fontSize="9" fontWeight="600" fill="#0b1220" textLength={label.length > 15 ? 74 : undefined} lengthAdjust="spacingAndGlyphs">{label}</text>
-      <rect x="40" y="82" width="20" height="4" rx="2" fill="#c8d3e6" />
-    </>
-  );
-}
-
 function Tower({ floors, height }: Extract<Prop, { kind: 'tower' }>) {
   const standing = floors.filter(({ on }) => on);
   const each = (Math.max(height, 0.08) * 100) / Math.max(floors.length, 1);
@@ -139,6 +126,11 @@ function Bar({ plates }: Extract<Prop, { kind: 'bar' }>) {
   );
 }
 
+/** One picture of the atlas, at the scale of the outlines and of the signals. */
+function Picture({ name }: { name: string }) {
+  return <image href={atlasFile(`${name}.webp`)} x="0" y="0" width="100" height="122" />;
+}
+
 function Body({
   color, lit, also = [], side, onPickMuscle,
 }: Extract<Prop, { kind: 'body' }> & {
@@ -146,28 +138,20 @@ function Body({
   onPickMuscle?: (muscle: Muscle) => void;
 }) {
   const behind = side === undefined ? lit !== null && isBehind(lit) : side === 'back';
-  const round = ({ at: [x, y], size: [wide, tall], lean }: BodyShape, fill: string, key: string) => (
-    <ellipse key={key} rx={wide * 37} ry={tall * 37} fill={fill} transform={`translate(${50 + x * 37} ${61 - y * 37}) rotate(${(-lean * 180) / Math.PI})`} />
-  );
-  const shown = muscles.filter((muscle) => (
-    (muscle === 'back' || muscle === 'glutes') === behind
-    || ['shoulders', 'arms', 'legs'].includes(muscle)
-  ));
+  const paths = atlasOutline[behind ? 'back' : 'front'];
   return (
     <>
-      {bodyShapes.map((own, index) => round(own, '#33466f', `b${index}`))}
-      {shown.map((muscle) => {
-        const fill = muscle === lit
-          ? color
-          : also.includes(muscle) ? `color-mix(in srgb, ${color} 45%, #47608f)` : '#47608f';
-        const shapes = muscleShapes[muscle].map((own, index) => round(own, fill, `${muscle}${index}`));
-        if (!onPickMuscle) return shapes;
+      <Picture name={behind ? 'costas' : 'frente'} />
+      {muscles.map((muscle) => {
+        const path = paths[muscle];
+        if (!path) return null;
+        const strength = muscle === lit ? 0.72 : also.includes(muscle) ? 0.36 : 0;
+        const shape = strength > 0
+          ? <path key={muscle} d={path} fill={color} fillOpacity={strength} fillRule="evenodd" /> : null;
+        // The trapezius shows from the front too, but the back is chosen on its own side only.
+        const own = isBehind(muscle) === behind || ['shoulders', 'arms', 'legs'].includes(muscle);
+        if (!onPickMuscle || !own) return shape;
         const pick = () => onPickMuscle(muscle);
-        const first = muscleShapes[muscle][0]!;
-        const hit = round({
-          ...first,
-          size: [first.size[0] * 1.6, first.size[1] * 1.6, first.size[2]],
-        }, 'transparent', `${muscle}-hit`);
         return (
           <g
             key={muscle}
@@ -183,8 +167,8 @@ function Body({
               pick();
             }}
           >
-            {hit}
-            {shapes}
+            <path d={path} fill="transparent" stroke="transparent" strokeWidth="3" />
+            {shape}
           </g>
         );
       })}
@@ -192,9 +176,55 @@ function Body({
   );
 }
 
+/** How much closer the drawing of the skin is. */
+const NEAR = 2.4;
+
+/**
+ * The body with its signals: the chosen one large, with a ring; the others small. Looks draw the
+ * body with its skin, from closer (023/FR-023).
+ */
+function Signals({
+  color, places, lit, shown = null, sex, system, looks = [],
+}: Extract<Prop, { kind: 'signals' }> & {
+  system?: BodySystem | null; looks?: readonly Look[];
+}) {
+  const place = lit === null ? null : places[lit];
+  const own = system === undefined ? place?.system : system;
+  const whose = sex ?? (place && !place.men ? 'women' : 'men');
+  const start = whose === 'women' ? 'women-' : '';
+  const spots = places.flatMap((one, index) => {
+    const spot = one?.[whose];
+    return one && spot && (!shown || shown.includes(index)) ? [{ ...spot, slug: one.slug, index }] : [];
+  });
+  const [look] = looks;
+  const seen = lit === null ? spots : spots.filter(({ index }) => index === lit);
+  const middle = seen.reduce((sum, { y }) => sum + y, 0) / Math.max(seen.length, 1);
+  const behind = look !== undefined && seen.some(({ z }) => z < 0) && seen.length === 1;
+  const close = look ? NEAR : 1;
+  return (
+    <g transform={look ? `translate(50 61) scale(${NEAR}) translate(-50 ${middle * 37 - 61})` : undefined}>
+      <Picture name={`${start}${look ? `pele-${look}${behind ? '-costas' : ''}` : own ?? 'frente'}`} />
+      {spots.map(({
+        slug, x, y, index,
+      }) => {
+        const chosen = index === lit;
+        return (
+          <g key={slug} transform={`translate(${50 + x * 37} ${61 - y * 37}) scale(${1 / close})`} data-signal={slug} data-index={index} data-lit={chosen}>
+            {chosen ? <circle r="8" fill={color} fillOpacity="0.25" stroke={color} strokeWidth="1.2" /> : null}
+            <circle r={chosen ? 3.6 : 2} fill={color} fillOpacity={chosen || lit === null ? 1 : 0.45} />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 const draw = (
   prop: Prop,
-  body?: { side?: 'front' | 'back'; onPickMuscle?: (muscle: Muscle) => void },
+  body?: {
+    side?: 'front' | 'back'; onPickMuscle?: (muscle: Muscle) => void; system?: BodySystem | null;
+    looks?: readonly Look[];
+  },
 ) => {
   if (prop.kind === 'tower') return <Tower {...prop} />;
   if (prop.kind === 'plate') return <Plate {...prop} />;
@@ -202,17 +232,21 @@ const draw = (
   if (prop.kind === 'body') return <Body {...prop} {...body} />;
   if (prop.kind === 'ampoule') return <Ampoule {...prop} />;
   if (prop.kind === 'dial') return <Dial {...prop} />;
-  return prop.kind === 'jar' ? <Jar {...prop} /> : <Drawer {...prop} />;
+  return prop.kind === 'jar' ? <Jar {...prop} /> : <Signals {...prop} {...body} />;
 };
 
 /** The flat drawing of one object, for the cards and for a visitor without 3D (decision 0026). */
 export function PropArt({
-  prop, className, side, onPickMuscle,
+  prop, className, side, system, looks, onPickMuscle,
 }: {
   prop: Prop;
   className?: string;
   /** Front or back of a body, when the drawing must show that side before a muscle is chosen. */
   side?: 'front' | 'back';
+  /** The system a body with signals shows; without it, the one of the chosen signal. */
+  system?: BodySystem | null;
+  /** What the skin of that body shows. */
+  looks?: readonly Look[];
   /** When set, each visible muscle is a tap target (016/FR-004, AC-004.1). */
   onPickMuscle?: (muscle: Muscle) => void;
 }) {
@@ -223,7 +257,9 @@ export function PropArt({
       className={className}
       data-prop={prop.kind}
     >
-      {draw(prop, { side, onPickMuscle })}
+      {draw(prop, {
+        side, system, looks, onPickMuscle,
+      })}
     </svg>
   );
 }

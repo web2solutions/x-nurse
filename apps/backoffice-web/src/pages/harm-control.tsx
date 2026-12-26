@@ -10,7 +10,8 @@ import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
-/** The operator marks a control stack and stores a harm-control context. Nothing is seeded. */
+/** The operator marks a control stack and stores a harm-control context. The committed
+ * records and sources come from the seed, and this page adds to them. */
 export function HarmControlAdminPage() {
   const { session } = useOfficeSession();
   const { t } = useLanguage();

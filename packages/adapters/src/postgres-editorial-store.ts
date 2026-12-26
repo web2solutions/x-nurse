@@ -231,6 +231,17 @@ export default class PostgresEditorialStore implements EditorialStore {
           transaction,
         },
       );
+      if (kind === 'news' && state === 'withdrawn') {
+        // The update above holds the row lock, so this statement sees every version that a
+        // concurrent publish committed (AC-010.2).
+        await this.#sequelize.query(
+          `UPDATE news_items SET withdrawn_version = (
+             SELECT COALESCE(max(version), 0) FROM publications
+              WHERE kind = 'news' AND entry_id = :id)
+            WHERE id = :id`,
+          { replacements: { id }, transaction },
+        );
+      }
       return (rows as unknown[]).length === 1;
     });
   }
@@ -263,11 +274,13 @@ export default class PostgresEditorialStore implements EditorialStore {
   }
 
   visible(kind: EditorialKind): Promise<PublicEntry[]> {
+    // A withdrawn news version stays private after a later one is scheduled (AC-010.2).
+    const kept = kind === 'news' ? 'AND p.version > e.withdrawn_version' : '';
     return this.#as('app_public', async (transaction) => {
       const [rows] = await this.#sequelize.query(
         `SELECT DISTINCT ON (p.entry_id) p.version, p.snapshot, p.visible_from
            FROM publications p JOIN ${tables[kind]} e ON e.id = p.entry_id
-          WHERE p.kind = :kind
+          WHERE p.kind = :kind ${kept}
           ORDER BY p.entry_id, p.version DESC`,
         { replacements: { kind }, transaction },
       );
@@ -338,17 +351,19 @@ export default class PostgresEditorialStore implements EditorialStore {
    * News scheduled whose latest publication is already visible reads as published from then
    * on (decision 0019 item 16). The operator surfaces apply the flip on read, so no job is
    * needed; the public policy shows scheduled entries only through the publication's
-   * visible_from, so a not-yet-flipped row is still hidden until its time.
+   * visible_from, so a not-yet-flipped row is still hidden until its time. Only the latest
+   * publication counts: an earlier public version does not release a scheduled revision.
    */
   async #reconcileScheduled(transaction: Transaction, kind: EditorialKind): Promise<void> {
     if (kind !== 'news') {
       return;
     }
     await this.#sequelize.query(
-      `UPDATE news_items SET state = 'published'
-        WHERE state = 'scheduled'
-          AND id IN (SELECT entry_id FROM publications
-                      WHERE kind = 'news' AND visible_from <= now())`,
+      `UPDATE news_items n SET state = 'published'
+        WHERE n.state = 'scheduled'
+          AND (SELECT p.visible_from FROM publications p
+                WHERE p.kind = 'news' AND p.entry_id = n.id
+                ORDER BY p.version DESC LIMIT 1) <= now()`,
       { transaction },
     );
   }

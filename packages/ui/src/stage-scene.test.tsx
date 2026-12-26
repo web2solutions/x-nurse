@@ -1,8 +1,13 @@
-import { describe, expect, test } from 'bun:test';
+import {
+  describe, expect, spyOn, test,
+} from 'bun:test';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import StageScene from './components/UI/scenes/stage-scene';
-import type { SceneSpec } from './scene-layout';
+import type { BodyPlace, SceneSpec } from './scene-layout';
 
+const place = (slug: string, system: BodyPlace['system'] = null): BodyPlace => ({
+  slug, name: slug, system, men: { x: 0.1, y: 0.8, z: 0.2 }, women: { x: 0.1, y: 0.6, z: 0.2 },
+});
 const specs: SceneSpec[] = [
   { kind: 'chain', colors: ['#22d3ee', '#f59e0b', '#a78bfa'] },
   { kind: 'curtain', strands: [['#22d3ee', '#38bdf8'], ['#f59e0b']] },
@@ -20,7 +25,9 @@ const specs: SceneSpec[] = [
         kind: 'ampoule', color: '#22d3ee', low: 0.2, high: 0.8,
       },
       { kind: 'jar', color: '#f59e0b', pills: 4 },
-      { kind: 'drawer', color: '#a78bfa', label: 'BPC' },
+      {
+        kind: 'signals', color: '#a78bfa', places: [place('head'), null], lit: 0,
+      },
       {
         kind: 'dial', color: '#38bdf8', low: [0.2, 0.4], high: [0.5, 0.7], hour: 8,
       },
@@ -41,6 +48,10 @@ const specs: SceneSpec[] = [
   },
   {
     kind: 'body', color: '#38bdf8', muscles: ['chest', 'arms'], also: ['core'],
+  },
+  { kind: 'signals', color: '#2dd4bf', places: [place('heart', 'cardiovascular'), place('pelvis'), null] },
+  {
+    kind: 'signals', color: '#2dd4bf', places: [place('waist')], alone: true,
   },
   { kind: 'pour', pills: [{ color: '#22d3ee', size: 1 }, { color: '#f59e0b', size: 1.2 }] },
 ];
@@ -125,5 +136,164 @@ describe('024/FR-006 stage scene', () => {
     }, Promise.resolve());
     expect(lost).toEqual(specs.map((spec) => spec.kind));
     expect(opens).toEqual([]);
+  });
+
+  test('the body opens on the side of the chosen place, and turns to the next one (023/AC-022.3)', async () => {
+    const host = hostBox();
+    Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    const sides: number[] = [];
+    const at = (z: number) => ({ men: { x: 0.3, y: 0.8, z }, women: null });
+    const beside = { ...place('front'), ...at(0.2) };
+    const scene = new StageScene(host, {
+      kind: 'signals', color: '#2dd4bf', places: [beside, { ...beside, slug: 'back', ...at(-0.2) }],
+    }, 1, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      // The two places have the same width, so their sides change together when the body turns.
+      onPlaces: ([front]) => { sides.push(Math.sign(front![0] - 400)); },
+    });
+    scene.mark([0, 1]);
+    for (let wait = 0; wait < 100 && !sides.length; wait += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await FrontEndCoverage.pause(60);
+    }
+    const opened = sides.at(-1);
+    scene.select(0);
+    // A busy machine draws few frames, so the test waits for the turn and not for a time.
+    for (let wait = 0; wait < 100 && sides.at(-1) !== 1; wait += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await FrontEndCoverage.pause(100);
+    }
+    expect([opened, sides.at(-1)]).toEqual([-1, 1]);
+    scene.dispose();
+    host.remove();
+  });
+
+  test('the camera frames a system, the marks on the skin, and the whole body (005/AC-036.2, AC-036.5)', () => {
+    // The test moves the clock, so the camera reaches its place on any machine.
+    let now = performance.now();
+    let frame: FrameRequestCallback | null = null;
+    const clock = spyOn(performance, 'now').mockImplementation(() => now);
+    const frames = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((next) => {
+      frame = next;
+      return 1;
+    });
+    const host = hostBox();
+    Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    let spots: readonly (readonly [number, number] | null)[] = [];
+    const head = { ...place('rosto'), men: { x: 0, y: 1.1, z: 0.2 }, women: { x: 0, y: 1, z: 0.2 } };
+    const feet = { ...place('pe'), men: { x: 0, y: -1, z: 0.2 }, women: { x: 0, y: -0.9, z: 0.2 } };
+    const scene = new StageScene(host, {
+      kind: 'signals', color: '#2dd4bf', places: [head, feet, { ...head, slug: 'so-homem', women: null }],
+    }, null, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      onPlaces: (places) => { spots = places as typeof spots; },
+    });
+    const canvas = host.querySelector('canvas')!;
+    /** The height between the two points on the picture, after three seconds of frames. */
+    const apart = () => {
+      for (let count = 0; count < 180; count += 1) {
+        now += 1000 / 60;
+        frame?.(now);
+      }
+      return spots[1]![1] - spots[0]![1];
+    };
+    const whole = apart();
+    scene.focus('urinary', true, 'men', []);
+    const system = apart();
+    expect(system).toBeGreaterThan(whole * 1.2);
+    scene.mark([0]);
+    scene.focus(null, false, 'men', ['hairline']);
+    expect(apart()).toBeGreaterThan(system);
+    // Without a mark on the skin the camera keeps the whole body.
+    scene.mark([]);
+    expect(apart()).toBeCloseTo(whole, 0);
+    scene.focus(null, false, 'women', []);
+    apart();
+    // A place that a body of that sex does not have is nowhere on the picture.
+    expect(spots[2]).toBeNull();
+    // Two fingers bring the body closer, and a drag turns it.
+    const finger = (type: string, pointerId: number, x: number) => pointer(canvas, type, x, 200, { pointerId, pointerType: 'touch' });
+    const still = apart();
+    finger('pointerdown', 1, 300);
+    finger('pointerdown', 2, 340);
+    finger('pointermove', 2, 420);
+    finger('pointerup', 2, 420);
+    finger('pointerup', 1, 300);
+    expect(apart()).toBeGreaterThan(still);
+    scene.dispose();
+    host.remove();
+    frames.mockRestore();
+    clock.mockRestore();
+  });
+
+  test('a slow machine gets a lighter picture, and then fewer of them (005/AC-036.6)', () => {
+    let now = performance.now();
+    let frame: FrameRequestCallback | null = null;
+    const clock = spyOn(performance, 'now').mockImplementation(() => now);
+    const frames = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((next) => {
+      frame = next;
+      return 1;
+    });
+    const host = hostBox();
+    Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    let drawn = 0;
+    const scene = new StageScene(host, { kind: 'signals', color: '#2dd4bf', places: [place('rosto')] }, null, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      onPlaces: () => { drawn += 1; },
+    });
+    /** How many pictures come out of these frames, each one this long. */
+    const pictures = (count: number, long: number) => {
+      const before = drawn;
+      for (let index = 0; index < count; index += 1) {
+        now += long;
+        frame?.(now);
+      }
+      return drawn - before;
+    };
+    // One long frame, while the files of the body arrive, changes nothing.
+    pictures(1, 2000);
+    expect(pictures(60, 1000 / 60)).toBe(60);
+    // Two runs of very slow frames, and the page gets most of the time.
+    pictures(8, 250);
+    const slow = pictures(40, 250);
+    expect(slow).toBeGreaterThan(8);
+    expect(slow).toBeLessThan(21);
+    scene.dispose();
+
+    // Without a graphics card the scene is light from its first picture.
+    const own = HTMLCanvasElement.prototype.getContext;
+    const NAME = 0x9246;
+    const card = spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      function answer(this: HTMLCanvasElement, type: string) {
+        const context = own.call(this, type) as WebGL2RenderingContext;
+        return Object.assign(Object.create(context) as WebGL2RenderingContext, {
+          getExtension: () => ({ UNMASKED_RENDERER_WEBGL: NAME, loseContext: () => undefined }),
+          getParameter: (asked: number) => (
+            asked === NAME ? 'ANGLE (Google, SwiftShader driver)' : context.getParameter(asked)),
+        });
+      } as unknown as typeof own,
+    );
+    const light = new StageScene(host, { kind: 'signals', color: '#2dd4bf', places: [place('rosto')] }, null, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      onPlaces: () => { drawn += 1; },
+    });
+    expect(pictures(40, 250)).toBeLessThan(21);
+    light.dispose();
+    card.mockRestore();
+    host.remove();
+    frames.mockRestore();
+    clock.mockRestore();
   });
 });

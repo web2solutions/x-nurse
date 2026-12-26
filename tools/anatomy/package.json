@@ -1,0 +1,20 @@
+{
+  "name": "@x-nurse/anatomy",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test --no-orphans --preload ../../tools/toolchain/runtime.cjs --isolate --timeout=120000",
+    "build": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs src/cli.ts",
+    "person": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs src/person-cli.ts",
+    "places": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs src/places-cli.ts",
+    "pictures": "bun --no-orphans --no-env-file --preload ../../tools/toolchain/runtime.cjs src/pictures.ts"
+  },
+  "devDependencies": {
+    "@x-nurse/ui": "workspace:*",
+    "@playwright/test": "1.65.2",
+    "@types/three": "^0.187.0",
+    "meshoptimizer": "1.1.1",
+    "three": "^0.187.0"
+  }
+}

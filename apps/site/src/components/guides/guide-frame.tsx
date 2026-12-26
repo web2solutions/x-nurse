@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
-import { domainGuides } from '../../lib/domain-guides';
+import { accentOf, domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
 
 /** Item-page scene: tall enough to operate, short enough for one laptop glance (005/FR-032). */
@@ -29,7 +29,7 @@ export function GuideFrame({
 }) {
   const { color, line } = domainGuides[kind];
   return (
-    <main style={{ '--domain': color } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>
+    <main style={{ '--domain': accentOf(color) } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>
       <section className="relative overflow-hidden pb-6 pt-6" aria-labelledby="guia-titulo">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_35%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]" aria-hidden />
         <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-5xl">{line}</h1>
@@ -56,9 +56,11 @@ export function GuideFrame({
 
 /** The frame that opens a list: the color of its domain, its count, and its scene (005/FR-029). */
 export function OpeningFrame({
-  kind, title, total, guide = true, overlap = true, tools = null, children,
+  kind, title, total, lead = '', guide = true, overlap = true, tools = null, children,
 }: {
   kind: DomainKind; title: string; total: number;
+  /** What to do here; it holds the count, so the title goes without it. */
+  lead?: string;
   /** False while the guide of the domain has nothing to show. */
   guide?: boolean;
   /** The title sits over the empty top of a 3D scene. */
@@ -70,12 +72,15 @@ export function OpeningFrame({
   const { color, slug } = domainGuides[kind];
   return (
     <section
-      style={{ '--domain': color } as CSSProperties}
+      style={{ '--domain': accentOf(color) } as CSSProperties}
       className="overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]"
       data-list-opening={kind}
     >
       <header className={cn('pointer-events-none relative z-10 flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5', children && overlap && 'sm:-mb-32')}>
-        <h1 className="public-display text-3xl sm:text-5xl"><span className="text-[var(--domain)]">{total}</span> {title}</h1>
+        <div className="min-w-0">
+          <h1 className="public-display text-3xl sm:text-5xl">{lead ? null : <><span className="text-[var(--domain)]">{total}</span>{' '}</>}{title}</h1>
+          {lead ? <p className="mt-1 text-sm text-muted sm:text-base">{lead}</p> : null}
+        </div>
         {guide ? <Link href={`/guia/${slug}`} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--domain)] px-5 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]">Abrir o guia<ArrowRight className="size-4" aria-hidden /></Link> : null}
         {tools ? <div className="pointer-events-auto basis-full">{tools}</div> : null}
       </header>
@@ -107,7 +112,7 @@ export function SheetHero({
   return (
     <header
       style={{
-        '--domain': kind ? domainGuides[kind].color : 'var(--color-primary)',
+        '--domain': kind ? accentOf(domainGuides[kind].color) : 'var(--color-primary)',
         background: 'radial-gradient(60% 90% at 78% 30%, color-mix(in srgb, var(--domain) 20%, transparent), transparent), linear-gradient(150deg, color-mix(in srgb, var(--domain) 9%, var(--color-card)), var(--color-surface))',
       } as CSSProperties}
       className={cn(

@@ -43,8 +43,8 @@ export type CompoundGuideBuild = {
  * One clear number with one unit becomes hours (006/FR-004). A range, two routes,
  * or a missing unit stays text and does not become a figure.
  */
-export function halfLifeHours(text: string | null): number | null {
-  if (text === null || text.trim() === '') {
+export function halfLifeHours(text: string | null | undefined): number | null {
+  if (!text?.trim()) {
     return null;
   }
   const normalized = text.replace(/[–—]/gu, '-');
@@ -65,12 +65,17 @@ export function halfLifeHours(text: string | null): number | null {
   return converted <= 1_000_000 ? converted : null;
 }
 
-export function snapshotRows(payload: unknown, type: 'steroid' | 'SARM' | 'supply'): CompoundRow[] {
+export type SnapshotType = 'steroid' | 'SARM' | 'supply' | 'peptide' | 'supplement';
+
+/** The harm-control items of the separate snapshot: drugs, peptides, and supplements. */
+export const harmControlTypes: readonly SnapshotType[] = ['supply', 'peptide', 'supplement'];
+
+export function snapshotRows(payload: unknown, ...types: readonly SnapshotType[]): CompoundRow[] {
   if (!Array.isArray(payload)) {
     return [];
   }
   return payload.flatMap((item) => {
-    if (typeof item !== 'object' || item === null || !('type' in item) || item.type !== type) {
+    if (typeof item !== 'object' || item === null || !('type' in item) || !(types as readonly unknown[]).includes(item.type)) {
       return [];
     }
     if (!('slug' in item) || typeof item.slug !== 'string' || !('name' in item)) {
@@ -134,7 +139,7 @@ class CompoundGuideBuilder {
     const en = CompoundSnapshot.described(row, 'en');
     const scalars = CompoundGuideBuilder.blankScalars();
     scalars.peptideClass = row.productClass;
-    scalars.halfLife = row.halfLife;
+    scalars.halfLife = row.halfLife ?? null;
     scalars.primaryRoute = row.primaryRoute;
     scalars.routeEn = en.route;
     scalars.routePt = pt.route;

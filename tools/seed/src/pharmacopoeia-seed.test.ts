@@ -24,6 +24,9 @@ describe('pharmacopoeia items (023/FR-012)', () => {
     const draft = PharmacopoeiaSeed.drafts(items)[0];
     expect(draft?.name).toBe(items[0]?.namePt ?? items[0]?.scientificName ?? undefined);
     expect(draft?.texts.summary?.pt).toContain(items[0]?.scientificName ?? '');
+    expect(draft?.texts.summary?.pt).toContain('Tradição não é prova de efeito.');
+    expect(draft?.primaryRoute).toBe('Oral');
+    expect(draft?.profile.synonyms[0]).toBe(items[0]?.scientificName ?? undefined);
     expect(draft?.texts.summary?.pt).not.toContain('consists of');
     expect(draft?.texts.summary?.pt).not.toContain('Não é prescrição');
   });
@@ -45,6 +48,28 @@ describe('pharmacopoeia items (023/FR-012)', () => {
       identifier: 'API-I-II-ok',
       source: 'Ayurvedic Pharmacopoeia of India, Part I, volume II',
     }])).toThrow('source id');
+  });
+
+  it('names a plant in Portuguese beside its scientific name, and says what is not known', () => {
+    const row = {
+      slug: 'ok-slug',
+      scientificName: 'Genus species',
+      identifier: 'API-I-II-ok',
+      source: 'Ayurvedic Pharmacopoeia of India, Part I, volume II',
+      sourceId: 'ok',
+    };
+    const summaryOf = (more: object) => PharmacopoeiaSeed
+      .drafts(PharmacopoeiaSeed.load([{ ...row, ...more }]))[0]?.texts.summary;
+    expect(summaryOf({})?.pt)
+      .toBe('Genus species é uma planta. Tem monografia na Farmacopeia Ayurvédica da Índia.');
+    expect(summaryOf({})?.en).toContain('Genus species is a plant.');
+    expect(summaryOf({ family: 'Fabaceae', part: 'raiz', traditionalUses: ['febre', 3] })?.pt)
+      .toBe('Genus species, planta da família Fabaceae. Parte usada: raiz. Na tradição ayurvédica, é descrita para febre. Tradição não é prova de efeito.');
+    const garlic = PharmacopoeiaSeed.drafts(PharmacopoeiaSeed.load(
+      JSON.parse(readFileSync(file, 'utf8')),
+    )).find(({ slug }) => slug === 'allium-sativum');
+    expect(garlic?.name).toBe('Alho (Allium sativum)');
+    expect(garlic?.profile.synonyms).toEqual(['Allium sativum', 'Lasuna']);
   });
 });
 

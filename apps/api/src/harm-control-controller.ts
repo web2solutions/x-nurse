@@ -1,5 +1,7 @@
 import type { CatalogEditor, OperatorSignIn } from '@x-nurse/application';
-import type { PostgresHarmControlStore } from '@x-nurse/adapters';
+import type {
+  PostgresCollateralStore, PostgresHarmControlStore, PostgresProductFactStore,
+} from '@x-nurse/adapters';
 import { harmControlContextInputSchema } from '@x-nurse/contracts';
 import type { ApiRequest, ApiResponse } from './router';
 import { asOperator, fail, fieldsOf } from './operator-call';
@@ -12,18 +14,36 @@ export default class HarmControlController {
 
   readonly #editor: Pick<CatalogEditor, 'canManageHarmControl'>;
 
+  readonly #collaterals: PostgresCollateralStore;
+
+  readonly #facts: PostgresProductFactStore;
+
   constructor(
     store: PostgresHarmControlStore,
     operators: OperatorSignIn,
     editor: Pick<CatalogEditor, 'canManageHarmControl'>,
+    collaterals: PostgresCollateralStore,
+    facts: PostgresProductFactStore,
   ) {
     this.#editor = editor;
+    this.#facts = facts;
+    this.#collaterals = collaterals;
     this.#store = store;
     this.#operators = operators;
   }
 
   async published(): Promise<ApiResponse> {
     return { status: 200, body: { contexts: await this.#store.published() } };
+  }
+
+  /** The collaterals, and what public sources say about them (023/FR-017). */
+  async collaterals(): Promise<ApiResponse> {
+    return { status: 200, body: await this.#collaterals.published() };
+  }
+
+  /** The sourced facts of one published product; an empty list for any other (023/FR-018). */
+  async facts(slug: string): Promise<ApiResponse> {
+    return { status: 200, body: { facts: await this.#facts.published(slug) } };
   }
 
   list(request: ApiRequest): Promise<ApiResponse> {

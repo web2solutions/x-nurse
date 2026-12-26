@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -59,6 +61,15 @@ describe('secret scan', () => {
     rmSync(path.join(root, 'gone.txt'));
 
     expect(scanTrackedFiles(pathToFileURL(`${root}/`))).toEqual([]);
+  });
+
+  it('reads no text from a tracked link to a folder, and still reads the folder', () => {
+    const root = temporaryRepository();
+    mkdirSync(path.join(root, 'real'));
+    writeFileSync(path.join(root, 'real', 'leak.txt'), `ghp_${'a'.repeat(36)}`);
+    symlinkSync('real', path.join(root, 'link'));
+    git(root, ['add', '.']);
+    expect(scanTrackedFiles(pathToFileURL(`${root}/`))).toEqual(['real/leak.txt: github-token']);
   });
 
   it('names the tracked file that holds a live key', () => {

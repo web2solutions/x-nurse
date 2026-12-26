@@ -113,7 +113,10 @@ export default class CompoundSnapshot {
     );
   }
 
-  /** SARMs and supplies from the separate seed (006/FR-024). Steroids stay in `load`. */
+  /**
+   * SARMs, supplies, and the peptides and supplements of harm control from the separate seed
+   * (006/FR-024, 023/FR-007). Steroids stay in `load`.
+   */
   static loadExtras(
     payload: unknown,
   ): {
@@ -123,8 +126,8 @@ export default class CompoundSnapshot {
     } {
     return CompoundSnapshot.#collect(
       payload,
-      (type) => type === 'SARM' || type === 'supply',
-      'the type is not a SARM or a supply',
+      (type) => ['SARM', 'supply', 'peptide', 'supplement'].includes(type),
+      'the type is not a SARM, a supply, a peptide, or a supplement',
     );
   }
 

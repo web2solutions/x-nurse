@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DayInput, ProgramRecord, ProgramStore } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
+import TextArray from './text-array';
 
 type ProgramRow = {
   id: string;
@@ -32,18 +33,6 @@ const programColumns = `id, title, source_key, external_id, retired_at, operator
 const toTextArray = (fields: string[]): string => (
   `{${fields.map((field) => `"${field.replaceAll('"', '')}"`).join(',')}}`
 );
-
-/** Reads a text[] back: the pg driver gives an array, PGlite gives the literal. */
-const fromTextArray = (value: string[] | string): string[] => {
-  if (Array.isArray(value)) {
-    return value;
-  }
-  const inner = value.replace(/^\{|\}$/gu, '');
-  if (inner.trim() === '') {
-    return [];
-  }
-  return inner.split(',').map((field) => field.replace(/^"|"$/gu, ''));
-};
 
 /** The shared program catalog: members read it, operators and the import write it. */
 export default class PostgresProgramStore implements ProgramStore {
@@ -255,7 +244,7 @@ export default class PostgresProgramStore implements ProgramStore {
   }
 
   static #record(row: ProgramRow, days: DayRow[], lines: LineRow[]): ProgramRecord {
-    const confirmed = fromTextArray(row.confirmed_fields);
+    const confirmed = TextArray.read(row.confirmed_fields);
     return {
       id: row.id,
       title: row.title,

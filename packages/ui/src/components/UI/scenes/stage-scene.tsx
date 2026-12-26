@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   chainPoints, curtainPoints, curtainRadius, dropHeight, frontOf, isBehind, muscles, pourPlaces,
-  turnTo, wallCell, wallColumns, wallPlaces, type Figure, type FigureKind, type Point, type SceneSpec,
+  systemViews, turnTo, wallCell, wallColumns, wallPlaces, womanViews, type BodySystem, type Figure,
+  type FigureKind, type Look, type Point, type SceneSpec, type Sex,
 } from '../../../scene-layout';
 import domainFigure, { glass, lathe, part, pillGeometry, solid } from './figures';
 import PropFigure from './prop-figure';
@@ -14,7 +15,7 @@ const NEAREST = 0.4;
 const FARTHEST = 1.7;
 /** The camera height, as an angle, before the visitor tilts it. */
 const LEAN = {
-  chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22, body: 0.06,
+  chain: 0.2, curtain: 0.2, domains: 0.3, wall: 0.1, pour: 0.22, body: 0.06, signals: 0.06,
 } as const;
 /** How far, as an angle, a wall turns: its back has nothing to show. */
 const WALL_TURN = 0.6;
@@ -32,10 +33,12 @@ type View = { look: THREE.Vector3; distance: number };
 type Drag = { x: number; y: number; moved: boolean; id: number; speed: number; time: number };
 type Handlers = {
   onPick: (index: number | null) => void;
-  /** The item under the pointer, with the pointer place inside the stage. */
-  onHover: (index: number | null, x: number, y: number) => void;
+  /** The item under the pointer, or the part of the body, with the pointer place in the stage. */
+  onHover: (index: number | null, x: number, y: number, part?: string) => void;
   onOpen: (index: number) => void;
   onLost: () => void;
+  /** Where each signal of a body is in the stage, on every frame (005/FR-037). */
+  onPlaces?: (places: ([x: number, y: number] | null)[]) => void;
 };
 
 const approach = (from: number, to: number, rate: number) => from + (to - from) * Math.min(1, rate);
@@ -80,12 +83,23 @@ export default class StageScene {
 
   #selected: number | null;
 
+  #marked: readonly number[] | null = null;
+
   #hovered: number | null = null;
 
   #pointer: { x: number; y: number } | null = null;
 
   #probe = false;
 
+  /** The name of the part of the body under the pointer. */
+  #part: string | undefined;
+
+  /** The system in focus, and whether the camera frames it instead of the chosen signal. */
+  #system: BodySystem | null = null;
+
+  #framed = false;
+
+  /** What the body shows now: its system, and the place whose skin is open. */
   #angle = 0;
 
   #target: number | null = null;
@@ -97,6 +111,13 @@ export default class StageScene {
   #tilt = 0;
 
   #tiltGoal = 0;
+
+  #lift = 0;
+
+  #sex: Sex = 'men';
+
+  /** What the skin shows; empty for the anatomical model. */
+  #looks: readonly Look[] = [];
 
   #zoom = 1;
 
@@ -125,8 +146,15 @@ export default class StageScene {
 
   #last = performance.now();
 
-  /** Slow frames in a row, and how many times the picture was made lighter. */
+  /** Slow frames in a row, the seconds they took, and how many times the picture was made lighter. */
   #slow = 0;
+
+  #late = 0;
+
+  /** On the slowest machines, no picture before this moment: the page answers in between. */
+  #next = 0;
+
+  #painted = false;
 
   #lighter = 0;
 
@@ -138,9 +166,11 @@ export default class StageScene {
   ) {
     this.#spec = spec;
     this.#selected = selected;
-    this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.#renderer.shadowMap.enabled = true;
+    const weak = StageScene.#software();
+    this.#renderer = new THREE.WebGLRenderer({ antialias: !weak, alpha: true });
+    this.#renderer.setPixelRatio(weak ? 0.5 : Math.min(window.devicePixelRatio, 2));
+    this.#renderer.shadowMap.enabled = !weak;
+    if (weak) this.#lighter = 3;
     this.#renderer.shadowMap.type = THREE.PCFShadowMap;
     const canvas = this.#renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
@@ -203,7 +233,7 @@ export default class StageScene {
   }
 
   static #isProp(figure: Figure): figure is Exclude<Figure, { kind: FigureKind }> {
-    return ['ampoule', 'dial', 'jar', 'drawer', 'tower', 'plate', 'bar', 'body'].includes(figure.kind);
+    return ['ampoule', 'dial', 'jar', 'tower', 'plate', 'bar', 'body', 'signals'].includes(figure.kind);
   }
 
   /** Brings an item to the front, with the camera close to it. Null steps back. */
@@ -218,7 +248,35 @@ export default class StageScene {
       const turned = isBehind(this.#spec.muscles[index]!) ? 1 : 0;
       this.#target = turnTo(this.#angle, turned, 2);
     }
+    // The body turns its back when the chosen signal is there.
+    if (this.#spec.kind === 'signals' && changed) {
+      if (index !== null || !this.#touched) this.#target = turnTo(this.#angle, this.#behind ? 1 : 0, 2);
+    }
     this.#tint();
+  }
+
+  /** Settles when the first picture is whole; it fails when the files of a body do not arrive. */
+  get ready(): Promise<unknown> {
+    return Promise.all(this.#props.map((prop) => prop?.ready));
+  }
+
+  /** Leaves only these signals on the body; null leaves all of them. */
+  mark(shown: readonly number[] | null): void {
+    this.#marked = shown;
+    this.#props[0]?.mark(shown);
+  }
+
+  /** Puts one system of the body in focus, and the camera around it (005/FR-036). */
+  focus(system: BodySystem | null, framed: boolean, sex: Sex = 'men', looks: readonly Look[] = []): void {
+    this.#framed = framed;
+    if (framed) this.#zoomGoal = 1;
+    if (system === this.#system && sex === this.#sex && looks.join() === this.#looks.join()) return;
+    this.#system = system;
+    this.#sex = sex;
+    this.#looks = looks;
+    if (this.#behind && !this.#touched) this.#target = turnTo(this.#angle, 1, 2);
+    // A file that does not arrive leaves the system before it in the picture.
+    this.#props[0]?.focus(system, sex, looks).catch(() => {});
   }
 
   /** Moves the camera closer (above 1) or away (below 1). */
@@ -250,6 +308,17 @@ export default class StageScene {
     this.#environment.dispose();
     this.#renderer.dispose();
     this.#renderer.domElement.remove();
+  }
+
+  /** Whether the chosen signal is on the back of the body. */
+  get #behind(): boolean {
+    if (this.#spec.kind !== 'signals' || this.#selected === null) return false;
+    return (this.#spec.places[this.#selected]?.[this.#sex]?.z ?? 0) < 0;
+  }
+
+  /** How far the camera tilts: a body seen from high above or from below loses its proportions. */
+  get #tilts(): [low: number, high: number] {
+    return ['body', 'signals'].includes(this.#spec.kind) ? [-0.12, 0.3] : [-0.3, 0.75];
   }
 
   /** How many places the turntable has. A chain has none: its camera goes around it. */
@@ -313,7 +382,7 @@ export default class StageScene {
     this.#angle += radians;
     const seconds = Math.max((event.timeStamp - drag.time) / 1000, 0.004);
     drag.speed = approach(drag.speed, radians / seconds, 0.4);
-    this.#tiltGoal = THREE.MathUtils.clamp(this.#tiltGoal + along * 0.003, -0.3, 0.75);
+    this.#tiltGoal = THREE.MathUtils.clamp(this.#tiltGoal + along * 0.003, ...this.#tilts);
     Object.assign(drag, { x: event.clientX, y: event.clientY, time: event.timeStamp });
   };
 
@@ -391,7 +460,7 @@ export default class StageScene {
       this.#hovered = index;
       this.#renderer.domElement.style.cursor = index === null ? 'grab' : 'pointer';
     }
-    this.handlers.onHover(index, this.#pointer?.x ?? 0, this.#pointer?.y ?? 0);
+    this.handlers.onHover(index, this.#pointer?.x ?? 0, this.#pointer?.y ?? 0, index === null ? this.#part : undefined);
   }
 
   #hit(clientX: number, clientY: number): number | null {
@@ -400,7 +469,11 @@ export default class StageScene {
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
     ), this.#camera);
-    const [hit] = this.#raycaster.intersectObject(this.#root, true);
+    const hits = this.#raycaster.intersectObject(this.#root, true).filter(({ object }) => StageScene.#seen(object));
+    // The signals are drawn over the body, so they are also picked over it.
+    const hit = this.#spec.kind === 'signals'
+      ? hits.find(({ object }) => typeof object.userData.index === 'number') ?? hits[0] : hits[0];
+    this.#part = hit?.object.userData.label as string | undefined;
     if (!hit) return null;
     if (this.#beads && hit.object === this.#beads.mesh) {
       return this.#beads.owner[hit.instanceId ?? -1] ?? null;
@@ -417,7 +490,12 @@ export default class StageScene {
     return null;
   }
 
+  static #seen(object: THREE.Object3D): boolean {
+    return object.visible && (object.parent === null || StageScene.#seen(object.parent));
+  }
+
   #clear(): void {
+    this.#props.forEach((prop) => prop?.dispose());
     this.#root.traverse((object) => {
       if (object instanceof THREE.InstancedMesh) object.dispose();
       if (!(object instanceof THREE.Mesh)) return;
@@ -445,6 +523,7 @@ export default class StageScene {
     else if (spec.kind === 'pour') this.#buildPour(spec.pills);
     else if (spec.kind === 'wall') this.#buildWall(spec.figures);
     else if (spec.kind === 'body') this.#buildBody(spec.color);
+    else if (spec.kind === 'signals') this.#buildSignals(spec);
     else this.#buildRing(spec.figures);
     this.#tint();
     this.#fit();
@@ -476,11 +555,53 @@ export default class StageScene {
   #buildBody(color: string): void {
     const { also } = this.#spec as Extract<SceneSpec, { kind: 'body' }>;
     const body = new PropFigure({ kind: 'body', color, lit: null, also });
-    body.object.traverse((object) => { object.castShadow = true; });
     this.#props = [body];
     this.#root.add(body.object);
     const chosen = this.#selected === null ? null : (this.#spec as Extract<SceneSpec, { kind: 'body' }>).muscles[this.#selected];
     this.#angle = chosen && isBehind(chosen) ? Math.PI : 0.35;
+  }
+
+  #buildSignals({ color, places }: Extract<SceneSpec, { kind: 'signals' }>): void {
+    const body = new PropFigure({
+      kind: 'signals', color, places, lit: this.#selected,
+    });
+    this.#props = [body];
+    body.mark(this.#marked);
+    if (this.#behind) this.#angle = Math.PI;
+    this.#root.add(body.object);
+    if (this.#system || this.#sex === 'women' || this.#looks.length) {
+      body.ready.then(() => body.focus(this.#system, this.#sex, this.#looks)).catch(() => {});
+    }
+  }
+
+  /** The camera of a body: all of it, the system in focus, or closer to the chosen signal. */
+  #viewSignals({ places, alone }: Extract<SceneSpec, { kind: 'signals' }>, wide: number): View {
+    const distance = Math.max(1.32 / HALF, 0.8 / wide);
+    const place = this.#selected === null ? null : places[this.#selected]?.[this.#sex];
+    // On an item page the whole body stands left of the zoom buttons.
+    if (alone) return { look: new THREE.Vector3(Math.min(0.75, distance * wide * 0.4), -0.03, 0), distance };
+    const view = this.#system && this.#framed ? (this.#sex === 'women' ? womanViews : systemViews)[this.#system] : undefined;
+    if (view) {
+      const half = view[1] * 0.72;
+      return { look: new THREE.Vector3(0, view[0] * 0.72, 0), distance: Math.max(half / HALF, (half * 0.62) / wide) + 0.15 };
+    }
+    // The skin is seen from as near as its marks allow: one of them, or all of them together.
+    const spots = place ? [place] : places.flatMap((own, index) => (
+      own?.[this.#sex] && this.#marked?.includes(index) ? [own[this.#sex]!] : []));
+    if (this.#looks.length && spots.length) {
+      const heights = spots.map(({ y }) => y * 0.72);
+      const [low, high] = [Math.min(...heights), Math.max(...heights)];
+      // The head fills the picture; the trunk is wider, so it needs more room.
+      const half = (high - low) / 2 + (low < 0.72 ? 0.52 : 0.24);
+      return {
+        look: new THREE.Vector3(0, (low + high) / 2, 0),
+        distance: Math.min(distance, Math.max(half / HALF, half / wide) + 0.12),
+      };
+    }
+    if (!place || this.#framed) return { look: new THREE.Vector3(0, this.#sex === 'women' ? -0.09 : -0.03, 0), distance };
+    const { x, y, z } = place;
+    if (this.#system === 'reproductive') return { look: new THREE.Vector3(x * 0.72, y * 0.72, 0), distance: distance * 0.3 };
+    return { look: new THREE.Vector3(x * (z < 0 ? -0.36 : 0.36), THREE.MathUtils.clamp(y * 0.72, -0.5, 0.72), 0), distance: distance * 0.6 };
   }
 
   #buildWall(figures: Extract<SceneSpec, { kind: 'wall' }>['figures']): void {
@@ -490,22 +611,11 @@ export default class StageScene {
     const wood = solid('#16233f', { roughness: 0.6, clearcoat: 0.2 });
     const rows = Math.ceil(figures.length / this.#columns);
     const across = this.#columns * width + 0.3;
-    const tall = rows * height + 0.3;
-    if (kind === 'drawer') {
-      this.#root.add(part(new THREE.BoxGeometry(across, tall, 1.5), wood, { at: [0, 0, -0.84] }));
-    } else {
-      this.#root.add(...Array.from({ length: rows }, (_, row) => part(
-        new THREE.BoxGeometry(across, 0.12, 1.9),
-        wood,
-        { at: [0, ((rows - 1) / 2 - row) * height - 1.03, 0] },
-      )));
-    }
-    if (kind === 'drawer') {
-      // The places left over keep a plain front, so the cabinet has no hole.
-      wallPlaces(rows * this.#columns, this.#columns, kind).slice(figures.length).forEach((at) => {
-        this.#root.add(part(new THREE.BoxGeometry(2.18, 0.7, 0.12), solid('#1b2a4a'), { at: [...at] }));
-      });
-    }
+    this.#root.add(...Array.from({ length: rows }, (_, row) => part(
+      new THREE.BoxGeometry(across, 0.12, 1.9),
+      wood,
+      { at: [0, ((rows - 1) / 2 - row) * height - 1.03, 0] },
+    )));
     this.#root.children.forEach((object) => {
       Object.assign(object, { castShadow: true, receiveShadow: true });
     });
@@ -737,6 +847,7 @@ export default class StageScene {
     if (this.#spec.kind === 'body') {
       return { look: new THREE.Vector3(0, -0.03, 0), distance: Math.max(1.32 / HALF, 0.8 / wide) };
     }
+    if (this.#spec.kind === 'signals') return this.#viewSignals(this.#spec, wide);
     if (this.#spec.kind === 'pour') {
       return {
         look: new THREE.Vector3(0, 0.1, 0), distance: Math.max(2.1 / HALF, 1.8 / wide) + 1.5,
@@ -814,7 +925,7 @@ export default class StageScene {
       const { width: across, height: tall } = wallCell(figures[0]?.kind ?? 'jar');
       const rows = Math.ceil(figures.length / this.#columns);
       this.#set.arrange(-(rows * tall) / 2 - 0.2, Math.max(4, this.#columns * across * 0.7), whole.distance);
-    } else if (this.#spec.kind === 'body') this.#set.arrange(-1.13, 2, whole.distance);
+    } else if (this.#spec.kind === 'body' || this.#spec.kind === 'signals') this.#set.arrange(-1.13, 2, whole.distance);
     else if (this.#spec.kind === 'pour') this.#set.arrange(JAR_FLOOR - 0.04, 4, whole.distance);
     else this.#set.arrange(-1.45, this.#reach + 2, whole.distance);
     if (this.#drawn) return;
@@ -824,32 +935,54 @@ export default class StageScene {
     this.#drawn = true;
   }
 
+  /** Whether the browser draws without a graphics card, by the name of what draws. */
+  static #software(): boolean {
+    const context = document.createElement('canvas').getContext('webgl2');
+    const names = context?.getExtension('WEBGL_debug_renderer_info');
+    const name = names ? String(context!.getParameter(names.UNMASKED_RENDERER_WEBGL)) : '';
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/iu.test(name);
+  }
+
   /**
-   * Keeps the page answering on a slow machine: after a run of slow frames the scene drops its
-   * shadows, then draws at half the resolution.
+   * Keeps the page answering on a slow machine: after a second of slow frames the scene drops its
+   * shadows, then draws at half the resolution, and then leaves the page two
+   * thirds of the time.
    */
-  #lighten(step: number): void {
-    this.#slow = step > 0.05 ? this.#slow + 1 : 0;
-    if (this.#slow < 15 || this.#lighter === 2) return;
+  #lighten(took: number): void {
+    const slow = took > 0.05;
+    this.#slow = slow ? this.#slow + 1 : 0;
+    this.#late = slow ? this.#late + took : 0;
+    // A few long frames alone are the files of a body on their way to the screen.
+    if (this.#slow < 4 || this.#late < 0.75 || this.#lighter === 3) return;
+    // A machine this slow would spend seconds on each step, so it takes two at once.
+    this.#lighter = Math.min(3, this.#lighter + (this.#late / this.#slow > 0.2 ? 2 : 1));
     this.#slow = 0;
-    this.#lighter += 1;
-    if (this.#lighter === 1) {
-      this.#scene.traverse((object) => {
-        if (object instanceof THREE.Light) Object.assign(object, { castShadow: false });
-      });
-    } else this.#renderer.setPixelRatio(0.5);
+    this.#late = 0;
+    this.#scene.traverse((object) => {
+      if (object instanceof THREE.Light) Object.assign(object, { castShadow: false });
+    });
+    if (this.#lighter > 1) this.#renderer.setPixelRatio(0.5);
   }
 
   #animate = () => {
     this.#frame = requestAnimationFrame(this.#animate);
     const now = performance.now();
-    const step = Math.min((now - this.#last) / 1000, 0.1);
+    if (this.#lighter === 3 && this.#painted) {
+      this.#painted = false;
+      this.#next = now + Math.min((now - this.#last) * 2, 1000);
+    }
+    if (now < this.#next) return;
+    const took = (now - this.#last) / 1000;
     this.#last = now;
     if (!this.#visible || document.hidden) {
       this.#slow = 0;
+      this.#late = 0;
       return;
     }
-    this.#lighten(step);
+    if (this.#lighter < 3) this.#lighten(took);
+    // Far-apart pictures move further each time, so the camera still arrives.
+    const step = Math.min(took, this.#lighter === 3 ? 0.4 : 0.1);
     const { kind } = this.#spec;
     const previous = this.#angle;
     if (this.#target !== null) {
@@ -858,6 +991,10 @@ export default class StageScene {
     } else if (!this.#drag) {
       this.#angle += this.#speed * step;
       this.#speed *= Math.exp(-step * 2.4);
+      if (kind === 'signals' && !this.#touched && this.#selected === null) {
+        // At rest the body looks from side to side, so its signals are seen in depth.
+        this.#angle = approach(this.#angle, Math.sin(now / 2800) * 0.35, step * 1.5);
+      }
       if (kind === 'curtain' && !this.#touched && this.#selected === null) this.#angle += 0.1 * step;
     }
     if (kind === 'wall') this.#angle = THREE.MathUtils.clamp(this.#angle, -WALL_TURN, WALL_TURN);
@@ -865,12 +1002,14 @@ export default class StageScene {
     if (kind !== 'chain') this.#root.rotation.y = this.#angle;
     else if (this.#selected === null && !this.#drag) this.#root.rotation.x += 0.22 * step;
     if (this.#spec.kind === 'domains') this.#poseFigures(now, step);
-    this.#props.forEach((prop, index) => {
-      prop?.open(kind === 'wall' && (index === this.#selected || index === this.#hovered));
-      prop?.step(step * 7);
-    });
+    this.#props.forEach((prop) => prop?.step(step * 7));
     if (this.#spec.kind === 'body') {
       this.#props[0]?.light(this.#spec.muscles[this.#hovered ?? this.#selected ?? -1] ?? null);
+    }
+    if (kind === 'signals') {
+      const whole = Math.max(1.32 / HALF, 0.8 / (HALF * this.#camera.aspect));
+      this.#props[0]?.near(Math.min(1, this.#camera.position.distanceTo(this.#look) / whole));
+      this.#props[0]?.signal(this.#hovered ?? this.#selected);
     }
     if (kind === 'pour') this.#fall(now, step);
     if (kind === 'chain') this.#grow(step);
@@ -883,7 +1022,21 @@ export default class StageScene {
     } else if (this.#drag?.moved) this.#hover(null);
     this.#probe = false;
     this.#renderer.render(this.#scene, this.#camera);
+    this.#painted = true;
+    if (this.#spec.kind === 'signals') this.#tellPlaces(this.#spec);
   };
+
+  #tellPlaces({ places }: Extract<SceneSpec, { kind: 'signals' }>): void {
+    if (!this.handlers.onPlaces) return;
+    const { clientWidth: width, clientHeight: height } = this.host;
+    this.handlers.onPlaces(places.map((place) => {
+      const own = place?.[this.#sex];
+      if (!own) return null;
+      const spot = this.#root.localToWorld(new THREE.Vector3(own.x, own.y, own.z)
+        .multiplyScalar(0.72)).project(this.#camera);
+      return [((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height];
+    }));
+  }
 
   /** Drops the capsules one after another, and lifts the chosen one out of the jar. */
   #fall(now: number, step: number): void {
@@ -930,7 +1083,9 @@ export default class StageScene {
     this.#side = approach(this.#side, across * 0.22, step * 5);
     if (this.#pointer) this.#aim.set(across, -along);
     const yaw = this.#side - (this.#spec.kind === 'chain' ? this.#angle : 0);
-    const pitch = LEAN[this.#spec.kind] + this.#tilt;
+    // The crown is seen from above.
+    this.#lift = approach(this.#lift, this.#looks.includes('crown') ? 0.55 / this.#looks.length : 0, step * 4);
+    const pitch = LEAN[this.#spec.kind] + this.#tilt + this.#lift;
     const away = this.#distance * this.#zoom;
     this.#camera.position.set(
       this.#look.x + Math.sin(yaw) * Math.cos(pitch) * away,

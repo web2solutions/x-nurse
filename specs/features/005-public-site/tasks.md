@@ -227,3 +227,15 @@ Corrections inside the approved scope; no new functional requirements.
   `e2e/empty-catalog/empty-catalog.spec.ts`.
 - [x] T-055 — Deliberate sign-out stays on `/entrar` under React StrictMode (FR-006,
   XNU-256). Verified by `e2e/development/development.spec.ts`.
+- [x] T-056 — One-row header with the Catálogos disclosure and overlay panels on narrow
+  windows (FR-035, FR-002, FR-033, AC-035.1 to AC-035.6, XNU-322). Verified by
+  `e2e/site-header.spec.ts`.
+- [x] T-057 — Harm control as a map over the body: scene, list opening, guide, item page, and
+  cards (FR-028 to FR-030, FR-037, AC-028.10, AC-028.11, AC-029.5, AC-037.1 to AC-037.5,
+  023/FR-007, 023/FR-008, 023/AC-008.3, XNU-329). Verified by
+  `e2e/harm-control-signals.spec.ts` and `e2e/guide-seed/harm-collaterals.spec.ts`.
+- [x] T-058 — Anatomical atlas with a focus on each system (FR-036, AC-036.1 to AC-036.3, decision
+  0051, XNU-329). Verified by `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.
+- [x] T-059 — Models of a man and of a woman, and the body with skin for outer effects (FR-036,
+  AC-036.4, AC-036.5, 023/FR-023, decision 0051, XNU-329). Verified by
+  `e2e/harm-control-signals.spec.ts` and `atlas-figure.test.ts`.

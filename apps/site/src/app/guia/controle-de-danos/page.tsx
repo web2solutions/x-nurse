@@ -4,7 +4,7 @@ import { CompoundGuidePage } from '../../../components/guides/compound-guide-pag
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Guia de controle de danos',
-  description: 'Abra o colateral publicado e chegue à ficha do item.',
+  description: 'Escolha um sinal do corpo e chegue à ficha de cada item.',
   alternates: { canonical: '/guia/controle-de-danos' },
 };
 

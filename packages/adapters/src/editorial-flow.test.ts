@@ -244,6 +244,85 @@ describe('editorial content on Postgres', () => {
     });
   });
 
+  it('keeps a scheduled revision pending while its previous version is public (AC-010.1, XNU-300)', async () => {
+    const scheduledAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      .replace(/\.\d{3}Z$/u, 'Z');
+    const fields = {
+      titlePt: 'Primeira versão',
+      titleEn: 'First version',
+      summaryPt: 'Resumo',
+      summaryEn: 'Summary',
+      source: 'Agência',
+      destination: 'https://example.com/revisao',
+      newsDate: scheduledAt.slice(0, 10),
+      scheduledAt: null,
+    };
+    const made = await desk.create(editor, 'news', { slug: 'revisao', fields });
+    if (made.status !== 'ok') throw new Error('not created');
+    const { id } = made.entry;
+    await desk.publish(editor, 'news', id);
+    await desk.save(editor, 'news', id, {
+      slug: 'revisao', fields: { ...fields, titlePt: 'Segunda versão', scheduledAt },
+    });
+
+    // Version 1 is already visible, which says nothing about the time of version 2.
+    await expect(desk.publish(editor, 'news', id))
+      .resolves.toMatchObject({ status: 'ok', entry: { state: 'scheduled', version: 2 } });
+    await expect(desk.list(editor, 'news'))
+      .resolves.toMatchObject({ entries: [{ id, state: 'scheduled', version: 2 }] });
+    await expect(desk.visible('news'))
+      .resolves.toMatchObject([{ version: 1, fields: { titlePt: 'Primeira versão' } }]);
+
+    // At the exact moment of version 2 the public reads it and the state flips.
+    await database.query('UPDATE publications SET visible_from = now() WHERE version = 2');
+    await expect(desk.visible('news'))
+      .resolves.toMatchObject([{ version: 2, fields: { titlePt: 'Segunda versão' } }]);
+    await expect(desk.list(editor, 'news'))
+      .resolves.toMatchObject({ entries: [{ id, state: 'published', version: 2 }] });
+  });
+
+  it('keeps a withdrawn version private when a later one is scheduled (AC-010.2, XNU-323)', async () => {
+    const scheduledAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      .replace(/\.\d{3}Z$/u, 'Z');
+    const fields = {
+      titlePt: 'Versão retirada',
+      titleEn: 'Withdrawn version',
+      summaryPt: 'Resumo',
+      summaryEn: 'Summary',
+      source: 'Agência',
+      destination: 'https://example.com/retirada',
+      newsDate: scheduledAt.slice(0, 10),
+      scheduledAt: null,
+    };
+    const made = await desk.create(editor, 'news', { slug: 'retirada', fields });
+    if (made.status !== 'ok') throw new Error('not created');
+    const { id } = made.entry;
+    await desk.publish(editor, 'news', id);
+    await desk.withdraw(editor, 'news', id);
+    await desk.save(editor, 'news', id, {
+      slug: 'retirada', fields: { ...fields, titlePt: 'Versão nova', scheduledAt },
+    });
+
+    await expect(desk.publish(editor, 'news', id))
+      .resolves.toMatchObject({ status: 'ok', entry: { state: 'scheduled', version: 2 } });
+    await expect(desk.visible('news')).resolves.toEqual([]);
+
+    await database.query('UPDATE publications SET visible_from = now() WHERE version = 2');
+    await expect(desk.visible('news'))
+      .resolves.toMatchObject([{ version: 2, fields: { titlePt: 'Versão nova' } }]);
+
+    // The history keeps every version, the withdrawn one included.
+    const history = await desk.history(support, 'news', id);
+    expect(history.status === 'ok' && history.publications.map((entry) => entry.version))
+      .toEqual([2, 1]);
+
+    // A second withdrawal covers both versions, and an immediate publication is public at once.
+    await desk.withdraw(editor, 'news', id);
+    await desk.save(editor, 'news', id, { slug: 'retirada', fields });
+    await desk.publish(editor, 'news', id);
+    await expect(desk.visible('news')).resolves.toMatchObject([{ version: 3 }]);
+  });
+
   it('lets support read and refuses its writes', async () => {
     await expect(desk.list(support, 'news')).resolves.toEqual({ status: 'ok', entries: [] });
     const unknown = '00000000-0000-4000-8000-0000000000ff';

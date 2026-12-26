@@ -306,7 +306,12 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     await previous;
     const button = page.getByRole('button', { name: ranking });
     if (await button.count() > 0) {
-      await button.click();
+      // The first ranking is pressed from the start, so its click does not prove that the page
+      // answers. A click before React starts is lost, so this one repeats until it takes effect.
+      await expect(async () => {
+        await button.click();
+        await expect(button).toHaveAttribute('aria-pressed', 'true', { timeout: 1_000 });
+      }).toPass({ timeout: 15_000 });
       await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
     }
   }, Promise.resolve());
@@ -395,14 +400,16 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   });
 
   await page.goto(`${site}/controle-de-danos`);
-  await expect(page.getByRole('link', { name: 'Anastrozole' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Anastrozole' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Proviron' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'AC-262536' })).toHaveCount(0);
   await expect(page.getByText(steroidCollateral)).toHaveCount(0);
-  await expect(page.locator('[data-design="harm-control"] li').filter({ hasText: 'Proviron' })).toHaveCount(0);
-  await expect(page.locator('[data-design="harm-control"] li').filter({ hasText: 'AC-262536' })).toHaveCount(0);
-  await expect(page.locator('[data-design="harm-control"] li p').filter({ hasText: /^steroid$/u })).toHaveCount(0);
-  await expect(page.locator('[data-design="harm-control"] li p').filter({ hasText: /^SARM$/u })).toHaveCount(0);
+  // XNU-329: the grid holds every item of the domain; a steroid or a SARM is never one of them.
+  await page.goto(`${site}/controle-de-danos?vista=grade`);
+  const cards = page.locator('[data-design="product-card"]');
+  await expect(cards.filter({ hasText: 'Anastrozole' }).first()).toBeVisible();
+  await expect(cards.filter({ hasText: 'Proviron' })).toHaveCount(0);
+  await expect(cards.filter({ hasText: 'AC-262536' })).toHaveCount(0);
   await page.goto(`${site}/esteroides`);
   await expect(page.getByRole('link', { name: 'Proviron' })).toBeVisible();
   await page.goto(`${site}/esteroides/proviron`);

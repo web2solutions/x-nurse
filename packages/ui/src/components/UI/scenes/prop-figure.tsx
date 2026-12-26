@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import {
-  bodyShapes, macroColors, muscleShapes, muscles, PLATE_LIMIT, platePlace, type BodyShape, type Muscle, type Prop,
+  macroColors, PLATE_LIMIT, platePlace, type BodySystem, type Look, type Muscle, type Prop,
+  type Sex,
 } from '../../../scene-layout';
+import AtlasFigure from './atlas-figure';
 import {
   capsule, glass, lathe, metal, part, solid,
 } from './figures';
@@ -12,24 +14,26 @@ const BODY = 1.26;
 const FLOOR = -0.94;
 const DARK = '#22335a';
 
-const bodyPart = ({ at, size, lean }: BodyShape, material: THREE.Material) => {
-  const mesh = part(new THREE.SphereGeometry(1, 36, 24), material, { at: [...at], turn: [0, 0, lean] });
-  mesh.scale.set(...size);
-  return mesh;
-};
-
 /** One object that shows a published item. A new value moves it; it is never built again. */
 export default class PropFigure {
   readonly object = new THREE.Group();
+
+  /** Settles when the drawing can be shown; a body waits for its files. */
+  ready: Promise<void> = Promise.resolve();
+
+  #shown: readonly number[] | null = null;
+
+  #atlas: AtlasFigure | null = null;
+
+  #near = 1;
+
+  /** Whose body is drawn; its places move with it. */
+  #sex: Sex = 'men';
 
   #prop: Prop;
 
   /** Runs on every frame: carries the drawing to the values of the moment. */
   #follow: (rate: number) => void = () => {};
-
-  #open = 0;
-
-  #opened = false;
 
   constructor(prop: Prop) {
     this.#prop = prop;
@@ -40,7 +44,7 @@ export default class PropFigure {
     else if (prop.kind === 'plate') this.#plate(prop);
     else if (prop.kind === 'bar') this.#bar(prop);
     else if (prop.kind === 'body') this.#body(prop);
-    else this.#drawer(prop);
+    else this.#signals(prop);
     this.step(1);
   }
 
@@ -48,7 +52,7 @@ export default class PropFigure {
   update(prop: Prop): boolean {
     const same = prop.kind === this.#prop.kind && prop.color === this.#prop.color
       && (prop.kind !== 'jar' || prop.pills === (this.#prop as Kind<'jar'>).pills)
-      && (prop.kind !== 'drawer' || prop.label === (this.#prop as Kind<'drawer'>).label)
+      && (prop.kind !== 'signals' || PropFigure.#samePlaces(prop.places, (this.#prop as Kind<'signals'>).places))
       && (prop.kind !== 'tower' || PropFigure.#sameTower(prop, this.#prop as Kind<'tower'>));
     if (same) this.#prop = prop;
     return same;
@@ -59,15 +63,39 @@ export default class PropFigure {
     if (this.#prop.kind === 'body' && this.#prop.lit !== lit) this.#prop = { ...this.#prop, lit };
   }
 
+  /** Brings one signal of a body forward; null rests them all. */
+  signal(lit: number | null): void {
+    if (this.#prop.kind === 'signals' && this.#prop.lit !== lit) this.#prop = { ...this.#prop, lit };
+  }
+
+  /** Keeps the signals the same size on the screen when the camera comes closer. */
+  near(share: number): void {
+    this.#near = share;
+  }
+
+  /** Leaves only these signals of a body on it; null leaves all of them. */
+  mark(shown: readonly number[] | null): void { this.#shown = shown; }
+
+  /** Puts one system of a body in focus; null shows the whole body, and looks show its skin. */
+  focus(system: BodySystem | null, sex: Sex = 'men', looks: readonly Look[] = []): Promise<void> {
+    this.#sex = sex;
+    return this.#atlas?.focus(system, sex, looks) ?? Promise.resolve();
+  }
+
+  dispose(): void {
+    this.#atlas?.dispose();
+  }
+
+  static #samePlaces(one: Kind<'signals'>['places'], other: Kind<'signals'>['places']): boolean {
+    return one.map((place) => place?.slug).join() === other.map((place) => place?.slug).join();
+  }
+
   static #sameTower(one: Kind<'tower'>, other: Kind<'tower'>): boolean {
     return one.height === other.height && one.floors.length === other.floors.length
       && one.floors.every(({ color }, index) => color === other.floors[index]?.color);
   }
 
-  open(opened: boolean): void { this.#opened = opened; }
-
   step(rate: number): void {
-    this.#open += ((this.#opened ? 1 : 0) - this.#open) * Math.min(1, rate);
     this.#follow(Math.min(1, rate));
   }
 
@@ -169,30 +197,6 @@ export default class PropFigure {
     );
   }
 
-  #drawer({ color, label }: Kind<'drawer'>): void {
-    const face = new THREE.Group();
-    const plate = PropFigure.#label(label);
-    const front = solid(DARK);
-    face.add(
-      part(new THREE.BoxGeometry(2.18, 0.7, 0.12), front),
-      part(new THREE.PlaneGeometry(1.7, 0.34), new THREE.MeshBasicMaterial({ map: plate }), { at: [0, 0.1, 0.065] }),
-      part(new THREE.CapsuleGeometry(0.035, 0.34, 6, 12), metal(), { at: [0, -0.2, 0.12], turn: [0, 0, Math.PI / 2] }),
-      part(new THREE.BoxGeometry(2.02, 0.06, 1.1), solid(color), { at: [0, -0.28, -0.6] }),
-      part(new THREE.BoxGeometry(0.06, 0.5, 1.1), solid(color), { at: [-0.98, -0.06, -0.6] }),
-      part(new THREE.BoxGeometry(0.06, 0.5, 1.1), solid(color), { at: [0.98, -0.06, -0.6] }),
-      ...[-0.6, -0.2, 0.2, 0.6].map((x, index) => capsule(color, {
-        at: [x, -0.06, -0.5], turn: [Math.PI / 2, 0, index * 0.9],
-      })),
-    );
-    this.object.add(face);
-    const own = new THREE.Color(DARK);
-    const lit = new THREE.Color(color);
-    this.#follow = () => {
-      face.position.z = this.#open * 1.05;
-      front.color.lerpColors(own, lit, this.#open * 0.75);
-    };
-  }
-
   /** A block that leaves slides out to the side, and the blocks above it come down. */
   #tower({ floors, height }: Kind<'tower'>): void {
     const each = (Math.max(height, 0.08) * 1.95) / Math.max(floors.length, 1);
@@ -276,58 +280,64 @@ export default class PropFigure {
     this.object.rotation.y = -0.5;
   }
 
-  #body({ color }: Kind<'body'>): void {
-    const skin = solid('#33466f', { roughness: 0.55 });
-    const groups = muscles.map((muscle, index) => {
-      const material = solid('#47608f', { roughness: 0.5 });
-      const meshes = muscleShapes[muscle].map((own) => bodyPart(own, material));
-      meshes.forEach((mesh) => { mesh.userData.muscle = index; });
-      return { muscle, material, meshes, glow: 0 };
-    });
+  /** The body of the atlas, at the size of the other figures. */
+  #human(color: string): THREE.Group {
+    const atlas = new AtlasFigure(color);
+    this.#atlas = atlas;
+    this.ready = atlas.focus(null);
+    // Who draws the stage reads the failure from `ready`; nobody else has to.
+    this.ready.catch(() => {});
     const figure = new THREE.Group();
-    figure.add(...bodyShapes.map((own) => bodyPart(own, skin)), ...groups.flatMap(({ meshes }) => meshes));
+    figure.add(atlas.object);
     figure.scale.setScalar(0.72);
     this.object.add(figure);
-    const rest = new THREE.Color('#47608f');
-    const lit = new THREE.Color(color);
+    return figure;
+  }
+
+  #body({ color }: Kind<'body'>): void {
+    this.#human(color);
     this.#follow = (rate) => {
-      const goal = this.#prop as Kind<'body'>;
-      groups.forEach((group) => {
-        const target = group.muscle === goal.lit ? 1 : (goal.also ?? []).includes(group.muscle) ? 0.45 : 0;
-        group.glow += (target - group.glow) * rate;
-        group.material.color.lerpColors(rest, lit, group.glow);
-        group.material.emissive.copy(lit).multiplyScalar(group.glow * 0.35);
-        group.meshes.forEach((mesh, index) => {
-          const [x, y, z] = muscleShapes[group.muscle][index]!.size;
-          const size = 1 + group.glow * 0.1;
-          mesh.scale.set(x * size, y * size, z * size);
-        });
-      });
+      const { lit, also } = this.#prop as Kind<'body'>;
+      this.#atlas?.step(rate, lit, also);
     };
   }
 
-  /** The name on a drawer, drawn once as a picture. */
-  static #label(text: string): THREE.CanvasTexture {
-    const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 128;
-    const pen = canvas.getContext('2d');
-    if (pen) {
-      pen.fillStyle = '#eef4ff';
-      pen.fillRect(0, 0, canvas.width, canvas.height);
-      pen.fillStyle = '#0b1220';
-      pen.textAlign = 'center';
-      pen.textBaseline = 'middle';
-      let size = 70;
-      do {
-        pen.font = `600 ${size}px Inter, system-ui, sans-serif`;
-        size -= 4;
-      } while (size > 24 && pen.measureText(text).width > canvas.width - 40);
-      pen.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    return texture;
+  /** The body with one beating signal for each class group, drawn over whatever is before it. */
+  #signals({ color, places }: Kind<'signals'>): void {
+    const figure = this.#human(color);
+    const light = (opacity: number) => new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, depthWrite: false, depthTest: false,
+    });
+    const points = places.flatMap((place, index) => {
+      if (!place) return [];
+      const core = part(new THREE.SphereGeometry(0.022, 24, 16), light(1));
+      const halo = part(new THREE.SphereGeometry(0.055, 24, 16), light(0.3));
+      [core, halo].forEach((mesh, order) => { Object.assign(mesh, { renderOrder: 11 - order }); mesh.userData.index = index; });
+      figure.add(core, halo);
+      return [{
+        index, place, core, halo, glow: 0,
+      }];
+    });
+    this.#follow = (rate) => {
+      const now = performance.now() / 1000;
+      const { lit } = this.#prop as Kind<'signals'>;
+      this.#atlas?.step(rate);
+      points.forEach((point, order) => {
+        point.glow += ((point.index === lit ? 1 : 0) - point.glow) * rate;
+        // The others step back while one is chosen, and never disappear.
+        const spot = point.place[this.#sex];
+        const there = spot !== null
+          && (this.#shown === null || this.#shown.includes(point.index));
+        [point.core, point.halo].forEach((mesh) => {
+          Object.assign(mesh, { visible: there });
+          if (spot) mesh.position.set(spot.x, spot.y, spot.z);
+        });
+        const rest = this.#near * (lit === null ? 1 : 0.55 + point.glow * 0.45);
+        const beat = (now * 0.8 + order * 0.37) % 1;
+        point.core.scale.setScalar(rest * (1 + point.glow * 0.5));
+        point.halo.scale.setScalar(rest * (0.7 + beat * 0.9 + point.glow * 0.5));
+        Object.assign(point.halo.material, { opacity: (1 - beat) * (0.3 + point.glow * 0.3) + 0.06 });
+      });
+    };
   }
 }
