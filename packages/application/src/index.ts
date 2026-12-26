@@ -162,10 +162,20 @@ export type {
   WeightGoal, WeightHistoryPort,
 } from './nutrition-evolution';
 export { default as ServedDietMenus } from './served-diet-menus';
+export { default as DishBook } from './dish-book';
+export type {
+  CatalogDishRecord, Dish, DishCatalog, MemberDishShelf,
+} from './dish-book';
+export { default as MealSuggestions } from './meal-suggestions';
+export type {
+  DietChoiceReader, DietInForce, FillResult, NextMealView, OfferedDish, UnfilledReason,
+  WeekFillStore,
+} from './meal-suggestions';
 export { default as NutritionPlan, planAdherenceDays } from './nutrition-plan';
 export type {
-  ClosedMeal, MealKey, PlanAdherence, PlanAdherenceReader, PlanItem,
-  PlanPortion, PlannedDay, PlannedMeal,
+  ClosedMeal, CopiedMeal, DishRef, LoggedToday, MealKey, PlannedDish, PlanAdherence,
+  PlanAdherenceReader,
+  PlanContents, PlanItem, PlanPortion, PlannedDay, PlannedMeal,
   PlanOutcome, PlanResult, PlanStore, PlanView, ShoppingLine,
 } from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';

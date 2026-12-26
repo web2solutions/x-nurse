@@ -1,4 +1,6 @@
-import type { PlanView } from '@x-nurse/contracts';
+import {
+  mealSlots, type MealSlot, type PlanMealInput, type PlanView,
+} from '@x-nurse/contracts';
 import { formatNumber } from '../../format';
 import { refOf, shiftDay } from './amounts';
 
@@ -33,6 +35,50 @@ export function restorable(
   ));
   return known.length === items.length ? known : null;
 }
+
+/** The dish of a planned meal, as a write takes it; an undo gives the meal its name back. */
+export function dishOf(meal: PlanMeal | undefined): Pick<PlanMealInput, 'dish'> {
+  return meal?.dish ? { dish: { ...meal.dish } } : {};
+}
+
+/** What a planned meal is called: its dish, or else its foods (029/FR-021). */
+export const mealTitle = ({ dish, items }: Pick<PlanMeal, 'dish' | 'items'>): string => (
+  dish?.name ?? items.map(({ foodName }) => foodName).join(', ')
+);
+
+export type LoggedMeal = NonNullable<PlanDay['logged']>['meals'][number];
+
+/** What the diary of today has for a meal; it takes the place of the plan (029/FR-022). */
+export const loggedIn = ({ logged }: PlanDay, slot: MealSlot | null): LoggedMeal | undefined => (
+  logged?.meals.find(({ mealSlot }) => mealSlot === slot)
+);
+
+/** The energy of everything on the table of a day: eaten, and still planned (029/FR-022). */
+export const energyOf = ({ logged, planned }: PlanDay): number => (
+  logged === null ? planned.calories : logged.consumed.calories + logged.ahead
+);
+
+/** The foods of a planned meal on the screen, so a write can refuse a plan that changed. */
+export const seenIn = (meal: Pick<PlanMeal, 'items'> | undefined) => (
+  meal === undefined ? {} : { expected: meal.items.map(({ id, grams }) => ({ id, grams })) }
+);
+
+/** The energy and the macronutrients of a day: eaten, for today, and planned for the others. */
+export const amountsOf = ({ logged, planned }: PlanDay): Amounts => logged?.consumed ?? planned;
+
+/** A space with nothing planned and nothing logged, from today on (029/FR-020). */
+export const freeMeals = (day: PlanDay, today: string): MealSlot[] => (
+  isOpenDay(day.localDay, today) ? mealSlots.filter((slot) => (
+    loggedIn(day, slot) === undefined && !day.meals.some(({ mealSlot }) => mealSlot === slot)
+  )) : []
+);
+
+/** Whether a dish can go in a space: open, and with no record. */
+export const canPlace = (day: PlanDay, slot: MealSlot, today: string): boolean => (
+  isOpenDay(day.localDay, today)
+    && loggedIn(day, slot) === undefined
+    && (day.meals.find(({ mealSlot }) => mealSlot === slot)?.outcome ?? null) === null
+);
 
 export const mealCount = (count: number): string => (
   `${count} ${count === 1 ? 'refeição' : 'refeições'}`

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { PlanView } from '@x-nurse/contracts';
 import { Button, Dialog } from '@x-nurse/ui';
-import { api } from '../../api';
 import { formatNumber } from '../../format';
 import { dayText, shiftDay } from './amounts';
 import {
   isOpenDay, mealCount, nextWeekPairs, type CopyPair, type PlanDay,
 } from './plan-data';
+import { copyDays } from './plan-write';
 import { usePlan, type Run } from './use-nutrition';
 
 const named = (day: string) => dayText(day, { weekday: 'long', day: 'numeric', month: 'numeric' });
@@ -89,7 +89,7 @@ export function PlanCopy({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          run((token) => api.copyPlan(token, { pairs }).then(() => `Plano copiado para ${count}`))
+          run((token) => copyDays(token, pairs, `Plano copiado para ${count}`))
             .then((reason) => {
               setFailure(reason);
               if (reason === null) {

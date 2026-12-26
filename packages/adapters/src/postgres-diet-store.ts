@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   DietCatalogRules, mineralKeys, vitaminKeys, type DietLimits,
 } from '@x-nurse/domain';
+import type { CatalogDishRecord } from '@x-nurse/application';
 import type { Sequelize, Transaction } from 'sequelize';
 import { accountTimeZone, withAccount } from './group-access';
 
@@ -281,6 +282,40 @@ export default class PostgresDietStore {
       return {
         recipes, total, next: rows.length > page.limit ? recipes.at(-1)!.id : null,
       };
+    });
+  }
+
+  /** Every published recipe with its foods, for the choice of a dish (029/FR-010). */
+  async catalogDishes(memberId: string): Promise<CatalogDishRecord[]> {
+    return this.#account(memberId, async (transaction) => {
+      const [rows] = await this.#sequelize.query(
+        `SELECT r.id, r.name, r.occasion, r.yield_portions, r.steps::text AS steps,
+                (SELECT COALESCE(jsonb_agg(d.diet_slug ORDER BY d.diet_slug), '[]')::text
+                 FROM catalog_recipe_diets d WHERE d.recipe_id = r.id) AS diets,
+                (SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                   'foodId', i.food_id, 'foodName', i.food_name, 'grams', i.grams
+                 ) ORDER BY i.position), '[]')::text
+                 FROM catalog_recipe_items i WHERE i.recipe_id = r.id) AS items
+         FROM catalog_recipes r WHERE r.retired = false ORDER BY r.name, r.id`,
+        { transaction },
+      );
+      return (rows as {
+        id: string; name: string; occasion: string; yield_portions: string; steps: string;
+        diets: string; items: string;
+      }[]).map((row) => {
+        const waits = PostgresDietStore.#steps(row.steps).flatMap(({ minutes }) => minutes ?? []);
+        return {
+          id: row.id,
+          name: row.name,
+          occasion: row.occasion,
+          yieldPortions: Number(row.yield_portions),
+          diets: JSON.parse(row.diets) as string[],
+          minutes: waits.length === 0 ? null : waits.reduce((sum, one) => sum + one, 0),
+          items: (JSON.parse(row.items) as {
+            foodId: string; foodName: string; grams: number;
+          }[]).map((item) => ({ ...item, grams: Number(item.grams), ownFoodId: null })),
+        };
+      });
     });
   }
 

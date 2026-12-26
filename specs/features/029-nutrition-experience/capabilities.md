@@ -19,7 +19,7 @@ without a spec in front belongs to the spec that wrote the test, not to 029.
 | Open and fill another day | `/nutricao?dia=` | `nutrition-logger.spec.ts` AC-003.1 | Agora |
 | Balance against the target, and the other nutrients | `/nutricao` | `nutrition-day.spec.ts` AC-005.1, AC-005.2, AC-008.1 | Agora |
 | Favorites | `/nutricao` | `nutrition-logger.spec.ts` AC-011.2 | Agora |
-| Recent foods | `/nutricao` | None today. T-035 writes it before the screen moves | Agora |
+| Recent foods | `/nutricao` | `nutrition-now-week.spec.ts` 029/AC-013.1 | Agora |
 | Saved meals | `/nutricao` | `nutrition-logger.spec.ts` AC-010.1 | Agora |
 | Copy of a logged meal | `/nutricao` | `nutrition-day.spec.ts` AC-009.1, AC-009.2 | Agora |
 | Barcode, typed or by camera | `/nutricao` | `nutrition-barcode.spec.ts`, `nutrition-barcode-camera.spec.ts` | Agora |

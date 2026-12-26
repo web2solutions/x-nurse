@@ -1,29 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
-  Check, ChevronLeft, ChevronRight, CopyPlus, Plus,
+  Check, ChevronLeft, ChevronRight, CopyPlus, MoonStar, Plus,
 } from 'lucide-react';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import {
-  Button, Dialog, Field, ToastViewport, Toasts,
+  Button, Card, Dialog, Field, ToastViewport, Toasts, buttonVariants,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { Choice } from '../../choice';
 import { api } from '../../api';
 import { NutritionNav } from '../nutrition-hooks';
 import {
-  clock, dayText, dayWithout, shiftDay, slotNow,
+  clock, dayText, dayWithout, refOf, shiftDay, slotNow,
 } from './amounts';
 import { Balance } from './balance';
 import { CheckIn } from './check-in';
 import { mealNames } from './copy';
+import { DayStrip } from './day-strip';
 import { Logger } from './logger';
 import { MealTable } from './meal-table';
 import { Meals } from './meals';
+import { NextDishes } from './next-dishes';
+import { mealTitle, seenIn } from './plan-data';
 import { Rail } from './rail';
-import { tableOfDay } from './table-data';
 import {
-  undoLog, useNutritionDay, useRun, useUndoableDelete,
+  offeredKey, tableOfDay, tableOfDish, withDish, type TableMeal,
+} from './table-data';
+import {
+  undoLog, useNextMeal, useNutritionDay, useRun, useUndoableDelete,
 } from './use-nutrition';
 import { DietShortcut } from './diets';
 import { Notice } from './notice';
@@ -91,23 +96,61 @@ export function NutritionDayPage() {
   } | null>(null);
   const [copying, setCopying] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  /** The dish the member put in the place of the first one, for one meal. */
+  const [swap, setSwap] = useState<{ slot: MealSlot; key: string } | null>(null);
 
   const day = query.data === undefined ? undefined : dayWithout(query.data, gone);
   const open = (next: string) => {
     setFailure(null);
+    setPicked(null);
     setParams(day !== undefined && next === day.today ? {} : { dia: next });
   };
   const isToday = day?.localDay === day?.today;
   const start = (slot?: MealSlot, replacing = false) => setLogging({
     slot: slot ?? (isToday ? slotNow() : 'breakfast'), time: isToday ? clock() : '', replacing,
   });
-  const eat = (slot: MealSlot) => {
+  const ahead = useNextMeal(day !== undefined && isToday ? day.today : undefined);
+  const next = isToday ? ahead.data : undefined;
+  const plannedIn = (slot: MealSlot) => day?.plan.find(({ mealSlot }) => mealSlot === slot);
+  const eat = (slot: MealSlot, scale = 1) => {
     run((token) => api.closePlannedMeal(token, {
-      localDay: day!.localDay, mealSlot: slot, outcome: 'eaten', eatenAt: isToday ? clock() : null,
+      localDay: day!.localDay,
+      mealSlot: slot,
+      outcome: 'eaten',
+      eatenAt: isToday ? clock() : null,
+      ...(scale === 1 ? {} : { scale }),
+      ...seenIn(plannedIn(slot)),
     }).then(() => ({
       text: `${mealNames[slot]} registrado como planejado`,
       undo: (bearer) => api.reopenPlannedMeal(bearer, day!.localDay, slot),
     }))).then(setFailure).catch(() => undefined);
+  };
+  /** Logs a dish that fits, in a free meal or in the place of the planned one (029/FR-012). */
+  const eatDish = ({ slot, dish, portions }: TableMeal, planned: boolean) => {
+    run(async (token) => {
+      const meal = {
+        localDay: day!.localDay,
+        mealSlot: slot!,
+        eatenAt: clock(),
+        items: portions.map(({ food, grams }) => (
+          { ...refOf(food), quantity: grams, unit: 'g' as const }
+        )),
+      };
+      const text = `${dish} em ${mealNames[slot!]}`;
+      if (planned) {
+        await api.closePlannedMeal(token, {
+          ...meal, outcome: 'replaced', ...seenIn(plannedIn(slot!)),
+        });
+        return { text, undo: (bearer) => api.reopenPlannedMeal(bearer, meal.localDay, slot!) };
+      }
+      return { text, undo: undoLog(await api.logMeal(token, meal)) };
+    }).then((reason) => {
+      setFailure(reason);
+      if (reason === null) {
+        setSwap(null);
+      }
+    }).catch(() => undefined);
   };
   const reopen = (slot: MealSlot) => {
     run((token) => api.reopenPlannedMeal(token, day!.localDay, slot).then(() => undefined))
@@ -138,6 +181,22 @@ export function NutritionDayPage() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });
+
+  const base = day === undefined ? [] : tableOfDay(day);
+  const coming = next?.mealSlot ?? null;
+  const own = swap !== null && swap.slot === coming ? swap.key : null;
+  const first = next?.planned === true ? undefined : next?.dishes[0];
+  const offered = next?.dishes.find((dish) => offeredKey(dish) === own) ?? first;
+  const table = coming === null || offered === undefined
+    ? base : withDish(base, tableOfDish(coming, offered));
+  const plannedNext = coming === null
+    ? undefined : day?.plan.find((meal) => meal.mealSlot === coming && meal.outcome === null);
+  const jump = (id: string) => {
+    const target = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    target?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  };
 
   return (
     <div className="space-y-6 pb-16 sm:pb-0">
@@ -188,13 +247,52 @@ export function NutritionDayPage() {
           {failure === null ? null : <p role="alert" data-testid="nutrition-failure" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
           <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]" aria-busy={query.isPlaceholderData}>
             <div className="min-w-0 space-y-6">
+              <DayStrip
+                day={day}
+                next={coming}
+                onMeal={(slot, logged) => {
+                  if (logged) {
+                    setPicked(slot);
+                    jump(`meal-${slot}`);
+                  } else if (table.some((meal) => meal.slot === slot)) {
+                    setPicked(slot);
+                  } else {
+                    start(slot);
+                  }
+                }}
+                onWater={() => jump('water')}
+              />
+              {next === undefined || next.mealSlot !== null ? null : (
+                <Card className="flex flex-wrap items-center gap-4 p-4 sm:p-5" data-testid="day-closed" role="status">
+                  <MoonStar className="size-8 shrink-0 text-accent" aria-hidden />
+                  <div className="min-w-48 flex-1">
+                    <h2 className="text-lg font-semibold">O dia está fechado</h2>
+                    <p className="text-sm text-muted">Nenhuma refeição vem depois da última que você registrou.</p>
+                  </div>
+                  <Link className={buttonVariants({ variant: 'outline' })} to={`/nutricao/plano?dia=${shiftDay(day.today, 1)}`}>Ver amanhã</Link>
+                </Card>
+              )}
+              {coming === null || plannedNext !== undefined || offered !== undefined ? null : (
+                <p className="text-sm text-muted" data-testid="next-none">
+                  {`Nenhum prato seu ou do catálogo serve agora para ${mealNames[coming].toLowerCase()}. Registre os alimentos.`}
+                </p>
+              )}
+              {isToday && ahead.isPending ? <Card className="min-h-96" aria-busy data-testid="meal-table-wait" /> : (
               <MealTable
                 key={`table-${day.localDay}`}
-                meals={tableOfDay(day)}
+                meals={table}
+                picked={picked}
+                onPick={setPicked}
+                next={coming}
+                day={{ consumed: day.consumed, target: day.target }}
                 now={isToday ? slotNow() : null}
                 energy={day.consumed.calories}
                 target={day.target?.calories ?? null}
-                stateNames={{ logged: 'No diário', planned: 'Planejado, ainda não comido' }}
+                stateNames={{
+                  logged: 'No diário',
+                  planned: 'Planejado, ainda não comido',
+                  suggested: 'Conta com o que falta hoje, não é orientação',
+                }}
                 empty={(
                   <>
                     <h2 className="text-2xl font-bold tracking-tight">O prato deste dia está vazio</h2>
@@ -204,20 +302,40 @@ export function NutritionDayPage() {
                     </Button>
                   </>
                 )}
-                actions={({ slot, state, gone: missing }) => (slot === null ? null : (
+                actions={(meal, size) => {
+                  const { slot, state, gone: missing } = meal;
+                  return slot === null ? null : (
                   <>
                     {state === 'planned' ? (
-                      <Button data-testid="meal-table-eat" disabled={busy || missing.length > 0} onClick={() => eat(slot)}>
+                      <Button data-testid="meal-table-eat" disabled={busy || missing.length > 0} onClick={() => eat(slot, size)}>
                         <Check />
                         Comi este prato
                       </Button>
                     ) : null}
-                    <Button variant="outline" data-testid="meal-table-add" onClick={() => start(slot, state === 'planned')}>
-                      {state === 'planned' ? 'Comi outra coisa' : 'Pôr mais no prato'}
+                    {state === 'suggested' ? (
+                      <Button data-testid="meal-table-eat" disabled={busy} onClick={() => eatDish(meal, plannedNext !== undefined)}>
+                        <Check />
+                        Comi isto
+                      </Button>
+                    ) : null}
+                    <Button variant="outline" data-testid="meal-table-add" onClick={() => start(slot, state === 'planned' || (state === 'suggested' && plannedNext !== undefined))}>
+                      {state === 'logged' ? 'Pôr mais no prato' : 'Comi outra coisa'}
                     </Button>
                   </>
-                ))}
+                  );
+                }}
+                below={({ slot, state }) => (
+                  slot === null || slot !== coming || state === 'logged' || next === undefined ? null : (
+                    <NextDishes
+                      dishes={next.dishes}
+                      planned={plannedNext === undefined ? null : mealTitle(plannedNext)}
+                      value={own ?? (first === undefined ? 'plan' : offeredKey(first))}
+                      onChange={(key) => setSwap(key === 'plan' ? null : { slot, key })}
+                    />
+                  )
+                )}
               />
+              )}
               <Balance day={day} />
               <Meals
                 day={day}

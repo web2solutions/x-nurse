@@ -4,7 +4,6 @@ import type { FoodShelfView } from '@x-nurse/contracts';
 import {
   Button, Card, Field, Input,
 } from '@x-nurse/ui';
-import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
   gramsOf, macros, measuresOf, newItem, nutrientIn, portionOf, refOf, type BasketItem,
@@ -13,6 +12,7 @@ import { BasketRow } from './basket';
 import { macroNames } from './copy';
 import { Picker } from './picker';
 import type { Run } from './use-nutrition';
+import { dropMeal, keepMeal } from './saved-meals';
 
 export type SavedMeal = FoodShelfView['savedMeals'][number];
 
@@ -57,7 +57,7 @@ export function RecipeList({
                       setLeaving(meal.id);
                       return;
                     }
-                    run((token) => api.deleteSavedMeal(token, meal.id).then(() => `${meal.name} excluída`))
+                    run((token) => dropMeal(token, meal, `${meal.name} excluída`))
                       .then(onFailure).catch(() => undefined);
                   }}
                 >
@@ -125,11 +125,11 @@ export function RecipeEditor({
         if (!ready) {
           return;
         }
-        run((token) => api.saveMeal(token, {
+        run((token) => keepMeal(token, {
           name: name.trim(),
           yieldPortions: count,
           items: items.map((item) => ({ ...refOf(item.food), grams: gramsOf(item) })),
-        }, meal?.id).then(() => `${name.trim()} salva`), items).then((reason) => {
+        }, `${name.trim()} salva`, meal), items).then((reason) => {
           setFailure(reason);
           if (reason === null) {
             onDone();

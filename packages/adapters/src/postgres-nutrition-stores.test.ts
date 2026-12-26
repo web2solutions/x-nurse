@@ -654,8 +654,8 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await days.add(memberA, '2026-12-07', 500);
     const water = await days.day(memberA, '2026-12-07');
     expect(water.totalMl).toBe(750);
-    await expect(days.remove(memberB, water.lastId!)).resolves.toBe(false);
-    await expect(days.remove(memberA, water.lastId!)).resolves.toBe(true);
+    await expect(days.remove(memberB, water.lastId!)).resolves.toBeNull();
+    await expect(days.remove(memberA, water.lastId!)).resolves.toBe(500);
     await expect(days.day(memberA, '2026-12-07')).resolves.toMatchObject({ totalMl: 250 });
 
     await expect(days.goal(memberA)).resolves.toBeNull();

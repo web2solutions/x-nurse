@@ -347,6 +347,11 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         'SELECT * FROM plan_items WHERE account_id = :accountId ORDER BY local_day, meal_slot, position',
         { accountId },
       );
+      const plannedDishes = await this.#rows(
+        transaction,
+        'SELECT * FROM planned_dishes WHERE account_id = :accountId ORDER BY local_day, meal_slot',
+        { accountId },
+      );
       const planOutcomes = await this.#rows(
         transaction,
         'SELECT * FROM plan_outcomes WHERE account_id = :accountId ORDER BY local_day, meal_slot',
@@ -500,6 +505,7 @@ export default class PostgresGroupExportStore implements GroupExportStore {
         recordedTargets,
         nutritionAssessments,
         planItems,
+        plannedDishes,
         planOutcomes,
         shoppingTicks,
         dayCheckIns,

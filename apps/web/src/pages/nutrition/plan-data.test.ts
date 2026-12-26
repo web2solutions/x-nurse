@@ -11,8 +11,9 @@ const day = (localDay: string, planned = true): PlanDay => ({
   localDay,
   planned: none,
   target: null,
+  logged: null,
   meals: planned ? [{
-    mealSlot: 'lunch', outcome: null, calories: 0, items: [],
+    mealSlot: 'lunch', outcome: null, calories: 0, dish: null, items: [],
   }] : [],
 });
 
@@ -33,6 +34,7 @@ describe('the plan on the screen', () => {
         mealSlot: 'lunch',
         outcome: null,
         calories: 100,
+        dish: null,
         items: [{
           id: '1',
           foodName: 'Arroz',
@@ -81,6 +83,7 @@ describe('the plan on the screen', () => {
       mealSlot: 'lunch',
       outcome: null,
       calories: 0,
+      dish: null,
       items: foods.map((one, index) => ({
         id: String(index), foodName: 'Arroz', grams: 77, food: one,
       })),

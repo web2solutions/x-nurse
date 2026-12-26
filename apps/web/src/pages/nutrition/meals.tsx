@@ -20,6 +20,7 @@ import { DishPlate } from './dish-plate';
 import { FoodThumb } from './food-thumb';
 import type { PlanMeal } from './plan-data';
 import { OutcomeIcon } from './plan-week';
+import { keepMeal } from './saved-meals';
 import type { Run } from './use-nutrition';
 
 type PlanActs = {
@@ -46,7 +47,14 @@ function EntryEditor({ entry, act, onDone }: {
       grams: Number(grams),
       mealSlot: slot === '' ? null : slot,
       eatenAt: eatenAt === '' ? null : eatenAt,
-    }).then(() => undefined)).then((reason) => {
+    }).then(() => ({
+      text: `${entry.foodName ?? 'Alimento'} alterado`,
+      undo: async (bearer) => {
+        await api.editDiaryEntry(bearer, entry.id, {
+          grams: entry.grams, mealSlot: entry.mealSlot, eatenAt: entry.eatenAt,
+        });
+      },
+    }))).then((reason) => {
       act.onFailure(reason);
       if (reason === null) {
         onDone();
@@ -159,13 +167,13 @@ function SaveMeal({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          act.run((token) => api.saveMeal(token, {
+          act.run((token) => keepMeal(token, {
             name: name.trim(),
             yieldPortions: null,
             items: items.slice(0, 30).map(({ foodId, ownFoodId, grams }) => (
               { foodId, ownFoodId, grams }
             )),
-          }).then(() => `${name.trim()} salva em Refeições`)).then((reason) => {
+          }, `${name.trim()} salva em Refeições`)).then((reason) => {
             setFailure(reason);
             if (reason === null) {
               onClose();

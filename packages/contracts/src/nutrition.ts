@@ -37,7 +37,8 @@ export const nutrientUnits = ['kcal', 'g', 'mg', 'µg'] as const;
 
 const mealSlot = z.enum(mealSlots);
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/u);
-const grams = z.number().positive().max(10_000);
+/** A milligram is the least amount the database keeps. */
+const grams = z.number().min(0.001).max(10_000);
 
 const nutrientsSchema = z.record(z.string(), z.number().nullable());
 
@@ -88,6 +89,19 @@ export const diaryCopyResultSchema = z.object({
 /** Planned foods as one write left them, to undo only what it wrote (029/AC-005.4). */
 const planPortion = z.object({ id: z.uuid(), grams });
 
+/** The recipe or the saved meal a planned meal came from, and its size (029/FR-021). */
+const dishRef = { recipeId: z.uuid().nullable(), savedMealId: z.uuid().nullable() };
+
+const plannedDish = z.object({
+  ...dishRef,
+  scale: z.number().min(0.001).max(100),
+  /** Names a dish whose recipe or saved meal is gone, so an undo gives it back. */
+  name: text(200).min(1).optional(),
+}).refine(({ recipeId, savedMealId, name }) => (
+  (recipeId === null) !== (savedMealId === null)
+    || (recipeId === null && savedMealId === null && name !== undefined)
+));
+
 /** The foods of one planned meal; none removes the meal from the plan (014/FR-041). */
 export const planMealInputSchema = z.object({
   localDay,
@@ -95,14 +109,37 @@ export const planMealInputSchema = z.object({
   items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).max(30),
   /** The write is refused when the meal is no longer this. Left out, it replaces any meal. */
   expected: z.array(planPortion).max(30).optional(),
+  dish: plannedDish.optional(),
 });
 
 export const planMealResultSchema = z.object({ items: z.array(planPortion) });
+
+/** What meals had before a write, all given back at once or none (029/FR-005). */
+export const planRestoreSchema = z.object({
+  meals: z.array(planMealInputSchema.required({ expected: true })).min(1).max(42)
+    .refine((meals) => (
+      new Set(meals.map((meal) => `${meal.localDay} ${meal.mealSlot}`)).size === meals.length
+    )),
+});
 
 /** Whole days copied over others: one day to several, or a week to the next (014/AC-041.2). */
 export const planCopySchema = z.object({
   pairs: z.array(z.object({ fromDay: localDay, toDay: localDay })).min(1).max(7)
     .refine((pairs) => new Set(pairs.map(({ toDay }) => toDay)).size === pairs.length),
+});
+
+/** Each meal a copy changed, as it left it and as it found it (029/AC-005.4). */
+export const planCopyResultSchema = z.object({
+  copied: z.array(z.object({
+    localDay,
+    mealSlot,
+    items: z.array(planPortion),
+    /** Null when a food of it left the catalog, so it cannot come back. */
+    before: z.object({
+      items: z.array(z.object({ ...foodRefShape, grams })),
+      dish: z.object({ ...dishRef, scale: z.number(), name: z.string() }).nullable(),
+    }).nullable(),
+  })),
 });
 
 /** The planned foods that may change to reach the target (014/FR-042). */
@@ -118,14 +155,23 @@ export const planPortionsInputSchema = z.object({
   expected: z.array(planPortion).max(180).optional(),
 });
 
+/** The planned foods the member saw. The meal is refused when its plan is no longer this. */
+const seen = { expected: z.array(planPortion).min(1).max(30).optional() };
+
 const planOutcomes = ['eaten', 'replaced'] as const;
 
 /** A planned meal eaten as planned, or the foods that took its place (014/FR-043). */
 export const planOutcomeInputSchema = z.discriminatedUnion('outcome', [
   z.object({
-    outcome: z.literal('eaten'), localDay, mealSlot, eatenAt: clockTime.nullable(),
+    outcome: z.literal('eaten'),
+    localDay,
+    mealSlot,
+    eatenAt: clockTime.nullable(),
+    /** The size of the plate, from half to twice what was planned (029/FR-012). */
+    scale: z.number().min(0.5).max(2).optional(),
+    ...seen,
   }),
-  mealLogSchema.extend({ outcome: z.literal('replaced') }),
+  mealLogSchema.extend({ outcome: z.literal('replaced'), ...seen }),
 ]);
 
 export const shoppingTickInputSchema = z.object({
@@ -173,12 +219,19 @@ export const measureInputSchema = z.object({
 const yieldPortions = z.number().positive().max(100).nullable();
 
 /** A saved meal; with a yield in portions it is a recipe (014/FR-045). */
+/** The id a write gave to what it saved. */
+export const savedIdSchema = z.object({ id: z.uuid() });
+
 export const savedMealInputSchema = z.object({
   name: text(80).min(1),
   // A page opened before recipes existed sends no yield.
   yieldPortions: yieldPortions.default(null),
   items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).min(1).max(30),
+  /** A deleted meal that comes back is again the dish of what was planned from it (029/FR-005). */
+  restored: z.boolean().optional(),
 });
+
+export const waterRemovedSchema = z.object({ millilitres: z.number().int() });
 
 export const waterInputSchema = z.object({
   localDay, millilitres: z.number().int().min(1).max(5_000),
@@ -377,6 +430,8 @@ export const shelfFoodSchema = z.object({
 export const plannedMealSchema = z.object({
   mealSlot,
   outcome: z.enum(planOutcomes).nullable(),
+  /** Null when the meal was planned food by food. */
+  dish: z.object({ ...dishRef, name: z.string(), scale: z.number() }).nullable().default(null),
   calories: z.number(),
   items: z.array(z.object({
     id,
@@ -397,6 +452,25 @@ export const planViewSchema = z.object({
     meals: z.array(plannedMealSchema),
     planned: macroAmountsSchema,
     target: macroAmountsSchema.nullable(),
+    /** What was logged today, and the energy still planned; null on the other days. */
+    logged: z.object({
+      consumed: macroAmountsSchema,
+      ahead: z.number(),
+      meals: z.array(z.object({
+        mealSlot: mealSlot.nullable(),
+        calories: z.number(),
+        foods: z.array(z.object({
+          foodId: id.nullable(),
+          ownFoodId: id.nullable(),
+          foodName: z.string(),
+          category: z.string().nullable(),
+          glycemicIndex: z.number().nullable(),
+          grams: z.number(),
+          /** The values of these grams, as they were logged. */
+          nutrients: nutrientsSchema,
+        })),
+      })),
+    }).nullable().default(null),
   })),
   adherence: planAdherenceSchema.extend({ days: z.number().int() }),
   shopping: z.array(z.object({
@@ -407,6 +481,37 @@ export const planViewSchema = z.object({
     ticked: z.boolean(),
   })),
 });
+
+/** The next meal without a record, and up to five dishes that fit it (029/FR-010, FR-013). */
+export const nextMealSchema = z.object({
+  localDay,
+  /** Null when the day is closed. */
+  mealSlot: mealSlot.nullable(),
+  planned: z.boolean(),
+  left: macroAmountsSchema.nullable(),
+  dishes: z.array(z.object({
+    ...dishRef,
+    name: z.string(),
+    minutes: z.number().nullable(),
+    /** The size that comes closest to what is left. */
+    scale: z.number(),
+    /** The foods of one portion. */
+    foods: z.array(z.object({ food: shelfFoodSchema, grams: z.number() })),
+  })),
+});
+
+/** Any day of the week to fill. */
+export const planFillInputSchema = z.object({ localDay });
+
+export const planFillSchema = z.object({
+  fillId: id,
+  filled: z.array(z.object({ localDay, mealSlot, name: z.string() })),
+  unfilled: z.array(z.object({
+    localDay, mealSlot, reason: z.enum(['no-dish', 'low-energy-day']),
+  })),
+});
+
+export const planUnfillSchema = z.object({ cleared: z.number().int() });
 
 export const planAdjustmentSchema = z.object({
   portions: z.array(z.object({ id, grams: z.number() })),
@@ -675,6 +780,14 @@ export const nutritionExportSchema = z.object({
       grams: z.number(),
     })),
     outcomes: z.array(z.object({ localDay, mealSlot, outcome: z.enum(planOutcomes) })),
+    dishes: z.array(z.object({
+      ...dishRef,
+      localDay,
+      mealSlot,
+      name: z.string(),
+      scale: z.number(),
+      fillId: id.nullable(),
+    })),
     shopping: z.array(z.object({ weekStart: localDay, foodKey: z.string() })),
   }),
   marks: z.array(timelineNoteSchema),
@@ -953,7 +1066,10 @@ export type MealProposalView = z.infer<typeof mealProposalSchema>;
 export const nutritionPaths = {
   memberFoods: '/v1/app/nutrition/foods',
   memberDay: '/v1/app/nutrition/day',
+  memberNextMeal: '/v1/app/nutrition/day/next',
   memberPlan: '/v1/app/nutrition/plan',
+  memberPlanFills: '/v1/app/nutrition/plan/fill',
+  memberPlanFill: '/v1/app/nutrition/plan/fill/:id',
   memberPlanMeals: '/v1/app/nutrition/plan/meals',
   memberPlanCopies: '/v1/app/nutrition/plan/copies',
   memberPlanAdjustments: '/v1/app/nutrition/plan/adjustments',
@@ -1071,9 +1187,14 @@ export type WaterInput = z.infer<typeof waterInputSchema>;
 export type NutritionDayView = z.infer<typeof nutritionDaySchema>;
 export type PlanView = z.infer<typeof planViewSchema>;
 export type PlannedMeal = z.infer<typeof plannedMealSchema>;
+export type NextMealView = z.infer<typeof nextMealSchema>;
+export type OfferedDish = NextMealView['dishes'][number];
+export type PlanFillView = z.infer<typeof planFillSchema>;
 export type PlanAdjustment = z.infer<typeof planAdjustmentSchema>;
 export type PlanMealInput = z.infer<typeof planMealInputSchema>;
 export type PlanCopyInput = z.infer<typeof planCopySchema>;
+export type PlanCopyResult = z.infer<typeof planCopyResultSchema>;
+export type PlanRestoreInput = z.infer<typeof planRestoreSchema>;
 export type PlanAdjustmentInput = z.infer<typeof planAdjustmentInputSchema>;
 export type PlanMealResult = z.infer<typeof planMealResultSchema>;
 export type PlanPortionsInput = z.infer<typeof planPortionsInputSchema>;
