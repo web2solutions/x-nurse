@@ -17,6 +17,18 @@ const sources = [
   'nutrient_estimates', 'food_index_sources',
 ];
 
+const productColumns = new Map([
+  ['products', 'id, name, slug, type, category_id, evidence_grade, safety_grade, lifecycle'],
+  ['product_citations', 'id, product_id, citation_class, title, journal, year, public_id, fact'],
+  ['product_field_values', `id, product_id, field, value, source_key, confirmed, chosen, fact_kind,
+    citation_title, citation_year, citation_journal, citation_public_id`],
+  ['product_formula_components', 'product_id, position, name, quantity, unit'],
+  ['product_import_profiles', 'product_id, synonyms, external_id, product_class'],
+  ['product_texts', 'product_id, kind, language, body'],
+]);
+
+const visibleProduct = 'lifecycle = \'published\' AND visibility = \'public\' AND creator_group_id IS NULL';
+
 type Row = { body: string };
 
 export default class LocalCatalog {
@@ -70,7 +82,40 @@ export default class LocalCatalog {
     ))) throw new Error('Seed differs from the promoted catalog. Restore the approved artifact.');
   }
 
+  private static recommendations(sets: boolean) {
+    const selection = sets ? 'SELECT owner_kind, owner_id, version FROM current_sets'
+      : `SELECT owner_kind, owner_id, version, recommendation_id, text_pt, text_en,
+          population_pt, population_en, evidence_kind_pt, evidence_kind_en, citation_id,
+          citation_class, title, journal, year, public_id, position
+         FROM public.guide_recommendation_publications
+         JOIN current_sets USING (owner_kind, owner_id, version)`;
+    return `WITH visible AS (
+      SELECT kind, entry_id, max(version) AS version FROM public.publications
+      WHERE visible_from <= now() AND (
+        (kind = 'article' AND entry_id IN (
+          SELECT id FROM public.guide_articles WHERE state = 'published'))
+        OR (kind = 'product' AND entry_id IN (
+          SELECT id FROM public.products WHERE ${visibleProduct})))
+      GROUP BY kind, entry_id
+    ), current_sets AS (
+      SELECT owner_kind, owner_id, max(s.version) AS version
+      FROM public.guide_recommendation_sets s
+      JOIN visible v ON v.kind = s.owner_kind AND v.entry_id = s.owner_id AND s.version <= v.version
+      GROUP BY owner_kind, owner_id
+    ) SELECT to_jsonb(t)::text AS body FROM (${selection}) t ORDER BY body`;
+  }
+
   private static sourceQuery(table: string) {
+    if (table.startsWith('guide_recommendation')) {
+      return LocalCatalog.recommendations(table === 'guide_recommendation_sets');
+    }
+    const columns = productColumns.get(table);
+    if (columns) {
+      const filter = table === 'products' ? visibleProduct
+        : `product_id IN (SELECT id FROM public.products WHERE ${visibleProduct})`;
+      return `SELECT to_jsonb(t)::text AS body FROM (
+        SELECT ${columns} FROM public."${table}" WHERE ${filter}) t ORDER BY body`;
+    }
     if (table === 'guide_articles' || table === 'glossary_terms') {
       const kind = table === 'guide_articles' ? 'article' : 'term';
       return `SELECT DISTINCT ON (p.entry_id) jsonb_build_object(

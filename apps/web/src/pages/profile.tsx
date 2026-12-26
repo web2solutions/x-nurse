@@ -56,6 +56,7 @@ export function ProfilePage() {
   const [goals, setGoals] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -72,6 +73,7 @@ export function ProfilePage() {
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) return;
     const data = new FormData(event.currentTarget);
     setError(null);
     setNotice(null);
@@ -84,6 +86,7 @@ export function ProfilePage() {
       setError(first);
       return;
     }
+    setSaving(true);
     api.saveProfile(token, {
       name: text(data, 'name'),
       contactEmail: text(data, 'contactEmail') || null,
@@ -101,7 +104,7 @@ export function ProfilePage() {
     }).then((profile) => {
       setSaved({ ...profile, lakeConsent: profile.lakeConsent ?? saved?.lakeConsent });
       setNotice('Perfil salvo.');
-    }, (problem: unknown) => setError(failure(problem)));
+    }, (problem: unknown) => setError(failure(problem))).finally(() => setSaving(false));
   };
 
   const shown = (value: number | null) => value?.toLocaleString('pt-BR') ?? '';
@@ -112,77 +115,79 @@ export function ProfilePage() {
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{notice}</p> : null}
       {saved ? (
-        <form onSubmit={save} className="space-y-6">
-          <Card>
-            <CardHeader><CardTitle>Contato</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nome de exibição">{(id) => <Input id={id} name="name" maxLength={80} required defaultValue={saved.name} />}</Field>
-              <Field label="E-mail de contato">{(id) => <MaskedInput mask="email" id={id} name="contactEmail" maxLength={254} defaultValue={saved.contactEmail ?? ''} />}</Field>
-              <Field label="Celular">{(id) => <MaskedInput mask="tel" id={id} name="mobilePhone" maxLength={30} defaultValue={saved.mobilePhone ?? ''} />}</Field>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Saúde</CardTitle></CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="Peso (kg)">{(id) => <Input id={id} name="weightKg" {...decimal} defaultValue={shown(saved.weightKg)} />}</Field>
-              <div id="altura">
-                <Field label="Altura (cm)">{(id) => <Input id={id} name="heightCm" {...decimal} defaultValue={shown(saved.heightCm)} />}</Field>
-              </div>
-              <div id="sexo-biologico">
-              <Field label="Sexo biológico">{(id) => (
-                <Choice id={id} name="biologicalSex" defaultValue={saved.biologicalSex ?? ''}>
-                  <option value="">Escolha</option>
-                  <option value="female">Feminino</option>
-                  <option value="male">Masculino</option>
-                  <option value="other">Outro</option>
-                </Choice>
-              )}
-              </Field>
-              </div>
-              <div id="data-de-nascimento">
-                <Field label="Data de nascimento">{(id) => <DayField id={id} name="dateOfBirth" defaultValue={saved.dateOfBirth ?? ''} />}</Field>
-              </div>
-              <Field label="Nível de atividade">{(id) => (
-                <Choice id={id} name="activityLevel" defaultValue={saved.activityLevel ?? ''}>
-                  <option value="">Escolha</option>
-                  <option value="sedentary">Sedentário</option>
-                  <option value="moderate">Moderado</option>
-                  <option value="active">Ativo</option>
-                  <option value="athlete">Atleta</option>
-                </Choice>
-              )}
-              </Field>
-              <Field label="Tipo de treino">{(id) => (
-                <Choice id={id} name="trainingType" defaultValue={saved.trainingType ?? ''}>
-                  <option value="">Escolha</option>
-                  <option value="weight_training">Musculação</option>
-                  <option value="cardio">Cardio</option>
-                  <option value="mixed">Misto</option>
-                  <option value="none">Nenhum</option>
-                </Choice>
-              )}
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Objetivos" hint={`${goals.length}/500`}>{(id) => <RichText id={id} rows={3} value={goals} onChange={setGoals} />}</Field>
-              </div>
-              <div className="sm:col-span-2">
-                <Field label="Observações de saúde" hint={`${notes.length}/1000`}>{(id) => <RichText id={id} rows={4} value={notes} onChange={setNotes} />}</Field>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader><CardTitle>Privacidade e inteligência artificial</CardTitle></CardHeader>
-            <CardContent>
-              <label className="flex items-start gap-3">
-                <input type="checkbox" name="lakeConsent" defaultChecked={saved.lakeConsent ?? false} />
-                <span>Autorizo o uso dos meus dados de saúde para personalizar minhas respostas e de
-                  dados sem identificação para treinar modelos do X-Coach.</span>
-              </label>
-              <p className="mt-2 text-sm">Opcional e independente do acesso do Coach. Para retirar a
-                autorização e remover os dados do data lake, desmarque e salve o perfil.</p>
-            </CardContent>
-          </Card>
-          <div className="flex justify-end"><Button type="submit">Salvar perfil</Button></div>
+        <form onSubmit={save} aria-busy={saving}>
+          <fieldset disabled={saving} className="min-w-0 space-y-6">
+            <Card>
+              <CardHeader><CardTitle>Contato</CardTitle></CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <Field label="Nome de exibição">{(id) => <Input id={id} name="name" maxLength={80} required defaultValue={saved.name} />}</Field>
+                <Field label="E-mail de contato">{(id) => <MaskedInput mask="email" id={id} name="contactEmail" maxLength={254} defaultValue={saved.contactEmail ?? ''} />}</Field>
+                <Field label="Celular">{(id) => <MaskedInput mask="tel" id={id} name="mobilePhone" maxLength={30} defaultValue={saved.mobilePhone ?? ''} />}</Field>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>Saúde</CardTitle></CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <Field label="Peso (kg)">{(id) => <Input id={id} name="weightKg" {...decimal} defaultValue={shown(saved.weightKg)} />}</Field>
+                <div id="altura">
+                  <Field label="Altura (cm)">{(id) => <Input id={id} name="heightCm" {...decimal} defaultValue={shown(saved.heightCm)} />}</Field>
+                </div>
+                <div id="sexo-biologico">
+                <Field label="Sexo biológico">{(id) => (
+                  <Choice id={id} name="biologicalSex" defaultValue={saved.biologicalSex ?? ''}>
+                    <option value="">Escolha</option>
+                    <option value="female">Feminino</option>
+                    <option value="male">Masculino</option>
+                    <option value="other">Outro</option>
+                  </Choice>
+                )}
+                </Field>
+                </div>
+                <div id="data-de-nascimento">
+                  <Field label="Data de nascimento">{(id) => <DayField id={id} name="dateOfBirth" defaultValue={saved.dateOfBirth ?? ''} />}</Field>
+                </div>
+                <Field label="Nível de atividade">{(id) => (
+                  <Choice id={id} name="activityLevel" defaultValue={saved.activityLevel ?? ''}>
+                    <option value="">Escolha</option>
+                    <option value="sedentary">Sedentário</option>
+                    <option value="moderate">Moderado</option>
+                    <option value="active">Ativo</option>
+                    <option value="athlete">Atleta</option>
+                  </Choice>
+                )}
+                </Field>
+                <Field label="Tipo de treino">{(id) => (
+                  <Choice id={id} name="trainingType" defaultValue={saved.trainingType ?? ''}>
+                    <option value="">Escolha</option>
+                    <option value="weight_training">Musculação</option>
+                    <option value="cardio">Cardio</option>
+                    <option value="mixed">Misto</option>
+                    <option value="none">Nenhum</option>
+                  </Choice>
+                )}
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label="Objetivos" hint={`${goals.length}/500`}>{(id) => <RichText id={id} rows={3} value={goals} onChange={setGoals} />}</Field>
+                </div>
+                <div className="sm:col-span-2">
+                  <Field label="Observações de saúde" hint={`${notes.length}/1000`}>{(id) => <RichText id={id} rows={4} value={notes} onChange={setNotes} />}</Field>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>Privacidade e inteligência artificial</CardTitle></CardHeader>
+              <CardContent>
+                <label className="flex items-start gap-3">
+                  <input type="checkbox" name="lakeConsent" defaultChecked={saved.lakeConsent ?? false} />
+                  <span>Autorizo o uso dos meus dados de saúde para personalizar minhas respostas e
+                    de dados sem identificação para treinar modelos do X-Coach.</span>
+                </label>
+                <p className="mt-2 text-sm">Opcional e independente do acesso do Coach. Para retirar a
+                  autorização e remover os dados do data lake, desmarque e salve o perfil.</p>
+              </CardContent>
+            </Card>
+            <div className="flex justify-end"><Button type="submit">Salvar perfil</Button></div>
+          </fieldset>
         </form>
       ) : null}
     </div>
