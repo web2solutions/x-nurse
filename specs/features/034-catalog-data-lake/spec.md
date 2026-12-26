@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-25
 - **Last updated:** 2026-12-25
-- **Related:** [constitution](../../constitution.md) VI, VII, IX, XIII; [decision 0007](../../decisions/0007-x-coach-domain-extension.md); [decision 0051](../../decisions/0051-catalog-data-lake.md); [006 Seed](../006-seed-and-catalog-import/spec.md); [008 Nutrition](../008-nutrition/spec.md); [019 Hosted catalog seed](../019-hosted-catalog-seed/spec.md); [003 Backoffice](../003-backoffice/spec.md); [XNU-352](https://linear.app/jumentix/issue/XNU-352)
+- **Related:** [constitution](../../constitution.md) VI, VII, IX, XIII; [decision 0007](../../decisions/0007-x-coach-domain-extension.md); [decision 0053](../../decisions/0053-catalog-data-lake.md); [006 Seed](../006-seed-and-catalog-import/spec.md); [008 Nutrition](../008-nutrition/spec.md); [019 Hosted catalog seed](../019-hosted-catalog-seed/spec.md); [003 Backoffice](../003-backoffice/spec.md); [XNU-352](https://linear.app/jumentix/issue/XNU-352)
 
 > Owner answers of 2026-12-25 closed every `[NEEDS CLARIFICATION]` and `[PROPOSAL]`.
 
@@ -195,7 +195,7 @@ Owner answers of 2026-12-25, recorded as given:
 - Customer data is used to train and to deliver better results for that customer, with consent.
 - The first load takes the local product database and the committed seed files, including demo data. Fake demo customer data is removed afterwards. Hosted production is not copied onto the Mac in this spec.
 - The lake lives with the extraction repository, outside the product.
-- The resolver is ported in the extraction language of decision 0051.
+- The resolver is ported in the extraction language of decision 0053.
 - The extractor stays a span and holdout gate in that same language.
 - The seed reads the lake. Continuous integration and the hosted seed apply a promoted artifact.
 - Collection includes the accepted public sources and may follow further public links on accepted hosts, with crawl rules, throttle, no login, and no account page.
@@ -206,7 +206,7 @@ Owner answers of 2026-12-25, recorded as given:
 - Publish gate: sources that agree become a working value; a conflict may be resolved by a quality agent in the lake; after launch the public page shows only operator-confirmed values.
 - Lake consent is a new opt-in, off by default.
 - A shared training model uses catalog rows and de-identified consented features. Identified records serve only that same customer.
-- Decision 0051 is accepted.
+- Decision 0053 is accepted.
 - The owner asked to continue step by step to the final code. The owner subsequently approved this spec.
 
 No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the Codex conversation.
@@ -228,7 +228,7 @@ No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-25 | Created from the owner wizard of 2026-12-25 | Cursor for Eduardo Almeida |
-| 2026-12-25 | Owner closed the remaining questions. Status In Review. Decision 0051 accepted | Cursor for Eduardo Almeida |
+| 2026-12-25 | Owner closed the remaining questions. Status In Review. Decision 0053 accepted | Cursor for Eduardo Almeida |
 | 2026-12-25 | Eduardo approved 034 and transferred XNU-352 to Codex. Local assistants must be fine-tuned before use. Retrieval is limited to evidence in the read-only catalog. | Codex |
 
 ## Local catalog retrieval (owner request, 2026-12-25)

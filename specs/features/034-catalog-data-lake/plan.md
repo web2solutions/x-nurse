@@ -35,7 +35,7 @@ Interruptions leave staging unreadable. Deduplicate repeat inputs. Report every 
 
 ## 8. Decisions
 
-[0051](../../decisions/0051-catalog-data-lake.md) supersedes the language constraint of 0007.
+[0053](../../decisions/0053-catalog-data-lake.md) supersedes the language constraint of 0007.
 
 ## 9. Rollout
 

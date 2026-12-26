@@ -14,7 +14,9 @@ const sources = [
   'product_formula_components', 'product_import_profiles', 'product_launch', 'product_texts',
   'products', 'program_days', 'program_exercises', 'programs', 'published_measures',
   'published_nutrients', 'stack_members', 'stack_phases', 'stacks',
-  'nutrient_estimates', 'food_index_sources',
+  'nutrient_estimates', 'food_index_sources', 'body_places', 'body_place_points',
+  'product_classes', 'collaterals', 'collateral_evidence', 'collateral_paths',
+  'collateral_effects', 'product_facts', 'harm_control_contexts',
 ];
 
 const productColumns = new Map([
@@ -109,6 +111,11 @@ export default class LocalCatalog {
   }
 
   private static sourceQuery(table: string) {
+    if (['collateral_evidence', 'product_facts', 'harm_control_contexts'].includes(table)) {
+      return `SELECT to_jsonb(t)::text AS body FROM public."${table}" t
+        WHERE product_slug IN (SELECT slug FROM public.products WHERE ${visibleProduct})
+        ORDER BY body`;
+    }
     if (table.startsWith('guide_recommendation')) {
       return LocalCatalog.recommendations(table === 'guide_recommendation_sets');
     }

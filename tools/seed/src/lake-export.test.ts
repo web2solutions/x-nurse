@@ -84,7 +84,7 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
       version: number; jsonl: Record<string, string>; seeds: Record<string, string>;
       tables: string[]; demos: number; counts: Record<string, number>;
     };
-    expect(manifest.tables).toHaveLength(37);
+    expect(manifest.tables).toHaveLength(46);
     expect(manifest.counts.glossary_terms).toBe(1);
     expect(manifest.counts.guide_articles).toBe(1);
     expect(manifest.counts.nutrient_estimates).toBe(0);
@@ -93,8 +93,8 @@ test('034/T-002 AC-002.1 exports only public tables and authenticates the sealed
     expect(manifest.tables).not.toContain('lake_member_projection');
     expect(manifest.demos).toBe(0);
     expect(manifest.version).toBe(1);
-    expect(Object.keys(manifest.seeds)).toHaveLength(27);
-    expect(Object.keys(manifest.jsonl)).toHaveLength(37);
+    expect(Object.keys(manifest.seeds)).toHaveLength(32);
+    expect(Object.keys(manifest.jsonl)).toHaveLength(46);
     const products = await readFile(join(dir, 'products.jsonl'), 'utf8');
     expect(products).not.toContain('Hidden');
     expect(products).toContain('Scientific');
