@@ -78,6 +78,7 @@ export const groupExportPayloadSchema = z.object({
     recordedTargets: exportRows,
     nutritionAssessments: exportRows,
     planItems: exportRows,
+    plannedDishes: exportRows,
     planOutcomes: exportRows,
     shoppingTicks: exportRows,
     dayCheckIns: exportRows,

@@ -80,6 +80,7 @@ function Meal({
           </Button>
         ) : null}
       </div>
+      {meal?.dish ? <p className="mt-1 text-sm font-medium" data-testid={`plan-dish-${slot}`}>{meal.dish.name}</p> : null}
       {meal === undefined ? null : (
         <ul className="mt-2 space-y-2">
           {meal.items.map((item) => (

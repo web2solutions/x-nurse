@@ -102,7 +102,9 @@ describe('api client nutrition calls (008/T-103)', () => {
         waterGoalMl: null,
         weightGoal: null,
         assessment: null,
-        plan: { items: [], outcomes: [], shopping: [] },
+        plan: {
+          items: [], outcomes: [], dishes: [], shopping: [],
+        },
         marks: [],
         checkIns: [],
         reminders: null,

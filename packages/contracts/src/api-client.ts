@@ -364,6 +364,11 @@ import {
   planAdjustmentSchema,
   planMealResultSchema,
   planViewSchema,
+  nextMealSchema,
+  planFillSchema,
+  planUnfillSchema,
+  type NextMealView,
+  type PlanFillView,
   bodyFatViewSchema,
   diaryEntryViewSchema,
   diaryListSchema,
@@ -2476,6 +2481,27 @@ export default class ApiClient {
     return planMealResultSchema.parse(
       await this.#post(nutritionPaths.memberPlanMeals, input, ApiClient.#bearer(token), 'PUT'),
     );
+  }
+
+  /** The next meal of a day, and the dishes that fit it (029/FR-010). */
+  async nextMeal(token: string, day: string): Promise<NextMealView> {
+    const query = new URLSearchParams({ day });
+    return nextMealSchema.parse(await this.#get(`${nutritionPaths.memberNextMeal}?${query}`, token));
+  }
+
+  /** Fills the free meals of the week of a day (029/FR-023). */
+  async fillPlan(token: string, localDay: string): Promise<PlanFillView> {
+    return planFillSchema.parse(
+      await this.#post(nutritionPaths.memberPlanFills, { localDay }, ApiClient.#bearer(token)),
+    );
+  }
+
+  /** Clears the meals of a fill that are still as it left them; answers how many. */
+  async undoPlanFill(token: string, id: string): Promise<number> {
+    const path = nutritionPath(nutritionPaths.memberPlanFill, { id });
+    return planUnfillSchema.parse(
+      await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE'),
+    ).cleared;
   }
 
   async copyPlan(token: string, input: PlanCopyInput): Promise<void> {

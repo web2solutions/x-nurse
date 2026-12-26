@@ -2,6 +2,7 @@ import { NutritionPlan, type PlanResult } from '@x-nurse/application';
 import {
   planAdjustmentInputSchema,
   planCopySchema,
+  planFillInputSchema,
   planMealInputSchema,
   planOutcomeInputSchema,
   planPortionsInputSchema,
@@ -41,6 +42,46 @@ export default class NutritionPlanController {
       // A target is recorded when a day is opened; planning may come first.
       await this.#services.day.recordTarget(memberId, today);
       return ok(await this.#services.plan.view(memberId, day, today));
+    });
+  }
+
+  /** The next meal of a day and the dishes that fit it; a day to come has none (029/FR-010). */
+  async next(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.member(request, async (memberId) => {
+      const today = await this.#services.today(memberId);
+      const day = request.query.get('day') ?? today;
+      if (!NutritionPlan.isDay(day) || day > today) {
+        return fail(400, 'refused', ['day-invalid']);
+      }
+      await this.#services.day.recordTarget(memberId, today);
+      return ok(await this.#services.suggestions.next(
+        memberId,
+        day,
+        day === today ? await this.#services.hourNow(memberId) : null,
+      ));
+    });
+  }
+
+  async fill(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, planFillInputSchema, async (memberId, input) => {
+      const today = await this.#services.today(memberId);
+      await this.#services.day.recordTarget(memberId, today);
+      const result = await this.#services.suggestions.fill(memberId, input.localDay, today);
+      if (result.status === 'refused') {
+        return fail(result.reason === 'nothing-free' ? 409 : 400, 'refused', [result.reason]);
+      }
+      const { fillId, filled, unfilled } = result;
+      return ok({ fillId, filled, unfilled });
+    });
+  }
+
+  async undoFill(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.member(request, async (memberId) => {
+      const id = NutritionGate.id(request);
+      const cleared = id === null
+        ? null
+        : await this.#services.suggestions.undoFill(memberId, id);
+      return cleared === null ? fail(404, 'not_found') : ok({ cleared });
     });
   }
 
@@ -92,6 +133,7 @@ export default class NutritionPlanController {
         mealSlot: input.mealSlot,
         eatenAt: input.eatenAt,
         instead: input.outcome === 'replaced' ? input.items : null,
+        ...(input.outcome === 'eaten' && input.scale !== undefined ? { scale: input.scale } : {}),
       });
       return result.status === 'ok' ? done : NutritionPlanController.#refusal(result);
     });

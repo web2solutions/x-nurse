@@ -97,7 +97,7 @@ function Cell({
   const reason = closedReason(day.localDay, today, meal?.outcome ?? null);
   const spoken = meal === undefined
     ? `${open ? 'Planejar' : 'Ver'} ${mealNames[slot]}, ${when}${open ? '' : `, ${reason}`}`
-    : `${mealNames[slot]}, ${when}: ${foods.join(', ')}, ${formatNumber(meal.calories, 0)} kcal${
+    : `${mealNames[slot]}, ${when}: ${meal.dish === null ? '' : `${meal.dish.name}, `}${foods.join(', ')}, ${formatNumber(meal.calories, 0)} kcal${
       meal.outcome === null ? '' : `, ${planCopy.outcomes[meal.outcome]}`}${open ? '' : `, ${reason}`}`;
   return (
     <button
@@ -130,7 +130,7 @@ function Cell({
             )))}
             className="mx-auto max-w-20"
           />
-          <span className="mt-1 line-clamp-2 text-center leading-tight text-foreground">{foods[0]}</span>
+          <span className="mt-1 line-clamp-2 text-center leading-tight text-foreground">{meal.dish?.name ?? foods[0]}</span>
           <span className="mt-auto flex w-full items-center justify-center gap-1 pt-1 tabular-nums text-muted">
             {`${formatNumber(meal.calories, 0)} kcal`}
             <OutcomeIcon outcome={meal.outcome} />

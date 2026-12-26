@@ -188,6 +188,7 @@ function RecipeHero({
           today={day.today}
           slot={slot}
           foods={foods}
+          dish={{ recipeId: recipe.id, savedMealId: null, scale: size }}
           run={run}
           busy={busy}
           onDone={() => setPlanning(false)}

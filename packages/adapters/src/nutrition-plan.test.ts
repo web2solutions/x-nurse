@@ -106,6 +106,44 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
     expect(await now()).toEqual([]);
   });
 
+  it('029/FR-021 keeps the dish of a meal until the meal changes, and to one account', async () => {
+    const saved = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const fill = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    await withAccount(database, memberA, (transaction) => database.query(
+      `INSERT INTO saved_meals (id, account_id, name, yield_portions)
+       VALUES ('${saved}', '${memberA}', 'Prato da casa', 2)`,
+      { transaction },
+    ));
+    const ref = { recipeId: null, savedMealId: saved };
+    expect(await plans.dishName(memberA, ref)).toBe('Prato da casa');
+    expect(await plans.dishName(memberB, ref)).toBeNull();
+    expect(await plans.dishName(memberA, { recipeId: saved, savedMealId: null })).toBeNull();
+    const dish = {
+      ...meal, ...ref, name: 'Prato da casa', scale: 1.5, fillId: fill,
+    };
+    const dishes = () => plans.dishes(memberA, meal.localDay, meal.localDay);
+    await plans.replace(memberA, [meal], [item], undefined, [dish]);
+    expect(await dishes()).toEqual([dish]);
+    expect(await plans.dishes(memberB, meal.localDay, meal.localDay)).toEqual([]);
+    expect((await plans.exportRows(memberA)).dishes).toEqual([dish]);
+    // New grams make the meal the member's own. A refused write leaves the mark.
+    await plans.setGrams(memberA, meal.localDay, [{ id: memberB, grams: 1 }]);
+    expect(await dishes()).toEqual([dish]);
+    await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }]);
+    expect(await dishes()).toEqual([{ ...dish, fillId: null }]);
+    await withAccount(database, memberA, (transaction) => (
+      database.query('DELETE FROM saved_meals', { transaction })
+    ));
+    expect(await dishes()).toEqual([{ ...dish, savedMealId: null, fillId: null }]);
+    await plans.replace(memberA, [meal], [item]);
+    expect(await dishes()).toEqual([]);
+    await plans.replace(memberA, [meal], [item], undefined, [{ ...dish, savedMealId: null }]);
+    await plans.purge(memberB);
+    expect(await dishes()).toHaveLength(1);
+    await plans.purge(memberA);
+    expect(await dishes()).toEqual([]);
+  });
+
   it('writes neither the diary nor the outcome when one of them fails', async () => {
     await plans.replace(memberA, [meal], [item]);
     const broken = { ...meal, outcome: 'other' as 'eaten' };
@@ -122,7 +160,9 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
     ));
     expect(await plans.items(memberA, meal.localDay, meal.localDay))
       .toEqual([{ ...item, ownFoodId: null }]);
-    expect(await plans.exportRows(memberB)).toEqual({ items: [], outcomes: [], shopping: [] });
+    expect(await plans.exportRows(memberB)).toEqual({
+      items: [], outcomes: [], dishes: [], shopping: [],
+    });
     expect(await plans.ticks(memberB, '2026-12-14')).toEqual(new Set());
     await plans.purge(memberB);
     expect((await plans.exportRows(memberA)).items).toHaveLength(1);

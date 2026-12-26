@@ -199,6 +199,7 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
                 today={day.today}
                 slot={slot}
                 foods={portions.map(({ food, grams }) => ({ ...refOf(food), grams }))}
+                dish={null}
                 run={save}
                 busy={busy || preferences.isFetching}
                 onDone={() => setPlanning(false)}

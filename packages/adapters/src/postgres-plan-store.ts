@@ -1,5 +1,6 @@
 import type {
-  ClosedMeal, MealKey, PlanAdherence, PlanItem, PlanOutcome, PlanPortion, PlanStore,
+  ClosedMeal, DishRef, MealKey, PlanAdherence, PlanItem, PlannedDish, PlanOutcome, PlanPortion,
+  PlanStore, WeekFillStore,
 } from '@x-nurse/application';
 import type { DiaryEntry, MealSlot } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -18,12 +19,23 @@ type ItemRow = {
 
 type OutcomeRow = { day: string; meal_slot: MealSlot; outcome: PlanOutcome };
 
+type DishRow = {
+  day: string;
+  meal_slot: MealSlot;
+  name: string;
+  recipe_id: string | null;
+  saved_meal_id: string | null;
+  scale: string;
+  fill_id: string | null;
+};
+
 type TickRow = { week_start: string; food_key: string };
 
 /** Everything the export of the plan holds (014/FR-048). */
 export type PlanRows = {
   readonly items: readonly PlanItem[];
   readonly outcomes: readonly ClosedMeal[];
+  readonly dishes: readonly PlannedDish[];
   readonly shopping: readonly { readonly weekStart: string; readonly foodKey: string }[];
 };
 
@@ -42,7 +54,7 @@ const outcomeOf = (row: OutcomeRow): ClosedMeal => ({
  * The plan of one account on Postgres (014/FR-041 to FR-044, FR-048), read and written as
  * app_customer under the forced account policy.
  */
-export default class PostgresPlanStore implements PlanStore {
+export default class PostgresPlanStore implements PlanStore, WeekFillStore {
   readonly #sequelize: Sequelize;
 
   readonly #diary: PostgresDiaryStore;
@@ -66,11 +78,28 @@ export default class PostgresPlanStore implements PlanStore {
     return rows.map(outcomeOf);
   }
 
+  async dishes(memberId: string, from: string, to: string): Promise<PlannedDish[]> {
+    return this.#dishes(memberId, inRange, { from, to });
+  }
+
+  async dishName(memberId: string, { recipeId, savedMealId }: DishRef): Promise<string | null> {
+    const [row] = await this.#query<{ name: string }>(
+      memberId,
+      `SELECT name FROM catalog_recipes WHERE id = CAST(:recipeId AS uuid)
+       UNION ALL
+       SELECT name FROM saved_meals
+       WHERE id = CAST(:savedMealId AS uuid) AND account_id = :memberId`,
+      { recipeId, savedMealId },
+    );
+    return row?.name ?? null;
+  }
+
   async replace(
     memberId: string,
     meals: readonly MealKey[],
     items: readonly PlanItem[],
     expected?: readonly PlanPortion[],
+    dishes: readonly PlannedDish[] = [],
   ): Promise<'written' | 'closed' | 'changed'> {
     return this.#locked(memberId, async (transaction) => {
       const keys = JSON.stringify(meals);
@@ -94,25 +123,77 @@ export default class PostgresPlanStore implements PlanStore {
         `DELETE FROM plan_items WHERE account_id = :memberId AND ${named}`,
         { memberId, keys },
       );
-      await items.reduce(async (previous, item, position) => {
-        await previous;
-        await this.#run(
-          transaction,
-          `INSERT INTO plan_items (id, account_id, local_day, meal_slot, position, food_id,
-                                   own_food_id, food_name, grams)
-           VALUES (:id, :memberId, :localDay, :mealSlot, :position, :foodId, :ownFoodId,
-                   :foodName, :grams)`,
-          { ...item, memberId, position },
-        );
-      }, Promise.resolve());
+      await this.#run(
+        transaction,
+        `DELETE FROM planned_dishes WHERE account_id = :memberId AND ${named}`,
+        { memberId, keys },
+      );
+      await this.#insert(transaction, memberId, items, dishes);
       return 'written';
     });
   }
 
   /**
-   * It takes no advisory lock: one statement checks that every meal is open and writes. A meal
-   * closed at the same moment keeps in the diary what was eaten, and adherence counts meals, not
-   * grams, so neither depends on which of the two came first.
+   * Fills the meals that are still free under the lock of the plan (029/FR-023). A meal planned,
+   * closed, or logged since the choice was made keeps what it has.
+   */
+  async fill(
+    memberId: string,
+    items: readonly PlanItem[],
+    dishes: readonly PlannedDish[],
+  ): Promise<MealKey[]> {
+    return this.#locked(memberId, async (transaction) => {
+      const taken = await this.#run<{ day: string; meal_slot: MealSlot }>(
+        transaction,
+        `SELECT to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot FROM (
+           SELECT account_id, local_day, meal_slot FROM plan_items
+           UNION SELECT account_id, local_day, meal_slot FROM plan_outcomes
+           UNION SELECT account_id, local_day, meal_slot FROM diary_entries
+         ) busy WHERE account_id = :memberId AND local_day IN (:days)`,
+        { memberId, days: ['0001-01-01', ...dishes.map(({ localDay }) => localDay)] },
+      );
+      const free = ({ localDay, mealSlot }: MealKey): boolean => (
+        !taken.some((row) => row.day === localDay && row.meal_slot === mealSlot)
+      );
+      const kept = dishes.filter(free);
+      await this.#insert(transaction, memberId, items.filter(free), kept);
+      return kept.map(({ localDay, mealSlot }) => ({ localDay, mealSlot }));
+    });
+  }
+
+  async unfill(memberId: string, fillId: string): Promise<number | null> {
+    return this.#locked(memberId, async (transaction) => {
+      const rows = await this.#run<{ day: string; meal_slot: MealSlot; logged: boolean }>(
+        transaction,
+        `SELECT to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot, (
+           EXISTS (SELECT 1 FROM plan_outcomes o WHERE o.account_id = d.account_id
+             AND o.local_day = d.local_day AND o.meal_slot = d.meal_slot)
+           OR EXISTS (SELECT 1 FROM diary_entries e WHERE e.account_id = d.account_id
+             AND e.local_day = d.local_day AND e.meal_slot = d.meal_slot)) AS logged
+         FROM planned_dishes d WHERE account_id = :memberId AND fill_id = :fillId`,
+        { memberId, fillId },
+      );
+      if (rows.length === 0) {
+        return null;
+      }
+      const cleared = rows.filter(({ logged }) => !logged);
+      await cleared.reduce(async (previous, { day: localDay, meal_slot: mealSlot }) => {
+        await previous;
+        await ['plan_items', 'planned_dishes'].reduce(async (before, table) => {
+          await before;
+          await this.#run(transaction, `DELETE FROM ${table} WHERE ${oneMeal}`, {
+            memberId, localDay, mealSlot,
+          });
+        }, Promise.resolve());
+      }, Promise.resolve());
+      return cleared.length;
+    });
+  }
+
+  /**
+   * It takes no advisory lock: the first statement checks that every meal is open and writes. A
+   * meal closed at the same moment keeps in the diary what was eaten, and adherence counts meals,
+   * not grams, so neither depends on which of the two came first.
    */
   async setGrams(
     memberId: string,
@@ -128,7 +209,7 @@ export default class PostgresPlanStore implements PlanStore {
         && !await this.#holds(transaction, named, { memberId, localDay, ids }, expected)) {
         return [];
       }
-      return this.#run(
+      const written = await this.#run<{ meal_slot: MealSlot }>(
         transaction,
         `WITH changed AS (
          SELECT (portion->>'id')::uuid AS id, (portion->>'grams')::numeric AS grams
@@ -142,9 +223,19 @@ export default class PostgresPlanStore implements PlanStore {
              AND NOT EXISTS (SELECT 1 FROM plan_outcomes closed
                WHERE closed.account_id = found.account_id AND closed.local_day = found.local_day
                  AND closed.meal_slot = found.meal_slot))
-       RETURNING plan_items.id`,
+       RETURNING plan_items.meal_slot`,
         { memberId, localDay, portions: JSON.stringify(portions) },
       );
+      if (written.length > 0) {
+        // The member made the meal their own, so undoing a fill leaves it (029/FR-023).
+        await this.#run(
+          transaction,
+          `UPDATE planned_dishes SET fill_id = NULL
+           WHERE account_id = :memberId AND local_day = :localDay AND meal_slot IN (:slots)`,
+          { memberId, localDay, slots: written.map((row) => row.meal_slot) },
+        );
+      }
+      return written;
     });
     return rows.length > 0;
   }
@@ -237,16 +328,72 @@ export default class PostgresPlanStore implements PlanStore {
     );
     return {
       items,
+      dishes: await this.#dishes(memberId, 'account_id = :memberId', {}),
       outcomes: outcomes.map(outcomeOf),
       shopping: ticks.map((row) => ({ weekStart: row.week_start, foodKey: row.food_key })),
     };
   }
 
   async purge(memberId: string): Promise<void> {
-    await ['shopping_ticks', 'plan_outcomes', 'plan_items'].reduce(async (previous, table) => {
+    await [
+      'shopping_ticks', 'plan_outcomes', 'planned_dishes', 'plan_items',
+    ].reduce(async (previous, table) => {
       await previous;
       await this.#query(memberId, `DELETE FROM ${table} WHERE account_id = :memberId`);
     }, Promise.resolve());
+  }
+
+  async #insert(
+    transaction: Transaction,
+    memberId: string,
+    items: readonly PlanItem[],
+    dishes: readonly PlannedDish[],
+  ): Promise<void> {
+    await items.reduce(async (previous, item, position) => {
+      await previous;
+      await this.#run(
+        transaction,
+        `INSERT INTO plan_items (id, account_id, local_day, meal_slot, position, food_id,
+                                 own_food_id, food_name, grams)
+         VALUES (:id, :memberId, :localDay, :mealSlot, :position, :foodId, :ownFoodId,
+                 :foodName, :grams)`,
+        { ...item, memberId, position },
+      );
+    }, Promise.resolve());
+    await dishes.reduce(async (previous, dish) => {
+      await previous;
+      await this.#run(
+        transaction,
+        `INSERT INTO planned_dishes (account_id, local_day, meal_slot, name, recipe_id,
+                                     saved_meal_id, scale, fill_id)
+         VALUES (:memberId, :localDay, :mealSlot, :name, :recipeId, :savedMealId, :scale,
+                 :fillId)`,
+        { ...dish, memberId },
+      );
+    }, Promise.resolve());
+  }
+
+  async #dishes(
+    memberId: string,
+    where: string,
+    replacements: Record<string, unknown>,
+  ): Promise<PlannedDish[]> {
+    const rows = await this.#query<DishRow>(
+      memberId,
+      `SELECT to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot, name, recipe_id,
+              saved_meal_id, scale, fill_id
+       FROM planned_dishes WHERE ${where} ORDER BY local_day, meal_slot`,
+      replacements,
+    );
+    return rows.map((row) => ({
+      localDay: row.day,
+      mealSlot: row.meal_slot,
+      name: row.name,
+      recipeId: row.recipe_id,
+      savedMealId: row.saved_meal_id,
+      scale: Number(row.scale),
+      fillId: row.fill_id,
+    }));
   }
 
   async #items(

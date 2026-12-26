@@ -1127,11 +1127,99 @@ describe('nutrition routes (008/T-103)', () => {
         grams: 100, ticked: false,
       });
       await send('DELETE', 'data', undefined);
-      expect((await read('export')).plan).toEqual({ items: [], outcomes: [], shopping: [] });
+      expect((await read('export')).plan).toEqual({
+        items: [], outcomes: [], shopping: [], dishes: [],
+      });
     } finally {
       await stopRig(rig);
     }
   }, 120_000);
+
+  it('029/FR-010 and 029/FR-023 suggest the next dish, fill the free meals, and undo', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    const day = (ahead: number): string => (
+      new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10)
+    );
+    const root = '/v1/app/nutrition';
+    try {
+      const token = await member(call, rig.sent, 'proximo@example.com');
+      const other = await member(call, rig.sent, 'outra@example.com');
+      const rice = await seedFood(rig.database);
+      const recipeId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+      await rig.database.query(
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
+         VALUES ('${recipeId}', 'arroz-da-casa', 'Arroz da casa', 'meal', 2, '["Cozinhe."]')`,
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
+         VALUES ('${recipeId}', 1, '${rice}', 'Arroz', 1000)`,
+      );
+      const send = async (method: string, path: string, status: number, body?: unknown) => {
+        const answer = await call(method, `${root}/${path}`, token, body);
+        expect(answer.status, `${method} ${path}`).toBe(status);
+        return status === 204 ? {} : await answer.json() as Record<string, any>;
+      };
+      await rig.database.query(
+        `INSERT INTO recorded_targets
+           (account_id, effective_day, calories, protein_grams, carbohydrate_grams, fat_grams)
+         VALUES ('${accountId(token)}', '${day(-2)}', 2000, 100, 250, 60)`,
+      );
+
+      // The morning snack of yesterday is logged, so lunch comes next. One portion has 650 kcal.
+      const snack = {
+        localDay: day(-1),
+        mealSlot: 'morning-snack',
+        eatenAt: null,
+        items: [{
+          foodId: rice, ownFoodId: null, quantity: 100, unit: 'g',
+        }],
+      };
+      await send('POST', 'diary/meals', 201, snack);
+      const next = await send('GET', `day/next?day=${day(-1)}`, 200);
+      expect(next).toMatchObject({
+        mealSlot: 'lunch', planned: false, left: { calories: 1870 }, dishes: [{ recipeId }],
+      });
+      // Lunch gets 0.3 of the 0.7 still open: 801 kcal, or 1.2 portions.
+      expect(next.dishes[0]).toMatchObject({ name: 'Arroz da casa', scale: 1.2 });
+      expect(next.dishes[0].foods).toMatchObject([{ grams: 500, food: { foodId: rice } }]);
+      expect((await send('GET', `day/next?day=${day(1)}`, 400)).fields).toEqual(['day-invalid']);
+      await send('POST', 'diary/meals', 201, { ...snack, mealSlot: 'supper' });
+      expect(await send('GET', `day/next?day=${day(-1)}`, 200))
+        .toMatchObject({ mealSlot: null, dishes: [] });
+
+      // A week still to come: the planned lunch stays, and only main meals have a dish.
+      const kept = {
+        localDay: day(8), mealSlot: 'lunch', items: [{ foodId: rice, ownFoodId: null, grams: 70 }],
+      };
+      await send('PUT', 'plan/meals', 200, kept);
+      const filled = await send('POST', 'plan/fill', 200, { localDay: day(8) });
+      expect(filled.filled).toHaveLength(13);
+      expect(filled.unfilled).toHaveLength(28);
+      const week = async () => (await send('GET', `plan?day=${day(8)}`, 200))
+        .days as { localDay: string; meals: Record<string, any>[] }[];
+      const lunch = async () => (await week()).find(({ localDay }) => localDay === day(8))!
+        .meals.find(({ mealSlot }) => mealSlot === 'lunch');
+      expect((await week()).flatMap(({ meals }) => meals)).toHaveLength(14);
+      expect(await lunch()).toMatchObject({ dish: null, items: [{ grams: 70 }] });
+
+      // The undo keeps what the member changed after the fill, and is private to the account.
+      const changed = filled.filled[0] as { localDay: string; mealSlot: string };
+      await send('PUT', 'plan/meals', 200, {
+        localDay: changed.localDay, mealSlot: changed.mealSlot, items: kept.items,
+      });
+      const undo = `plan/fill/${filled.fillId}`;
+      expect((await call('DELETE', `${root}/${undo}`, other)).status).toBe(404);
+      expect(await send('DELETE', undo, 200)).toEqual({ cleared: 12 });
+      expect((await week()).flatMap(({ meals }) => meals)).toHaveLength(2);
+      await send('DELETE', undo, 404);
+      await send('DELETE', 'plan/fill/nope', 404);
+      expect((await send('POST', 'plan/fill', 409, { localDay: day(-14) })).fields)
+        .toEqual(['nothing-free']);
+    } finally {
+      await stopRig(rig);
+    }
+  }, 60_000);
 
   it('answers 401 to anonymous calls and 400 to bad bodies on every member route', async () => {
     const rig = await startRig();

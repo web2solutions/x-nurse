@@ -1,4 +1,4 @@
-import type { PlanView } from '@x-nurse/contracts';
+import type { PlanMealInput, PlanView } from '@x-nurse/contracts';
 import { formatNumber } from '../../format';
 import { refOf, shiftDay } from './amounts';
 
@@ -33,6 +33,20 @@ export function restorable(
   ));
   return known.length === items.length ? known : null;
 }
+
+/** The dish of a planned meal, as a write takes it; an undo gives the meal its name back. */
+export function dishOf(meal: PlanMeal | undefined): Pick<PlanMealInput, 'dish'> {
+  if (!meal?.dish || (meal.dish.recipeId === null && meal.dish.savedMealId === null)) {
+    return {};
+  }
+  const { recipeId, savedMealId, scale } = meal.dish;
+  return { dish: { recipeId, savedMealId, scale } };
+}
+
+/** What a planned meal is called: its dish, or else its foods (029/FR-021). */
+export const mealTitle = ({ dish, items }: Pick<PlanMeal, 'dish' | 'items'>): string => (
+  dish?.name ?? items.map(({ foodName }) => foodName).join(', ')
+);
 
 export const mealCount = (count: number): string => (
   `${count} ${count === 1 ? 'refeição' : 'refeições'}`
