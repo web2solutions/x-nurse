@@ -12,11 +12,11 @@ test passes through the real screen, the API, and Postgres.
 | --- | --- | --- | --- | --- |
 | **D1** | **Stop showing a bad day (XNU-333)** | | | |
 | T-001 | Fetch `origin/dev`, rebase, and measure the hosted catalog: recipes, distinct sets, portion energy, and menu totals | Spec section 1 | XNU-340, XNU-341 | Figures written in XNU-333 |
-| T-002 | Table of each capability kept, its address, its present test, and its new place | FR-002, spec section 8 | T-001 | No capability without a place |
-| T-003 | Script that fails when an AC of this spec has no test naming it, limited to the deliveries already released | NFR-003 | T-001 | The script fails with a missing AC |
+| T-002 | Table of each capability kept, its address, its present test, and its new place | FR-002, spec section 8 | T-001 | [capabilities.md](capabilities.md): no capability without a place |
+| T-003 | Script that fails when an AC of this spec has no test naming it, limited to the deliveries already released | NFR-003 | T-001 | `tools/architecture/src/criterion-coverage.test.ts`, run by `bun run arch`: it fails with a missing AC. Test titles name `029/AC-xxx.x` |
 | T-004 | Menus below 1,200 kcal are not returned, and the diet page says that the menu is being reviewed | FR-042 | T-001 | `nutrition-diets.spec.ts`: a 379 kcal menu is absent and the diet text stays |
 | **D2** | **Actions and orientation (XNU-335 to XNU-338)** | | | |
-| T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2 | T-004 | e2e: undo in time, and a refused write shows the stored state |
+| T-010 | Undo and refused writes in one hook | FR-005 / AC-005.1, AC-005.2, AC-005.3, AC-005.4, AC-005.5 | T-004 | e2e: undo in time, and a refused write shows the stored state |
 | T-011 | Log and plan from a recipe page | FR-005, FR-032 | T-010 | e2e: the diary and the plan hold the recipe |
 | T-012 | Recipes in pages of up to 24 | FR-031 / AC-031.1 | T-001 | Contract test and e2e |
 | T-013 | Diet tag that fails returns and says so | FR-035 / AC-035.1 | T-010 | e2e with a refused write |
@@ -31,24 +31,29 @@ test passes through the real screen, the API, and Postgres.
 | T-024 | **The owner, or a person the owner names, reviews each recipe** | FR-033 / AC-033.1 | T-023 | `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request |
 | T-025 | Menus from the reviewed recipes, for training and rest days | FR-042 / AC-042.1 | T-024 | The rules pass on the file and on the seeded database |
 | T-026 | Import on the hosted database when the owner asks for it, measured again | FR-033 | T-022, T-025, owner request | Figures written in XNU-334 |
+| T-027 | Nutrition of the whole meal in the plan dialog, the logger, and the recipe, and on the cards | FR-008, FR-009 / AC-008.1, AC-009.1, AC-009.2 | T-025 | Unit for the sums and the index, and e2e in both dialogs |
+| T-028 | The diet text as a game | FR-046 / AC-046.1 | T-025 | Seed test: one statement for each paragraph. e2e by keyboard |
+| T-029 | The dish in 3D, over its drawing | FR-004, NFR-001, decision 0050 | T-030 | Scene test for every food, and e2e with and without reduced motion |
 | **D4** | **Agora and Semana (XNU-343, after XNU-330)** | | | |
 | T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1 | T-001 | Unit for size and fallback, and e2e for the text |
 | T-031 | Size control that keeps its drag | FR-007, NFR-002 / AC-007.1 | T-030 | e2e: mouse from end to end, keyboard, and 2 seconds of network delay |
 | T-032 | Migration, store, export, and deletion of the planned dish | FR-021, FR-022 | T-001 | Isolation, export, and deletion tests |
 | T-033 | `NextMeal` rule and endpoint | FR-010 / AC-010.1, AC-010.2, AC-010.3 | T-032 | Unit and e2e |
 | T-034 | Agora: plate, ring, macronutrients, size, and eat | FR-010, FR-011, FR-012 / AC-011.1, AC-012.1 | T-031, T-033 | e2e reads the diary |
-| T-035 | Every other way to log, the six meals, water, other days, and the day record | FR-013, FR-014 / AC-013.1, AC-014.1 | T-034 | e2e, with the existing day suites moved |
+| T-035 | Every other way to log, the six meals, water, other days, and the day record | FR-013, FR-014 / AC-013.1, AC-014.1 | T-034 | e2e, with the existing day suites moved, and a new one for recent foods |
 | T-036 | Semana: today first, place by drag, touch, or keyboard, and today from the diary | FR-020, FR-021, FR-022 / AC-020.1, AC-021.1, AC-022.1 | T-032 | e2e at 375 px and at 1280 px |
 | T-037 | `WeekFill` rule, endpoint, and undo | FR-023 / AC-023.1, AC-023.2 | T-036 | Unit and e2e, with a meal changed after the fill |
 | T-038 | Shopping list without past days or logged meals | FR-024 / AC-024.1 | T-036 | Unit and e2e |
 | **D5** | **Cozinha and Dietas (XNU-344)** | | | |
 | T-040 | Foods at home: migration, store, endpoint, export, and deletion | FR-030, spec section 9 | T-001 | Isolation test, and the professional does not read it |
 | T-041 | Cozinha: what is at home, the dishes in order, and every tool of Alimentos | FR-030, FR-031 / AC-030.1 | T-030, T-040 | e2e, with the existing food suites moved |
-| T-042 | Recipe one step at a time, from any tab | FR-032 / AC-032.1 | T-025, T-030 | e2e logs from the last step |
+| T-042 | Recipe one step at a time, from any tab | FR-032 / AC-032.1, AC-032.2 | T-025, T-030 | e2e logs from the last step |
 | T-043 | What each diet leaves out, as reviewed data. A food without a classification is said to have none | FR-040 / AC-040.1 | T-024 | Seed test, and e2e |
 | T-044 | `DietDay` rule and endpoint | FR-041, FR-043 / AC-041.1, AC-043.1 | T-025 | Unit for ten diets at four targets, and e2e |
 | T-045 | Dietas: rule, today's foods, full day, evidence, and activation | FR-040, FR-041, FR-044 / AC-040.1, AC-040.2, AC-044.1, AC-044.2 | T-037, T-043, T-044 | e2e |
 | T-046 | Eating window that moves, with 5:2 kept | FR-045 / AC-045.1 | T-045 | e2e, and the 5:2 tests of 020 pass |
+| T-047 | One meal at a time in 3D on the day and on the plan | FR-016 / AC-016.1 | T-027, T-029 | Unit for the first meal, and e2e |
+| T-048 | Monte o prato, with the limits of each diet stored | FR-047 / AC-047.1, AC-047.2, AC-047.3 | T-027, T-029 | Unit for the rounds and the goals, and e2e that reads the plan |
 | **D6** | **Resultado, Minha meta, and Quem vê (XNU-339)** | | | |
 | T-050 | The first sentence, and the days that count | FR-050, FR-052 / AC-050.1, AC-050.2, AC-052.1 | T-001 | Unit with zero, one, and two weights, and e2e |
 | T-051 | One chosen day through the whole screen | FR-051 / AC-051.1 | T-050 | e2e |
@@ -63,24 +68,27 @@ test passes through the real screen, the API, and Postgres.
 
 ## Progress
 
-- [ ] T-001
-- [ ] T-002
-- [ ] T-003
-- [ ] T-004
-- [ ] T-010
-- [ ] T-011
-- [ ] T-012
-- [ ] T-013
-- [ ] T-014
-- [ ] T-015
-- [ ] T-016
-- [ ] T-020
-- [ ] T-021
-- [ ] T-022
-- [ ] T-023
-- [ ] T-024
-- [ ] T-025
+- [x] T-001
+- [x] T-002
+- [x] T-003
+- [x] T-004
+- [x] T-010
+- [x] T-011
+- [x] T-012
+- [x] T-013
+- [x] T-014
+- [x] T-015
+- [x] T-016
+- [x] T-020
+- [x] T-021
+- [x] T-022
+- [x] T-023
+- [x] T-024
+- [x] T-025
 - [ ] T-026
+- [x] T-027
+- [x] T-028
+- [x] T-029
 - [ ] T-030
 - [ ] T-031
 - [ ] T-032
@@ -97,6 +105,8 @@ test passes through the real screen, the API, and Postgres.
 - [ ] T-044
 - [ ] T-045
 - [ ] T-046
+- [x] T-047
+- [x] T-048
 - [ ] T-050
 - [ ] T-051
 - [ ] T-052
@@ -107,8 +117,93 @@ test passes through the real screen, the API, and Postgres.
 - [ ] T-061
 - [ ] T-062
 
+## Visual review of D2
+
+The owner scored the first version of the D2 screens 30 out of 100 on 2026-12-24. The plate of
+T-030 came forward from D4 to answer it.
+
+| Finding | Mitigation |
+| --- | --- |
+| A recipe was a list of text, with no food in sight | The recipe opens with its plate, drawn from its foods and grams, inside the ring of the day (FR-004, FR-032) |
+| The size was two buttons with no visible effect | A slider changes the plate, the grams, the energy, and the macronutrients together |
+| The plan asked for a day without showing the week | Each of the seven days shows the plate it has, or that it is free |
+| The catalog was a wall of equal names | Recipes with the same foods share one card. Those with the same grams share one link until T-022 retires them |
+| A diet opened with four paragraphs | A diet opens with three of its plates, and the text comes after the action |
+
+T-030 stays open: the plates of the plan and of the day record belong to T-034 and T-036.
+T-031 stays open for the test with a delayed network.
+
+The audit of every tab, with what was fixed and the task that closes the rest, is in
+[audit.md](audit.md).
+
+## Writes that still have no undo
+
+FR-005 asks for an undo on every write that can go back. T-010 gives it to a logged meal, a
+planned meal, a meal eaten as planned or replaced, adjusted portions, a copied recipe, the
+goal weight, and the active diet. An entry deleted from the diary already had one. The
+writes below say that they were saved and have no way back yet. Each one is closed by the
+task that rebuilds its screen, and that task is not checked before it.
+
+| Write | Closed by |
+| --- | --- |
+| Amount or meal of a diary entry, copy of a logged meal or day, water, favorite, saved meal, check-in | T-035 |
+| Copy of the plan to other days, tick of the shopping list | T-036 |
+| Own food, food measure, and own recipe: create, edit, and delete | T-041 |
+| Marks on the chart | T-052 |
+| Goal, measures, and the assessment record | T-054 |
+
+A dismissed diet suggestion has no undo by design: the diet stays in the list, one tap away.
+
 ## Done when
 
 - [ ] Every `FR`/`NFR` in the spec is covered by at least one task
 - [ ] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+## Review of D3 (T-024)
+
+The 95 recipes are in `tools/seed/data/diet-recipes.json`, with a sheet to read them in
+`recipes.md`. An agent wrote them. The owner decided 25 of them one by one in the chat on
+2026-12-25, and then approved all the others together: publish everything now, review later, and
+remove what is not good. Each recipe carries that difference in `review`, `one-by-one` or `bulk`.
+The first catalog, its script, and the plain-list format are gone.
+
+| Finding | Mitigation |
+| --- | --- |
+| 70 recipes were approved together, not read one by one, which is less than FR-033 asks | Reversal of the default by the owner on 2026-12-25. `review: bulk` names them, `recipes.md` lists what to look at first, and the owner reads them later. Removing a recipe from the file retires it |
+| Recipes 3, 7, and 22 were refused one by one before the order to approve all | They are published by the later order, marked `bulk`, and first in the list to read again |
+| The pull request still needs the owner's written approval | The approval is recorded here, and the pull request of D3 quotes it before it is merged |
+| The CI job on `main` seeds the hosted catalog from this file, so the merge into `main` publishes it | Only the owner opens the pull request from `dev` to `main`. T-026 measures the result |
+| The food catalog does not say whether a weight is of raw or cooked food | Default: the step says it where it changes the energy. Recipe 84 still does not, and is in the list to read again |
+| The food catalog has no salt and no dry spice, so the sodium shown leaves cooking salt out | No recipe names a food that is not in its list. `recipes.md` says it |
+| The category `Carnes` also holds tuna, sardine, and cod, which a limit by category alone refuses | The limits of each diet name their exceptions, and the seed test runs the rules on the seeded values |
+| The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data |
+| The importer now retires a recipe that is not in its file, so a browser suite that writes its own recipe lost it to a parallel import | `holdRecipeCatalog` keeps the recipe catalog to one suite at a time. `session-021.spec.ts` and `nutrition-diets.spec.ts` hold it |
+
+## Menus of D3 (T-025)
+
+`tools/seed/data/diet-menus.json` has a day of training and a day of rest for each diet, six
+occasions each. An agent chose them from the approved recipes. Besides FR-042, the choice keeps
+these defaults: no dish is in both days of a diet, none of the recipes listed in `recipes.md` to
+read again first is used, the main foods vary within the day, and the ketogenic days stay under
+50 g of carbohydrate up to a target of 2,100 kcal.
+
+| Finding | Mitigation |
+| --- | --- |
+| A rest day still names its last two dishes after training, because 020/FR-006 asks for the six occasions on both days | T-045 redraws the day. Default for it: on a rest day the two dishes are called Lanche and Segunda refeição |
+| Most dishes of the menus were approved together and not read one by one | When the owner removes a recipe, the importer refuses the menu day that uses it and names it, so the menu gets another dish in the same change |
+| A menu before scaling has between 1,366 and 1,796 kcal, which is not the target of each member | T-044 scales it to the target (FR-041). The page shows the energy of the day |
+
+## Whole meal, game, and 3D (T-027 to T-029)
+
+| Finding | Mitigation |
+| --- | --- |
+| Only 19 foods have a published glycemic index, so most dishes have no number | The screen names the foods that lack it (FR-009). More values enter only from a published table, through 023 |
+| The statements of the game were written by an agent from the approved paragraphs | Each one is answered by its own paragraph, and the seed test keeps one for each. The owner can change them in `diets.json` |
+| A 3D scene costs battery and memory | It loads when the plate is near the screen, stops drawing when nothing moves, and gives way to the drawing with reduced motion, data saving, or no WebGL |
+| The day screen would show two plates, the new one and the one of the balance | The balance keeps its numbers and a bar, and the plate belongs to the meals |
+| A diet page would keep three scenes alive | A plate gives its graphics context back when it is far from the screen |
+| The rule of what a diet leaves out existed only at import | It is one method of `DietCatalogRules`, used by the import and by the game, and the limits are stored with the diet |
+| Until the catalog is imported again, a database has no stored limits | The game does not appear, and nothing else on the page changes |
+| Orange was drawn as lime, garlic as onion, tuna as beef, and corn as bread, because their group lent the drawing | Ten more foods have a drawing of their own, flat and in 3D, and a test names them |
+| Spec 015 removed values borrowed from another food, so corn couscous has no known sodium and its dish cannot be a DASH one | The dish lost the DASH tag, and Aveia dormida com morango e chia, with 11 mg of sodium a portion, got it. Each diet keeps 30 recipes. The owner can reverse the choice |

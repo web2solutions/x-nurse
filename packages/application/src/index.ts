@@ -161,9 +161,11 @@ export type {
   MeasurementHistoryPort, NutrientEvolution, NutrientSource, PeriodSummary, TimelineNote, Variety,
   WeightGoal, WeightHistoryPort,
 } from './nutrition-evolution';
+export { default as ServedDietMenus } from './served-diet-menus';
 export { default as NutritionPlan, planAdherenceDays } from './nutrition-plan';
 export type {
-  ClosedMeal, MealKey, PlanAdherence, PlanAdherenceReader, PlanItem, PlannedDay, PlannedMeal,
+  ClosedMeal, MealKey, PlanAdherence, PlanAdherenceReader, PlanItem,
+  PlanPortion, PlannedDay, PlannedMeal,
   PlanOutcome, PlanResult, PlanStore, PlanView, ShoppingLine,
 } from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';

@@ -38,6 +38,7 @@ function logged(food: Food, localDay: string, grams = 100): LoggedEntry {
       memberId: 'member-1', localDay, food, grams, mealSlot: 'breakfast',
     }),
     category: food.category,
+    glycemicIndex: null,
   };
 }
 
@@ -163,6 +164,7 @@ describe('NutritionDay.copy leftover pharmacopoeia (008/FR-010, 014/FR-009)', ()
     })).toEqual({
       status: 'ok',
       logged: 1,
+      ids: [expect.any(String)],
       skipped: ['Leftover farmácia'],
     });
     expect(saved).toHaveLength(1);
@@ -181,6 +183,7 @@ describe('NutritionDay.copy leftover pharmacopoeia (008/FR-010, 014/FR-009)', ()
     })).toEqual({
       status: 'ok',
       logged: 0,
+      ids: [],
       skipped: ['Leftover farmácia'],
     });
     expect(saved).toEqual([]);
@@ -203,6 +206,7 @@ describe('NutritionDay.copy leftover pharmacopoeia (008/FR-010, 014/FR-009)', ()
     })).toEqual({
       status: 'ok',
       logged: 1,
+      ids: [expect.any(String)],
       skipped: ['Sumiu'],
     });
     expect(saved).toHaveLength(1);
@@ -225,6 +229,7 @@ describe('NutritionDay.copy leftover pharmacopoeia (008/FR-010, 014/FR-009)', ()
     })).toEqual({
       status: 'ok',
       logged: 1,
+      ids: [expect.any(String)],
       skipped: ['Porção vazia'],
     });
     expect(saved).toHaveLength(1);

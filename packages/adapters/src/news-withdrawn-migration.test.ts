@@ -7,7 +7,7 @@ import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
 import PostgresEditorialStore from './postgres-editorial-store';
 
-const migration = '20270104130000-news-withdrawn-version.cjs';
+const migration = '20270104170000-news-withdrawn-version.cjs';
 const day = 86_400_000;
 const at = (days: number) => new Date(Date.now() + days * day);
 

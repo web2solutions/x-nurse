@@ -12,6 +12,7 @@
     "./appearance": "./src/components/UI/appearance-control.tsx",
     "./exercise-figure": "./src/components/UI/exercise-figure.tsx",
     "./guide": "./src/guide.tsx",
+    "./plate": "./src/plate.tsx",
     "./residues": "./src/residues.ts",
     "./scene-layout": "./src/scene-layout.ts",
     "./scenes": "./src/scenes.tsx",

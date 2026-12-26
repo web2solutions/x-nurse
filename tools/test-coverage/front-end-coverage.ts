@@ -243,6 +243,7 @@ export default class FrontEndCoverage {
       moveTo: noop,
       lineTo: noop,
       arc: noop,
+      ellipse: noop,
       fill: noop,
       stroke: noop,
       clip: noop,

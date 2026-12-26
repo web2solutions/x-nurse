@@ -1,31 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  ChevronLeft, ChevronRight, CopyPlus, Plus,
+  Check, ChevronLeft, ChevronRight, CopyPlus, Plus,
 } from 'lucide-react';
 import { mealSlots, type MealSlot } from '@x-nurse/contracts';
 import {
-  Button, Dialog, Disclaimer, Field, ToastViewport, Toasts,
+  Button, Dialog, Field, ToastViewport, Toasts,
 } from '@x-nurse/ui';
 import { DayField } from '../../fields';
 import { Choice } from '../../choice';
 import { api } from '../../api';
-import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
+import { NutritionNav } from '../nutrition-hooks';
 import {
-  dayText, dayWithout, shiftDay, slotNow,
+  clock, dayText, dayWithout, shiftDay, slotNow,
 } from './amounts';
 import { Balance } from './balance';
 import { CheckIn } from './check-in';
 import { mealNames } from './copy';
 import { Logger } from './logger';
+import { MealTable } from './meal-table';
 import { Meals } from './meals';
 import { Rail } from './rail';
-import { useNutritionDay, useRun, useUndoableDelete } from './use-nutrition';
+import { tableOfDay } from './table-data';
+import {
+  undoLog, useNutritionDay, useRun, useUndoableDelete,
+} from './use-nutrition';
 import { DietShortcut } from './diets';
+import { Notice } from './notice';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
-
-const clock = () => new Date().toTimeString().slice(0, 5);
 
 function CopyDay({
   open, onCopy, onClose, busy,
@@ -101,18 +104,24 @@ export function NutritionDayPage() {
   const eat = (slot: MealSlot) => {
     run((token) => api.closePlannedMeal(token, {
       localDay: day!.localDay, mealSlot: slot, outcome: 'eaten', eatenAt: isToday ? clock() : null,
-    }).then(() => `${mealNames[slot]} registrado como planejado`)).then(setFailure).catch(() => undefined);
+    }).then(() => ({
+      text: `${mealNames[slot]} registrado como planejado`,
+      undo: (bearer) => api.reopenPlannedMeal(bearer, day!.localDay, slot),
+    }))).then(setFailure).catch(() => undefined);
   };
   const reopen = (slot: MealSlot) => {
     run((token) => api.reopenPlannedMeal(token, day!.localDay, slot).then(() => undefined))
       .then(setFailure).catch(() => undefined);
   };
   const copy = (fromDay: string, mealSlot: MealSlot | null) => run(async (token) => {
-    const { logged, skipped } = await api.copyDiary(token, {
+    const { logged, ids, skipped } = await api.copyDiary(token, {
       fromDay, toDay: day!.localDay, mealSlot,
     });
     const copied = logged === 1 ? '1 alimento copiado' : `${logged} alimentos copiados`;
-    return skipped.length === 0 ? copied : `${copied}. Fora do catálogo: ${skipped.join(', ')}`;
+    return {
+      text: skipped.length === 0 ? copied : `${copied}. Fora do catálogo: ${skipped.join(', ')}`,
+      undo: ids.length === 0 ? null : undoLog(ids.map((id) => ({ id }))),
+    };
   });
   const act = { run, busy, onFailure: setFailure };
 
@@ -131,7 +140,7 @@ export function NutritionDayPage() {
   });
 
   return (
-    <div className="space-y-6 pb-16 lg:pb-0">
+    <div className="space-y-6 pb-16 sm:pb-0">
       <NutritionNav />
       {day === undefined ? (
         <>
@@ -147,24 +156,22 @@ export function NutritionDayPage() {
       ) : (
         <>
           <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <div className="flex min-w-0 items-center sm:gap-1">
-              <Button variant="ghost" size="icon" aria-label="Dia anterior" data-testid="day-previous" onClick={() => open(shiftDay(day.localDay, -1))}><ChevronLeft /></Button>
-              <div className="relative min-w-0 rounded-lg px-1 text-center focus-within:outline-2 focus-within:outline-focus sm:min-w-56">
-                <h1 className="text-xl font-semibold tracking-tight sm:text-2xl" data-testid="nutrition-day-title">
-                  {day.localDay === day.today ? 'Hoje' : capital(dayText(day.localDay, { weekday: 'long' }))}
-                </h1>
-                <p className="text-sm text-muted">{dayText(day.localDay, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-                <DayField
-                  data-testid="day-pick"
-                  aria-label="Dia"
-                  max={day.today}
-                  value={day.localDay}
-                  onChange={(event) => {
-                    if (event.target.value !== '' && event.target.value <= day.today) open(event.target.value);
-                  }}
-                />
-              </div>
-              <Button variant="ghost" size="icon" aria-label="Próximo dia" data-testid="day-next" disabled={day.localDay >= day.today} onClick={() => open(shiftDay(day.localDay, 1))}><ChevronRight /></Button>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl" data-testid="nutrition-day-title">
+              {day.localDay === day.today ? 'Hoje' : capital(dayText(day.localDay, { weekday: 'long' }))}
+            </h1>
+            <div className="flex items-center">
+              <Button variant="ghost" size="icon" className="size-10" aria-label="Dia anterior" data-testid="day-previous" onClick={() => open(shiftDay(day.localDay, -1))}><ChevronLeft /></Button>
+              <DayField
+                className="w-32 text-center"
+                data-testid="day-pick"
+                aria-label="Dia"
+                max={day.today}
+                value={day.localDay}
+                onChange={(event) => {
+                  if (event.target.value !== '' && event.target.value <= day.today) open(event.target.value);
+                }}
+              />
+              <Button variant="ghost" size="icon" className="size-10" aria-label="Próximo dia" data-testid="day-next" disabled={day.localDay >= day.today} onClick={() => open(shiftDay(day.localDay, 1))}><ChevronRight /></Button>
             </div>
             {day.localDay === day.today ? null : <Button variant="secondary" size="sm" data-testid="day-today" onClick={() => setParams({})}>Ir para hoje</Button>}
             <div className="ml-auto flex gap-2">
@@ -172,7 +179,7 @@ export function NutritionDayPage() {
                 <CopyPlus />
                 <span className="hidden sm:inline">Copiar dia</span>
               </Button>
-              <Button className="hidden lg:inline-flex" data-testid="nutrition-start" aria-keyshortcuts="r" title="Atalho: R" onClick={() => start()}>
+              <Button className="hidden sm:inline-flex" data-testid="nutrition-start" aria-keyshortcuts="r" title="Atalho: R" onClick={() => start()}>
                 <Plus />
                 Registrar
               </Button>
@@ -181,6 +188,36 @@ export function NutritionDayPage() {
           {failure === null ? null : <p role="alert" data-testid="nutrition-failure" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
           <div className="grid items-start gap-6 xl:grid-cols-[1fr_20rem]" aria-busy={query.isPlaceholderData}>
             <div className="min-w-0 space-y-6">
+              <MealTable
+                key={`table-${day.localDay}`}
+                meals={tableOfDay(day)}
+                now={isToday ? slotNow() : null}
+                energy={day.consumed.calories}
+                target={day.target?.calories ?? null}
+                stateNames={{ logged: 'No diário', planned: 'Planejado, ainda não comido' }}
+                empty={(
+                  <>
+                    <h2 className="text-2xl font-bold tracking-tight">O prato deste dia está vazio</h2>
+                    <Button data-testid="meal-table-start" onClick={() => start()}>
+                      <Plus />
+                      {`Pôr ${mealNames[isToday ? slotNow() : 'breakfast'].toLowerCase()} no prato`}
+                    </Button>
+                  </>
+                )}
+                actions={({ slot, state, gone: missing }) => (slot === null ? null : (
+                  <>
+                    {state === 'planned' ? (
+                      <Button data-testid="meal-table-eat" disabled={busy || missing.length > 0} onClick={() => eat(slot)}>
+                        <Check />
+                        Comi este prato
+                      </Button>
+                    ) : null}
+                    <Button variant="outline" data-testid="meal-table-add" onClick={() => start(slot, state === 'planned')}>
+                      {state === 'planned' ? 'Comi outra coisa' : 'Pôr mais no prato'}
+                    </Button>
+                  </>
+                ))}
+              />
               <Balance day={day} />
               <Meals
                 day={day}
@@ -194,13 +231,13 @@ export function NutritionDayPage() {
                 }}
                 onDelete={remove}
               />
-              <CheckIn key={day.localDay} day={day} act={act} />
+              <CheckIn key={`check-in-${day.localDay}`} day={day} act={act} />
             </div>
             <Rail day={day} act={act} onOpen={open} />
           </div>
           <DietShortcut />
-          <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
-          <Button size="lg" className="glow fixed bottom-20 right-4 z-30 rounded-full lg:hidden" data-testid="nutrition-start-mobile" onClick={() => start()}>
+          <Notice of="own" />
+          <Button size="lg" className="glow fixed bottom-20 right-4 z-30 rounded-full sm:hidden" data-testid="nutrition-start-mobile" onClick={() => start()}>
             <Plus />
             Registrar
           </Button>

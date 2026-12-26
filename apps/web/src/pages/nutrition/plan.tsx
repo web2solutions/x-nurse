@@ -5,9 +5,9 @@ import {
 } from 'lucide-react';
 import type { MealSlot } from '@x-nurse/contracts';
 import {
-  Button, Disclaimer, ToastViewport, Toasts,
+  Button, ToastViewport, Toasts,
 } from '@x-nurse/ui';
-import { NutritionNav, nutritionNotice } from '../nutrition-hooks';
+import { NutritionNav } from '../nutrition-hooks';
 import { dayText, shiftDay } from './amounts';
 import { planCopy } from './copy';
 import { PlanAdjust } from './plan-adjust';
@@ -20,6 +20,7 @@ import { PlanMealEditor } from './plan-meal';
 import { Shopping } from './plan-shopping';
 import { PlanWeek } from './plan-week';
 import { usePlan, useRun } from './use-nutrition';
+import { Notice } from './notice';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -76,33 +77,34 @@ export function NutritionPlanPage() {
     <div className="space-y-6">
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex flex-wrap items-center gap-1">
-          <Button variant="outline" size="sm" data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}>
+        <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:text-3xl">Plano da semana</h1>
+        <div className="flex items-center">
+          <Button variant="ghost" size="icon" className="size-10" title="Semana anterior" data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}>
             <ChevronLeft />
-            Semana anterior
+            <span className="sr-only">Semana anterior</span>
           </Button>
-          <div className="min-w-44 text-center">
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Plano da semana</h1>
-            <p className="text-sm text-muted" data-testid="plan-range">{`${short(monday)} a ${short(days[6]!.localDay)}`}</p>
-          </div>
-          <Button variant="outline" size="sm" data-testid="plan-next" onClick={() => go(shiftDay(monday, 7))}>
-            Próxima semana
+          <p className="min-w-40 text-center text-sm font-medium" data-testid="plan-range">{`${short(monday)} a ${short(days[6]!.localDay)}`}</p>
+          <Button variant="ghost" size="icon" className="size-10" title="Próxima semana" data-testid="plan-next" onClick={() => go(shiftDay(monday, 7))}>
             <ChevronRight />
+            <span className="sr-only">Próxima semana</span>
           </Button>
         </div>
         {thisWeek ? null : <Button variant="secondary" size="sm" onClick={() => go(today)}>Ir para hoje</Button>}
-        <p className="text-sm sm:ml-auto" data-testid="plan-adherence">
-          <span className="text-lg font-semibold tabular-nums">{adherenceText(adherence)}</span>
-          <span className="block text-xs text-muted">{`refeições comidas como planejado, ${adherence.days} dias até ontem`}</span>
-        </p>
+        {adherence.planned === 0 ? null : (
+          <p className="text-sm text-muted" data-testid="plan-adherence">
+            <span className="font-semibold tabular-nums text-foreground">{adherenceText(adherence)}</span>
+            {` refeições como planejado em ${adherence.days} dias`}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2 xl:ml-auto">
         {day.meals.length === 0 ? null : (
-          <Button variant="outline" size="sm" data-testid="plan-copy" onClick={() => setOpen({ view: 'copy-day' })}>
+          <Button variant="outline" data-testid="plan-copy" onClick={() => setOpen({ view: 'copy-day' })}>
             <CopyPlus />
             Copiar para…
           </Button>
         )}
         {canAdjust(day, today) ? (
-          <Button variant="outline" size="sm" data-testid="plan-adjust" onClick={() => setOpen({ view: 'adjust' })}>
+          <Button variant="outline" data-testid="plan-adjust" onClick={() => setOpen({ view: 'adjust' })}>
             <SlidersHorizontal />
             Ajustar porções
           </Button>
@@ -116,6 +118,7 @@ export function NutritionPlanPage() {
             Repetir na próxima
           </Button>
         )}
+        </div>
       </header>
       {failure === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{failure}</p>}
       {lock === null ? null : (
@@ -140,7 +143,7 @@ export function NutritionPlanPage() {
         />
         <Shopping lines={view.shopping} week={monday} run={run} onFailure={setFailure} />
       </div>
-      <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
+      <Notice of="own" />
       {open?.view === 'meal' && edited !== undefined ? (
         <PlanMealEditor day={edited} slot={open.slot} run={run} busy={busy} onClose={close} />
       ) : null}

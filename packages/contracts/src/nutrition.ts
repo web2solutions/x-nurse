@@ -82,15 +82,22 @@ export const diaryCopySchema = z.object({
 });
 
 export const diaryCopyResultSchema = z.object({
-  logged: z.number().int(), skipped: z.array(z.string()),
+  logged: z.number().int(), ids: z.array(z.uuid()), skipped: z.array(z.string()),
 });
+
+/** Planned foods as one write left them, to undo only what it wrote (029/AC-005.4). */
+const planPortion = z.object({ id: z.uuid(), grams });
 
 /** The foods of one planned meal; none removes the meal from the plan (014/FR-041). */
 export const planMealInputSchema = z.object({
   localDay,
   mealSlot,
   items: z.array(z.object({ ...foodRefShape, grams }).refine(namesOneFood)).max(30),
+  /** The write is refused when the meal is no longer this. Left out, it replaces any meal. */
+  expected: z.array(planPortion).max(30).optional(),
 });
+
+export const planMealResultSchema = z.object({ items: z.array(planPortion) });
 
 /** Whole days copied over others: one day to several, or a week to the next (014/AC-041.2). */
 export const planCopySchema = z.object({
@@ -105,8 +112,10 @@ export const planAdjustmentInputSchema = z.object({
 
 export const planPortionsInputSchema = z.object({
   localDay,
-  portions: z.array(z.object({ id: z.uuid(), grams })).min(1).max(180)
+  portions: z.array(planPortion).min(1).max(180)
     .refine((portions) => new Set(portions.map((one) => one.id)).size === portions.length),
+  /** The write is refused when one of these foods is gone or has other grams. */
+  expected: z.array(planPortion).max(180).optional(),
 });
 
 const planOutcomes = ['eaten', 'replaced'] as const;
@@ -318,6 +327,7 @@ export const foodViewSchema = z.object({
   confirmedFields: z.array(z.string()),
   snapshot: nutrientsSchema,
   working: nutrientsSchema,
+  glycemicIndex: z.number().nullable().default(null),
 });
 
 export const foodListSchema = z.object({ foods: z.array(foodViewSchema) });
@@ -329,6 +339,8 @@ export const diaryEntryViewSchema = z.object({
   foodName: z.string().nullable(),
   /** The catalog group; null for an own food or one that left the catalog. */
   category: z.string().nullable(),
+  /** Published for the catalog food. Null when no value is published (023/FR-003). */
+  glycemicIndex: z.number().nullable().default(null),
   grams: z.number(),
   nutrients: nutrientsSchema,
   mealSlot: mealSlot.nullable(),
@@ -356,6 +368,8 @@ export const shelfFoodSchema = z.object({
   /** A measured portion; the marked 100 g default of 008/FR-011 is not one. */
   serving: z.object({ unit: z.enum(['scoop', 'unit']), grams: z.number() }).nullable(),
   per100: nutrientsSchema,
+  /** Published glycemic index. Null until a published value is stored (023/FR-003). */
+  glycemicIndex: z.number().nullable().default(null),
   /** Only an own food has it: its barcode and when its label was saved (021/FR-002). */
   label: z.object({ barcode: z.string().nullable(), savedAt: z.iso.datetime() }).nullable(),
 });
@@ -554,6 +568,10 @@ export const foodShelfSchema = z.object({
   })),
   ownFoods: z.array(shelfFoodSchema),
   measures: z.array(foodMeasureSchema),
+  /** The daily reference of the member, and what the profile lacks to have one (014/FR-030). */
+  reference: z.object({
+    amounts: z.record(z.string(), z.number()), missing: z.array(z.string()),
+  }).default({ amounts: {}, missing: [] }),
 });
 
 export const settingsViewSchema = z.object({
@@ -698,6 +716,19 @@ export const dietChoiceInputSchema = z.object({
 export const dietTagsInputSchema = z.object({
   diets: z.array(dietSlug).max(10),
 });
+/** One food of a portion, as the plate draws it (029/FR-004). No category: it left the catalog. */
+export const plateFoodSchema = z.object({
+  foodName: z.string(), category: z.string().nullable(), grams: z.number(),
+});
+/** A food of a recipe, with what the glycemic index of the whole portion needs (029/FR-009). */
+export const recipePlateFoodSchema = plateFoodSchema.extend({
+  /** Published for the food. Null when no value is published. */
+  glycemicIndex: z.number().nullable().default(null),
+  /** The grams of carbohydrate with the fiber. Null when it is unknown. */
+  carbohydrate: z.number().nullable().default(null),
+  /** The grams of carbohydrate without the fiber. Null when either of them is unknown. */
+  digestibleCarbohydrate: z.number().nullable().default(null),
+});
 export const recipeSummarySchema = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -711,10 +742,20 @@ export const recipeSummarySchema = z.object({
   fat: z.number().nullable(),
   phase: z.number().int().min(1).max(4)
     .nullable(),
+  /** The foods of one portion, in the order of the recipe. */
+  plate: z.array(recipePlateFoodSchema),
+  /** Fiber, vitamins, and minerals of one portion, and how many of its foods have the value. */
+  nutrients: z.record(z.string(), z.object({
+    amount: z.number(), known: z.number().int(),
+  })).default({}),
 });
 export const dietListSchema = z.object({
   diets: z.array(z.object({
-    slug: dietSlug, name: z.string(), summary: z.string(),
+    slug: dietSlug,
+    name: z.string(),
+    summary: z.string(),
+    /** One recipe of the diet for breakfast, one for a meal, and one for a snack. */
+    dishes: z.array(recipeSummarySchema),
   })),
   choice: z.object({
     dietSlug: dietSlug.nullable(),
@@ -733,6 +774,8 @@ export const dietPageSchema = z.object({
   name: z.string(),
   summary: z.string(),
   body: z.string(),
+  /** One statement for each paragraph of the body, to be marked before reading it (029/FR-046). */
+  quiz: z.array(z.object({ statement: z.string(), holds: z.boolean() })).default([]),
   recipes: z.array(recipeSummarySchema),
   menus: z.array(z.object({
     dayKind: z.enum(['training', 'rest']),
@@ -741,10 +784,31 @@ export const dietPageSchema = z.object({
     serveAt: z.string().nullable(),
   })),
   lowEnergyToday: z.boolean(),
+  /** Foods to compose a meal of this diet, some of which it leaves out (029/FR-047). */
+  tray: z.object({
+    maxCarbohydrate: z.number().nullable(),
+    foods: z.array(z.object({
+      food: shelfFoodSchema, grams: z.number(), leftOut: z.boolean(),
+    })),
+  }).nullable().default(null),
 });
-export const dietRecipeListSchema = z.object({ recipes: z.array(recipeSummarySchema) });
+/** The most recipes one page brings (029/FR-031). */
+export const recipePageSize = 24;
+export const dietRecipePageQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(recipePageSize),
+  after: z.uuid().nullable(),
+});
+export const dietRecipeListSchema = z.object({
+  recipes: z.array(recipeSummarySchema),
+  total: z.number().int(),
+  /** The recipe to ask the next page after; null on the last one. */
+  next: z.uuid().nullable(),
+});
 export const dietRecipeSchema = recipeSummarySchema.extend({
-  steps: z.array(z.string()),
+  /** `minutes` is null when the step has no wait (029/FR-032). */
+  steps: z.array(z.object({
+    text: z.string(), minutes: z.number().positive().nullable(),
+  })),
   items: z.array(z.object({
     foodId: z.uuid(), foodName: z.string(), grams: z.number(), retired: z.boolean(),
   })),
@@ -974,7 +1038,9 @@ export type FoodPage = z.infer<typeof foodPageSchema>;
 export type NutritionExportView = z.infer<typeof nutritionExportSchema>;
 export type DietListView = z.infer<typeof dietListSchema>;
 export type DietPageView = z.infer<typeof dietPageSchema>;
+export type PlateFood = z.infer<typeof plateFoodSchema>;
 export type DietRecipeView = z.infer<typeof dietRecipeSchema>;
+export type DietRecipeListView = z.infer<typeof dietRecipeListSchema>;
 export type RecipeSummaryView = z.infer<typeof recipeSummarySchema>;
 export type DietChoiceInput = z.infer<typeof dietChoiceInputSchema>;
 export type DietTagsInput = z.infer<typeof dietTagsInputSchema>;
@@ -1009,6 +1075,7 @@ export type PlanAdjustment = z.infer<typeof planAdjustmentSchema>;
 export type PlanMealInput = z.infer<typeof planMealInputSchema>;
 export type PlanCopyInput = z.infer<typeof planCopySchema>;
 export type PlanAdjustmentInput = z.infer<typeof planAdjustmentInputSchema>;
+export type PlanMealResult = z.infer<typeof planMealResultSchema>;
 export type PlanPortionsInput = z.infer<typeof planPortionsInputSchema>;
 export type PlanOutcomeInput = z.infer<typeof planOutcomeInputSchema>;
 export type ShoppingTickInput = z.infer<typeof shoppingTickInputSchema>;

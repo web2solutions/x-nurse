@@ -8,7 +8,7 @@ export type ProductFact = {
   sourceUrl: string;
 };
 
-/** The sourced facts of the products (023/FR-018, decision 0050). */
+/** The sourced facts of the products (023/FR-018, decision 0052). */
 export default class PostgresProductFactStore {
   readonly #sequelize: Sequelize;
 

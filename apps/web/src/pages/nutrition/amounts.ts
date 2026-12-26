@@ -37,28 +37,23 @@ export type FoodUnit = {
 
 type NativeUnit = MealLogInput['items'][number]['unit'];
 
+/** The time now, as a meal records it. */
+export const clock = (): string => new Date().toTimeString().slice(0, 5);
+
+/** The grams of one ingredient in the portions the member chose (029/FR-032). */
+export function gramsAt(
+  recipe: { yieldPortions: number },
+  grams: number,
+  portions: number,
+): number {
+  return Math.max(0.01, rounded((grams * portions) / recipe.yieldPortions, 2));
+}
+
 export const refOf = (food: ShelfFood) => ({ foodId: food.foodId, ownFoodId: food.ownFoodId });
 
-export const keyOf = (food: ShelfFood): string => food.ownFoodId ?? food.foodId ?? food.name;
-
-export const photoOf = (category: string | null): string | null => {
-  const files: Record<string, string> = {
-    Carnes: 'carnes',
-    Laticínios: 'laticinios',
-    Grãos: 'graos',
-    Frutas: 'frutas',
-    Vegetais: 'vegetais',
-    Leguminosas: 'leguminosas',
-    Oleaginosas: 'oleaginosas',
-    'Óleos e Gorduras': 'oleos',
-    Bebidas: 'bebidas',
-    Doces: 'doces',
-    'Frutos do Mar': 'frutos-do-mar',
-    Outros: 'outros',
-  };
-  const file = category === null ? undefined : files[category];
-  return file === undefined ? null : `${import.meta.env.BASE_URL}food/${file}.jpg`;
-};
+export const keyOf = (food: Pick<ShelfFood, 'ownFoodId' | 'foodId' | 'name'>): string => (
+  food.ownFoodId ?? food.foodId ?? food.name
+);
 
 /** A catalog search result in the shape the logger picks from. */
 export function pickOf(food: FoodView): ShelfFood {
@@ -72,6 +67,7 @@ export function pickOf(food: FoodView): ShelfFood {
     category: food.category,
     serving: measured && grams !== null ? { unit, grams } : null,
     per100: food.working,
+    glycemicIndex: food.glycemicIndex,
     label: null,
   };
 }
@@ -249,6 +245,9 @@ export function dayReference(day: string, open: string): string {
 export function failureText(error: unknown, items: readonly { food: ShelfFood }[] = []): string {
   if (!(error instanceof ApiFailure)) {
     return genericFailure;
+  }
+  if (error.code === 'retired_ingredient') {
+    return `${error.fields[0] ?? 'Um alimento'} saiu do catálogo, e a receita não foi copiada.`;
   }
   const at = error.fields.find((field) => field.startsWith('items.'));
   const name = at === undefined ? undefined : items[Number(at.split('.')[1])]?.food.name;

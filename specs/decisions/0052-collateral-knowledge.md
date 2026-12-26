@@ -1,4 +1,4 @@
-# Decision 0050: Collaterals, evidence, and facts as sourced records
+# Decision 0052: Collaterals, evidence, and facts as sourced records
 
 - **Status:** Accepted
 - **Date:** 2026-12-24

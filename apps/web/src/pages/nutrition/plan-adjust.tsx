@@ -40,7 +40,15 @@ export function PlanAdjust({
             onClick={() => {
               run((token) => api.savePlanPortions(token, {
                 localDay: day.localDay, portions: [...result!.portions],
-              }).then(() => 'Porções ajustadas')).then((reason) => {
+              }).then(() => ({
+                text: 'Porções ajustadas',
+                undo: (bearer) => api.savePlanPortions(bearer, {
+                  localDay: day.localDay,
+                  portions: foods.filter(({ id }) => fresh.has(id))
+                    .map(({ id, grams }) => ({ id, grams })),
+                  expected: [...result!.portions],
+                }),
+              }))).then((reason) => {
                 setFailure(reason);
                 if (reason === null) {
                   onClose();
@@ -78,14 +86,14 @@ export function PlanAdjust({
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 px-1 text-sm hover:bg-elevated" data-testid={`plan-adjust-${item.id}`}>
                       <input
                         type="checkbox"
-                        className="size-5 shrink-0 accent-primary"
+                        className="tick size-5 shrink-0"
                         checked={chosen.has(item.id)}
                         onChange={(event) => setChosen(new Set(event.target.checked
                           ? [...chosen, item.id]
                           : [...chosen].filter((id) => id !== item.id)))}
                       />
                       <span className="min-w-0 flex-1">{item.foodName}</span>
-                      <span className="flex items-center gap-2 font-mono tabular-nums">
+                      <span className="flex items-center gap-2 tabular-nums">
                         <span className={grams === undefined ? undefined : 'text-muted'}>{gramsText(item.grams)}</span>
                         {grams === undefined ? null : (
                           <>

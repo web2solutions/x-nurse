@@ -19,6 +19,9 @@ export type PlanItem = MealKey & FoodRef & {
   readonly grams: number;
 };
 
+/** A planned food and its grams, as one write left it. */
+export type PlanPortion = { readonly id: string; readonly grams: number };
+
 export type ClosedMeal = MealKey & { readonly outcome: PlanOutcome };
 
 /** A planned food ready to show; `food` is null when it can no longer be logged. */
@@ -69,17 +72,22 @@ export interface PlanAdherenceReader {
 export interface PlanStore extends PlanAdherenceReader {
   items(memberId: string, from: string, to: string): Promise<readonly PlanItem[]>;
   closed(memberId: string, from: string, to: string): Promise<readonly ClosedMeal[]>;
-  /** Replaces the foods of each meal; false, with nothing written, when one is closed. */
+  /**
+   * Replaces the foods of each meal. It writes nothing when one is closed, or when the meals do
+   * not hold exactly the expected foods.
+   */
   replace(
     memberId: string,
     meals: readonly MealKey[],
     items: readonly PlanItem[],
-  ): Promise<boolean>;
-  /** Changes grams of one day; false, with nothing written, when a food is not there. */
+    expected?: readonly PlanPortion[],
+  ): Promise<'written' | 'closed' | 'changed'>;
+  /** Changes grams of one day; false, with nothing written, when a food is not as expected. */
   setGrams(
     memberId: string,
     localDay: string,
-    portions: readonly { readonly id: string; readonly grams: number }[],
+    portions: readonly PlanPortion[],
+    expected?: readonly PlanPortion[],
   ): Promise<boolean>;
   /** Writes the diary and the outcome together; false when the meal was already closed. */
   close(
@@ -95,12 +103,16 @@ export interface PlanStore extends PlanAdherenceReader {
 
 export type PlanRefusal =
   | 'day-closed' | 'day-invalid' | 'meal-closed' | 'nothing-planned' | 'nothing-to-copy'
-  | 'target-missing';
+  | 'plan-changed' | 'target-missing';
 
 export type PlanResult =
   | { readonly status: 'ok' }
   | { readonly status: 'refused'; readonly reason: PlanRefusal }
   | { readonly status: 'not_found'; readonly index: number | null };
+
+export type PlannedMealResult =
+  | { readonly status: 'ok'; readonly items: readonly PlanPortion[] }
+  | Exclude<PlanResult, { status: 'ok' }>;
 
 export type AdjustmentResult =
   | {
@@ -194,11 +206,17 @@ export default class NutritionPlan {
     return NutritionPlan.#mealsOf(resolved, closed, localDay);
   }
 
-  /** Writes the foods of one meal; with none, the meal leaves the plan. */
+  /**
+   * Writes the foods of one meal; with none, the meal leaves the plan. An undo names the foods
+   * it expects, so it never erases what another device planned after it (029/AC-005.4).
+   */
   async setMeal(memberId: string, today: string, input: MealKey & {
     readonly items: readonly (FoodRef & { readonly grams: number })[];
-  }): Promise<PlanResult> {
-    const { localDay, mealSlot, items } = input;
+    readonly expected?: readonly PlanPortion[] | undefined;
+  }): Promise<PlannedMealResult> {
+    const {
+      localDay, mealSlot, items, expected,
+    } = input;
     const stopped = NutritionPlan.#stopped(localDay, today);
     if (stopped !== null) {
       return refused(stopped);
@@ -217,9 +235,11 @@ export default class NutritionPlan {
       foodName: FoodShelf.present(foods[index]!).name,
       grams,
     }));
-    return await this.#store.replace(memberId, [{ localDay, mealSlot }], planned)
-      ? ok
-      : refused('meal-closed');
+    const outcome = await this.#store
+      .replace(memberId, [{ localDay, mealSlot }], planned, expected);
+    return outcome === 'written'
+      ? { status: 'ok', items: planned.map(({ id, grams }) => ({ id, grams })) }
+      : refused(outcome === 'closed' ? 'meal-closed' : 'plan-changed');
   }
 
   /**
@@ -252,7 +272,9 @@ export default class NutritionPlan {
     }
     const meals = pairs.filter((_pair, index) => sources[index]!.length > 0)
       .flatMap(({ toDay }) => mealSlots.map((mealSlot) => ({ localDay: toDay, mealSlot })));
-    return await this.#store.replace(memberId, meals, items) ? ok : refused('meal-closed');
+    return await this.#store.replace(memberId, meals, items) === 'written'
+      ? ok
+      : refused('meal-closed');
   }
 
   /** Computes new grams for the chosen foods and writes nothing (014/AC-042.1). */
@@ -291,21 +313,28 @@ export default class NutritionPlan {
 
   async setPortions(memberId: string, today: string, input: {
     readonly localDay: string;
-    readonly portions: readonly { readonly id: string; readonly grams: number }[];
+    readonly portions: readonly PlanPortion[];
+    readonly expected?: readonly PlanPortion[] | undefined;
   }): Promise<PlanResult> {
-    const { localDay, portions } = input;
+    const { localDay, portions, expected } = input;
     const stopped = NutritionPlan.#stopped(localDay, today);
     if (stopped !== null) {
       return refused(stopped);
     }
     const resolved = await this.#resolve(memberId, localDay, localDay);
     const open = await this.#open(memberId, localDay, resolved, portions.map(({ id }) => id));
+    if (open.status === 'not_found' && expected !== undefined) {
+      return refused('plan-changed');
+    }
     if (open.status !== 'ok') {
       return open;
     }
-    return await this.#store.setGrams(memberId, localDay, portions)
-      ? ok
-      : { status: 'not_found', index: null };
+    if (await this.#store.setGrams(memberId, localDay, portions, expected)) {
+      return ok;
+    }
+    return expected === undefined
+      ? { status: 'not_found', index: null }
+      : refused('plan-changed');
   }
 
   /**

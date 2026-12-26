@@ -182,7 +182,8 @@ test('015/T-007 AC-003.2 and AC-004.2 alligator has no copied fiber in the diet 
   await page.getByRole('tab', { name: 'Qualidade da dieta' }).click();
   // 014 omits fiber if no food in this period provided it. A false zero
   // would produce a visible line, as a measured zero does for Truta.
-  await expect(page.getByTestId('evolution-nutrients')).toContainText('1 de 1 alimentos com o dado');
+  // 029 names the foods with a value only when one is missing, so another line proves the report.
+  await expect(page.getByTestId('nutrient-vitaminE')).toContainText(name);
   await expect(page.getByTestId('nutrient-fiber')).toHaveCount(0);
   await page.getByTestId('nutrition-nav-alimentos').click();
   await page.getByTestId('foods-search').fill(name);

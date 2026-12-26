@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
-  accountId, api, bearer, db, logInto, logMeal, logWeight, member, openNutrition, readDay,
-  resetAttempts, seedFoods, setProfile, shiftDay, signInMemberUi,
+  accountId, api, bearer, db, logInto, logMeal, logWeight, member, openLogger, openNutrition,
+  pickFood, readDay, resetAttempts, seedFoods, setProfile, shiftDay, signInMemberUi,
 } from './nutrition-support';
 import choose from './choice';
 
@@ -85,6 +85,10 @@ test('AC-005.1 and AC-005.2 the plate shows eaten, target, and left, and lists t
   await expect(page.getByTestId('nutrition-calories')).toHaveText('1.240');
   await expect(page.getByTestId('nutrition-totals')).toContainText(`de ${kcal(target)} kcal`);
   await expect(page.getByTestId('nutrition-left')).toHaveText(`faltam ${kcal(target - 1_240)} kcal`);
+  // 029/FR-004: the plate holds the foods that were eaten, not a chart of macronutrients.
+  const table = page.getByTestId('meal-table');
+  await expect(table.getByTestId('dish-food')).toHaveCount(2);
+  await expect(table).toContainText('Almoço');
   // 008/FR-017: the calculation notice stays beside the target.
   await expect(page.getByText('Não é orientação médica')).toBeVisible();
 
@@ -214,6 +218,31 @@ test('AC-009.1 and AC-009.2 a meal repeats with its grams and names what left th
   expect(entries.filter((entry) => entry.foodName === 'Ovo e2e repetir')).toHaveLength(1);
 });
 
+test('029/AC-005.5 a copied day is undone, and what was logged before it stays', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [bread] = await seedFoods([{ namePt: 'Pão e2e copiar', nutrients: { calories: 250 } }]);
+  const a = await member(request, 'copy-undo');
+  const { today } = await readDay(request, a.token);
+  const log = async (day: string, grams: number) => {
+    expect(await logInto(request, a.token, day, 'breakfast', [{ foodId: bread!, grams }])).toBe(201);
+  };
+  await log(shiftDay(today, -1), 50);
+  await log(today, 70);
+  const logged = async () => (await readDay(request, a.token)).entries.map(({ grams }) => grams)
+    .sort((one, other) => one - other);
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('day-copy').click();
+  await choose(page.getByTestId('copy-slot'), 'breakfast');
+  await page.getByTestId('copy-confirm').click();
+  const undo = page.getByRole('button', { name: 'Desfazer' });
+  await expect(undo).toBeVisible();
+  expect(await logged()).toEqual([50, 70]);
+  await undo.click();
+  await expect(page.getByText('Desfeito', { exact: true })).toBeVisible();
+  expect(await logged()).toEqual([70]);
+});
+
 test('AC-013.1 and AC-013.2 water adds up, undoes the last, and suggests no goal', async ({ page, request }) => {
   test.setTimeout(120_000);
   const a = await member(request, 'water');
@@ -339,4 +368,50 @@ test('AC-015.1 every kind of row is exported and deleted, and no other account r
   } finally {
     await client.end();
   }
+});
+
+test('029/AC-005.1 a logged plate undone in time leaves the diary', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const tag = Date.now();
+  const names = [`Prato um ${tag}`, `Prato dois ${tag}`];
+  const ids = await seedFoods(names.map((namePt) => ({ namePt, nutrients: { calories: 100 } })));
+  const a = await member(request, 'undo-plate');
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await openLogger(page, 'lunch');
+  await pickFood(page, ids[0]!, names[0]!);
+  await pickFood(page, ids[1]!, names[1]!);
+  await page.getByTestId('nutrition-log').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('2 alimentos em Almoço')).toBeVisible();
+  expect((await readDay(request, a.token)).entries).toHaveLength(2);
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(page.getByTestId('nutrition-calories')).toHaveText('0');
+  expect((await readDay(request, a.token)).entries).toEqual([]);
+  await page.reload();
+  await expect(page.getByTestId('nutrition-calories')).toHaveText('0');
+});
+
+test('029/AC-005.2 a refused write says so and shows what the server has', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const name = `Plano recusado ${Date.now()}`;
+  const [foodId] = await seedFoods([{ namePt: name, nutrients: { calories: 100 } }]);
+  const a = await member(request, 'refused');
+  const { today } = await readDay(request, a.token);
+  const headers = bearer(a.token);
+  expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
+    headers,
+    data: { localDay: today, mealSlot: 'lunch', items: [{ foodId, ownFoodId: null, grams: 150 }] },
+  })).status()).toBe(200);
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await expect(page.getByTestId('meal-eat-lunch')).toBeVisible();
+  // Another device takes the meal out of the plan while this screen still shows it.
+  expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
+    headers, data: { localDay: today, mealSlot: 'lunch', items: [] },
+  })).status()).toBe(200);
+  await page.getByTestId('meal-eat-lunch').click();
+  await expect(page.getByTestId('nutrition-failure')).toHaveText('Não há plano para esta refeição.');
+  await expect(page.getByTestId('meal-plan-lunch')).toHaveCount(0);
+  expect((await readDay(request, a.token)).entries).toEqual([]);
 });

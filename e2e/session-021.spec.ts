@@ -4,8 +4,8 @@ import {
 } from '@playwright/test';
 import { origins } from './origins';
 import {
-  accountId, api, bearer, db, inviteProfessional, member, newEmail, resetAttempts, seedFood,
-  signInMemberUi, site,
+  accountId, api, bearer, db, holdRecipeCatalog, inviteProfessional, member, newEmail,
+  resetAttempts, seedFood, signInMemberUi, site,
 } from './nutrition-support';
 import { lastLink, publishProduct } from './support';
 import { totp } from './training-support';
@@ -13,7 +13,9 @@ import { totp } from './training-support';
 const glance = { width: 1280, height: 800 };
 
 test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
-  test.setTimeout(300_000);
+  // The wait for the suite of the diet catalog is part of this time.
+  test.setTimeout(600_000);
+  const releaseCatalog = await holdRecipeCatalog();
   const client = await db();
   let foodId = '';
   let meatId = '';
@@ -286,6 +288,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         [[foodId, meatId, ...extraMeatIds].filter(Boolean)],
       );
     } finally {
+      await releaseCatalog();
       await cleanup.end();
     }
   }

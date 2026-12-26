@@ -1,4 +1,4 @@
-// Spec 023 (FR-017, decision 0050, XNU-329): a collateral is an entity, and a public source says
+// Spec 023 (FR-017, decision 0052, XNU-329): a collateral is an entity, and a public source says
 // which compound is tied to it and which item is studied or indicated for it. The rows are curated
 // in the repository; the application only reads them. A path says that one collateral leads to
 // another one, and an evidence row may also say what an item does not reach or must not meet.

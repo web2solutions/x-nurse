@@ -341,7 +341,7 @@ test('AC-015.4 a meal logged near midnight lands on the local day that is ending
   await test.step('AC-015.4/sign-in', () => signInMemberUi(page, email));
   await test.step('AC-015.4/screen', async () => {
     await page.goto(`/nutricao?dia=${ending}`);
-    await expect(page.getByText(foodName)).toBeVisible();
+    await expect(page.getByTestId(/^diary-open-/u).getByText(foodName)).toBeVisible();
   });
   await test.step('AC-015.4/read', async () => {
     const live = await memberToken(request, email);

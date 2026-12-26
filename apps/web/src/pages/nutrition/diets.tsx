@@ -1,64 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect, useMemo, useRef, useState,
+} from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiFailure, dietSlugs } from '@x-nurse/contracts';
-import type {
-  DietListView, DietPageView, DietRecipeView, RecipeSummaryView,
+import {
+  recipePageSize, type DietChoiceInput, type DietListView, type DietPageView,
+  type RecipeSummaryView,
 } from '@x-nurse/contracts';
 import {
-  Button, Card, Disclaimer, Input,
+  Button, Card, ToastViewport, Toasts, cn,
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { formatNumber } from '../../format';
-import { NutritionNav, nutritionNotice, useToken } from '../nutrition-hooks';
-
-const occasionNames: Record<string, string> = {
-  breakfast: 'Desjejum',
-  meal: 'Refeição',
-  snack: 'Lanche',
-  dessert: 'Sobremesa',
-  'pre-training': 'Pré-treino',
-  'post-training': 'Pós-treino',
-};
-
-const dietNames: Record<string, string> = {
-  cetogenica: 'Cetogênica',
-  'low-carb': 'Low carb',
-  mediterranea: 'Mediterrânea',
-  'jejum-intermitente': 'Jejum intermitente',
-  paleo: 'Paleo',
-  vegana: 'Vegana',
-  iifym: 'IIFYM',
-  detox: 'Detox',
-  dash: 'DASH',
-  atkins: 'Atkins',
-};
-
-const weekdayNames = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
-
-function macros(recipe: RecipeSummaryView): string {
-  const parts = [
-    recipe.calories === null ? null : `${formatNumber(recipe.calories, 0)} kcal`,
-    recipe.protein === null ? null : `P ${formatNumber(recipe.protein, 0)} g`,
-    recipe.carbohydrate === null ? null : `C ${formatNumber(recipe.carbohydrate, 0)} g`,
-    recipe.fat === null ? null : `G ${formatNumber(recipe.fat, 0)} g`,
-  ].filter((part) => part !== null);
-  return parts.length === 0 ? 'Nutrientes da porção não publicados' : parts.join(' · ');
-}
-
-function phaseText(phase: number | null): string | null {
-  return phase === null ? null : `Fase ${phase} de Atkins`;
-}
-
-function windowNote(windowChoice: '16/8' | '5/2', lowDays: number[]): string {
-  if (windowChoice === '16/8') {
-    return 'No 16/8 as refeições ficam entre 12:00 e 20:00. O diário não trava fora dessa janela.';
-  }
-  if (lowDays.length < 2) {
-    return 'No 5:2, até marcar os dois dias de menor energia, o cardápio é o do dia de alimentação. O diário não trava.';
-  }
-  const names = lowDays.map((day) => weekdayNames[day]).join(' e ');
-  return `No 5:2 os dias de menor energia marcados são ${names}. Nesses dias o cardápio do dia de alimentação não é servido. O produto não inventa outro menu.`;
-}
+import { NutritionNav, useToken } from '../nutrition-hooks';
+import { RecipeCards } from './catalog-recipes';
+import { macros } from './amounts';
+import { Chips, ToggleChip } from './chips';
+import { macroNames } from './copy';
+import { DietQuiz } from './diet-quiz';
+import {
+  dietNames, menusInReview, occasionNames, weekdayNames, windowNote,
+} from './diet-text';
+import { dishName } from './dish-data';
+import { ShareBar, ShareLegend } from './dish-numbers';
+import { DishPlate } from './dish-plate';
+import { DishStage } from './dish-stage';
+import { macrosOf, mealOfRecipe } from './meal-data';
+import { DishFacts } from './meal-profile';
+import { PlateGame } from './plate-game';
+import { Notice } from './notice';
+import { useRun, type Run } from './use-nutrition';
 
 /** On a training day, Hoje points at the active diet's pre and post recipes (020/FR-012). */
 export function DietShortcut() {
@@ -73,7 +43,7 @@ export function DietShortcut() {
   return (
     <Card className="space-y-2 p-4" data-testid="diet-shortcut">
       <p className="font-medium">Receitas da dieta ativa para o treino de hoje</p>
-      <p className="text-sm text-muted">Sugestão de prescrição. Ainda não foi aceita.</p>
+      <p className="text-sm text-muted">Abra uma para ver, comer ou planejar.</p>
       <ul className="space-y-1 text-sm">
         {view.shortcut.map((recipe) => (
           <li key={recipe.id}>
@@ -85,35 +55,184 @@ export function DietShortcut() {
   );
 }
 
+/** The order in which the dishes of a menu are eaten. */
+const menuOrder = ['breakfast', 'meal', 'snack', 'pre-training', 'post-training', 'dessert'];
+
+/**
+ * Saves the active diet, with the one it replaces as the way back (029/FR-005). Nothing is read
+ * first: a member who leaves right after the tap keeps the choice.
+ */
+function chooseDiet(
+  run: Run,
+  before: DietChoiceInput | null,
+  input: DietChoiceInput,
+  load: () => void,
+): Promise<string | null> {
+  return run(async (token) => {
+    await api.saveDietChoice(token, input);
+    return {
+      text: input.dietSlug === null ? 'Sem dieta ativa' : `${dietNames[input.dietSlug]} é a sua dieta ativa`,
+      undo: before === null ? null : async (bearer) => {
+        await api.saveDietChoice(bearer, before);
+        load();
+      },
+    };
+  });
+}
+
+/** Three dishes of a diet, side by side, so the diet is seen before it is read. */
+function DishTrio({ dishes, className }: {
+  dishes: readonly RecipeSummaryView[]; className?: string;
+}) {
+  const shown = ['breakfast', 'meal', 'snack']
+    .flatMap((occasion) => dishes.find((dish) => dish.occasion === occasion) ?? []);
+  return (
+    <div className={cn('flex items-center justify-center', className)} aria-hidden>
+      {shown.map((dish, index) => (
+        <div
+          key={dish.id}
+          className={cn('relative w-[42%] shrink-0', index > 0 && '-ml-[13%]', index === 1 && 'z-10 scale-110')}
+        >
+          <DishPlate foods={dish.plate} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const dayKinds = { training: 'Dia de treino', rest: 'Dia de descanso' } as const;
+
+type DayKind = keyof typeof dayKinds;
+
+const dayOf = (menus: DietPageView['menus'], kind: DayKind) => (
+  menus.filter(({ dayKind }) => dayKind === kind)
+    .sort((left, right) => menuOrder.indexOf(left.occasion) - menuOrder.indexOf(right.occasion))
+);
+
+/** The menu of one kind of day: each dish with what it supplies, and the sum of the day. */
+function MenuDay({ kind, menus }: { kind: DayKind; menus: DietPageView['menus'] }) {
+  const day = dayOf(menus, kind);
+  if (day.length === 0) {
+    return null;
+  }
+  const energy = day.reduce((total, { recipe }) => total + (recipe.calories ?? 0), 0);
+  const whole = macrosOf(day.map(({ recipe }) => recipe));
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <h3 className="font-semibold">
+          {dayKinds[kind]}
+          <span className="font-normal text-muted tabular-nums">
+            {` · ${formatNumber(energy, 0)} kcal no dia`}
+            {macros.map((macro) => (whole[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(whole[macro], 0)} g`))}
+          </span>
+        </h3>
+        <ShareBar dish={whole} className="h-2.5" />
+      </div>
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+        {day.map((menu) => (
+          <li key={menu.occasion}>
+            <Link className="flex h-full gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary-text hover:bg-elevated motion-reduce:transition-none" to={`/nutricao/receitas/${menu.recipe.id}`}>
+              <span className="flex w-2/5 max-w-36 shrink-0 flex-col gap-2">
+                <span className="text-sm font-medium">
+                  {occasionNames[menu.occasion]}
+                  {menu.serveAt === null ? null : <span className="text-muted tabular-nums">{` ${menu.serveAt}`}</span>}
+                </span>
+                <DishPlate foods={menu.recipe.plate} className="my-auto" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                <span>
+                  <span className="block font-semibold leading-snug">{dishName(menu.recipe.name).dish}</span>
+                  {menu.recipe.calories === null ? null : <span className="text-lg font-bold tabular-nums">{`${formatNumber(menu.recipe.calories, 0)} kcal`}</span>}
+                </span>
+                <DishFacts meal={mealOfRecipe(menu.recipe)} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** A day of the diet on one plate in 3D: the member goes from dish to dish (decision 0050). */
+function DayPlate({ page }: { page: DietPageView }) {
+  const [kind, setKind] = useState<DayKind>('training');
+  const [occasion, setOccasion] = useState('meal');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const day = dayOf(page.menus, kind);
+  const menu = day.find((one) => one.occasion === occasion) ?? day[0];
+  if (menu === undefined) {
+    return <DishTrio className="mx-auto w-full max-w-xs sm:max-w-lg" dishes={page.recipes} />;
+  }
+  const { recipe } = menu;
+  const food = recipe.plate.find(({ foodName }) => foodName === chosen);
+  return (
+    <div className="space-y-4" data-testid="diet-day-plate">
+      <DishStage className="mx-auto max-w-72 sm:max-w-md" foods={recipe.plate} chosen={food?.foodName ?? null} onChoose={setChosen} />
+      <div className="space-y-1 text-center" aria-live="polite">
+        <Link className="text-lg font-semibold underline-offset-4 hover:underline" to={`/nutricao/receitas/${recipe.id}`}>{dishName(recipe.name).dish}</Link>
+        <p className="text-sm text-muted tabular-nums">
+          {food === undefined
+            ? `${recipe.calories === null ? 'Energia não publicada' : `${formatNumber(recipe.calories, 0)} kcal`}${macros.map((macro) => (recipe[macro] === null ? '' : ` · ${macroNames[macro]} ${formatNumber(recipe[macro], 0)} g`)).join('')}`
+            : `${food.foodName}: ${formatNumber(food.grams, 0)} g${food.digestibleCarbohydrate === null ? '' : `, com ${formatNumber(food.digestibleCarbohydrate)} g de carboidrato sem a fibra`}`}
+        </p>
+      </div>
+      <div className="flex flex-col items-center gap-3 [&_div]:justify-center [&_legend]:mx-auto">
+        <Chips
+          legend="Dia"
+          name="diet-day-kind"
+          value={kind}
+          onChange={setKind}
+          options={(['training', 'rest'] as const).map((value) => ({ value, label: value === 'training' ? 'Treino' : 'Descanso' }))}
+        />
+        <Chips
+          legend="Refeição do dia"
+          name="diet-day-occasion"
+          value={menu.occasion}
+          onChange={setOccasion}
+          options={day.map((one) => ({ value: one.occasion, label: occasionNames[one.occasion] }))}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** The ten diet pages, the active diet, and the suggestion (020/FR-001, FR-007, FR-008). */
 export function NutritionDietsPage() {
   const token = useToken();
+  const toasts = useMemo(() => new Toasts(), []);
+  const { run, busy } = useRun(toasts);
   const [view, setView] = useState<DietListView | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const load = () => {
     api.nutritionDiets(token).then(setView).catch(() => setFailure('Não foi possível abrir as dietas.'));
   };
   useEffect(load, [token]);
+  const settle = (reason: string | null) => {
+    setFailure(reason);
+    load();
+  };
   return (
     <div className="space-y-6 pb-20">
       <NutritionNav />
-      <h1 className="text-2xl font-semibold tracking-tight">Dietas</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">O que cada dieta põe no prato</h1>
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
       {view === null ? <p role="status" className="text-sm text-muted">Abrindo as dietas…</p> : (
         <>
           {view.suggestion === null ? null : (
-            <Card className="space-y-3 p-4" data-testid="diet-suggestion">
-              <p className="font-medium">Sugestão: {dietNames[view.suggestion.dietSlug]}</p>
+            <Card className="space-y-3 border-primary-text/50 p-5" data-testid="diet-suggestion">
+              <p className="text-lg font-semibold">Sugestão: {dietNames[view.suggestion.dietSlug]}</p>
               <p className="text-sm text-muted">{view.suggestion.reason}</p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
                   data-testid="diet-suggestion-use"
+                  disabled={busy}
                   onClick={() => {
-                    api.saveDietChoice(token, {
+                    chooseDiet(run, view.choice, {
                       dietSlug: view.suggestion!.dietSlug, fastingWindow: null,
-                    })
-                      .then(load).catch(() => setFailure('Não foi possível guardar a dieta.'));
+                    }, load).then(settle).catch(() => undefined);
                   }}
                 >
                   Usar esta sugestão
@@ -122,8 +241,10 @@ export function NutritionDietsPage() {
                   size="sm"
                   variant="outline"
                   data-testid="diet-suggestion-dismiss"
+                  disabled={busy}
                   onClick={() => {
-                    api.dismissDietSuggestion(token).then(load).catch(() => setFailure('Não foi possível dispensar.'));
+                    run((bearer) => api.dismissDietSuggestion(bearer).then(() => 'Sugestão dispensada'))
+                      .then(settle).catch(() => undefined);
                   }}
                 >
                   Dispensar
@@ -131,65 +252,58 @@ export function NutritionDietsPage() {
               </div>
             </Card>
           )}
-          <p className="text-sm text-muted" data-testid="diet-active">
-            {view.choice.dietSlug === null
-              ? 'Nenhuma dieta ativa. O catálogo mostra todas as receitas.'
-              : `Dieta ativa: ${dietNames[view.choice.dietSlug]}${view.choice.fastingWindow ? ` · ${view.choice.fastingWindow}` : ''}`}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <p className="text-muted" data-testid="diet-active">
+              {view.choice.dietSlug === null
+                ? 'Nenhuma dieta ativa. O catálogo mostra todas as receitas.'
+                : `Dieta ativa: ${dietNames[view.choice.dietSlug]}${view.choice.fastingWindow ? ` · ${view.choice.fastingWindow}` : ''}`}
+            </p>
           {view.choice.dietSlug === null ? null : (
             <Button
               size="sm"
               variant="outline"
               data-testid="diet-clear"
+              disabled={busy}
               onClick={() => {
-                api.saveDietChoice(token, { dietSlug: null, fastingWindow: null })
-                  .then(load).catch(() => setFailure('Não foi possível limpar a dieta.'));
+                chooseDiet(run, view.choice, { dietSlug: null, fastingWindow: null }, load)
+                  .then(settle).catch(() => undefined);
               }}
             >
               Tirar a dieta ativa
             </Button>
           )}
-          <ul className="grid gap-3 md:grid-cols-2">
-            {view.diets.map((diet) => (
-              <li key={diet.slug}>
-                <Link to={`/nutricao/dietas/${diet.slug}`} data-testid={`diet-${diet.slug}`}>
-                  <Card className="h-full space-y-2 p-4">
-                    <h2 className="font-semibold">{diet.name}</h2>
-                    <p className="text-sm text-muted">{diet.summary}</p>
-                  </Card>
-                </Link>
-              </li>
-            ))}
+          </div>
+          <ShareLegend of="na energia destes três pratos" />
+          <ul className="grid gap-4 md:grid-cols-2">
+            {view.diets.map((diet) => {
+              const active = diet.slug === view.choice.dietSlug;
+              return (
+                <li key={diet.slug}>
+                  <Link
+                    to={`/nutricao/dietas/${diet.slug}`}
+                    data-testid={`diet-${diet.slug}`}
+                    className={cn(
+                      'group flex h-full items-center gap-4 rounded-2xl border bg-card p-4 transition-colors hover:border-primary-text hover:bg-elevated motion-reduce:transition-none sm:gap-6 sm:p-5',
+                      active ? 'border-primary-text' : 'border-border',
+                    )}
+                  >
+                    <DishTrio dishes={diet.dishes} className="w-36 shrink-0 sm:w-52" />
+                    <div className="min-w-0 space-y-1.5">
+                      <h2 className="text-lg font-semibold">{diet.name}</h2>
+                      {active ? <p className="text-sm font-medium text-success">É a sua dieta ativa</p> : null}
+                      <p className="text-sm leading-relaxed text-muted">{diet.summary}</p>
+                      <ShareBar dish={macrosOf(diet.dishes)} className="mt-3 h-2.5" />
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
-      <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
+      <Notice of="diets" />
+      <ToastViewport toasts={toasts} />
     </div>
-  );
-}
-
-export function RecipeCards({ recipes }: { recipes: readonly RecipeSummaryView[] }) {
-  return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {recipes.map((recipe) => (
-        <li key={recipe.id}>
-          <Link to={`/nutricao/receitas/${recipe.id}`} data-testid={`catalog-recipe-${recipe.id}`}>
-            <Card className="h-full space-y-1 p-4">
-              <h3 className="font-semibold">{recipe.name}</h3>
-              <p className="text-sm text-muted">
-                {occasionNames[recipe.occasion]}
-                {' · rende '}
-                {recipe.yieldPortions}
-              </p>
-              <p className="text-sm">{macros(recipe)} por porção</p>
-              {phaseText(recipe.phase) === null ? null : (
-                <p className="text-sm text-muted">{phaseText(recipe.phase)}</p>
-              )}
-            </Card>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -197,14 +311,21 @@ export function RecipeCards({ recipes }: { recipes: readonly RecipeSummaryView[]
 export function NutritionDietPage() {
   const token = useToken();
   const { slug = '' } = useParams();
+  const toasts = useMemo(() => new Toasts(), []);
+  const { run, busy } = useRun(toasts);
   const [page, setPage] = useState<DietPageView | null>(null);
+  const [drawn, setDrawn] = useState(recipePageSize);
   const [windowChoice, setWindowChoice] = useState<'16/8' | '5/2'>('16/8');
   const [lowDays, setLowDays] = useState<number[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
+  const [active, setActive] = useState(false);
   const choiceEdited = useRef(false);
+  const stored = useRef<DietChoiceInput | null>(null);
   const load = () => {
     api.nutritionDiet(token, slug).then(setPage).catch(() => setFailure('Não foi possível abrir esta dieta.'));
     api.nutritionDiets(token).then((view) => {
+      stored.current = view.choice;
+      setActive(view.choice.dietSlug === slug);
       if (choiceEdited.current) {
         return;
       }
@@ -216,33 +337,39 @@ export function NutritionDietPage() {
   };
   useEffect(load, [token, slug]);
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-10 pb-20">
       <NutritionNav />
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
       {page === null ? <p role="status" className="text-sm text-muted">Abrindo a dieta…</p> : (
         <>
-          <h1 className="text-2xl font-semibold tracking-tight" data-testid="diet-title">{page.name}</h1>
-          <p className="text-sm text-muted">{page.summary}</p>
-          <div className="space-y-3 text-sm leading-6" data-testid="diet-body">
-            {page.body.split('\n\n').map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-          </div>
+          <div className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+            <div className="min-w-0 lg:order-last"><DayPlate key={page.slug} page={page} /></div>
+            <div className="space-y-5">
+              <h1 className="text-4xl font-bold tracking-tight sm:text-5xl" data-testid="diet-title">{page.name}</h1>
+              <p className="max-w-prose text-lg leading-relaxed text-muted">{page.summary}</p>
+              {active ? <p className="font-medium text-success" data-testid="diet-is-active">É a sua dieta ativa</p> : null}
           <div className="flex flex-wrap gap-2">
             <Button
               data-testid="diet-activate"
+              size="lg"
+              disabled={busy || (active && page.slug !== 'jejum-intermitente')}
               onClick={() => {
-                api.saveDietChoice(token, {
+                chooseDiet(run, stored.current, {
                   dietSlug: page.slug,
                   fastingWindow: page.slug === 'jejum-intermitente' ? windowChoice : null,
                   fastingLowDays: page.slug === 'jejum-intermitente' && windowChoice === '5/2'
                     ? lowDays
                     : [],
-                }).then(() => {
-                  choiceEdited.current = false;
-                  load();
-                }).catch(() => setFailure('Não foi possível guardar a dieta.'));
+                }, load).then((reason) => {
+                  setFailure(reason);
+                  if (reason === null) {
+                    choiceEdited.current = false;
+                    load();
+                  }
+                }).catch(() => undefined);
               }}
             >
-              Usar esta dieta
+              {active && page.slug === 'jejum-intermitente' ? 'Salvar mudança' : 'Usar esta dieta'}
             </Button>
             {page.slug === 'jejum-intermitente' ? (
               <label className="flex items-center gap-2 text-sm">
@@ -265,38 +392,37 @@ export function NutritionDietPage() {
           {page.slug === 'jejum-intermitente' && windowChoice === '5/2' ? (
             <fieldset className="space-y-2 text-sm" data-testid="diet-low-days">
               <legend>
-                Dois dias de menor energia. Até marcar, o cardápio é o do dia de alimentação.
+                Escolha dois dias de menor energia na semana.
               </legend>
               <div className="flex flex-wrap gap-3">
                 {weekdayNames.slice(1).map((name, index) => {
                   const day = index + 1;
-                  const checked = lowDays.includes(day);
                   return (
-                    <label key={name} className="flex items-center gap-1">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => {
-                          choiceEdited.current = true;
-                          setLowDays((current) => {
-                            if (current.includes(day)) {
-                              return current.filter((item) => item !== day);
-                            }
-                            return current.length >= 2
-                              ? current
-                              : [...current, day].sort((left, right) => left - right);
-                          });
-                        }}
-                      />
-                      {name}
-                    </label>
+                    <ToggleChip
+                      key={name}
+                      label={name}
+                      checked={lowDays.includes(day)}
+                      onChange={() => {
+                        choiceEdited.current = true;
+                        setLowDays((current) => {
+                          if (current.includes(day)) {
+                            return current.filter((item) => item !== day);
+                          }
+                          return current.length >= 2
+                            ? current
+                            : [...current, day].sort((left, right) => left - right);
+                        });
+                      }}
+                    />
                   );
                 })}
               </div>
             </fieldset>
           ) : null}
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Cardápios</h2>
+            </div>
+          </div>
+          <section className="space-y-4">
+            <h2 className="text-xl font-semibold">Um dia nesta dieta</h2>
             {page.slug === 'jejum-intermitente' ? (
               <p className="text-sm text-muted" data-testid="diet-window-note">
                 {windowNote(windowChoice, lowDays)}
@@ -310,207 +436,45 @@ export function NutritionDietPage() {
             ) : null}
             {page.lowEnergyToday ? (
               <p className="text-sm text-muted" data-testid="diet-low-energy-today">
-                Today is a marked lower-energy day.
-                The eating-day menu does not apply today.
-                The diary stays open.
+                Hoje é um dia marcado de menor energia.
+                O cardápio do dia de alimentação não vale hoje.
+                O diário continua aberto.
               </p>
             ) : null}
-            <ul className="grid gap-2 md:grid-cols-2" data-testid="diet-menus">
-              {(page.lowEnergyToday ? [] : page.menus).map((menu) => (
-                <li key={`${menu.dayKind}-${menu.occasion}`} className="rounded-lg border border-border p-3 text-sm">
-                  <span className="font-medium">{menu.dayKind === 'training' ? 'Dia de treino' : 'Dia de descanso'}</span>
-                  {' · '}
-                  {occasionNames[menu.occasion]}
-                  {menu.serveAt === null ? null : ` · ${menu.serveAt}`}
-                  {' · '}
-                  <Link className="underline" to={`/nutricao/receitas/${menu.recipe.id}`}>{menu.recipe.name}</Link>
-                </li>
-              ))}
-            </ul>
+            {menusInReview(page) === null ? null : (
+              <p className="text-sm text-muted" data-testid="diet-menus-in-review">
+                {menusInReview(page)}
+              </p>
+            )}
+            <div className="space-y-6" data-testid="diet-menus">
+              {page.lowEnergyToday ? null : (
+                <>
+                  <MenuDay kind="training" menus={page.menus} />
+                  <MenuDay kind="rest" menus={page.menus} />
+                </>
+              )}
+            </div>
           </section>
+          {page.tray === null ? null : <PlateGame key={`game-${page.slug}`} page={page} tray={page.tray} />}
+          <DietQuiz key={`quiz-${page.slug}`} page={page} />
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Receitas</h2>
-            <p className="text-sm text-muted" data-testid="diet-recipe-count">{page.recipes.length} receitas</p>
-            <RecipeCards recipes={page.recipes} />
+            <h2 className="text-xl font-semibold">
+              Pratos
+              <span className="font-normal text-muted">
+                {' · '}
+                <span data-testid="diet-recipe-count">{`${page.recipes.length} receitas`}</span>
+              </span>
+            </h2>
+            <RecipeCards
+              recipes={page.recipes.slice(0, drawn)}
+              total={page.recipes.length}
+              onMore={() => setDrawn(drawn + recipePageSize)}
+            />
           </section>
         </>
       )}
-      <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
+      <Notice of="diet" />
+      <ToastViewport toasts={toasts} />
     </div>
-  );
-}
-
-/** One catalog recipe, with copy into the account (020/FR-010). */
-export function NutritionCatalogRecipePage() {
-  const token = useToken();
-  const { id = '' } = useParams();
-  const [recipe, setRecipe] = useState<DietRecipeView | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    api.nutritionDietRecipe(token, id).then(setRecipe).catch(() => setFailure('Não foi possível abrir a receita.'));
-  }, [token, id]);
-  return (
-    <div className="space-y-6 pb-20">
-      <NutritionNav />
-      {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
-      {recipe === null ? <p role="status" className="text-sm text-muted">Abrindo a receita…</p> : (
-        <>
-          <h1 className="text-2xl font-semibold tracking-tight" data-testid="catalog-recipe-title">{recipe.name}</h1>
-          <p className="text-sm" data-testid="catalog-recipe-macros">{macros(recipe)} por porção · rende {recipe.yieldPortions}</p>
-          {phaseText(recipe.phase) === null ? null : (
-            <p className="text-sm" data-testid="catalog-recipe-phase">{phaseText(recipe.phase)}</p>
-          )}
-          <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="catalog-recipe-items">
-            {recipe.items.map((item) => (
-              <li key={item.foodId}>
-                {item.foodName} · {formatNumber(item.grams, 0)} g
-                {item.retired ? ' · saiu do catálogo' : ''}
-              </li>
-            ))}
-          </ul>
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
-            {recipe.steps.map((step) => <li key={step}>{step}</li>)}
-          </ol>
-          <Button
-            data-testid="catalog-recipe-copy"
-            onClick={() => {
-              api.copyDietRecipe(token, recipe.id)
-                .then((saved) => setCopied(saved.id))
-                .catch((error: unknown) => {
-                  if (error instanceof ApiFailure && error.code === 'retired_ingredient') {
-                    setFailure(`Não foi possível copiar. ${error.fields[0] ?? 'Um alimento'} saiu do catálogo.`);
-                    return;
-                  }
-                  setFailure('Não foi possível copiar a receita.');
-                });
-            }}
-          >
-            Usar esta receita
-          </Button>
-          {copied === null ? null : (
-            <p className="text-sm" data-testid="catalog-recipe-copied">
-              Receita copiada. Ela está em Alimentos, na aba Receitas,
-              e pode ser registrada por porção.
-            </p>
-          )}
-        </>
-      )}
-      <Disclaimer>{`${nutritionNotice.label}. ${nutritionNotice.notice}`}</Disclaimer>
-    </div>
-  );
-}
-
-/** Tags one or more diets on a recipe the member already saved (020/FR-011). */
-export function OwnRecipeTags({ meals }: { meals: readonly { id: string; name: string }[] }) {
-  const token = useToken();
-  const [tags, setTags] = useState<Record<string, string[]>>({});
-  useEffect(() => {
-    api.dietTags(token).then((view) => {
-      setTags(Object.fromEntries(view.meals.map((meal) => [meal.id, meal.diets])));
-    }).catch(() => undefined);
-  }, [token]);
-  if (meals.length === 0) {
-    return null;
-  }
-  return (
-    <ul className="space-y-2" data-testid="own-recipe-tags">
-      {meals.map((meal) => (
-        <li key={meal.id} className="flex flex-wrap items-center gap-2 text-sm">
-          <span>{meal.name}</span>
-          <fieldset className="flex flex-wrap gap-2" data-testid={`recipe-tag-${meal.id}`}>
-            <legend className="sr-only">Dietas de {meal.name}</legend>
-            {Object.entries(dietNames).map(([slug, name]) => {
-              const chosen = tags[meal.id] ?? [];
-              const checked = chosen.includes(slug);
-              return (
-                <label key={slug} className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => {
-                      const diets = checked
-                        ? chosen.filter((item) => item !== slug)
-                        : [...chosen, slug];
-                      api.saveDietTags(token, meal.id, {
-                        diets: diets.filter((item): item is (typeof dietSlugs)[number] => (
-                          (dietSlugs as readonly string[]).includes(item)
-                        )),
-                      })
-                        .then(() => setTags((current) => ({ ...current, [meal.id]: diets })))
-                        .catch(() => undefined);
-                    }}
-                  />
-                  {name}
-                </label>
-              );
-            })}
-          </fieldset>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Catalog recipes beside the member's own, with diet, occasion, and search (020/FR-009). */
-export function CatalogRecipes({ activeDiet }: { activeDiet: string | null }) {
-  const token = useToken();
-  const [diet, setDiet] = useState(activeDiet ?? '');
-  const [occasion, setOccasion] = useState('');
-  const [q, setQ] = useState('');
-  const [recipes, setRecipes] = useState<RecipeSummaryView[]>([]);
-  useEffect(() => { setDiet(activeDiet ?? ''); }, [activeDiet]);
-  useEffect(() => {
-    let current = true;
-    api.nutritionDietRecipes(token, {
-      diet: diet || undefined,
-      occasion: occasion || undefined,
-      q: q || undefined,
-    }).then((view) => {
-      if (current) setRecipes(view.recipes);
-    }).catch(() => {
-      if (current) setRecipes([]);
-    });
-    return () => { current = false; };
-  }, [token, diet, occasion, q]);
-  return (
-    <section className="space-y-3" data-testid="catalog-recipes">
-      <h2 className="text-lg font-semibold">Catálogo</h2>
-      <div className="flex flex-wrap gap-2">
-        <select
-          aria-label="Filtrar por dieta"
-          data-testid="recipe-filter-diet"
-          className="rounded-lg border border-border bg-card px-2 py-2 text-sm"
-          value={diet}
-          onChange={(event) => setDiet(event.target.value)}
-        >
-          <option value="">Todas as dietas</option>
-          {Object.entries(dietNames).map(([slug, name]) => (
-            <option key={slug} value={slug}>{name}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Filtrar por ocasião"
-          data-testid="recipe-filter-occasion"
-          className="rounded-lg border border-border bg-card px-2 py-2 text-sm"
-          value={occasion}
-          onChange={(event) => setOccasion(event.target.value)}
-        >
-          <option value="">Todas as ocasiões</option>
-          {Object.entries(occasionNames).map(([id, name]) => (
-            <option key={id} value={id}>{name}</option>
-          ))}
-        </select>
-        <Input
-          aria-label="Buscar receita"
-          data-testid="recipe-filter-search"
-          placeholder="Buscar receita"
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-        />
-      </div>
-      <p className="text-sm text-muted" data-testid="catalog-recipe-count">{recipes.length} receitas do catálogo</p>
-      <RecipeCards recipes={recipes} />
-    </section>
   );
 }
