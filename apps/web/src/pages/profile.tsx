@@ -56,6 +56,7 @@ export function ProfilePage() {
   const [goals, setGoals] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [consentEdited, setConsentEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -99,10 +100,11 @@ export function ProfilePage() {
       trainingType: choice<NonNullable<Profile['trainingType']>>(data, 'trainingType'),
       goals,
       healthNotes: notes,
-      ...(data.has('lakeConsent') !== Boolean(saved?.lakeConsent)
-        ? { lakeConsent: data.has('lakeConsent') } : {}),
+      // A failed response may hide a committed edit. Only an acknowledgement clears it.
+      ...(consentEdited ? { lakeConsent: data.has('lakeConsent') } : {}),
     }).then((profile) => {
-      setSaved({ ...profile, lakeConsent: profile.lakeConsent ?? saved?.lakeConsent });
+      setConsentEdited(false);
+      setSaved(profile);
       setNotice('Perfil salvo.');
     }, (problem: unknown) => setError(failure(problem))).finally(() => setSaving(false));
   };
@@ -178,7 +180,12 @@ export function ProfilePage() {
               <CardHeader><CardTitle>Privacidade e inteligência artificial</CardTitle></CardHeader>
               <CardContent>
                 <label className="flex items-start gap-3">
-                  <input type="checkbox" name="lakeConsent" defaultChecked={saved.lakeConsent ?? false} />
+                  <input
+                    type="checkbox"
+                    name="lakeConsent"
+                    defaultChecked={saved.lakeConsent ?? false}
+                    onChange={() => setConsentEdited(true)}
+                  />
                   <span>Autorizo o uso dos meus dados de saúde para personalizar minhas respostas e
                     de dados sem identificação para treinar modelos do X-Coach.</span>
                 </label>

@@ -128,6 +128,21 @@ test('lake consent is separate, opt-in only and revocable', async ({ page, reque
     await save(false);
     await save(true);
     await save(false);
+
+    // 034/FR-012. Lose the response only after the real API commits the opt-in.
+    await consent.check();
+    await page.route('**/v1/app/profile', async (route) => {
+      expect(route.request().method()).toBe('PUT');
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+      await route.abort('failed');
+    }, { times: 1 });
+    await page.getByRole('button', { name: 'Salvar perfil' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    expect(await projection(subject)).toHaveLength(1);
+    await save(false);
+    const stored = await owner.query<{ lake_consent: boolean }>('SELECT lake_consent FROM profiles WHERE member_id=$1', [subject.member]);
+    expect(stored.rows[0]?.lake_consent).toBe(false);
   } finally {
     await owner.end();
   }
