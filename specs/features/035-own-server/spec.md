@@ -16,14 +16,17 @@ The product is offline. On 2026-12-26 the public site, the customer app, the API
 backoffice all answered `402 DEPLOYMENT_DISABLED` from the hosting provider (XNU-364).
 The product depends on two outside services that the owner no longer wants to use. The
 new server has little memory, no network firewall, and no automatic backup, and it came
-with a control panel the product does not need.
+with a control panel the product does not need. It cannot reach the mail transport of
+decision 0009: on 2026-12-26 outgoing ports 465 and 587 did not answer from it.
 
 ## 2. Goals
 
 - The public site, the customer app, the API, and the backoffice answer from the owner's
   server, on the product domain, over HTTPS.
 - The database runs on the same server and is not reachable from the internet.
-- Accounts, health records, and the catalog of the present database survive the move.
+- The product starts with the catalog of the repository and no test account. The owner
+  stated on 2026-12-26 that the former database holds no official data and that the data
+  the product needs is local.
 - A release is verified first, happens only when the owner asks, and can be undone.
 - A lost server can be rebuilt from the repository, the secrets, and a backup.
 
@@ -31,16 +34,17 @@ with a control panel the product does not need.
 
 - New product behavior, or a change to customer or operator authentication.
 - More than one server, automatic scaling, or a separate staging server.
-- Running a mail server. Account mail keeps the transport of decision 0009.
+- Copying accounts or health records from the former database or from a local one.
+- Running a mail server.
 - Hosting other products of the owner on this server.
 
 ## 4. Users and roles
 
 | Role | Description | What they need here |
 | --- | --- | --- |
-| Visitor and customer | Uses the site and the app | The product answers, and the account and its records are intact |
-| Operator | Uses the backoffice | The same sign-in and second factor as before |
-| Owner | Holds the server and the domain | Approves the erase, the data copy, the cutover, and each release |
+| Visitor and customer | Uses the site and the app | The product answers, and a new account can be created and used |
+| Operator | Uses the backoffice | A first operator account, with a second factor |
+| Owner | Holds the server and the domain | Approves the erase, the cutover, and each release |
 | Engineer | Maintains the product | A repeatable setup and a release that reports success or failure |
 
 ## 5. User scenarios
@@ -49,8 +53,8 @@ with a control panel the product does not need.
 
 1. The owner confirms that the server holds nothing worth keeping and approves the erase.
 2. The server is set up from the repository and locked down.
-3. The product runs there under a temporary name, with a catalog and no customer data.
-4. The owner approves the data copy. Counts and sealed records are checked.
+3. The database is created empty, and the catalog of the repository is loaded.
+4. The product is tested there under a temporary name.
 5. The owner approves the cutover, and the domain points to the new server.
 
 ### Scenario 2: A release
@@ -71,7 +75,7 @@ with a control panel the product does not need.
 | FR-001 | The four parts of the product answer from the owner's server over HTTPS on the product domain. | Must |
 | FR-002 | The server is set up by a repeatable procedure kept in the repository. | Must |
 | FR-003 | Only web traffic and key-based administration reach the server from the internet. | Must |
-| FR-004 | The accounts, health records, and catalog of the present database are copied and checked before the cutover. | Must |
+| FR-004 | The database starts from the committed migrations and the committed catalog, with no test account and no demo health record. | Must |
 | FR-005 | A release runs only on the owner's request, for a commit of `main` whose gates passed. | Must |
 | FR-006 | A failed release restores the previous version without manual repair. | Must |
 | FR-007 | The database is copied every day to a place outside the server, and the copy can be restored. | Must |
@@ -96,10 +100,10 @@ with a control panel the product does not need.
   then only 22, 80, and 443 answer, on IPv4 and on IPv6.
 - **AC-003.2** — Given an administrator without the key, when they try a password or the
   root account, then the server refuses.
-- **AC-004.1** — Given the copy is finished, when both databases are compared, then every
-  table has the same number of rows.
-- **AC-004.2** — Given a copied sealed health field and a copied operator second factor,
-  when the product opens them with the present keys, then both open.
+- **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
+  table has the same number of rows as a clean local load of the same commit.
+- **AC-004.2** — Given the loaded database, when the accounts are counted, then there is
+  none until the owner creates the first operator.
 - **AC-004.3** — Given a mismatch in either check, when the cutover is requested, then it
   does not happen.
 - **AC-005.1** — Given a commit that is not on `main`, or whose gates did not all pass,
@@ -115,7 +119,7 @@ with a control panel the product does not need.
 - **AC-008.1** — Given the hourly rate job of 002/FR-012, when two hours pass, then two runs
   are recorded.
 - **AC-009.1** — Given the new server, when an account asks for a confirmation message, then
-  the message is delivered.
+  the message is delivered to an outside inbox.
 - **AC-009.2** — Given the new addresses, when a customer signs in with Google, then the
   session opens.
 - **AC-010.1** — Given the cutover is done, when the repository is searched, then no runtime
@@ -145,27 +149,25 @@ with a control panel the product does not need.
 
 ## 9. Health data and privacy
 
-- **Data involved:** all customer and operator accounts, health records, and sealed files.
+- **Data involved:** the accounts, health records, and sealed files created after the cutover.
 - **Who can see it:** the roles of specs 001, 002, and 003 do not change. Administration of
   the server is limited to holders of the key. Health fields stay sealed, and their keys
   are kept outside the database and outside its backups.
-- **In transit:** the copy travels only over an encrypted connection, straight between the
-  old database and the server. It never passes through the repository or a pipeline log.
+- **Keys:** the server gets new keys for health fields and operator secrets, because no
+  sealed record is brought over. The owner keeps a copy outside the server.
 - **Backups:** encrypted before they leave the server.
-- **Retention and deletion:** backups are kept 30 days (002/NFR-005). The old database and
-  every temporary copy are deleted when the owner confirms that the move is good.
-  [PROPOSAL: 14 days after the cutover.]
+- **Retention and deletion:** backups are kept 30 days (002/NFR-005). The owner closes the
+  former database after the cutover.
 
 ## 10. Edge cases and errors
 
 - **The server is erased with something useful on it.** The erase needs its own explicit
   approval, after the owner confirms there is nothing to keep.
-- **The former database is suspended or out of reach.** The move stops before the cutover.
-  An empty product is not put on the domain without the owner's written decision.
-- **A customer writes during the copy.** The former product is already offline. If it comes
-  back, writes are paused before the final copy.
-- **The network blocks outgoing mail ports.** This is tested first. If they are blocked, a
-  new decision replaces the transport of decision 0009 before the cutover.
+- **A catalog change exists only in a local database.** It is not on the server. It enters
+  the committed catalog first, through spec 006.
+- **Outgoing mail ports are blocked.** This is the present state. A new decision replaces
+  the transport of decision 0009 before the cutover, because without mail nobody can
+  confirm an account.
 - **Both the server and its network panel are lost.** The backup lives with a different
   access than the server.
 - **A migration fails.** The release stops, the previous version keeps answering, and the
@@ -182,12 +184,14 @@ Each one has a default that applies when the owner approves the spec without cha
 - [PROPOSAL: the addresses of AC-001.1.]
 - [PROPOSAL: the off-server backup goes to object storage of the same company, with a
   separate access, and costs extra. The alternative is another company.]
-- [PROPOSAL: the former database is copied whole: accounts, health records, and catalog.]
+- [PROPOSAL: account mail keeps the same sender account and leaves over HTTPS, through the
+  mail provider's own interface, because the mail ports are blocked. The alternative is to
+  ask the server company to open them.]
 - [PROPOSAL: the server grows to 4 GB only if NFR-001 asks for it.]
-- [PROPOSAL: the former database is deleted 14 days after the cutover.]
 
 ## 12. Changelog
 
 | Date | Change | Author |
 | --- | --- | --- |
 | 2026-12-26 | Created from the owner's decision to leave both providers and to use a clean Ubuntu 24.04 | Claude Code for Eduardo Almeida |
+| 2026-12-26 | No data copy: the owner stated that the former database has no official data. Mail ports found blocked. | Claude Code for Eduardo Almeida |

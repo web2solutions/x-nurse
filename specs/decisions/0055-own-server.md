@@ -9,8 +9,9 @@
 
 On 2026-12-26 the owner decided to stop using Vercel and Supabase and bought a virtual
 server: 2 vCPUs, 2 GB of memory, 60 GB of disk. It was delivered with a hosting control
-panel on AlmaLinux 9, which already used more than half of the memory. A port usually used
-by MySQL answered from the internet, and there was no network firewall or automatic backup.
+panel on AlmaLinux 9, with no site in it. The panel's mail, name, file, and MariaDB
+services listened on every address. There was no network firewall or automatic backup.
+Outgoing ports 465 and 587 did not answer, so the transport of decision 0009 cannot work.
 All Vercel hosts answered `402 DEPLOYMENT_DISABLED` on that day (XNU-364).
 
 The code uses Supabase only as a PostgreSQL database: there is no use of its sign-in,
@@ -40,8 +41,12 @@ storage, or functions. The tests already run on PostgreSQL 16 and the pinned Bun
 - **Schedule.** systemd timers call the `/v1/jobs/*` routes.
 - **Backup.** The present backup script runs daily. The result is encrypted, sent outside
   the server, and kept 30 days. The provider's own automatic backup is a second layer.
-- **Secrets.** One file per service, readable only by its user. `HEALTH_FIELD_KEYS` and
-  `OPERATOR_SECRET_KEY` move unchanged, and the owner keeps a copy outside the server.
+- **Secrets.** One file per service, readable only by its user. `HEALTH_FIELD_KEYS`,
+  `OPERATOR_SECRET_KEY`, and the signing secrets are new, and the owner keeps a copy outside
+  the server.
+- **Data.** The database starts from the committed migrations and `bun run seed` with
+  `APP_ENV=production`. Nothing is copied from Supabase or from a local database.
+- **Mail.** A separate decision replaces 0009 before the cutover.
 
 ## Consequences
 
@@ -57,7 +62,7 @@ storage, or functions. The tests already run on PostgreSQL 16 and the pinned Bun
 
 | Option | Why not chosen |
 | --- | --- |
-| Keep the control panel | It uses about half of the memory and opens more ports, and the product uses none of it. |
+| Keep the control panel | It uses memory and opens more than twenty ports, and the product uses none of it. |
 | Containers for every part | They add a layer and use more memory on a small server. The setup is already repeatable. |
 | Node for the public site | Decision 0049 chose one runtime for production and verification. |
 | Managed PostgreSQL | It keeps a second paid service, which the owner wants to leave. It stays an option if the server is not enough. |
