@@ -19,9 +19,12 @@ an attack passes its limit, it
 ## Decision
 
 - **Records.** They stay at the registrar, whose name servers already answer. Nothing moves.
-- **Firewall.** The company's firewall admits 80 and 443 from everyone, and 22 only from the
-  addresses the owner lists. Everything else is refused before it reaches the server. nftables
+- **Firewall.** The company's firewall admits 80 and 443 from everyone, and the port of a private
+  tunnel. Everything else, 22 included, is refused before it reaches the server. nftables
   repeats the rules on the server and adds limits for each address.
+- **Administration.** SSH answers only inside a WireGuard tunnel. The owner's address is not fixed,
+  so a list of addresses would lock them out. The tunnel stays silent to a packet without a known
+  key, so a stranger cannot tell that it exists. SSH still asks for its own key.
 - **Certificate.** Let's Encrypt, by the HTTP check, renewed by the system. Port 80 answers that
   check and sends everything else to HTTPS.
 - **Unknown names.** nginx ends a connection that does not ask for one of our names.
@@ -47,4 +50,6 @@ an attack passes its limit, it
 | --- | --- |
 | Cloudflare in front | The owner decided against it. |
 | The load balancer of the server company | It has a monthly cost, and with one server it does not add protection on layer 7. |
+| Port 22 open to a list of addresses | The owner's address changes, and each change would close the access. |
+| Port 22 open to everyone, key only | It works, but shows a door that nobody else needs. |
 | Records at the server company | It would work, but needs a change of name servers and brings nothing now. |
