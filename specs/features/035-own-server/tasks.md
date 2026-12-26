@@ -11,9 +11,9 @@
 | --- | --- | --- | --- | --- | --- |
 | T-001 | **Owner:** approve spec 035 and decisions 0055 and 0058 | All | — | XNU-368 | Status changed in the files |
 | T-002 | **Owner:** approve and create the Ubuntu 24.04 server | FR-002 | T-001 | XNU-369 | Gate of plan 2.3 |
-| T-003 | Cloud firewall, with 22 open only during the setup | FR-003 / AC-003.1 | T-002 | XNU-370 | Port test from outside |
+| T-003 | Cloud firewall: 22, 80, and 443 only | FR-003 / AC-003.1 | T-002 | XNU-370 | Port test from outside |
 | T-004 | `infra/server/setup.sh` and its test in a disposable Ubuntu | FR-002, NFR-004, NFR-005 / AC-002.1 | T-001 | XNU-370 | Second run changes nothing |
-| T-005 | Apply the setup, nftables, and the tunnel. Close 22. **Owner:** WireGuard on the Mac | FR-003 / AC-003.1, AC-003.2 | T-003, T-004 | XNU-370 | Password and root refused; ports closed |
+| T-005 | Apply the setup, nftables, `fail2ban`, and key-only administration | FR-003 / AC-003.1, AC-003.2 | T-003, T-004 | XNU-370 | Password and root refused; ports closed |
 | T-006 | Tests, then code: addresses from settings only | FR-001, FR-010 | T-001 | XNU-384 | Build fails without an address |
 | T-007 | Tests, then code: `smtp` transport in place of Gmail | FR-009 | T-001 | XNU-384 | Unit tests; browser suite with Mailpit |
 | T-008 | Tests, then code: `SITE_INTERNAL_URL` | FR-003 | T-001 | XNU-384 | Signed refresh by the local address |

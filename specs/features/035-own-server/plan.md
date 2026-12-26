@@ -54,7 +54,6 @@ daily dump ──encrypted──> storage of another company
 | --- | --- | --- |
 | Approval of spec 035 and decisions 0055 and 0058 (0057 is accepted) | Before phase B | Written in the chat, then in the files |
 | Creation of the server, or approval to create it in the panel | Phase A | Company panel |
-| The WireGuard app on each device that administers the server | Phase A | The private key never leaves the device |
 | Approval of the records of section 2.7, and an ImprovMX account | Phases C, D, and G | Done by the owner, or by the agent with the owner signed in and a yes for each change |
 | A Resend account and its key | Phase C | Typed by the owner on the server |
 | The inbox that receives contact mail and alerts | Phase C and D | ImprovMX and `/etc/aliases` |
@@ -91,36 +90,26 @@ again without a change. It installs from the Ubuntu archive only: `nginx`, `post
 | Direction | Port | From or to | Reason |
 | --- | --- | --- | --- |
 | In | 80/tcp, 443/tcp | Any, IPv4 and IPv6 | Web. 80 only for the certificate check and the redirect |
-| In | 51820/udp | Any | WireGuard. Silent to a packet without a known key |
-| In | 22/tcp | The owner's address of the moment, only during the first setup, then removed | First access |
-| In | everything else | refused | 22, other UDP, 25, 5432, 3100, and 8788 included |
+| In | 22/tcp | Any, IPv4 and IPv6 | Administration, with a known key only |
+| In | everything else | refused | All UDP, 25, 5432, 3100, and 8788 included |
 | Out | 443/tcp, 80/tcp | Any | Packages, certificate, Google, PTAX, push, backup |
 | Out | 2465/tcp | Any | Mail relay (2525 only if the relay is exchanged) |
 | Out | 53/tcp and udp, 123/udp | Any | Names and clock |
 
 **nftables, the second barrier.** The same input rules, default `drop`, loopback and established
 traffic accepted. It adds, for each IPv4 address or IPv6 `/64`: at most 100 open connections, 50
-new connections a second with a burst of 100. Port 22 answers only on the tunnel interface. Ping is
+new connections a second with a burst of 100. Port 22 accepts 6 new connections a
+minute for each address. Ping is
 limited to 5 a second. New rules are loaded with a five-minute automatic return, so that a mistake
 does not close the administration port.
-
-**Administration tunnel.** WireGuard, from the Ubuntu archive, network `10.77.0.0/24` with the server
-at `10.77.0.1`. Each device has its own key pair and address, made on the device: the server keeps
-only the public part. The tunnel carries only traffic to the server, never the internet of the
-device. Order, so that nobody is locked out:
-
-1. During the setup, the company firewall opens 22 only to the address that the owner's machine has
-   at that moment, read when it is needed and not written down.
-2. Bring the tunnel up, and open a second SSH session by `10.77.0.1`.
-3. Close 22 in the company firewall and in nftables, and test both ways again.
-
-To add a device, such as the one of another agent, the owner approves it and its public key is added.
 
 **System.**
 
 - User `admin` with the owner's key and `sudo`. `PermitRootLogin no`,
   `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `AllowUsers admin`. The root
   sign-in closes only after `admin` was tested in a second session.
+- `MaxAuthTries 3`, `LoginGraceTime 20`, no forwarding of X11 or of the agent. `fail2ban` closes for a
+  day an address with three failures. The panel console is the way in if the owner is closed out.
 - Users without a shell: `xnurse-api`, `xnurse-site`, `xnurse-jobs`, `xnurse-backup`.
 - Security updates on, automatic restart at 07:00 UTC (04:00 in Brasília) only when needed.
 - 2 GB of swap with `vm.swappiness=10`, `net.ipv4.tcp_syncookies=1`, clock in UTC.
@@ -227,7 +216,7 @@ Its timer renews it, and reloads nginx. An alert warns 14 days before the end. T
 | Layer | Rule | Starting value |
 | --- | --- | --- |
 | Server company | Protection on layers 3 and 4 | Always on |
-| Company firewall | Everything except 80, 443, and the tunnel is refused | Section 2.4 |
+| Company firewall | Everything except 22, 80, and 443 is refused | Section 2.4 |
 | nftables | Open and new connections for one address | 100 open, 50 a second |
 | System | SYN cookies, and a larger queue of new connections | `tcp_max_syn_backlog` 4096 |
 | nginx | A name that is not ours | Refused before the certificate |
@@ -395,7 +384,7 @@ former host answers 402, so there is no way back to it. The return is a fix or t
 | --- | --- | --- |
 | FR-001 | 2.5, 2.8, 2.10 | Playwright on the server, by tunnel and then by the real names |
 | FR-002 | `infra/server/setup.sh` | Two runs in a disposable Ubuntu 24.04 |
-| FR-003 | 2.4 | Port test from outside, IPv4 and IPv6, with and without the tunnel |
+| FR-003 | 2.4 | Port test from outside, IPv4 and IPv6; password, root, and an unknown key refused |
 | FR-004 | 2.8 | Row counts against a clean local load |
 | FR-005, FR-006 | `release-package.yml`, `xnurse-release` | Refused commit; a package with a broken health check |
 | FR-007 | 2.9 | Restore drill; an old backup raises the alert |
@@ -436,8 +425,8 @@ No change. The database starts from the committed migrations and catalog.
 | The relay suspends the account or reaches 100 messages a day | Queue of four hours, alert, and a written exchange of the relay |
 | Sign-up is abused to send mail | Limits on the route at three layers, and an alert on the number of messages |
 | The administrator is locked out | Five-minute automatic return of the rules, and the panel console, which does not use port 22 |
-| The owner's network address changes | Nothing to do: the tunnel depends on the key of the device |
-| A device is lost, or the tunnel fails | Remove its key; the panel console is the way in |
+| The owner's network address changes | Nothing to do: access depends on the key |
+| The key is lost or copied | Remove it from the server by the panel console, and add a new one. The present key has no passphrase: the owner adds one with `ssh-keygen -p` |
 | A flood of valid requests | Limits at three layers, alerts, and the procedure of section 2.7 |
 | A shared address of a mobile network reaches the limits | High starting values, adjusted with measured traffic |
 | The certificate is not renewed | Alert 14 days before the end |
@@ -460,7 +449,7 @@ needs E. G needs all of them. H needs G.
 
 1. Read `AGENTS.md`, spec 035, this plan, `tasks.md`, the three decisions, and the comments of
    XNU-366. In ai-memory, read `decisions/own-server-and-jenkins-2026-12-26.md`.
-2. Ask the owner for the server address, the user, the place of the key, and a tunnel for your device. They are written
+2. Ask the owner for the server address, the user, and the place of the key. They are written
    nowhere. Never copy the key.
 3. Claim the Linear issue of one phase. Register an action there before running it.
 4. Compare the state of the server with the last comment of the issue before changing anything.

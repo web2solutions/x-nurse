@@ -108,8 +108,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-002.1** — Given an empty Ubuntu 24.04, when the procedure runs twice, then the
   product answers after the first run and the second run changes nothing.
 - **AC-003.1** — Given the server is ready, when its public ports are tested from outside,
-  then only 80 and 443 answer a stranger, on IPv4 and on IPv6. Administration answers only
-  through the private tunnel, from any network.
+  then only 22, 80, and 443 answer, on IPv4 and on IPv6, and 22 accepts only a known key.
 - **AC-003.2** — Given an administrator without the key, when they try a password or the
   root account, then the server refuses.
 - **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
@@ -225,4 +224,4 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | No data copy: the owner stated that the former database has no official data. Mail ports found blocked. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner asked for domain records, simple mail with its records, a minimal firewall, and rules against floods; verification stays as it is. The move uses a new server, because the present one cannot change system family. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner chose the addresses, Resend, and 4 GB of memory, and decided against Cloudflare | Claude Code for Eduardo Almeida |
-| 2026-12-26 | Administration through a private tunnel, because the owner's address is not fixed | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Administration by key from any network, because the owner's address is not fixed. The owner decided against a private tunnel | Claude Code for Eduardo Almeida |
