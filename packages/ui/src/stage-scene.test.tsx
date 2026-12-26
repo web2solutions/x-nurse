@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import {
+  describe, expect, spyOn, test,
+} from 'bun:test';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import StageScene from './components/UI/scenes/stage-scene';
 import type { BodyPlace, SceneSpec } from './scene-layout';
@@ -167,5 +169,63 @@ describe('024/FR-006 stage scene', () => {
     expect([opened, sides.at(-1)]).toEqual([-1, 1]);
     scene.dispose();
     host.remove();
+  });
+
+  test('the camera frames a system, the marks on the skin, and the whole body (005/AC-036.2, AC-036.5)', () => {
+    // The test moves the clock, so the camera reaches its place on any machine.
+    let now = performance.now();
+    let frame: FrameRequestCallback | null = null;
+    const clock = spyOn(performance, 'now').mockImplementation(() => now);
+    const frames = spyOn(globalThis, 'requestAnimationFrame').mockImplementation((next) => {
+      frame = next;
+      return 1;
+    });
+    const host = hostBox();
+    Object.defineProperties(host, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
+    let spots: readonly (readonly [number, number] | null)[] = [];
+    const head = { ...place('rosto'), men: { x: 0, y: 1.1, z: 0.2 }, women: { x: 0, y: 1, z: 0.2 } };
+    const feet = { ...place('pe'), men: { x: 0, y: -1, z: 0.2 }, women: { x: 0, y: -0.9, z: 0.2 } };
+    const scene = new StageScene(host, {
+      kind: 'signals', color: '#2dd4bf', places: [head, feet, { ...head, slug: 'so-homem', women: null }],
+    }, null, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      onPlaces: (places) => { spots = places as typeof spots; },
+    });
+    const canvas = host.querySelector('canvas')!;
+    /** The height between the two points on the picture, after three seconds of frames. */
+    const apart = () => {
+      for (let count = 0; count < 180; count += 1) {
+        now += 1000 / 60;
+        frame?.(now);
+      }
+      return spots[1]![1] - spots[0]![1];
+    };
+    const whole = apart();
+    scene.focus('urinary', true, 'men', []);
+    const system = apart();
+    expect(system).toBeGreaterThan(whole * 1.2);
+    scene.mark([0]);
+    scene.focus(null, false, 'men', ['hairline']);
+    expect(apart()).toBeGreaterThan(system);
+    scene.focus(null, false, 'women', []);
+    apart();
+    // A place that a body of that sex does not have is nowhere on the picture.
+    expect(spots[2]).toBeNull();
+    // Two fingers bring the body closer, and a drag turns it.
+    const finger = (type: string, pointerId: number, x: number) => pointer(canvas, type, x, 200, { pointerId, pointerType: 'touch' });
+    const still = apart();
+    finger('pointerdown', 1, 300);
+    finger('pointerdown', 2, 340);
+    finger('pointermove', 2, 420);
+    finger('pointerup', 2, 420);
+    finger('pointerup', 1, 300);
+    expect(apart()).toBeGreaterThan(still);
+    scene.dispose();
+    host.remove();
+    frames.mockRestore();
+    clock.mockRestore();
   });
 });

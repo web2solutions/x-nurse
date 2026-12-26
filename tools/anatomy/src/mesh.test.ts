@@ -46,6 +46,18 @@ describe('the atlas tool (decision 0051)', () => {
     expect(placesOf('Left biceps brachii')[0]).toMatchObject({ system: 'muscular', group: 'arms' });
     expect(placesOf('Pancreas').map(({ system }) => system).sort()).toEqual(['digestive', 'endocrine']);
     expect(placesOf('Something new')).toEqual([]);
+    const first = (name: string) => {
+      const [own] = placesOf(name);
+      return [own?.system, own?.label, own?.tone];
+    };
+    expect(first('Great cardiac vein')).toEqual(['cardiovascular', 'Vasos do coração', 'vein']);
+    expect(first('Left coronary artery')).toEqual(['cardiovascular', 'Vasos do coração', 'artery']);
+    // The trunk carries blood without oxygen, so it has the color of a vein.
+    expect(first('Pulmonary trunk')).toEqual(['cardiovascular', 'Artérias', 'vein']);
+    expect(first('Calcaneal tendon')).toEqual(['muscular', 'Tendão de Aquiles', 'tendon']);
+    // An eye shows with the nerves and with the face.
+    expect(placesOf('Left iris').map(({ system, tone }) => [system, tone]))
+      .toEqual([['nervous', 'iris'], ['muscular', 'iris']]);
     expect(lobeOf('Something new')).toBeFalsy();
   });
 

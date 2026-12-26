@@ -23,7 +23,7 @@ async function sitemapPaths(page: Page): Promise<string[]> {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => new URL(match[1]!).pathname);
 }
 
-async function expectHidden(page: Page, path: '/peptideos' | '/suplementos') {
+async function expectHidden(page: Page, path: '/peptideos' | '/suplementos' | '/controle-de-danos') {
   await page.goto(`${site}/`);
   expect(await catalogLinks(page)).not.toContain(path);
   expect(await sitemapPaths(page)).not.toContain(path);
@@ -47,6 +47,7 @@ async function expectNoCatalog(page: Page) {
   await expectNoGuide(page, '/guia/peptideos');
   await expectHidden(page, '/peptideos');
   await expectHidden(page, '/suplementos');
+  await expectHidden(page, '/controle-de-danos');
 }
 
 test.beforeEach(async ({ request }) => {

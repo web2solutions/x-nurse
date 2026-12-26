@@ -181,10 +181,21 @@ test('AC-028.1, AC-030.1 a signal opens its items, and the sheet names the stack
        VALUES ($1, $2, 0, $3, $4, 'week', 1, 1, 'mg')`,
       [randomUUID(), id, supply.slug, supply.name],
     );
+    // The body has a point only where a stored place has one, so the test brings its own.
+    await client.query(
+      'INSERT INTO body_places (slug, name) VALUES ($1, $2)',
+      [slug, `Lugar ${slug}`],
+    );
+    await client.query(
+      `INSERT INTO body_place_points (place_slug, sex, x, y, z, concepts)
+       VALUES ($1, 'men', 0.052, 0.851, 0.248, '{FMA13884}'),
+              ($1, 'women', 0.044, 0.649, 0.211, '{FMA13884}')`,
+      [slug],
+    );
     // Only a stored source ties the item to a collateral (023/FR-019).
     await client.query(
-      `INSERT INTO collaterals (slug, name, label, summary, position)
-       VALUES ($1, $2, $2, 'Colateral com fonte.', 97)`,
+      `INSERT INTO collaterals (slug, name, label, summary, position, place)
+       VALUES ($1, $2, $2, 'Colateral com fonte.', 97, $1)`,
       [slug, `Sinal ${slug}`],
     );
     await client.query(
@@ -209,6 +220,7 @@ test('AC-028.1, AC-030.1 a signal opens its items, and the sheet names the stack
   } finally {
     await client.query('DELETE FROM stacks WHERE id = $1', [id]);
     await client.query('DELETE FROM collaterals WHERE slug = $1', [slug]);
+    await client.query('DELETE FROM body_places WHERE slug = $1', [slug]);
     await client.end();
   }
 });

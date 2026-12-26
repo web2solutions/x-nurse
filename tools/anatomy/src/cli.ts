@@ -243,16 +243,20 @@ async function build(folders: Folders, sex: Sex, target: string, drawing: string
   process.stdout.write(`Not shown: ${[...new Set(skipped)].filter(Boolean).sort().join('; ')}\n`);
 }
 
-const [organs, muscles, men, women, atlasOfWoman, sex] = process.argv.slice(2);
-if (!organs || !muscles || !men || !women || !atlasOfWoman || (sex !== 'men' && sex !== 'women')) {
-  throw new Error('Usage: bun run build <BodyParts3D OBJ files> <Z-Anatomy GLB files> <MakeHuman mesh and shapes> <MakeHuman shapes of a woman> <Human Reference Atlas GLB files> <men|women>');
+/** Writes the files of one body under `root`, from the folders the command line names. */
+export default async function main(args: readonly string[], root: string): Promise<void> {
+  const [organs, muscles, men, women, atlasOfWoman, sex] = args;
+  if (!organs || !muscles || !men || !women || !atlasOfWoman || (sex !== 'men' && sex !== 'women')) {
+    throw new Error('Usage: bun run build <BodyParts3D OBJ files> <Z-Anatomy GLB files> <MakeHuman mesh and shapes> <MakeHuman shapes of a woman> <Human Reference Atlas GLB files> <men|women>');
+  }
+  await build(
+    {
+      organs, muscles, men, women, reference: atlasOfWoman,
+    },
+    sex,
+    path.join(root, 'apps/site/public/anatomia'),
+    path.join(root, 'packages/ui/src'),
+  );
 }
-const root = path.resolve(import.meta.dir, '../../..');
-await build(
-  {
-    organs, muscles, men, women, reference: atlasOfWoman,
-  },
-  sex,
-  path.join(root, 'apps/site/public/anatomia'),
-  path.join(root, 'packages/ui/src'),
-);
+
+if (import.meta.main) await main(process.argv.slice(2), path.resolve(import.meta.dir, '../../..'));

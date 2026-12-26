@@ -412,7 +412,9 @@ test.describe('Controle de danos', () => {
     );
     await expect(lines.first()).toHaveAttribute('d', /^M/u);
     // A collateral of the operator has no place on the body, and its causes are named all the same.
-    await open(page, `/controle-de-danos?faixa=${sourced.slug}`);
+    await open(page, '/controle-de-danos');
+    await collaterals(page).getByRole('link', { name: sourced.name }).click();
+    await expect(page).toHaveURL(new RegExp(`faixa=${sourced.slug}`, 'u'));
     await expect(lines).toHaveCount(0);
     await page.getByTestId('signal-causes').getByRole('link', { name: steroid.name }).click();
     await expect(page).toHaveURL(new RegExp(`uso=${steroid.slug}`, 'u'));

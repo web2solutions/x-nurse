@@ -19,6 +19,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   let meatId = '';
   const extraMeatIds: string[] = [];
   let steroid: Awaited<ReturnType<typeof publishProduct>> | null = null;
+  let supply: Awaited<ReturnType<typeof publishProduct>> | null = null;
   const recipeId = randomUUID();
   const ketoRecipe = randomUUID();
   const tag = recipeId.slice(0, 8);
@@ -214,6 +215,10 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.getByRole('navigation', { name: 'Principal' })).not.toContainText('Insumos');
     await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
 
+    // A catalog without a published item has no page (005/AC-002.4), so the test brings its own.
+    supply = await publishProduct(request, {
+      sealedShelfDays: null, reconstitutedShelfDays: null,
+    }, 'supply');
     const redirected = await page.goto(`${site}/insumos`);
     expect(redirected?.url()).toContain('/controle-de-danos');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/controle de danos$/iu);
@@ -269,6 +274,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(origins.site).toBe(site);
   } finally {
     if (steroid) await steroid.archive();
+    if (supply) await supply.archive();
     const cleanup = await db();
     try {
       await cleanup.query(
