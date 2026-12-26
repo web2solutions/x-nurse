@@ -1,8 +1,8 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -22,15 +22,6 @@ const tinyPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
-
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
 
 // 001/FR-027, AC-027.1, NFR-004 (XNU-198, plan 001 §11, decision 0029): the label-photo
 // proposal route — authenticated, proposal-only (nothing saved until the person confirms),
@@ -57,13 +48,15 @@ describe('item proposal routes (001/FR-027)', () => {
       sent.push(String(init.body));
       return new Response('{}', { status: 200 });
     };
-    const container = new Container({
+    const application = new Application({
       ...env,
       LABEL_READER_URL: 'http://reader.test/extract',
       LABEL_READER_KEY: 'reader-test-key',
-    }, () => database, fetchImpl);
-    const server = container.server().create();
-    const base = await listen(server);
+    }, {
+      open: () => database,
+      fetch: fetchImpl,
+    });
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -117,14 +110,13 @@ describe('item proposal routes (001/FR-027)', () => {
       expect(stock.body.items).toEqual([]);
 
       // Validation refusal; an oversized payload is refused one layer up, at the API server's
-      // 1 MB body limit (see container.test.ts), and the use-case floor is unit-tested.
+      // 1 MB body limit (see application.test.ts), and the use-case floor is unit-tested.
       const asPdf = await call('POST', '/v1/app/inventory/proposals', token, {
         file: { contentType: 'application/pdf', dataBase64: file.dataBase64 },
       });
       expect(asPdf.status).toBe(400);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -132,12 +124,14 @@ describe('item proposal routes (001/FR-027)', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -172,8 +166,7 @@ describe('item proposal routes (001/FR-027)', () => {
       expect(answer.status).toBe(503);
       expect(answer.body.code).toBe('label_reader_unavailable');
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 });

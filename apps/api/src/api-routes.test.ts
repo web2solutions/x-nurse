@@ -1,11 +1,11 @@
 import { createHmac } from 'node:crypto';
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import {
   hashPassword, HealthFieldVault, migrateUp, migrationsDirectory, PostgresFileStore,
 } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import { Container } from './index';
+import { Application } from './index';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -32,15 +32,6 @@ function totp(secret: string, at: Date): string {
   return String((digest.readUInt32BE(offset) % 0x80000000) % 1_000_000).padStart(6, '0');
 }
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 /**
  * The cookie jar and CSRF double-submit header of a sign-in or renew answer, presented the
  * way the browser would on the cookie routes (XNU-42).
@@ -56,10 +47,9 @@ describe('api composition root', () => {
   it('answers /v1/health from the migrated database with security and CORS headers', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
-    const container = new Container(env, () => database);
-    await expect(container.verify()).rejects.toThrow('refuses to start');
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    await expect(application.verify()).rejects.toThrow('refuses to start');
+    const base = await listenForTest(application);
     try {
       const allowed = await fetch(`${base}/v1/health`, { headers: { origin: 'http://127.0.0.1:5176' } });
       expect(allowed.status).toBe(200);
@@ -84,23 +74,22 @@ describe('api composition root', () => {
       expect(preflight.status).toBe(204);
       expect(preflight.headers.get('access-control-allow-credentials')).toBe('true');
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
   it('wires the SMTP queue when production mail is configured', async () => {
     const database = await dryRunDatabase();
-    const container = new Container({
+    const application = new Application({
       ...env,
       APP_ENV: 'production',
       SMTP_HOST: '127.0.0.1',
       SMTP_PORT: '2525',
       MAIL_FROM: 'no-reply@x-nurse.app',
       SECURITY_MAIL_TO: 'security@x-nurse.app',
-    }, () => database);
+    }, { open: () => database });
     try {
-      expect(container.config.mail).toEqual({
+      expect(application.config.mail).toEqual({
         mode: 'smtp',
         host: '127.0.0.1',
         port: 2525,
@@ -108,34 +97,33 @@ describe('api composition root', () => {
         securityTo: 'security@x-nurse.app',
       });
     } finally {
-      await container.close();
+      await application.stop();
     }
   });
 
   it('wires the discard transport when the host is the preview', async () => {
     const database = await dryRunDatabase();
-    const container = new Container({
+    const application = new Application({
       ...env,
       APP_ENV: 'preview',
       NODE_ENV: 'production',
       MAILPIT_URL: '',
-    }, () => database);
+    }, { open: () => database });
     try {
-      expect(container.config.mail).toEqual({
+      expect(application.config.mail).toEqual({
         mode: 'preview',
         from: 'no-reply@x-coach.preview',
       });
     } finally {
-      await container.close();
+      await application.stop();
     }
   });
 
   it('reports 503 when the database is gone, and 404, 405, 400, 413 for bad requests', async () => {
     const database = await dryRunDatabase();
-    const container = new Container(env, () => database);
-    await container.close();
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    await database.close();
+    const base = await listenForTest(application);
     try {
       const health = await fetch(`${base}/v1/health`);
       expect(health.status).toBe(503);
@@ -156,7 +144,7 @@ describe('api composition root', () => {
       const limit = await fetch(`${base}/v1/health`, { method: 'POST', body: `"${'x'.repeat(1024 * 1024 - 2)}"` });
       expect(limit.status).toBe(405);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
+      await application.stop();
     }
   });
 
@@ -164,12 +152,14 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -250,8 +240,7 @@ describe('api composition root', () => {
       expect(out.status).toBe(204);
       expect((await post('/v1/app/auth/sign-out', {})).status).toBe(204);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -259,12 +248,14 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -312,8 +303,7 @@ describe('api composition root', () => {
       expect((await post('/v1/app/auth/sign-in', { ...credentials, password: 'a brand new passphrase' })).status)
         .toBe(200);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -321,12 +311,14 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -404,8 +396,7 @@ describe('api composition root', () => {
         password: 'a fresh long passphrase',
       })).status).toBe(200);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -413,12 +404,14 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -452,8 +445,7 @@ describe('api composition root', () => {
       const reset = await post('/v1/app/auth/reset-password', { token, password: 'a brand new passphrase' });
       expect(reset.status).toBe(200);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -461,13 +453,15 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     // Mail delivery works for confirmation but every recovery send fails.
-    const container = new Container(env, () => database, async (_url, init) => (
-      String(init.body).includes('Recupere sua senha')
-        ? new Response('down', { status: 500 })
-        : new Response('{}', { status: 200 })
-    ));
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => (
+        String(init.body).includes('Recupere sua senha')
+          ? new Response('down', { status: 500 })
+          : new Response('{}', { status: 200 })
+      ),
+    });
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -484,8 +478,7 @@ describe('api composition root', () => {
       expect([known.status, unknown.status]).toEqual([202, 202]);
       expect(answers).toEqual([{ status: 'recovery_sent' }, { status: 'recovery_sent' }]);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -493,13 +486,15 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     // Every confirmation send fails; other mail still "works".
-    const container = new Container(env, () => database, async (_url, init) => (
-      String(init.body).includes('Confirme seu e-mail')
-        ? new Response('down', { status: 500 })
-        : new Response('{}', { status: 200 })
-    ));
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => (
+        String(init.body).includes('Confirme seu e-mail')
+          ? new Response('down', { status: 500 })
+          : new Response('{}', { status: 200 })
+      ),
+    });
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -515,8 +510,7 @@ describe('api composition root', () => {
       // confirmation_required 403, never a mail-outage 500 that confirms the password.
       expect((await post('/v1/app/auth/sign-in', credentials)).status).toBe(403);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -528,9 +522,8 @@ describe('api composition root', () => {
        VALUES ('00000000-0000-4000-8000-00000000000a', 'root@example.com', :hash, ARRAY['super admin'])`,
       { replacements: { hash: await hashPassword('operator long password') } },
     );
-    const container = new Container(env, () => database);
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -566,8 +559,7 @@ describe('api composition root', () => {
       );
       expect((audit as { origin: string }[])[0]!.origin).toBe('127.0.0.1 e2e');
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -586,9 +578,11 @@ describe('api composition root', () => {
       sent.push(String(init.body));
       return new Response('{}', { status: 200 });
     };
-    const container = new Container({ ...env, BACKOFFICE_ORIGIN: 'http://office.test/x' }, () => database, mail);
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application({ ...env, BACKOFFICE_ORIGIN: 'http://office.test/x' }, {
+      open: () => database,
+      fetch: mail,
+    });
+    const base = await listenForTest(application);
     const call = (method: string, path: string, body?: unknown, token?: string) => fetch(`${base}${path}`, {
       method,
       headers: {
@@ -762,8 +756,7 @@ describe('api composition root', () => {
       expect((await call('POST', '/v1/app/legal/accept', { kind: 'terms', version: 1 })).status)
         .toBe(401);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -775,9 +768,8 @@ describe('api composition root', () => {
        VALUES ('00000000-0000-4000-8000-0000000000d1', 'solo@example.com', :hash, ARRAY['catalog editor', 'super admin'])`,
       { replacements: { hash: await hashPassword('operator long password') } },
     );
-    const container = new Container(env, () => database);
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -794,8 +786,7 @@ describe('api composition root', () => {
       expect(refused.status).toBe(503);
       expect(await refused.json()).toEqual({ code: 'invites_unavailable', fields: [] });
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -807,9 +798,8 @@ describe('api composition root', () => {
        VALUES ('00000000-0000-4000-8000-00000000000b', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
       { replacements: { hash: await hashPassword('operator long password') } },
     );
-    const container = new Container(env, () => database);
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -837,8 +827,7 @@ describe('api composition root', () => {
       const [audit] = await database.query("SELECT count(*)::int AS n FROM audit_events WHERE result = 'rejected'");
       expect(audit).toEqual([{ n: 5 }]);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -852,9 +841,8 @@ describe('api composition root', () => {
        ('00000000-0000-4000-8000-0000000000c2', 'finance@example.com', :hash, ARRAY['affiliate finance'])`,
       { replacements: { hash } },
     );
-    const container = new Container(env, () => database);
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    const base = await listenForTest(application);
     const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
       method,
       headers: {
@@ -981,8 +969,7 @@ describe('api composition root', () => {
       );
       expect(rows).toEqual([{ n: 4 }]);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -996,9 +983,8 @@ describe('api composition root', () => {
        ('00000000-0000-4000-8000-0000000000d2', 'editor@example.com', :hash, ARRAY['catalog editor'])`,
       { replacements: { hash } },
     );
-    const container = new Container(env, () => database);
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    const base = await listenForTest(application);
     const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
       method,
       headers: {
@@ -1065,8 +1051,7 @@ describe('api composition root', () => {
       expect(exported.csv.startsWith('quando,operador,papeis,acao,alvo,resultado,origem,correlacao,justificativa\n')).toBe(true);
       expect(exported.csv).toContain('editor@example.com');
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -1091,9 +1076,8 @@ describe('api composition root', () => {
        ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000f1',
         'bia@example.com', 'UTC', now())`,
     );
-    const container = new Container(env, () => database);
-    const server = container.server().create();
-    const base = await listen(server);
+    const application = new Application(env, { open: () => database });
+    const base = await listenForTest(application);
     const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
       method,
       headers: {
@@ -1177,34 +1161,35 @@ describe('api composition root', () => {
       expect(rows.some((row) => row.action === 'accounts:read' && row.result === 'allowed'))
         .toBe(true);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
   it('creates a Google session from a verified ID token (001/AC-001.2)', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
-    const container = new Container({
+    const application = new Application({
       ...env,
       GOOGLE_CLIENT_ID: 'test-google-client',
       GOOGLE_TOKENINFO_URL: 'http://google.test/tokeninfo',
-    }, () => database, async (url) => {
-      if (String(url).includes('id_token=bad-token')) {
-        return new Response(JSON.stringify({ error: 'invalid_token' }), { status: 400 });
-      }
-      if (String(url).includes('/tokeninfo')) {
-        return new Response(JSON.stringify({
-          aud: 'test-google-client',
-          sub: 'google-api-1',
-          email: 'google.api@example.com',
-          email_verified: 'true',
-        }), { status: 200 });
-      }
-      return new Response('{}', { status: 200 });
+    }, {
+      open: () => database,
+      fetch: async (url) => {
+        if (String(url).includes('id_token=bad-token')) {
+          return new Response(JSON.stringify({ error: 'invalid_token' }), { status: 400 });
+        }
+        if (String(url).includes('/tokeninfo')) {
+          return new Response(JSON.stringify({
+            aud: 'test-google-client',
+            sub: 'google-api-1',
+            email: 'google.api@example.com',
+            email_verified: 'true',
+          }), { status: 200 });
+        }
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     try {
       const refused = await fetch(`${base}/v1/app/auth/google`, {
         method: 'POST',
@@ -1228,8 +1213,7 @@ describe('api composition root', () => {
       expect(session.email).toBe('google.api@example.com');
       expect(session.accessToken.length).toBeGreaterThan(0);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 
@@ -1237,12 +1221,14 @@ describe('api composition root', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -1690,8 +1676,7 @@ describe('api composition root', () => {
       expect((await fetch(`${base}/v1/admin/accounts`, { headers: editorAuth })).status).toBe(403);
       expect((await fetch(`${base}/v1/app/nutrition/diary`, { headers: editorAuth })).status).toBe(401);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   });
 });

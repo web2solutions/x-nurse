@@ -177,6 +177,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0056 | Jenkins is the only verification provider | Proposed, on hold (spec 036) |
 | 0057 | Account mail through a local queue and an outside relay (supersedes 0009) | Accepted (spec 035) |
 | 0058 | Server protection without a company in front | Accepted (spec 035) |
+| 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
 
 ## Security

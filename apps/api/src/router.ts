@@ -33,6 +33,13 @@ export const addressOf = (request: ApiRequest): string => request.remoteAddress 
 
 export type Handler = (request: ApiRequest) => Promise<ApiResponse>;
 
+/** One route as a module gives it: the handler knows no web framework (decision 0059). */
+export type Route = {
+  readonly method: string;
+  readonly path: string;
+  readonly handler: Handler;
+};
+
 /**
  * Maps a method and a path to its controller; anything else is 404 or 405. A segment written
  * as `:name` matches one path segment and is handed to the controller in `params`.
@@ -47,8 +54,18 @@ export default class Router {
       route = { segments, methods: new Map<string, Handler>() };
       this.#routes.push(route);
     }
+    if (route.methods.has(method.toUpperCase())) {
+      throw new Error(`The route ${method} ${path} is already registered.`);
+    }
     route.methods.set(method.toUpperCase(), handler);
     return this;
+  }
+
+  /** Every route, in the order it was added, for the server that receives them. */
+  routes(): Route[] {
+    return this.#routes.flatMap(({ segments, methods }) => (
+      [...methods].map(([method, handler]) => ({ method, path: segments.join('/'), handler }))
+    ));
   }
 
   /**

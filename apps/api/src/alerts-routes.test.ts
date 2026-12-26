@@ -1,9 +1,9 @@
-import type { Server } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 // Test-only VAPID pair (web-push generateVAPIDKeys); never used by a real push service.
 const vapid = {
@@ -25,15 +25,6 @@ const baseEnv = {
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 type Call = (method: string, path: string, token?: string, body?: unknown) => Promise<{
   status: number; body: Record<string, unknown>;
 }>;
@@ -42,12 +33,14 @@ async function boot(env: Record<string, string>) {
   const database = await dryRunDatabase();
   await migrateUp(database, migrationsDirectory);
   const sent: string[] = [];
-  const container = new Container(env, () => database, async (_url, init) => {
-    sent.push(String(init.body));
-    return new Response('{}', { status: 200 });
+  const application = new Application(env, {
+    open: () => database,
+    fetch: async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    },
   });
-  const server = container.server().create();
-  const base = await listen(server);
+  const base = await listenForTest(application);
   const call: Call = async (method, path, token, body) => {
     const response = await fetch(`${base}${path}`, {
       method,
@@ -68,7 +61,7 @@ async function boot(env: Record<string, string>) {
     return signed.body.accessToken as string;
   };
   return {
-    database, call, customer, server,
+    database, call, customer, application,
   };
 }
 
@@ -77,7 +70,7 @@ async function boot(env: Record<string, string>) {
 describe('alerts routes (XNU-62, 001/FR-025, FR-047; 002/FR-011)', () => {
   it('serves the feed, the preference, and the devices of the signed-in account', async () => {
     const {
-      database, call, customer, server,
+      database, call, customer, application,
     } = await boot(baseEnv);
     try {
       const token = await customer('ana@example.com');
@@ -138,7 +131,7 @@ describe('alerts routes (XNU-62, 001/FR-025, FR-047; 002/FR-011)', () => {
       // No day: the route answers the group's today (001/FR-025).
       expect((await call('GET', '/v1/feed', token)).status).toBe(200);
     } finally {
-      server.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -158,7 +151,7 @@ describe('alerts routes (XNU-62, 001/FR-025, FR-047; 002/FR-011)', () => {
       ) as [{ job: string; status: string }[], unknown];
       expect(runs[0]).toEqual([{ job: 'device-alerts', status: 'succeeded' }]);
     } finally {
-      off.server.close();
+      await off.application.stop();
     }
     const on = await boot({
       ...baseEnv,
@@ -170,7 +163,7 @@ describe('alerts routes (XNU-62, 001/FR-025, FR-047; 002/FR-011)', () => {
       expect((await on.call('GET', '/v1/alerts/push-key')).body)
         .toEqual({ publicKey: vapid.publicKey });
     } finally {
-      on.server.close();
+      await on.application.stop();
     }
   }, 60_000);
 });

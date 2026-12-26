@@ -27,7 +27,7 @@
 | T-029 | Certificates of `api` and `office`, and their renewal | FR-001 / AC-001.1, AC-001.2 | T-005, T-011 | XNU-385 | Valid certificate; renewal test |
 | T-016 | PostgreSQL, roles, migrations, catalog | FR-004, NFR-006 / AC-004.1, AC-004.2, AC-004.3 | T-005, T-009 | XNU-372 | Row counts; a sign-up with the final roles |
 | T-017 | `release-package.yml`: gates, build, checksum, attestation | FR-005 / AC-005.1, AC-005.2 | T-006, T-007, T-008 | XNU-373 | Commit without gates refused |
-| T-018 | `xnurse-release` and its automatic return | FR-006, NFR-002 / AC-006.1 | T-016, T-017 | XNU-373 | Broken package returns |
+| T-018 | `xnurse-release` and its automatic return | FR-006, NFR-002 / AC-006.1 | T-016, T-017, T-037 | XNU-373 | Broken package returns |
 | T-019 | First release and browser suite by tunnel | FR-001 / AC-001.1, AC-001.2, AC-001.3 | T-010, T-015, T-018 | XNU-373 | Playwright on the server |
 | T-020 | Load test and memory limits | NFR-001 | T-019 | XNU-373 | Recorded numbers |
 | T-021 | Timers of the jobs | FR-008 / AC-008.1 | T-018 | XNU-374 | Two hourly runs recorded |
@@ -35,6 +35,14 @@
 | T-023 | Alerts for availability, disk, memory, queue, and backup | FR-011 / AC-011.1 | T-021, T-022 | XNU-374 | API stopped; message in five minutes |
 | T-024 | **Owner:** Google client allows the final address | FR-009 / AC-009.2 | T-001 | XNU-375 | Sign-in after the cutover |
 | T-025 | **Owner:** approve the cutover. Record and certificate of `x-coach.app` | FR-001, FR-012 / AC-001.1, AC-012.1 | T-013, T-014, T-019 to T-024, T-029 | XNU-375 | Browser suite on the real names |
+| T-030 | **Owner:** approve FR-016 and decision 0059 | FR-016 | T-001 | XNU-406 | Status changed in the files |
+| T-031 | Tests, then `Application` and the `Server` port, over the present server | FR-016 / AC-016.4 | T-030 | XNU-406 | Present tests; a stop finishes the open request |
+| T-032 | Divide `Container` into composition classes by area | FR-016 / AC-016.4 | T-031 | XNU-406 | Same list of routes |
+| T-033 | Tests of equal answers, then `RequestPipeline` and `ElysiaServer`; remove the former server | FR-016 / AC-016.4 | T-031 | XNU-406 | Both adapters compared; browser suites |
+| T-034 | Remove the function of the former host from the API | FR-010 | T-033 | XNU-406 | Architecture test |
+| T-035 | Import of guides as a step of the release; `DATABASE_POOL_MAX` | FR-004, FR-016 | T-031 | XNU-406 | Two instances start and write nothing |
+| T-036 | Site refresh to every instance | FR-016 / AC-016.3 | T-008 | XNU-406 | Two real site instances |
+| T-037 | PM2 files, systemd units, nginx upstreams, and the checks of the release | FR-006, FR-016 / AC-016.1, AC-016.2 | T-004, T-033 | XNU-406 | Reload, forced stop, and a broken version, in a container |
 | T-026 | Remove the former providers from the repository | FR-010 / AC-010.1 | T-025 | XNU-376 | Architecture test |
 | T-027 | `_dmarc` to `reject` after 14 clean days | FR-013 | T-025 | XNU-376 | Reports without a genuine failure |
 | T-028 | **Owner:** approve the removal of the old server | — | T-025 | XNU-386 | Panel shows one server |
