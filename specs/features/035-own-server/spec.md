@@ -35,7 +35,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 
 ## 3. Non-goals
 
-- New product behavior, or a change to customer or operator authentication.
+- New product behavior, a new route or contract, or a change to customer or operator authentication.
 - Changing the verification gates. They stay as they are, because there is no other machine.
 - More than one product server, automatic scaling, or a separate staging server.
 - Copying accounts or health records from the former database or from a local one.
@@ -93,6 +93,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-013 | The domain proves that its mail is genuine, and mail sent to its contact addresses reaches the owner. | Must |
 | FR-014 | A flood against the network is stopped before the server, and requests and connections are limited for each visitor. | Must |
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
+| FR-016 | The API and the site run in more than one instance when needed, and a release or the failure of one instance does not stop the product. | Must |
 
 ### Acceptance criteria
 
@@ -151,13 +152,21 @@ mail records, and its present policy sends unsigned mail to quarantine.
   they use the real one.
 - **AC-015.1** — Given the outside mail service is down, when an account asks for a message
   and the service returns within four hours, then the message is delivered once.
+- **AC-016.1** — Given two instances, when a new version is released under load, then no request
+  fails.
+- **AC-016.2** — Given two instances, when one is killed, then the other answers and a new one
+  starts by itself.
+- **AC-016.3** — Given two instances of the site, when an operator publishes a page, then every
+  instance shows it.
+- **AC-016.4** — Given the refactored backend, when the present API tests and browser suites run,
+  then they pass without a change to what they expect.
 
 ## 7. Non-functional requirements
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
 | NFR-001 | The product fits the server. The server has 4 GB of memory, and use stays under 80%. | Load test recorded before the cutover |
-| NFR-002 | A release interrupts the product for at most 30 seconds. | Measured during a release |
+| NFR-002 | A release interrupts no request (AC-016.1). A return to the previous version takes at most 30 seconds. | Measured during a release |
 | NFR-003 | At most 24 hours of data can be lost, and the product returns in at most 4 hours. | Restore drill |
 | NFR-004 | No secret, server address, or key is stored in the repository or printed in a log. | Repository check and log review |
 | NFR-005 | Security updates of the operating system install by themselves. | Setup check |
@@ -226,3 +235,4 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | The owner chose the addresses, Resend, and 4 GB of memory, and decided against Cloudflare | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Administration by key from any network, because the owner's address is not fixed. The owner decided against a private tunnel | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Approved by the owner. The defaults of section 11 apply. The new server, the cutover, and the removal of the old server still wait for one yes each | Claude Code for Eduardo Almeida |
+| 2026-12-26 | FR-016 (Proposed): nginx, PM2 with Bun in cluster mode, more than one instance, and a backend on Elysia with the classes `Application` and `Server`, as the owner asked. Decision 0059 waits for approval | Claude Code for Eduardo Almeida |
