@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
+import { member } from './nutrition-support';
+import { shareGroup } from './training-support';
+import { identity, projection } from './lake-projection';
 import { signUpCustomer } from './support';
 import choose from './choice';
 
@@ -90,20 +93,23 @@ test('lake consent is separate, opt-in only and revocable', async ({ page, reque
   const consent = page.getByRole('checkbox', { name: /Autorizo o uso/ });
   await expect(consent).not.toBeChecked();
   await page.getByLabel('Peso (kg)').fill('72,5');
+  const other = await member(request, 'lake-other');
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await owner.connect();
   try {
+    await shareGroup(owner, email, other.email);
+    const subject = await identity(email);
+    const partner = await identity(other.email);
     const save = async (enabled: boolean) => {
       await consent.setChecked(enabled);
       await page.getByRole('button', { name: 'Salvar perfil' }).click();
       await expect(page.getByRole('status')).toHaveText('Perfil salvo.');
       await page.reload();
       await expect(consent).toBeChecked({ checked: enabled });
-      const result = await owner.query<{ sealed: string }>(`SELECT z.sealed FROM lake_member_projection z
-         JOIN members m ON m.id=z.member_id JOIN accounts a ON a.id=m.account_id
-         WHERE a.email=$1`, [email]);
-      expect(result.rows).toHaveLength(enabled ? 1 : 0);
-      if (enabled) expect(result.rows[0]?.sealed).not.toContain('72.5');
+      const rows = await projection(subject);
+      expect(rows).toHaveLength(enabled ? 1 : 0);
+      if (enabled) expect(rows[0]?.sealed).not.toContain('72.5');
+      expect(await projection(partner, subject.member)).toHaveLength(0);
     };
     await save(false);
     await save(true);
