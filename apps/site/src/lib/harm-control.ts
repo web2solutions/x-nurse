@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { catalog, type Product } from './catalog';
 import { harmSignals } from './compound-scenes';
 import {
-  harmCompounds, harmItems, namesCompound, type Compound, type Context, type HarmDomain,
+  harmCompounds, harmItems, namesCompound, type Compound, type HarmDomain,
 } from './harm-items';
 import { slugOf } from './slug';
 
@@ -22,13 +22,14 @@ export const noHarm: HarmCatalog = {
 
 /**
  * One read per request of the domain: its items of every type, the records that tie them to a
- * collateral, what public sources say, and the compounds that cause a collateral.
+ * collateral, what public sources say, and the compounds that cause a collateral. A read that fails
+ * fails the domain: without its records, an item would say that no collateral is stored for it.
  */
 export const harmCatalog = cache(async (): Promise<HarmCatalog> => {
   const [products, contexts, knowledge] = await Promise.all([
     catalog.publicProducts(),
-    catalog.publicHarmControl().catch(() => [] as Context[]),
-    catalog.publicCollaterals().catch(() => noHarm),
+    catalog.publicHarmControl(),
+    catalog.publicCollaterals(),
   ]);
   return {
     items: harmItems(products, contexts, knowledge.evidence),

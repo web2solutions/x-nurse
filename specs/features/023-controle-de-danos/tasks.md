@@ -65,6 +65,7 @@ remain required.
 - [x] T-025 — Places of the body and published classes as stored records, without class rules in the site (FR-019, AC-019.1 to AC-019.3, decision 0050, XNU-329). Verified by `collateral-seed.test.ts`, `compound-scenes.test.ts`, and `e2e/harm-control-signals.spec.ts`.
 - [x] T-026 — Where and how each collateral acts, in men and in women, as sourced records, shown on the body (FR-022, AC-022.1 to AC-022.3, decision 0050, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, `e2e/harm-control-signals.spec.ts`, and `e2e/guide-seed/harm-collaterals.spec.ts`.
 - [x] T-027 — A point for each sex, the look of outer effects, and both shown on the right body (FR-019, FR-022, FR-023, AC-022.4, AC-023.1, decisions 0051 and 0050, XNU-329). Verified by `collateral-seed.test.ts`, `harm-map.test.ts`, and `e2e/harm-control-signals.spec.ts`.
+- [x] T-028 — Evidence only of published products, and no missing-record text after a failed read (FR-017, AC-017.4, AC-017.5, XNU-329). Verified by `collateral-seed.test.ts`, `harm-control-views.test.ts`, and `e2e/harm-control-signals.spec.ts`.
 
 ## Acceptance evidence for XNU-358
 

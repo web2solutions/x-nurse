@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Signal } from './compound-scenes';
 import {
-  chainOf, effectsIn, placeIn, pointsOf, sidesOf, stacksWith,
+  chainOf, effectsIn, inSentence, placeIn, pointsOf, sidesOf, stacksWith,
 } from './harm-map';
 
 const signal = (key: string, change: Partial<Signal> = {}): Signal => ({
@@ -112,5 +112,12 @@ describe('the map of harm control (005/FR-037)', () => {
     ];
     expect(stacksWith([entry('serenoa')], stacks)).toEqual([{ slug: 'um', name: 'Um' }]);
     expect(stacksWith([], stacks)).toEqual([]);
+  });
+});
+
+describe('a stored label inside a sentence (005/FR-037)', () => {
+  it('lowers the first letter only, and keeps any acronym', () => {
+    expect(['Queda de cabelo', 'DHT', 'Queda do HDL', 'PSA alto', 'Órgãos', ''].map(inSentence))
+      .toEqual(['queda de cabelo', 'DHT', 'queda do HDL', 'PSA alto', 'órgãos', '']);
   });
 });

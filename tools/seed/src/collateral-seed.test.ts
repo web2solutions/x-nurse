@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   migrateUp, migrationsDirectory, PostgresCollateralStore,
@@ -143,6 +144,19 @@ describe('collateral evidence (023/FR-017)', () => {
       });
       await store.apply(knowledge);
       await store.apply({ ...knowledge, evidence: knowledge.evidence.slice(1) });
+      // A source about a product that is not published stays out (023/AC-017.4).
+      expect((await store.published()).evidence).toEqual([]);
+      const slugs = [...new Set(knowledge.evidence.slice(1).map(({ productSlug }) => productSlug))];
+      await database.query(
+        `INSERT INTO products (id, slug, name, type, lifecycle, visibility)
+         SELECT v.id, v.slug, v.slug, 'supply', 'published', 'public'
+           FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS v(id uuid, slug text)`,
+        {
+          replacements: {
+            rows: JSON.stringify(slugs.map((slug) => ({ id: randomUUID(), slug }))),
+          },
+        },
+      );
       const stored = await store.published();
       expect(stored.collaterals).toEqual(knowledge.collaterals);
       expect(stored.evidence).toHaveLength(knowledge.evidence.length - 1);

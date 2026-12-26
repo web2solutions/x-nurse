@@ -576,10 +576,10 @@ export default class StageScene {
       const half = view[1] * 0.72;
       return { look: new THREE.Vector3(0, view[0] * 0.72, 0), distance: Math.max(half / HALF, (half * 0.62) / wide) + 0.15 };
     }
-    if (this.#looks.length) {
-      // The skin is seen from as near as its marks allow: one of them, or all of them together.
-      const spots = place ? [place] : places.flatMap((own, index) => (
-        own?.[this.#sex] && this.#marked?.includes(index) ? [own[this.#sex]!] : []));
+    // The skin is seen from as near as its marks allow: one of them, or all of them together.
+    const spots = place ? [place] : places.flatMap((own, index) => (
+      own?.[this.#sex] && this.#marked?.includes(index) ? [own[this.#sex]!] : []));
+    if (this.#looks.length && spots.length) {
       const heights = spots.map(({ y }) => y * 0.72);
       const [low, high] = [Math.min(...heights), Math.max(...heights)];
       // The head fills the picture; the trunk is wider, so it needs more room.

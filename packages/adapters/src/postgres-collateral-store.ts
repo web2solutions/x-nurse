@@ -87,6 +87,7 @@ export default class PostgresCollateralStore {
     this.#sequelize = sequelize;
   }
 
+  /** What the public may read: a source about a product that is not published stays out. */
   published(): Promise<CollateralKnowledge> {
     return this.#sequelize.transaction(async (transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_public', { transaction });
@@ -100,7 +101,8 @@ export default class PostgresCollateralStore {
       const [evidence] = await this.#sequelize.query(
         `SELECT product_slug AS "productSlug", collateral_slug AS "collateralSlug", role, scope,
                 kind, statement, source_title AS "sourceTitle", source_url AS "sourceUrl"
-           FROM collateral_evidence
+           FROM collateral_evidence e
+          WHERE EXISTS (SELECT 1 FROM products p WHERE p.slug = e.product_slug)
           ORDER BY collateral_slug, product_slug, scope DESC, source_url`,
         { transaction },
       );

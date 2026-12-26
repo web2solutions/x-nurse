@@ -210,6 +210,9 @@ describe('024/FR-006 stage scene', () => {
     scene.mark([0]);
     scene.focus(null, false, 'men', ['hairline']);
     expect(apart()).toBeGreaterThan(system);
+    // Without a mark on the skin the camera keeps the whole body.
+    scene.mark([]);
+    expect(apart()).toBeCloseTo(whole, 0);
     scene.focus(null, false, 'women', []);
     apart();
     // A place that a body of that sex does not have is nowhere on the picture.

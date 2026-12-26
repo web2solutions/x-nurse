@@ -167,8 +167,10 @@ test.describe('Controle de danos', () => {
         `INSERT INTO collateral_evidence
            (product_slug, collateral_slug, role, scope, kind, statement, source_title, source_url)
          VALUES ($1, $2, 'cause', 'compound', 'cohort',
-                 'Mais frequente nos usuários do teste.', 'Estudo do teste', $3)`,
-        [steroid.slug, sourced.slug, sourced.url],
+                 'Mais frequente nos usuários do teste.', 'Estudo do teste', $3),
+                ($4, $2, 'cause', 'compound', 'cohort',
+                 'Sobre um produto fora do catálogo.', 'Estudo do teste', $3)`,
+        [steroid.slug, sourced.slug, sourced.url, `oculto-${mark}`],
       );
     } finally {
       await client.end();
@@ -209,6 +211,8 @@ test.describe('Controle de danos', () => {
     expect(evidence.find(({ productSlug }) => productSlug === steroid.slug)).toMatchObject({
       collateralSlug: sourced.slug, role: 'cause', kind: 'cohort', sourceUrl: sourced.url,
     });
+    // 023/AC-017.4: a source about a product that is not published stays out of the public read.
+    expect(evidence.some(({ productSlug }) => productSlug === `oculto-${mark}`)).toBe(false);
     await open(page, `/controle-de-danos?faixa=${sourced.slug}`);
     await expect(page.getByTestId('signal-stage')).toContainText('Sem um item que aja aqui');
     const own = page.getByRole('region', { name: sourced.name });

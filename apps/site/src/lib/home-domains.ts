@@ -45,15 +45,17 @@ export default class HomeDomains {
       this.#reads.publicStacks().catch(() => [] as HomeStack[]),
       this.#reads.publicExerciseCatalog().then((list) => list.exercises.length, () => 0),
       this.#reads.publicProgramCatalog().then((list) => list.programs.length, () => 0),
-      this.#reads.publicHarmControl().catch(() => []),
-      this.#reads.publicCollaterals().then((known) => known.evidence, () => []),
+      this.#reads.publicHarmControl().catch(() => null),
+      this.#reads.publicCollaterals().then((known) => known.evidence, () => null),
     ]);
     // Only products a public catalog page lists are shown or counted (005/FR-002).
     const products = all.filter((product) => sectionOf(product.type));
     const domains: HomeDomain[] = [
       ...productKinds.map((kind) => {
-        // Harm control also counts the peptides and supplements tied to a collateral (023/FR-007).
-        const count = (kind === 'supply' ? harmItems(products, contexts, evidence)
+        // Harm control also counts the peptides and supplements tied to a collateral (023/FR-007),
+        // so without those records its count is not known and it is left out.
+        const harm = contexts && evidence ? harmItems(products, contexts, evidence) : [];
+        const count = (kind === 'supply' ? harm
           : products.filter((product) => product.type === kind)).length;
         const { href, label } = sectionOf(kind)!;
         return {

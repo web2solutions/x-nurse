@@ -27,8 +27,8 @@ async function readCounts(): Promise<Counts> {
     api.publicStacks().then((list) => list.length, () => null),
     api.publicExerciseCatalog().then((list) => list.exercises.length, () => null),
     api.publicProgramCatalog().then((list) => list.programs.length, () => null),
-    api.publicHarmControl().catch(() => []),
-    api.publicCollaterals().then((known) => known.evidence, () => []),
+    api.publicHarmControl().catch(() => null),
+    api.publicCollaterals().then((known) => known.evidence, () => null),
   ]);
   const listed = products?.filter((product: Product) => sectionOf(product.type)) ?? null;
   const sheets = listed?.length ?? 0;
@@ -41,12 +41,15 @@ async function readCounts(): Promise<Counts> {
     stack: stacks === null ? null : { count: stacks, unit: plural(stacks, 'combinação', 'combinações') },
   };
   (['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as const).forEach((kind) => {
-    if (listed === null) {
+    const items = kind === 'supply'
+      ? listed && contexts && evidence && harmItems(listed, contexts, evidence)
+      : listed?.filter((product) => product.type === kind);
+    // A count whose read failed stays as the page already shows it.
+    if (!items) {
       counts[kind] = null;
       return;
     }
-    const count = (kind === 'supply' ? harmItems(listed, contexts, evidence)
-      : listed.filter((product) => product.type === kind)).length;
+    const count = items.length;
     counts[kind] = { count, unit: plural(count, 'ficha', 'fichas') };
   });
   return counts;

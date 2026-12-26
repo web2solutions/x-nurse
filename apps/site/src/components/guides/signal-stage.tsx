@@ -17,7 +17,7 @@ import type {
 } from '../../lib/compound-scenes';
 import type { Compound } from '../../lib/harm-items';
 import {
-  chainOf, effectsIn, placeIn, pointsOf, sidesOf, type Chain, type StackLink,
+  chainOf, effectsIn, inSentence, placeIn, pointsOf, sidesOf, type Chain, type StackLink,
 } from '../../lib/harm-map';
 import { EvidenceList } from './evidence-list';
 import { SignalThreads, type Line, type ThreadsHandle } from './signal-threads';
@@ -299,7 +299,7 @@ function SystemFocus({ system, onFocus }: {
   system: BodySystem | null; onFocus: (system: BodySystem | null) => void;
 }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-muted">
+    <label className="flex shrink-0 items-center gap-2 text-sm text-muted">
       Anatomia
       <select
         aria-label="Sistema em foco"
@@ -514,7 +514,7 @@ function SignalBoard({
           </div>
         ) : (
           <>
-          <SexChoice sex={sex} onSex={setAsked} className="absolute bottom-3 left-3 z-20 lg:left-1/2 lg:-translate-x-1/2" />
+          <SexChoice sex={sex} onSex={setAsked} className="absolute bottom-3 left-3 z-20 lg:left-auto lg:right-44" />
           <Names
             signals={signals}
             sex={sex}
@@ -555,15 +555,15 @@ function SignalBoard({
             stacks={stacksOf?.[signal.key] ?? []}
           />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 lg:pl-8 lg:pr-20">
-            <div className="min-w-0 max-w-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 lg:flex-nowrap lg:pl-8 lg:pr-20">
+            <div className="min-w-0 max-w-2xl lg:max-w-[30rem]">
               {system
                 ? <p data-testid="system-organs" className="text-sm leading-snug">{`${systemLabels[system]}: ${atlasOrgans[sex][system].join(', ')}.`}</p>
                 : rest}
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 lg:flex-1 lg:flex-nowrap lg:justify-end">
               <SystemFocus system={system} onFocus={(own) => setChoice({ at, system: own })} />
-              <div className="max-w-md">
+              <div className="min-w-0 max-w-md lg:max-w-xl">
                 <p className="text-xs text-muted">O ponto marca onde o colateral afeta o corpo.</p>
                 <About sex={sex} skin={false} className="text-xs text-muted" />
                 <AtlasCredit />
@@ -652,7 +652,9 @@ export function ListSignals({
           <label htmlFor={`${id}-colateral`}>controlar</label>{' '}
           <select id={`${id}-colateral`} aria-label="Qual colateral?" value={now.chosen} onChange={({ target }) => choose(target.value)} className={inline}>
             <option value="">o quê?</option>
-            {signals.map(({ key, label }) => <option key={key} value={key}>{label.toLocaleLowerCase('pt-BR').replace(/^dht$/u, 'DHT')}</option>)}
+            {signals.map((own) => (
+              <option key={own.key} value={own.key}>{inSentence(own.label)}</option>
+            ))}
           </select>
       </p>
     </>

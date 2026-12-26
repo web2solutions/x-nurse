@@ -1,7 +1,9 @@
 import {
   afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test,
 } from 'bun:test';
-import { collateralKnowledgeSchema, type Product, type StackSummary } from '@x-nurse/contracts';
+import {
+  ApiClient, collateralKnowledgeSchema, type Product, type StackSummary,
+} from '@x-nurse/contracts';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
@@ -284,6 +286,47 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
     await guide.fire(stage, key('Escape'));
     expect(guide.host.querySelector('[data-back]')).toBeNull();
     await guide.close();
+  });
+
+  test('a domain without its records fails, and never says that none is stored (023/AC-017.5)', async () => {
+    const { harmCatalog } = await import('./lib/harm-control');
+    const offline = async () => { throw new Error('offline'); };
+    reads[2]!.mockImplementationOnce(offline);
+    await expect(harmCatalog()).rejects.toThrow('offline');
+    reads[1]!.mockImplementationOnce(offline);
+    await expect(harmCatalog()).rejects.toThrow('offline');
+  });
+
+  test('the live count of the home stays as it is while the sources cannot be read (023/AC-017.5)', async () => {
+    const { LiveCounts } = await import('./components/live-counts');
+    const offline = async () => { throw new Error('offline'); };
+    const known = spyOn(ApiClient.prototype, 'publicCollaterals').mockImplementation(offline);
+    const live = [
+      known,
+      spyOn(ApiClient.prototype, 'publicProducts').mockImplementation(async () => products),
+      spyOn(ApiClient.prototype, 'publicHarmControl').mockImplementation(async () => []),
+      ...(['publicFoods', 'publicStacks', 'publicExerciseCatalog', 'publicProgramCatalog'] as const)
+        .map((read) => spyOn(ApiClient.prototype, read).mockImplementation(offline)),
+    ];
+    const { act } = await import('react');
+    const home = await mount(createElement(
+      'div',
+      null,
+      createElement(LiveCounts),
+      createElement('span', { 'data-live-count': 'supply' }, 'antes'),
+      createElement('span', { 'data-live-count': 'steroid' }, 'antes'),
+    ));
+    try {
+      await FrontEndCoverage.waitUntilText(home.host, act, /fichas?/u);
+      expect(home.find('[data-live-count="supply"]').textContent).toBe('antes');
+      known.mockImplementation(async () => knowledge);
+      await act(async () => { window.dispatchEvent(new Event('focus')); });
+      const count = harmItems(products, [], knowledge.evidence).length;
+      await FrontEndCoverage.waitUntilText(home.host, act, new RegExp(`^${count} ficha`, 'u'));
+    } finally {
+      await home.close();
+      live.forEach((read) => read.mockRestore());
+    }
   });
 
   test('the list keeps the choice in the address, and a new tab stays with the browser', async () => {
