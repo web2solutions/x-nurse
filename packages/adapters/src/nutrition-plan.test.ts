@@ -175,11 +175,16 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
 
   it('029/AC-005.4 a copy answers what it wrote over, and stops at a closed meal', async () => {
     const other = { ...item, id: memberB, grams: 10 };
-    expect(await plans.overwrite(memberA, [meal], [item], [])).toEqual({ items: [], dishes: [] });
-    expect(await plans.overwrite(memberA, [meal], [other], []))
-      .toEqual({ items: [item], dishes: [] });
+    const put = (one: typeof item) => () => ({ meals: [meal], items: [one], dishes: [] });
+    expect(await plans.overwrite(memberA, [meal.localDay], put(item)))
+      .toEqual({ items: [], dishes: [] });
+    expect(await plans.overwrite(memberA, [meal.localDay], (source) => {
+      // The source is read under the same lock as the write.
+      expect(source).toEqual({ items: [item], dishes: [] });
+      return put(other)();
+    })).toEqual({ items: [item], dishes: [] });
     await plans.close(memberA, { ...meal, outcome: 'eaten' }, [entry], [other]);
-    expect(await plans.overwrite(memberA, [meal], [item], [])).toBeNull();
+    expect(await plans.overwrite(memberA, [meal.localDay], put(item))).toBeNull();
   });
 
   it('writes neither the diary nor the outcome when one of them fails', async () => {

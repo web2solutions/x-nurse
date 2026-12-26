@@ -235,6 +235,7 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | XNU-427. Any new migration fails the check of the promoted catalog (034/FR-018) | The owner decided that all data enters `dev` and is validated later in the backoffice (034/FR-024). The check lists what has no release and continues. The hosted seed still refuses it |
 | An undo of water removed whatever record was the last one | The API answers the id it recorded and the amount it removed, so an undo touches only its own record |
 | An undo lost the name of a dish whose recipe or saved meal was gone | The name goes with the undo |
+| The review of 673abab3: the restored meal was linked by its name, a retry could take another meal with that name, and a copy read its source before the lock | A deletion answers the diets and the planned meals of the meal. The way back sends them with the same id in one write, so a retry adds nothing and another dish with the name stays. The copy reads its source under the lock that writes it |
 | A deleted meal that came back was no longer the dish of what was planned from it | The planned meals that lost it point to it again |
 
 ### XNU-365 • T-010 CI regression

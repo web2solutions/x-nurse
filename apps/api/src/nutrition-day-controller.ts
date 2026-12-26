@@ -196,9 +196,13 @@ export default class NutritionDayController {
   }
 
   async deleteSavedMeal(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.remove(request, (memberId, id) => (
-      this.#deps.services.shelf.deleteMeal(memberId, id)
-    ));
+    return this.#gate.member(request, async (memberId) => {
+      const id = NutritionGate.id(request);
+      const ties = id === null
+        ? null
+        : await this.#deps.services.shelf.deleteMeal(memberId, id);
+      return ties === null ? fail(404, 'not_found') : ok(ties);
+    });
   }
 
   async addWater(request: ApiRequest): Promise<ApiResponse> {

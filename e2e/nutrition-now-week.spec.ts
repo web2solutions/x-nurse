@@ -505,7 +505,7 @@ test('029/FR-023 a week on its way changes nothing until it is on the screen', a
   await expect(page.getByTestId('plan-edit-dinner')).toBeVisible();
 });
 
-test('029/FR-005 a deleted meal comes back once, even when its diets fail at first', async ({ page, request }) => {
+test('029/FR-005 a deleted meal comes back once, even when the answer of the first try is lost', async ({ page, request }) => {
   const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 130 } }]);
   const a = await member(request, 'meal-back');
   const created = await request.post(`${root}/saved-meals`, {
@@ -527,19 +527,40 @@ test('029/FR-005 a deleted meal comes back once, even when its diets fail at fir
   await page.getByRole('button', { name: 'Excluir Prato da casa' }).click();
   await page.getByRole('button', { name: 'Confirmar exclusão de Prato da casa' }).click();
   await expect(page.getByText('Refeição salva excluída')).toBeVisible();
-  await page.route('**/saved-meals/*/diets', (route) => route.abort(), { times: 1 });
+  // Another meal and a planned dish without a recipe have the name of the one that comes back.
+  const data = { name: 'Prato da casa', items: [{ foodId: rice, ownFoodId: null, grams: 55 }] };
+  await request.post(`${root}/saved-meals`, { headers: bearer(a.token), data });
+  await write(request, a.token, 'plan/meals', {
+    localDay: shiftDay(today, 1),
+    mealSlot: 'dinner',
+    items: [{ foodId: rice, ownFoodId: null, grams: 100 }],
+    dish: {
+      recipeId: null, savedMealId: null, name: 'Prato da casa', scale: 1,
+    },
+  });
+  // The server saves it and the browser never hears of it.
+  await page.route('**/saved-meals', async (route) => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
   await undo(page).click();
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByText('Desfeito')).toBeVisible();
   const { savedMeals } = await read<{ savedMeals: { id: string; name: string }[] }>(request, a.token, 'shelf');
-  expect(savedMeals).toHaveLength(1);
+  expect(savedMeals).toHaveLength(2);
+  expect(savedMeals.map((meal) => meal.id)).toContain(id);
   // What was planned from the meal is that dish again.
   const { days } = await read<Plan>(request, a.token, `plan?day=${shiftDay(today, 1)}`);
   expect(days.flatMap(({ meals }) => meals)).toMatchObject([
-    { dish: { name: 'Prato da casa', savedMealId: savedMeals[0]!.id } },
+    { dish: { name: 'Prato da casa', savedMealId: id } },
+    { dish: { name: 'Prato da casa', savedMealId: null } },
   ]);
-  expect(await read(request, a.token, 'diet-tags'))
-    .toMatchObject({ meals: [{ id: savedMeals[0]!.id, diets: ['vegana'] }] });
+  const { meals } = await read<{ meals: { id: string; diets: string[] }[] }>(
+    request,
+    a.token,
+    'diet-tags',
+  );
+  expect(meals.filter(({ diets }) => diets.length > 0)).toMatchObject([{ id, diets: ['vegana'] }]);
 });
 
 test('029/AC-032.2 a dish of the member with an avoided food is named before it goes to the week', async ({ page, request }) => {

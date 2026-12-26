@@ -231,6 +231,192 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
     });
   });
 
+  const planOf = async (localDay: string) => (
+    (await api.nutritionPlan(live.memberToken, localDay)).days
+      .find((one) => one.localDay === localDay)?.meals ?? []
+  );
+  const undone = async (host: HTMLElement) => {
+    await FrontEndCoverage.waitUntilText(host, act, /Desfazer/u);
+    await press(host, 'Desfazer');
+    await FrontEndCoverage.waitUntilText(host, act, /Desfeito/u);
+  };
+
+  test('029/FR-021 places dishes by hand, key, and drag, and takes one back', async () => {
+    const day = shiftDay((await dayView()).today, 21);
+    const own = await api.saveMeal(live.memberToken, {
+      name: 'Prato meu', yieldPortions: 2, items: [{ ...foodRef(corn), grams: 200 }],
+    });
+    const { recipes } = await api.nutritionDietRecipes(live.memberToken, { q: 'Arroz' });
+    const catalog = recipes[0]!;
+    const cell = (slot: string) => id(`plan-cell-${day}-${slot}`);
+    await visit(`/nutricao/plano?dia=${day}`, async (host) => {
+      await click(host, id(`tray-dish-${own}`));
+      expect((await waitFor(host, id('tray-held'))).textContent).toContain('Prato meu');
+      await click(host, '[aria-label="Soltar o prato"]');
+      expect(host.querySelector(id('tray-held'))).toBeNull();
+      await key(control(host, id(`tray-dish-${own}`)), 'Enter');
+      await click(host, cell('lunch'));
+      await FrontEndCoverage.waitUntilText(host, act, /Prato meu em Almoço/u);
+      expect(await planOf(day)).toMatchObject([
+        { mealSlot: 'lunch', dish: { savedMealId: own }, items: [{ grams: 100 }] },
+      ]);
+      await undone(host);
+      expect(await planOf(day)).toEqual([]);
+
+      const dragged = (type: string) => Object.assign(
+        new window.Event(type, { bubbles: true, cancelable: true }),
+        { dataTransfer: { setData: () => undefined, effectAllowed: '', dropEffect: '' } },
+      );
+      const dish = control(host, id(`tray-dish-${catalog.id}`));
+      await act(async () => {
+        dish.dispatchEvent(dragged('dragstart'));
+        await FrontEndCoverage.pause(20);
+      });
+      const space = control(host, cell('dinner'));
+      await act(async () => { space.dispatchEvent(dragged('dragover')); });
+      await act(async () => { space.dispatchEvent(dragged('dragleave')); });
+      await act(async () => { space.dispatchEvent(dragged('drop')); });
+      await act(async () => { dish.dispatchEvent(dragged('dragend')); });
+      await FrontEndCoverage.waitUntilText(host, act, /Arroz em Jantar/u);
+      expect(await planOf(day)).toMatchObject([
+        { mealSlot: 'dinner', dish: { recipeId: catalog.id } },
+      ]);
+    });
+    await api.setAvoidedFood(live.memberToken, { ...foodRef(corn), avoided: true });
+    try {
+      await visit(`/nutricao/plano?dia=${day}`, async (host) => {
+        const ask = async () => {
+          await click(host, id(`tray-dish-${own}`));
+          await click(host, cell('lunch'));
+          await waitFor(host, id('plan-avoided'));
+          expect(control(host, dialog).textContent).toContain('Milho');
+        };
+        await ask();
+        await click(host, id('plan-avoided-other'));
+        await untilGone(host, id('plan-avoided'));
+        expect(await planOf(day)).toHaveLength(1);
+        await ask();
+        await click(host, `${id('plan-avoided-place')}:not([disabled])`);
+        await untilGone(host, id('plan-avoided'));
+        await FrontEndCoverage.waitUntilText(host, act, /Prato meu em Almoço/u);
+        expect(await planOf(day)).toHaveLength(2);
+      });
+    } finally {
+      await api.setAvoidedFood(live.memberToken, { ...foodRef(corn), avoided: false });
+      await api.deleteSavedMeal(live.memberToken, own);
+    }
+  });
+
+  test('029/FR-005 takes back an edited meal, a copied day, and a filled week', async () => {
+    const day = shiftDay((await dayView()).today, 35);
+    await api.savePlannedMeal(live.memberToken, {
+      localDay: day, mealSlot: 'lunch', items: [{ ...foodRef(rice), grams: 111 }],
+    });
+    const before = await planOf(day);
+    await visit(`/nutricao/plano?dia=${day}`, async (host) => {
+      await click(host, id('plan-edit-lunch'));
+      await fill(host, '[aria-label="Quantidade de Arroz branco"]', '222');
+      await click(host, id('plan-meal-save'));
+      await untilGone(host, id('plan-meal-save'));
+      expect((await planOf(day))[0]?.items[0]?.grams).toBe(222);
+      await undone(host);
+      expect((await planOf(day))[0]?.items).toMatchObject([{ grams: 111 }]);
+    });
+    const next = shiftDay(day, 1);
+    await visit(`/nutricao/plano?dia=${day}`, async (host) => {
+      await click(host, id('plan-copy'));
+      await click(host, id(`plan-copy-to-${next}`));
+      await click(host, `${id('plan-copy-confirm')}:not([disabled])`);
+      await untilGone(host, id('plan-copy-confirm'));
+      expect(await planOf(next)).toMatchObject([{ items: [{ grams: 111 }] }]);
+      await undone(host);
+      expect(await planOf(next)).toEqual([]);
+    });
+    await visit(`/nutricao/plano?dia=${day}`, async (host) => {
+      await click(host, `${id('plan-fill')}:not([disabled])`);
+      await FrontEndCoverage.waitUntilText(host, act, /preenchidas?/u);
+      if ([...host.querySelectorAll('button')].some((one) => one.textContent === 'Desfazer')) {
+        await undone(host);
+      }
+      expect((await planOf(day)).map(({ mealSlot }) => mealSlot))
+        .toEqual(before.map(({ mealSlot }) => mealSlot));
+    });
+  });
+
+  test('029/FR-005 brings back a deleted meal, an edited one, a copy, and water', async () => {
+    const own = await api.saveMeal(live.memberToken, {
+      name: 'Marmita de hoje', yieldPortions: 1, items: [{ ...foodRef(rice), grams: 150 }],
+    });
+    await api.saveDietTags(live.memberToken, own, { diets: ['vegana'] });
+    const mine = async () => (await api.foodShelf(live.memberToken)).savedMeals
+      .find((meal) => meal.id === own);
+    await visit('/nutricao/alimentos', async (host) => {
+      await waitFor(host, id('recipe-new'));
+      await press(host, 'Receitas');
+      await click(host, '[aria-label="Excluir Marmita de hoje"]');
+      await click(host, '[aria-label="Confirmar exclusão de Marmita de hoje"]');
+      await FrontEndCoverage.waitUntilText(host, act, /Marmita de hoje excluída/u);
+      expect(await mine()).toBeUndefined();
+      await undone(host);
+      expect(await mine()).toMatchObject({ name: 'Marmita de hoje', items: [{ grams: 150 }] });
+      expect((await api.dietTags(live.memberToken)).meals)
+        .toContainEqual({ id: own, diets: ['vegana'] });
+    });
+    const { recipes } = await api.nutritionDietRecipes(live.memberToken, { q: 'Arroz' });
+    const copies = async () => (await api.foodShelf(live.memberToken)).savedMeals.length;
+    const count = await copies();
+    await visit(`/nutricao/receitas/${recipes[0]!.id}`, async (host) => {
+      await click(host, id('catalog-recipe-copy'));
+      await waitFor(host, id('catalog-recipe-copied'));
+      expect(await copies()).toBe(count + 1);
+      await undone(host);
+      expect(await copies()).toBe(count);
+    });
+    const { water } = await dayView();
+    await visit('/nutricao', async (host) => {
+      await click(host, id('water-add-300'));
+      await FrontEndCoverage.waitUntilText(host, act, /300 ml de água/u);
+      await undone(host);
+      expect((await dayView()).water.totalMl).toBe(water.totalMl);
+    });
+    await api.deleteSavedMeal(live.memberToken, own);
+  });
+
+  test('029/AC-005.3 an undo that fails says so, and one cut short can be tried again', async () => {
+    const { today, water } = await dayView();
+    const connected = globalThis.fetch;
+    await visit('/nutricao', async (host) => {
+      await click(host, id('water-add-200'));
+      await FrontEndCoverage.waitUntilText(host, act, /200 ml de água/u);
+      const { lastId } = (await dayView()).water;
+      // The connection drops once, and the same way back works after it.
+      globalThis.fetch = Object.assign(async (...call: Parameters<typeof fetch>) => {
+        if (call[1]?.method !== 'DELETE') return connected(...call);
+        globalThis.fetch = connected;
+        throw new TypeError('Failed to fetch');
+      }, { preconnect: connected.preconnect });
+      try {
+        await press(host, 'Desfazer');
+        await FrontEndCoverage.waitUntilText(host, act, /Não foi possível desfazer tudo/u);
+      } finally {
+        globalThis.fetch = connected;
+      }
+      expect((await dayView()).water.lastId).toBe(lastId);
+      await press(host, 'Tentar de novo');
+      await FrontEndCoverage.waitUntilText(host, act, /Desfeito/u);
+      expect((await dayView()).water.totalMl).toBe(water.totalMl);
+    });
+    await visit('/nutricao', async (host) => {
+      await click(host, id('water-add-500'));
+      await FrontEndCoverage.waitUntilText(host, act, /500 ml de água/u);
+      // Another device already took the record out.
+      await api.removeWater(live.memberToken, (await dayView()).water.lastId!);
+      await press(host, 'Desfazer');
+      await FrontEndCoverage.waitUntilText(host, act, /Não foi possível desfazer\. Confira/u);
+    });
+    expect((await api.nutritionDay(live.memberToken, today)).water.totalMl).toBe(water.totalMl);
+  });
+
   test('014/AC-041.2 copies two days, warns on replacement, and can clear one', async () => {
     const { today } = await dayView();
     const source = shiftDay(today, 2);

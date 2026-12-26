@@ -364,7 +364,7 @@ import {
   planAdjustmentSchema,
   planMealResultSchema,
   planCopyResultSchema,
-  savedIdSchema,
+  savedIdSchema, mealTiesSchema,
   waterRemovedSchema,
   planViewSchema,
   nextMealSchema,
@@ -450,7 +450,7 @@ import {
   type TimelineNoteInput,
   evolutionSchema,
   type OwnFoodInput,
-  type SavedMealInput,
+  type MealTies, type SavedMealInput,
   type ShelfFood,
   type WaterInput,
 } from './nutrition';
@@ -2338,8 +2338,7 @@ export default class ApiClient {
     await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 
-  /** Writes a new saved meal or recipe, or replaces the one the id names (014/FR-045). */
-  /** Saves a meal and answers its id. */
+  /** Writes a new saved meal, or replaces the one the id names, and answers its id (014/FR-045). */
   async saveMeal(token: string, input: SavedMealInput, id?: string): Promise<string> {
     const path = id === undefined
       ? nutritionPaths.memberSavedMeals
@@ -2349,9 +2348,12 @@ export default class ApiClient {
     ).id;
   }
 
-  async deleteSavedMeal(token: string, id: string): Promise<void> {
+  /** Deletes a saved meal and answers what it was tied to, which an undo sends back. */
+  async deleteSavedMeal(token: string, id: string): Promise<MealTies> {
     const path = nutritionPath(nutritionPaths.memberSavedMeal, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    return mealTiesSchema.parse(
+      await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE'),
+    );
   }
 
   /** Records water and answers the id of the record. */

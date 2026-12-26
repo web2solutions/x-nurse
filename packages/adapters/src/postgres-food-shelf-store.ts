@@ -1,5 +1,5 @@
 import type {
-  FoodMeasure, FoodRef, FoodShelfStore, SavedMeal,
+  FoodMeasure, FoodRef, FoodShelfStore, MealTies, SavedMeal,
 } from '@x-nurse/application';
 import { Barcode, OwnFood, type LoggedNutrientValues } from '@x-nurse/domain';
 import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
@@ -211,26 +211,43 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
     }));
   }
 
-  async addMeal(memberId: string, meal: SavedMeal, restored = false): Promise<void> {
+  async addMeal(memberId: string, meal: SavedMeal): Promise<void> {
     await withAccount(this.#sequelize, memberId, async (transaction) => {
+      await this.#insertMeal(transaction, memberId, meal);
+      await this.#writeItems(transaction, memberId, meal);
+    });
+  }
+
+  async restoreMeal(memberId: string, meal: SavedMeal, ties: MealTies): Promise<boolean> {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      if (!await this.#insertMeal(transaction, memberId, meal)) {
+        const own = await this.#run(
+          transaction,
+          'SELECT 1 FROM saved_meals WHERE id = :id AND account_id = :memberId',
+          { id: meal.id, memberId },
+        );
+        return own.length > 0;
+      }
+      await this.#writeItems(transaction, memberId, meal);
       await this.#run(
         transaction,
-        `INSERT INTO saved_meals (id, account_id, name, yield_portions)
-         VALUES (:id, :memberId, :name, :yieldPortions)`,
-        {
-          id: meal.id, memberId, name: meal.name, yieldPortions: meal.yieldPortions,
-        },
+        `INSERT INTO saved_meal_diets (saved_meal_id, account_id, diet_slug)
+         SELECT CAST(:id AS uuid), CAST(:memberId AS uuid), value
+         FROM jsonb_array_elements_text(CAST(:diets AS jsonb)) ON CONFLICT DO NOTHING`,
+        { id: meal.id, memberId, diets: JSON.stringify(ties.diets) },
       );
-      await this.#writeItems(transaction, memberId, meal);
-      if (restored) {
-        await this.#run(
-          transaction,
-          `UPDATE planned_dishes SET saved_meal_id = :id
-           WHERE account_id = :memberId AND name = :name
-             AND recipe_id IS NULL AND saved_meal_id IS NULL`,
-          { id: meal.id, memberId, name: meal.name },
-        );
-      }
+      // A space that took another dish since then keeps it.
+      await this.#run(
+        transaction,
+        `UPDATE planned_dishes d SET saved_meal_id = :id
+         FROM jsonb_to_recordset(CAST(:planned AS jsonb))
+           AS p ("localDay" date, "mealSlot" text, name text)
+         WHERE d.account_id = :memberId AND d.local_day = p."localDay"
+           AND d.meal_slot = p."mealSlot" AND d.name = p.name
+           AND d.recipe_id IS NULL AND d.saved_meal_id IS NULL`,
+        { id: meal.id, memberId, planned: JSON.stringify(ties.planned) },
+      );
+      return true;
     });
   }
 
@@ -257,8 +274,37 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
     });
   }
 
-  async deleteMeal(memberId: string, id: string): Promise<boolean> {
-    return this.#delete(memberId, 'saved_meals', id);
+  async deleteMeal(memberId: string, id: string): Promise<MealTies | null> {
+    return withAccount(this.#sequelize, memberId, async (transaction) => {
+      const mine = { id, memberId };
+      const found = await this.#run(
+        transaction,
+        'SELECT 1 FROM saved_meals WHERE id = :id AND account_id = :memberId FOR UPDATE',
+        mine,
+      );
+      if (found.length === 0) {
+        return null;
+      }
+      const diets = await this.#run<{ diet_slug: string }>(
+        transaction,
+        `SELECT diet_slug FROM saved_meal_diets
+         WHERE saved_meal_id = :id AND account_id = :memberId ORDER BY diet_slug`,
+        mine,
+      );
+      const planned = await this.#run<MealTies['planned'][number]>(
+        transaction,
+        `SELECT to_char(local_day, 'YYYY-MM-DD') AS "localDay", meal_slot AS "mealSlot", name
+         FROM planned_dishes WHERE saved_meal_id = :id AND account_id = :memberId
+         ORDER BY local_day, meal_slot`,
+        mine,
+      );
+      await this.#run(
+        transaction,
+        'DELETE FROM saved_meals WHERE id = :id AND account_id = :memberId',
+        mine,
+      );
+      return { diets: diets.map((row) => row.diet_slug), planned };
+    });
   }
 
   async purge(memberId: string): Promise<void> {
@@ -268,6 +314,23 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
       await previous;
       await this.#query(memberId, `DELETE FROM ${table} WHERE account_id = :memberId`);
     }, Promise.resolve());
+  }
+
+  /** False when a meal already has the id. */
+  async #insertMeal(
+    transaction: Transaction,
+    memberId: string,
+    meal: SavedMeal,
+  ): Promise<boolean> {
+    const rows = await this.#run(
+      transaction,
+      `INSERT INTO saved_meals (id, account_id, name, yield_portions)
+       VALUES (:id, :memberId, :name, :yieldPortions) ON CONFLICT (id) DO NOTHING RETURNING id`,
+      {
+        id: meal.id, memberId, name: meal.name, yieldPortions: meal.yieldPortions,
+      },
+    );
+    return rows.length === 1;
   }
 
   async #writeItems(
@@ -313,7 +376,7 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
 
   async #delete(
     memberId: string,
-    table: 'own_foods' | 'saved_meals' | 'member_measures',
+    table: 'own_foods' | 'member_measures',
     id: string,
   ): Promise<boolean> {
     const rows = await this.#query(
