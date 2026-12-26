@@ -19,6 +19,10 @@ export default class DiscardMailer implements AuthMailer, OperatorInviteMailer, 
     this.#discard([to, link]);
   }
 
+  async sendSecurityAlert(to: string, alert: 'failure_burst' | 'renewal_reuse', reference: string): Promise<void> {
+    this.#discard([to, alert, reference]);
+  }
+
   async sendRecovery(to: string, link: string): Promise<void> {
     this.#discard([to, link]);
   }

@@ -9,6 +9,7 @@ import {
   ApiFailure, type AdminExercise, type AdminProgram,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import { canWriteCatalog } from './catalog';
@@ -69,6 +70,7 @@ function LaunchSwitchCard({ onError, writer }: {
 }) {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [launched, setLaunched] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
 
@@ -90,6 +92,8 @@ function LaunchSwitchCard({ onError, writer }: {
     if (!session || launched === null) {
       return;
     }
+    const action = launched ? t('Retirar do ar?', 'Take offline?') : t('Colocar no ar?', 'Go live?');
+    if (!await confirmWrite(action, t('Treinos e alimentos', 'Training and foods'))) return;
     try {
       setLaunched((await api.adminChangeTrainingLaunch(session.token, {
         password,
@@ -104,6 +108,7 @@ function LaunchSwitchCard({ onError, writer }: {
 
   return (
     <Panel title={t('Lançamento público', 'Public launch')} testId="launch-panel">
+      {writeDialog}
       <div className="px-5 pb-5">
         <p className="mb-3 text-sm" data-testid="launch-scope">
           {launchScope(t)}
@@ -160,8 +165,10 @@ function ProgramRow({
 }) {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [title, setTitle] = useState(program.title);
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (label: string, action: () => Promise<unknown>, destructive = false) => {
+    if (!await confirmWrite(label, program.title, destructive)) return;
     try {
       await action();
       onError(null);
@@ -174,11 +181,16 @@ function ProgramRow({
     const next = checked
       ? [...new Set([...program.confirmedFields, field])]
       : program.confirmedFields.filter((name) => name !== field);
-    void run(() => api.adminConfirmTrainingProgram(session!.token, program.id, next));
+    const label = field === 'title' ? t('título', 'title') : t('estrutura', 'structure');
+    const action = checked
+      ? t(`Confirmar ${label}?`, `Confirm ${label}?`)
+      : t(`Remover confirmação de ${label}?`, `Unconfirm ${label}?`);
+    void run(action, () => api.adminConfirmTrainingProgram(session!.token, program.id, next));
   };
 
   return (
     <TR data-testid={`admin-program-${program.id}`}>
+      {writeDialog}
       <TD>
         <Input
           aria-label={t('Título do programa', 'Program title')}
@@ -224,6 +236,7 @@ function ProgramRow({
             disabled={title === program.title || !title.trim() || program.retiredAt !== null}
             aria-label={t(`Salvar ${program.title}`, `Save ${program.title}`)}
             onClick={() => void run(
+              t('Salvar programa?', 'Save program?'),
               () => api.adminEditTrainingProgram(session!.token, program.id, { title }),
             )}
           >
@@ -236,7 +249,9 @@ function ProgramRow({
               data-testid={`retire-program-${program.id}`}
               aria-label={t(`Aposentar ${program.title}`, `Retire ${program.title}`)}
               onClick={() => void run(
+                t('Aposentar programa?', 'Retire program?'),
                 () => api.adminRetireTrainingProgram(session!.token, program.id),
+                true,
               )}
             >
               <Archive /> {t('Aposentar', 'Retire')}
@@ -259,9 +274,11 @@ function ExerciseRow({
 }) {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [muscle, setMuscle] = useState(exercise.primaryMuscle ?? '');
   const [equipment, setEquipment] = useState(exercise.equipment ?? '');
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (label: string, action: () => Promise<unknown>, destructive = false) => {
+    if (!await confirmWrite(label, exercise.name, destructive)) return;
     try {
       await action();
       onError(null);
@@ -273,6 +290,7 @@ function ExerciseRow({
 
   return (
     <TR data-testid={`admin-exercise-${exercise.id}`}>
+      {writeDialog}
       <TD>
         <p className="font-medium">{exercise.name}</p>
         <p className="font-mono text-xs text-subtle">{exercise.normalizedName}</p>
@@ -315,7 +333,7 @@ function ExerciseRow({
             data-testid={`save-exercise-${exercise.id}`}
             disabled={exercise.retiredAt !== null}
             aria-label={t(`Salvar ${exercise.name}`, `Save ${exercise.name}`)}
-            onClick={() => void run(() => api.adminEditTrainingExercise(
+            onClick={() => void run(t('Salvar exercício?', 'Save exercise?'), () => api.adminEditTrainingExercise(
               session!.token,
               exercise.id,
               {
@@ -333,7 +351,9 @@ function ExerciseRow({
               data-testid={`retire-exercise-${exercise.id}`}
               aria-label={t(`Aposentar ${exercise.name}`, `Retire ${exercise.name}`)}
               onClick={() => void run(
+                t('Aposentar exercício?', 'Retire exercise?'),
                 () => api.adminRetireTrainingExercise(session!.token, exercise.id),
+                true,
               )}
             >
               <Archive /> {t('Aposentar', 'Retire')}

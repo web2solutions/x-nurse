@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  OperatorAudit, OperatorChange, OperatorDirectory, OperatorListing, OperatorRecord,
+  FactorRemoval, OperatorAudit, OperatorChange, OperatorDirectory, OperatorListing, OperatorRecord,
   OperatorSessionRecord, OperatorStore,
 } from '@x-nurse/application';
-import { sanitizeAuditEvent } from '@x-nurse/domain';
+import { OperatorPolicy, sanitizeAuditEvent } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
 
 type OperatorRow = {
@@ -80,31 +80,90 @@ export default class PostgresOperatorStore implements OperatorStore, OperatorDir
     );
   }
 
-  async enroll(operatorId: string, secretSealed: string, step: number): Promise<void> {
-    await this.#run(
-      `UPDATE operators SET totp_secret_sealed = :secretSealed, totp_last_step = :step,
-         pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
-       WHERE id = :operatorId`,
-      { operatorId, secretSealed, step },
-    );
-  }
-
-  async useStep(operatorId: string, step: number): Promise<boolean> {
+  async enroll(input: Parameters<OperatorStore['enroll']>[0]): Promise<boolean> {
     const rows = await this.#run(
-      `UPDATE operators SET totp_last_step = :step
-       WHERE id = :operatorId AND (totp_last_step IS NULL OR totp_last_step < :step)
-       RETURNING id`,
-      { operatorId, step },
+      `WITH enrolled AS (
+         UPDATE operators SET totp_secret_sealed = :secretSealed, totp_last_step = :step,
+           pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
+         WHERE id = :operatorId AND disabled_at IS NULL AND totp_secret_sealed IS NULL
+           AND pending_ticket_hash = :ticketHash AND pending_secret_sealed = :secretSealed
+           AND pending_expires_at > :now RETURNING id
+       ), ended AS (
+         UPDATE operator_sessions SET ended_at = :now
+         WHERE operator_id IN (SELECT id FROM enrolled) AND ended_at IS NULL
+       )
+       SELECT id FROM enrolled`,
+      input,
+      input.operatorId,
     );
     return rows.length === 1;
   }
 
-  async createSession(tokenHash: string, operatorId: string, now: Date): Promise<void> {
-    await this.#run(
-      `INSERT INTO operator_sessions (token_hash, operator_id, created_at, last_used_at)
-       VALUES (:tokenHash, :operatorId, :now, :now)`,
-      { tokenHash, operatorId, now },
+  /** 002/FR-030. Serialize session creation with removal and commit the audit together. */
+  async removeFactor(input: FactorRemoval): Promise<boolean> {
+    const rows = await this.#run(
+      `WITH actor AS (
+         SELECT operator_id FROM operator_sessions
+          WHERE token_hash = :tokenHash AND operator_id = :operatorId AND ended_at IS NULL
+            AND last_used_at > :cutoff FOR UPDATE
+       ), changed AS (
+         UPDATE operators SET totp_secret_sealed = NULL, totp_last_step = NULL,
+           pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
+         WHERE id IN (SELECT operator_id FROM actor)
+           AND disabled_at IS NULL AND password_hash = :passwordHash
+           AND totp_secret_sealed = :secret AND (totp_last_step IS NULL OR totp_last_step < :step)
+           AND NOT (roles && ARRAY['super admin', 'support']::text[])
+         RETURNING id, roles
+       ), ended AS (
+         UPDATE operator_sessions SET ended_at = :now
+          WHERE operator_id IN (SELECT id FROM changed)
+            AND token_hash <> :tokenHash AND ended_at IS NULL
+       )
+       INSERT INTO audit_events (id, operator_id, roles, action, target, before_values,
+          after_values, occurred_at, origin, result, correlation_id)
+       SELECT :eventId, id, to_jsonb(roles), 'operator_second_factor_removed', id,
+         NULL, NULL, :now, :origin, 'allowed', :correlationId FROM changed
+       RETURNING 1 AS inserted`,
+      {
+        ...input,
+        cutoff: new Date(input.now.getTime() - OperatorPolicy.idleMs),
+        eventId: randomUUID(),
+        correlationId: randomUUID(),
+      },
+      input.operatorId,
     );
+    return rows.length === 1;
+  }
+
+  async useStep(operatorId: string, step: number, secretSealed: string): Promise<boolean> {
+    const rows = await this.#run(
+      `UPDATE operators SET totp_last_step = :step
+       WHERE id = :operatorId AND totp_secret_sealed = :secretSealed
+         AND (totp_last_step IS NULL OR totp_last_step < :step)
+       RETURNING id`,
+      { operatorId, step, secretSealed },
+    );
+    return rows.length === 1;
+  }
+
+  async createSession(tokenHash: string, operator: OperatorRecord, now: Date): Promise<boolean> {
+    const rows = await this.#run(
+      `INSERT INTO operator_sessions (token_hash, operator_id, created_at, last_used_at)
+       SELECT :tokenHash, id, :now, :now FROM operators
+       WHERE id = :id AND disabled_at IS NULL AND array_to_string(roles, ',') = :roles
+         AND password_hash = :passwordHash
+         AND totp_secret_sealed IS NOT DISTINCT FROM :expectedFactor
+       FOR UPDATE RETURNING operator_id`,
+      {
+        tokenHash,
+        now,
+        id: operator.id,
+        passwordHash: operator.passwordHash,
+        expectedFactor: operator.totpSecretSealed,
+        roles: operator.roles.join(','),
+      },
+    );
+    return rows.length === 1;
   }
 
   async findSession(tokenHash: string): Promise<OperatorSessionRecord | null> {
@@ -131,14 +190,6 @@ export default class PostgresOperatorStore implements OperatorStore, OperatorDir
     await this.#run(
       'UPDATE operator_sessions SET ended_at = COALESCE(ended_at, :now) WHERE token_hash = :tokenHash',
       { tokenHash, now },
-    );
-  }
-
-  async endAllSessions(operatorId: string, now: Date): Promise<void> {
-    await this.#run(
-      `UPDATE operator_sessions SET ended_at = COALESCE(ended_at, :now)
-       WHERE operator_id = :operatorId AND ended_at IS NULL`,
-      { operatorId, now },
     );
   }
 
@@ -286,9 +337,14 @@ export default class PostgresOperatorStore implements OperatorStore, OperatorDir
     } : null;
   }
 
-  #run(sql: string, replacements: Record<string, unknown>): Promise<unknown[]> {
+  #run(sql: string, replacements: Record<string, unknown>, lockId?: string): Promise<unknown[]> {
     return this.#sequelize.transaction(async (transaction: Transaction) => {
       await this.#sequelize.query('SET LOCAL ROLE app_auth', { transaction });
+      if (lockId) {
+        await this.#sequelize.query('SELECT id FROM operators WHERE id = :lockId FOR UPDATE', {
+          replacements: { lockId }, transaction,
+        });
+      }
       const [rows] = await this.#sequelize.query(sql, { replacements, transaction });
       return rows as unknown[];
     });

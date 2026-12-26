@@ -17,6 +17,46 @@ Spot-checked on 2026-12-16 in this worktree: `packages/contracts/src/openapi.tes
 `packages/adapters/src/customer-auth-flow.test.ts` — 34 tests, 0 failures. The remaining
 rows name tests that run in the CI `checks` and `e2e` jobs on every pull request.
 
+## Authentication evidence (XNU-43, XNU-228, XNU-235)
+
+The [integration run](https://github.com/web2solutions/x-nurse/actions/runs/51782349966)
+at `51045508` passed all four browser shards, verification and ZAP. Its recorded browser
+results include 23 passing cases across `account-security`, `account-sessions`,
+`change-password`, `customer-auth`, `modules-sharing`, `operator-auth`, `operator-boundaries`,
+`operator-session`, `password-recovery` and `sign-in-limits` in `e2e/*.spec.ts`.
+
+The 2026-12-25 follow-up ran five cases locally in Chromium, with a separate PostgreSQL
+database, real API and Mailpit. They exercise the stored Argon2id prefix, missing CSRF
+marker, credential rotation, replay and the owner alert, seven idle days, thirty absolute
+days, the operator-to-customer boundary and the tenth failed customer sign-in. These
+assertions must pass again in CI on this change. A Mailpit result verifies the application's
+mail content and routing. Production Gmail delivery remains an operational check.
+
+XNU-235 also exercised `e2e/operator-auth.spec.ts` separately on Chromium and PostgreSQL.
+A support operator could not remove a required factor. After moving to a role with an
+optional factor, the operator had to confirm their exact e-mail address, password and
+fresh code. The spent code failed. The successful request retained the current session,
+revoked the other one, recorded an audit event and sent a notice without a secret or link.
+The following sign-in succeeded without the removed factor. `operator-auth-flow.test.ts`
+also checks stale credentials and failure of the notice transport.
+
+### Remaining authentication controls (XNU-43 and XNU-228)
+
+The [ASVS checklist](../../security/asvs-l2.md#16-verification-runs) records the verified source controls. The following decisions and evidence remain separate from a passing browser suite.
+
+**Product scope and decisions**
+
+- **2.3.1 and 2.5.4.** [006](../006-seed-and-catalog-import/spec.md) FR-012–015 and AC-013.1 specify environment-provided or generated test passwords, one-time printing of generated passwords and no production test accounts. FR-023 and AC-023.2–3 explicitly define a fixed non-production demo and a production exclusion. `UsageDemo` implements the demo. Its production guard does not prove generation, single printing or expiry. Reconcile the two seed populations with the owner before accepting 2.3.1. No production operator receives a generated initial password through `OperatorAdmin.acceptInvite`. The recipient chooses one.
+- **2.5.7 and 2.8.6.** [003](../003-backoffice/spec.md) FR-002 requires a factor for support and super admins. FR-004 and T-105 cover invitations, roles and account activation. They give no operator a lost-factor reset power. XNU-235 requires possession of a working factor. [021](../021-nutrition-access-barcode-photo/spec.md) FR-020 and §10 cover a separate professional account. `ProfessionalAccounts.resetSecondFactor` requires a reason and the professional must enroll again. Keep required operator factors intact. Before introducing recovery, approve identity proof, who may reset, audit, session revocation and required re-enrollment.
+- **2.7.2.** 002/FR-004 and AC-004.1 do not set a ten-minute limit for e-mail links. `CustomerRecovery` uses one hour, `CustomerSignUp` uses 24 hours and `OperatorSignIn` limits a pending enrollment ticket to ten minutes. The 30-second TOTP step is separate. Record whether the checklist's out-of-band code requirement applies to the links. If it does, obtain an approved change or explicit deviation and test expiration at the boundary.
+- **2.8.5.** 002/FR-005, AC-005.4, 003/AC-002.4 and G-10 require single use, rejection and audit. `OperatorSignIn` and `SecurityEvents` record a rejected factor without disclosing the code. 002/FR-032 alerts the owner for sign-in failure bursts and renewal credential reuse. A single rejected TOTP is neither proof of a burst nor a replay of a renewal credential. No dedicated notification is specified for it. Define the recipient, trigger and duplicate handling before claiming notification coverage.
+
+**Deployment and measurement evidence**
+
+- **2.4.4.** `ArgonHasher` calls `hashPassword` with the reviewed parameters. 002/NFR-004 and T-130 cover read and dose-confirmation latency. To validate the work factor, record a representative password hash and verification benchmark under expected concurrency with resource limits.
+- **2.5.4.** Record a redacted production account inventory confirming no demo identities. Check that official builds do not enable `VITE_PREVIEW_LOGIN` in either `dev-login.ts`. Missing production flags must not be treated as evidence of a safe deployment.
+- **2.10.1–3.** 002/NFR-002 keeps secrets out of source. Decision 0009 specifies a Gmail app password. The API checks a dedicated jobs credential and compares it in `OperationsController`. 026/NFR-004 and decision 0042 govern protected CI credentials. [Configuration review](configuration-review.md) records intended hosting, without a live-store inspection. Obtain redacted owner evidence of distinct production roles, secret storage and rotation, permissions on production configuration, and branch restrictions on provider environments. Record setting names, scope and review date only.
+
 ## Acceptance criteria
 
 | AC | Test | Level | Status |
@@ -24,9 +64,9 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 | AC-001.1 | `packages/contracts/src/openapi.test.ts` (a route without a schema fails the suite; the registered routes publish) and `packages/contracts/src/api-client*.test.ts` (responses validated against the schemas, errors included) | unit | Covered |
 | AC-002.1 | `packages/adapters/src/schedule-flow.test.ts` › "refuses a weekly protocol without a day, a second open cycle, and a sealed item" (001/AC-013.1; rule error, nothing saved); `e2e/schedule.spec.ts` › "a completed cycle keeps its end day, and a product gets one open cycle" | integration, e2e | Covered |
 | AC-003.1 | `packages/adapters/src/unit-of-work.test.ts` (injected failure rolls back the dose confirmation, the reconstitution, the received order, the ad-hoc cycle, and the account deletion) | integration | Covered |
-| AC-004.1 | `packages/adapters/src/customer-auth-flow.test.ts` › "renews by replacing the credential…", "ends a session after 7 idle days and on sign-out"; `apps/api/src/container.test.ts` (renewal after sign-out answers 401) | integration | Covered |
-| AC-005.1 | `packages/adapters/src/audience.test.ts` › "rejects an app token on admin and an admin token on the app" | integration | Covered |
-| AC-005.2 | `packages/adapters/src/operator-auth-flow.test.ts` (003/FR-002, AC-002.1..AC-002.4: a catalog editor signs in with e-mail and password, no second factor) | integration | Covered |
+| AC-004.1 | `packages/adapters/src/customer-auth-flow.test.ts` › "renews by replacing the credential…", "ends a session after 7 idle days and on sign-out"; `apps/api/src/container.test.ts` (renewal after sign-out answers 401); `e2e/customer-auth.spec.ts` (reload and sign-out) | integration, e2e | Covered |
+| AC-005.1 | `packages/adapters/src/audience.test.ts` › "rejects an app token on admin and an admin token on the app"; `e2e/operator-boundaries.spec.ts` and `e2e/operator-session.spec.ts` (both directions) | integration, e2e | Covered |
+| AC-005.2 | `packages/adapters/src/operator-auth-flow.test.ts` (003/FR-002, AC-002.1..AC-002.4: a catalog editor signs in with e-mail and password, no second factor); `e2e/operator-session.spec.ts` (catalog editor) | integration, e2e | Covered |
 | AC-005.3 | `packages/adapters/src/operator-auth-flow.test.ts` › "enrolls a super admin, then accepts each code once, and audits every outcome"; `e2e/operator-auth.spec.ts` | integration, e2e | Covered |
 | AC-005.4 | `packages/adapters/src/operator-auth-flow.test.ts` (each code accepted once); `e2e/operator-auth.spec.ts` (a reused code is refused) | integration, e2e | Covered |
 | AC-006.1 | `packages/adapters/src/group-access.test.ts` › "returns not found when another group asks for the item"; `packages/adapters/src/file-grant.test.ts` › "rejects a foreign group reading the signed url" | integration | Covered |
@@ -47,22 +87,23 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 | AC-023.1 | `packages/contracts/src/parse-body.test.ts` › "rejects a bad body in Portuguese and names the field", "keeps the same code in English and translates only the message" | unit | Covered |
 | AC-024.1 | `packages/adapters/src/site-refresh-flow.test.ts` (site stopped: the write stays published, one pending row per scope, the retry sweep confirms); `e2e/site-refresh.spec.ts` (XNU-156) | integration, e2e | Covered |
 | AC-025.1 | `packages/adapters/src/postgres-catalog-snapshot-store.test.ts` › "records an import run and keeps a confirmed field on the next import" (audit `catalog:import` holds the counts) | integration | Covered |
-| AC-026.1 | `apps/api/src/csrf-guard.test.ts` (a cookie-authenticated request without the anti-forgery token is rejected) | unit | Covered |
-| AC-026.2 | `packages/adapters/src/customer-auth-flow.test.ts` › "renews by replacing the credential and ends the sign-in on reuse", "treats a lost renewal race as reuse"; `packages/domain/src/session-policy.test.ts` › "treats a replaced credential as reuse" | unit, integration | Covered |
+| AC-026.1 | `apps/api/src/csrf-guard.test.ts` (a cookie-authenticated request without the anti-forgery token is rejected); `e2e/account-sessions.spec.ts` (missing marker with a live cookie) | unit, e2e | Covered |
+| AC-026.2 | `packages/adapters/src/customer-auth-flow.test.ts` › "renews by replacing the credential and ends the sign-in on reuse", "treats a lost renewal race as reuse"; `packages/domain/src/session-policy.test.ts` › "treats a replaced credential as reuse"; `e2e/account-sessions.spec.ts` (replay from a separate request context ends the browser sign-in) | unit, integration, e2e | Covered |
 | AC-027.1 | `apps/api/src/container.test.ts` › "refuses an 11-character and a breached password, accepts 128 characters"; `packages/adapters/src/customer-auth-flow.test.ts` (002/FR-027); `e2e/customer-auth.spec.ts` | integration, e2e | Covered |
-| AC-028.1 | `packages/adapters/src/gmail-mailer.test.ts` › "keeps the FR-028 notice free of secrets and sign-in links"; `packages/adapters/src/mailpit-mailer.test.ts` (002/FR-028) | unit | Covered |
+| AC-028.1 | `packages/adapters/src/gmail-mailer.test.ts` › "keeps the FR-028 notice free of secrets and sign-in links"; `packages/adapters/src/mailpit-mailer.test.ts` (002/FR-028); `e2e/change-password.spec.ts` and `e2e/operator-auth.spec.ts` (Mailpit) | unit, e2e | Covered |
 | AC-029.1 | `e2e/account-security.spec.ts` › "an e-mail change without the current password is refused on the real screen"; `packages/adapters/src/customer-auth-flow.test.ts` › "refuses an e-mail change without the current password and completes it after confirmation"; `apps/api/src/container.test.ts` (change without password is 400, wrong password is 403); `e2e/account-succession.spec.ts` (close account asks for the current password) | e2e, integration | Covered |
-| AC-030.1 | `packages/adapters/src/customer-auth-flow.test.ts` (a password change ends every other session); `apps/api/src/container.test.ts` (AC-030.1); `e2e/password-recovery.spec.ts` (XNU-90) | integration, e2e | Covered |
-| AC-030.2 | `packages/domain/src/session-policy.test.ts` › "ends after 7 days without use and 30 days after sign-in" (decision 0006); `packages/adapters/src/customer-auth-flow.test.ts` › "ends a session after 7 idle days and on sign-out" | unit, integration | Covered |
+| AC-030.1 | `packages/adapters/src/customer-auth-flow.test.ts` (a password change ends every other session); `apps/api/src/container.test.ts` (AC-030.1); `e2e/password-recovery.spec.ts` (XNU-90); `e2e/change-password.spec.ts` (two browsers) | integration, e2e | Covered |
+| AC-030.2 | `packages/domain/src/session-policy.test.ts` › "ends after 7 days without use and 30 days after sign-in" (decision 0006); `packages/adapters/src/customer-auth-flow.test.ts` › "ends a session after 7 idle days and on sign-out"; `e2e/account-sessions.spec.ts` (independent idle and absolute clock changes) | unit, integration, e2e | Covered |
 | AC-031.1 | `e2e/account-security.spec.ts` › "the owner exports the group once after the current password" (timeline notes `null`, `123`, and `"texto"` stay strings; populated `routineDays`; structured evaluation stays an object); `apps/api/src/container.test.ts` (single-use download, `group-export` audit, and literal timeline notes `marca livre`, `123`, `null`, and `"texto"`) | e2e, integration | Covered |
-| AC-032.1 | `packages/domain/src/audit-log.test.ts` › "keeps a correlation code and drops health, password, and token fields"; `packages/adapters/src/audit-log.test.ts`; `apps/api/src/api-server.test.ts` (correlation id echoed or regenerated, never forged) | unit, integration | Covered |
+| AC-032.1 | `packages/domain/src/audit-log.test.ts` › "keeps a correlation code and drops health, password, and token fields"; `packages/adapters/src/audit-log.test.ts`; `apps/api/src/api-server.test.ts` (correlation id echoed or regenerated, never forged); `apps/api/src/security-events.test.ts` (correlation, address and account pseudonym), `e2e/sign-in-limits.spec.ts` and `e2e/account-sessions.spec.ts` (owner alerts) | unit, integration, e2e | Covered |
+| AC-032.2 | `apps/api/src/api-server.test.ts` and `apps/api/src/container.test.ts` (stderr, missing route, credential redaction) | integration | Covered |
 
 ## Non-functional evidence
 
 | NFR | Evidence |
 | --- | --- |
 | NFR-001 | `packages/adapters/src/health-field-vault.test.ts` (sealed value unreadable without the key; key ids per value for rotation); `packages/adapters/src/profile-flow.test.ts` (001/AC-002.1, NFR-001: sealed profile on Postgres) |
-| NFR-002 | `bun run secrets` in the CI `checks` job (`.circleci/pipeline.yml`); `packages/adapters/src/customer-auth-flow.test.ts` › "keeps the auth tables away from the API login and the customer role" |
+| NFR-002 | `e2e/account-sessions.spec.ts` (Argon2id prefix, salt size and separation in PostgreSQL); `bun run secrets` in the CI `checks` job (`.circleci/pipeline.yml`); `packages/adapters/src/customer-auth-flow.test.ts` › "keeps the auth tables away from the API login and the customer role" |
 | NFR-003 | [configuration-review.md](configuration-review.md) (002/T-029/T-129) |
 | NFR-004 | [load-report.md](load-report.md) (002/T-030/T-130) |
 | NFR-005 | [restore-drill.md](restore-drill.md) (002/T-031/T-131) |
@@ -76,7 +117,7 @@ rows name tests that run in the CI `checks` and `e2e` jobs on every pull request
 - AC-025.1, AC-029.1, and AC-031.1 now have passing automated tests. Spec 002 stays
   `Implementing` while ASVS rows and remaining Phase B e2e checkboxes are open.
   Zite work (XNU-47, XNU-73) stays deferred.
-- `specs/security/asvs-l2.md` still lists 197 rows as `Planned`; the "Done when" item
+- `specs/security/asvs-l2.md` still has `Planned` controls; the "Done when" item
   "every row of `asvs-l2.md` is closed or N/A" is not met.
 - Most Phase B task checkboxes in [tasks.md](tasks.md) remain open: the tests above
   exist and pass, but the per-task e2e-against-real-Postgres proof of the reopened

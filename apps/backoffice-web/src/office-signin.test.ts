@@ -3,6 +3,7 @@ import {
 } from 'bun:test';
 import { createElement } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import acceptWrite from '../../../tools/test-coverage/office-write';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { LanguageProvider } from './language';
@@ -10,6 +11,7 @@ import { OfficeSessionProvider } from './session';
 import { api as client } from './api';
 import { AcceptInvitePage } from './pages/accept-invite';
 import { OfficeSignIn } from './pages/sign-in';
+import { OptionalFactor } from './optional-factor';
 
 const api = new LiveCoverageApi();
 
@@ -70,6 +72,54 @@ describe('024/FR-006 office sign-in against the live API', () => {
     await api.stop();
   });
 
+  test('XNU-235 confirms an optional factor removal against the live API', async () => {
+    const email = 'optional-factor@example.test';
+    const password = 'long operator password';
+    const invited = await client.adminInviteOperator(api.operatorToken, { email, roles: ['support'] });
+    await client.acceptOperatorInvite(api.inviteToken(), password);
+    const setup = await client.adminSignIn({ email, password });
+    if (setup.status !== 'enroll') throw new Error('Expected enrollment');
+    const used = LiveCoverageApi.totp(setup.secret);
+    const enrolled = await client.adminEnroll(setup.ticket, used);
+    await client.adminSetOperatorRoles(api.operatorToken, invited.operator.id, ['catalog editor']);
+    const { act } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const press = async (label: RegExp) => {
+      const button = [...document.querySelectorAll('button')]
+        .find((item) => label.test(item.textContent ?? item.title) || label.test(item.title));
+      if (!button || button.disabled) throw new Error('Missing action');
+      await act(async () => { button.click(); });
+    };
+    const submit = async (code: string) => {
+      await act(async () => {
+        const fields = document.querySelectorAll('input');
+        FrontEndCoverage.writeField(fields[0]!, password);
+        FrontEndCoverage.writeField(fields[1]!, code);
+        FrontEndCoverage.writeField(fields[2]!, email);
+      });
+      await press(/Confirmar remoção/u);
+    };
+    try {
+      await act(async () => {
+        root.render(createElement(OptionalFactor, { token: enrolled.token, email }));
+      });
+      await press(/Remover segundo fator/u);
+      await press(/Cancelar/u);
+      await press(/Remover segundo fator/u);
+      await submit(used);
+      await FrontEndCoverage.waitUntilText(document.body, act, /Confira/u, 20_000);
+      await submit(LiveCoverageApi.totp(setup.secret, new Date(Date.now() + 30_000)));
+      await FrontEndCoverage.waitUntilText(host, act, /Segundo fator removido/u, 20_000);
+      expect(api.latestMailText()).toContain('foi removido');
+    } finally {
+      await act(async () => { root.unmount(); });
+      host.remove();
+    }
+  }, 60_000);
+
   test('003/FR-004, 024/T-007 activates the invitation and enrolls a support operator', async () => {
     const email = 'invited@example.test';
     const password = 'long operator password';
@@ -92,6 +142,7 @@ describe('024/FR-006 office sign-in against the live API', () => {
       await confirm('a different password');
       expect(invite.host.textContent).toContain('As duas senhas não são iguais.');
       await confirm(password);
+      await acceptWrite();
       await FrontEndCoverage.waitUntilSelector(invite.host, invite.act, '[data-testid="invite-accepted"]');
     } finally {
       window.location.hash = hash;

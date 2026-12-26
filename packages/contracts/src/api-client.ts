@@ -31,10 +31,12 @@ import {
 import {
   adminAuthPaths,
   adminMeResponseSchema,
+  adminRemoveFactorResponseSchema,
   adminSessionSchema,
   adminSignInResponseSchema,
   type AdminMeResponse,
   type AdminSession,
+  type AdminRemoveFactorRequest,
   type AdminSignInRequest,
   type AdminSignInResponse,
 } from './admin-auth';
@@ -589,6 +591,11 @@ export default class ApiClient {
 
   async adminEnroll(ticket: string, code: string): Promise<AdminSession> {
     return adminSessionSchema.parse(await this.#post(adminAuthPaths.enroll, { ticket, code }));
+  }
+
+  async adminRemoveFactor(token: string, input: AdminRemoveFactorRequest): Promise<void> {
+    const body = await this.#post(adminAuthPaths.removeFactor, input, ApiClient.#bearer(token));
+    adminRemoveFactorResponseSchema.parse(body);
   }
 
   async adminMe(token: string): Promise<AdminMeResponse> {

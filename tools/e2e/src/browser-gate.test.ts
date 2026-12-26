@@ -177,3 +177,35 @@ describe('024/T-005, T-008, T-011 exact browser inventory', () => {
     expect(() => gate.verify('before-legal')).toThrow();
   });
 });
+
+test('027/T-011 AC-010.1 reruns a whole lane in its original workspace only', () => {
+  const { root } = setup();
+  const original = { ...env, XNU_CI_WORKSPACE_ID: 'workspace-7' };
+  const first = new BrowserGate(root, original);
+  const second = new BrowserGate(root, { ...original, XNU_CI_WORKFLOW_ID: 'retry' });
+  first.inventory('main', cases.slice(0, 5));
+  isolated.forEach((lane, i) => {
+    first.inventory(lane, one(i + 5));
+    first.record(lane, one(i + 5));
+  });
+  main.slice(1).forEach((_, i) => first.record(`main-${i + 1}`, one(i + 1)));
+  expect(() => second.verify('before-legal')).toThrow();
+  second.record('main-0', one(0));
+  expect(second.verify('before-legal').cases).toBe(9);
+  expect(() => second.record('main-0', one(0))).toThrow();
+  second.record('legal', one(4));
+  expect(second.verify('complete').cases).toBe(10);
+  const foreign = (patch: Record<string, string>) => (
+    new BrowserGate(root, { ...original, ...patch }).verify('complete')
+  );
+  expect(() => foreign({ XNU_CI_WORKSPACE_ID: 'other' })).toThrow();
+  expect(() => foreign({ XNU_CI_WORKSPACE_ID: '../escape' })).toThrow();
+  expect(() => foreign({ XNU_CI_SHA: 'b'.repeat(40) })).toThrow();
+  expect(() => foreign({ XNU_CI_WORKFLOW_ID: '../escape' })).toThrow();
+  expect(() => foreign({ XNU_CI_WORKSPACE_ID: '', XNU_CI_WORKFLOW_ID: 'workspace-7' })).toThrow();
+  const file = path.join(root, 'tools/e2e/.e2e-receipts/workspace-7/main-0.json');
+  const receipt = JSON.parse(readFileSync(file, 'utf8'));
+  expect(receipt.workflow).toBe('retry');
+  writeFileSync(file, JSON.stringify({ ...receipt, workspace: 'foreign' }));
+  expect(() => second.verify('complete')).toThrow();
+});

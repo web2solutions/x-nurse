@@ -188,4 +188,61 @@ describe('operator sign-in on Postgres (S1, 003/FR-002, AC-002.1..AC-002.4)', ()
     expect(() => box.open('v2.a.b.c')).toThrow('unknown format');
     expect(() => new AesSecretBox('c2hvcnQ=')).toThrow('32 bytes');
   });
+
+  it('XNU-235 rejects required roles, stale credentials and spent steps before removing an optional factor', async () => {
+    const email = 'factor@example.com';
+    const origin = 'self';
+    const id = await create(email, 'support');
+    const setup = await signIn.signIn({ email, password, origin });
+    if (setup.status !== 'enroll') throw new Error('expected enrollment');
+    const spent = await totp.code(setup.secret, now);
+    const actor = await signIn.enroll({ ticket: setup.ticket, code: spent, origin });
+    if (actor.status !== 'signed_in') throw new Error('expected session');
+    const operator = await ports.store.findById(id);
+    if (!operator?.totpSecretSealed || !operator.passwordHash) throw new Error('missing credentials');
+    const code = await totp.code(setup.secret, new Date(now.getTime() + 30_000));
+    const input = {
+      token: actor.token, password, email, code, origin,
+    };
+    expect(await signIn.removeFactor(input)).toBe(false);
+    const store = new PostgresOperatorStore(database);
+    const change = {
+      operatorId: id,
+      tokenHash: ports.tokens.hash(actor.token),
+      passwordHash: operator.passwordHash,
+      secret: operator.totpSecretSealed,
+      step: Math.floor(now.getTime() / 30_000) + 1,
+      now,
+      origin,
+    };
+    const withoutFactor = { ...operator, totpSecretSealed: null };
+    expect(await store.createSession('stale-no-factor', withoutFactor, now)).toBe(false);
+    expect(await store.findSession('stale-no-factor')).toBeNull();
+    expect(await store.removeFactor(change)).toBe(false);
+    await store.setRoles(id, ['catalog editor']);
+    expect(await store.removeFactor({ ...change, secret: 'replaced' })).toBe(false);
+    expect(await store.removeFactor({ ...change, passwordHash: 'replaced' })).toBe(false);
+    expect(await store.removeFactor({ ...change, tokenHash: 'ended' })).toBe(false);
+    expect(await signIn.removeFactor({ ...input, email: email.toUpperCase() })).toBe(false);
+    expect(await signIn.removeFactor({ ...input, password: 'wrong password' })).toBe(false);
+    expect(await signIn.removeFactor({ ...input, code: spent })).toBe(false);
+    const notices: string[] = [];
+    const service = new OperatorSignIn({
+      ...ports,
+      mailer: {
+        sendSecondFactorNotice: async (to, action) => {
+          notices.push(`${to} ${action}`);
+          throw new Error('offline');
+        },
+      },
+    });
+    expect(await service.removeFactor(input)).toBe(true);
+    // A concurrent login verified the old secret before removal but has not yet opened a session.
+    const stale = await store.createSession('stale-token-hash', operator, now);
+    expect(stale).toBe(false);
+    expect(await service.removeFactor(input)).toBe(false);
+    expect(notices).toEqual([`${email} removed`]);
+    expect((await ports.store.findById(id))?.totpSecretSealed).toBeNull();
+    expect(await signIn.session(actor.token)).not.toBeNull();
+  });
 });

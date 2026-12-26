@@ -127,3 +127,16 @@ timing only. No secrets in `test-suites.yml`.
 
 One pull request to `dev`. Rollback restores the previous CircleCI config and removes
 `test-suites.yml`. Required status names do not change.
+
+## Rerun of a browser slice
+
+Keep each originating workflow id in the receipt. Scope lookup to the provider workspace when present, otherwise to the exact workflow. Validate scope, revision, group and all discovered cases. Do not scan other folders or overwrite existing results. A collision requires a full rerun.
+
+The XNU-362 regression replays a missing complete main lane and a retained
+isolated group. In a separate local check, the 16 input receipts from
+[run 51782349966](https://github.com/web2solutions/x-nurse/actions/runs/51782349966)
+at `51045508` were replayed through two simulated workflow ids in one workspace.
+The gate rejected a missing main-1 lane. It verified 599 cases before legal and
+600 complete, with zero retries and one local-only skip. The test does not
+certify a live CircleCI rerun. If the provider omits the workspace id or
+two persisted layers collide, rerun the full workflow. Do not copy receipts.

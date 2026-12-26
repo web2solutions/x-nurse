@@ -7,6 +7,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import {
   accountId, api, bearer, db, inviteProfessional, member, newEmail, signInMemberUi, site,
@@ -46,6 +47,8 @@ async function signInSupport(page: Page, email: string) {
   await expect(page).toHaveURL(/\/painel$/u);
 }
 
+// Preserve the pinned case id. This path checks the operator. The companion
+// AC-015.2 case in session-021 uses a professional's own session.
 test('023 patient deletes a recording and the professional cannot', async ({
   page, request,
 }) => {
@@ -112,6 +115,7 @@ test('023 operator starts a kyc session the customer can open', async ({
   await office.getByRole('button', { name: 'Buscar' }).click();
   await office.getByRole('row', { name: new RegExp(patient.email, 'u') }).click();
   await office.getByRole('button', { name: 'Iniciar KYC' }).click();
+  await confirmOfficeWrite(office);
   await expect(office.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
   const attendanceId = office.url().split('/').pop() ?? '';
   await signInMemberUi(page, patient.email);
@@ -249,6 +253,7 @@ test('023 operator starts a test session the customer can open', async ({
   await office.getByRole('button', { name: 'Buscar' }).click();
   await office.getByRole('row', { name: new RegExp(patient.email, 'u') }).click();
   await office.getByRole('button', { name: 'Iniciar teste' }).click();
+  await confirmOfficeWrite(office);
   await expect(office.getByRole('heading', { name: 'Atendimento' })).toBeVisible();
   const attendanceId = office.url().split('/').pop() ?? '';
   await signInMemberUi(page, patient.email);

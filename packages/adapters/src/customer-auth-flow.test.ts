@@ -150,7 +150,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
     if (second.status !== 'signed_in') return;
     expect(second.refreshToken).not.toBe(first.refreshToken);
 
-    await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused' });
+    await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused', accountId: expect.any(String) });
     await expect(sessions.renew(second.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
     await expect(sessions.renew('unknown', 'ua')).resolves.toEqual({ status: 'rejected' });
   });
@@ -274,7 +274,7 @@ describe('customer auth on Postgres (S1, 002/FR-026, FR-027, FR-030)', () => {
         revokeFamily: (family: string, at: Date) => store.revokeFamily(family, at),
       }),
     }, signUp);
-    await expect(racing.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused' });
+    await expect(racing.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'reused', accountId: expect.any(String) });
     await expect(sessions.renew(first.refreshToken, 'ua')).resolves.toEqual({ status: 'rejected' });
   });
 

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins, ports } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { db } from './training-support';
@@ -32,6 +33,7 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Nome da categoria (EN)').fill(`Recovery ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`recuperacao-${suffix}`);
   await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await confirmOfficeWrite(page);
   await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
@@ -110,6 +112,7 @@ test('AC-024.1, AC-029.1 a publish the site does not confirm stays published, re
   await page.getByLabel('Resumo (PT)').fill('Resumo publicado pelo teste.');
   await page.getByLabel('Resumo (EN)').fill('Summary published by the test.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
 
@@ -128,6 +131,7 @@ test('AC-024.1, AC-029.1 a publish the site does not confirm stays published, re
     await page.getByLabel('Resumo (PT)').fill('Resumo revisto com o site fora do ar.');
     await page.getByLabel('Resumo (EN)').fill('Summary revised while the site was down.');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
 
     // The publish answer waits for the site timeout (~10s) and still keeps the write public.

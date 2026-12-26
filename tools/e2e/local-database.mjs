@@ -1,3 +1,4 @@
+import PortOffset from './src/port-offset.ts';
 import EngineeringProcess from '../tooling/engineering-process.mjs';
 import '../tooling/optional-env.mjs';
 // bun run e2e (XNU-135): local end-to-end runs never touch the shared development database.
@@ -37,13 +38,7 @@ if (!owner || !login) {
   fail('MIGRATION_DATABASE_URL and DATABASE_URL are required (see .env.example).');
 }
 
-if (process.env.E2E_PORT_OFFSET === undefined || process.env.E2E_PORT_OFFSET === '') {
-  fail('E2E_PORT_OFFSET is required so this run owns its database and ports (XNU-277).');
-}
-const offset = Number(process.env.E2E_PORT_OFFSET);
-if (!Number.isInteger(offset) || offset < 0) {
-  fail('E2E_PORT_OFFSET must be a non-negative integer.');
-}
+const offset = PortOffset.local(process.env.E2E_PORT_OFFSET);
 const name = `xnurse_e2e_${offset}`;
 process.stdout.write(`e2e: owned database ${name} offset ${offset}\n`);
 
