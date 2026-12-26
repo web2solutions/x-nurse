@@ -1,6 +1,6 @@
 import type {
-  ClosedMeal, DishRef, MealKey, PlanAdherence, PlanItem, PlannedDish, PlanOutcome, PlanPortion,
-  PlanStore, WeekFillStore,
+  ClosedMeal, DishRef, MealKey, PlanAdherence, PlanContents, PlanItem, PlannedDish, PlanOutcome,
+  PlanPortion, PlanStore, WeekFillStore,
 } from '@x-nurse/application';
 import type { DiaryEntry, MealSlot } from '@x-nurse/domain';
 import type { Sequelize, Transaction } from 'sequelize';
@@ -45,6 +45,34 @@ const itemColumns = `id, to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot, foo
 const inRange = 'account_id = :memberId AND local_day BETWEEN :from AND :to';
 
 const oneMeal = 'account_id = :memberId AND local_day = :localDay AND meal_slot = :mealSlot';
+
+const dishColumns = `to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot, name, recipe_id,
+  saved_meal_id, scale, fill_id`;
+
+/** The meals of a JSON list, in the parameter `keys`. */
+const inMeals = `(local_day, meal_slot) IN (
+  SELECT (meal->>'localDay')::date, meal->>'mealSlot'
+  FROM jsonb_array_elements(CAST(:keys AS jsonb)) AS meal)`;
+
+const itemOf = (row: ItemRow): PlanItem => ({
+  id: row.id,
+  localDay: row.day,
+  mealSlot: row.meal_slot,
+  foodId: row.food_id,
+  ownFoodId: row.own_food_id,
+  foodName: row.food_name,
+  grams: Number(row.grams),
+});
+
+const dishOf = (row: DishRow): PlannedDish => ({
+  localDay: row.day,
+  mealSlot: row.meal_slot,
+  name: row.name,
+  recipeId: row.recipe_id,
+  savedMealId: row.saved_meal_id,
+  scale: Number(row.scale),
+  fillId: row.fill_id,
+});
 
 const outcomeOf = (row: OutcomeRow): ClosedMeal => ({
   localDay: row.day, mealSlot: row.meal_slot, outcome: row.outcome,
@@ -103,33 +131,44 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
   ): Promise<'written' | 'closed' | 'changed'> {
     return this.#locked(memberId, async (transaction) => {
       const keys = JSON.stringify(meals);
-      const named = `(local_day, meal_slot) IN (
-        SELECT (meal->>'localDay')::date, meal->>'mealSlot'
-        FROM jsonb_array_elements(CAST(:keys AS jsonb)) AS meal)`;
-      const closed = await this.#run(
-        transaction,
-        `SELECT 1 FROM plan_outcomes WHERE account_id = :memberId AND ${named} LIMIT 1`,
-        { memberId, keys },
-      );
-      if (closed.length > 0) {
+      if (await this.#anyClosed(transaction, memberId, keys)) {
         return 'closed';
       }
       if (expected !== undefined
-        && !await this.#holds(transaction, named, { memberId, keys }, expected)) {
+        && !await this.#holds(transaction, inMeals, { memberId, keys }, expected)) {
         return 'changed';
       }
-      await this.#run(
-        transaction,
-        `DELETE FROM plan_items WHERE account_id = :memberId AND ${named}`,
-        { memberId, keys },
-      );
-      await this.#run(
-        transaction,
-        `DELETE FROM planned_dishes WHERE account_id = :memberId AND ${named}`,
-        { memberId, keys },
-      );
+      await this.#clear(transaction, memberId, keys);
       await this.#insert(transaction, memberId, items, dishes);
       return 'written';
+    });
+  }
+
+  async overwrite(
+    memberId: string,
+    meals: readonly MealKey[],
+    items: readonly PlanItem[],
+    dishes: readonly PlannedDish[],
+  ): Promise<PlanContents | null> {
+    return this.#locked(memberId, async (transaction) => {
+      const keys = JSON.stringify(meals);
+      if (await this.#anyClosed(transaction, memberId, keys)) {
+        return null;
+      }
+      const before = await this.#run<ItemRow>(
+        transaction,
+        `SELECT ${itemColumns} FROM plan_items WHERE account_id = :memberId AND ${inMeals}
+         ORDER BY local_day, meal_slot, position`,
+        { memberId, keys },
+      );
+      const named = await this.#run<DishRow>(
+        transaction,
+        `SELECT ${dishColumns} FROM planned_dishes WHERE account_id = :memberId AND ${inMeals}`,
+        { memberId, keys },
+      );
+      await this.#clear(transaction, memberId, keys);
+      await this.#insert(transaction, memberId, items, dishes);
+      return { items: before.map(itemOf), dishes: named.map(dishOf) };
     });
   }
 
@@ -161,47 +200,44 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     });
   }
 
+  /** Only a meal that still belongs to the fill at the deletion leaves the plan (029/FR-023). */
   async unfill(memberId: string, fillId: string): Promise<number | null> {
     return this.#locked(memberId, async (transaction) => {
-      const rows = await this.#run<{ day: string; meal_slot: MealSlot; logged: boolean }>(
+      const found = await this.#run(
         transaction,
-        `SELECT to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot, (
-           EXISTS (SELECT 1 FROM plan_outcomes o WHERE o.account_id = d.account_id
-             AND o.local_day = d.local_day AND o.meal_slot = d.meal_slot)
-           OR EXISTS (SELECT 1 FROM diary_entries e WHERE e.account_id = d.account_id
-             AND e.local_day = d.local_day AND e.meal_slot = d.meal_slot)) AS logged
-         FROM planned_dishes d WHERE account_id = :memberId AND fill_id = :fillId`,
+        'SELECT 1 FROM planned_dishes WHERE account_id = :memberId AND fill_id = :fillId LIMIT 1',
         { memberId, fillId },
       );
-      if (rows.length === 0) {
+      if (found.length === 0) {
         return null;
       }
-      const cleared = rows.filter(({ logged }) => !logged);
-      await cleared.reduce(async (previous, { day: localDay, meal_slot: mealSlot }) => {
-        await previous;
-        await ['plan_items', 'planned_dishes'].reduce(async (before, table) => {
-          await before;
-          await this.#run(transaction, `DELETE FROM ${table} WHERE ${oneMeal}`, {
-            memberId, localDay, mealSlot,
-          });
-        }, Promise.resolve());
-      }, Promise.resolve());
+      const cleared = await this.#run(
+        transaction,
+        `WITH gone AS (
+           DELETE FROM planned_dishes d WHERE d.account_id = :memberId AND d.fill_id = :fillId
+             AND NOT EXISTS (SELECT 1 FROM plan_outcomes o WHERE o.account_id = d.account_id
+               AND o.local_day = d.local_day AND o.meal_slot = d.meal_slot)
+             AND NOT EXISTS (SELECT 1 FROM diary_entries e WHERE e.account_id = d.account_id
+               AND e.local_day = d.local_day AND e.meal_slot = d.meal_slot)
+           RETURNING d.account_id, d.local_day, d.meal_slot
+         ), emptied AS (
+           DELETE FROM plan_items i USING gone WHERE i.account_id = gone.account_id
+             AND i.local_day = gone.local_day AND i.meal_slot = gone.meal_slot
+         )
+         SELECT 1 FROM gone`,
+        { memberId, fillId },
+      );
       return cleared.length;
     });
   }
 
-  /**
-   * It takes no advisory lock: the first statement checks that every meal is open and writes. A
-   * meal closed at the same moment keeps in the diary what was eaten, and adherence counts meals,
-   * not grams, so neither depends on which of the two came first.
-   */
   async setGrams(
     memberId: string,
     localDay: string,
     portions: readonly PlanPortion[],
     expected?: readonly PlanPortion[],
   ): Promise<boolean> {
-    const rows = await withAccount(this.#sequelize, memberId, async (transaction) => {
+    const rows = await this.#locked(memberId, async (transaction) => {
       const ids = JSON.stringify(expected?.map(({ id }) => id));
       const named = `local_day = :localDay
         AND id IN (SELECT value::uuid FROM jsonb_array_elements_text(CAST(:ids AS jsonb)))`;
@@ -244,7 +280,8 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
     memberId: string,
     meal: ClosedMeal,
     entries: readonly DiaryEntry[],
-  ): Promise<boolean> {
+    expected: readonly PlanPortion[],
+  ): Promise<'written' | 'closed' | 'changed'> {
     return this.#locked(memberId, async (transaction) => {
       const closed = await this.#run(
         transaction,
@@ -252,7 +289,15 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
         { memberId, ...meal },
       );
       if (closed.length > 0) {
-        return false;
+        return 'closed';
+      }
+      if (!await this.#holds(
+        transaction,
+        'local_day = :localDay AND meal_slot = :mealSlot',
+        { memberId, ...meal },
+        expected,
+      )) {
+        return 'changed';
       }
       const ids = await this.#diary.appendIn(transaction, entries);
       await this.#run(
@@ -261,7 +306,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
          VALUES (:memberId, :localDay, :mealSlot, :outcome, CAST(:ids AS jsonb))`,
         { memberId, ...meal, ids: JSON.stringify(ids) },
       );
-      return true;
+      return 'written';
     });
   }
 
@@ -380,20 +425,11 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
   ): Promise<PlannedDish[]> {
     const rows = await this.#query<DishRow>(
       memberId,
-      `SELECT to_char(local_day, 'YYYY-MM-DD') AS day, meal_slot, name, recipe_id,
-              saved_meal_id, scale, fill_id
+      `SELECT ${dishColumns}
        FROM planned_dishes WHERE ${where} ORDER BY local_day, meal_slot`,
       replacements,
     );
-    return rows.map((row) => ({
-      localDay: row.day,
-      mealSlot: row.meal_slot,
-      name: row.name,
-      recipeId: row.recipe_id,
-      savedMealId: row.saved_meal_id,
-      scale: Number(row.scale),
-      fillId: row.fill_id,
-    }));
+    return rows.map(dishOf);
   }
 
   async #items(
@@ -407,21 +443,34 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
        ORDER BY local_day, meal_slot, position`,
       replacements,
     );
-    return rows.map((row) => ({
-      id: row.id,
-      localDay: row.day,
-      mealSlot: row.meal_slot,
-      foodId: row.food_id,
-      ownFoodId: row.own_food_id,
-      foodName: row.food_name,
-      grams: Number(row.grams),
-    }));
+    return rows.map(itemOf);
   }
 
-  /**
-   * Whether these foods are exactly the expected ones. The rows stay locked until the write that
-   * follows ends, because setGrams changes them without the lock of the account.
-   */
+  async #anyClosed(
+    transaction: Transaction,
+    memberId: string,
+    keys: string,
+  ): Promise<boolean> {
+    const closed = await this.#run(
+      transaction,
+      `SELECT 1 FROM plan_outcomes WHERE account_id = :memberId AND ${inMeals} LIMIT 1`,
+      { memberId, keys },
+    );
+    return closed.length > 0;
+  }
+
+  async #clear(transaction: Transaction, memberId: string, keys: string): Promise<void> {
+    await ['plan_items', 'planned_dishes'].reduce(async (previous, table) => {
+      await previous;
+      await this.#run(
+        transaction,
+        `DELETE FROM ${table} WHERE account_id = :memberId AND ${inMeals}`,
+        { memberId, keys },
+      );
+    }, Promise.resolve());
+  }
+
+  /** Whether these foods are exactly the expected ones, under the lock of the plan. */
   async #holds(
     transaction: Transaction,
     where: string,
@@ -430,8 +479,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
   ): Promise<boolean> {
     const held = await this.#run<{ id: string; grams: string }>(
       transaction,
-      `SELECT id, grams FROM plan_items WHERE account_id = :memberId AND ${where}
-       ORDER BY id FOR UPDATE`,
+      `SELECT id, grams FROM plan_items WHERE account_id = :memberId AND ${where}`,
       replacements,
     );
     const grams = new Map(expected.map((one) => [one.id, one.grams.toFixed(3)]));
@@ -439,7 +487,7 @@ export default class PostgresPlanStore implements PlanStore, WeekFillStore {
       && held.every((row) => grams.get(row.id) === Number(row.grams).toFixed(3));
   }
 
-  /** One plan write of an account at a time, so closing and changing a meal never cross. */
+  /** One plan write of an account at a time, so what a write checks holds until it ends. */
   async #locked<Result>(
     memberId: string,
     work: (transaction: Transaction) => Promise<Result>,

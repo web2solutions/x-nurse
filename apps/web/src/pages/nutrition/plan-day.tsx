@@ -12,7 +12,7 @@ import type { TrayDish } from './dish-tray';
 import { FoodThumb } from './food-thumb';
 import { MealTable } from './meal-table';
 import {
-  amountsOf, canPlace, isOpenDay, loggedIn, type Amounts, type LoggedMeal, type PlanDay,
+  amountsOf, canPlace, energyOf, isOpenDay, loggedIn, type Amounts, type LoggedMeal, type PlanDay,
   type PlanMeal,
 } from './plan-data';
 import { OutcomeIcon } from './plan-week';
@@ -142,18 +142,21 @@ function Meal({
 
 /** The chosen day of the plan, with everything that can be done to it. */
 export function PlanDayPanel({
-  day, today, held, onPlace, onEdit,
+  day, today, still, held, onPlace, onEdit,
 }: {
   day: PlanDay;
   today: string;
+  /** Another week is on its way, so nothing on this one can change. */
+  still: boolean;
   held: TrayDish | null;
   onPlace: (slot: MealSlot) => void;
   onEdit: (slot: MealSlot) => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const open = isOpenDay(day.localDay, today);
+  const placeable = (slot: MealSlot) => !still && canPlace(day, slot, today);
   const editable = day.meals.map(({ mealSlot }) => mealSlot)
-    .filter((slot) => canPlace(day, slot, today));
+    .filter(placeable);
   const { logged } = day;
   return (
     <Card className="space-y-5 p-4 sm:p-5" data-testid="plan-day" data-day={day.localDay}>
@@ -184,7 +187,7 @@ export function PlanDayPanel({
         now={null}
         picked={picked}
         onPick={setPicked}
-        energy={day.planned.calories}
+        energy={energyOf(day)}
         target={day.target?.calories ?? null}
         stateNames={{ logged: 'Comido', planned: 'No plano', suggested: 'Sugestão' }}
         actions={({ slot }) => (
@@ -203,7 +206,7 @@ export function PlanDayPanel({
             slot={slot}
             meal={day.meals.find(({ mealSlot }) => mealSlot === slot)}
             logged={loggedIn(day, slot)}
-            editable={canPlace(day, slot, today)}
+            editable={placeable(slot)}
             held={held}
             onPlace={onPlace}
             onEdit={onEdit}

@@ -53,8 +53,18 @@ export const mealTitle = ({ dish, items }: Pick<PlanMeal, 'dish' | 'items'>): st
 export type LoggedMeal = NonNullable<PlanDay['logged']>['meals'][number];
 
 /** What the diary of today has for a meal; it takes the place of the plan (029/FR-022). */
-export const loggedIn = ({ logged }: PlanDay, slot: MealSlot): LoggedMeal | undefined => (
+export const loggedIn = ({ logged }: PlanDay, slot: MealSlot | null): LoggedMeal | undefined => (
   logged?.meals.find(({ mealSlot }) => mealSlot === slot)
+);
+
+/** The energy of everything on the table of a day: eaten, and still planned (029/FR-022). */
+export const energyOf = ({ logged, planned }: PlanDay): number => (
+  logged === null ? planned.calories : logged.consumed.calories + logged.ahead
+);
+
+/** The foods of a planned meal on the screen, so a write can refuse a plan that changed. */
+export const seenIn = (meal: Pick<PlanMeal, 'items'> | undefined) => (
+  meal === undefined ? {} : { expected: meal.items.map(({ id, grams }) => ({ id, grams })) }
 );
 
 /** The energy and the macronutrients of a day: eaten, for today, and planned for the others. */

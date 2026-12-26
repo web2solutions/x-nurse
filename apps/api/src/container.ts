@@ -1049,6 +1049,7 @@ export default class Container {
       .add('DELETE', nutritionPaths.memberPlanFill, (request) => plan.undoFill(request))
       .add('PUT', nutritionPaths.memberPlanMeals, (request) => plan.setMeal(request))
       .add('POST', nutritionPaths.memberPlanCopies, (request) => plan.copy(request))
+      .add('PUT', nutritionPaths.memberPlanCopies, (request) => plan.restore(request))
       .add('POST', nutritionPaths.memberPlanAdjustments, (request) => plan.adjust(request))
       .add('PUT', nutritionPaths.memberPlanPortions, (request) => plan.setPortions(request))
       .add('POST', nutritionPaths.memberPlanOutcomes, (request) => plan.close(request))

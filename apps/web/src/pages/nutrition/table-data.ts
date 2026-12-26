@@ -3,7 +3,7 @@ import {
   type ShelfFood,
 } from '@x-nurse/contracts';
 import { nutrientIn } from './amounts';
-import type { PlanDay, PlanMeal } from './plan-data';
+import { loggedIn, type PlanDay, type PlanMeal } from './plan-data';
 
 /** One meal of a day, as it goes on the plate. */
 export type TableMeal = {
@@ -33,8 +33,13 @@ const unknownFood = (name: string): ShelfFood => ({
   label: null,
 });
 
+type LoggedFood = Pick<
+DiaryEntryView,
+'foodId' | 'ownFoodId' | 'foodName' | 'category' | 'glycemicIndex' | 'grams' | 'nutrients'
+>;
+
 /** A logged entry holds the values of its grams, so they go back to 100 g. */
-function loggedPortion(entry: DiaryEntryView): TableMeal['portions'][number] {
+function loggedPortion(entry: LoggedFood): TableMeal['portions'][number] {
   return {
     grams: entry.grams,
     food: {
@@ -82,10 +87,25 @@ export function tableOfDay(day: NutritionDayView): TableMeal[] {
   });
 }
 
-export const tableOfPlan = (day: PlanDay): TableMeal[] => mealSlots.flatMap((slot) => {
-  const meal = day.meals.find(({ mealSlot }) => mealSlot === slot);
-  return meal === undefined ? [] : [plannedMeal(meal)];
-});
+/** The meals of a day of the week. Today, what the diary has takes the place of the plan. */
+export const tableOfPlan = (day: PlanDay): TableMeal[] => (
+  [...mealSlots, null].flatMap((slot): TableMeal[] => {
+    const logged = loggedIn(day, slot);
+    if (logged !== undefined) {
+      return [{
+        slot,
+        state: 'logged',
+        dish: null,
+        size: 1,
+        calories: logged.calories,
+        portions: logged.foods.map(loggedPortion),
+        gone: [],
+      }];
+    }
+    const meal = day.meals.find(({ mealSlot }) => mealSlot === slot);
+    return meal === undefined ? [] : [plannedMeal(meal)];
+  })
+);
 
 export const offeredKey = (dish: Pick<OfferedDish, 'recipeId' | 'savedMealId'>): string => (
   dish.recipeId ?? dish.savedMealId ?? ''

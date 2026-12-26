@@ -363,6 +363,8 @@ import {
   remindersSchema,
   planAdjustmentSchema,
   planMealResultSchema,
+  planCopyResultSchema,
+  savedMealResultSchema,
   planViewSchema,
   nextMealSchema,
   planFillSchema,
@@ -389,6 +391,8 @@ import {
   type PlanAdjustment,
   type PlanAdjustmentInput,
   type PlanCopyInput,
+  type PlanCopyResult,
+  type PlanRestoreInput,
   type PlanMealInput,
   type PlanOutcomeInput,
   type PlanMealResult,
@@ -2334,11 +2338,14 @@ export default class ApiClient {
   }
 
   /** Writes a new saved meal or recipe, or replaces the one the id names (014/FR-045). */
-  async saveMeal(token: string, input: SavedMealInput, id?: string): Promise<void> {
+  /** Saves a meal and answers its id. */
+  async saveMeal(token: string, input: SavedMealInput, id?: string): Promise<string> {
     const path = id === undefined
       ? nutritionPaths.memberSavedMeals
       : nutritionPath(nutritionPaths.memberSavedMeal, { id });
-    await this.#post(path, input, ApiClient.#bearer(token), id === undefined ? 'POST' : 'PUT');
+    return savedMealResultSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token), id === undefined ? 'POST' : 'PUT'),
+    ).id;
   }
 
   async deleteSavedMeal(token: string, id: string): Promise<void> {
@@ -2504,8 +2511,15 @@ export default class ApiClient {
     ).cleared;
   }
 
-  async copyPlan(token: string, input: PlanCopyInput): Promise<void> {
-    await this.#post(nutritionPaths.memberPlanCopies, input, ApiClient.#bearer(token));
+  async copyPlan(token: string, input: PlanCopyInput): Promise<PlanCopyResult> {
+    return planCopyResultSchema.parse(
+      await this.#post(nutritionPaths.memberPlanCopies, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  /** Gives meals back what they had, all of them or none (029/FR-005). */
+  async restorePlan(token: string, input: PlanRestoreInput): Promise<void> {
+    await this.#post(nutritionPaths.memberPlanCopies, input, ApiClient.#bearer(token), 'PUT');
   }
 
   /** New grams for the chosen foods; nothing is saved (014/AC-042.1). */

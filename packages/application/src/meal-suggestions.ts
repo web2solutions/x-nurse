@@ -118,9 +118,9 @@ export default class MealSuggestions {
         localDay, mealSlot, planned: false, left, dishes: [],
       };
     }
-    // A planned meal has its energy set apart, except the one on the plate.
+    // The meals still to come have their energy set apart. One that was skipped does not.
     const waiting = planned.filter((meal) => (
-      meal.mealSlot !== mealSlot && states[meal.mealSlot] === 'planned'
+      mealSlots.indexOf(meal.mealSlot) > mealSlots.indexOf(mealSlot) && states[meal.mealSlot] === 'planned'
     )).reduce((sum, { calories }) => sum + calories, 0);
     const free = mealSlots.slice(mealSlots.indexOf(mealSlot) + 1)
       .filter((slot) => (states[slot] ?? 'free') === 'free');

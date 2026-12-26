@@ -173,8 +173,9 @@ export type {
 } from './meal-suggestions';
 export { default as NutritionPlan, planAdherenceDays } from './nutrition-plan';
 export type {
-  ClosedMeal, DishRef, LoggedToday, MealKey, PlannedDish, PlanAdherence, PlanAdherenceReader,
-  PlanItem, PlanPortion, PlannedDay, PlannedMeal,
+  ClosedMeal, CopiedMeal, DishRef, LoggedToday, MealKey, PlannedDish, PlanAdherence,
+  PlanAdherenceReader,
+  PlanContents, PlanItem, PlanPortion, PlannedDay, PlannedMeal,
   PlanOutcome, PlanResult, PlanStore, PlanView, ShoppingLine,
 } from './nutrition-plan';
 export type { NutritionAssessment, StoredAssessment } from './nutrition-assessment';

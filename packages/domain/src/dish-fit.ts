@@ -60,6 +60,11 @@ export default class DishFit {
     );
   }
 
+  /** Whether a food can be weighed and logged at every size a dish may take. */
+  static measurable(grams: number): boolean {
+    return Number((grams * least).toFixed(3)) > 0 && grams * most <= 10_000;
+  }
+
   /** The size that brings a dish closest to the aim, by tenths. With no aim it is one portion. */
   static size(calories: number, aim: number | null): number {
     if (aim === null || calories <= 0) {

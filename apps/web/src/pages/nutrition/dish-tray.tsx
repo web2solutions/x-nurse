@@ -27,7 +27,7 @@ export type TrayDish = {
   readonly savedMealId: string | null;
   /** The foods of one portion; null for a recipe, whose foods are read when it is placed. */
   readonly items: readonly {
-    foodId: string | null; ownFoodId: string | null; grams: number;
+    name: string; foodId: string | null; ownFoodId: string | null; grams: number;
   }[] | null;
 };
 
@@ -40,7 +40,12 @@ export async function foodsOf(token: string, dish: TrayDish) {
   }
   const recipe: DietRecipeView = await api.nutritionDietRecipe(token, dish.recipeId!);
   return recipe.items.some(({ retired }) => retired) ? null : recipe.items.map((item) => (
-    { foodId: item.foodId, ownFoodId: null, grams: gramsAt(recipe, item.grams, 1) }
+    {
+      name: item.foodName,
+      foodId: item.foodId,
+      ownFoodId: null,
+      grams: gramsAt(recipe, item.grams, 1),
+    }
   ));
 }
 
@@ -75,7 +80,7 @@ export function DishTray({
         recipeId: null,
         savedMealId: meal.id,
         items: foods.map(({ food, grams }) => (
-          { ...refOf(food), grams: Number(grams.toFixed(3)) }
+          { ...refOf(food), name: food.name, grams: Number(grams.toFixed(3)) }
         )),
       }];
   });

@@ -1,4 +1,4 @@
-import type { Food, OwnFood } from '@x-nurse/domain';
+import { DishFit, type Food, type OwnFood } from '@x-nurse/domain';
 import type { SavedMeal, SavedMealItem } from './food-shelf';
 import type LoggableFoods from './loggable-foods';
 import type { FoodRef } from './loggable-foods';
@@ -45,7 +45,8 @@ type Source = Omit<Dish, 'foods' | 'calories'> & {
 /**
  * Every dish a member can be offered: the catalog recipes and their own saved meals, inside a
  * diet when there is one. A dish with a food the member avoids, with one that left the catalog,
- * or with an unknown energy is never offered. It can still be opened and planned by hand.
+ * with an unknown energy, or with an amount no scale can weigh is never offered. It can still be
+ * opened and planned by hand.
  */
 export default class DishBook {
   readonly #catalog: DishCatalog;
@@ -101,7 +102,9 @@ export default class DishBook {
       from += items.length;
       const known = foods.flatMap(({ food, grams }) => (food === null ? [] : [{ food, grams }]));
       const calories = DishBook.#calories(known);
-      return known.length < items.length || calories === null || calories <= 0
+      const weighed = known.length === items.length
+        && known.every(({ grams }) => DishFit.measurable(grams));
+      return !weighed || calories === null || calories <= 0
         ? []
         : [{ ...source, calories, foods: known }];
     });

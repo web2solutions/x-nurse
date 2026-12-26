@@ -5,11 +5,11 @@ import {
 } from 'lucide-react';
 import type { MealSlot } from '@x-nurse/contracts';
 import {
-  Button, ToastViewport, Toasts,
+  Button, Dialog, ToastViewport, Toasts,
 } from '@x-nurse/ui';
 import { api } from '../../api';
 import { NutritionNav } from '../nutrition-hooks';
-import { dayText, shiftDay } from './amounts';
+import { dayText, keyOf, shiftDay } from './amounts';
 import { mealNames, planCopy } from './copy';
 import { dishName } from './dish-data';
 import { DishTray, foodsOf, type TrayDish } from './dish-tray';
@@ -23,7 +23,7 @@ import { PlanMealEditor } from './plan-meal';
 import { Shopping } from './plan-shopping';
 import { PlanWeek } from './plan-week';
 import { placeMeal } from './plan-write';
-import { usePlan, useRun } from './use-nutrition';
+import { useFoodShelf, usePlan, useRun } from './use-nutrition';
 import { Notice } from './notice';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
@@ -31,6 +31,15 @@ const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
 type Open =
   | { view: 'meal'; day: string; slot: MealSlot }
   | { view: 'copy-day' | 'copy-week' | 'adjust' };
+
+type Placing = {
+  localDay: string;
+  slot: MealSlot;
+  dish: TrayDish;
+  items: NonNullable<Awaited<ReturnType<typeof foodsOf>>>;
+  /** The foods of the dish that the member avoids. */
+  avoided: readonly string[];
+};
 
 const short = (day: string) => dayText(day, { day: 'numeric', month: 'short' });
 
@@ -46,6 +55,9 @@ export function NutritionPlanPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const [closed, setClosed] = useState<string | null>(null);
   const [held, setHeld] = useState<TrayDish | null>(null);
+  /** A dish with a food the member avoids, waiting for them to decide (029/FR-032). */
+  const [asking, setAsking] = useState<Placing | null>(null);
+  const shelf = useFoodShelf();
   const view = query.data;
   const go = (day: string) => {
     setFailure(null);
@@ -74,25 +86,43 @@ export function NutritionPlanPage() {
   const close = () => setOpen(null);
   const free = days.reduce((sum, one) => sum + freeMeals(one, today).length, 0);
   const title = free === 0 ? '' : `: ${mealCount(free)} ${free === 1 ? 'livre' : 'livres'}`;
+  // The week on the screen is not the one that was asked for, until that one arrives.
+  const still = busy || query.isPlaceholderData;
+  const put = (token: string, {
+    localDay, slot, dish, items,
+  }: Omit<Placing, 'avoided'>) => placeMeal(
+    token,
+    {
+      localDay,
+      mealSlot: slot,
+      items: items.map(({ foodId, ownFoodId, grams }) => ({ foodId, ownFoodId, grams })),
+      dish: { recipeId: dish.recipeId, savedMealId: dish.savedMealId, scale: 1 },
+    },
+    days.find((one) => one.localDay === localDay)?.meals.find(({ mealSlot }) => mealSlot === slot),
+    `${dishName(dish.name).dish} em ${mealNames[slot]}, ${short(localDay)}`,
+  );
   const place = (localDay: string, slot: MealSlot) => {
     const dish = held;
-    if (dish === null || busy) {
+    if (dish === null || still) {
       return;
     }
     setHeld(null);
-    const before = days.find((one) => one.localDay === localDay)?.meals
-      .find(({ mealSlot }) => mealSlot === slot);
     run(async (token) => {
       const items = await foodsOf(token, dish);
       if (items === null) {
         return { text: `${dishName(dish.name).dish} tem alimento que saiu do catálogo e não foi para o plano`, undo: null };
       }
-      return placeMeal(token, {
-        localDay,
-        mealSlot: slot,
-        items: [...items],
-        dish: { recipeId: dish.recipeId, savedMealId: dish.savedMealId, scale: 1 },
-      }, before, `${dishName(dish.name).dish} em ${mealNames[slot]}, ${short(localDay)}`);
+      const marked = new Set((shelf.data ?? await api.foodShelf(token)).avoided.map(keyOf));
+      const avoided = [...new Set(items.filter((item) => marked.has(keyOf(item)))
+        .map(({ name }) => name))];
+      const placing = {
+        localDay, slot, dish, items,
+      };
+      if (avoided.length > 0) {
+        setAsking({ ...placing, avoided });
+        return undefined;
+      }
+      return put(token, placing);
     }).then(setFailure).catch(() => undefined);
   };
   const fill = () => {
@@ -145,19 +175,19 @@ export function NutritionPlanPage() {
         )}
         <div className="flex flex-wrap gap-2 xl:ml-auto">
         {free === 0 ? null : (
-          <Button data-testid="plan-fill" disabled={busy} onClick={fill}>
+          <Button data-testid="plan-fill" disabled={still} onClick={fill}>
             <WandSparkles />
             Preencher o que falta
           </Button>
         )}
         {day.meals.length === 0 ? null : (
-          <Button variant="outline" data-testid="plan-copy" onClick={() => setOpen({ view: 'copy-day' })}>
+          <Button variant="outline" data-testid="plan-copy" disabled={still} onClick={() => setOpen({ view: 'copy-day' })}>
             <CopyPlus />
             Copiar para…
           </Button>
         )}
         {canAdjust(day, today) ? (
-          <Button variant="outline" data-testid="plan-adjust" onClick={() => setOpen({ view: 'adjust' })}>
+          <Button variant="outline" data-testid="plan-adjust" disabled={still} onClick={() => setOpen({ view: 'adjust' })}>
             <SlidersHorizontal />
             Ajustar porções
           </Button>
@@ -166,7 +196,7 @@ export function NutritionPlanPage() {
           <p className="text-sm text-muted" data-testid="plan-copy-week-closed">{planCopy.noNext}</p>
         ) : null}
         {repeat.length === 0 ? null : (
-          <Button variant="outline" data-testid="plan-copy-week" onClick={() => setOpen({ view: 'copy-week' })}>
+          <Button variant="outline" data-testid="plan-copy-week" disabled={still} onClick={() => setOpen({ view: 'copy-week' })}>
             <CopyPlus />
             Repetir na próxima
           </Button>
@@ -192,6 +222,9 @@ export function NutritionPlanPage() {
             held={held}
             onPlace={place}
             onEdit={(localDay, slot) => {
+              if (query.isPlaceholderData) {
+                return;
+              }
               setClosed(null);
               setOpen({ view: 'meal', day: localDay, slot });
             }}
@@ -200,6 +233,7 @@ export function NutritionPlanPage() {
         <PlanDayPanel
           day={day}
           today={today}
+          still={query.isPlaceholderData}
           held={held}
           onPlace={(slot) => place(day.localDay, slot)}
           onEdit={(slot) => setOpen({ view: 'meal', day: day.localDay, slot })}
@@ -207,6 +241,34 @@ export function NutritionPlanPage() {
         <Shopping lines={view.shopping} week={monday} run={run} onFailure={setFailure} />
       </div>
       <Notice of="own" />
+      {asking === null ? null : (
+        <Dialog
+          open
+          onClose={() => setAsking(null)}
+          title="Este prato tem alimento que você evita"
+          description={`${dishName(asking.dish.name).dish} leva ${asking.avoided.join(', ')}.`}
+        >
+          <div className="flex flex-wrap gap-2" data-testid="plan-avoided">
+            <Button
+              variant="outline"
+              data-testid="plan-avoided-other"
+              onClick={() => setAsking(null)}
+            >
+              Escolher outro prato
+            </Button>
+            <Button
+              data-testid="plan-avoided-place"
+              disabled={busy}
+              onClick={() => {
+                setAsking(null);
+                run((token) => put(token, asking)).then(setFailure).catch(() => undefined);
+              }}
+            >
+              Pôr mesmo assim
+            </Button>
+          </div>
+        </Dialog>
+      )}
       {open?.view === 'meal' && edited !== undefined ? (
         <PlanMealEditor day={edited} slot={open.slot} run={run} busy={busy} onClose={close} />
       ) : null}

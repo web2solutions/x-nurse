@@ -22,7 +22,7 @@ import { Logger } from './logger';
 import { MealTable } from './meal-table';
 import { Meals } from './meals';
 import { NextDishes } from './next-dishes';
-import { mealTitle } from './plan-data';
+import { mealTitle, seenIn } from './plan-data';
 import { Rail } from './rail';
 import {
   offeredKey, tableOfDay, tableOfDish, withDish, type TableMeal,
@@ -112,6 +112,7 @@ export function NutritionDayPage() {
   });
   const ahead = useNextMeal(day !== undefined && isToday ? day.today : undefined);
   const next = isToday ? ahead.data : undefined;
+  const plannedIn = (slot: MealSlot) => day?.plan.find(({ mealSlot }) => mealSlot === slot);
   const eat = (slot: MealSlot, scale = 1) => {
     run((token) => api.closePlannedMeal(token, {
       localDay: day!.localDay,
@@ -119,6 +120,7 @@ export function NutritionDayPage() {
       outcome: 'eaten',
       eatenAt: isToday ? clock() : null,
       ...(scale === 1 ? {} : { scale }),
+      ...seenIn(plannedIn(slot)),
     }).then(() => ({
       text: `${mealNames[slot]} registrado como planejado`,
       undo: (bearer) => api.reopenPlannedMeal(bearer, day!.localDay, slot),
@@ -137,7 +139,9 @@ export function NutritionDayPage() {
       };
       const text = `${dish} em ${mealNames[slot!]}`;
       if (planned) {
-        await api.closePlannedMeal(token, { ...meal, outcome: 'replaced' });
+        await api.closePlannedMeal(token, {
+          ...meal, outcome: 'replaced', ...seenIn(plannedIn(slot!)),
+        });
         return { text, undo: (bearer) => api.reopenPlannedMeal(bearer, meal.localDay, slot!) };
       }
       return { text, undo: undoLog(await api.logMeal(token, meal)) };

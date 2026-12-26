@@ -78,7 +78,8 @@ export const groupExportPayloadSchema = z.object({
     recordedTargets: exportRows,
     nutritionAssessments: exportRows,
     planItems: exportRows,
-    plannedDishes: exportRows,
+    /** An export made before the plan kept its dishes does not have them (029/FR-021). */
+    plannedDishes: exportRows.default([]),
     planOutcomes: exportRows,
     shoppingTicks: exportRows,
     dayCheckIns: exportRows,

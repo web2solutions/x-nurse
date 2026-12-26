@@ -89,7 +89,7 @@ export function PlanCopy({
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          run((token) => copyDays(token, pairs, days, `Plano copiado para ${count}`))
+          run((token) => copyDays(token, pairs, `Plano copiado para ${count}`))
             .then((reason) => {
               setFailure(reason);
               if (reason === null) {

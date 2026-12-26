@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { NutritionDayView } from '@x-nurse/contracts';
 import { mealOf } from './meal-data';
-import { firstMeal, tableOfDay } from './table-data';
+import { energyOf, type PlanDay } from './plan-data';
+import { firstMeal, tableOfDay, tableOfPlan } from './table-data';
 
 const entry = (mealSlot: string | null, change = {}) => ({
   id: String(mealSlot),
@@ -40,6 +41,30 @@ describe('029/FR-016 the meals of a day on the plate', () => {
       .toEqual([['lunch', 'logged'], ['dinner', 'planned'], [null, 'logged']]);
     expect(meals[1]!.gone).toEqual(['Sumiu']);
     expect(mealOf(meals[1]!.portions).calories).toBeNull();
+  });
+
+  test('029/FR-022 today in Semana the diary takes the place of the plan', () => {
+    const today = {
+      meals: [planned('lunch', 'eaten'), planned('dinner')],
+      planned: { calories: 200 },
+      logged: {
+        consumed: { calories: 520 },
+        ahead: 100,
+        meals: [
+          { mealSlot: 'breakfast', calories: 260, foods: [entry('breakfast')] },
+          { mealSlot: 'lunch', calories: 260, foods: [entry('lunch')] },
+          { mealSlot: null, calories: 260, foods: [entry(null)] },
+        ],
+      },
+    } as unknown as PlanDay;
+    const meals = tableOfPlan(today);
+    expect(meals.map(({ slot, state }) => [slot, state])).toEqual([
+      ['breakfast', 'logged'], ['lunch', 'logged'], ['dinner', 'planned'], [null, 'logged'],
+    ]);
+    expect(meals[1]!.portions[0]!.grams).toBe(200);
+    expect(mealOf(meals[1]!.portions).calories).toBeCloseTo(260);
+    expect(energyOf(today)).toBe(620);
+    expect(energyOf({ ...today, logged: null })).toBe(200);
   });
 
   test('a logged entry gives back the values it was saved with', () => {

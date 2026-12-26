@@ -3,7 +3,7 @@ import {
   expect, test, type APIRequestContext, type Locator, type Page,
 } from '@playwright/test';
 import {
-  api, bearer, db, holdRecipeCatalog, logInto, logWeight, member, openNutrition, readDay,
+  accountId, api, bearer, db, holdRecipeCatalog, logInto, logWeight, member, openNutrition, readDay,
   resetAttempts, seedFoods,
   setProfile, shiftDay, signInMemberUi,
 } from './nutrition-support';
@@ -327,8 +327,213 @@ test('029/AC-022.1 and 029/AC-024.1 Semana shows today from the diary, and buys 
   await expect(page.getByTestId('plan-against')).toContainText('600');
   await expect(page.getByTestId('plan-ahead')).toContainText('160 kcal');
   await expect(page.getByTestId(`plan-cell-${today}-breakfast`)).toHaveAttribute('data-state', 'logged');
+  // The plate has what was eaten, at its size, and what the diary has without a plan.
+  const table = page.getByTestId('meal-table');
+  await page.getByTestId('table-slot-lunch').click();
+  await expect(table.getByTestId('meal-table-state')).toHaveText('Comido');
+  await expect(table).toContainText('360 kcal');
+  await page.getByTestId('table-slot-breakfast').click();
+  await expect(table.getByTestId('meal-table-state')).toHaveText('Comido');
+  await expect(table).toContainText('110 kcal');
+  await page.getByTestId('table-slot-supper').click();
+  await expect(table.getByTestId('meal-table-state')).toHaveText('No plano');
   await expect(page.getByTestId(`shopping-${bean}`)).toContainText('80 g');
   await expect(page.getByTestId(`shopping-${rice}`)).toHaveCount(0);
+});
+
+type Portion = { id: string; grams: number };
+type Held = { days: { localDay: string; meals: { mealSlot: string; items: Portion[] }[] }[] };
+
+test('029/AC-005.4 the undo of a copy keeps what another device changed, and survives a failure', async ({ page, request }) => {
+  const [oat, egg] = await seedFoods(['Aveia', 'Ovo'].map((name) => (
+    { namePt: unique(name), nutrients: { calories: 200 } }
+  )));
+  const a = await member(request, 'copy-undo');
+  const { today } = await readDay(request, a.token);
+  const from = shiftDay(today, 7);
+  const target = shiftDay(from, 7);
+  await planMeal(request, a.token, from, 'breakfast', oat!, 50);
+  await planMeal(request, a.token, from, 'lunch', oat!, 60);
+  await planMeal(request, a.token, target, 'breakfast', egg!, 70);
+  await planMeal(request, a.token, target, 'lunch', egg!, 80);
+  const now = async () => contents(await read<Plan>(request, a.token, `plan?day=${target}`));
+  const before = await now();
+  await enter(page, a.email, `/nutricao/plano?dia=${from}`);
+  const copy = async () => {
+    await page.getByTestId('plan-copy').click();
+    await page.getByTestId(`plan-copy-to-${target}`).check();
+    await page.getByTestId('plan-copy-confirm').click();
+    await expect(page.getByText('Plano copiado para 1 dia').last()).toBeVisible();
+  };
+  // The way back fails once, and then gives everything back.
+  await copy();
+  let failed = false;
+  await page.route('**/plan/copies', async (route) => {
+    if (route.request().method() === 'PUT' && !failed) {
+      failed = true;
+      await route.abort();
+    } else {
+      await route.continue();
+    }
+  });
+  await undo(page).click();
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByText('Desfeito')).toBeVisible();
+  expect(failed).toBe(true);
+  expect(await now()).toEqual(before);
+  await page.unroute('**/plan/copies');
+
+  // Another device changes the copied lunch before the answer of the copy arrives.
+  await page.reload();
+  await page.route('**/plan/copies', async (route) => {
+    const response = await route.fetch();
+    if (route.request().method() === 'POST') {
+      await planMeal(request, a.token, target, 'lunch', egg!, 99);
+    }
+    await route.fulfill({ response });
+  });
+  await copy();
+  const other = await now();
+  await undo(page).click();
+  await expect(page.getByText('O plano mudou depois de você salvar')).toBeVisible();
+  expect(await now()).toEqual(other);
+});
+
+test('029/FR-012 Comi este prato logs the plate on the screen, never one that took its place', async ({ page, request }) => {
+  const names = [unique('Arroz'), unique('Feijao')];
+  const [rice, bean] = await seedFoods(names.map((namePt) => (
+    { namePt, nutrients: { calories: 100 } }
+  )));
+  const a = await member(request, 'eat-seen');
+  const { today } = await readDay(request, a.token);
+  await planMeal(request, a.token, today, 'supper', rice!, 100);
+  await enter(page, a.email);
+  const table = page.getByTestId('meal-table');
+  await expect(table).toContainText(names[0]!);
+  await planMeal(request, a.token, today, 'supper', bean!, 200);
+  await table.getByTestId('meal-table-eat').click();
+  await expect(page.getByTestId('nutrition-failure')).toContainText('O plano mudou');
+  expect((await readDay(request, a.token)).entries).toEqual([]);
+  await expect(table).toContainText(names[1]!);
+  await table.getByTestId('meal-table-eat').click();
+  await expect(page.getByTestId('strip-supper')).toHaveAttribute('data-state', 'logged');
+  expect((await readDay(request, a.token)).entries)
+    .toMatchObject([{ foodName: names[1], grams: 200 }]);
+});
+
+test('029/FR-023 grams changed while a fill is undone stay in the plan', async ({ request }) => {
+  const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 130 } }]);
+  const a = await member(request, 'fill-race');
+  const { today } = await readDay(request, a.token);
+  const day = shiftDay(today, 7);
+  await write(request, a.token, 'saved-meals', {
+    name: 'Prato da casa', items: [{ foodId: rice, ownFoodId: null, grams: 300 }],
+  }, 'POST');
+  const filled = await (await request.post(`${root}/plan/fill`, {
+    headers: bearer(a.token), data: { localDay: day },
+  })).json() as { fillId: string };
+  const meals = async () => (await read<Held>(request, a.token, `plan?day=${day}`)).days
+    .flatMap(({ localDay, meals: own }) => own.map((meal) => ({ ...meal, localDay })));
+  const chosen = (await meals())[0]!;
+  const client = await db();
+  try {
+    const id = await accountId(client, a.email);
+    const waiting = async () => (await client.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pg_locks waits JOIN pg_locks mine
+         USING (locktype, database, classid, objid, objsubid)
+       WHERE waits.locktype = 'advisory' AND NOT waits.granted
+         AND mine.granted AND mine.pid = pg_backend_pid()`,
+    )).rows[0]!.n;
+    // Both writes wait for the plan of the account, and run in the order they came.
+    await client.query('BEGIN');
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtextextended('nutrition-plan:' || $1, 0))",
+      [id],
+    );
+    const change = write(request, a.token, 'plan/portions', {
+      localDay: chosen.localDay, portions: [{ id: chosen.items[0]!.id, grams: 123 }],
+    });
+    await expect.poll(waiting).toBe(1);
+    const undone = write(request, a.token, `plan/fill/${filled.fillId}`, undefined, 'DELETE');
+    await expect.poll(waiting).toBe(2);
+    await client.query('COMMIT');
+    await Promise.all([change, undone]);
+  } finally {
+    await client.end();
+  }
+  const left = await meals();
+  expect(left.map(({ localDay, mealSlot }) => [localDay, mealSlot]))
+    .toEqual([[chosen.localDay, chosen.mealSlot]]);
+  expect(left[0]!.items.find(({ id }) => id === chosen.items[0]!.id)?.grams).toBe(123);
+});
+
+test('029/FR-023 a week on its way changes nothing until it is on the screen', async ({ page, request }) => {
+  const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 130 } }]);
+  const a = await member(request, 'week-slow');
+  const { today } = await readDay(request, a.token);
+  const day = shiftDay(today, 7);
+  await planMeal(request, a.token, day, 'lunch', rice!, 100);
+  await enter(page, a.email, `/nutricao/plano?dia=${day}`);
+  await expect(page.getByTestId('plan-fill')).toBeEnabled();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/plan\?day=/u, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.getByTestId('plan-next').click();
+  await Promise.all(['plan-fill', 'plan-copy-week'].map((id) => (
+    expect(page.getByTestId(id)).toBeDisabled()
+  )));
+  await expect(page.getByTestId('plan-edit-dinner')).toHaveCount(0);
+  release();
+  await expect(page.getByTestId('plan-fill')).toBeEnabled();
+  await expect(page.getByTestId('plan-edit-dinner')).toBeVisible();
+});
+
+test('029/FR-005 a deleted meal comes back once, even when its diets fail at first', async ({ page, request }) => {
+  const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 130 } }]);
+  const a = await member(request, 'meal-back');
+  const created = await request.post(`${root}/saved-meals`, {
+    headers: bearer(a.token),
+    data: { name: 'Prato da casa', items: [{ foodId: rice, ownFoodId: null, grams: 100 }] },
+  });
+  const { id } = await created.json() as { id: string };
+  await write(request, a.token, `saved-meals/${id}/diets`, { diets: ['vegana'] });
+  await enter(page, a.email);
+  await page.getByTestId('nutrition-start').click();
+  await page.getByRole('tab', { name: 'Refeições' }).click();
+  await page.getByRole('button', { name: 'Excluir Prato da casa' }).click();
+  await page.getByRole('button', { name: 'Confirmar exclusão de Prato da casa' }).click();
+  await expect(page.getByText('Refeição salva excluída')).toBeVisible();
+  await page.route('**/saved-meals/*/diets', (route) => route.abort(), { times: 1 });
+  await undo(page).click();
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByText('Desfeito')).toBeVisible();
+  const { savedMeals } = await read<{ savedMeals: { id: string; name: string }[] }>(request, a.token, 'shelf');
+  expect(savedMeals).toHaveLength(1);
+  expect(await read(request, a.token, 'diet-tags'))
+    .toMatchObject({ meals: [{ id: savedMeals[0]!.id, diets: ['vegana'] }] });
+});
+
+test('029/AC-032.2 a dish of the member with an avoided food is named before it goes to the week', async ({ page, request }) => {
+  const name = unique('Amendoim');
+  const [peanut] = await seedFoods([{ namePt: name, nutrients: { calories: 560 } }]);
+  const a = await member(request, 'avoid-saved');
+  const { today } = await readDay(request, a.token);
+  const day = shiftDay(today, 7);
+  await write(request, a.token, 'saved-meals', {
+    name: 'Prato da casa', items: [{ foodId: peanut, ownFoodId: null, grams: 40 }],
+  }, 'POST');
+  await write(request, a.token, 'avoided', { foodId: peanut, ownFoodId: null, avoided: true });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await enter(page, a.email, `/nutricao/plano?dia=${day}`);
+  await page.getByTestId('dish-tray').getByRole('button', { name: /Prato da casa/u }).click();
+  await page.getByTestId('plan-place-lunch').click();
+  const asked = page.getByRole('dialog', { name: 'Este prato tem alimento que você evita' });
+  await expect(asked).toContainText(name);
+  await asked.getByTestId('plan-avoided-place').click();
+  await expect(page.getByTestId('plan-dish-lunch')).toHaveText('Prato da casa');
 });
 
 /** Dishes of this suite: for each occasion, one more than its meals need without repeating. */
@@ -474,6 +679,42 @@ test.describe('with dishes in the catalog', () => {
     await expect(page.getByTestId(`plan-cell-${day}-dinner`)).toHaveAttribute('data-state', 'planned');
     await undo(page).click();
     await expect(page.getByTestId(`plan-cell-${day}-dinner`)).toHaveAttribute('data-state', 'free');
+  });
+
+  test('029/AC-032.2 a recipe with an avoided food waits for the member to decide', async ({ page, request }) => {
+    const a = await member(request, 'avoid-recipe');
+    const { today } = await readDay(request, a.token);
+    const day = shiftDay(today, 7);
+    const client = await db();
+    try {
+      const { rows } = await client.query<{ food_id: string }>(
+        'SELECT food_id FROM catalog_recipe_items WHERE recipe_id = $1',
+        [ids[0]],
+      );
+      await write(request, a.token, 'avoided', {
+        foodId: rows[0]!.food_id, ownFoodId: null, avoided: true,
+      });
+    } finally {
+      await client.end();
+    }
+    await enter(page, a.email, `/nutricao/plano?dia=${day}`);
+    const cell = page.getByTestId(`plan-cell-${day}-breakfast`);
+    await page.getByTestId('tray-search').fill('Prato breakfast 0');
+    const hold = async () => {
+      await page.getByTestId(`tray-dish-${ids[0]}`).focus();
+      await page.keyboard.press('Enter');
+      await cell.focus();
+      await page.keyboard.press('Enter');
+    };
+    await hold();
+    const asked = page.getByRole('dialog', { name: 'Este prato tem alimento que você evita' });
+    await expect(asked).toContainText('Base');
+    await asked.getByTestId('plan-avoided-other').click();
+    await expect(asked).toHaveCount(0);
+    await expect(cell).toHaveAttribute('data-state', 'free');
+    await hold();
+    await asked.getByTestId('plan-avoided-place').click();
+    await expect(cell).toHaveAttribute('data-state', 'planned');
   });
 
   test('029/AC-023.1 and 029/AC-023.2 the free spaces are filled without an avoided food, and undone at once', async ({ page, request }) => {

@@ -6,6 +6,7 @@ import {
   planMealInputSchema,
   planOutcomeInputSchema,
   planPortionsInputSchema,
+  planRestoreSchema,
   shoppingTickInputSchema,
   mealSlots,
 } from '@x-nurse/contracts';
@@ -96,13 +97,22 @@ export default class NutritionPlanController {
   }
 
   async copy(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.write(request, planCopySchema, async (memberId, input) => (
-      NutritionPlanController.#answer(await this.#services.plan.copy(
-        memberId,
-        await this.#services.today(memberId),
-        input.pairs,
-      ))
-    ));
+    return this.#gate.write(request, planCopySchema, async (memberId, input) => {
+      const today = await this.#services.today(memberId);
+      const result = await this.#services.plan.copy(memberId, today, input.pairs);
+      return result.status === 'ok'
+        ? ok({ copied: result.copied })
+        : NutritionPlanController.#refusal(result);
+    });
+  }
+
+  /** Gives meals back what they had before a write, all of them or none (029/FR-005). */
+  async restore(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, planRestoreSchema, async (memberId, input) => {
+      const today = await this.#services.today(memberId);
+      const result = await this.#services.plan.restore(memberId, today, input.meals);
+      return result.status === 'ok' ? done : NutritionPlanController.#refusal(result);
+    });
   }
 
   async adjust(request: ApiRequest): Promise<ApiResponse> {
@@ -132,6 +142,7 @@ export default class NutritionPlanController {
         localDay: input.localDay,
         mealSlot: input.mealSlot,
         eatenAt: input.eatenAt,
+        expected: input.expected,
         instead: input.outcome === 'replaced' ? input.items : null,
         ...(input.outcome === 'eaten' && input.scale !== undefined ? { scale: input.scale } : {}),
       });

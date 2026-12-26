@@ -218,6 +218,22 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | The five past days of the week took most of the screen | On a phone they are behind one button, and on a wide screen an empty past day is a narrow column |
 | Dishes come from the catalog, so a test that reads the plate depends on what is published | Each test chooses its meal on the strip, or publishes its own dishes while it holds the catalog |
 
+### Review of pull request 331
+
+| Finding | Mitigation |
+| --- | --- |
+| XNU-412, XNU-415. The undo of a copy read again what the copy had written, and gave meals back one by one | The copy answers each meal it changed, as its transaction left it and found it. One call gives all of them back or none, so it can be tried again |
+| XNU-413. Changing grams did not wait for the lock of the plan, so undoing a fill could delete a changed meal | Every write of the plan takes the same lock, and the deletion itself checks that the meal is still of the fill |
+| XNU-414. Eating a planned meal logged the plan of that moment, not the one on the screen | The screen sends the foods it shows, and the transaction refuses when the plan is no longer that |
+| XNU-416. The plate of today in Semana showed the plan of a meal already logged | The diary takes the place of the plan, with its own foods, grams, and values |
+| XNU-417. Trying again to bring a deleted meal back could save it twice | The API answers the id it saved, and a new try finds the meal the earlier one left |
+| XNU-418. A dish with an avoided food went to the week without a word | A dialog names the food, and the member places the dish or chooses another |
+| XNU-419. While another week was loading, the buttons changed the week still on the screen | They wait for the week that was asked for |
+| XNU-420. An export made before the dishes existed no longer opened | An absent list reads as empty, and a malformed one is still refused |
+| XNU-421. A size or an amount could round to zero in the database | The least is 0.001, and a dish with a food below it at half its size is not offered |
+| XNU-422. A planned meal that was skipped still took energy from the next one | Only the meals after the next one have their energy set apart |
+| XNU-427. Any new migration fails the check of the promoted catalog (034/FR-018) | The author of 034 or the owner promotes a release or narrows the check. The hash is not written by hand |
+
 ### XNU-365 • T-010 CI regression
 
 - AC-005.1 and AC-005.2. Reproduce the stale button and repeat the two real
