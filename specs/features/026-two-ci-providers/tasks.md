@@ -35,3 +35,5 @@
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [x] Every acceptance criterion has a passing automated test
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+- [ ] T-355 · XNU-355 · FR-006 / AC-006.1. Test workflow scope and permissions, verify the protection readback and record proof at the next authorized promotion.

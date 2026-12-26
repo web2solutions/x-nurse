@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
@@ -216,6 +217,7 @@ test('AC-001.2 vitamin C of 0 stays 0 after the import and a later estimate', as
   await page.getByTestId(`estimate-min-${foodId}`).fill('8');
   await page.getByTestId(`estimate-max-${foodId}`).fill('16');
   await page.getByTestId(`estimate-submit-${foodId}`).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId(`estimate-error-${foodId}`)).toContainText(
     'Estimativas servem apenas para dados ausentes.',
   );

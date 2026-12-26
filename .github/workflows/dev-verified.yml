@@ -1,0 +1,45 @@
+name: Verify promotion candidate
+
+# 026/FR-006. Branch protection cannot express an OR across two sets of checks.
+# Bind one result to the commit on dev. Never run a pull request with this token.
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  actions: read
+  contents: read
+  statuses: read
+
+concurrency:
+  group: verify-promotion-candidate
+  cancel-in-progress: true
+
+jobs:
+  dev-verified:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Require all three gates on the same provider
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          for attempt in {1..90}; do
+            provider="$(bun run --silent ci:gate "$SHA")"
+            echo "Verification $attempt for $SHA returned $provider"
+            case "$provider" in
+              actions|circleci) exit 0 ;;
+              none) sleep 30 ;;
+              *) exit 1 ;;
+            esac
+          done
+          echo "::error::A complete provider must pass for $SHA. Rerun this job after fixing CI."
+          exit 1

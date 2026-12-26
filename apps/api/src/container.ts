@@ -62,6 +62,7 @@ import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ApiServer from './api-server';
 import ClientAddress from './client-address';
+import SecurityEvents from './security-events';
 import AdminAuthController from './admin-auth-controller';
 import AlertsController from './alerts-controller';
 import AuditController from './audit-controller';
@@ -129,6 +130,8 @@ export default class Container {
 
   readonly router: Router;
 
+  readonly #securityEvents: SecurityEvents;
+
   constructor(env: Env, open: OpenDatabase = createSequelize, fetchImpl: HttpFetch = fetch) {
     this.config = new ApiConfig(env);
     this.sequelize = open(this.config.databaseUrl);
@@ -136,6 +139,11 @@ export default class Container {
     const health = new HealthController(new DatabaseHealth(this.sequelize));
     const clock = new SystemClock();
     const mailer = Container.#mailer(config, fetchImpl);
+    const owner = config.mail.mode === 'gmail' ? config.mail.user : 'security@x-nurse.local';
+    this.#securityEvents = new SecurityEvents(
+      config.accessTokenSecret,
+      (alert, reference) => mailer.sendSecurityAlert(owner, alert, reference),
+    );
     const ports: AuthPorts = {
       store: new PostgresAuthStore(this.sequelize),
       clock,
@@ -700,6 +708,7 @@ export default class Container {
       .add('GET', appAuthPaths.me, (request) => auth.me(request))
       .add('POST', adminAuthPaths.signIn, (request) => admin.signIn(request))
       .add('POST', adminAuthPaths.enroll, (request) => admin.enroll(request))
+      .add('POST', adminAuthPaths.removeFactor, (request) => admin.removeFactor(request))
       .add('POST', adminAuthPaths.signOut, (request) => admin.signOut(request))
       .add('GET', adminAuthPaths.me, (request) => admin.me(request))
       .add('POST', operatorPaths.acceptInvite, (request) => operatorAdmin.acceptInvite(request))
@@ -1200,6 +1209,7 @@ export default class Container {
       };
     return new ApiServer(this.router, this.config.allowedOrigins, log, {
       address: new ClientAddress(this.config.clientAddressHeader),
+      security: this.#securityEvents,
       ...(log ? { report: log } : {}),
     });
   }

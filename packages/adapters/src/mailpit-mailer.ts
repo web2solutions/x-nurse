@@ -7,6 +7,7 @@ import {
   emailChangedNoticeMessage, operatorInviteMessage, passwordChangedNoticeMessage,
   ProfessionalMailMessages, recoveryMessage, secondFactorNoticeMessage,
 } from './auth-mail-messages';
+import SecurityMailMessages from './security-mail-messages';
 import type { AuthMailMessage } from './auth-mail-messages';
 
 export type HttpPost = (url: string, init: RequestInit) => Promise<Response>;
@@ -30,6 +31,10 @@ export default class MailpitMailer implements AuthMailer, OperatorInviteMailer, 
 
   async sendConfirmation(to: string, link: string): Promise<void> {
     await this.#send(to, confirmationMessage(link));
+  }
+
+  async sendSecurityAlert(to: string, alert: 'failure_burst' | 'renewal_reuse', reference: string): Promise<void> {
+    await this.#send(to, SecurityMailMessages.alert(alert, reference));
   }
 
   async sendRecovery(to: string, link: string): Promise<void> {

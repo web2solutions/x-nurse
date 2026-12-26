@@ -7,6 +7,7 @@ import CsrfGuard from './csrf-guard';
 import FailureLine from './failure-line';
 import Router from './router';
 import type { ApiResponse } from './router';
+import type SecurityEvents from './security-events';
 
 const maxBodyBytes = 1024 * 1024;
 
@@ -34,6 +35,7 @@ const tooLarge = 'payload_too_large';
 export type CsrfCheck = (method: string, path: string, headers: Record<string, string>) => boolean;
 
 export type ApiServerOptions = {
+  readonly security?: SecurityEvents;
   readonly csrf?: CsrfCheck;
   readonly address?: ClientAddress;
   /** Where unexpected errors go; standard error unless given (002/AC-032.2). */
@@ -47,6 +49,8 @@ export default class ApiServer {
   readonly #allowedOrigins: ReadonlySet<string>;
 
   readonly #log: ((line: string) => void) | undefined;
+
+  readonly #security: SecurityEvents | undefined;
 
   readonly #csrf: CsrfCheck;
 
@@ -63,6 +67,7 @@ export default class ApiServer {
     this.#router = router;
     this.#allowedOrigins = new Set(allowedOrigins);
     this.#log = log;
+    this.#security = options.security;
     this.#csrf = options.csrf ?? CsrfGuard.allows;
     this.#address = options.address ?? new ClientAddress(null);
     this.#report = options.report ?? ((line) => { process.stderr.write(`${line}\n`); });
@@ -113,6 +118,9 @@ export default class ApiServer {
       return;
     }
     const url = new URL(request.url ?? '/', 'http://api.local');
+    const remoteAddress = this.#address.of(request);
+    let principal: string | undefined;
+    const record = (answer: ApiResponse, input?: unknown) => this.#security?.record(this.#report, correlation.value, remoteAddress ?? 'unknown', url.pathname, input, answer, principal);
     let body: unknown;
     try {
       const limit = uploadPath.test(url.pathname) ? maxUploadBodyBytes : maxBodyBytes;
@@ -120,6 +128,7 @@ export default class ApiServer {
     } catch (error) {
       const large = error instanceof Error && error.message === tooLarge;
       const status = large ? 413 : 400;
+      await record({ status, body: null });
       const code = large ? tooLarge : 'validation_failed';
       // The rest of an oversized body is drained, not read; the socket closes after the answer.
       const close: Record<string, string> = large ? { connection: 'close' } : {};
@@ -138,6 +147,7 @@ export default class ApiServer {
     });
     // XNU-42: the CSRF double-submit guard runs before any cookie route handler.
     if (!this.#csrf(request.method ?? 'GET', url.pathname, headers)) {
+      await record({ status: 403, body: null });
       ApiServer.#send(
         response,
         { status: 403, body: { code: 'csrf_mismatch', fields: [] } },
@@ -146,8 +156,8 @@ export default class ApiServer {
       this.#log?.(`${correlation.value} ${request.method ?? 'GET'} ${this.#pathOf(request)} 403`);
       return;
     }
-    const remoteAddress = this.#address.of(request);
     const answer = await this.#router.handle({
+      identify: (id) => { principal = id; },
       method: request.method ?? 'GET',
       path: url.pathname,
       query: url.searchParams,
@@ -155,6 +165,7 @@ export default class ApiServer {
       body,
       ...(remoteAddress ? { remoteAddress } : {}),
     });
+    await record(answer, body);
     ApiServer.#send(response, answer, { ...cors, ...correlation.headers() });
     // Correlation id, method, path, and status only: the body (loads, reps, rest, plates) is
     // never logged and the query string, which can carry an exercise name, stays out too

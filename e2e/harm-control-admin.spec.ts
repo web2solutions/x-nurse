@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { db } from './nutrition-support';
 import { createOperator, operatorPassword, publishProduct } from './support';
@@ -61,11 +62,13 @@ test('the operator marks a control stack and stores a harm-control context', asy
     await expect(page).toHaveURL(/\/controle-de-danos$/u);
     const row = page.locator('li').filter({ hasText: stackName });
     await row.getByRole('button', { name: 'Marcar controle' }).click();
+    await confirmOfficeWrite(page);
     await expect(row.getByRole('button', { name: 'Tirar marca' })).toBeVisible();
 
     await page.getByLabel('Item').fill(product.slug);
     await page.getByLabel('Colateral').fill(collateral);
     await page.getByRole('button', { name: 'Gravar contexto' }).click();
+    await confirmOfficeWrite(page);
     await expect(page.getByText(collateral)).toBeVisible();
 
     await page.goto(`${site}/controle-de-danos`);

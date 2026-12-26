@@ -3,7 +3,7 @@
 - **Standard:** OWASP Application Security Verification Standard 4.0.3, Level 2 (decision 0005, constitution X)
 - **Scope:** `apps/api`, `apps/site`, `apps/web`, `apps/backoffice-web`, `tools/seed`, and the shared packages
 - **Owner:** Eduardo Almeida
-- **Last updated:** 2026-12-15 (XNU-70; verification run recorded in `verification/2026-12-15/`)
+- **Last updated:** 2026-12-25 (XNU-43, XNU-228 and XNU-235, authentication and session evidence)
 
 This file maps each applicable Level 2 requirement to the control that meets it and to the task
 or test that proves it. Requirement text is paraphrased. Task references use `spec/T-id`
@@ -13,7 +13,8 @@ Status values:
 
 - **Planned:** a task in an approved task list builds and tests the control.
 - **In place:** code exists and is unit tested, but is not yet proven end to end.
-- **Gap:** no approved requirement covers it yet. Section 15 records each gap and how it was closed.
+- **Verified:** the cited CI run or recorded review demonstrates the control within its stated scope.
+- **Gap:** approved behavior or its scope leaves a control unresolved. Sections 15 and 16 record the mitigation or decision still needed.
 - **N/A:** the requirement does not apply, with the reason.
 
 A requirement is closed only when its proof passes in CI or a review note is recorded. Spec 002
@@ -65,68 +66,68 @@ closes only when every row here is closed or N/A (see G-11).
 
 | ID | Requirement | Status | Control | Proof |
 | --- | --- | --- | --- | --- |
-| 2.1.1 | Passwords of at least 12 characters | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
-| 2.1.2 | Passwords of 64 characters and more allowed | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
-| 2.1.3 | No truncation | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
-| 2.1.4 | Any printable Unicode allowed | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
-| 2.1.5 | Users can change their password | Planned | 002 FR-004 password change | 002/T-107 |
-| 2.1.6 | Change requires current password | Planned | 002/FR-029 (G-06) | 002/T-138 |
-| 2.1.7 | Breached passwords refused | Planned | 002/FR-027 (G-02) | 002/T-136 |
-| 2.1.8 | Password strength meter | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
-| 2.1.9 | No composition rules | Planned | 002/FR-027 (G-01) | 002/T-136, 001/T-129, 003/T-128 |
-| 2.1.10 | No periodic rotation or history rules | Planned | Not required by any spec | Spec review |
-| 2.1.11 | Paste and password managers allowed | Planned | Plain `type="password"` fields, `autocomplete` set | 001/T-103 e2e |
-| 2.1.12 | Masked entry can be revealed | Planned | Show-password toggle in the shared form field | 001/T-103 |
-| 2.2.1 | Anti-automation on sign-in | Planned | Rate limits per account, address, and token | 002/T-127, AC-021.1 |
-| 2.2.2 | No weak authenticators by default | Planned | No SMS or e-mail one-time codes as factor | Spec review |
-| 2.2.3 | Notice after authentication detail changes | Planned | 002/FR-028 (G-03) | 002/T-137, 003/T-128 |
-| 2.3.1 | Initial passwords random and short-lived | Planned | Seed passwords generated and printed once, only in `local` and `test` | 006/T-023 |
-| 2.4.1 | Passwords hashed with a vetted slow function | In place | Argon2id | `passwords.test.ts`, 002/T-106 |
-| 2.4.2 | Salt of at least 32 bits | In place | Argon2 random 16-byte salt | `passwords.test.ts` |
-| 2.4.4 | Work factor as strong as performance allows | In place | Argon2id m=19 MiB, t=2, p=1 (OWASP minimum) | `passwords.ts`; 002/T-130 measures cost |
-| 2.5.1 | Recovery secret not sent in clear | Planned | Single-use recovery link, no password sent | 002/T-107 |
-| 2.5.2 | No password hints or knowledge questions | Planned | None in any spec | Spec review |
-| 2.5.3 | Recovery does not reveal the password | Planned | Recovery sets a new password | 002/T-107 |
-| 2.5.4 | No shared or default accounts | Planned | Seed refuses accounts outside `local` and `test` | 006/T-005, 006/T-023 |
-| 2.5.5 | Notice when a factor changes | Planned | 002/FR-028 (G-03) | 002/T-137, 003/T-128 |
-| 2.5.6 | Recovery uses a secure mechanism | Planned | Random token, hashed at rest, single use, short expiry | 002/T-107 |
-| 2.5.7 | Lost second factor proves identity again | Planned | Super admin resets an operator's factor, audited | 003/T-105 |
-| 2.7.2 | Out-of-band code expires in 10 minutes | Planned | E-mail confirmation and recovery tokens expire | 002/T-107 |
-| 2.7.3 | Out-of-band code used once | Planned | Token marked used in the same transaction | 002/T-107 |
-| 2.7.6 | Out-of-band code from a secure random source | Planned | `crypto.randomBytes` | 002/T-107 |
-| 2.8.1 | Time-based codes have a defined lifetime | In place | TOTP 30-second step | `totp.ts` tests |
-| 2.8.3 | Approved TOTP algorithms | In place | HMAC-SHA-1 per RFC 6238, from `node:crypto` in the API (XNU-76) | `totp.test.ts` (RFC 6238 vectors), `node-hmac-sha1.test.ts` |
-| 2.8.4 | Time-based code used only once | Planned | 002/FR-005, 003/FR-002 (G-10) | 002/T-108, 003/T-128 |
-| 2.8.5 | Reuse of a code is logged and notified | Planned | 002/FR-005, 003/FR-002 (G-10) | 002/T-108, 003/T-128 |
-| 2.8.6 | Factor can be revoked | Planned | Super admin resets the factor | 003/T-105 |
+| 2.1.1 | Passwords of at least 12 characters | Verified | 002/FR-027 (G-01) | `PasswordPolicy` and 002/T-136 |
+| 2.1.2 | Passwords of 64 characters and more allowed | Verified | 002/FR-027 (G-01) | `PasswordPolicy.max` (128 code points) |
+| 2.1.3 | No truncation | Verified | 002/FR-027 (G-01) | `PasswordPolicy.accepts` rejects overlong passwords |
+| 2.1.4 | Any printable Unicode allowed | Verified | 002/FR-027 (G-01) | `PasswordPolicy.accepts` counts Unicode code points |
+| 2.1.5 | Users can change their password | Verified | 002 FR-004 password change | `e2e/change-password.spec.ts` |
+| 2.1.6 | Change requires current password | Verified | 002/FR-029 (G-06) | `e2e/change-password.spec.ts` |
+| 2.1.7 | Breached passwords refused | Verified | 002/FR-027 (G-02) | `e2e/customer-auth.spec.ts` AC-027.1 |
+| 2.1.8 | Password strength meter | Verified | 002/FR-027 (G-01) | `e2e/change-password.spec.ts` |
+| 2.1.9 | No composition rules | Verified | 002/FR-027 (G-01) | `packages/domain/src/password-policy.ts` |
+| 2.1.10 | No periodic rotation or history rules | Verified | Not required by any spec | `PasswordPolicy` and `CustomerSessions` review |
+| 2.1.11 | Paste and password managers allowed | Verified | Plain `type="password"` fields, `autocomplete` set | `apps/web/src/password.tsx` and `pages/auth.tsx` review |
+| 2.1.12 | Masked entry can be revealed | Verified | Show-password toggle in the shared form field | `apps/web/src/password.tsx` review |
+| 2.2.1 | Anti-automation on sign-in | Verified | Rate limits per account, address, and token | `e2e/sign-in-limits.spec.ts` and 002/T-142 |
+| 2.2.2 | No weak authenticators by default | Verified | No SMS or e-mail one-time codes as factor | `OperatorSignIn` and `e2e/operator-auth.spec.ts` |
+| 2.2.3 | Notice after authentication detail changes | Verified | 002/FR-028 (G-03) | `e2e/change-password.spec.ts`, `password-recovery.spec.ts`, `account-security.spec.ts`, `operator-auth.spec.ts` |
+| 2.3.1 | Initial passwords random and short-lived | Gap | Operator invitations let the recipient choose the password. Non-production demos have a documented fixed password. | 006/FR-013, FR-023. See §16 and 002 traceability for the seed exception. |
+| 2.4.1 | Passwords hashed with a vetted slow function | Verified | Argon2id | `passwords.test.ts` and 002/T-106 (PostgreSQL hash prefix) |
+| 2.4.2 | Salt of at least 32 bits | Verified | Argon2 random 16-byte salt | `passwords.test.ts`, `e2e/account-sessions.spec.ts` compares two stored salt lengths and distinct values in PostgreSQL |
+| 2.4.4 | Work factor as strong as performance allows | In place | Argon2id, 19 MiB, two iterations, one lane | `packages/adapters/src/passwords.ts`. 002/T-130 times reads and dose confirmation. Local [password measurements](../features/002-platform-backend/load-report.md#password-cost) cover one and four concurrent calls. Repeat at production limits. |
+| 2.5.1 | Recovery secret not sent in clear | Verified | Single-use recovery link, no password sent | `CustomerRecovery`, `e2e/password-recovery.spec.ts` |
+| 2.5.2 | No password hints or knowledge questions | Verified | None in any spec | `CustomerRecovery` and `apps/web/src/pages/auth.tsx` review |
+| 2.5.3 | Recovery does not reveal the password | Verified | Recovery sets a new password | `e2e/password-recovery.spec.ts` |
+| 2.5.4 | No shared or default accounts | Verified | Production seed excludes demo accounts. Development and opt-in preview have separate demo credentials. | 006/FR-014, AC-023.2. See §16 for the production code scope and deployment check. |
+| 2.5.5 | Notice when a factor changes | Verified | 002/FR-028 (G-03) | `e2e/operator-auth.spec.ts` enrollment and optional removal |
+| 2.5.6 | Recovery uses a secure mechanism | Verified | Random token, hashed at rest, single use, short expiry | `customer-auth-flow.test.ts` and `e2e/password-recovery.spec.ts` |
+| 2.5.7 | Lost second factor proves identity again | Gap | Optional removal requires the current factor. No approved recovery path for an operator who lost it. | 003/FR-004, T-105 cover role and account management. See 002 traceability for the separate professional recovery path. |
+| 2.7.2 | Out-of-band code expires in 10 minutes | Gap | Recovery links expire in one hour and confirmation links in 24 hours. Ten minutes applies to operator enrollment tickets. | 002/FR-004 and T-107. Classify these flows against the ten-minute requirement before changing expiry. |
+| 2.7.3 | Out-of-band code used once | Verified | Token marked used in the same transaction | `apps/api/src/container.test.ts` recovery single-use case |
+| 2.7.6 | Out-of-band code from a secure random source | Verified | `crypto.randomBytes` | `packages/adapters/src/random-tokens.ts` review |
+| 2.8.1 | Time-based codes have a defined lifetime | Verified | 30-second TOTP step with one adjacent step accepted on either side | `packages/domain/src/totp.ts`, `totp.test.ts` and `e2e/operator-auth.spec.ts` |
+| 2.8.3 | Approved TOTP algorithms | Verified | Six-digit TOTP with HMAC-SHA-1 from the runtime crypto library | `packages/adapters/src/node-hmac-sha1.test.ts` checks the RFC 2202 vector and the six-digit result at 59 seconds. See §16. |
+| 2.8.4 | Time-based code used only once | Verified | 002/FR-005, 003/FR-002 (G-10) | `e2e/operator-auth.spec.ts` and 002/T-108 |
+| 2.8.5 | Reuse of a code is logged and notified | Gap | Replays are refused and audited. A single replay has no dedicated notification. | 002/FR-005, FR-032, 003/AC-002.4 and G-10. See 002 traceability. |
+| 2.8.6 | Factor can be revoked | Verified | An operator can revoke an optional factor. Support can clear a professional factor for re-enrollment. Mandatory operator recovery stays open at 2.5.7. | `e2e/operator-auth.spec.ts` (XNU-235), `apps/api/src/professional-routes.test.ts` (021 §10) |
 | 2.9.x | Cryptographic devices | N/A | Not used | — |
-| 2.10.1 | Service secrets not static passwords | Planned | Host secrets per environment; jobs secret | 002/T-128 |
-| 2.10.2 | No default service credentials | Planned | Database roles created by migration with generated secrets | 002/T-105 |
-| 2.10.3 | Service secrets protected | Planned | Host secret store | 002/T-129 |
-| 2.10.4 | No secrets in source | In place | Secret scan | `secret-scan.test.ts` |
+| 2.10.1 | Service secrets not static passwords | In place | The jobs API requires its own server credential. Gmail uses an app password under decision 0009. | `api-config.ts`, `operations-controller.ts`. Verify deployed service identities and secret separation under XNU-228. |
+| 2.10.2 | No default service credentials | Verified | No runtime credential defaults. Database login credentials come from the deployment and internal PostgreSQL roles cannot log in. | `apps/api/src/api-config.test.ts`, `packages/adapters/src/api-login.test.ts`, 019/AC-008.1 and §16 |
+| 2.10.3 | Service secrets protected | In place | CI references environment secrets. Runtime configuration expects host-provided values. | Decision 0042 and 026/NFR-004. Verify host and provider access settings separately. See 002 traceability. |
+| 2.10.4 | No secrets in source | Verified | Repository secret scan for recognized credential patterns | `packages/adapters/src/secret-scan.ts` and the Secret scan step in verification (2) of the §16 integration run |
 
 ## V3 Session management
 
 | ID | Requirement | Status | Control | Proof |
 | --- | --- | --- | --- | --- |
-| 3.1.1 | Session tokens never in URLs | Planned | Access credential in memory, renewal in cookie | 002/T-135 |
-| 3.2.1 | New token on authentication | Planned | Fresh credentials on every sign-in | 002/T-135 |
-| 3.2.2 | At least 64 bits of entropy | Planned | 256-bit renewal credential | 002/T-135 |
-| 3.2.3 | Token stored safely in the browser | Planned | `HttpOnly`, `Secure`, `SameSite=None` cookie on the API host; CSRF marker in JSON; nothing of the session in storage (decision 0030) | 002/T-135, 001/T-101 |
-| 3.2.4 | Tokens from approved generators | Planned | `crypto.randomBytes`; signed access token | 002/T-135 |
-| 3.3.1 | Sign-out ends the session | Planned | Sign-out revokes the renewal family | 002/T-107, AC-004.1 |
-| 3.3.2 | Re-authentication after idle or absolute time | Planned (customer deviation accepted) | Operators: 30-minute idle (003 FR-002). Customers: 30 days absolute, 7 days idle (decision 0006, G-05) | 003/T-102, 002/T-139 |
-| 3.3.3 | End other sessions after a factor change | Planned | 002/FR-030, 001/FR-048 (G-04) | 002/T-139, 001/T-129 |
-| 3.3.4 | View and end active sessions | Planned | 002/FR-030, 001/FR-048 (G-04) | 002/T-139, 001/T-129 |
-| 3.4.1 | Cookie `Secure` | Planned | FR-026 | 002/T-135 |
-| 3.4.2 | Cookie `HttpOnly` | Planned | FR-026 | 002/T-135 |
-| 3.4.3 | Cookie `SameSite` | Planned | `Strict` | 002/T-135 |
-| 3.4.4 | Cookie `__Host-` prefix | Planned | Renewal cookie named with `__Host-` | 002/T-135 |
-| 3.4.5 | Cookie path set | Planned | `Path=/` with `__Host-`, one origin per app | 002/T-135 |
-| 3.5.1 | Users can revoke shared tokens | Planned | Protocol link and calendar token revocation | 001/T-121 |
-| 3.5.2 | Session tokens, not static secrets | Planned | Short access credential with renewal | 002/T-135 |
-| 3.5.3 | Stateless tokens signed and checked | In place | Access token signature, audience, and expiry checked | `audience.test.ts`, 002/T-108 |
-| 3.7.1 | Re-authentication before sensitive changes | Planned | 002/FR-029 (G-06) | 002/T-138 |
+| 3.1.1 | Session tokens never in URLs | Verified | Access credential in memory, renewal in cookie | `AuthController` and `e2e/customer-auth.spec.ts` |
+| 3.2.1 | New token on authentication | Verified | Fresh credentials on every sign-in | `CustomerSessions` and `e2e/account-sessions.spec.ts` |
+| 3.2.2 | At least 64 bits of entropy | Verified | 256-bit renewal credential | `RandomTokens.newToken` review (32 bytes) |
+| 3.2.3 | Token stored safely in the browser | Verified | `HttpOnly`, `Secure`, `SameSite=None` cookie on the API host; CSRF marker in JSON; nothing of the session in storage (decision 0030) | `e2e/customer-auth.spec.ts` and decision 0030 |
+| 3.2.4 | Tokens from approved generators | Verified | `crypto.randomBytes`; signed access token | `RandomTokens` and `HmacAccessIssuer` review |
+| 3.3.1 | Sign-out ends the session | Verified | Sign-out revokes the renewal family | `e2e/customer-auth.spec.ts` and 002/AC-004.1 |
+| 3.3.2 | Re-authentication after idle or absolute time | Verified | Operators: 30-minute idle (003 FR-002). Customers: 30 days absolute, 7 days idle (decision 0006, G-05) | `e2e/operator-session.spec.ts`, `e2e/account-sessions.spec.ts` and decision 0006 |
+| 3.3.3 | End other sessions after a factor change | Verified | 002/FR-030, 001/FR-048 (G-04) | `e2e/change-password.spec.ts` and `e2e/operator-auth.spec.ts` |
+| 3.3.4 | View and end active sessions | Verified | 002/FR-030, 001/FR-048 (G-04) | `e2e/account-sessions.spec.ts` |
+| 3.4.1 | Cookie `Secure` | Verified | FR-026 | `e2e/customer-auth.spec.ts` |
+| 3.4.2 | Cookie `HttpOnly` | Verified | FR-026 | `e2e/customer-auth.spec.ts` |
+| 3.4.3 | Cookie `SameSite` | Verified | `None` with `Secure` and double-submit CSRF marker (decision 0030) | `e2e/customer-auth.spec.ts` and decision 0030 |
+| 3.4.4 | Cookie `__Host-` prefix | Verified | Renewal cookie named with `__Host-` | `e2e/customer-auth.spec.ts` |
+| 3.4.5 | Cookie path set | Verified | `Path=/` on the API host with `__Host-` | `AuthController` and `e2e/account-sessions.spec.ts` |
+| 3.5.1 | Users can revoke shared tokens | Verified | Protocol link and calendar token revocation | `e2e/modules-sharing.spec.ts` |
+| 3.5.2 | Session tokens, not static secrets | Verified | Short access credential with renewal | `SessionPolicy` and 002/AC-004.1 |
+| 3.5.3 | Stateless tokens signed and checked | Verified | Access token signature, audience, and expiry checked | `audience.test.ts`, 002/T-108 |
+| 3.7.1 | Re-authentication before sensitive changes | Verified | 002/FR-029 (G-06) | `e2e/account-security.spec.ts`, `account-succession.spec.ts`, `customer-auth.spec.ts`, `change-password.spec.ts`, `operator-auth.spec.ts` |
 
 ## V4 Access control
 
@@ -344,6 +345,18 @@ tasks. No row is a gap any more.
 | --- | --- | --- |
 | 2026-12-15 | Dependency audit, secret scan, ZAP baseline against the four apps on the local stack (XNU-70) | `bun audit` clean (855 packages), secret scan exit 0, API 0 FAIL/1 env-artifact WARN with 14.4.3–14.4.6 headers verified; site/web/backoffice send no security headers in local dev, confirming the Planned rows whose proofs are 005/T-029 and 003/T-101. Full evidence in `verification/2026-12-15/` |
 | 2026-12-15 | ZAP baseline wired into CI as the `zap-baseline` job (XNU-70 fatia 2) | Production builds of the site, the member app and the backoffice are scanned on every build against a real API; the step fails only on FAIL alerts (WARNs such as the Planned header gaps under 005/T-029 and 003/T-101 never fail it). Reports are CI artifacts under `zap-reports/` |
+
+The 2026-12-25 authentication review (XNU-43, XNU-235) checked the files named in V2 and V3 and the 23 passing browser cases in the [integration run](https://github.com/web2solutions/x-nurse/actions/runs/51782349966) listed in [002 traceability](../features/002-platform-backend/traceability.md). New database assertions and replay tests are identified separately there. The customer idle-time deviation remains decision 0006. Decision 0030 governs the cookie policy.
+
+#### XNU-43 scope review
+
+This source review used the existing evidence above. No new CI run or production inspection is implied.
+
+- **Seed boundary (2.5.4).** `tools/seed/src/usage-demo.ts` and `modules-demo.ts` skip production when either `APP_ENV` or `NODE_ENV` is `production`. `.circleci/hosted-catalog-seed.sh` exports the former before invoking the seed. `usage-demo.test.ts` checks that production creates zero accounts and the breached-password check precedes writes. This verifies the production seed guard. An inventory of existing deployed accounts and the preview build switch are separate checks.
+- **TOTP (2.8.1, 2.8.3).** `packages/domain/src/totp.ts` computes the candidate time steps. `totp.test.ts` accepts one previous step and rejects two. `apps/api/src/container.ts` injects `nodeHmacSha1` into `OperatorSignIn`. `operator-auth.spec.ts` verifies successful enrollment, fresh sign-in and replay rejection. Notification of a single replay is a distinct control.
+- **Service configuration (2.10.2, 2.10.4).** `ApiConfig` requires a database URL, token signing material and a jobs secret of at least 32 characters. `ApiLogin` checks the supplied login, rejects the migration owner and provisions a SCRAM verifier. The migrations make `app_api`, `app_auth`, `app_reveal` and `app_job` NOLOGIN roles. The checked-in test configuration does not supply production defaults. The integration run verifies the repository scan within its pattern set.
+
+[002 traceability](../features/002-platform-backend/traceability.md#remaining-authentication-controls-xnu-43-and-xnu-228) distinguishes pending product decisions from environment evidence. Keep XNU-43 and XNU-228 open until those controls have acceptable evidence or documented exceptions.
 
 ## 17. Changelog
 

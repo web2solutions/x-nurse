@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
 - **Traceability:** [traceability.md](traceability.md) (AC → test mapping, XNU-14)
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-25
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
@@ -21,7 +21,7 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 | T-005 | Group-owned tables with row-level security; transaction sets the group | FR-006 | T-004 | Cross-group read returns not found |
 | T-006 | Argon2id passwords; secrets stay out of the repo | NFR-002 | T-001 | Secret scan is clean; password row is not the plaintext |
 | T-007 | Customer sign-in, refresh, sign-out, e-mail confirmation gate, Gmail recovery, Google | FR-004 | T-005, T-006 | Unconfirmed e-mail only gets the confirmation screen; sign-out kills refresh |
-| T-008 | Operator audience, optional TOTP, app token rejected on admin and the reverse | FR-005 | T-007 | Audience mismatch test |
+| T-008 | Operator audience, mandatory TOTP for super admin and support, app token rejected on admin and the reverse | FR-005 | T-007 | Audience mismatch test |
 | T-009 | Idempotency-Key store | NFR-009 | T-004 | Resending one confirmation does not deduct stock twice |
 | T-010 | Unit of work for confirm, reconstitute, receive order, ad-hoc cycle, delete account | FR-003 | T-009 | Injected failure rolls every write back |
 | T-011 | Use cases for spec 001 rules, one rejection per broken rule | FR-002 | T-010 | Direct call that skips the client is rejected and saves nothing |
@@ -54,9 +54,9 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 - [ ] T-003 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-004 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-005 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-006 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-007 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-008 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+- [x] T-006 (NFR-002, Argon2id at rest in `e2e/account-sessions.spec.ts`, verification in CI)
+- [x] T-007 (XNU-43, `e2e/customer-auth.spec.ts` and `e2e/password-recovery.spec.ts`)
+- [x] T-008 (AC-005.1 through AC-005.4, `e2e/operator-boundaries.spec.ts`, `e2e/operator-session.spec.ts` and `e2e/operator-auth.spec.ts`)
 - [ ] T-009 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-010 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
 - [ ] T-011 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
@@ -123,13 +123,13 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 | T-132 | Coverage gate at 99% including contract and isolation tests | NFR-007 | T-032, T-103 | Suite report fails under 99% |
 | T-133 | Signed site refresh before publish confirmation; retry queue and pending state (005/T-025, 005/T-026) | FR-024, AC-024.1 | T-124 | Integration test of AC-024.1 against PostgreSQL and a stopped site |
 | T-134 | Catalog import through the scheduled-work role, read-only x-synth, one audit run (006/T-026, 006/T-008) | FR-025, AC-025.1 | T-104, T-113 | Integration test of AC-025.1 |
-| T-135 | Web sessions: access credential in memory, renewal credential in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie per origin, anti-forgery token on cookie requests, rotation with reuse detection | FR-026, AC-026.1, AC-026.2 | T-107 | API tests of AC-026.1 and AC-026.2; ZAP baseline has no high alert |
+| T-135 | Web sessions: access credential in memory, renewal credential in an `HttpOnly`, `Secure`, `SameSite=None` API host cookie (decision 0030), anti-forgery token on cookie requests, rotation with reuse detection | FR-026, AC-026.1, AC-026.2 | T-107 | API and browser tests of AC-026.1 and AC-026.2 in `e2e/account-sessions.spec.ts`; ZAP baseline has no high alert |
 | T-136 | Password policy (12 to 128, Unicode, no truncation) and offline breached-password list | FR-027, AC-027.1 | T-106 | API tests of AC-027.1 |
 | T-137 | Security notices by e-mail after credential and factor changes | FR-028, AC-028.1 | T-107, T-108 | API test of AC-028.1 with a fake mailer |
 | T-138 | Re-authentication gate for password, e-mail, factor removal, export, and deletion | FR-029, AC-029.1 | T-107 | API tests of AC-029.1 for each action |
-| T-139 | Session lifetime of decision 0006, session list, end one or all, end others after a credential change | FR-030, AC-030.1, AC-030.2 | T-135 | API tests of AC-030.1 and AC-030.2 |
+| T-139 | Session lifetime of decision 0006, session list, end one or all, end others after a credential change | FR-030, AC-030.1, AC-030.2 | T-135 | API tests and Playwright tests of AC-030.1 and AC-030.2 |
 | T-140 | Group data export: JSON and files, short-lived single-use link, audited | FR-031, AC-031.1 | T-113, T-115, T-138 | API test of AC-031.1 |
-| T-141 | Security event log entries and owner alerts on failure bursts and renewal reuse | FR-032, AC-032.1 | T-127, T-135 | Log test of AC-032.1; alert test with a fake sender |
+| T-141 | Security event log entries and owner alerts on failure bursts and renewal reuse | FR-032, AC-032.1 | T-127, T-135 | AC-032.1 log and sender tests in `security-events.test.ts`; Mailpit checks in `e2e/account-sessions.spec.ts` and `e2e/sign-in-limits.spec.ts` |
 | T-142 | Sign-in part of T-127 on Postgres: per-address limits on customer sign-in (100), operator sign-in (50), sign-up (20), and confirmation (100), and failed sign-in limits per account (customer 10, operator 5), all within 15 minutes; 429 `rate_limited` before any password check; keys stored as hashes | FR-021, AC-021.1 | T-127 | `packages/adapters/src/attempt-limits.test.ts`, the 429 test in `apps/api/src/container.test.ts`, and `e2e/sign-in-limits.spec.ts` |
 | T-143 | Production mail through Gmail SMTP: app-password auth, `mail` union in ApiConfig, shared message bodies, Mailpit kept for local and CI (decision 0009) | FR-028, AC-028.1 | T-137 | `apps/api/src/api-config.test.ts`, `packages/adapters/src/gmail-mailer.test.ts`; production start no longer refused once Gmail env is valid |
 | T-144 | Idempotency request hash and 422: the same key with a different request refused, expiry anchored to the first request, dose confirmation wired | NFR-009, decision 0019 item 8 | T-109 | `apps/api/src/schedule-routes.test.ts` and `e2e/idempotency.spec.ts`: replay answers the stored response, another body is 422 |
@@ -143,9 +143,9 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-103
 - [ ] T-104
 - [ ] T-105
-- [ ] T-106
+- [x] T-106 (NFR-002, Argon2id at rest and independent salt length and uniqueness checks in `e2e/account-sessions.spec.ts`, verification in CI)
 - [x] T-107 (XNU-43: Google ID token sign-in, `POST /v1/app/auth/google`, `accounts.google_subject`; `e2e/customer-auth.spec.ts` AC-001.2; decision 0038)
-- [ ] T-108
+- [x] T-108 (AC-005.1 through AC-005.4, `e2e/operator-boundaries.spec.ts`, `e2e/operator-session.spec.ts` and `e2e/operator-auth.spec.ts`)
 - [ ] T-109
 - [ ] T-110
 - [ ] T-111
@@ -172,15 +172,15 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] T-132
 - [x] T-133 (XNU-156: signed site refresh queue with one pending row per scope, `HttpSiteCaller` HMAC-SHA256 with 10s timeout, retry through `POST /v1/jobs/site-refresh` with the job secret, `site-refresh-flow.test.ts` of AC-024.1 against Postgres and `e2e/site-refresh.spec.ts` with the site stopped; pending state on the backoffice screens)
 - [x] T-134 (XNU-228: snapshot import writes `catalog:import` audit with counts; `postgres-catalog-snapshot-store.test.ts` AC-025.1)
-- [ ] T-135
+- [x] T-135 (AC-026.1 and AC-026.2, live cookie and replay in `e2e/account-sessions.spec.ts`, ZAP run linked in traceability)
 - [x] T-136 (PR #34, XNU-89: offline breached list refused at sign-up, recovery reset, and operator provisioning, live strength indicator on the forms, container API test of AC-027.1 and Playwright e2e; CI checks and e2e green)
 - [x] T-137 (XNU-235: notices after password, recovery, e-mail change, and second-factor enrollment or removal; mailer tests keep the notice free of secrets)
 - [x] T-138 (XNU-235: e-mail change, export, close account, and factor removal require the current password or a fresh Google token; `e2e/account-security.spec.ts` AC-029.1)
 - [x] T-139 (XNU-225: session lifetime of decision 0006 was already enforced; the account session list, end one, and end all after the current password are proven by `apps/api/src/account-sessions.test.ts` and `e2e/account-sessions.spec.ts`. Ending the current password change's other sessions remains `e2e/change-password.spec.ts`, AC-030.1)
 - [x] T-140 (XNU-236: group JSON export with stored files, short-lived single-use link, audited; `e2e/account-security.spec.ts` AC-031.1. XNU-296: a timeline note stays the stored string, including JSON-shaped text)
-- [ ] T-141
+- [x] T-141 (AC-032.1, `e2e/sign-in-limits.spec.ts` and `e2e/account-sessions.spec.ts` with Mailpit)
 - [x] T-142
-- [ ] T-143
+- [x] T-143 (FR-028, `e2e/change-password.spec.ts` plus SMTP transport and production configuration tests)
 - [ ] T-144
 - [x] T-145
 - [x] T-146
@@ -191,3 +191,16 @@ Each task delivers persistence, the `/v1` API, and the tests named in Verificati
 - [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): AC-025.1, AC-029.1, and AC-031.1 are covered; remaining Done-when items stay open
 - [ ] Every row of `specs/security/asvs-l2.md` is closed or N/A
 - [ ] Spec status set to `Done` and `specs/README.md` index updated
+
+### XNU-235 operator completion
+
+- [x] XNU-43 / XNU-235 · T-108, AC-005.2 and AC-005.3. Test voluntary enrollment,
+  removal and reactivation through the backoffice, API and PostgreSQL. Prove a
+  promoted editor cannot keep a session without a required factor and verify the
+  removal label in both audit languages.
+
+- [x] T-137, T-138, T-139. Test refusal for mandatory roles and reused codes, the exact-email confirmation, the password and fresh code gate, revocation of another live session, the surviving actor, the audit record and the secret-free notice in `e2e/operator-auth.spec.ts`. Exercise the database preconditions in `operator-auth-flow.test.ts`.
+
+- [x] XNU-43 / XNU-235 · T-108, T-139, T-141 · FR-005, FR-030, FR-032. Race two real enrollments and verify exactly one session. Reject stale credential snapshots and test security event identity for federated login and enrollment.
+
+- [x] XNU-235 · T-138, FR-029 (`e2e/customer-auth.spec.ts`, `google-id-token.test.ts`, `customer-auth-flow.test.ts`). Check the verifier's issue time with the application clock, cover both tokeninfo encodings and invalid ages, and verify that both browser sessions survive a stale confirmation before fresh proof ends them.

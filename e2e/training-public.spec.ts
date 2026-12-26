@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import {
   createOperator, db, resetAttempts, seedExercise, seedProgram, signInSuperAdminUi, site,
   withLaunchState,
@@ -166,11 +167,13 @@ test('AC-009.5 the launch switch needs the current password and the change is au
 
     await page.getByTestId('launch-password').fill('senha errada mas longa');
     await page.getByTestId('launch-toggle').click();
+    await confirmOfficeWrite(page);
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
 
     await page.getByTestId('launch-password').fill('operator long password');
     await page.getByTestId('launch-toggle').click();
+    await confirmOfficeWrite(page);
     await expect(page.getByTestId('launch-state')).toHaveText('no ar');
 
     const client = await db();
@@ -206,6 +209,7 @@ test('XNU-125 the launch switch explains it governs training and food pages and 
 
     await page.getByTestId('launch-password').fill('operator long password');
     await page.getByTestId('launch-toggle').click();
+    await confirmOfficeWrite(page);
     await expect(page.getByTestId('launch-state')).toHaveText('no ar');
 
     await expect(page.getByTestId('launch-effects')).toContainText('apenas os campos confirmados');
@@ -214,6 +218,7 @@ test('XNU-125 the launch switch explains it governs training and food pages and 
 
     await page.getByTestId('launch-password').fill('operator long password');
     await page.getByTestId('launch-toggle').click();
+    await confirmOfficeWrite(page);
     await expect(page.getByTestId('launch-state')).toHaveText('fora do ar');
   });
 });

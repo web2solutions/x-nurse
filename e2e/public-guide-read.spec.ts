@@ -38,6 +38,7 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
         commercialPrice: 500,
         importerIdentity: 'private',
         moleculeStructure: structure,
+        aminoAcidSequence: 'Trp-Ala-Gly-Gly-Asp-Ala-Ser-Gly-Glu',
       },
       texts: {
         summary: {
@@ -61,7 +62,14 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
     await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
     // 009/AC-018.1: transported text is not falsely presented as usable molecular geometry.
-    await expect(page.getByTestId('molecular-explorer')).toHaveAttribute('data-render-state', 'invalid');
+    const explorer = page.getByTestId('molecular-explorer');
+    await expect(explorer).toHaveAttribute('data-render-state', 'invalid');
+    await expect(explorer.getByRole('status')).toContainText('Não foi possível ler a estrutura 3D');
+    await expect(explorer.getByRole('group', { name: 'Ferramentas da molécula' })).toHaveCount(0);
+    await expect(explorer.getByRole('combobox')).toHaveCount(0);
+    await expect(explorer.locator('canvas')).toHaveCount(0);
+    await expect(explorer.getByText('Desempenho da vista')).toHaveCount(0);
+    await expect(explorer.getByRole('region', { name: 'Sequência de aminoácidos' })).toContainText('Glu');
     // Browser-origin request reaches the real public API, rather than a request mock.
     const body = await page.evaluate(async (url) => {
       const response = await fetch(url);
@@ -74,6 +82,7 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
       pubChemCid: null,
       references: expect.stringContaining('Scientific title. Journal. 2001.'),
       moleculeStructure: 'Chemical identity\n\n\n  1  0 V2000\ngeometry\n',
+      aminoAcidSequence: 'Trp-Ala-Gly-Gly-Asp-Ala-Ser-Gly-Glu',
     });
     expect(product.guide?.texts).toEqual({
       summary: {

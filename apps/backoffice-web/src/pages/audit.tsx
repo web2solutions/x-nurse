@@ -115,7 +115,7 @@ export function AuditPage() {
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `auditoria-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `${t('auditoria', 'audit')}-${new Date().toISOString().slice(0, 10)}.csv`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (failure) {
@@ -193,7 +193,7 @@ export function AuditPage() {
         {isAdmin ? (
           <FilterField label={t('Operador', 'Operator')} grow>{(id) => <Input id={id} value={operator} onChange={(event) => setOperator(event.target.value)} placeholder={t('e-mail do operador', 'operator e-mail')} className="h-9" />}</FilterField>
         ) : null}
-        <FilterField label={t('Ação', 'Action')}>{(id) => <Input id={id} value={action} onChange={(event) => setAction(event.target.value)} placeholder="ex.: catalog" className="h-9" />}</FilterField>
+        <FilterField label={t('Ação', 'Action')}>{(id) => <Input id={id} value={action} onChange={(event) => setAction(event.target.value)} placeholder={t('ex.: catalog', 'e.g. catalog')} className="h-9" />}</FilterField>
         <FilterField label={t('Alvo', 'Target')}>{(id) => <Input id={id} value={target} onChange={(event) => setTarget(event.target.value)} placeholder={t('ex.: produto', 'e.g.: product')} className="h-9" />}</FilterField>
         <label className="flex h-9 items-center gap-2 rounded-lg border border-input px-3 text-sm">
           <input

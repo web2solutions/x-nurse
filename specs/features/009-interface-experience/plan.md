@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-25
 
 ## 1. Constitution check
 
@@ -56,6 +56,7 @@ records in runtime paths. Keep data returned by the server separate from display
 | FR-010 | Existing audience and privacy controls, informational notice | Access and data-leak e2e; AC-010.1 |
 | FR-011 | Existing model canvas controls and error panel | 004 regression tests; AC-011.1 |
 | FR-012 | Component inventory in the spec and per-slice audit | Page-to-component review and keyboard checks; AC-012.1, AC-012.2 |
+| FR-013–018 | [Approved explorer](amendment-molecular-explorer.md), source-bound inspection and camera | [Guide plan](public-guide-plan.md), AC-013.1–018.2, including unusable input and recovery |
 | NFR-001 | Accessible controls, focus, semantics, and contrast | Automated and manual WCAG 2.1 AA review |
 | NFR-002 | Existing i18n package for fixed labels | Representative flows in EN and PT |
 | NFR-003 | Existing public rendering, metadata, and budgets | 005 SSR, SEO, and performance checks |
@@ -102,6 +103,18 @@ Generated or illustrative media never contains actual personal or health data.
 
 ## 9. Rollout
 
+### Public visual review and explorer recovery (XNU-232)
+
+The [theme](../030-color-system/spec.md) landed under XNU-330.
+Review the integrated site with the owner before recording visual acceptance. Keep the
+cross-surface review separate from automated checks of color, layout and interaction.
+
+Use the existing public guide browser tests for AC-017.2 and AC-018.1. Publish an
+unreadable structure with a readable sequence. Show the sequence and an explanation
+without offering a camera or a measurement. With valid coordinates and a failed WebGL
+context, retain inspection, measurement, sequence and retry. Enable camera actions
+again only after the renderer recovers. Check both paths on isolated Postgres.
+
 ### Current-baseline delivery amendment (2026-12-09)
 
 [The complete delivery plan](../../../docs/plans/design-delivery-2026-12-09/plan.md)
@@ -110,11 +123,9 @@ the integrated product and other agents' current work. Its page/component, widge
 acceptance matrices replace stale delivery assumptions, not approved domain behavior.
 The existing development exporter-generated seeds are the required input; do not create a
 parallel data pipeline. The [molecular-explorer amendment](amendment-molecular-explorer.md)
-is Draft, ADR 0015 is Proposed and clinical XNU-104 remains In Review. Their applicable
-approval gates precede implementation. The approved baseline remains in force.
-
-The current owner instructions restore PRs to `main`, peer review and green latest-head CI,
-then fast-forward `dev`; the historical dev-only integration note below is not current policy.
+and ADR 0015 were approved on 2026-12-09. That approval does not cover clinical guidance.
+Target `dev` through a reviewed pull request with green CI. A separate release request
+is required to promote `dev` to `main`.
 
 ### Public illustration and interaction wave (2026-12-08)
 

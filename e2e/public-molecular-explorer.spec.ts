@@ -149,6 +149,7 @@ const test = base.extend<{ molecular: MolecularProof }>({
 
 test.describe.configure({ timeout: 120_000 });
 
+// Also covers 009/AC-015.2. Keep the full title pinned by the browser gate.
 test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection and representation controls change actual pixels', async ({ molecular, page }) => {
   const {
     explorer, canvas, atoms, bonds, inspector, viewport,
@@ -164,13 +165,17 @@ test('009/AC-013.1, 009/AC-014.2, 009/AC-015.1, 009/AC-018.2: DSIP inspection an
   await explorer.getByRole('region', { name: 'Sequência de aminoácidos' }).getByRole('button', { name: /9\s*Glu/u }).click();
   await expect(inspector).toContainText('Glu · posição 9. O registro não associa este resíduo a átomos específicos.');
   const representation = explorer.getByLabel('Representação', { exact: true });
+  await atoms.selectOption('1');
   const both = await viewport.capture();
   await representation.selectOption('atoms');
   await expect(explorer).toHaveAttribute('data-style', 'atoms');
+  await expect(atoms).toHaveValue('1');
+  await expect(inspector).toContainText('Oxigênio · átomo 1');
   await expect.poll(async () => (await viewport.capture()).equals(both)).toBe(false);
   const spheres = await viewport.capture();
   await representation.selectOption('bonds');
   await expect(explorer).toHaveAttribute('data-style', 'bonds');
+  await expect(inspector).toContainText('Oxigênio · átomo 1');
   await expect.poll(async () => (await viewport.capture()).equals(spheres)).toBe(false);
   await representation.selectOption('both');
   const hydrogens = await viewport.capture();
@@ -286,6 +291,8 @@ test('009/AC-014.1, 009/AC-014.3, 009/AC-016.1, 009/AC-016.2, 009/AC-017.2: DSIP
   await expect(explorer.getByLabel('Representação', { exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('dsip-molecular-mobile.png'), fullPage: true });
   // Real WebGL context loss; source-backed inspection stays available while the view recovers.
+  await explorer.getByRole('button', { name: 'Girar', exact: true }).click();
+  await explorer.getByRole('button', { name: 'Desempenho da vista' }).click();
   const lost = await canvas.evaluate((element) => {
     const gl = (element as HTMLCanvasElement).getContext('webgl2');
     const extension = gl?.getExtension('WEBGL_lose_context');
@@ -296,10 +303,57 @@ test('009/AC-014.1, 009/AC-014.3, 009/AC-016.1, 009/AC-016.2, 009/AC-017.2: DSIP
   expect(lost, 'The real graphics context supports the context-loss recovery proof.').toBe(true);
   await expect(explorer).toHaveAttribute('data-render-state', 'error');
   await expect(explorer.getByText('A vista 3D não carregou.', { exact: true })).toBeVisible();
+  await expect(explorer.getByRole('button', { name: 'Centralizar molécula' })).toBeDisabled();
+  await expect(explorer.getByLabel('Representação', { exact: true })).toBeDisabled();
+  await expect(explorer.getByRole('button', { name: 'Girar', exact: true })).toBeDisabled();
+  await expect(explorer.getByText(/FPS ·/u)).toHaveCount(0);
+  await explorer.getByRole('button', { name: 'Medir', exact: true }).press('Enter');
   await atoms.selectOption('1');
   await expect(inspector).toContainText('x 11.207 · y -4.029 · z -1.495 Å');
+  await atoms.selectOption('2');
+  await expect(distance).toHaveText('13.600 Å');
   await expect(explorer.getByRole('region', { name: 'Sequência de aminoácidos' })).toBeVisible();
   await explorer.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
   await expect(explorer).toHaveAttribute('data-render-state', 'ready');
   await expect(explorer.locator('canvas')).toHaveCount(1);
+  await expect(distance).toHaveText('13.600 Å');
+  await expect(explorer.getByRole('button', { name: 'Girar', exact: true })).toBeEnabled();
+  await expect(explorer.getByRole('button', { name: 'Centralizar molécula' })).toBeEnabled();
+  await expect(explorer.getByLabel('Representação', { exact: true })).toBeEnabled();
+});
+
+test('009/AC-017.1: the keyboard reaches the DSIP inspector, measurement and dialog exit', async ({ molecular, page }) => {
+  const {
+    explorer, atoms, bonds, inspector,
+  } = molecular;
+  const expand = explorer.getByRole('button', { name: 'Ampliar explorador' });
+  await expand.press('Enter');
+  const select = explorer.getByRole('button', { name: 'Selecionar', exact: true });
+  await expect(select).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  const last = explorer.getByRole('button', { name: /9\s*Glu/u });
+  await expect(last).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(inspector).toContainText('Glu · posição 9');
+  await page.keyboard.press('Tab');
+  await expect(select).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(explorer.getByRole('button', { name: 'Medir', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(explorer.getByLabel('Representação', { exact: true })).toBeFocused();
+  await atoms.focus();
+  // Native type-ahead cycles through the two first oxygens in the exported SDF.
+  await page.keyboard.press('o');
+  await expect(atoms).toHaveValue('1');
+  await page.keyboard.press('o');
+  await expect(explorer.getByTestId('molecular-distance')).toHaveText('13.600 Å');
+  await page.keyboard.press('Tab');
+  await expect(bonds).toBeFocused();
+  await page.keyboard.press('1');
+  await expect(inspector).toContainText('Átomos 1 e 32 · dupla');
+  await explorer.getByRole('button', { name: 'Limpar seleção' }).press('Enter');
+  await expect(explorer.getByTestId('molecular-distance')).toHaveText('0/2 átomos escolhidos');
+  await page.keyboard.press('Escape');
+  await expect(expand).toBeFocused();
 });

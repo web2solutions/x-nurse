@@ -6,6 +6,7 @@ import {
 } from '@x-nurse/ui';
 import type { HarmControlContext, StackSummary } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
@@ -14,6 +15,7 @@ import { useOfficeSession } from '../session';
 export function HarmControlAdminPage() {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [stacks, setStacks] = useState<StackSummary[]>([]);
   const [contexts, setContexts] = useState<HarmControlContext[]>([]);
   const [productSlug, setProductSlug] = useState('');
@@ -38,15 +40,23 @@ export function HarmControlAdminPage() {
     void load().catch(() => setError(t('Não foi possível ler.', 'Could not read.')));
   }, [load, t]);
 
-  const mark = async (slug: string, controlStack: boolean) => {
+  const mark = async (stack: StackSummary) => {
     if (!session) return;
-    await api.adminMarkStackControl(session.token, slug, controlStack);
-    await load();
+    const action = stack.controlStack ? t('Tirar marca?', 'Remove mark?') : t('Marcar controle?', 'Mark control?');
+    if (!await confirmWrite(action, stack.name)) return;
+    try {
+      await api.adminMarkStackControl(session.token, stack.slug, !stack.controlStack);
+      setError(null);
+      await load();
+    } catch {
+      setError(t('Não foi possível salvar. Tente de novo.', 'Could not save. Try again.'));
+    }
   };
 
   const add = async (event: FormEvent) => {
     event.preventDefault();
     if (!session) return;
+    if (!await confirmWrite(t('Gravar contexto?', 'Save context?'), `${productSlug} · ${collateral}`)) return;
     try {
       await api.adminAddHarmControl(session.token, {
         productSlug,
@@ -74,6 +84,7 @@ export function HarmControlAdminPage() {
 
   return (
     <>
+      {writeDialog}
       <PageHeader
         title={t('Controle de danos', 'Harm control')}
         description={t(
@@ -91,7 +102,7 @@ export function HarmControlAdminPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => { void mark(stack.slug, !stack.controlStack); }}
+                onClick={() => { void mark(stack); }}
               >
                 {stack.controlStack
                   ? t('Tirar marca', 'Remove mark')

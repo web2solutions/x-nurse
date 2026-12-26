@@ -27,6 +27,7 @@ export type OperatorAudit = {
   action:
   | 'operator_sign_in'
   | 'operator_second_factor_enrolled'
+  | 'operator_second_factor_removed'
   | 'operator_sign_out'
   | 'operator_invite_accepted';
   result: 'allowed' | 'rejected';
@@ -34,7 +35,19 @@ export type OperatorAudit = {
   at: Date;
 };
 
+export type FactorRemoval = {
+  operatorId: string;
+  tokenHash: string;
+  passwordHash: string;
+  secret: string;
+  step: number;
+  now: Date;
+  origin: string;
+};
+
 export interface OperatorStore {
+  /** Only the backoffice store supports optional factors. */
+  removeFactor?(input: FactorRemoval): Promise<boolean>;
   findByEmail(email: string): Promise<OperatorRecord | null>;
   findByPendingTicket(ticketHash: string): Promise<OperatorRecord | null>;
   findById(id: string): Promise<OperatorRecord | null>;
@@ -44,16 +57,20 @@ export interface OperatorStore {
     ticketHash: string,
     expiresAt: Date,
   ): Promise<void>;
-  /** Stores the second factor and clears the pending enrollment, in one statement. */
-  enroll(operatorId: string, secretSealed: string, step: number): Promise<void>;
-  /** Moves the last accepted step forward; false when the step was already used. */
-  useStep(operatorId: string, step: number): Promise<boolean>;
-  createSession(tokenHash: string, operatorId: string, now: Date): Promise<void>;
+  /** Consume the live challenge and revoke previous sessions atomically. */
+  enroll(input: {
+    operatorId: string;
+    ticketHash: string;
+    secretSealed: string;
+    step: number;
+    now: Date;
+  }): Promise<boolean>;
+  /** A step is valid only for the same factor that supplied the code. */
+  useStep(operatorId: string, step: number, secretSealed: string): Promise<boolean>;
+  createSession(tokenHash: string, operator: OperatorRecord, now: Date): Promise<boolean>;
   findSession(tokenHash: string): Promise<OperatorSessionRecord | null>;
   touchSession(tokenHash: string, now: Date): Promise<void>;
   endSession(tokenHash: string, now: Date): Promise<void>;
-  /** Ends every live session of the operator (002/FR-030). */
-  endAllSessions(operatorId: string, now: Date): Promise<void>;
   audit(entry: OperatorAudit): Promise<void>;
 }
 
