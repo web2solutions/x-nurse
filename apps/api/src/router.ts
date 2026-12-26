@@ -54,6 +54,9 @@ export default class Router {
       route = { segments, methods: new Map<string, Handler>() };
       this.#routes.push(route);
     }
+    if (route.methods.has(method.toUpperCase())) {
+      throw new Error(`The route ${method} ${path} is already registered.`);
+    }
     route.methods.set(method.toUpperCase(), handler);
     return this;
   }

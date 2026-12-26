@@ -1,8 +1,8 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -24,15 +24,6 @@ const png = Buffer.from(
 
 const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n', 'utf8');
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 // 012 (T-010): the five coming-soon modules over HTTP — protocol detail and adjustments,
 // progress, labs, orders, sharing, and the grant-signed file download of decision 0025.
 describe('modules routes (012/FR-001..FR-042)', () => {
@@ -48,12 +39,14 @@ describe('modules routes (012/FR-001..FR-042)', () => {
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -368,8 +361,7 @@ describe('modules routes (012/FR-001..FR-042)', () => {
       const theoAfter = await call('GET', '/v1/app/progress', linkedToken);
       expect(theoAfter.body.records).toMatchObject([{ weightKg: 80 }]);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 120_000);
 });

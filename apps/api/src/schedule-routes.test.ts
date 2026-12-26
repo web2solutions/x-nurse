@@ -1,8 +1,8 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -16,15 +16,6 @@ const env = {
   SITE_URL: 'http://127.0.0.1:3100',
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
-
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
 
 describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)', () => {
   it('scopes protocols and doses to the signed-in customer and maps refusals', async () => {
@@ -40,12 +31,14 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -148,8 +141,7 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       const copyId = (reused.body as { id?: string }).id ?? '';
       expect((await call('DELETE', `/v1/app/protocols/${copyId}`, ana)).status).toBe(200);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -165,12 +157,14 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -246,8 +240,7 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       expect(today.map((dose) => `${dose.doseMg}:${dose.memberId}`).sort())
         .toEqual([`0.5:${ownerRow.memberId}`, `1:${theo.id}`].sort());
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -263,12 +256,14 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (
       method: string,
       path: string,
@@ -356,8 +351,7 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       expect((await call('POST', confirmUrl, ana)).status).toBe(200);
       expect((await call('POST', confirmUrl, ana)).body.code).toBe('not_pending');
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -373,12 +367,14 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (method: string, path: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}${path}`, {
         method,
@@ -471,8 +467,7 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
         ana,
       )).status).toBe(404);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -490,12 +485,14 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const call = async (
       method: string,
       path: string,
@@ -592,8 +589,7 @@ describe('schedule routes (XNU-81, 001/FR-010, FR-011, FR-013, FR-018, FR-019)',
       expect((restored.body.items as { remainingMg: number }[]).map((item) => item.remainingMg))
         .toEqual([10, 10]);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 });

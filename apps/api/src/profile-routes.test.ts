@@ -1,9 +1,9 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { ApiClient, type Profile } from '@x-nurse/contracts';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -32,26 +32,19 @@ const profile: Profile = {
   healthNotes: '',
 };
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 describe('profile routes (XNU-98, 001/FR-002, AC-002.1, decision 0012)', () => {
   it('lets a signed-in member read and save only their own profile', async () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const api = new ApiClient(base, fetch);
     const call = async (method: string, token?: string, body?: unknown) => {
       const response = await fetch(`${base}/v1/app/profile`, {
@@ -80,8 +73,7 @@ describe('profile routes (XNU-98, 001/FR-002, AC-002.1, decision 0012)', () => {
       expect((await call('PUT', token, { ...profile, biologicalSex: 'x' })).status).toBe(400);
       await expect(api.profile(token)).resolves.toEqual(profile);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 90_000);
 });
