@@ -98,6 +98,7 @@ change would repeat that gap.
 | FR-009 | The hosted applications are published only after the remote refresh job succeeded for the same `main` commit. A failed or missing refresh publishes nothing. | Must |
 | FR-010 | A migration added by a change must sort after every migration already on `origin/dev`, so a new database and the hosted one apply them in the same order. A check fails otherwise, and also fails when `origin/dev` cannot be read. | Must |
 | FR-011 | The pipeline must not migrate or seed the remote database unless the owner turned the refresh on. It is off by default, and only the exact value `on` of `HOSTED_DATABASE_REFRESH` turns it on. FR-001, FR-003 and FR-006 apply only while it is on. While it is off, FR-009 publishes nothing. | Must |
+| FR-012 | The pipeline must not publish the hosted applications unless the owner turned the deploy on. It is off by default, and only the exact value `on` of the repository variable `VERCEL_DEPLOY` turns it on. FR-009 still applies while it is on. | Must |
 
 **Committed seed inputs** are the files `bun run seed` reads, plus the migration inputs
 that publish catalog values those files need.
@@ -217,6 +218,8 @@ when the job exits.
   architecture check runs, then it fails and names the file.
 - **AC-011.1** — Given that the owner did not turn the refresh on, when `main` is green, then no
   migration and no seed runs against the remote database, and no hosted application is published.
+- **AC-012.1** — Given that the owner did not turn the deploy on, when every gate and the refresh
+  succeed on `main`, then no hosted application is published.
 
 ## 7. Non-functional requirements
 
@@ -308,4 +311,4 @@ this amendment on 2026-12-25.
 | 2026-12-25 | The owner approved the 2026-12-25 amendment. Status stays Done. Amendment Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Independent review of pull request 315: the landed Done delivery stays. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |
 | 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |
-| 2026-12-26 | The owner asked to disable the automatic change of the hosted database in CI. Added FR-011 and AC-011.1, off by default, decision 0051. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner asked to disable the automatic change of the hosted database in CI. Added FR-011 and AC-011.1, off by default, decision 0051. The owner then asked the same for the automatic deploy: FR-012 and AC-012.1. | Claude Code for Eduardo Almeida |

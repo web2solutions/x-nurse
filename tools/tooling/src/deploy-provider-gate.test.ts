@@ -105,3 +105,19 @@ it('026/FR-006 lets no unrelated status cancel a deploy that waits', () => {
   expect(verified.concurrency).toBeUndefined();
   expect(deploy.concurrency).toEqual({ group: 'deploy-vercel', 'cancel-in-progress': false });
 });
+
+it('019/AC-012.1 publishes nothing unless the owner turned the deploy on', () => {
+  // The switch comes first and holds for every event: the rest is one group after it.
+  const condition = verified.if.replace(/\s+/gu, ' ').trim();
+  const rest = /^\$\{\{ vars\.VERCEL_DEPLOY == 'on' && (\(.*\)) \}\}$/u.exec(condition)?.[1] ?? '';
+  let depth = 0;
+  const closedAt = [...rest].findIndex((character) => {
+    depth += { '(': 1, ')': -1 }[character] ?? 0;
+    return depth === 0;
+  });
+  expect(rest).not.toBe('');
+  expect(closedAt).toBe(rest.length - 1);
+  // The only job that publishes needs the one behind the switch.
+  expect(Object.keys(workflow.jobs)).toEqual(['verified', 'deploy']);
+  expect(deploy.needs).toBe('verified');
+});
