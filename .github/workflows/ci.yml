@@ -191,6 +191,11 @@ jobs:
           . ./tools/toolchain/environment.sh
           bun audit
       - name: Build the web apps
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8788
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:5176
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+          VITE_API_URL: http://127.0.0.1:8788
         run: |
           [ "$XNU_CI_NODE_INDEX" = 2 ] || exit 0
           . ./tools/toolchain/environment.sh
