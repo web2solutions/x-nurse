@@ -167,3 +167,19 @@ existing real food-provenance browser flow before integration.
 No independent schema migration or new feature flag. Roll out each screen with its governing
 domain slice and preserve the existing launch switch for training and nutrition pages. Rollback
 uses the previous frontend deploy; data and contracts remain governed by their original specs.
+
+## XNU-232 · FR-013 and FR-017
+
+Exercise AC-013.2 through the existing public guide contract. When a calculated
+model also has a PDB identifier, present the citation as a separate source with
+no local coordinates. A PDB identifier alone proves neither experimental origin
+nor the existence of a second model. Do not fetch a structure, copy coordinates,
+or expose import metadata. Switching away unmounts the renderer and clears
+inspection state. Switching back creates one renderer. Check keyboard focus,
+sequence access, API projection and unchanged source data through Postgres.
+
+For T-009, verify the no-route guide step shows its own inline SVG with text,
+not a remote photo or a syringe. Check the local guide registry separately.
+
+WCAG 2.1 AA label-in-name applies to sequence buttons. Preserve the visible code
+and position in each accessible name before the full residue description.

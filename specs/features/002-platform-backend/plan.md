@@ -135,3 +135,17 @@ returned by the configured verifier ([Google ID token claims](https://developers
 Allow at most five minutes for the confirmation, using the API clock. Reject
 absent, malformed or future issue times on this path. Ordinary sign-in retains
 its existing verification. Do not trust timestamps from request bodies.
+
+### Authentication evidence follow-up • XNU-43 and XNU-228
+
+Reconcile the test matrix with the current browser suite. Exercise 006/AC-023.3
+independently of hosted credentials. Separate local build results, redacted hosting
+metadata and controls that still require operational verification.
+
+### Review of the browser evidence • XNU-228
+
+Exercise the first keyed dose confirmation from the real screen. Replay its
+actual payload and verify one deduction in inventory and PostgreSQL. Repeat
+today's read before confirming or undoing. Verify attachment access and audit
+across a support deletion and check that a partial job rerun leaves prior
+effects intact. Keep the existing Playwright identities and the real services.

@@ -230,3 +230,9 @@ Keep the dedicated guide-only count test isolated. Its 98 published peptides
 include these three. The full seed has 95 of those guides in the peptide
 listing plus the standalone tb-500 product. Verify membership by slug, type
 and document rather than imposing one count on both input sets.
+
+### XNU-43 and XNU-228 • AC-023.3
+
+Test both production builds with the preview login flag set by mistake. Give Vite's
+production flag precedence over the demo shortcut. Preserve development sign-in
+and inspect both built forms in fresh Chromium contexts without submitting credentials.

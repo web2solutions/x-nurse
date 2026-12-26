@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
-import { totp } from './training-support';
+import { db, totp } from './training-support';
 
 // 003/FR-019, FR-020, FR-021 (T-116, T-117, AC-019.1, AC-021.1): the super admin sees a failed
 // scheduled run on the dashboard and on Rotinas, re-runs the job, and the new run appears with
@@ -24,6 +24,76 @@ async function signIn(page: Page, email: string, secondFactor = false) {
     await page.getByRole('button', { name: 'Verificar' }).click();
   }
   await expect(page).toHaveURL(/\/painel$/u);
+}
+
+// 002/FR-022, AC-022.1 (T-028, T-128). Draft cleanup is one atomic DELETE.
+// The site refresh processes separate queue entries and can fail after its first success.
+async function retryPartialRefresh(page: Page) {
+  const owner = await db();
+  const first = randomUUID();
+  const second = randomUUID();
+  const job = page.getByTestId('job-site-refresh');
+  const run = async (message: RegExp) => {
+    await job.getByRole('button', { name: 'Executar agora' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Executar a rotina agora?' });
+    const response = page.waitForResponse((res) => res.request().method() === 'POST'
+      && res.url().includes('site-refresh'));
+    await dialog.getByRole('button', { name: 'Executar' }).click();
+    expect((await response).ok()).toBe(true);
+    await expect(page.getByTestId('jobs-message')).toContainText(message);
+  };
+  const entries = async () => (await owner.query<{
+    id: string; status: string; attempts: number; version: string; completed: boolean;
+  }>(
+    `SELECT id, status, attempts, xmin::text AS version, succeeded_at IS NOT NULL AS completed
+       FROM site_refresh_queue WHERE id IN ($1, $2) ORDER BY id = $1 DESC`,
+    [first, second],
+  )).rows;
+  try {
+    await owner.query(
+      `INSERT INTO site_refresh_queue (id, scope, status, updated_at)
+       VALUES ($1, $2, 'pending', now() - interval '2 minutes'),
+              ($3, $4, 'pending', now() - interval '1 minute')`,
+      [first, `catalog:${first}`, second, `catalog:${second}`],
+    );
+    // Fail just the second completion. The job must still persist its failed attempt.
+    const { rows: [ddl] } = await owner.query<{ reject: string; restore: string }>(
+      `SELECT format('ALTER TABLE site_refresh_queue ADD CONSTRAINT %I
+                      CHECK (id <> %L OR status = ''pending'') NOT VALID',
+                     $1::text, $2::text) AS reject,
+              format('ALTER TABLE site_refresh_queue DROP CONSTRAINT %I', $1::text) AS restore`,
+      [`block_${second}`, second],
+    );
+    if (!ddl) throw new Error('Missing refresh failure constraint');
+    await owner.query(ddl.reject);
+    try {
+      await run(/Nova execução: parcial/u);
+    } finally {
+      await owner.query(ddl.restore);
+    }
+    const partial = await entries();
+    expect(partial).toMatchObject([
+      {
+        id: first, status: 'succeeded', attempts: 0, completed: true,
+      },
+      {
+        id: second, status: 'pending', attempts: 1, completed: false,
+      },
+    ]);
+
+    // Other workers can enqueue unrelated scopes. Check effects on the two owned rows.
+    await run(/Nova execução: concluída/u);
+    const recovered = await entries();
+    // PostgreSQL changes xmin even if an UPDATE rewrites identical column values.
+    expect(recovered[0]).toEqual(partial[0]);
+    expect(recovered[1]).toMatchObject({
+      id: second, status: 'succeeded', attempts: 1, completed: true,
+    });
+    await run(/Nova execução: concluída/u);
+    expect(await entries()).toEqual(recovered);
+  } finally {
+    await owner.end();
+  }
 }
 
 test('XNU-67 super admin re-runs a failed job and records a manual rate (AC-019.1)', async ({ page }) => {
@@ -59,6 +129,7 @@ test('XNU-67 super admin re-runs a failed job and records a manual rate (AC-019.
   await expect(runs).toHaveCount(before + 1);
   await expect(runs.first()).toContainText('Concluída');
   await expect(runs.first()).not.toContainText('Agendada');
+  await retryPartialRefresh(page);
 
   await nav.getByRole('link', { name: 'Câmbio' }).click();
   await page.getByLabel('Cotação (1 USD em BRL)').fill('5,4321');

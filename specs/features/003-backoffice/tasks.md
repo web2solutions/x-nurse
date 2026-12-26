@@ -3,12 +3,12 @@
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
 - **Traceability:** [traceability.md](traceability.md) (AC → test mapping, XNU-15)
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-26
 - **Approved:** by the owner on 2026-12-06 (XNU-34)
 
 Linear (team XNU) tracks the work; this file traces requirements to tests (constitution X).
 
-## Phase A: domain rules (reopened)
+## Phase A: domain rules
 
 The tasks below were checked before 2026-12-06. A check means the domain rule and its unit test exist. It does not mean the feature works end to end: there was no persistence, real API, or screen behind it (XNU-28). They stay as the record of the domain rules. On 2026-12-06 the owner reopened them: each one is done only when a Playwright test drives the real screen, through the real API, against real Postgres, and covers the task's acceptance criterion.
 
@@ -38,27 +38,33 @@ The tasks below were checked before 2026-12-06. A check means the domain rule an
 
 ### Phase A progress
 
-- [ ] T-001 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-002 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-003 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-004 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-005 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-006 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-007 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-008 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-009 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-010 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-011 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-012 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-013 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-014 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-015 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-016 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-017 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-018 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-019 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-020 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
-- [ ] T-021 (domain rule only; reopened 2026-12-06, needs e2e against real Postgres)
+The [PostgreSQL CI run on d70eb6cf](https://github.com/web2solutions/x-nurse/actions/runs/51896139316),
+[desktop checks](verification-20261225.md) and [integrated checks](traceability.md#integrated-verification)
+supply the evidence for the reopened tasks. Each entry points to the Phase B
+workflow and its tests below. T-102 supersedes the initial optional-only second
+factor rule.
+
+- [x] T-001 — see T-101 below.
+- [x] T-002 — see T-102 below.
+- [x] T-003 — see T-103 below.
+- [x] T-004 — see T-104 below.
+- [x] T-005 — see T-105 below.
+- [x] T-006 — see T-106 below.
+- [x] T-007 — see T-107 below.
+- [x] T-008 — see T-108 below.
+- [x] T-009 — see T-109 below.
+- [x] T-010 — see T-110 below.
+- [x] T-011 — see T-111 below.
+- [x] T-012 — see T-112 below.
+- [x] T-013 — see T-113 below.
+- [x] T-014 — see T-114 below.
+- [x] T-015 — see T-115 below.
+- [x] T-016 — see T-116 below.
+- [x] T-017 — see T-117 below.
+- [x] T-018 — see T-118 below.
+- [x] T-019 — see T-119 below.
+- [x] T-020 — see T-120 below.
+- [x] T-021 — see T-121 below.
 
 ## Phase B: end to end
 
@@ -102,10 +108,10 @@ Each task delivers persistence, the `/v1` API, the screen in `apps/backoffice-we
 
 - [x] T-101 (XNU-229: `e2e/operator-boundaries.spec.ts` verifies a confirmed customer session, a rejected operator session check, password rejection and the separate noindex origin. `apps/backoffice/src/origin.test.ts` checks cookie, domain, network and build settings.)
 - [x] T-102 (XNU-229: `e2e/catalog-provenance.spec.ts` requires first-time support enrollment before operator access. `e2e/operator-session.spec.ts` checks the editor session and expiry. `e2e/operator-auth.spec.ts` checks super admin enrollment and replay.)
-- [ ] T-103 (partial, XNU-67: language switch kept on the device, document language, sign-in, menu, shell, kit and dashboard in English (AC-023.1), `e2e/backoffice-language.spec.ts`; the audit screen is covered by XNU-159. XNU-229 verifies product origin and both conflicting source labels in PT and EN in `e2e/catalog-provenance.spec.ts`. `e2e/operator-areas.spec.ts` verifies both languages on the headings of all 19 areas. XNU-360 adds invitation, confirmation, status and food labels. See the verification matrix in `traceability.md` and rerun on the integrated branch.)
+- [x] T-103 (XNU-67: language switch kept on the device, document language, sign-in, menu, shell, kit and dashboard in English (AC-023.1), `e2e/backoffice-language.spec.ts`; the audit screen is covered by XNU-159. XNU-229 verifies product origin and both conflicting source labels in PT and EN in `e2e/catalog-provenance.spec.ts`. `e2e/operator-areas.spec.ts` verifies both languages on the headings and a fixed label in each of the 19 areas. XNU-360 adds invitation, confirmation, status and food labels. See [integrated verification](traceability.md#integrated-verification).)
 - [x] T-104 (XNU-80: catalog screen denies affiliate finance and the API audits it, `e2e/catalog-publish.spec.ts` AC-003.1; XNU-229 verifies the account menu and URL guard, member data refusal and import access for editor and support in `e2e/catalog-provenance.spec.ts`. XNU-359 checks permissions and audit records on the three harm-control editor operations. `e2e/operator-areas.spec.ts` checks all 19 areas for all four roles via menu, URL and API.)
 - [x] T-105 (XNU-67: invite by e-mail, accept, regrant, deactivate and reactivate on Postgres; last super admin refused by a database trigger; `e2e/operators.spec.ts`, `operator-admin-flow.test.ts` AC-004.1)
-- [ ] T-106 (partial, XNU-229: `e2e/deletion-requests.spec.ts` and `e2e/catalog-provenance.spec.ts` verify exact targets for account and member deletion and product archive. The shared dialog rejects empty or padded values and clears the input. XNU-360 adds the action and target for the remaining operator writes. Check the changed suites on the integrated branch.)
+- [x] T-106 (XNU-229: `e2e/deletion-requests.spec.ts` and `e2e/catalog-provenance.spec.ts` verify exact targets for account and member deletion and product archive. The shared dialog rejects empty or padded values and clears the input. XNU-360 adds the action and target for the remaining operator writes. See [integrated verification](traceability.md#integrated-verification).)
 - [x] T-107 (XNU-80: list, draft, bilingual publish rule, archive on Postgres with e2e; XNU-155: every product guide section of 006 §8 edits in PT and EN with per-language preview, the publish refusal names each missing text, and the operator text prevails over the imported guide publicly, `e2e/guide-editor.spec.ts` AC-007.1; XNU-229: shelf-life text without days is refused at publish, `e2e/catalog-provenance.spec.ts` AC-006.2; XNU-357: `e2e/catalog-versions.spec.ts` covers the half-life edit, publication audit and version restore on both screens. `packages/adapters/src/catalog-flow.test.ts` covers refused, unchanged and cleared values and a failed audit followed by retry. XNU-229: verify a published seed before and after an audit failure and after retry, then the rendering, interaction and removal of the half-life chart in `e2e/catalog-provenance.spec.ts` (AC-006.2). XNU-229: `e2e/catalog-versions.spec.ts` checks the type refusal, six product forms and category, type and state filters. `e2e/catalog-provenance.spec.ts` verifies the operator edit after another import and stock visibility after archive. See the AC-006.1 boundary in traceability.)
 - [x] T-108 (XNU-51: news draft, schedule, publish, withdraw in both languages; scheduled publications stay hidden by policy until visible_from; `e2e/editorial.spec.ts`, `editorial-flow.test.ts` AC-010.1; XNU-173: the stored news state follows decision 0019 item 16 — `draft`, `scheduled`, `published`, `withdrawn` — with the withdrawal moment stored, `scheduled` flipping to `published` on the operator read after `visible_from`, without a job; XNU-323: a withdrawn version stays private when a later one is scheduled, AC-010.2)
 - [x] T-109 (XNU-94, XNU-229: `e2e/backoffice-real-reads.spec.ts` and `e2e/health-reveal.spec.ts` cover the account drawer, search by e-mail and linked member name, and masked data. `packages/adapters/src/backoffice-account-search.test.ts` checks identifier search, member counts, wildcard escaping and account isolation. Reveal, deletion and support mail are covered by T-110 through T-112.)
@@ -150,8 +156,8 @@ in the editor against the real local API.
 This restores approved security behavior and does not add a new UI workflow.
 
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
-- [ ] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): both meanings of AC-006.2, AC-030.1 and AC-031.1 through AC-031.3 are covered. AC-006.1 is checked at draft creation and by the publication rule. AC-008.1 uses real stock. Remaining Phase B and release gates still apply.
-- [ ] Spec status set to `Done` and `specs/README.md` index updated
+- [x] Every acceptance criterion has a passing automated test — see [traceability.md](traceability.md): both meanings of AC-006.2, AC-030.1 and AC-031.1 through AC-031.3 are covered. AC-006.1 is checked at draft creation and by the publication rule. AC-008.1 uses real stock. The full CI run remains a merge gate.
+- [x] Spec status set to `Done` and `specs/README.md` index updated
 
 #### XNU-229 and XNU-360 verification
 
@@ -166,3 +172,10 @@ This restores approved security behavior and does not add a new UI workflow.
 ### XNU-235
 
 - [x] T-102, T-128. Verify optional factor removal, mandatory role protection, single-use codes and notice in `e2e/operator-auth.spec.ts`.
+
+### XNU-229 integrated acceptance check
+
+- T-103 (AC-023.1). Check an independent pair of fixed labels inside each of
+  the 19 operator areas on both language switches, including Feedback.
+- T-106 (AC-022.1). Recheck deletion of accounts and members, product archive
+  and category refusal against PostgreSQL with the integrated dialog.

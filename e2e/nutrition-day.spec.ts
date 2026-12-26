@@ -383,8 +383,11 @@ test('029/AC-005.1 a logged plate undone in time leaves the diary', async ({ pag
   await pickFood(page, ids[1]!, names[1]!);
   await page.getByTestId('nutrition-log').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByText('2 alimentos em Almoço')).toBeVisible();
-  expect((await readDay(request, a.token)).entries).toHaveLength(2);
+  const [logged] = await Promise.all([
+    readDay(request, a.token),
+    expect(page.getByText('2 alimentos em Almoço')).toBeVisible(),
+  ]);
+  expect(logged.entries).toHaveLength(2);
   await page.getByRole('button', { name: 'Desfazer' }).click();
   await expect(page.getByTestId('nutrition-calories')).toHaveText('0');
   expect((await readDay(request, a.token)).entries).toEqual([]);
@@ -399,13 +402,17 @@ test('029/AC-005.2 a refused write says so and shows what the server has', async
   const a = await member(request, 'refused');
   const { today } = await readDay(request, a.token);
   const headers = bearer(a.token);
+  // XNU-365: Today and Nutrition share this query. Cache an empty day first.
+  // Only the new read on entering Nutrition can then display the planned lunch.
+  await signInMemberUi(page, a.email);
+  await expect(page.getByTestId('today-nutrition')).toBeVisible();
   expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
     headers,
     data: { localDay: today, mealSlot: 'lunch', items: [{ foodId, ownFoodId: null, grams: 150 }] },
   })).status()).toBe(200);
-  await signInMemberUi(page, a.email);
   await openNutrition(page);
   await expect(page.getByTestId('meal-eat-lunch')).toBeVisible();
+  await expect(page.getByTestId('meal-eat-lunch')).toBeEnabled();
   // Another device takes the meal out of the plan while this screen still shows it.
   expect((await request.put(`${api}/v1/app/nutrition/plan/meals`, {
     headers, data: { localDay: today, mealSlot: 'lunch', items: [] },

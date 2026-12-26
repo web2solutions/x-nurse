@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-26
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -13,8 +13,8 @@
 | T-005 | Hero fit and one-row desktop header | FR-005, AC-005.1 | — | Playwright |
 | T-006 | Rename public supplies surfaces and redirect former addresses | FR-006, AC-006.1, AC-006.2 | — | Playwright |
 | T-007 | Harm-control list from post-cycle mark, ancillary mark, and marked stacks | FR-007, AC-007.1, AC-007.2 | T-006 | unit and Playwright. The 2026-12-24 amendment replaces this list with supplies only; T-018 covers the new rule. |
-| T-008 | Collateral page invents no mitigation and no post-cycle link | FR-008, FR-009, AC-008.1, AC-009.1 | T-007 | unit |
-| T-009 | Scientific name field, Serenoa repens only with a source, unnamed community label | FR-010, FR-011, FR-012, AC-010.1, AC-011.1, AC-012.1 | — | unit |
+| T-008 | Collateral page invents no mitigation and no post-cycle link | FR-008, FR-009, AC-008.1, AC-009.1 | T-007 | unit and Playwright |
+| T-009 | Scientific name field, Serenoa repens only with a source, unnamed community label | FR-010, FR-011, FR-012, AC-010.1, AC-011.1, AC-012.1 | — | unit and Playwright for AC-012.1 |
 | T-010 | Remove the fixed notice and keep dose ranges from becoming a personal dose | FR-013, AC-013.1 | — | Playwright |
 | T-011 | Professional attendance with dual consent; harm-control page stays open without it | FR-014, FR-015, AC-014.1, AC-014.3, AC-014.4, AC-015.1, NFR-001, NFR-002 | — | unit and Playwright |
 | T-012 | Patient deletes a stored recording; professional delete is refused; account deletion removes it | FR-015, AC-015.2, NFR-001 | T-011 | unit and Playwright |
@@ -79,6 +79,13 @@ remain required.
   classical entry, and no borrowed source name.
 - The local evidence uses Chromium, the API and PostgreSQL. Integrated CI and review
   remain required before closing XNU-358.
+
+## Public acceptance evidence for XNU-274
+
+- T-002, AC-002.1 in `e2e/session-021.spec.ts` checks that the group search replaces the visible matches.
+- T-007 and T-018, AC-007.2 in `e2e/harm-control-signals.spec.ts` checks the same supplement in the catalog and outside the control list.
+- T-008, AC-008.1 and AC-009.1 in `e2e/harm-control-signals.spec.ts` checks the two stored contexts and the later phase of the unmarked stack.
+- T-009, AC-012.1 in `e2e/nutrition-public.spec.ts` checks a food in Suplementos in both the response and the browser.
 
 ## Done when
 

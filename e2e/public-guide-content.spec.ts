@@ -80,6 +80,9 @@ test('005/AC-003.1, 005/NFR-007, 009/AC-008.1, 009/AC-009.1, 009/AC-017.2: guide
     await guideNav.getByRole('link', { name: 'Preparo' }).click();
     const steps = page.getByTestId('guide-stepper');
     await expect(steps).toContainText('Conferir o rótulo do registro.');
+    // 009/T-009: the inline vial drawing adds no route or third-party image.
+    await expect(steps.locator('svg[aria-label="Frasco do registro"]')).toBeVisible();
+    await expect(steps.locator('img, svg image')).toHaveCount(0);
     await steps.getByRole('button', { name: 'Próxima', exact: true }).click();
     await expect(steps).toContainText('Conferir a informação da segunda etapa.');
     await expect(page.getByRole('list', { name: 'Materiais descritos' })).toContainText('Material publicado B');

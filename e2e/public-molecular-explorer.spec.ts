@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
@@ -99,6 +100,8 @@ const test = base.extend<{ molecular: MolecularProof }>({
           moleculeStructure: structure,
           moleculeFormat: 'SDF',
           moleculeSource: 'Generated 3D',
+          // Synthetic citation for the isolated catalog record, not a deposition claim for DSIP.
+          pdbId: '9TST',
           aminoAcidSequence: 'Trp-Ala-Gly-Gly-Asp-Ala-Ser-Gly-Glu',
         },
         texts: {},
@@ -112,7 +115,9 @@ const test = base.extend<{ molecular: MolecularProof }>({
       expect(written.rowCount).toBe(1);
       const response = await request.get(`${origins.api}/v1/public/catalog/products/${scenario.slug}`);
       expect(response.status(), await response.text()).toBe(200);
-      expect(await response.json()).toMatchObject({ slug: scenario.slug, type: 'peptide', lifecycle: 'published' });
+      expect(await response.json()).toMatchObject({
+        slug: scenario.slug, type: 'peptide', lifecycle: 'published', guide: { scalars: { pdbId: '9TST' } },
+      });
       const opened = await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
       expect(opened?.status(), 'A published API product must be available through the real site.').toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
@@ -326,6 +331,31 @@ test('009/AC-017.1: the keyboard reaches the DSIP inspector, measurement and dia
   const {
     explorer, atoms, bonds, inspector,
   } = molecular;
+  // AC-013.2: a reference alone cannot inherit geometry or selection from the calculated model.
+  const source = page.getByRole('combobox', { name: 'Fonte da estrutura' });
+  await expect(source).toHaveValue('calculated');
+  await atoms.selectOption('1');
+  await source.press('r');
+  await expect(source).toBeFocused();
+  await expect(source).toHaveValue('pdb');
+  await expect(page.getByRole('status').filter({ hasText: 'PDB 9TST' })).toContainText('sem coordenadas');
+  await expect(explorer.getByRole('region', { name: 'Sequência de aminoácidos' })).toBeVisible();
+  await expect(explorer.getByRole('button', { name: /^Trp 1 /u })).toBeVisible();
+  const scan = await new AxeBuilder({ page }).include('.guide-workspace')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations.map(({ id, nodes }) => [id, nodes.map((n) => n.target)])).toEqual([]);
+  await expect(explorer.locator('canvas')).toHaveCount(0);
+  await expect(inspector).toHaveCount(0);
+  // Focus the first residue, then return to start a fresh native type-ahead search.
+  await page.keyboard.press('Tab');
+  await expect(explorer.getByRole('button', { name: /^Trp 1 /u })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(source).toBeFocused();
+  await page.keyboard.press('m');
+  await expect(source).toHaveValue('calculated');
+  await expect(explorer).toHaveAttribute('data-render-state', 'ready');
+  await expect(explorer.locator('canvas')).toHaveCount(1);
+  await expect(atoms).toHaveValue('');
   const expand = explorer.getByRole('button', { name: 'Ampliar explorador' });
   await expand.press('Enter');
   const select = explorer.getByRole('button', { name: 'Selecionar', exact: true });

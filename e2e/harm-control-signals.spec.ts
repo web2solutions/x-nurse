@@ -56,6 +56,7 @@ test.describe('Controle de danos', () => {
   let unknown: Item;
   let steroid: Item;
   let sarm: Item;
+  let stackOnly: Item;
 
   // The archive step runs after the tests, so its session outlives the fixture of one hook.
   let request: APIRequestContext;
@@ -68,6 +69,7 @@ test.describe('Controle de danos', () => {
     unknown = await publishProduct(request, facts, 'supply');
     steroid = await publishProduct(request, facts, 'steroid');
     sarm = await publishProduct(request, facts, 'supplement');
+    stackOnly = await publishProduct(request, facts, 'supplement');
     const client = await db();
     try {
       await client.query("UPDATE products SET type = 'SARM' WHERE slug = $1", [sarm.slug]);
@@ -87,7 +89,7 @@ test.describe('Controle de danos', () => {
         );
       }, Promise.resolve());
       await client.query(
-        'INSERT INTO stacks (id, slug, name, summary) VALUES ($1, $2, $3, $4)',
+        'INSERT INTO stacks (id, slug, name, summary, control_stack) VALUES ($1, $2, $3, $4, false)',
         [stackId, `sinais-${mark}`, `Sinais ${mark}`, 'Resumo.'],
       );
       await client.query(
@@ -96,6 +98,14 @@ test.describe('Controle de danos', () => {
          VALUES ($1, $3, 0, $4, $5, 9, 12, 'week', 777, 777, 'mg'),
                 ($2, $3, 1, $6, $7, 1, 8, 'week', 777, 777, 'mg')`,
         [randomUUID(), randomUUID(), stackId, serm.slug, serm.name, steroid.slug, steroid.name],
+      );
+      // 023/AC-007.2: a published supplement with only unmarked stack membership.
+      await client.query(
+        `INSERT INTO stack_members (id, stack_id, position, compound_slug, compound_name,
+           week_from, week_to, span, dose_min, dose_max, unit)
+         SELECT $1, stack_id, 2, $3, $4, week_from, week_to, span, dose_min, dose_max, unit
+         FROM stack_members WHERE stack_id = $2 AND position = 1`,
+        [randomUUID(), stackId, stackOnly.slug, stackOnly.name],
       );
       await client.query(
         `INSERT INTO harm_control_contexts (id, product_slug, collateral, cycle, mitigation)
@@ -187,7 +197,7 @@ test.describe('Controle de danos', () => {
     } finally {
       await client.end();
     }
-    const items = [serm, diuretic, actor, unknown, steroid, sarm];
+    const items = [serm, diuretic, actor, unknown, steroid, sarm, stackOnly];
     await Promise.all(items.map((item) => item.archive()));
     await request.dispose();
   });
@@ -199,6 +209,9 @@ test.describe('Controle de danos', () => {
     await expect(card(page, unknown.name)).toBeVisible();
     await expect(card(page, steroid.name)).toHaveCount(0);
     await expect(card(page, sarm.name)).toHaveCount(0);
+    await expect(card(page, stackOnly.name)).toHaveCount(0);
+    await page.goto(`${site}/suplementos?q=${encodeURIComponent(stackOnly.name)}`);
+    await expect(card(page, stackOnly.name)).toBeVisible();
     await page.goto(`${site}/esteroides?q=${encodeURIComponent(steroid.name)}`);
     await expect(card(page, steroid.name)).toBeVisible();
     await page.goto(`${site}/sarms?q=${encodeURIComponent(sarm.name)}`);
@@ -237,9 +250,15 @@ test.describe('Controle de danos', () => {
     await expect(page).toHaveURL(/faixa=/u);
     await expect(own.getByRole('link', { name: serm.name })).toContainText(`Ciclo: ${steroid.name}`);
     await expect(own).not.toContainText('Mitigação');
+    const first = await own.getByRole('link', { name: serm.name }).innerText();
     await back(page).click();
     await page.getByRole('region', { name: `Outro ${mark}` }).getByRole('link', { name: `Outro ${mark}` }).click();
-    await expect(page.getByRole('region', { name: `Outro ${mark}` })).toContainText('Mitigação gravada pelo operador.');
+    // 023/AC-008.1 and AC-009.1: the same item differs only by the two stored fields.
+    const other = page.getByRole('region', { name: `Outro ${mark}` }).getByRole('link', { name: serm.name });
+    const saved = 'Mitigação gravada pelo operador.';
+    await expect(other).toContainText(saved);
+    await expect(other).not.toContainText('Ciclo:');
+    expect(first.replace(`Ciclo: ${steroid.name}`, '')).toEqual((await other.innerText()).replace(saved, ''));
     await back(page).click();
     await expect(page).toHaveURL(/controle-de-danos$/u);
     await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
@@ -438,7 +457,12 @@ test.describe('Controle de danos', () => {
     const main = page.getByRole('main');
     await expect(main).not.toContainText('777');
     await expect(main).not.toContainText(/insumo|gaveta/iu);
-    // 023/FR-009: no week is called post-cycle. A stored collateral may carry the word.
+    // 023/AC-009.1: a later entry alone does not establish a therapy or a cycle link.
+    await expect(stack.getByRole('listitem')).toHaveText([
+      `${serm.name}semanas 9–12`, 'Outros compostossemanas 1–8',
+    ]);
+    await expect(stack.getByRole('link')).toHaveCount(1);
+    await expect(stack.getByRole('link')).toHaveAttribute('href', `/stacks/sinais-${mark}`);
     await expect(page.getByTestId('supply-weeks')).not.toContainText(/pós-ciclo/iu);
   });
 

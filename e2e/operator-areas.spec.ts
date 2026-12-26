@@ -7,32 +7,35 @@ import { db, totp } from './training-support';
 // RoleMatrix so a regression in either layer cannot change the test's expectations.
 const roles = ['super admin', 'catalog editor', 'support', 'affiliate finance'] as const;
 type Role = typeof roles[number];
-type Area = [path: string, api: string, pt: string, en: string, readers: readonly Role[]];
+type Area = [
+  path: string, api: string, pt: string, en: string, readers: readonly Role[],
+  fixed: readonly [pt: string, en: string],
+];
 
 const editorial: Role[] = ['super admin', 'catalog editor', 'support'];
 const editors: Role[] = ['super admin', 'catalog editor'];
 const support: Role[] = ['super admin', 'support'];
 const admin: Role[] = ['super admin'];
 const areas: Area[] = [
-  ['painel', 'dashboard', 'Painel', 'Dashboard', roles],
-  ['contas', 'accounts', 'Contas', 'Accounts', support],
-  ['exclusoes', 'deletions', 'Exclusões', 'Deletions', support],
-  ['feedback', 'feedback', 'Feedback', 'Feedback', support],
-  ['profissionais', 'professionals', 'Profissionais', 'Professionals', support],
-  ['afiliados', 'affiliates', 'Afiliados', 'Affiliates', ['super admin', 'affiliate finance']],
-  ['catalogo', 'catalog/products', 'Catálogo', 'Catalog', editorial],
-  ['controle-de-danos', 'harm-control', 'Controle de danos', 'Harm control', editors],
-  ['treinos', 'training/exercises', 'Treinos', 'Training', editorial],
-  ['alimentos', 'nutrition/foods', 'Alimentos', 'Foods', editors],
-  ['categorias', 'content/categories/product', 'Categorias', 'Categories', editorial],
-  ['glossario', 'editorial/term', 'Glossário', 'Glossary', editorial],
-  ['artigos', 'editorial/article', 'Artigos do guia', 'Guide articles', editorial],
-  ['noticias', 'editorial/news', 'Notícias', 'News', editorial],
-  ['termos', 'legal', 'Termos e privacidade', 'Terms and privacy', admin],
-  ['auditoria', 'audit', 'Auditoria', 'Audit trail', roles],
-  ['rotinas', 'jobs', 'Rotinas', 'Scheduled work', admin],
-  ['cambio', 'exchange-rates', 'Câmbio', 'Exchange rate', admin],
-  ['operadores', 'operators', 'Operadores', 'Operators', admin],
+  ['painel', 'dashboard', 'Painel', 'Dashboard', roles, ['Produtos publicados', 'Published products']],
+  ['contas', 'accounts', 'Contas', 'Accounts', support, ['Buscar', 'Search']],
+  ['exclusoes', 'deletions', 'Exclusões', 'Deletions', support, ['Atualizar', 'Refresh']],
+  ['feedback', 'feedback', 'Feedback', 'Feedback', support, ['Atualizar', 'Refresh']],
+  ['profissionais', 'professionals', 'Profissionais', 'Professionals', support, ['Atualizar', 'Refresh']],
+  ['afiliados', 'affiliates', 'Afiliados', 'Affiliates', ['super admin', 'affiliate finance'], ['Salvar comissão', 'Save commission']],
+  ['catalogo', 'catalog/products', 'Catálogo', 'Catalog', editorial, ['Novo produto', 'New product']],
+  ['controle-de-danos', 'harm-control', 'Controle de danos', 'Harm control', editors, ['Contextos gravados', 'Stored contexts']],
+  ['treinos', 'training/exercises', 'Treinos', 'Training', editorial, ['Programas importados', 'Imported programs']],
+  ['alimentos', 'nutrition/foods', 'Alimentos', 'Foods', editors, ['Novo alimento', 'New food']],
+  ['categorias', 'content/categories/product', 'Categorias', 'Categories', editorial, ['Nova categoria', 'New category']],
+  ['glossario', 'editorial/term', 'Glossário', 'Glossary', editorial, ['Novo termo', 'New term']],
+  ['artigos', 'editorial/article', 'Artigos do guia', 'Guide articles', editorial, ['Novo artigo', 'New article']],
+  ['noticias', 'editorial/news', 'Notícias', 'News', editorial, ['Nova notícia', 'News item']],
+  ['termos', 'legal', 'Termos e privacidade', 'Terms and privacy', admin, ['Publicar nova versão', 'Publish new version']],
+  ['auditoria', 'audit', 'Auditoria', 'Audit trail', roles, ['Exportar', 'Export']],
+  ['rotinas', 'jobs', 'Rotinas', 'Scheduled work', admin, ['Trabalho agendado, com a última execução e as falhas.', 'Scheduled work, with the last run and its failures.']],
+  ['cambio', 'exchange-rates', 'Câmbio', 'Exchange rate', admin, ['Cotação em uso', 'Rate in use']],
+  ['operadores', 'operators', 'Operadores', 'Operators', admin, ['Convidar operador', 'Invite operator']],
 ];
 
 async function signIn(page: Page, role: Role) {
@@ -56,7 +59,8 @@ async function signIn(page: Page, role: Role) {
   return { email, headers: { authorization: `Bearer ${token}` } };
 }
 
-async function checkArea(page: Page, role: Role, [path, endpoint, pt, en, readers]: Area) {
+async function checkArea(page: Page, role: Role, area: Area) {
+  const [path, endpoint, pt, en, readers, [fixedPt, fixedEn]] = area;
   const menu = page.getByRole('navigation', { name: 'Principal' });
   const link = menu.locator(`a[href="/${path}"]`);
   if (!readers.includes(role)) {
@@ -74,11 +78,18 @@ async function checkArea(page: Page, role: Role, [path, endpoint, pt, en, reader
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading, endpoint).toHaveText(pt);
   if (role === 'super admin') {
+    const portuguese = page.getByText(fixedPt, { exact: true }).first();
+    const english = page.getByText(fixedEn, { exact: true }).first();
+    await expect(portuguese).toBeVisible();
     await page.getByTestId('language-switch').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(heading).toHaveText(en);
+    await expect(english).toBeVisible();
+    await expect(portuguese).toBeHidden();
     await page.getByTestId('language-switch').click();
     await expect(heading).toHaveText(pt);
+    await expect(portuguese).toBeVisible();
+    await expect(english).toBeHidden();
   }
 }
 

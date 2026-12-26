@@ -66,10 +66,36 @@ function CompositionChart({ atoms }: { atoms: readonly { element: string }[] }) 
   </section>;
 }
 
-/** One source, camera and selection owner; equivalent native selectors remain usable without WebGL. */
-export function MolecularExplorer({ name, structure, sequence, calculated, origin }: {
+type ExplorerProps = {
   name: string; structure: string; sequence?: string; calculated: boolean; origin?: string;
-}) {
+};
+
+/** A citation has no coordinates of its own. Never render the calculated scene under that label. */
+export function MolecularExplorer({ pdbId, ...model }: ExplorerProps & { pdbId?: string }) {
+  const [citation, setCitation] = useState('');
+  if (!model.calculated || !pdbId || !/^[1-9][a-z0-9]{3}$/iu.test(pdbId)) {
+    return <MolecularWorkspace {...model} />;
+  }
+  const referenced = citation === pdbId;
+  return <>
+    <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      Fonte da estrutura
+      <select className="min-h-10 max-w-full rounded-xl border border-border bg-surface px-3 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        value={referenced ? 'pdb' : 'calculated'}
+        onChange={(event) => setCitation(event.target.value === 'pdb' ? pdbId : '')}>
+        <option value="calculated">Modelo calculado</option>
+        <option value="pdb">Registro PDB {pdbId}</option>
+      </select>
+    </label>
+    {referenced ? <div data-testid="molecular-explorer" data-render-state="unavailable" className="space-y-4">
+      <p role="status" className="text-sm">O guia cita o registro PDB {pdbId}, sem coordenadas para exibir em 3D.</p>
+      {model.sequence ? <SequenceBeads sequence={model.sequence} /> : null}
+    </div> : <MolecularWorkspace {...model} />}
+  </>;
+}
+
+/** One source, camera and selection owner; equivalent native selectors remain usable without WebGL. */
+function MolecularWorkspace({ name, structure, sequence, calculated, origin }: ExplorerProps) {
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);

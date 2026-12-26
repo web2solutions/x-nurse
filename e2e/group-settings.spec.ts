@@ -73,6 +73,9 @@ test('AC-003.1 AC-003.2 manual keeps an earlier dose pending, assume takes it an
   const earlier = page.getByRole('region', { name: 'Dias anteriores' })
     .getByTestId('dose-row').filter({ hasText: product.name });
   await expect(earlier.getByText('Assumida')).toBeVisible();
+  await page.reload();
+  await expect(earlier).toHaveCount(1);
+  await expect(earlier.getByText('Assumida')).toBeVisible();
   await page.getByRole('link', { name: 'Estoque' }).first().click();
   await expect(item.getByTestId('remaining')).toHaveText('9,5 mg de 10 mg');
 

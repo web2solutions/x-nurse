@@ -115,6 +115,15 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.locator('[data-food-control="Grupo"]')).toBeVisible();
     const strip = page.locator('[data-food-control="Grupo"]');
     expect(await strip.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
+    // 023/AC-002.1: replace the query so a missing group cannot pass as a filtered one.
+    const group = strip.getByRole('textbox', { name: 'Grupo' });
+    const options = strip.getByRole('link');
+    await group.fill('carnes');
+    await expect(options.filter({ hasText: /Carnes/u })).toBeVisible();
+    await group.fill('graos');
+    await expect(options.filter({ hasText: /Grãos/u })).toBeVisible();
+    await expect(options.filter({ hasNotText: /grãos/iu })).toHaveCount(0);
+    await group.clear();
     const header = page.locator('header[data-design="public-shell"]');
     const headerBox = await header.boundingBox();
     expect(headerBox).not.toBeNull();

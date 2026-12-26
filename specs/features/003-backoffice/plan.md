@@ -188,3 +188,11 @@ Only a signed-in operator with an enrolled optional factor gets the removal comm
 in the account bar. Show the consequences in the chosen language, require password,
 one-time code and exact e-mail confirmation, and show an explicit success or refusal.
 Apply the session, notice and transaction rules of 002/FR-028 through FR-030.
+
+### XNU-229 integrated acceptance check
+
+Exercise AC-023.1 on every operator area. Check a fixed label within the page as
+well as the heading in Portuguese, English and Portuguese again. A heading alone
+cannot detect a failed translation on Feedback. Keep the independent permission
+matrix and verify AC-022.1 with the existing destructive workflows against
+PostgreSQL. Record coverage separately from browser acceptance.
