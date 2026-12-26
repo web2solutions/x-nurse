@@ -277,6 +277,8 @@ test('029/FR-005 water, favorites, a copied plan, and the shopping list go back'
   await expect(page.getByTestId('strip-water')).toContainText('500 ml');
   await page.getByTestId('water-undo').click();
   await expect(page.getByTestId('water-total')).toHaveText(/^0 ml/u);
+  // The notice of the first write may still be there, and its Desfazer is not this one.
+  await expect(page.getByText('Último registro de água removido')).toBeVisible();
   await undo(page).click();
   await expect(page.getByTestId('water-total')).toHaveText(/^500 ml/u);
 
