@@ -26,8 +26,9 @@
 ## 2. Approach
 
 > On 2026-12-26 the owner decided that PM2 runs the API and the site with Bun in cluster mode, with
-> more than one instance when needed, and that the backend moves to Elysia (XNU-406). Its own plan
-> will replace the systemd services of this one. Do not build those services before that.
+> more than one instance when needed, and that the backend moves to Elysia (XNU-406). Section 2.12
+> describes it, and decision 0059 records it. Where it differs from another section, section 2.12
+> wins.
 
 ```
 visitor ──HTTPS──> firewall ──80, 443──> nginx ──> /app and backoffice files
@@ -389,6 +390,88 @@ former host answers 402, so there is no way back to it. The return is a fix or t
 3. After 14 days without a failure, `_dmarc` moves to `p=reject`.
 4. With a separate yes, the old server is removed.
 
+### 2.12 Phase B2: Elysia, PM2, and more than one instance (XNU-406)
+
+It comes after phase B and before phase E. Every step is one pull request to `dev`, keeps the present
+API tests without a change to what they expect, and can be undone alone. No step leaves two
+servers for long: step 3 changes the adapter and removes the former one.
+
+| Step | Change | Proof |
+| --- | --- | --- |
+| 1 | `Server`, the port: `register`, `start`, `stop`. The present `node:http` code becomes its first adapter. `Application` takes the database, the check of the database role, the server, and the order of closing. `serve.ts` only starts it and passes on the signals | Present tests; a stop during a request finishes the request, and a connection kept open by a client does not hold the process |
+| 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method and path is the same before and after, compared by a test |
+| 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal. An architecture test refuses `elysia` outside `ElysiaServer` |
+| 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
+| 5 | The import of guides leaves the start of the API and becomes a step of the release | Two instances start together and write nothing |
+| 6 | The site refresh reaches every instance | AC-016.3 on two real instances |
+| 7 | `infra/server/pm2/{api,site}.config.cjs`, the systemd unit of each PM2, and the release | AC-016.1, AC-016.2, and a version that fails when it starts |
+
+**Classes.**
+
+| Class | Work | Layer |
+| --- | --- | --- |
+| `Application` | Life of the backend: settings, database, modules, server, and closing. Injects the handlers of the modules in the `Server` | `apps/api`, composition |
+| `Server` | Port of the web server. Receives routes and knows no controller | `apps/api` |
+| `ElysiaServer` | Its adapter, the only file that imports Elysia | `apps/api` |
+| `HttpHandler` | Function of one route, `(ApiRequest) => Promise<ApiResponse>`: calls the controller and knows no framework. It is the present `Handler` type | `apps/api` |
+| `RequestPipeline` | Ordered checks before and after a route | `apps/api` |
+| `RouteTable` | Routes with their methods, from the present `Router`: match, and the path a log may show | `apps/api` |
+| `SharedServices` | The adapters that more than one area uses, made once: database, clock, ids, mail, health vault, limits, and sessions | `apps/api`, composition |
+| `<Area>Module` | Receives `SharedServices`. Builds the stores, use cases, and controllers of one area, and returns its routes | `apps/api`, composition |
+| `InstanceState` | Reports ready to PM2, the version, and that it is closing | `apps/api` |
+
+Elysia receives one route for everything and gives it to the pipeline. The order of the matches,
+the answers 404 and 405, and the hiding of tokens in the log are rules of 002 that its router does not
+have. Points that need a test against the present server: a body over the limit, in one piece or in
+parts, a body that is not JSON, two `Set-Cookie` headers, a file download, `OPTIONS`, `HEAD`, a path with
+`//` or a broken escape, the client address from the socket, and a client that leaves early.
+
+**What lives in one process today.**
+
+| State | With more than one instance |
+| --- | --- |
+| Attempt limits, alert limits, refresh queue | In the database: correct |
+| Import of guides at the start | Two at the same time: step 5 |
+| Database connections | Each API instance opens at most 8, and at most 4 instances run during a reload: 32 of 40. The size becomes the setting `DATABASE_POOL_MAX` |
+| Page cache of the site, and its marks of what changed | In each process: step 6 |
+| Request log in a file | Lines of one write each. Production writes to the output, and PM2 keeps it |
+
+**Site.** In cluster mode a call reaches one instance, chosen by the system. So each site instance has its
+own port (`increment_var` of PM2), nginx lists them, and `SITE_INTERNAL_URL` accepts a list. The API
+calls each one, and the publication is confirmed only when all answer 204. A failure stays in the present
+queue. The product starts with one site instance and two of the API.
+
+**Processes.**
+
+- Users `xnurse-api` and `xnurse-site`, each with its own PM2. `/etc/xnurse/api.env` belongs to root and
+  the group of the API, with mode `640`. Bun reads it by `--env-file`, so PM2 does not hold a secret.
+- `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 10 s, `kill_timeout` 50 s,
+  `max_memory_restart` 400 MB for the API and 700 MB for the site, and a growing wait between restarts.
+- Time limits, from the inside out: a meal photo takes at most 35 s (15 s and 20 s, in sequence), a stop
+  cuts what is still open after 45 s, PM2 kills after 50 s, systemd after 60 s, and nginx waits 60 s
+  for an answer. A test holds the first three. A stop ends when its last request ends, so only a hung
+  request reaches the limit. A scheduled job that is cut runs again at its next time. T-037 measures a
+  release and a return with a request of 35 s and with a hung one, for NFR-002.
+- The version of PM2 is fixed in the repository. Its web agent stays off, and no port is opened.
+- `systemd` starts `pm2 start` with the file of the repository. `pm2 save` is not used.
+- The logs of PM2 go to `journald`, with the limits of section 2.4.
+
+**nginx.** One `upstream` for the API and one for the site, with `proxy_next_upstream error timeout` for
+`GET` and `HEAD` only, `max_fails=2`, and `fail_timeout=5s`. In cluster mode the API has one port.
+
+**Release, in place of steps 6 to 8 of section 2.8.**
+
+1. Start the new version on a spare port, with its own PM2 name, and wait for its health.
+2. Move `current` and run `pm2 reload`. PM2 changes one instance at a time.
+3. Read the state of each instance, its version, and its health through nginx. The word of PM2 is not
+   accepted: it reports success for a version that fails when it starts.
+4. On any failure, move `current` back, reload, check again, and exit with an error.
+5. Remove the spare process.
+
+**Memory for 4 GB.** Two API instances of 400 MB, one site instance of 700 MB, two PM2 of about 60 MB,
+PostgreSQL with 1 GB, and 250 MB for the system: about 2.9 GB. A second site instance passes 80%
+and needs a larger server. The load test of phase E measures it.
+
 ## 3. Requirement coverage
 
 | Requirement | Design element(s) | Test strategy |
@@ -404,6 +487,7 @@ former host answers 402, so there is no way back to it. The return is a fix or t
 | FR-010 | 2.11 | Architecture test that refuses the former names |
 | FR-011 | 2.9 | Stop the API, and measure the time to the message |
 | FR-012 | 2.7 | Public lookups |
+| FR-016 | 2.12 | The same requests to both servers; reload and forced stop under load; a published page on two instances |
 | FR-014 | 2.4, 2.7 | Burst from one address beside a second one; a direct call; a forged header |
 
 ## 4. Data model
@@ -444,16 +528,19 @@ No change. The database starts from the committed migrations and catalog.
 | A migration breaks the previous release | Additive migrations (0041), backup before each release |
 | A stolen package or a wrong one | Checksum and attestation verified before the command |
 | The server is lost | Setup from the repository, encrypted backup elsewhere, keys kept by the owner |
+| The change of server alters a detail of an answer | The same requests to both adapters, compared, before the former one is removed |
+| PM2 reports success for a version that fails | Own checks before and after the reload (2.12) |
+| Elysia is abandoned or changes | One file imports it, behind the port |
 | Two agents change the server | Only the agent the owner named. See section 9 |
 
 ## 8. Decisions
 
 [0055](../../decisions/0055-own-server.md), [0057](../../decisions/0057-account-mail-relay.md), and
-[0058](../../decisions/0058-server-protection.md). 0056 (Jenkins) is on hold.
+[0058](../../decisions/0058-server-protection.md). [0059](../../decisions/0059-elysia-pm2.md) is Accepted. 0056 (Jenkins) is on hold.
 
 ## 9. Rollout
 
-Phases A, B, and D can start together after the approval. C needs A and B. E needs A, B, and C. F
+Phases A, B, and D can start together after the approval. B2 needs B. C needs A and B. E needs A, B2, and C. F
 needs E. G needs all of them. H needs G.
 
 **To take over.** Only when the owner says so. Then:

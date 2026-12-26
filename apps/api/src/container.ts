@@ -122,7 +122,10 @@ export type OpenDatabase = (url: string) => Sequelize;
 
 export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
 
-/** Composition root: the only place that wires adapters to controllers. */
+/**
+ * Wires adapters to controllers. `Application` owns the life of the backend; the modules of 035
+ * plan 2.12 step 2 replace this class.
+ */
 export default class Container {
   readonly config: ApiConfig;
 
@@ -1197,7 +1200,13 @@ export default class Container {
     await ApiLogin.assertLeastPrivilege(this.sequelize);
   }
 
+  /** The server with every route, for the preview function and the route tests. */
   server(): ApiServer {
+    return this.httpServer().register(this.router.routes());
+  }
+
+  /** The server without routes: `Application` injects them (decision 0059). */
+  httpServer(): ApiServer {
     const file = this.config.apiLogFile;
     // The file log must survive a first request that arrives before the test harness created
     // the directory (the readiness probe can hit the API while the migrations still run).
@@ -1207,7 +1216,7 @@ export default class Container {
         mkdirSync(dirname(file), { recursive: true });
         appendFileSync(file, `${line}\n`);
       };
-    return new ApiServer(this.router, this.config.allowedOrigins, log, {
+    return new ApiServer(new Router(), this.config.allowedOrigins, log, {
       address: new ClientAddress(this.config.clientAddressHeader),
       security: this.#securityEvents,
       ...(log ? { report: log } : {}),
