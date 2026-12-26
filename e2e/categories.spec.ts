@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import {
   createOperator, operatorPassword, publishProduct,
@@ -41,6 +42,7 @@ test('XNU-51 an editor manages categories and cannot delete one in use', async (
   await form.getByLabel('Nome em inglês').fill(`0 Hormones ${suffix}`);
   await expect(form.getByLabel('Identificador')).toHaveValue(`0-hormonios-${suffix}`);
   await form.getByRole('button', { name: 'Salvar categoria' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId('categories-notice')).toContainText(`Categoria “0 Hormônios ${suffix}” criada.`);
   const row = page.getByTestId(`category-row-0-hormonios-${suffix}`);
   await expect(row).toContainText('0 produtos');
@@ -48,6 +50,7 @@ test('XNU-51 an editor manages categories and cannot delete one in use', async (
   const edit = page.getByRole('dialog', { name: 'Editar categoria' });
   await edit.getByLabel('Nome em português').fill(`0 Hormônios e peptídeos ${suffix}`);
   await edit.getByRole('button', { name: 'Salvar categoria' }).click();
+  await confirmOfficeWrite(page);
   await expect(row).toContainText(`0 Hormônios e peptídeos ${suffix}`);
 
   // A guide category is deleted after typing its name.
@@ -57,6 +60,7 @@ test('XNU-51 an editor manages categories and cannot delete one in use', async (
   await page.getByLabel('Nome em inglês').fill(`0 Preparation ${suffix}`);
   await expect(page.getByLabel('Cor')).toHaveCount(0);
   await page.getByRole('button', { name: 'Salvar categoria' }).click();
+  await confirmOfficeWrite(page);
   const guide = page.getByTestId(`category-row-0-preparo-${suffix}`);
   await guide.getByRole('button', { name: 'Excluir' }).click();
   const confirm = page.getByRole('dialog', { name: 'Excluir esta categoria?' });
@@ -106,4 +110,50 @@ test('XNU-51 support reads categories without write controls', async ({ page }) 
   await expect(page.getByTestId('categories-table')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nova categoria' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Excluir' })).toHaveCount(0);
+});
+
+test('003/T-106 FR-022: cancellation, rejection and retry each require a fresh decision', async ({ page }) => {
+  await officeSignIn(page, createOperator('catalog editor'), false);
+  await page.getByTestId('language-switch').click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Categories' }).first().click();
+  const suffix = randomUUID().slice(0, 8);
+  const name = `0 Retry ${suffix}`;
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/content/categories/product')) {
+      writes.push(request.url());
+    }
+  });
+  const newCategory = page.getByRole('button', { name: 'New category' });
+  const form = page.getByRole('dialog', { name: 'New category' });
+  const save = form.getByRole('button', { name: 'Save category' });
+  const fill = async (value: string) => {
+    await newCategory.click();
+    await form.getByLabel('Portuguese name').fill(value);
+    await form.getByLabel('English name').fill(value);
+    await save.click();
+    await expect(page.getByTestId('write-target')).toHaveText(value);
+  };
+  await fill(name);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('write-target')).toHaveCount(0);
+  await expect(form).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await save.click();
+  await confirmOfficeWrite(page);
+  await expect(page.getByTestId(`category-row-0-retry-${suffix}`)).toBeVisible();
+  expect(writes).toHaveLength(1);
+
+  await fill(name);
+  await confirmOfficeWrite(page);
+  await expect(form.getByRole('alert')).toBeVisible();
+  expect(writes).toHaveLength(2);
+  await form.getByLabel('Portuguese name').fill(`${name} edited`);
+  await form.getByLabel('English name').fill(`${name} edited`);
+  await save.click();
+  await expect(page.getByTestId('write-target')).toHaveText(`${name} edited`);
+  expect(writes).toHaveLength(2);
+  await confirmOfficeWrite(page);
+  await expect(page.getByTestId(`category-row-0-retry-${suffix}-edited`)).toBeVisible();
+  expect(writes).toHaveLength(3);
 });

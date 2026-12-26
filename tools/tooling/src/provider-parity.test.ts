@@ -264,3 +264,16 @@ it('010/AC-006.2 T-361b runs the API, Next and managed functions on Bun', () => 
   expect(deploy).toContain('bunx --bun vercel deploy');
   expect(readFileSync('apps/api/api/index.js', 'utf8')).toContain('process.versions.bun');
 });
+
+it('026/T-355 AC-006.1 verifies the pushed dev commit with one complete provider', () => {
+  const gate = load<Actions & { on: unknown }>('.github/workflows/dev-verified.yml');
+  expect(gate.on).toEqual({ push: { branches: ['dev'] } });
+  expect(gate.permissions).toEqual({ actions: 'read', contents: 'read', statuses: 'read' });
+  const job = gate.jobs['dev-verified']!;
+  expect(job.if).toBeUndefined();
+  const verifyStep = job.steps.at(-1)!;
+  expect(verifyStep.env).toEqual({ GH_TOKEN: readToken, SHA: ['$', '{{ github.sha }}'].join('') });
+  expect(verifyStep.run).toContain('bun run --silent ci:gate "$SHA"');
+  expect(verifyStep.run).toContain('actions|circleci) exit 0');
+  expect(verifyStep.run?.trim().endsWith('exit 1')).toBe(true);
+});

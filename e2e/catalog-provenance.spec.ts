@@ -4,6 +4,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import pg from 'pg';
+import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { db, jobSecret, totp } from './training-support';
 import {
@@ -237,6 +238,7 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
   await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeDisabled();
   await page.getByLabel('Nome', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByText('Tudo salvo.')).toBeVisible();
   await expect(srcBName.getByRole('button', { name: 'Confirmar este valor' })).toBeEnabled();
   await srcBName.getByRole('button', { name: 'Confirmar este valor' }).click();
@@ -380,7 +382,7 @@ test('AC-030.1 FR-030 the catalog lists import runs for a catalog editor', async
   });
   const email = createOperator('catalog editor');
   await signIn(page, email);
-  await expect(page.getByTestId('import-runs')).toContainText('succeeded');
+  await expect(page.getByTestId('import-runs')).toContainText('Concluída');
   await expect(page.getByTestId('import-runs')).toContainText('1 criados');
 });
 
@@ -504,6 +506,7 @@ test('FR-031 an identity pair stays listed after the product slug changes', asyn
   await page.locator('input[name="slug"]').fill(nextSlug);
   await expect(page.locator('input[name="slug"]')).toHaveValue(nextSlug);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByText('Tudo salvo.')).toBeVisible();
   await expect(page.locator('input[name="slug"]')).toHaveValue(nextSlug);
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
@@ -896,6 +899,7 @@ test('003/FR-006 a saved operator edit survives a new snapshot of that product',
   const edited = `Revisado ${suffix}`;
   await page.getByLabel('Nome', { exact: true }).fill(edited);
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByText('Tudo salvo.')).toBeVisible();
   applySnapshot({ ...draft, name: `Changed ${suffix}` });
   await page.getByRole('link', { name: 'Catálogo' }).first().click();
@@ -1011,6 +1015,7 @@ test('003/AC-006.2 seed keeps its published half-life until an audited retry', a
     await checkPublic(seed.halfLife);
     await page.getByLabel('Meia-vida').fill('8 horas');
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await expect(page.getByText('Tudo salvo.')).toBeVisible();
     await page.getByRole('link', { name: 'Catálogo' }).first().click();
     await openProduct(page, seed.slug, seed.name);
@@ -1123,6 +1128,7 @@ test('003/AC-006.2 clearing an imported half-life removes the old chart only aft
     await openProduct(page, slug, name);
     await page.getByLabel('Meia-vida').clear();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await expect(page.getByText('Tudo salvo.')).toBeVisible();
     await checkPublic('4 horas');
     await page.getByRole('button', { name: 'Publicar' }).click();

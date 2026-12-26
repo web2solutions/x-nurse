@@ -87,7 +87,19 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | FR-012 | Pharmacopoeia or Chinese item as supplement only; Chinese item needs no official Chinese Pharmacopoeia identifier; upgraded database and second seed; identifier stored; monograph not copied; public page does not link | Seed test and Playwright |
 | FR-013 | Notice removed; dose range stays a range | Playwright |
 | FR-014 | Spec 021 attendance, operator identity-check and test sessions, ungated harm-control page | Playwright |
-| FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright |
+| FR-015 | Dual consent before recording; patient may delete a stored recording | Unit and Playwright, including AC-015.1 and AC-015.2 with a signed-in professional (XNU-274) |
+
+### Attendance acceptance follow-up (XNU-274)
+
+Use the existing approved professional and confirmed grant flow in
+`e2e/session-021.spec.ts`. Exercise each sole consenting party separately through
+the real screen. Check refusal by both recording endpoints and verify that no
+sealed recording exists in PostgreSQL. Retain the existing zero-consent check.
+
+After both parties consent, save a test recording, attempt deletion with the
+professional's own credential and verify the same sealed value remains. The
+patient then deletes through the screen. Verify the API state and database
+after deletion. Keep the separate operator test. No application or schema change.
 
 ## 4. Data model
 

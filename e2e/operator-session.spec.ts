@@ -27,7 +27,13 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await initialCheck;
+  // 002/AC-005.1: replay the real, live operator credential against a customer operation.
+  const authorization = await (await initialCheck).request().headerValue('authorization');
+  if (!authorization) throw new Error('expected a signed-in operator');
+  const denied = await page.request.get(`${origins.api}/v1/app/auth/sessions`, {
+    headers: { authorization },
+  });
+  expect(denied.status()).toBe(401);
   await expect(page.getByTestId('operator-email')).toHaveText(email);
   expect(sessionChecks).toBeGreaterThan(0);
 

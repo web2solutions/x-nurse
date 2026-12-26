@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, request as playwrightRequest, test, type Page,
 } from '@playwright/test';
-import { confirmationLink } from './support';
+import { confirmationLink, expectSecurityAlert } from './support';
 import { origins } from './origins';
-import { db } from './training-support';
+import { db, memberPassword, signUpMember } from './training-support';
 
 const { api } = origins;
 
@@ -446,4 +446,84 @@ test('XNU-260 real Postgres serializes both renewal and revocation lock orders',
     await client.query('ROLLBACK').catch(() => undefined);
     await client.end();
   }
+});
+
+test('002/AC-026.1, AC-026.2: missing CSRF leaves the session intact, replay ends the sign-in', async ({
+  page, request,
+}) => {
+  const email = `e2e-${randomUUID()}@example.test`;
+  await signUpMember(request, email);
+  await signIn(page, email, memberPassword);
+  // 002/T-106, NFR-002. The same password must produce independent salts.
+  const peerEmail = `e2e-${randomUUID()}@example.test`;
+  await signUpMember(request, peerEmail);
+  const client = await db();
+  try {
+    const hashes = await client.query(
+      `SELECT bool_and(c.password_hash LIKE '$argon2id$%') AS protected,
+              bool_and(length(split_part(c.password_hash, '$', 5)) >= 22) AS sufficient,
+              count(DISTINCT split_part(c.password_hash, '$', 5)) = 2 AS independent
+         FROM account_credentials c JOIN accounts a ON a.id = c.account_id
+        WHERE a.email IN ($1, $2)`,
+      [email, peerEmail],
+    );
+    // Argon2 encodes a 16-byte salt in 22 unpadded base64 characters.
+    expect(hashes.rows).toEqual([{ protected: true, sufficient: true, independent: true }]);
+  } finally {
+    await client.end();
+  }
+  const cookies = await page.context().cookies(api);
+  const renewal = cookies.find(({ name }) => name === '__Host-xn_renew');
+  const marker = cookies.find(({ name }) => name === '__Host-xn_csrf');
+  if (!renewal || !marker) throw new Error('expected a renewal cookie and CSRF marker');
+  expect(renewal).toMatchObject({
+    path: '/', httpOnly: true, secure: true, sameSite: 'None',
+  });
+  const cookie = `${renewal.name}=${renewal.value}; ${marker.name}=${marker.value}`;
+  const endpoint = `${api}/v1/app/auth/renew`;
+  const missing = await request.post(endpoint, { headers: { cookie }, data: {} });
+  expect(missing.status()).toBe(403);
+  expect(missing.headers()['set-cookie']).toBeUndefined();
+
+  await page.reload();
+  await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+  const rotated = (await page.context().cookies(api)).find(({ name }) => name === renewal.name);
+  expect(Boolean(rotated && rotated.value !== renewal.value)).toBe(true);
+
+  // Use the separate request context so its rejected response cannot clear the live cookie.
+  const replay = await request.post(endpoint, {
+    headers: { cookie, 'x-csrf-token': marker.value },
+    data: {},
+  });
+  expect(replay.status()).toBe(401);
+  await expectSecurityAlert(request, replay.headers()['x-correlation-id']!, 'Reutilização de sessão');
+  await page.reload();
+  await expect(page).toHaveURL(/\/entrar$/u);
+});
+
+[{ idle: 7, age: 8 }, { idle: 0, age: 30 }].forEach((scenario) => {
+  test(`002/AC-030.2: ${scenario.idle} idle days and ${scenario.age} days since sign-in require a fresh login`, async ({
+    page, request,
+  }) => {
+    const email = `e2e-${randomUUID()}@example.test`;
+    await signUpMember(request, email);
+    await signIn(page, email, memberPassword);
+    const client = await db();
+    try {
+      const result = await client.query(
+        `UPDATE sessions SET signed_in_at = now() - make_interval(days => $2),
+                             last_used_at = now() - make_interval(days => $3)
+          WHERE account_id = (SELECT id FROM accounts WHERE email = $1)
+            AND replaced_at IS NULL AND revoked_at IS NULL`,
+        [email, scenario.age, scenario.idle],
+      );
+      expect(result.rowCount).toBe(1);
+    } finally {
+      await client.end();
+    }
+    await page.reload();
+    await expect(page).toHaveURL(/\/entrar$/u);
+    await signIn(page, email, memberPassword);
+    await expect(page.getByTestId('signed-in-email')).toHaveText(email);
+  });
 });

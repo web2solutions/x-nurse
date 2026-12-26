@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type Locator, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorInviteLink, operatorPassword } from './support';
 import { totp } from './training-support';
@@ -75,6 +76,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   await drawer.getByLabel('Suporte').uncheck();
   await drawer.getByLabel('Editor de catálogo').check();
   await drawer.getByRole('button', { name: 'Enviar convite' }).click();
+  await confirmOfficeWrite(page);
   await expect(page.getByTestId('operators-notice')).toHaveText(`Convite enviado para ${email}.`);
   const row = await showOperator(page, email);
   await expect(row).toContainText('Convite pendente');
@@ -86,6 +88,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   await invitee.getByLabel('Nova senha').fill(invitedPassword);
   await invitee.getByLabel('Repita a senha').fill(invitedPassword);
   await invitee.getByRole('button', { name: 'Definir senha' }).click();
+  await confirmOfficeWrite(invitee);
   await expect(invitee.getByTestId('invite-accepted')).toBeVisible();
   expect(new URL(invitee.url()).hash).toBe('');
   await invitee.getByRole('link', { name: 'Ir para a entrada' }).click();
@@ -99,6 +102,7 @@ test('XNU-67 the super admin invites, regrants and deactivates', async ({ page, 
   await reuse.getByLabel('Nova senha').fill(invitedPassword);
   await reuse.getByLabel('Repita a senha').fill(invitedPassword);
   await reuse.getByRole('button', { name: 'Definir senha' }).click();
+  await confirmOfficeWrite(reuse);
   await expect(reuse.getByRole('alert')).toContainText('expirou ou já foi usado');
   await reuse.close();
 

@@ -9,6 +9,7 @@ import {
 import MolecularStructure from '../../molecular-structure';
 import { sequenceTokens } from '../../residues';
 import FocusTrap from '../../focus-trap';
+import { SequenceBeads } from './guide/sequence-beads';
 import type MolecularScene from './molecular-scene';
 import type { MolecularDisplay, MolecularSelection } from './molecular-scene';
 
@@ -119,7 +120,12 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
     if (!host.current || !model) return undefined;
     let active = true;
     const target = host.current;
-    const onError = () => setStatus('error');
+    const onError = () => {
+      setStatus('error');
+      setMotion(false);
+      setShowFps(false);
+      setFps(0);
+    };
     target.addEventListener('molecular-render-error', onError);
     setStatus('loading');
     import('./molecular-scene').then(({ default: Scene }) => {
@@ -128,8 +134,8 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
         controller.current = new Scene(target, model, displayRef.current,
           (item) => chooseRef.current(item), setFps);
         setStatus('ready');
-      } catch { setStatus('error'); }
-    }).catch(() => { if (active) setStatus('error'); });
+      } catch { onError(); }
+    }).catch(() => { if (active) onError(); });
     return () => {
       active = false;
       target.removeEventListener('molecular-render-error', onError);
@@ -166,9 +172,21 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
     return () => { document.body.style.overflow = previous; document.removeEventListener('keydown', key); };
   }, [expanded]);
 
-  const atom = selection?.kind === 'atom' ? model?.atoms.find((a) => a.id === selection.id) : null;
-  const bond = selection?.kind === 'bond' ? model?.bonds.find((b) => b.id === selection.id) : null;
-  const distance = model && measured.length === 2 ? model.distance(measured[0], measured[1]) : null;
+  if (!model) {
+    return <div data-testid="molecular-explorer" data-render-state="invalid" className="space-y-4">
+      <p role="status" className="text-sm text-muted">Não foi possível ler a estrutura 3D de {name}.</p>
+      {sequence ? <SequenceBeads sequence={sequence} /> : null}
+      <details className="text-sm text-muted">
+        <summary className="cursor-pointer text-foreground">Detalhes da estrutura</summary>
+        <p className="mt-2">{parsed.error}</p>
+        {origin ? <p className="mt-2 break-words">Origem registrada: {origin}</p> : null}
+      </details>
+    </div>;
+  }
+  const ready = status === 'ready';
+  const atom = selection?.kind === 'atom' ? model.atoms.find((a) => a.id === selection.id) : null;
+  const bond = selection?.kind === 'bond' ? model.bonds.find((b) => b.id === selection.id) : null;
+  const distance = measured.length === 2 ? model.distance(measured[0], measured[1]) : null;
   const residues = sequence ? sequenceTokens(sequence) : [];
   const residueCount = residues.length === 1 ? '1 aminoácido' : `${residues.length} aminoácidos`;
   const clear = () => { setSelection(null); setMeasured([]); setResidue(null); };
@@ -179,14 +197,14 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
   const tool = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40';
 
   return (
-    <div ref={root} data-testid="molecular-explorer" data-render-state={model ? status : 'invalid'}
+    <div ref={root} data-testid="molecular-explorer" data-render-state={status}
       data-style={style} data-expanded={expanded} role={expanded ? 'dialog' : undefined}
       aria-modal={expanded || undefined} aria-label={expanded ? `Explorar ${name}` : undefined}
       className={expanded ? 'fixed inset-0 z-[100] overflow-y-auto bg-background p-4 sm:p-6' : 'min-w-0'}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div><p className="text-xs font-semibold uppercase tracking-widest text-accent">Explore a molécula</p>
           <h3 className="mt-1 text-xl font-semibold">{name} em 3D</h3>
-          <p className="mt-2 text-sm text-muted">Gire para ver. Selecione para entender.</p></div>
+          {ready ? <p className="mt-2 text-sm text-muted">Gire para ver. Selecione para entender.</p> : null}</div>
         <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs text-accent">
           {calculated ? 'Modelo 3D calculado' : 'Estrutura publicada'}
         </span>
@@ -194,18 +212,18 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
 
       <div role="group" aria-label="Ferramentas da molécula" className="flex flex-wrap gap-2 py-4">
         <button type="button" className={tool} aria-pressed={mode === 'select'} onClick={() => setMode('select')}><Atom className="size-4" aria-hidden />Selecionar</button>
-        <button type="button" className={tool} aria-pressed={mode === 'measure'} disabled={!model} onClick={() => { setMode('measure'); setMeasured([]); }}><Ruler className="size-4" aria-hidden />Medir</button>
+        <button type="button" className={tool} aria-pressed={mode === 'measure'} onClick={() => { setMode('measure'); setMeasured([]); }}><Ruler className="size-4" aria-hidden />Medir</button>
         <label className="sr-only" htmlFor={`${uid}-style`}>Representação</label>
-        <select id={`${uid}-style`} className={tool} value={style} onChange={(e) => setStyle(e.target.value as MolecularDisplay['style'])}>
+        <select id={`${uid}-style`} disabled={!ready} className={tool} value={style} onChange={(e) => setStyle(e.target.value as MolecularDisplay['style'])}>
           <option value="both">Átomos + ligações</option><option value="atoms">Átomos</option><option value="bonds">Ligações</option>
         </select>
         <button type="button" className={tool} aria-pressed={!hydrogen} onClick={() => {
           setHydrogen((value) => !value); clear();
         }}>{hydrogen ? 'Ocultar H' : 'Mostrar H'}</button>
-        <button type="button" className={tool} aria-pressed={labels}
+        <button type="button" className={tool} disabled={!ready} aria-pressed={labels}
           aria-describedby={labelNotice ? `${uid}-labels` : undefined}
           onClick={() => {
-            if ((model?.atoms.length ?? 0) > 80) {
+            if (model.atoms.length > 80) {
               setLabels(false);
               setLabelNotice(true);
               return;
@@ -214,14 +232,14 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
             setLabels((value) => !value);
           }}>Rótulos</button>
         {labelNotice ? <p id={`${uid}-labels`} role="status" className="basis-full text-xs text-muted">Os rótulos ficam só nos modelos pequenos.</p> : null}
-        <button type="button" className={tool} aria-pressed={motion} onClick={() => setMotion((value) => !value)}><RotateCcw className="size-4" aria-hidden />{motion ? 'Pausar giro' : 'Girar'}</button>
-        <button type="button" className={tool} onClick={() => controller.current?.center()} aria-label="Centralizar molécula"><Crosshair className="size-4" /></button>
+        <button type="button" className={tool} disabled={!ready} aria-pressed={motion} onClick={() => setMotion((value) => !value)}><RotateCcw className="size-4" aria-hidden />{motion ? 'Pausar giro' : 'Girar'}</button>
+        <button type="button" className={tool} disabled={!ready} onClick={() => controller.current?.center()} aria-label="Centralizar molécula"><Crosshair className="size-4" /></button>
         <button type="button" ref={expandButton} className={tool} onClick={toggleExpand} aria-label={expanded ? 'Recolher explorador' : 'Ampliar explorador'}>{expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}</button>
       </div>
 
       <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="relative min-w-0 bg-background">
-          <div ref={host} role="group" tabIndex={0} aria-label="Vista 3D. Setas giram; Shift e setas movem; mais e menos ajustam o zoom."
+          <div ref={host} role="group" tabIndex={ready ? 0 : -1} inert={!ready} aria-label="Vista 3D. Setas giram; Shift e setas movem; mais e menos ajustam o zoom."
             className={expanded ? 'h-[55vh] min-h-80 outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-accent' : 'h-[360px] sm:h-[470px] outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-accent'}
             style={{ background: 'radial-gradient(ellipse at 50% 55%, #20376888, transparent 70%)' }}
             onKeyDown={(event) => {
@@ -235,14 +253,14 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
                 } else controller.current?.navigate(direction);
               }
             }} />
-          {(!model || status !== 'ready') ? <div className="absolute inset-0 flex items-center justify-center p-6 text-center" role="status">
+          {!ready ? <div className="absolute inset-0 flex items-center justify-center p-6 text-center" role="status">
             <div className="max-w-xs rounded-2xl border border-border bg-card/95 p-6">
               <Atom className="mx-auto mb-3 size-10 text-accent" aria-hidden />
-              <p className="font-medium">{!model ? parsed.error : status === 'loading' ? 'Preparando a molécula…' : 'A vista 3D não carregou.'}</p>
-              {model && status === 'error' ? <><p className="mt-2 text-sm text-muted">Os átomos, ligações e a sequência continuam disponíveis ao lado.</p><button type="button" className={`${tool} mt-4`} onClick={() => setRetry((value) => value + 1)}>Tentar novamente</button></> : null}
+              <p className="font-medium">{status === 'loading' ? 'Preparando a molécula…' : 'A vista 3D não carregou.'}</p>
+              {status === 'error' ? <><p className="mt-2 text-sm text-muted">Você ainda pode consultar os átomos e medir distâncias pelos campos de seleção.</p><button type="button" className={`${tool} mt-4`} onClick={() => setRetry((value) => value + 1)}>Tentar novamente</button></> : null}
             </div>
           </div> : null}
-          {model ? <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3">
+          {ready ? <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3">
             <p className="rounded-full bg-background/85 px-3 py-2 text-xs text-muted">{model.atoms.length} átomos · {model.bonds.length} ligações</p>
             <div className="flex gap-1"><button type="button" className={tool} aria-label="Aproximar molécula" onClick={() => controller.current?.navigate('in')}><Plus className="size-4" /></button><button type="button" className={tool} aria-label="Afastar molécula" onClick={() => controller.current?.navigate('out')}><Minus className="size-4" /></button></div>
           </div> : null}
@@ -274,7 +292,7 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
           <details className="text-xs text-muted"><summary className="cursor-pointer py-2 text-foreground">Como explorar</summary><p className="mt-2 leading-relaxed">Arraste para girar. Use dois dedos ou o botão direito para mover. A roda e os botões +/− ajustam o zoom. No teclado, foque a vista: setas giram, Shift + setas movem e +/− ajustam o zoom. Escolha átomos e ligações pelos campos acima. Ligações aromáticas têm um traço contínuo e outro pontilhado.</p></details>
           <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted">{calculated ? 'Geometria calculada. Não representa uma estrutura experimental nem permite concluir efeitos no organismo.' : 'Geometria do registro publicado. A forma, por si só, não demonstra efeitos no organismo.'}</p>
           {origin ? <details className="text-xs text-muted"><summary className="cursor-pointer py-2 text-foreground">Origem do modelo</summary><p className="mt-2 break-words leading-relaxed">Origem registrada: {origin}</p></details> : null}
-          <button type="button" className="text-xs text-muted underline underline-offset-4" aria-pressed={showFps} onClick={() => setShowFps((value) => !value)}>{showFps ? `${fps} FPS · ocultar desempenho` : 'Desempenho da vista'}</button>
+          {ready ? <button type="button" className="text-xs text-muted underline underline-offset-4" aria-pressed={showFps} onClick={() => setShowFps((value) => !value)}>{showFps ? `${fps} FPS · ocultar desempenho` : 'Desempenho da vista'}</button> : null}
         </aside>
       </div>
 
@@ -284,7 +302,7 @@ export function MolecularExplorer({ name, structure, sequence, calculated, origi
           className="flex min-h-12 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10"
           onClick={() => { clear(); setResidue(index); }}><span className="text-[10px] text-muted">{index + 1}</span><span className="font-mono">{value}</span></button>)}</div>
       </section> : null}
-      {model ? <CompositionChart atoms={model.atoms} /> : null}
+      <CompositionChart atoms={model.atoms} />
     </div>
   );
 }

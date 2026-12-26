@@ -3,6 +3,7 @@ import pg from 'pg';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
 import { jobSecret } from './training-support';
@@ -72,6 +73,7 @@ test('XNU-51 glossary: publish refused until both definitions, versions and rest
   await editor.getByLabel('Termo (EN)').fill(`Half-life ${suffix}`);
   await expect(editor.getByLabel('Identificador')).toHaveValue(`meia-vida-${suffix}`);
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(editor.getByTestId('editorial-notice')).toContainText('Rascunho salvo');
 
   await editor.getByRole('button', { name: 'Publicar' }).click();
@@ -85,12 +87,14 @@ test('XNU-51 glossary: publish refused until both definitions, versions and rest
   await editor.getByLabel('Definição (PT)').fill('Primeira definição.');
   await editor.getByLabel('Definição (EN)').fill('First definition.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
   await expectPublished(page, request, 1);
 
   await editor.getByLabel('Definição (PT)').fill('Segunda definição.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await confirm(page, 'Publicar no site?', 'Publicar');
   await expectPublished(page, request, 2);
@@ -121,6 +125,7 @@ test('XNU-51 article publish names the missing Portuguese body (AC-026.1)', asyn
   await editor.getByLabel('Resumo (EN)').fill('Summary');
   await editor.getByLabel('Texto (EN)').fill('English body only.');
   await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+  await confirmOfficeWrite(page);
   await expect(editor.getByTestId('editorial-notice')).toContainText('Rascunho salvo');
   await editor.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('dialog', { name: 'Publicar no site?' }).getByRole('button', { name: 'Publicar' }).click();
@@ -148,6 +153,7 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1);
     await editor.getByLabel('Data da notícia').fill('2026-12-12');
     await editor.getByLabel('Publicar a partir de').fill('2099-01-01T09:00');
     await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await editor.getByRole('button', { name: 'Publicar' }).click();
     await confirm(page, 'Publicar no site?', 'Publicar');
     await expectPublished(page, request, 1);
@@ -163,6 +169,7 @@ test('XNU-51 scheduled news stays off the public feed until its time (AC-010.1);
     // Clearing the schedule and publishing again shows it at once.
     await editor.getByLabel('Publicar a partir de').fill('');
     await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await editor.getByRole('button', { name: 'Publicar' }).click();
     await confirm(page, 'Publicar no site?', 'Publicar');
     await expectPublished(page, request, 2);
@@ -212,6 +219,7 @@ test('XNU-173 scheduled news appears when its time arrives and the stored state 
     await editor.getByLabel('Data da notícia').fill('2026-12-12');
     await editor.getByLabel('Publicar a partir de').fill(stamp);
     await editor.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await confirmOfficeWrite(page);
     await editor.getByRole('button', { name: 'Publicar' }).click();
     await confirm(page, 'Publicar no site?', 'Publicar');
     await expectPublished(page, request, 1);

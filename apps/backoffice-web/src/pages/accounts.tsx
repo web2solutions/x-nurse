@@ -13,6 +13,7 @@ import {
   ApiFailure, type AdminAccount, type AdminAccountSearch, type GroupMember,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import { HealthRevealPanel } from './health-reveal';
@@ -92,6 +93,7 @@ function members(count: number, t: Translate): string {
 export function AccountsPage() {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const go = useNavigate();
   const [typed, setTyped] = useState('');
   const [applied, setApplied] = useState('');
@@ -152,6 +154,7 @@ export function AccountsPage() {
 
   const startAttendance = async (purpose: 'kyc' | 'test') => {
     if (!session || !selected) return;
+    if (!await confirmWrite(t('Iniciar atendimento?', 'Start attendance?'), `${selected.email} · ${purpose.toUpperCase()}`)) return;
     const attendance = await api.createOperatorAttendance(session.token, selected.id, purpose);
     go(`/atendimento/${attendance.id}`);
   };
@@ -300,6 +303,7 @@ export function AccountsPage() {
 
   return (
     <div className="space-y-4">
+      {writeDialog}
       <PageHeader title={t('Contas', 'Accounts')} description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       <FilterBar label={t('Busca de contas', 'Account search')} onApply={search}>
@@ -307,7 +311,7 @@ export function AccountsPage() {
           {(id) => (
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-              <Input id={id} aria-label={t('Buscar contas', 'Search accounts')} type="search" placeholder="cliente@exemplo.com" className="h-9 pl-9" value={typed} onChange={(event) => setTyped(event.target.value)} />
+              <Input id={id} aria-label={t('Buscar contas', 'Search accounts')} type="search" placeholder={t('cliente@exemplo.com', 'customer@example.com')} className="h-9 pl-9" value={typed} onChange={(event) => setTyped(event.target.value)} />
             </span>
           )}
         </FilterField>

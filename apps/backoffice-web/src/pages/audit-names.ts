@@ -11,6 +11,7 @@ const actionNames: Record<string, Record<OfficeLanguage, string>> = {
   operator_sign_in: { pt: 'Entrou no backoffice', en: 'Signed in to the backoffice' },
   operator_sign_out: { pt: 'Saiu do backoffice', en: 'Signed out of the backoffice' },
   operator_second_factor_enrolled: { pt: 'Ativou o segundo fator', en: 'Enrolled the second factor' },
+  operator_second_factor_removed: { pt: 'Removeu o segundo fator', en: 'Removed the second factor' },
   operator_invite_accepted: { pt: 'Aceitou o convite de operador', en: 'Accepted the operator invite' },
   'catalog:read': { pt: 'Leu o catálogo', en: 'Read the catalog' },
   'catalog:write': { pt: 'Alterou o catálogo', en: 'Changed the catalog' },

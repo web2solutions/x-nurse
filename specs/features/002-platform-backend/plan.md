@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Eduardo Almeida
-- **Last updated:** 2026-12-22
+- **Last updated:** 2026-12-25
 
 This plan describes how the approved backend spec is built. It adds no behavior the spec does not ask for. Technology choices are decision 0002.
 
@@ -37,7 +37,7 @@ Jobs are scheduled by Supabase `pg_cron`, call `/v1/jobs/*` with a shared secret
 | FR-002 | One use case per spec 001 rule | Unit test per rule, including a direct call the client would have blocked |
 | FR-003 | Unit of work around confirm, reconstitute, receive order, ad-hoc cycle, delete account | Integration test that a failure rolls back |
 | FR-004 | Customer JWT, rotating refresh hash, e-mail confirmation gate, Gmail, Google sign-in (GIS ID token, `accounts.google_subject`, tokeninfo; decision 0038) | End-to-end auth, including AC-001.2 of spec 001 |
-| FR-005 | Separate operator audience; optional TOTP | Test that an app token is rejected on `/v1/admin` and the reverse |
+| FR-005 | Separate operator audience; mandatory TOTP for super admin and support, optional for other operators | Test that an app token is rejected on `/v1/admin` and the reverse |
 | FR-006 | Group filter plus row-level security | Cross-group test expects not found |
 | FR-007 | Role check against spec 003 §6.1 before the use case | Test each denied role |
 | FR-008 | Schedule generator, idempotent, group time zone | Generate twice; no duplicate dose |
@@ -56,6 +56,10 @@ Jobs are scheduled by Supabase `pg_cron`, call `/v1/jobs/*` with a shared secret
 | FR-021 | Rate limit port on sign-in, public routes, and interpretation | Test the dedicated error and that nothing is saved |
 | FR-022 | Job run row; re-run uses the same idempotent use case | Re-run test |
 | FR-023 | One error mapper: code, translated message, field list | Contract test |
+| FR-026 | Rotation, CSRF and host-only cookies (decision 0030) | Reject a missing marker with a live cookie. Replay an old credential and require a new sign-in on the real screen. |
+| FR-028, FR-029 | Credential change notices and re-authentication | Exercise account changes, Google confirmation and export, and check the resulting notices. |
+| FR-030 | Idle and absolute limits (decision 0006), per-family revocation | Age only the test account's PostgreSQL session timestamps, then reload the screen. Exercise device revocation and password changes with multiple browser contexts. |
+| FR-032 | The API records a fixed event name, correlation code, server-resolved address and keyed account pseudonym. The operational owner receives a reference and event type through the existing mail adapter, without client input. | Test redaction and failed delivery, then check Mailpit on a real renewal replay and at the sign-in failure limit. |
 | NFR-001 | TLS in transit; envelope encryption for spec 001 health fields | Test that the stored ciphertext is not the plaintext |
 | NFR-002 | Argon2id password hashes; secrets only in the host | Secret scan in CI |
 | NFR-003 | Supabase and file bucket in US East | Configuration review |
@@ -65,6 +69,8 @@ Jobs are scheduled by Supabase `pg_cron`, call `/v1/jobs/*` with a shared secret
 | NFR-007 | 99% line coverage plus contract and isolation tests | Suite report |
 | NFR-008 | Sequelize migrations applied by the pipeline | Pipeline review |
 | NFR-009 | Idempotency key table | Resend the same confirmation |
+
+The existing 15-minute per-account failure limits define a burst (10 customer failures, 5 operator or professional failures). A separate, atomic key on the same PostgreSQL attempt store reserves one notice per account and window. Every reuse verdict alerts independently after revocation. The production recipient is the operator-controlled Gmail login, independent of the public sender alias. Mailpit uses a dedicated local mailbox. Preview keeps its no-delivery policy. A transport failure records a sanitized delivery failure and never changes the authentication result.
 
 ## 4. Data model
 
@@ -96,3 +102,36 @@ Passwords are Argon2id. Refresh tokens are stored hashed. Operator second factor
 ## 9. Rollout
 
 Migrations run in the pipeline before the function deploy. Local and production each have their own database project. There is no preview database. Rollback is the previous function deploy plus a reversible migration when one exists. The initial catalog import runs once, from the source named in decision 0002, and is reviewed before publish.
+
+### Removing an optional operator factor (XNU-235)
+
+For FR-005 and FR-028 through FR-030, an operator with an enrolled factor and no
+mandatory role may remove it from their own signed-in session. Ask for their exact
+e-mail, current password and a fresh authenticator code. Resolve the operator from
+the session. Recheck role, credential, active session and step under the database
+write, clear enrollment state, audit and end every other session atomically. Reject
+stale requests and keep the change committed if the subsequent notice fails.
+Never make the operator action available to a professional or a mandatory role.
+
+For AC-005.2, offer an unchecked enrollment choice when an operator signs in with a
+password. A valid password starts setup only if the factor is absent and enrollment
+was requested or is required by policy. An existing factor still demands a code.
+Use the same single-use ticket, notice and session revocation for first enrollment
+and reactivation. Before granting a session its current roles, end it if the policy
+now requires a factor and none is enrolled (AC-005.3).
+
+### XNU-43 · 002/NFR-002 · T-106
+
+Check the salt independently of the hash prefix. Register two accounts with the
+same password and verify distinct salts of at least 16 bytes in PostgreSQL.
+Return only the aggregate pass conditions to the browser test, never the hashes.
+
+Serialize second-factor enrollment with session creation and revocation. Bind acceptance to the pending ticket, sealed secret and expiry. Reject stale sign-ins, including a login that started without a factor. Derive successful login identifiers from verified responses only.
+
+### XNU-235 · Fresh proof for sensitive changes
+
+FR-029 and decision 0038 require a fresh Google ID token. Use the issue time
+returned by the configured verifier ([Google ID token claims](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)).
+Allow at most five minutes for the confirmation, using the API clock. Reject
+absent, malformed or future issue times on this path. Ordinary sign-in retains
+its existing verification. Do not trust timestamps from request bodies.

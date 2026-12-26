@@ -32,6 +32,7 @@ export default class CustomerGate {
     if (!customer) {
       return { status: 401, body: { code: 'unauthorized', fields: [] } };
     }
+    if (accountId) request.identify?.(accountId);
     if (access === 'owner' && customer.role !== 'owner') {
       return { status: 403, body: { code: 'owner_only', fields: [] } };
     }

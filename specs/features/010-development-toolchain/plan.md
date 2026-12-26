@@ -286,3 +286,7 @@ the complete-check 5% limit, test scope, coverage policy or any security gate.
 ## XNU-361 · Bun production and Actions priority
 
 Validate launch contracts and CI history transport first. Migrate the runtime guard, production launchers and hosted bundle together. Verify both providers, the complete browser matrix with Postgres, and hosted runtime evidence after promotion. Roll back the deployment if runtime verification fails.
+
+## Local browser isolation and migration measurement
+
+Local launchers must reject missing or malformed decimal offsets before selecting a database. An explicit 0 remains valid. CI uses its own database configuration. Exercise the four offset-derived launchers with an unreachable, isolated target and assert the preflight error. For T-014 use both frozen parents of the migration merge so affiliate tests and product code match. Reconcile the original baseline separately. Use the recorded focusedSubset from baseline-inventory.json, excluding the nonexistent password-policy.test.ts (vial and start-program, twelve cases).

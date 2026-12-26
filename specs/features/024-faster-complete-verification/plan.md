@@ -222,3 +222,9 @@ Retain the real diary, API, seed and exact public counts. Test discovery must fi
 once and only in the isolated lane. Keep AC-015.4 on the main database with a unique food
 name and separate write, storage, sign-in, screen and API assertions. On failure report
 only a predefined stage code. Do not serialize errors, step titles or account data.
+
+### XNU-363 · Catalog timing diagnostics
+
+For FR-012, log elapsed milliseconds for a fixed list of catalog steps using
+the existing reporter. Do not log arbitrary titles, screenshots or errors.
+Keep receipt format and reconciliation unchanged.

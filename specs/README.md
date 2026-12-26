@@ -81,7 +81,7 @@ Only `Approved` (or later) specs may be implemented.
 | 007 | Weight training | Done | Eduardo Almeida |
 | 008 | Nutrition | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
 | 009 | Interface experience across product surfaces | Implementing (XNU-232) | Eduardo Almeida |
-| 010 | Faster development and verification | Implementing (XNU-223, XNU-224, XNU-361) | Eduardo Almeida |
+| 010 | Faster development and verification | Implementing (XNU-223, XNU-224, XNU-233, XNU-277, XNU-361) | Eduardo Almeida |
 | 011 | Customer area audit and demo data density | Implementing (XNU-223) | Eduardo Almeida |
 | 012 | Customer area coming-soon modules | Done | Eduardo Almeida |
 | 013 | Catalog chemistry consistency | Done (XNU-180) | Eduardo Almeida |
@@ -97,8 +97,8 @@ Only `Approved` (or later) specs may be implemented.
 | 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
-| 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326) | Eduardo Almeida |
-| 027 | CircleCI Smarter Testing | Done (XNU-328) | Eduardo Almeida |
+| 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326, XNU-355) | Eduardo Almeida |
+| 027 | CircleCI Smarter Testing | Implementing (XNU-328, XNU-362) | Eduardo Almeida |
 | 029 | Nutrition experience | Implementing (XNU-332) | Eduardo Almeida |
 | 030 | X-Coach color and theme system | Done (XNU-330) | Eduardo Almeida |
 | 031 | X-Coach rising X | Done (XNU-347) | Eduardo Almeida |

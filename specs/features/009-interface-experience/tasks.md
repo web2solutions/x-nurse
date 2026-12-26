@@ -23,13 +23,61 @@ uses the real UI, API, and Postgres, per AGENTS.md section 9. No runtime fixture
 
 ## Progress
 
+### XNU-232 · Integrated theme review
+
+XNU-330 delivered spec 030. The owner declined the earlier public appearance on
+2026-12-25. Keep T-009 open until the owner reviews the integrated result and the
+remaining manual checks are recorded. CI results alone cannot grant that approval.
+
+T-004/T-009, 009/AC-017.2 and AC-018.1: extend the production site browser checks
+for invalid geometry and graphics failure before changing the shared explorer. Verify
+that each state offers only usable actions, preserves the published sequence and
+recovers the viewport without duplicate controls.
+
+#### Acceptance evidence
+
+Use these checks with the [page matrix](page-state-matrix.md). Names in the table are
+files under `e2e/` with the suffix `.spec.ts`, unless a path is given. They identify
+which checks to run. A file reference alone does not certify a pass.
+
+| Acceptance | Check and scope |
+| --- | --- |
+| AC-001.1, AC-002.1, AC-003.1 | `appearance` covers six appearances across four origins. `public-identity`, `visual-foundation` and `today-mobile` check legibility, repeated actions and reachable navigation. `public-guide-read` checks the public source boundary. |
+| AC-004.1, AC-010.1 | `public-guide-content`, `product-citations`, `public-route-interactions` and `public-site-session` cover published sections, source classes, the notice, separation of cited amounts from the calculator and inventory handoff. |
+| AC-005.1, AC-008.1 | `schedule` checks confirmation, stock, undo and persistence. `change-password` checks that a refused save reports the error and leaves the credential unchanged. |
+| AC-006.1 | `operator-areas` checks each role through menu, direct URL and API. |
+| AC-007.1, AC-007.2 | `training-history` checks prior load and volume. Apply 007/AC-004.1 as amended by 016/FR-012: the stepper starts at the prior load but nothing is recorded without confirmation. `public-populated-visual` separates zero from missing nutrients. |
+| AC-009.1, AC-009.2 | `public-populated-visual`, `public-guide-insights` and `training-visual` cover published counts, missing sections and empty history. |
+| AC-011.1 | [Spec 004](../004-modelo-dados/tasks.md), `apps/model/src/read-schemas.test.ts` and `apps/model/src/render.test.ts` cover a bad file alongside readable data. `appearance` checks viewer controls without introducing a test-only schema into the running product. |
+| AC-012.1, AC-012.2 | `public-design-wave`, `public-home-catalog-brand`, `visual-foundation`, `appearance` and `ui-components-a11y` check page families, shared controls, keyboard feedback and accessibility. |
+| AC-013.1–013.2 | `public-molecular-explorer` checks calculated origin. `public-guide-read` and `public-guide-content` check invalid and absent geometry. The published record supplies one model. Keep the dual-source switch unverified until both source records can be exercised independently. |
+| AC-014.1–014.3, AC-015.1–015.2 | `public-molecular-explorer` checks camera, displayed pixels, focus return, atom identity across representations, bond detail and explicit unmapped residues. |
+| AC-016.1–016.2, AC-017.1–017.2 | `public-molecular-explorer` checks partial and cleared selections, measurement invariance, keyboard access, graphics failure and retry. `public-guide-read` checks sequence access without usable coordinates. |
+| AC-018.1–018.2 | The same two files cover invalid geometry, actual context loss, measured FPS, pause, scroll re-entry and recovery. |
+
+For T-009, retain manual keyboard and screen-reader review, authorized media checks,
+representative English and Portuguese flows and the owner's visual review. Use the
+governing specs for remaining SSR, privacy and domain checks.
+
+Local verification from `b7cc5ad6` on 2026-12-25 used the webpack production site,
+Chromium, the API and isolated PostgreSQL. The two new failure assertions failed
+before the fix. The invalid-input, rendering and context-recovery cases then passed.
+The keyboard case timed out waiting for the renderer during the combined run. It
+passed in isolation with the same assertions and timeouts. The eight companion
+files (`public-guide-content`, `public-identity`, `public-design-wave`,
+`public-route-interactions`, `public-populated-visual`, `product-citations`,
+`visual-foundation`, `public-pages`) passed 26 tests. Require the integrated run
+before closing this slice.
+
+### Historical integration notes
+
 Current-baseline planning (2026-12-09): XNU-139 tracks the Draft
 [complete delivery amendment](../../../docs/plans/design-delivery-2026-12-09/plan.md).
 Historical XNU-103 is Done; that status does not prove the complete current visual audit or
 guide implementation. Revalidate T-001–T-003 foundations per changed slice using the new
-page/widget/state matrices. Keep T-004–T-009 open. Proposed explorer ACs are in
-[the Draft amendment](amendment-molecular-explorer.md); tests and code for those additions
-wait for approval. Existing functional issues retain ownership.
+page/widget/state matrices. Keep T-004–T-009 open. The owner approved the
+[explorer amendment](amendment-molecular-explorer.md) on 2026-12-09. See
+[the guide tasks](public-guide-tasks.md) for the implementation evidence.
 
 Execution trace for the amendment (unchecked; not a second backlog):
 

@@ -16,6 +16,7 @@ import {
   type ProductType, type PublishedProduct,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
 import { useOfficeSession } from '../session';
 import {
@@ -226,6 +227,7 @@ export function ProductEditorPage() {
   const go = useNavigate();
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [product, setProduct] = useState<Product | null>(null);
   const [citations, setCitations] = useState<
   Awaited<ReturnType<typeof api.adminProductCitations>>
@@ -486,9 +488,10 @@ export function ProductEditorPage() {
     }
   };
 
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const input = read(event.currentTarget, guideValues);
+    if (!await confirmWrite(t('Salvar rascunho?', 'Save draft?'), input.name || input.slug)) return;
     void run(
       () => (product
         ? api.adminUpdateProduct(session!.token, product.id, input)
@@ -571,6 +574,7 @@ export function ProductEditorPage() {
         <ArrowLeft className="size-4" aria-hidden />
         {t('Catálogo', 'Catalog')}
       </Link>
+      {writeDialog}
       <PageHeader
         title={product?.name ?? t('Novo produto', 'New product')}
         description={product
@@ -698,7 +702,9 @@ export function ProductEditorPage() {
               <Select id={fieldId} name="categoryId" required defaultValue={product?.categoryId ?? ''}>
                 <option value="" disabled>{t('Escolha', 'Choose')}</option>
                 {categories.map((category) => (
-                  <option key={category.id} value={category.id}>{category.namePt}</option>
+                  <option key={category.id} value={category.id}>
+                    {t(category.namePt, category.nameEn)}
+                  </option>
                 ))}
               </Select>
             )}
@@ -886,7 +892,7 @@ export function ProductEditorPage() {
       </form>
       {creating || !product ? null : (
         <RecommendationForm
-          owner={{ kind: 'product', id: product.id }}
+          owner={{ kind: 'product', id: product.id, name: product.name }}
           revision={recommendationRevision}
         />
       )}
@@ -1098,8 +1104,8 @@ export function ProductEditorPage() {
         open={confirmValue !== null}
         title={t('Confirmar este valor?', 'Confirm this value?')}
         description={t(
-          'O valor escolhido passa a ser o valor de trabalho. Os outros valores continuam visíveis.',
-          'The chosen value becomes the working value. The other values stay visible.',
+          `${product?.name} · ${confirmValue?.field}. O valor escolhido passa a ser o valor de trabalho. Os outros valores continuam visíveis.`,
+          `${product?.name} · ${confirmValue?.field}. The chosen value becomes the working value. The other values stay visible.`,
         )}
         confirmLabel={t('Confirmar o valor', 'Confirm the value')}
         busy={busy}
@@ -1162,7 +1168,10 @@ export function ProductEditorPage() {
       <ConfirmDialog
         open={confirmRestore !== null}
         title={t('Restaurar esta versão?', 'Restore this version?')}
-        description={t('Os valores dessa versão substituem o rascunho atual e o produto sai do catálogo público até você publicar de novo. O histórico de versões não muda.', 'The values of this version replace the current draft and the product leaves the public catalog until you publish again. The version history does not change.')}
+        description={t(
+          `${product?.name} · v${confirmRestore}. Os valores dessa versão substituem o rascunho atual e o produto sai do catálogo público até você publicar de novo. O histórico de versões não muda.`,
+          `${product?.name} · v${confirmRestore}. The values of this version replace the current draft and the product leaves the public catalog until you publish again. The version history does not change.`,
+        )}
         confirmLabel={t('Restaurar', 'Restore')}
         busy={busy}
         onCancel={() => setConfirmRestore(null)}

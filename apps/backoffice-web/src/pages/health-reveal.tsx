@@ -9,6 +9,7 @@ import {
   ApiFailure, type RevealedContent, type RevealKind, type RevealsListingView, type SealedItemView,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 
 type Translate = (pt: string, en: string) => string;
@@ -64,6 +65,7 @@ export function HealthRevealPanel({
   token, accountId, superAdmin,
 }: { token: string; accountId: string; superAdmin: boolean }) {
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const reasonId = useId();
   const minutesId = useId();
   const [listing, setListing] = useState<RevealsListingView | null>(null);
@@ -144,6 +146,7 @@ export function HealthRevealPanel({
     if (minutes === null) {
       return;
     }
+    if (!await confirmWrite(t('Salvar duração da revelação?', 'Save reveal duration?'), `${minutes} min`)) return;
     try {
       const saved = await api.adminSetRevealMinutes(token, minutes);
       setNotice(t(`Duração da revelação: ${saved} minutos.`, `Reveal duration: ${saved} minutes.`));
@@ -157,6 +160,7 @@ export function HealthRevealPanel({
 
   return (
     <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="reveal-title" data-testid="health-reveal">
+      {writeDialog}
       <h3 id="reveal-title" className="flex items-center gap-2 text-sm font-medium">
         <ShieldAlert className="size-4 text-accent" aria-hidden />
         {t('Dados de saúde (cifrados)', 'Health data (sealed)')}
