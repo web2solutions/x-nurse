@@ -140,7 +140,7 @@ other stands by.
 
 On `main`, `sync-dev` fast-forwards `dev` after the three gates. `hosted-catalog-seed` migrates and
 refreshes the hosted database, and it is off unless the owner sets `HOSTED_DATABASE_REFRESH` to
-`on`. The deploy to Vercel is off too, unless the owner sets `VERCEL_DEPLOY` to `on` (decision 0051).
+`on`. The deploy to Vercel is off too, unless the owner sets `VERCEL_DEPLOY` to `on` (decision 0053).
 
 **Cost of one full run.** On CircleCI, the run of commit `a3334a05` on 2026-12-24 took 12 min 40 s
 and about 90 machine-minutes on `large`. At 20 credits a minute that is at most 1,800 credits. On

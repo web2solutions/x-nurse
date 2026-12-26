@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import type { Product } from '@x-nurse/contracts';
+import { harmSignals } from './compound-scenes';
+import { harmOf, noHarm } from './harm-control';
 import {
-  harmCollaterals, harmItems, inHarmControl, publishedCollaterals,
-} from './harm-control';
+  circumstances, harmCompounds, harmItems, substanceKind,
+} from './harm-items';
 
-const product = (
-  slug: string,
-  type: Product['type'],
-  pct: boolean,
-  ancillary: boolean,
-): Product => ({
+const product = (slug: string, type: Product['type'], effects: string[] = []): Product => ({
   id: slug,
   slug,
   name: slug,
@@ -39,8 +36,8 @@ const product = (
     doseFrequency: null,
     cycleMinWeeks: null,
     cycleMaxWeeks: null,
-    pctRequired: pct,
-    ancillaryRequired: ancillary,
+    pctRequired: true,
+    ancillaryRequired: true,
     weeklyDecayFactor: null,
     maxEfficacyWeeks: null,
     muscleGrowthScore: null,
@@ -64,72 +61,147 @@ const product = (
   reviewedAt: null,
   components: [],
   scientificName: null,
+  guide: {
+    insights: {
+      sideEffects: effects.map((name) => ({
+        name, tier: 'common', incidencePct: null, placeboPct: null, mitigation: null,
+      })),
+    },
+  } as unknown as Product['guide'],
 });
 
+const stored = (...slugs: string[]) => slugs.map((slug) => ({
+  slug, name: slug, label: slug, summary: 'x', care: null, place: null,
+}));
+
 describe('harm control', () => {
-  it('023/FR-007 lists every published supply and no steroid or SARM', () => {
-    const supply = product('agulha', 'supply', false, false);
-    const markedSteroid = product('testosterona', 'steroid', true, true);
-    const sarm = product('ostarine', 'SARM', true, false);
-    expect(inHarmControl(supply)).toBe(true);
-    expect(inHarmControl(markedSteroid)).toBe(false);
-    expect(inHarmControl(sarm)).toBe(false);
-    expect(harmItems([supply, markedSteroid, sarm]).map((item) => item.slug)).toEqual(['agulha']);
+  it('holds every supply, and a peptide or a supplement only with a record (023/AC-007.4)', () => {
+    const items = harmItems([
+      product('nolvadex', 'supply'), product('hcg', 'peptide'), product('bpc-157', 'peptide'),
+      product('serenoa', 'supplement'), product('dianabol', 'steroid'), product('ostarine', 'SARM'),
+    ], ['hcg', 'serenoa', 'dianabol', 'ostarine', 'ausente'].map((productSlug) => ({ productSlug })));
+    expect(items.map(({ slug }) => slug)).toEqual(['nolvadex', 'hcg', 'serenoa']);
+    // A source that says an item is used is enough; one that says it causes or warns is not.
+    const said = harmItems(
+      ['a', 'b', 'c'].map((slug) => product(slug, 'peptide')),
+      [],
+      [
+        { productSlug: 'a', role: 'control' }, { productSlug: 'b', role: 'cause' },
+        { productSlug: 'c', role: 'limit' },
+      ],
+    );
+    expect(said.map(({ slug }) => slug)).toEqual(['a']);
   });
 
-  it('shows a published supply collateral without inventing a mitigation', () => {
-    const row = product('agulha', 'supply', false, false);
-    row.guide = {
-      insights: {
-        sideEffects: [{
-          name: 'Irritação', tier: 'common', incidencePct: null, placeboPct: null, mitigation: null,
-        }],
-      },
-    } as Product['guide'];
-    expect(publishedCollaterals([row])).toEqual([{
-      slug: 'agulha',
-      name: 'agulha',
-      effect: 'Irritação',
-      mitigation: null,
-    }]);
+  it('names what each item is', () => {
+    const herb = product('serenoa', 'supplement');
+    herb.profile.productClass = 'Botanical';
+    expect([
+      product('a', 'supply'), product('b', 'peptide'), product('c', 'supplement'), herb,
+    ].map((own) => substanceKind(own, [{ name: 'Botanical', label: 'Botânico', plant: true }]))).toEqual(['Fármaco', 'Peptídeo', 'Suplemento', 'Planta']);
   });
 
-  it('023/FR-008 keeps a peptide collateral off the harm-control list', () => {
-    const peptide = product('retatrutida', 'peptide', false, false);
-    peptide.guide = {
-      insights: {
-        sideEffects: [{
-          name: 'Náusea', tier: 'common', incidencePct: null, placeboPct: null, mitigation: null,
-        }],
-      },
-    } as Product['guide'];
-    expect(publishedCollaterals([peptide])).toEqual([]);
-  });
-
-  it('keeps published collaterals when a stored context is added', () => {
-    const published = [{
-      slug: 'agulha',
-      name: 'Agulha',
-      effect: 'Irritação',
-      mitigation: null,
-    }];
-    expect(harmCollaterals(published, [{
-      productSlug: 'seringa',
-      collateral: 'Dor',
-      mitigation: null,
-    }], new Map([['seringa', 'Seringa']]))).toEqual([
-      {
-        slug: 'agulha',
-        name: 'Agulha',
-        effect: 'Irritação',
-        mitigation: null,
-      },
-      {
-        slug: 'seringa',
-        name: 'Seringa',
-        effect: 'Dor',
-        mitigation: null,
-      },
+  it('answers to one compound in use with only what its records name (023/AC-016.1)', () => {
+    const items = [product('cabergoline', 'supply'), product('hcg', 'peptide'), product('nac', 'supplement')];
+    const steroids = [product('trenbolone', 'steroid'), product('winstrol', 'steroid'), product('rad-140', 'SARM')];
+    const contexts = [
+      { productSlug: 'cabergoline', collateral: 'Prolactina', cycle: 'Trenbolone' },
+      { productSlug: 'hcg', collateral: 'Eixo hormonal', cycle: 'trenbolone' },
+      { productSlug: 'hcg', collateral: 'Eixo hormonal', cycle: null },
+      { productSlug: 'nac', collateral: 'Fígado', cycle: 'Esteroides orais' },
+      { productSlug: 'nac', collateral: 'Fígado', cycle: 'RAD 140' },
+    ];
+    // A cycle that names no published compound offers none.
+    const compounds = harmCompounds([...items, ...steroids], contexts);
+    expect(compounds).toEqual([
+      { slug: 'rad-140', name: 'rad-140', type: 'SARM' },
+      { slug: 'trenbolone', name: 'trenbolone', type: 'steroid' },
     ]);
+    const domain = {
+      ...noHarm, items, contexts, compounds,
+    };
+    const own = harmOf(domain, compounds[1]!);
+    expect(own.items.map(({ slug }) => slug)).toEqual(['cabergoline', 'hcg']);
+    expect(own.contexts).toEqual(contexts.slice(0, 2));
+  });
+
+  it('answers to a source with every item of its collateral (023/AC-016.4, AC-017.1)', () => {
+    const items = [
+      product('cabergoline', 'supply'), product('nac', 'supplement'), product('tudca', 'supplement'),
+    ];
+    const contexts = [
+      { productSlug: 'cabergoline', collateral: 'Prolactina', cycle: 'Trenbolone' },
+      { productSlug: 'nac', collateral: 'Fígado', cycle: 'Winstrol' },
+      { productSlug: 'tudca', collateral: 'Pump', cycle: 'Winstrol' },
+    ];
+    const row = (productSlug: string, collateralSlug: string) => ({
+      productSlug,
+      collateralSlug,
+      role: 'cause' as const,
+      scope: 'class' as const,
+      kind: 'review' as const,
+      statement: 'Descrito.',
+      sourceTitle: 'Fonte',
+      sourceUrl: 'https://example.test',
+    });
+    const evidence = [
+      row('ostarine', 'figado'), row('ostarine', 'acne'), row('winstrol', 'figado'),
+    ];
+    const compounds = harmCompounds([product('ostarine', 'SARM')], contexts, evidence);
+    const domain = {
+      items, contexts, compounds, collaterals: stored('acne', 'figado'), evidence, paths: [], effects: [], places: [], classes: [],
+    };
+    const own = harmOf(domain, compounds[0]!);
+    // No record names Ostarine, so the liver keeps its item and the acne has none.
+    expect(harmSignals(own.items, own).map(({ key, items: its, recorded }) => (
+      [key, its.map(({ slug }) => slug), recorded]))).toEqual([
+      ['acne', [], false], ['figado', ['nac'], false],
+    ]);
+  });
+
+  it('offers an item through a driver only when the compound goes through it (023/FR-017)', () => {
+    const row = (productSlug: string, collateralSlug: string, role: 'cause' | 'control' | 'limit') => ({
+      productSlug,
+      collateralSlug,
+      role,
+      scope: 'compound' as const,
+      kind: 'review' as const,
+      statement: 'Descrito.',
+      sourceTitle: 'Fonte',
+      sourceUrl: 'https://example.test',
+    });
+    const evidence = [
+      row('serenoa', 'dht', 'control'), row('testosterone', 'virilizacao', 'cause'),
+      row('primobolan', 'virilizacao', 'cause'), row('primobolan', 'dht', 'limit'),
+    ];
+    const items = [product('serenoa', 'supplement')];
+    const compounds = harmCompounds([
+      product('testosterone', 'steroid'), product('primobolan', 'steroid'),
+    ], [], evidence);
+    const domain = {
+      items,
+      contexts: [],
+      compounds,
+      collaterals: stored('dht', 'virilizacao'),
+      evidence,
+      effects: [],
+      paths: [{
+        causeSlug: 'dht', effectSlug: 'virilizacao', statement: 'Leva.', sourceTitle: 'Fonte', sourceUrl: 'https://example.test',
+      }],
+      places: [],
+      classes: [],
+    };
+    const itemsFor = (slug: string) => harmOf(domain, compounds.find((own) => own.slug === slug)!)
+      .items.map((own) => own.slug);
+    expect(itemsFor('testosterone')).toEqual(['serenoa']);
+    expect(itemsFor('primobolan')).toEqual([]);
+  });
+
+  it('writes only the circumstances that are stored (023/AC-008.3)', () => {
+    expect(circumstances([{}])).toEqual([]);
+    expect(circumstances([
+      { cycle: 'D' }, { cycle: 'B' }, { cycle: 'A' }, { cycle: 'C' }, { cycle: 'A' },
+      { complaint: 'Cãibra', sex: 'female' }, { sex: 'male' },
+    ])).toEqual(['Ciclo: A, B, C e mais 1', 'Queixa: Cãibra (mulheres)', 'Homens']);
   });
 });

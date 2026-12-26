@@ -10,6 +10,10 @@ const reads = (over: Partial<Reads> = {}): Reads => ({
   publicProducts: async () => [],
   publicFoods: async () => [],
   publicStacks: async () => [],
+  publicHarmControl: async () => [],
+  publicCollaterals: async () => ({
+    collaterals: [], evidence: [], paths: [], effects: [], places: [], classes: [],
+  }),
   publicExerciseCatalog: async () => ({ robots: 'noindex' as const, exercises: [] }),
   publicProgramCatalog: async () => ({ robots: 'noindex' as const, programs: [] }),
   ...over,
@@ -61,5 +65,15 @@ describe('HomeDomains (005/FR-027)', () => {
       publicProgramCatalog: down,
     })).load();
     expect(domains.map((domain) => domain.kind)).toEqual(['food']);
+  });
+  it('leaves harm control out when what ties its items cannot be read (023/AC-017.5)', async () => {
+    const down = async () => { throw new TypeError('fetch failed'); };
+    const published = async () => [product('supply'), product('peptide')];
+    const kinds = async (over: Partial<Reads>) => (await new HomeDomains(reads({
+      publicProducts: published, ...over,
+    })).load()).domains.map((domain) => domain.kind);
+    expect(await kinds({})).toEqual(['peptide', 'supply']);
+    expect(await kinds({ publicHarmControl: down })).toEqual(['peptide']);
+    expect(await kinds({ publicCollaterals: down })).toEqual(['peptide']);
   });
 });

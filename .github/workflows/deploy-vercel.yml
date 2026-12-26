@@ -4,7 +4,7 @@ name: Deploy Vercel
 # zap-baseline green from CircleCI, or all three from GitHub Actions, on the same commit
 # (026/FR-006). The same provider must also have migrated and refreshed the hosted database in
 # hosted-catalog-seed, so new code never meets the old schema (019/FR-009, decision 0041). That
-# refresh is off by default, and so is this deploy (019/FR-012, decision 0051). A mix of the two providers never deploys. Vercel Git stays disconnected: this
+# refresh is off by default, and so is this deploy (019/FR-012, decision 0053). A mix of the two providers never deploys. Vercel Git stays disconnected: this
 # workflow is the only deployer. The file that runs is the copy on the default branch.
 # A fork can name its branch main and its workflow CI, so its runs are refused by origin.
 # The conclusion of CI does not matter: a failed dev sync, which runs after the gates, must not

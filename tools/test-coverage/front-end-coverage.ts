@@ -273,7 +273,7 @@ export default class FrontEndCoverage {
       ...constants,
       drawingBufferWidth: 300,
       drawingBufferHeight: 150,
-      getExtension: () => ({}),
+      getExtension: () => ({ loseContext: () => undefined }),
       getParameter: (parameter: number) => {
         if (parameter === constants.VERSION || parameter === constants.VENDOR
           || parameter === constants.RENDERER

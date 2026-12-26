@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-19
 - **Last updated:** 2026-12-26
-- **Related:** 006 (seed and catalog import), 008 (nutrition), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031, 0035, 0041 and 0051, XNU-214, XNU-289, XNU-315, XNU-348
+- **Related:** 006 (seed and catalog import), 008 (nutrition), 017 (ketogenic foods), 010 (toolchain), decisions 0002, 0022, 0031, 0035, 0041 and 0053, XNU-214, XNU-289, XNU-315, XNU-348
 
 > The owner asked on 2026-12-19 that whenever the seed files change on `main`, CI/CD must
 > update the remote database. Spec 006 already says the owner runs the seed against
@@ -311,4 +311,4 @@ this amendment on 2026-12-25.
 | 2026-12-25 | The owner approved the 2026-12-25 amendment. Status stays Done. Amendment Approved. Product implementation has not started. | Cursor for Eduardo Almeida |
 | 2026-12-25 | Independent review of pull request 315: the landed Done delivery stays. The 2026-12-25 amendment stays Approved. | Cursor for Eduardo Almeida |
 | 2026-12-25 | XNU-358 implements the approved amendment. Preserve earlier deliveries and require new acceptance evidence before closure. | Codex |
-| 2026-12-26 | The owner asked to disable the automatic change of the hosted database in CI. Added FR-011 and AC-011.1, off by default, decision 0051. The owner then asked the same for the automatic deploy: FR-012 and AC-012.1. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The owner asked to disable the automatic change of the hosted database in CI. Added FR-011 and AC-011.1, off by default, decision 0053. The owner then asked the same for the automatic deploy: FR-012 and AC-012.1. | Claude Code for Eduardo Almeida |

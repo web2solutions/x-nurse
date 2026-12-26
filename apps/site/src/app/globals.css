@@ -82,24 +82,10 @@
 /* Reflow remains available when users enlarge text independently of the viewport.
  * Wrapping replaces clipped controls; no horizontal overflow is hidden. */
 @layer utilities {
-  .public-site [data-design="public-shell"] > div {
-    height: auto;
-    min-height: 4rem;
-    flex-wrap: wrap;
-    padding-block: .75rem;
-  }
-  @media (min-width: 1024px) {
-    .public-site [data-design="public-shell"] > div {
-      height: auto;
-      min-height: 4rem;
-      flex-wrap: wrap;
-      padding-block: 0;
-    }
-    .public-site [data-design="public-shell"] nav { flex-wrap: wrap; overflow: visible; }
-  }
+  /* 005/FR-035: the header fits one row at every width. It wraps only when the visitor
+   * enlarges the text, so nothing in it is cut. */
+  .public-site [data-design="public-shell"] > div { flex-wrap: wrap; }
   .public-site [data-design="public-shell"] :is(nav, div) { min-width: 0; }
-  .public-site [data-design="public-shell"] nav,
-  .public-site [data-design="public-shell"] > div > div { flex-wrap: wrap; }
   .public-site :is(a, button).inline-flex {
     max-width: 100%;
     height: auto;
@@ -140,3 +126,17 @@
 .public-site #conteudo main[data-food-sheet] { max-width: 72rem; }
 .public-site :is(a, button) { max-width: 100%; white-space: normal; }
 .public-site :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+
+/* The lines of harm control run towards what they join (005/FR-037). */
+.signal-flow {
+  stroke-dasharray: 5 7;
+  animation: signal-flow 1.4s linear infinite;
+}
+
+@keyframes signal-flow {
+  to { stroke-dashoffset: -24; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signal-flow { animation: none; }
+}

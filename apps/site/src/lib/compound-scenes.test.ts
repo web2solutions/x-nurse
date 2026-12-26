@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Product } from './catalog';
 import {
-  durationProp, horizonOf, rhythm, spreadForms, supplyDrawers, timedForms, timedProp,
+  durationProp, horizonOf, rhythm, spreadForms, harmSignals, timedForms, timedProp,
 } from './compound-scenes';
 import {
   inObjective, isObjective, objectiveLabel, objectives, scoresOf,
@@ -88,17 +88,129 @@ describe('compound scenes (005/FR-028, FR-029)', () => {
     expect(rhythm(item('a'))).toEqual({ label: '', perDay: 0 });
   });
 
-  it('opens one drawer for each class, with the unknown ones at the end', () => {
-    const supply = (slug: string, productClass: string | null) => item(slug, { type: 'supply', profile: { productClass } });
-    const drawers = supplyDrawers([
-      supply('z', null),
-      supply('dim', 'Estrogen Metabolism Modulator'),
-      supply('clomid', 'SERM (Selective Estrogen Receptor Modulator)'),
-      supply('anastrozole', 'Non-Steroidal Aromatase Inhibitor'),
-      supply('letrozole', 'Aromatase Inhibitor'),
+  const supply = (slug: string, productClass: string | null, halfLife: string | null = null) => (
+    item(slug, { type: 'supply', halfLife: halfLife ?? undefined, profile: { productClass } }));
+
+  it('never ties a supply by its class: without a record or a source it says so (AC-028.10)', () => {
+    const signals = harmSignals([
+      supply('z', null), supply('clomid', 'SERM (Selective Estrogen Receptor Modulator)'),
     ]);
-    expect(drawers.map(({ label, items }) => [label, items.length])).toEqual([
-      ['Aromatase', 2], ['SERMs', 1], ['Estrogênio', 1], ['Outros', 1],
+    expect(signals.map(({ key, place, items }) => [key, place, items.length])).toEqual([
+      ['sem-colateral-gravado', null, 2],
     ]);
+    expect(harmSignals([])).toEqual([]);
+  });
+
+  it('puts an item of any type under the collateral of its contexts (005/AC-028.11)', () => {
+    const plant = item('serenoa', { type: 'supplement', profile: { productClass: 'Botanical' } });
+    const peptide = item('hcg', { type: 'peptide' });
+    const collateral = (slug: string, name: string, place: string) => ({
+      slug, name, label: name, summary: 'x', care: null, place,
+    });
+    const spot = (slug: string) => ({
+      slug,
+      name: slug,
+      system: null,
+      women: null,
+      men: {
+        x: 0, y: 0, z: 0, concepts: ['FMA1'],
+      },
+    });
+    const signals = harmSignals([plant, peptide, supply('nolvadex', 'SERM')], {
+      collaterals: [
+        collateral('dht', 'DHT', 'topo-da-cabeca'), collateral('eixo-hormonal', 'Eixo hormonal', 'testiculo'),
+      ],
+      places: [spot('topo-da-cabeca'), spot('testiculo')],
+      classes: [
+        { name: 'Botanical', label: 'Botânico', plant: true }, { name: 'SERM', label: 'Modulador', plant: false },
+      ],
+      contexts: [
+        { productSlug: 'serenoa', collateral: 'DHT', cycle: 'Winstrol' },
+        {
+          productSlug: 'serenoa', collateral: 'DHT', complaint: 'Virilização', sex: 'female' as const,
+        },
+        { productSlug: 'hcg', collateral: 'Eixo hormonal' },
+        { productSlug: 'nolvadex', collateral: 'Colateral novo' },
+        { productSlug: 'ausente', collateral: 'Queda' },
+      ],
+    });
+    expect(signals.map(({ key, place, items }) => (
+      [key, place?.slug ?? null, items.map((own) => [own.kind, own.note, own.href])])))
+      .toEqual([
+        ['dht', 'topo-da-cabeca', [['Planta', 'Botânico', '/suplementos/serenoa']]],
+        ['eixo-hormonal', 'testiculo', [['Peptídeo', '', '/peptideos/hcg']]],
+        ['colateral-novo', null, [['Fármaco', 'Modulador', '/controle-de-danos/nolvadex']]],
+      ]);
+    // One item once, with every circumstance of its records.
+    expect(signals[0]!.items[0]!.lines).toEqual(['Ciclo: Winstrol', 'Queixa: Virilização (mulheres)']);
+  });
+
+  it('carries an item through the collateral it acts on (023/FR-017)', () => {
+    const plant = item('serenoa', { type: 'supplement', profile: { productClass: 'Botanical' } });
+    const row = (productSlug: string, collateralSlug: string, role: 'cause' | 'control' | 'limit') => ({
+      productSlug,
+      collateralSlug,
+      role,
+      scope: 'compound' as const,
+      kind: 'review' as const,
+      statement: `${productSlug} ${role}`,
+      sourceTitle: 'Fonte',
+      sourceUrl: 'https://example.test',
+    });
+    const path = {
+      causeSlug: 'dht', effectSlug: 'virilizacao', statement: 'Leva.', sourceTitle: 'Fonte', sourceUrl: 'https://example.test',
+    };
+    const signals = harmSignals([plant, item('pt-141', { type: 'peptide' })], {
+      compounds: [{ slug: 'winstrol', name: 'Winstrol', type: 'steroid' }],
+      collaterals: [{
+        slug: 'dht', name: 'DHT', label: 'DHT', summary: 'x', place: null, care: null,
+      }, {
+        slug: 'libido-e-erecao', name: 'Libido', label: 'Libido', summary: 'x', place: null, care: null,
+      }, {
+        slug: 'virilizacao',
+        name: 'Virilização',
+        label: 'Virilização',
+        summary: 'x',
+        place: null,
+        care: { text: 'Parar.', sourceTitle: 'Bula', sourceUrl: 'https://example.test' },
+      }],
+      evidence: [
+        row('serenoa', 'dht', 'control'), row('pt-141', 'libido-e-erecao', 'control'),
+        row('winstrol', 'virilizacao', 'cause'), row('winstrol', 'dht', 'limit'),
+      ],
+      paths: [path],
+      places: [{
+        slug: 'laringe',
+        name: 'Laringe',
+        system: null,
+        women: null,
+        men: {
+          x: 0, y: 0, z: 0, concepts: ['FMA1'],
+        },
+      }],
+      effects: ['laringe', 'fora-do-atlas'].map((placeSlug) => ({
+        collateralSlug: 'virilizacao', placeSlug, sex: 'women' as const, what: 'A voz engrossa', how: 'x', look: null, sourceTitle: 'x', sourceUrl: 'https://example.test',
+      })),
+    });
+    const of = (key: string) => signals.find((signal) => signal.key === key)!;
+    expect(of('virilizacao').items.map(({ slug, via }) => [slug, via])).toEqual([['serenoa', 'DHT']]);
+    expect(of('virilizacao').drivers.map(({ key, label }) => [key, label])).toEqual([['dht', 'DHT']]);
+    expect(of('virilizacao').care?.text).toBe('Parar.');
+    // An effect in a place that is not stored has no point, so it is left out (023/FR-022).
+    expect(of('virilizacao').effects.map(({ place }) => place.name)).toEqual(['Laringe']);
+    expect(of('dht').effects).toEqual([]);
+    expect(of('dht').leads.map(({ key }) => key)).toEqual(['virilizacao']);
+    expect(of('dht').items[0]!.via).toBe('');
+    // A peptide with a source and no record has its collateral.
+    expect(of('libido-e-erecao').items.map(({ kind }) => kind)).toEqual(['Peptídeo']);
+    // A limit is a warning: it is no cause, and it is not among the sources.
+    expect(of('dht').causes).toEqual([]);
+    expect(signals.flatMap(({ sources }) => sources).some(({ role }) => role === 'limit')).toBe(false);
+  });
+
+  it('shows a class without a stored name as published, and leaves out a half-life in doubt', () => {
+    const note = (product: ReturnType<typeof supply>) => harmSignals([product])[0]!.items[0]!;
+    expect(note(supply('a', 'SERM novo', '46–50HR'))).toMatchObject({ note: 'SERM novo', halfLife: '46 h a 2,1 dias' });
+    expect(note(supply('a', null, 'Unknown (effect ~8–12HR)'))).toMatchObject({ note: '', halfLife: '' });
   });
 });

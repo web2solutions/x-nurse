@@ -165,7 +165,9 @@ new image-approval round and instructed implementation of the approved public ex
 | 0048 | Coverage reruns keep the CircleCI workspace identity | Accepted (XNU-328) |
 | 0049 | Bun for production and verification | Accepted (XNU-361) |
 | 0050 | Nutrition dishes in 3D (extends 0026) | Accepted (spec 029) |
-| 0051 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
+| 0051 | Anatomical atlas from openly licensed models (amends 0026) | Accepted (XNU-329) |
+| 0052 | Collaterals, evidence, and facts as sourced records | Accepted (XNU-329) |
+| 0053 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
 
 ## Security
 

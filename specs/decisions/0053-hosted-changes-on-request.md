@@ -1,4 +1,4 @@
-# 0051: The hosted database and applications change only when the owner asks
+# 0053: The hosted database and applications change only when the owner asks
 
 - **Status:** Accepted
 - **Date:** 2026-12-26

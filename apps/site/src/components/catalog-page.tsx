@@ -1,7 +1,8 @@
+import type { ProductClass } from '@x-nurse/contracts';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  ArrowDownAZ, LayoutGrid, Search, SlidersHorizontal, Table2,
+  ArrowDownAZ, LayoutGrid, ListTree, Search, SlidersHorizontal, Table2,
 } from 'lucide-react';
 import {
   Badge, EmptyState, PageHeader, buttonVariants, cn,
@@ -11,8 +12,8 @@ import {
   type Category, type Product, type ProductType,
 } from '../lib/catalog';
 import {
-  applyQuery, catalogTiles, compoundCatalog, facetsOf, initialOf, queryHref, readQuery, routeLabel,
-  sortLabels,
+  applyQuery, catalogTiles, compoundCatalog, defaultView, facetsOf, initialOf, queryHref, readQuery,
+  routeLabel, sortLabels,
   type CatalogParams, type CatalogQuery, type SortKey,
 } from '../lib/catalog-query';
 import { compareHref } from '../lib/compare';
@@ -22,8 +23,12 @@ import { CatalogMap } from './UI/catalog-map';
 import { CompareToggle, CompareTray } from './compare-tray';
 import { CatalogHero } from './catalog-art';
 import { bandsOf, inBand } from '../lib/list-bands';
+import { harmCatalog, harmOf } from '../lib/harm-control';
+import { harmSignals } from '../lib/compound-scenes';
+import { CollateralGroups, CollateralIndex } from './guides/collateral-groups';
+import { kindNames, substanceKind, type KindKey } from '../lib/harm-items';
 import { hasWorld } from '../lib/domain-guides';
-import { CatalogOpening } from './guides/catalog-opening';
+import { CatalogOpening, HarmOpening } from './guides/catalog-opening';
 
 const chip = (active: boolean) => cn(
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
@@ -64,8 +69,10 @@ function FacetGroup({
 const letterId = (letter: string) => `letra-${letter === '#' ? 'num' : letter}`;
 
 /** Table view with an A–Z jump index (C6, C8). */
-function ResultsTable({ list, categories, scope }: {
-  list: Product[]; categories: Category[]; scope: string;
+function ResultsTable({
+  list, categories, scope, classes,
+}: {
+  list: Product[]; categories: Category[]; scope: ProductType; classes: readonly ProductClass[];
 }) {
   const firstOf = new Map<string, string>();
   list.forEach((p) => {
@@ -104,7 +111,7 @@ function ResultsTable({ list, categories, scope }: {
                   <th scope="row" className="px-4 py-3 font-medium">
                     <span className="flex flex-wrap items-center gap-2">
                       <Link href={productHref(p)} className="hover:text-primary">{p.name}</Link>
-                      <CompareToggle scope={scope} slug={p.slug} name={p.name} />
+                      {p.type === scope ? <CompareToggle scope={scope} slug={p.slug} name={p.name} /> : <Badge variant="secondary">{substanceKind(p, classes)}</Badge>}
                     </span>
                     {p.index?.synonyms ? <span className="mt-0.5 block max-w-xs truncate text-xs font-normal text-muted">{p.index.synonyms}</span> : null}
                   </th>
@@ -154,29 +161,48 @@ const pages: Partial<Record<ProductType, {
     base: '/controle-de-danos',
     title: 'Controle de danos',
     singular: 'item',
-    description: 'Itens publicados para o controle de colateral, cada um com a própria ficha.',
+    description: 'Fármacos, peptídeos, plantas e suplementos usados no controle de colaterais, cada um com a própria ficha.',
   },
 };
 
 /** The public catalog list, read from the API on every request (005/FR-019). */
-export async function CatalogPage({ type, params }: { type: ProductType; params: CatalogParams }) {
+export async function CatalogPage({ type, params }: {
+  type: ProductType; params: CatalogParams;
+}) {
   const page = pages[type];
   if (!page) notFound();
   const { base, singular: label } = page;
-  const [products, categories] = await Promise.all([
-    catalog.publicProducts(type), catalog.publicCategories(),
+  const harm = type === 'supply';
+  const [domain, every, categories, stacks] = await Promise.all([
+    harm ? harmCatalog() : null,
+    harm ? [] : catalog.publicProducts(type),
+    catalog.publicCategories(),
+    harm ? catalog.publicStacks().catch(() => []) : [],
   ]);
   // 005/FR-002, AC-002.4: a catalog with no published item has no page; its address is not-found.
-  if (products.length === 0) notFound();
-  const query = readQuery(params);
+  const total = (domain?.items ?? every).length;
+  if (total === 0) notFound();
+  const asked = readQuery(params, base);
+  // 023/FR-016: with a compound in use, the page holds only what its records name.
+  const compound = domain?.compounds.find(({ slug }) => slug === asked.uso);
+  const query = { ...asked, uso: compound?.slug ?? '' };
+  const scoped = domain && compound ? harmOf(domain, compound) : domain ?? undefined;
+  const products = scoped?.items ?? every;
   const selected = categories.find((c) => c.slug === query.categoria);
   // 005/FR-008: the pairs the backoffice curated for the selected category, up to six.
   const pairs = selected ? await suggestedPairs(selected.slug) : [];
-  const matched = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
+  const found = applyQuery(products, query, selected?.id ?? null, (p) => localText(p.texts, 'summary'));
+  // An item of harm control is a drug, a peptide, a plant, or a supplement (023/FR-007).
+  const classes = domain?.classes ?? [];
+  const isOf = (key: KindKey) => (p: Product) => substanceKind(p, classes) === kindNames[key][0];
+  const matched = harm && query.tipo ? found.filter(isOf(query.tipo)) : found;
   // A band is defined by the whole list and counted in the result of the other filters.
-  const bands = bandsOf(products, matched, query.faixa);
+  const bands = bandsOf(products, matched, query.faixa, scoped);
   const band = bands.find(({ key }) => key === query.faixa)?.key ?? '';
-  const list = inBand(products, band, matched);
+  const list = inBand(products, band, matched, scoped);
+  // The collaterals of the page. A search leaves only the ones that still hold an item.
+  const signals = harm ? harmSignals(matched, scoped)
+    .filter(({ items }) => items.length || matched.length === products.length) : [];
   const counts = new Map<string, number>();
   products.forEach((p) => {
     if (!p.categoryId) return;
@@ -184,17 +210,27 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
   });
   const shown = categories.filter((c) => counts.has(c.id));
   const facets = facetsOf(products);
+  // Harm control is read by collateral; its categories are chemistry and stay out of the filters.
+  const groupName = harm ? 'Colateral' : 'Categoria';
+  const group = harm ? band : selected?.slug ?? '';
+  const groups: { key: string; label: string; count: number | null }[] = harm
+    ? signals.map((own) => ({ key: own.key, label: own.label, count: own.items.length }))
+    : shown.map(({ id, slug, namePt }) => ({
+      key: slug, label: namePt, count: counts.get(id) ?? 0,
+    }));
   const to = (change: Partial<CatalogQuery>) => queryHref(base, query, change);
   const filtered = Boolean(query.q || selected || query.via || query.evidencia
-    || query.status || query.sequencia || query.objetivo || band);
+    || query.status || query.sequencia || query.objetivo || query.uso || query.tipo || band);
+  const collaterals = signals.filter(({ key }) => !band || key === band);
+  const groupHref = (key: string) => to(harm ? { faixa: key } : { categoria: key });
   const tiles = catalogTiles(type, products, shown.length, facets.sequencia);
-  return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-catalog">
-      {hasWorld(type) ? (
+  const main = (
+    <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8 lg:pt-6" data-design="public-catalog">
+      {type !== 'supply' && hasWorld(type) ? (
         <CatalogOpening
           type={type}
           title={page.title}
-          total={products.length}
+          total={total}
           products={products}
           list={list}
           objective={query.objetivo}
@@ -204,7 +240,8 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
           bandTotal={matched.length}
           bandHref={(faixa) => to({ faixa })}
         />
-      ) : (
+      ) : null}
+      {hasWorld(type) ? null : (
         <>
           <PageHeader
             eyebrow="Catálogo"
@@ -240,13 +277,15 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
           </section>
         </>
       )}
-      <CatalogMap
-        base={base}
-        total={products.length}
-        entries={shown.map((category) => ({
-          slug: category.slug, name: category.namePt, count: counts.get(category.id) ?? 0,
-        }))}
-      />
+      {harm ? null : (
+        <CatalogMap
+          base={base}
+          total={total}
+          entries={shown.map((category) => ({
+            slug: category.slug, name: category.namePt, count: counts.get(category.id) ?? 0,
+          }))}
+        />
+      )}
       <div className="mt-8 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside aria-label="Filtros" className="public-surface h-fit min-w-0 space-y-6 p-4">
           {pairs.length ? (
@@ -274,25 +313,36 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
             {band ? <input type="hidden" name="faixa" value={band} /> : null}
             {query.objetivo ? <input type="hidden" name="objetivo" value={query.objetivo} /> : null}
             {query.ordem !== 'nome' ? <input type="hidden" name="ordem" value={query.ordem} /> : null}
-            {query.vista !== 'grade' ? <input type="hidden" name="vista" value={query.vista} /> : null}
+            {query.uso ? <input type="hidden" name="uso" value={query.uso} /> : null}
+            {query.tipo ? <input type="hidden" name="tipo" value={query.tipo} /> : null}
+            {query.vista !== defaultView(base) ? <input type="hidden" name="vista" value={query.vista} /> : null}
             <label htmlFor="busca" className="sr-only">Buscar</label>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <input id="busca" name="q" defaultValue={query.q} placeholder="Nome, sinônimo, CAS…" className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-3 text-sm placeholder:text-muted" />
           </form>
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted"><SlidersHorizontal className="size-3.5" aria-hidden /> Categoria</p>
+            <p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted"><SlidersHorizontal className="size-3.5" aria-hidden /> {groupName}</p>
             <ul className="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5">
-              <li><Link href={to({ categoria: '' })} className={cn('block rounded-lg px-3 py-1.5 text-sm', !selected ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>Todas</Link></li>
-              {shown.map((c) => (
-                <li key={c.id} className="max-w-full">
-                  <Link href={to({ categoria: c.slug })} className={cn('flex justify-between gap-3 rounded-lg px-3 py-1.5 text-sm', selected?.id === c.id ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>
-                    <span className="min-w-0 break-words leading-snug">{c.namePt}</span>
-                    <span className="hidden shrink-0 font-mono text-xs text-muted lg:inline">{counts.get(c.id)}</span>
+              {[{ key: '', label: harm ? 'Todos' : 'Todas', count: null }, ...groups].map((own) => (
+                <li key={own.key} className="max-w-full">
+                  <Link href={groupHref(own.key)} aria-current={own.key === group ? 'true' : undefined} className={cn('flex min-h-9 items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm', own.key === group ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-elevated')}>
+                    <span className="min-w-0 break-words leading-snug">{own.label}</span>
+                    {own.count ? <span className="hidden shrink-0 font-mono text-xs text-muted lg:inline">{own.count}</span> : null}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
+          {harm ? (
+            <FacetGroup
+              title="Tipo"
+              entries={(Object.keys(kindNames) as KindKey[]).map((key) => ({
+                value: key, label: kindNames[key][1], count: found.filter(isOf(key)).length,
+              })).filter(({ value, count }) => count > 0 || value === query.tipo)}
+              active={query.tipo}
+              href={(value) => to({ tipo: value as KindKey | '' })}
+            />
+          ) : null}
           <FacetGroup
             title="Evidência"
             entries={facets.evidencia.map((f) => ({ ...f, label: `Grau ${f.value}` }))}
@@ -311,12 +361,12 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
             </div>
           ) : null}
           {filtered ? (
-            <Link href={queryHref(base, readQuery({}), { ordem: query.ordem, vista: query.vista })} className="block text-xs text-primary hover:underline">
+            <Link href={queryHref(base, readQuery({}, base), { ordem: query.ordem, vista: query.vista })} className="block text-xs text-primary hover:underline">
               Limpar todos os filtros
             </Link>
           ) : null}
         </aside>
-        <section aria-label="Resultados" className="min-w-0">
+        <section id="resultados" aria-label="Resultados" className="min-w-0 scroll-mt-28">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">{list.length} {list.length === 1 ? 'item' : 'itens'}</p>
             <div className="flex flex-wrap items-center gap-3">
@@ -327,21 +377,29 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
                 ))}
               </nav>
               <nav aria-label="Modo de exibição" className="flex gap-1">
+                {harm ? <Link href={to({ vista: 'colateral' })} className={chip(query.vista === 'colateral')} aria-current={query.vista === 'colateral' ? 'true' : undefined}><ListTree className="size-3.5" aria-hidden />Por colateral</Link> : null}
                 <Link href={to({ vista: 'grade' })} className={chip(query.vista === 'grade')} aria-current={query.vista === 'grade' ? 'true' : undefined}><LayoutGrid className="size-3.5" aria-hidden />Grade</Link>
                 <Link href={to({ vista: 'tabela' })} className={chip(query.vista === 'tabela')} aria-current={query.vista === 'tabela' ? 'true' : undefined}><Table2 className="size-3.5" aria-hidden />Tabela</Link>
               </nav>
             </div>
           </div>
-          {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} scope={type} /> : null}
+          {query.vista === 'colateral' && band ? <CollateralGroups signals={collaterals} stacks={stacks} /> : null}
+          {query.vista === 'colateral' && !band && collaterals.length ? <CollateralIndex signals={collaterals} hrefOf={groupHref} /> : null}
+          {list.length && query.vista === 'tabela' ? <ResultsTable list={list} categories={categories} scope={type} classes={classes} /> : null}
           {list.length && query.vista === 'grade' ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((p) => (
               <div key={p.id} className="relative flex">
-                <ProductCard p={p} category={categoryName(categories, p.categoryId)} />
-                <CompareToggle scope={type} slug={p.slug} name={p.name} className="absolute right-3 top-[9rem]" />
+                <ProductCard
+                  p={p}
+                  category={categoryName(categories, p.categoryId)}
+                  kind={harm ? substanceKind(p, classes) : undefined}
+                  domain={scoped}
+                />
+                {p.type === type ? <CompareToggle scope={type} slug={p.slug} name={p.name} className="absolute right-3 top-[9rem]" /> : null}
               </div>
             ))}</div>
           ) : null}
-          {list.length ? null : (
+          {list.length || (query.vista === 'colateral' && collaterals.length) ? null : (
             <EmptyState
               icon={<Search />}
               title="Nada encontrado"
@@ -353,5 +411,28 @@ export async function CatalogPage({ type, params }: { type: ProductType; params:
       </div>
       <CompareTray scope={type} base={base} />
     </main>
+  );
+  if (!harm || !domain) return main;
+  return (
+    <>
+      <HarmOpening
+        title={page.title}
+        signals={signals}
+        band={band}
+        bandHref={(faixa) => to({ faixa })}
+        use={{
+          compounds: domain.compounds.map((own) => ({ ...own, href: productHref(own) })),
+          chosen: query.uso,
+          hrefs: Object.fromEntries(['', ...domain.compounds.map(({ slug }) => slug)]
+            .map((uso) => [uso, to({ uso, faixa: '' })])),
+        }}
+        stacks={stacks}
+        items={found}
+        classes={classes}
+        kind={query.tipo}
+        kindHref={(tipo) => to({ tipo })}
+      />
+      {main}
+    </>
   );
 }

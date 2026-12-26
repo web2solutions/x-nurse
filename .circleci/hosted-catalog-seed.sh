@@ -22,7 +22,7 @@ if [ "${XNU_CI_BRANCH:-}" != main ]; then
   fail 'runs only on main.'
 fi
 
-# 019/FR-011, decision 0051: the pipeline does not write to the hosted database on its own.
+# 019/FR-011, decision 0053: the pipeline does not write to the hosted database on its own.
 # A failure, not a success: a success would let the deploy publish code that needs the new
 # schema (019/FR-009).
 if [ "${HOSTED_DATABASE_REFRESH:-}" != on ]; then
@@ -96,6 +96,11 @@ seed_inputs=(
   tools/seed/data/diet-menus.json
   seed/sarms-supplies.json
   seed/stacks.json
+  seed/harm-control.json
+  seed/collaterals.json
+  seed/body-places.json
+  seed/product-classes.json
+  seed/product-facts.json
   seed/peptide-guide.json
   seed/peptide-guide-insights.json
   seed/offered-vial-mg.json

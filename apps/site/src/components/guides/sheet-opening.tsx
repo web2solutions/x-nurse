@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { cn } from '@x-nurse/ui';
+import type { BodyPlace, Prop } from '@x-nurse/ui/scene-layout';
 import { readableChain } from '@x-nurse/ui/residues';
 import { catalog, type Product } from '../../lib/catalog';
 import { routeLabel } from '../../lib/catalog-query';
-import { rhythm, timedForms } from '../../lib/compound-scenes';
+import { rhythm, harmSignals, timedForms } from '../../lib/compound-scenes';
 import { domainGuides, hasWorld } from '../../lib/domain-guides';
+import { harmCatalog, noHarm } from '../../lib/harm-control';
+import { classLabel } from '../../lib/harm-items';
 import { scoresOf } from '../../lib/objectives';
 import { ChainViewer } from './chain-viewer';
 import { SheetFrame, sheetStage } from './guide-frame';
@@ -19,11 +23,12 @@ const Frame = ({ product, label, children }: {
   : null);
 
 /** The open jar of a supplement: how often, which way, and its published scores. */
-function JarSheet({ product }: { product: Product }) {
+async function JarSheet({ product }: { product: Product }) {
   const { label, perDay } = rhythm(product);
   const scores = scoresOf(product);
+  const { classes } = await harmCatalog().catch(() => noHarm);
   const facts = [
-    ['Classe', product.profile.productClass ?? ''],
+    ['Classe', classLabel(product, classes)],
     ['Via', routeLabel(product.facts.primaryRoute)],
     ['Frequência', label],
   ].filter(([, value]) => value);
@@ -62,17 +67,34 @@ function JarSheet({ product }: { product: Product }) {
   );
 }
 
-/** The open drawer of a supply, with the published stacks it enters. */
-async function DrawerSheet({ product }: { product: Product }) {
+const signalOf = (place: BodyPlace): Prop => ({
+  kind: 'signals', color: domainGuides.supply.color, places: [place], lit: 0,
+});
+
+/** The signal of a supply on the body, with the published stacks it enters. */
+async function SignalSheet({ product }: { product: Product }) {
   const stacks = (await catalog.publicStacks().catch(() => []))
     .filter(({ memberSlugs }) => memberSlugs.includes(product.slug));
+  const domain = await harmCatalog().catch(() => noHarm);
+  const signals = harmSignals([product], domain).filter(({ items }) => items.length);
+  const signal = signals.find(({ place: own }) => own);
+  const place = signal?.place;
+  if (!place && !stacks.length) return null;
   return (
-    <Frame product={product} label="Gaveta do insumo">
-      <div className="grid items-center gap-6 sm:grid-cols-2">
-        <PropStage prop={{ kind: 'drawer', color: domainGuides.supply.color, label: product.name }} label="Gaveta do insumo em 3D" className={sheetStage} />
+    <Frame product={product} label="Sinal no corpo">
+      <div className={cn('grid items-center gap-6', place && 'sm:grid-cols-2')}>
+        {place ? <PropStage prop={signalOf(place)} label={`Sinal de ${signal.label} em 3D`} className={sheetStage} /> : null}
         <div>
-          <p className="public-display text-2xl sm:text-3xl">{stacks.length ? `Entra em ${stacks.length} ${stacks.length === 1 ? 'stack' : 'stacks'}` : product.profile.productClass}</p>
-          <ul className="mt-4 flex flex-wrap gap-2">
+          {place ? (
+            <ul aria-label="Colaterais em que age">
+              {signals.filter(({ place: own }) => own).map(({ key, label }) => (
+                <li key={key}><Link href={`/controle-de-danos?faixa=${key}`} className="public-display inline-flex min-h-11 items-center gap-2 text-2xl text-[var(--domain)] hover:underline sm:text-3xl">{label}<ArrowRight className="size-4" aria-hidden /></Link></li>
+              ))}
+            </ul>
+          ) : null}
+          {place ? <p className="mt-1 text-xs text-muted">O ponto marca onde o colateral afeta o corpo.</p> : null}
+          {stacks.length ? <p className="mt-4 font-semibold">{`Entra em ${stacks.length} ${stacks.length === 1 ? 'stack' : 'stacks'}`}</p> : null}
+          <ul className="mt-2 flex flex-wrap gap-2">
             {stacks.map((stack) => (
               <li key={stack.slug}><Link href={`/stacks/${stack.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm hover:border-[var(--domain)]">{stack.name}<ArrowRight className="size-3.5 text-[var(--domain)]" aria-hidden /></Link></li>
             ))}
@@ -103,5 +125,5 @@ export function SheetOpening({ product, sequence }: { product: Product; sequence
     ) : null;
   }
   if (product.type === 'supplement') return <JarSheet product={product} />;
-  return product.type === 'supply' ? <DrawerSheet product={product} /> : null;
+  return product.type === 'supply' ? <SignalSheet product={product} /> : null;
 }

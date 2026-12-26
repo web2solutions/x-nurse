@@ -27,7 +27,8 @@ const chemicalSuffix = new RegExp([
   'andarine', 'ostarine', 'cardarine', 'ligandrol', 'testolone', 'methasterone',
   'oxymetholone', 'fluoxymesterone', 'azole', 'ifene', 'oxifen', 'phene', 'statin',
   'olol', 'sartan', 'thiazide', 'imibe', 'pexole', 'relin', 'mestane', 'goline',
-  'glucarate', 'peptin', 'indolyl', 'zole',
+  'glucarate', 'peptin', 'indolyl', 'zole', 'afil', 'steride', 'oxidil', 'tretinoin', 'lactone',
+  'formin', 'criptine', 'pril', 'dipine', 'terone',
 ].join('|'), 'iu');
 const esterName = /acetate|propionate|enanthate|cypionate|undecanoate|undecylenate|decanoate|benzoate|phenylpropionate|suspension/iu;
 const pug = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug';

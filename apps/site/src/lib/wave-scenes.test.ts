@@ -4,7 +4,7 @@ import {
   plateFoods, plateFull, plateProp, plateTotal, richest, shelfFoods, stalls,
 } from './food-scenes';
 import {
-  isIn, movingPlans, stackPlan, stackTower, weeksOf,
+  entryPlans, isIn, movingPlans, stackPlan, stackTower, weeksOf,
 } from './stack-scenes';
 import {
   bodyExercises, bodyGroups, dayBar, equipmentLabel, muscleOf, programBar, restLabel,
@@ -70,6 +70,24 @@ describe('the towers of the stacks (005/FR-028 to FR-030)', () => {
       stackPlan(stack([member('a', 1, 2), member('b', 3, 9)], 'Vivo'))!,
     ];
     expect(movingPlans(plans, 1).map(({ name }) => name)).toEqual(['Vivo']);
+  });
+
+  it('sets the weeks of a supply beside the joined weeks of the others (005/AC-028.11)', () => {
+    const [plan, ...rest] = entryPlans([
+      stack([member('dim', 9, 12), member('a', 1, 4), member('b', 5, 8), member('c', 11, 12)]),
+      // No ruler, no cited supply, and a supply without weeks: none of them is drawn.
+      stack([member('dim', 1, 2), member('b', 1, 2, 'day')]),
+      stack([member('a', 1, 4)]),
+      stack([member('dim', null, null), member('a', 1, 4)]),
+    ], new Set(['dim']));
+    expect(rest).toEqual([]);
+    expect(plan).toMatchObject({ length: 12, others: [[1, 8], [11, 12]] });
+    expect(plan!.entries.map(({ slug, times }) => [slug, times])).toEqual([['dim', [[9, 12]]]]);
+    // A compound without weeks stays the whole time.
+    const [whole] = entryPlans([
+      stack([member('dim', 1, 4), member('a', null, null)]),
+    ], new Set(['dim']));
+    expect(whole!.others).toEqual([[1, 4]]);
   });
 });
 

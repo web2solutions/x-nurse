@@ -6,6 +6,7 @@ import { buttonVariants } from '@x-nurse/ui';
 import { residueLegend } from '@x-nurse/ui/residues';
 import { catalog } from '../../lib/catalog';
 import {
+  accentOf,
   domainGuides, drawnChains, guideChains, residueShares,
 } from '../../lib/domain-guides';
 import { ChainSizes } from './chain-sizes';
@@ -27,7 +28,7 @@ export async function PeptideGuidePage() {
   const longest = chains.at(-1);
   const shares = residueShares(chains);
   return (
-    <main style={{ '--domain': domainGuides.peptide.color } as CSSProperties} data-design="domain-guide" data-domain-guide="peptide">
+    <main style={{ '--domain': accentOf(domainGuides.peptide.color) } as CSSProperties} data-design="domain-guide" data-domain-guide="peptide">
       <section className="relative overflow-hidden pb-6 pt-6" aria-labelledby="guia-titulo">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_35%,color-mix(in_srgb,var(--domain)_20%,transparent),transparent)]" aria-hidden />
         <h1 id="guia-titulo" className="public-display px-4 text-center text-4xl sm:text-5xl">{domainGuides.peptide.line}</h1>
