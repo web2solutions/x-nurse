@@ -1,13 +1,14 @@
 import {
-  createServer, type IncomingMessage, type Server, type ServerResponse,
+  createServer, type IncomingMessage, type Server as NodeServer, type ServerResponse,
 } from 'node:http';
 import ClientAddress from './client-address';
 import CorrelationId from './correlation-id';
 import CsrfGuard from './csrf-guard';
 import FailureLine from './failure-line';
 import Router from './router';
-import type { ApiResponse } from './router';
+import type { ApiResponse, Route } from './router';
 import type SecurityEvents from './security-events';
+import Server, { type Address } from './server';
 
 const maxBodyBytes = 1024 * 1024;
 
@@ -29,6 +30,12 @@ const securityHeaders: Record<string, string> = {
   'strict-transport-security': 'max-age=63072000; includeSubDomains',
 };
 
+/** How long a stop waits for open requests. Below the 15 s after which PM2 kills (035). */
+const defaultStopLimitMs = 10_000;
+
+/** How often a stop closes the connections whose answer is already out. */
+const idleSweepMs = 100;
+
 const tooLarge = 'payload_too_large';
 
 /** The CSRF check of the request pipeline; injectable for tests. */
@@ -40,10 +47,14 @@ export type ApiServerOptions = {
   readonly address?: ClientAddress;
   /** Where unexpected errors go; standard error unless given (002/AC-032.2). */
   readonly report?: (line: string) => void;
+  readonly stopLimitMs?: number;
 };
 
-/** Node HTTP adapter: JSON in and out, CORS by allowlist, security headers on every answer. */
-export default class ApiServer {
+/**
+ * The `Server` port over node:http: JSON in and out, CORS by allowlist, security headers on
+ * every answer.
+ */
+export default class ApiServer extends Server {
   readonly #router: Router;
 
   readonly #allowedOrigins: ReadonlySet<string>;
@@ -58,12 +69,17 @@ export default class ApiServer {
 
   readonly #report: (line: string) => void;
 
+  readonly #stopLimitMs: number;
+
+  #listening: { server: NodeServer; ready: Promise<Address> } | undefined;
+
   constructor(
     router: Router,
     allowedOrigins: readonly string[],
     log?: (line: string) => void,
     options: ApiServerOptions = {},
   ) {
+    super();
     this.#router = router;
     this.#allowedOrigins = new Set(allowedOrigins);
     this.#log = log;
@@ -71,9 +87,49 @@ export default class ApiServer {
     this.#csrf = options.csrf ?? CsrfGuard.allows;
     this.#address = options.address ?? new ClientAddress(null);
     this.#report = options.report ?? ((line) => { process.stderr.write(`${line}\n`); });
+    this.#stopLimitMs = options.stopLimitMs ?? defaultStopLimitMs;
   }
 
-  create(): Server {
+  register(routes: readonly Route[]): this {
+    routes.forEach(({ method, path, handler }) => this.#router.add(method, path, handler));
+    return this;
+  }
+
+  start(address: Address): Promise<Address> {
+    const server = this.create();
+    const ready = new Promise<Address>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(address.port, address.host, () => {
+        const bound = server.address();
+        const port = typeof bound === 'object' && bound ? bound.port : address.port;
+        resolve({ host: address.host, port });
+      });
+    });
+    this.#listening = { server, ready };
+    return ready;
+  }
+
+  async stop(): Promise<void> {
+    const listening = this.#listening;
+    this.#listening = undefined;
+    // A server that never took its port has nothing to close.
+    if (!await listening?.ready.catch(() => null)) {
+      return;
+    }
+    const { server } = listening!;
+    // `close` ends only the connections that are idle at that moment. One that answers later
+    // would stay open for the keep-alive window and hold the process.
+    const sweep = setInterval(() => server.closeIdleConnections(), idleSweepMs);
+    const limit = setTimeout(() => server.closeAllConnections(), this.#stopLimitMs);
+    try {
+      await new Promise<void>((resolve) => { server.close(() => resolve()); });
+    } finally {
+      clearInterval(sweep);
+      clearTimeout(limit);
+    }
+  }
+
+  create(): NodeServer {
     const server = createServer((request, response) => {
       this.respond(request, response);
     });

@@ -41,6 +41,13 @@ module.exports = {
       to: { path: '^packages/domain/src/' },
     },
     {
+      name: 'server-knows-no-controller',
+      comment: 'Application injects the handlers; the web server never looks for one (decision 0059).',
+      severity: 'error',
+      from: { path: '^apps/api/src/(api-)?server\\.ts$' },
+      to: { path: '^(packages/(application|adapters)/|apps/api/src/(application|container|[^/]+-controller)\\.ts$)' },
+    },
+    {
       name: 'frontends-use-contracts-only',
       comment: 'Frontends reach the backend only through packages/contracts; never domain, application, or adapters.',
       severity: 'error',
