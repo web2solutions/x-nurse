@@ -172,7 +172,6 @@ new image-approval round and instructed implementation of the approved public ex
 | 0052 | Collaterals, evidence, and facts as sourced records | Accepted (XNU-329) |
 | 0053 | Catalog data lake on the owner Mac | Accepted (XNU-352) |
 | 0054 | The hosted database and applications change only when the owner asks (amends 0031 and 0041) | Accepted (spec 019) |
-| 0055 | The product runs on the owner's own server | Proposed (spec 035) |
 | 0055 | The product runs on the owner's own server | Accepted (spec 035) |
 | 0056 | Jenkins is the only verification provider | Proposed, on hold (spec 036) |
 | 0057 | Account mail through a local queue and an outside relay (supersedes 0009) | Accepted (spec 035) |
