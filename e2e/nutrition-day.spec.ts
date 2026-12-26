@@ -184,7 +184,7 @@ test('AC-008.1 and AC-008.2 each nutrient has its unit and collagen stays out', 
   await expect(page.getByTestId('nutrition-micros')).toContainText('70,0 mg');
 });
 
-test('029/AC-005.5 AC-009.1 and AC-009.2 a meal repeats with its grams and names what left the catalog', async ({ page, request }) => {
+test('AC-009.1 and AC-009.2 a meal repeats with its grams and names what left the catalog', async ({ page, request }) => {
   test.setTimeout(150_000);
   const [bread, egg] = await seedFoods([
     { namePt: 'Pão e2e repetir', nutrients: { calories: 250 } },
@@ -216,13 +216,31 @@ test('029/AC-005.5 AC-009.1 and AC-009.2 a meal repeats with its grams and names
   const { entries } = await readDay(request, a.token);
   expect(entries.filter((entry) => entry.foodName === 'Pão e2e repetir')).toHaveLength(2);
   expect(entries.filter((entry) => entry.foodName === 'Ovo e2e repetir')).toHaveLength(1);
+});
 
-  // 029/AC-005.5: only what the copy wrote goes away.
-  await page.getByRole('status').filter({ hasText: 'Fora do catálogo' })
-    .getByRole('button', { name: 'Desfazer' }).click();
+test('029/AC-005.5 a copied day is undone, and what was logged before it stays', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const [bread] = await seedFoods([{ namePt: 'Pão e2e copiar', nutrients: { calories: 250 } }]);
+  const a = await member(request, 'copy-undo');
+  const { today } = await readDay(request, a.token);
+  const log = async (day: string, grams: number) => {
+    expect(await logInto(request, a.token, day, 'breakfast', [{ foodId: bread!, grams }])).toBe(201);
+  };
+  await log(shiftDay(today, -1), 50);
+  await log(today, 70);
+  const logged = async () => (await readDay(request, a.token)).entries.map(({ grams }) => grams)
+    .sort((one, other) => one - other);
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.getByTestId('day-copy').click();
+  await choose(page.getByTestId('copy-slot'), 'breakfast');
+  await page.getByTestId('copy-confirm').click();
+  const undo = page.getByRole('button', { name: 'Desfazer' });
+  await expect(undo).toBeVisible();
+  expect(await logged()).toEqual([50, 70]);
+  await undo.click();
   await expect(page.getByText('Desfeito', { exact: true })).toBeVisible();
-  expect((await readDay(request, a.token)).entries.filter((entry) => entry.foodName === 'Pão e2e repetir'))
-    .toHaveLength(1);
+  expect(await logged()).toEqual([70]);
 });
 
 test('AC-013.1 and AC-013.2 water adds up, undoes the last, and suggests no goal', async ({ page, request }) => {

@@ -213,7 +213,7 @@ menus need a member session and were not read.
 - **AC-046.1** — Given a diet, when each statement is answered with the keyboard alone, then its paragraph appears, the score counts the right answers, and the game can start again. The whole text can be read without playing.
 - **AC-047.1** — Given Vegana, when a food it leaves out is chosen, then it does not enter the plate and the screen says why. When the goals are met, then the plate is saved in the plan with the grams shown.
 - **AC-047.2** — Given a food marked to avoid, when any round is drawn, then that food is not offered.
-- **AC-047.3** — Given a food on the plate, when it is marked to avoid on another device, then the plate is not saved and that food leaves it. Given that the avoided foods do not open, then no food is offered and the member can try again.
+- **AC-047.3** — Given a food on the plate, when it is marked to avoid on another device, then the plate is not saved and that food leaves it. Given that the avoided foods do not open, then no food is offered and the member can try again. This also holds when the member comes back to the page and a list from the earlier visit is still in memory.
 - **AC-050.1** — Given weights of 65.6 and 63.9 kg and a target weight of 62 kg, when Resultado opens, then it says that the weight fell 1.7 kg and that 1.9 kg remain.
 - **AC-050.2** — Given one weight, when Resultado opens, then it states no change and offers to record another.
 - **AC-051.1** — Given a day chosen in the calendar, when it is chosen, then the weight line shows the same day.
@@ -333,3 +333,4 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-25 | AC-043.1 now matches FR-043: the screen says whether the scaled Cetogênica day respects the 50 g carbohydrate ceiling. | Cursor for Eduardo Almeida |
 | 2026-12-26 | The review of pull request 324 found four gaps, closed here: the game waits for the avoided foods (AC-047.3), an unknown fiber is not zero (AC-009.2), an undo can be tried again (AC-005.3), and it never erases a later change of the plan (AC-005.4). | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The author reviewed the whole branch at the request of the owner. A dish with a food to avoid says so (AC-032.2), copying a day can be undone (AC-005.5), the fiber says how many foods have it, and pear, honey, seeds, and milk have their own drawing. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | The second review of pull request 324 found that the game offered foods from a list kept in memory. It now waits for a list read in the current visit (AC-047.3). | Claude Code for Eduardo Almeida |

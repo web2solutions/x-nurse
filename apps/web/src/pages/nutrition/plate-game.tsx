@@ -34,6 +34,9 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
   const { run, busy } = useRun(toasts);
   const preferences = useFoodShelf();
   const shelf = preferences.data;
+  // A list kept from an earlier visit may miss a food marked since on another device, so nothing
+  // is offered before this visit reads it (029/AC-047.3).
+  const confirmed = shelf !== undefined && preferences.isFetchedAfterMount && !preferences.isError;
   const day = useNutritionDay(undefined).data;
   const [round, setRound] = useState(0);
   const [picked, setItems] = useState<BasketItem[]>([]);
@@ -117,15 +120,15 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
           </ul>
         </div>
         <div className="min-w-0 space-y-5">
-          {shelf === undefined && preferences.isError ? (
+          {preferences.isError ? (
             <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
               <p>Não foi possível abrir os alimentos que você evita.</p>
-              <Button size="sm" variant="outline" onClick={() => { preferences.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+              <Button size="sm" variant="outline" disabled={preferences.isFetching} onClick={() => { preferences.refetch().catch(() => undefined); }}>Tentar de novo</Button>
             </div>
           ) : null}
-          {shelf === undefined && !preferences.isError ? <p role="status" className="text-sm text-muted">Abrindo os alimentos…</p> : null}
+          {!confirmed && !preferences.isError ? <p role="status" className="text-sm text-muted">Abrindo os alimentos…</p> : null}
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Alimentos para o prato">
-            {shelf === undefined ? null : foods.map((one) => {
+            {!confirmed ? null : foods.map((one) => {
               const key = keyOf(one.food);
               const on = items.some(({ food }) => keyOf(food) === key);
               const out = refused.includes(key);

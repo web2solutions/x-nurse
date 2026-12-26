@@ -530,7 +530,7 @@ test('029/AC-047.2 029/AC-047.3 the game waits for the foods to avoid, and drops
   await avoid(first!);
 
   // The list does not open, then opens late: nothing is offered before it is read.
-  let state: 'refuse' | 'hold' = 'refuse';
+  let state: 'refuse' | 'hold' | 'open' = 'refuse';
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/nutrition/shelf', async (route) => {
@@ -550,6 +550,24 @@ test('029/AC-047.2 029/AC-047.3 the game waits for the foods to avoid, and drops
   release();
   await expect(offered).toHaveCount(12);
   expect(await idsNow()).not.toContain(first);
+
+  // Back in the same visit, with the earlier list still in memory: it is not offered either.
+  const [marked] = await idsNow();
+  await page.evaluate(() => { document.body.dataset.visit = 'same'; });
+  await page.getByRole('navigation', { name: 'Nutrição' }).getByRole('link', { name: 'Acessos' }).click();
+  await expect(game).toHaveCount(0);
+  await avoid(marked!);
+  state = 'refuse';
+  await page.goBack();
+  await expect(game).toBeVisible();
+  await expect(offered).toHaveCount(0);
+  await expect(game.getByRole('alert')).toContainText('os alimentos que você evita', { timeout: 30_000 });
+  await expect(offered).toHaveCount(0);
+  state = 'open';
+  await game.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(offered).toHaveCount(12);
+  expect(await idsNow()).not.toContain(marked);
+  await expect(page.locator('body')).toHaveAttribute('data-visit', 'same');
   await page.unroute('**/nutrition/shelf');
 
   // A complete plate, and one of its foods marked on another device before it is saved.
