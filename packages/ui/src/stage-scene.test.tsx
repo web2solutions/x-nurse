@@ -268,6 +268,30 @@ describe('024/FR-006 stage scene', () => {
     expect(slow).toBeGreaterThan(8);
     expect(slow).toBeLessThan(21);
     scene.dispose();
+
+    // Without a graphics card the scene is light from its first picture.
+    const own = HTMLCanvasElement.prototype.getContext;
+    const NAME = 0x9246;
+    const card = spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      function answer(this: HTMLCanvasElement, type: string) {
+        const context = own.call(this, type) as WebGL2RenderingContext;
+        return Object.assign(Object.create(context) as WebGL2RenderingContext, {
+          getExtension: () => ({ UNMASKED_RENDERER_WEBGL: NAME, loseContext: () => undefined }),
+          getParameter: (asked: number) => (
+            asked === NAME ? 'ANGLE (Google, SwiftShader driver)' : context.getParameter(asked)),
+        });
+      } as unknown as typeof own,
+    );
+    const light = new StageScene(host, { kind: 'signals', color: '#2dd4bf', places: [place('rosto')] }, null, {
+      onPick: () => undefined,
+      onOpen: () => undefined,
+      onHover: () => undefined,
+      onLost: () => undefined,
+      onPlaces: () => { drawn += 1; },
+    });
+    expect(pictures(40, 250)).toBeLessThan(21);
+    light.dispose();
+    card.mockRestore();
     host.remove();
     frames.mockRestore();
     clock.mockRestore();

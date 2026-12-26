@@ -166,9 +166,11 @@ export default class StageScene {
   ) {
     this.#spec = spec;
     this.#selected = selected;
-    this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.#renderer.shadowMap.enabled = true;
+    const weak = StageScene.#software();
+    this.#renderer = new THREE.WebGLRenderer({ antialias: !weak, alpha: true });
+    this.#renderer.setPixelRatio(weak ? 0.5 : Math.min(window.devicePixelRatio, 2));
+    this.#renderer.shadowMap.enabled = !weak;
+    if (weak) this.#lighter = 3;
     this.#renderer.shadowMap.type = THREE.PCFShadowMap;
     const canvas = this.#renderer.domElement;
     canvas.setAttribute('aria-hidden', 'true');
@@ -931,6 +933,15 @@ export default class StageScene {
     this.#look.copy(whole.look);
     this.#distance = whole.distance * 1.35;
     this.#drawn = true;
+  }
+
+  /** Whether the browser draws without a graphics card, by the name of what draws. */
+  static #software(): boolean {
+    const context = document.createElement('canvas').getContext('webgl2');
+    const names = context?.getExtension('WEBGL_debug_renderer_info');
+    const name = names ? String(context!.getParameter(names.UNMASKED_RENDERER_WEBGL)) : '';
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/iu.test(name);
   }
 
   /**
