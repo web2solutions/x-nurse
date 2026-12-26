@@ -410,20 +410,12 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     )).length === 1;
   }
 
-  async resetSecondFactor(id: string, now: Date): Promise<boolean> {
+  async resetSecondFactor(id: string, _now: Date): Promise<boolean> {
     return (await this.#run(
-      `WITH changed AS (
-         UPDATE professional_accounts SET totp_secret_sealed = NULL, totp_last_step = NULL
-          WHERE id = :id AND totp_secret_sealed IS NOT NULL RETURNING id
-       ), ended AS (
-         UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
-          WHERE professional_id IN (SELECT id FROM changed)
-       ), cleared AS (
-         DELETE FROM professional_trusted_devices
-          WHERE professional_id IN (SELECT id FROM changed)
-       )
-       SELECT id FROM changed`,
-      { id, now },
+      `UPDATE professional_accounts SET totp_secret_sealed = NULL, totp_last_step = NULL
+        WHERE id = :id AND totp_secret_sealed IS NOT NULL
+        RETURNING id`,
+      { id },
     )).length === 1;
   }
 

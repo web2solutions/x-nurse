@@ -29,7 +29,12 @@ export default class ProfessionalModule implements Module {
       vault,
     } = shared;
     const professionalStore = new PostgresProfessionalStore(database);
-    const nutritionServices = new NutritionServices(database, vault, clock, ports.ids);
+    const nutritionServices = new NutritionServices({
+      sequelize: database,
+      clock,
+      vault,
+      mealReader: null,
+    });
     const customerAccountOf = (token: string) => {
       const result = authorizeAccess(token, 'app', config.accessTokenSecret, clock.now());
       return result.status === 'authorized' ? result.accountId : null;
@@ -60,6 +65,7 @@ export default class ProfessionalModule implements Module {
       accounts: new ProfessionalAccounts({
         directory: professionalStore,
         mailer,
+        customerEnterLink: () => `${config.appOrigin}/entrar`,
         passwordLink: (token) => `${config.appOrigin}/profissional/senha#${token}`,
         tokens: ports.tokens,
         ids: ports.ids,

@@ -496,17 +496,12 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
   });
 
-  it('resets the unused second factor and deletes the registration', async () => {
+  it('027/AC-006.2 has no professional second factor and deletes the registration', async () => {
     const path = `/v1/admin/professionals/${professionalId}/second-factor`;
     const body = { reason: 'Perdeu o celular e confirmou os dados.' };
+    // Customer sign-in replaced the professional second factor (027/FR-006).
     expect((await call('DELETE', path, finance, body)).status).toBe(403);
-    expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
-    mailDown = true;
-    try {
-      expect([200, 409]).toContain((await call('DELETE', path, support, body)).status);
-    } finally {
-      mailDown = false;
-    }
+    expect((await call('DELETE', path, support, body)).status).toBe(409);
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
     const remove = (secret: string) => (
       call('POST', '/v1/professional/account/removal', token, { password: secret })

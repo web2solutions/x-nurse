@@ -90,6 +90,8 @@ export type ProfessionalAccountsPorts = {
   directory: ProfessionalDirectory;
   mailer: ProfessionalMailer;
   passwordLink: (token: string) => string;
+  /** Where a invited professional signs in as a customer (027/FR-001). */
+  customerEnterLink: () => string;
   tokens: TokenCodec;
   ids: IdSource;
   clock: Clock;
@@ -152,7 +154,7 @@ export default class ProfessionalAccounts {
     if (result === 'customer_email') {
       await this.#mail(() => this.#ports.mailer.sendProfessionalEmailInUse(email));
     } else if (result === 'registered') {
-      await this.#sendLink(email, token);
+      await this.#sendCustomerInvite(email);
     } else {
       await this.requestLink(email);
     }
@@ -346,6 +348,12 @@ export default class ProfessionalAccounts {
   #sendLink(email: string, token: string): Promise<void> {
     return this.#mail(() => (
       this.#ports.mailer.sendProfessionalPasswordLink(email, this.#ports.passwordLink(token))
+    ));
+  }
+
+  #sendCustomerInvite(email: string): Promise<void> {
+    return this.#mail(() => (
+      this.#ports.mailer.sendProfessionalPasswordLink(email, this.#ports.customerEnterLink())
     ));
   }
 
