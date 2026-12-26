@@ -383,8 +383,7 @@ former host answers 402, so there is no way back to it. The return is a fix or t
 
 ### 2.11 Phase H: after (XNU-376, XNU-386)
 
-1. Remove `deploy-vercel.yml`, the hosted database job, the `vercel.json` files, the preview
-   server, the pooler client, the certificate of the former database, `HOSTED_DATABASE_REFRESH`,
+1. Remove `deploy-vercel.yml`, the hosted database job, the `vercel.json` files, the pooler client, the certificate of the former database, `HOSTED_DATABASE_REFRESH`,
    and `VERCEL_DEPLOY`. Amend 019 and 026. The three gates stay.
 2. The owner closes the two former accounts and deletes their secrets.
 3. After 14 days without a failure, `_dmarc` moves to `p=reject`.
@@ -415,16 +414,42 @@ servers for long: step 3 changes the adapter and removes the former one.
 | `ElysiaServer` | Its adapter, the only file that imports Elysia | `apps/api` |
 | `HttpHandler` | Function of one route, `(ApiRequest) => Promise<ApiResponse>`: calls the controller and knows no framework. It is the present `Handler` type | `apps/api` |
 | `RequestPipeline` | Ordered checks before and after a route | `apps/api` |
-| `RouteTable` | Routes with their methods, from the present `Router`: match, and the path a log may show | `apps/api` |
+| `Router` | Routes with their methods: match, and the path a log may show. It keeps its name, because every module uses it | `apps/api` |
 | `SharedServices` | The adapters that more than one area uses, made once: database, clock, ids, mail, health vault, limits, and sessions | `apps/api`, composition |
 | `<Area>Module` | Receives `SharedServices`. Builds the stores, use cases, and controllers of one area, and returns its routes | `apps/api`, composition |
 | `InstanceState` | Reports ready to PM2, the version, and that it is closing | `apps/api` |
 
 Elysia receives one route for everything and gives it to the pipeline. The order of the matches,
 the answers 404 and 405, and the hiding of tokens in the log are rules of 002 that its router does not
-have. Points that need a test against the present server: a body over the limit, in one piece or in
+have. `ElysiaServer` calls `Bun.serve` itself: `listen` of Elysia shares a port in use without a word. Points that needed a test against the former server: a body over the limit, in one piece or in
 parts, a body that is not JSON, two `Set-Cookie` headers, a file download, `OPTIONS`, `HEAD`, a path with
 `//` or a broken escape, the client address from the socket, and a client that leaves early.
+
+**Comparison of step 3, 2026-12-26.** 100 raw requests went to both adapters. 85 answers and log lines were
+equal: status, headers, and body, without the transport headers (`Date`, `Content-Length`,
+`Transfer-Encoding`, `Keep-Alive`). The other 15:
+
+| Request | Before | Now |
+| --- | --- | --- |
+| Two `Authorization` headers | The first one counts | Joined, so neither is a valid credential |
+| `GET` with a body | The body reaches the handler | It is ignored. No client sends one |
+| A handler body that is not JSON | The connection is cut | 500 with the usual error body, and a log line |
+| A handler header with a refused character | 500 with the reason `OK` | 500 with the right reason |
+| `CONNECT` | Connection cut | 404 or 405 |
+| A path with bytes that are not ASCII | 400 | Encoded, then matched |
+| A path with a space | 400 | 505 |
+| A method in lower case | 400 | Connection cut |
+| `Connection: close`, and HTTP/1.0 | The answer repeats `Connection: close` | Closed without the header |
+| `Set-Cookie` sent by a client | Dropped | Passed on; no handler reads it |
+| `Expect: 100-continue`, and two requests in one packet | Equal | Equal, with another case in the header names |
+
+**Stop of step 3.** A POST of 35 s ended with 201 during a stop, and every connection that the process had
+accepted was answered. A connection that waits in the queue of the system when the port closes is
+lost: 4 of 20 opened 2 ms before `SIGTERM` on an idle machine, and all 20 on a busy one. nginx repeats only
+`GET` and `HEAD`, so T-037 must measure a `POST` at that moment and take the instance out before it stops.
+
+**Step 4 and the former deploy.** `deploy-vercel.yml` stays until phase H, off, and refuses before it
+publishes: the web hosts alone would meet an older API.
 
 **What lives in one process today.**
 

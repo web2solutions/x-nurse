@@ -253,18 +253,13 @@ it('010/AC-007.3 T-361c shares measured dev timings outside the push branch', ()
   expect(publish?.with?.path).toBe('~/.cache/xnu-bun-timings-v1/last.json');
 });
 
-it('010/AC-006.2 T-361b runs the API, Next and managed functions on Bun', () => {
-  const api = load<{ scripts: { start: string; build: string } }>('apps/api/package.json');
+it('010/AC-006.2 T-361b runs the API and Next on Bun', () => {
+  const api = load<{ scripts: { start: string } }>('apps/api/package.json');
   const site = load<{ scripts: { start: string } }>('apps/site/package.json');
   expect(api.scripts.start).toStartWith('bun ');
-  expect(api.scripts.build).toContain('--target bun');
   expect(site.scripts.start).toStartWith('bun --bun ');
-  const version = readFileSync('.bun-version', 'utf8').trim().split('.').slice(0, 2)
-    .join('.');
-  expect(load<{ bunVersion: string }>('apps/api/vercel.json').bunVersion).toBe(`${version}.x`);
   const deploy = readFileSync('.github/workflows/deploy-vercel.yml', 'utf8');
   expect(deploy).toContain('bunx --bun vercel deploy');
-  expect(readFileSync('apps/api/api/index.js', 'utf8')).toContain('process.versions.bun');
 });
 
 it('026/T-355 AC-006.1 verifies the pushed dev commit with one complete provider', () => {

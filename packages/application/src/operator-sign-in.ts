@@ -11,10 +11,10 @@ export type OperatorSignInPorts = {
   /** node:crypto in the API (ASVS 6.2.2); the domain holds no cryptographic code. */
   hmacSha1: HmacSha1;
   /**
-   * False only on the hosted preview, which cannot deliver a second-factor code. `always` is the
-   * professional account, which needs one whatever its roles (021/FR-020).
+   * `always` is the professional account, which needs one whatever its roles (021/FR-020).
+   * Without it the roles decide.
    */
-  secondFactor?: boolean | 'always';
+  secondFactor?: 'always';
   /** The name the authenticator app shows. */
   label?: string;
   /** Notice of 002/FR-028 after a second-factor enrollment. */
@@ -53,7 +53,7 @@ export default class OperatorSignIn {
 
   constructor(ports: OperatorSignInPorts) {
     this.#ports = ports;
-    this.#policy = new OperatorPolicy(ports.secondFactor ?? true);
+    this.#policy = new OperatorPolicy(ports.secondFactor);
     this.#totp = new TotpVerifier(ports.hmacSha1);
   }
 
@@ -117,7 +117,7 @@ export default class OperatorSignIn {
     return this.#open({ ...operator, totpSecretSealed: secretSealed }, input.origin, 'operator_sign_in');
   }
 
-  // 002/FR-028..030. Never weaken mandatory roles, even on a preview host.
+  // 002/FR-028..030. Never weaken mandatory roles.
   #optional(roles: string[]): boolean {
     return this.#ports.secondFactor !== 'always' && !new OperatorPolicy().requiresSecondFactor(roles);
   }

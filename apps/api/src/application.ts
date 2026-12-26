@@ -1,8 +1,8 @@
 import { ApiLogin, createSequelize } from '@x-nurse/adapters';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
-import ApiServer from './api-server';
 import ClientAddress from './client-address';
+import ElysiaServer from './elysia-server';
 import AccountModule from './modules/account-module';
 import AffiliateModule from './modules/affiliate-module';
 import CatalogModule from './modules/catalog-module';
@@ -17,8 +17,10 @@ import TrainingModule from './modules/training-module';
 import type Module from './modules/module';
 import PublicNameGuard from './public-name-guard';
 import RequestLog from './request-log';
+import RequestPipeline from './request-pipeline';
 import Router from './router';
 import SecurityEvents from './security-events';
+import type Server from './server';
 import type { Address } from './server';
 import SharedServices, { type HttpFetch } from './shared-services';
 
@@ -39,7 +41,7 @@ export default class Application {
   readonly config: ApiConfig;
 
   /** The web server with every route. `start` also checks the database role before it listens. */
-  readonly server: ApiServer;
+  readonly server: Server;
 
   readonly #database: Sequelize;
 
@@ -133,18 +135,20 @@ export default class Application {
     ];
   }
 
-  static #webServer({ config, mailer }: SharedServices): ApiServer {
+  static #webServer({ config, mailer }: SharedServices): Server {
     const owner = config.mail.mode === 'smtp' ? config.mail.securityTo : 'security@x-nurse.local';
     const file = config.apiLogFile;
     const requests = file === undefined ? undefined : new RequestLog(file);
     const log = requests && ((line: string) => requests.write(line));
-    return new ApiServer(new Router(), config.allowedOrigins, log, {
+    return new ElysiaServer(new RequestPipeline({
+      router: new Router(),
+      allowedOrigins: config.allowedOrigins,
       address: new ClientAddress(config.clientAddressHeader),
       security: new SecurityEvents(
         config.accessTokenSecret,
         (alert, reference) => mailer.sendSecurityAlert(owner, alert, reference),
       ),
-      ...(log ? { report: log } : {}),
-    });
+      ...(log ? { log, report: log } : {}),
+    }));
   }
 }

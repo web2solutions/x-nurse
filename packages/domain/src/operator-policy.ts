@@ -11,20 +11,19 @@ export default class OperatorPolicy {
 
   readonly #secondFactorRoles: readonly OperatorRole[] = ['super admin', 'support'];
 
-  readonly #secondFactor: boolean | 'always';
+  readonly #everyAccount: boolean;
 
   /**
-   * Preview hosts have no mail and no enrolled authenticator, so they sign in
-   * with the password. `always` asks every account, whatever its roles (021/FR-020).
+   * The roles decide who needs a second factor. `always` asks every account, whatever its
+   * roles (021/FR-020). Nothing turns it off.
    */
-  constructor(secondFactor: boolean | 'always' = true) {
-    this.#secondFactor = secondFactor;
+  constructor(secondFactor?: 'always') {
+    this.#everyAccount = secondFactor === 'always';
   }
 
   requiresSecondFactor(roles: readonly string[]): boolean {
-    if (this.#secondFactor === 'always') return true;
-    if (!this.#secondFactor) return false;
-    return roles.some((role) => (this.#secondFactorRoles as readonly string[]).includes(role));
+    return this.#everyAccount
+      || roles.some((role) => (this.#secondFactorRoles as readonly string[]).includes(role));
   }
 
   idle(lastUsedAt: Date, now: Date): boolean {
