@@ -18,8 +18,8 @@
 | T-007 | Tests, then code: `smtp` transport in place of Gmail | FR-009 | T-001 | XNU-384 | Unit tests; browser suite with Mailpit |
 | T-008 | Tests, then code: `SITE_INTERNAL_URL` | FR-003 | T-001 | XNU-384 | Signed refresh by the local address |
 | T-009 | Tests, then `infra/server/backup.sh` | FR-007 | T-001 | XNU-384 | Dump, encrypt, open, restore |
-| T-010 | **Owner:** Resend account and key. Postfix and its records | FR-009, FR-013, FR-015 / AC-009.1, AC-013.1, AC-015.1 | T-005, T-012 | XNU-371 | Outside inbox headers; blocked port |
-| T-011 | **Owner:** records of `api`, `office`, and CAA at the registrar | FR-012 | T-002 | XNU-385 | Public lookup, IPv4 and IPv6 |
+| T-010 | **Owner:** approve the Resend records (account, key, and domain are ready). Postfix | FR-009, FR-013, FR-015 / AC-009.1, AC-013.1, AC-015.1 | T-005 | XNU-371 | Outside inbox headers; blocked port |
+| T-011 | **Owner:** approve the records of `api`, `office`, and CAA at DigitalOcean | FR-012 | T-002 | XNU-385 | Public lookup, IPv4 and IPv6 |
 | T-012 | **Owner:** ImprovMX account, MX and SPF records | FR-013 | T-001 | XNU-385 | Public lookup |
 | T-013 | Contact addresses forwarded to the owner | FR-013 / AC-013.2 | T-012 | XNU-385 | Message from outside arrives |
 | T-014 | nftables limits, unknown names, and `fail2ban` | FR-014 / AC-014.2 | T-005 | XNU-385 | An insistent address is closed, and opens after ten minutes |

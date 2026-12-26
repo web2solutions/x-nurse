@@ -26,8 +26,8 @@ of `quarantine`.
   when the queue has a message older than ten minutes.
 - **Exchange.** The relay is one setting of Postfix. Another service on port 2525 or 2465
   replaces it without a release. Its account and records are made only when needed.
-- **Sender.** `no-reply@x-coach.app`. Resend signs with DKIM for the domain, and its return
-  address uses the `send` subdomain, so it does not collide with the mail the domain receives.
+- **Sender.** `no-reply@x-coach.app`, region São Paulo. Resend signs with DKIM for the domain, and
+  its return address uses the `send` and `rsend` subdomains, so it does not collide with the mail the domain receives.
 - **Receiving.** A forwarding service receives the contact addresses and sends them to an inbox of
   the owner. The server has no mailbox. Default: ImprovMX, without cost for one domain, 25
   addresses, and 500 messages a day. It reads those messages, so the contact page says not to

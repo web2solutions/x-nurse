@@ -45,7 +45,7 @@ daily dump ──encrypted──> storage of another company
 | Ports 25, 465, and 587 are blocked on every server of the company | Company documentation, and a test of 465 and 587 to Gmail |
 | `smtp.resend.com:2465` answers with a valid certificate and a greeting | Test from the present server |
 | Ports 2525 of Mailgun, SendGrid, Postmark, and Brevo, and 2465 of Amazon SES, open | Connection test from the present server |
-| The domain has name servers at the registrar, one A record to the former host, `www`, a DMARC record, and no MX, SPF, DKIM, CAA, or DS | Public lookup |
+| The domain uses the name servers of DigitalOcean since that day. Its zone there is empty, so the former records of the site, `www`, and DMARC are gone. No DS | Registry and public lookup |
 | The cloud firewall is free and holds 50 rules. Protection on layers 3 and 4 is always on and free; layer 7 is not covered | Company documentation |
 
 ### 2.2 What the owner provides
@@ -55,7 +55,7 @@ daily dump ──encrypted──> storage of another company
 | Approval of spec 035 and decisions 0055 and 0058 (0057 is accepted) | Before phase B | Written in the chat, then in the files |
 | Creation of the server, or approval to create it in the panel | Phase A | Company panel |
 | The WireGuard app on each device that administers the server | Phase A | The private key never leaves the device |
-| The records of section 2.7 at the registrar, and an ImprovMX account | Phases C, D, and G | Done by the owner, or by the agent with the owner signed in and a yes for each change |
+| Approval of the records of section 2.7, and an ImprovMX account | Phases C, D, and G | Done by the owner, or by the agent with the owner signed in and a yes for each change |
 | A Resend account and its key | Phase C | Typed by the owner on the server |
 | The inbox that receives contact mail and alerts | Phase C and D | ImprovMX and `/etc/aliases` |
 | The Google client, with the final address allowed | Before the cutover | Google console and `/etc/xnurse` |
@@ -192,28 +192,30 @@ bounce_queue_lifetime = 4h
 
 ### 2.7 Phase D: domain and floods (XNU-385)
 
-**Order.** The records stay at the registrar. `api` and `office` do not exist today, so they are
-created in this phase and can be tested without touching the main address. `x-coach.app` still
-leads to the former host, and changes only in phase G. A day before it, its time to live goes down
-to 600 seconds.
+**Order.** The zone is at DigitalOcean, and is empty. Nothing is lost for a visitor: the former
+host was already offline. The mail records of Resend come first, because they do not depend on the
+server. `api` and `office` are created and tested next. `x-coach.app` and `www` are created only in
+phase G, so that nobody reaches an unfinished product.
 
 | Name | Type | Value | Phase |
 | --- | --- | --- | --- |
 | `api` | A, AAAA | `<server-address>` | D |
 | `office` | A, AAAA | `<server-address>` | D |
-| `x-coach.app` | A, AAAA | `<server-address>`, in place of the former host | G |
-| `www` | CNAME | `x-coach.app`, as today. nginx redirects it | — |
+| `x-coach.app` | A, AAAA | `<server-address>` | G |
+| `www` | CNAME | `x-coach.app`. nginx redirects it | G |
 | `x-coach.app` | CAA | `0 issue "letsencrypt.org"` | D |
 | `x-coach.app` | MX | The two hosts ImprovMX shows | D |
 | `x-coach.app` | TXT | The SPF record ImprovMX shows, ending in `~all` | D |
-| `send` | MX and TXT | The return-path host and SPF Resend shows | C |
+| `rsend` | CNAME | `rsend-sae1.forge.rmta.net`, as Resend showed on 2026-12-26 for São Paulo | C |
+| `send` | CNAME | `send.forge.rmta.net`, as above | C |
 | `resend._domainkey` | TXT | The DKIM key Resend shows | C |
-| `_dmarc` | TXT | `v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:dmarc@x-coach.app` | C, then `p=reject` after 14 clean days |
+| `_dmarc` | TXT | `v=DMARC1; p=quarantine; adkim=r; aspf=r` | C. With `rua=mailto:dmarc@x-coach.app` after phase D, and `p=reject` after 14 clean days |
 
 - There is one SPF record for each name. The two services do not share one, because Resend uses
   the `send` name.
 - The values shown by a panel win over this table.
-- The present `_dmarc` record sends its reports to the registrar's service. This one replaces it.
+- Resend suggests `p=none`. The domain had `quarantine` before, and only Resend sends for it, so the
+  stricter value is kept.
 - ImprovMX sends `contato@`, `postmaster@`, `abuse@`, and `dmarc@` to the owner's inbox.
 
 **Certificate.** `certbot` with the HTTP check, first against the test service, then for `api` and
@@ -374,9 +376,9 @@ Needs one explicit yes from the owner, after every line is checked:
   only over HTTPS, so the certificate of `x-coach.app` is issued minutes after the record changes
 - [ ] The first operator signs in with a second factor
 
-Then change the record of `x-coach.app`, issue its certificate, run the browser suite against the real addresses
-with a test account that is deleted afterwards, and watch for one hour. **Return:** put back the
-former record. That host answers 402, so the real return is a fix or the previous release.
+Then create the records of `x-coach.app` and `www`, issue the certificate, run the browser suite against the real addresses
+with a test account that is deleted afterwards, and watch for one hour. **Return:** the
+former host answers 402, so there is no way back to it. The return is a fix or the previous release.
 
 ### 2.11 Phase H: after (XNU-376, XNU-386)
 
@@ -475,5 +477,5 @@ needs E. G needs all of them. H needs G.
 | Rights the migrations need from the owner role | Phase B, in a disposable PostgreSQL 16 |
 | Whether the site build needs a running API | Phase B |
 | Memory of the two Bun processes under load | Phase E |
-| Exact values of the mail records | Phases C and D, from the panels |
+| Values of the ImprovMX records | Phase D, from its panel |
 | Whether the free relay accepts the domain without a manual review | Phase C |

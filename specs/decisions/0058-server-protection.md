@@ -18,7 +18,8 @@ an attack passes its limit, it
 
 ## Decision
 
-- **Records.** They stay at the registrar, whose name servers already answer. Nothing moves.
+- **Records.** DigitalOcean holds them, without cost. The owner moved the name servers there on
+  2026-12-26.
 - **Firewall.** The company's firewall admits 80 and 443 from everyone, and the port of a private
   tunnel. Everything else, 22 included, is refused before it reaches the server. nftables
   repeats the rules on the server and adds limits for each address.
@@ -52,4 +53,4 @@ an attack passes its limit, it
 | The load balancer of the server company | It has a monthly cost, and with one server it does not add protection on layer 7. |
 | Port 22 open to a list of addresses | The owner's address changes, and each change would close the access. |
 | Port 22 open to everyone, key only | It works, but shows a door that nobody else needs. |
-| Records at the server company | It would work, but needs a change of name servers and brings nothing now. |
+| Records at the registrar | They were there until the owner moved them on 2026-12-26. |
