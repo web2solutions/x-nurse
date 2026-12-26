@@ -11,6 +11,7 @@
     "apps/backoffice-web",
     "**/*.test.ts",
     "tools/affected/**",
+    "tools/anatomy/**",
     "tools/architecture/**",
     "tools/test-coverage/**",
     "tools/toolchain/**",
