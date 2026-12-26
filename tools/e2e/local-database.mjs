@@ -42,7 +42,7 @@ const offset = PortOffset.local(process.env.E2E_PORT_OFFSET);
 const name = `xnurse_e2e_${offset}`;
 process.stdout.write(`e2e: owned database ${name} offset ${offset}\n`);
 
-const derivedPorts = [8788, 5175, 5176, 5177, 3100, 3210, 3211, 3212, 3213, 3214, 3215]
+const derivedPorts = [8788, 5175, 5176, 5177, 3100, 3210, 3211, 3212, 3213, 3214, 3215, 3216]
   .map((port) => port + offset);
 
 async function assertPortFree(port) {

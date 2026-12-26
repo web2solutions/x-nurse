@@ -23,7 +23,10 @@ const env = {
   APP_ORIGIN: origins.web,
   BACKOFFICE_ORIGIN: origins.backoffice,
   APP_URL: origins.web,
-  SITE_URL: origins.site,
+  // 035/FR-003: the public address answers nothing here, so this suite passes only when the
+  // signed refresh goes to the internal address.
+  SITE_URL: 'https://site.invalid',
+  SITE_INTERNAL_URL: origins.site,
   NEXT_PUBLIC_APP_URL: origins.web,
   NEXT_PUBLIC_SITE_URL: origins.site,
   NEXT_PUBLIC_API_URL: origins.api,

@@ -35,9 +35,6 @@
     "signFileGrant",
     "readFileGrant"
   ],
-  "packages/adapters/src/gmail-mailer.ts": [
-    "createGmailTransport"
-  ],
   "packages/adapters/src/google-id-token.ts": [
     "verifyGoogleIdToken"
   ],

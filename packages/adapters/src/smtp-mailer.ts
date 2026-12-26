@@ -2,7 +2,6 @@ import {
   deletionConfirmDays, operatorInviteDays, type AuthMailer, type OperatorInviteMailer,
   type ProfessionalMailer,
 } from '@x-nurse/application';
-import type { Transporter } from 'nodemailer';
 import nodemailer from 'nodemailer';
 import {
   confirmationMessage, deletionConfirmationMessage, emailChangeConfirmationMessage,
@@ -17,10 +16,11 @@ export interface SmtpTransport {
 }
 
 /**
- * Sends account mail through Gmail SMTP, the production transport of 002/FR-028.
- * The transport is injected so tests stay offline; the container passes a real one.
+ * Gives account mail to the SMTP queue of the same host, the production transport of
+ * 002/FR-028 (035/FR-009, decision 0057). The queue keeps the relay password and tries again
+ * when the relay fails (035/FR-015). The transport is injected; the container passes a real one.
  */
-export default class GmailMailer implements AuthMailer, OperatorInviteMailer, ProfessionalMailer {
+export default class SmtpMailer implements AuthMailer, OperatorInviteMailer, ProfessionalMailer {
   readonly #from: string;
 
   readonly #transport: SmtpTransport;
@@ -31,6 +31,25 @@ export default class GmailMailer implements AuthMailer, OperatorInviteMailer, Pr
     }
     this.#from = from;
     this.#transport = transport;
+  }
+
+  /**
+   * The connection to the local queue. It never leaves the host (ApiConfig refuses any other
+   * address), so it has no password, and it does not follow an offer of STARTTLS: the queue's
+   * own certificate is self-signed and the message would fail. The relay leg always uses TLS.
+   */
+  static transport(host: string, port: number): SmtpTransport {
+    return nodemailer.createTransport({
+      host,
+      port,
+      secure: false,
+      ignoreTLS: true,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 10_000,
+      disableFileAccess: true,
+      disableUrlAccess: true,
+    });
   }
 
   async sendConfirmation(to: string, link: string): Promise<void> {
@@ -81,14 +100,4 @@ export default class GmailMailer implements AuthMailer, OperatorInviteMailer, Pr
   async #send(to: string, message: { subject: string; text: string }): Promise<void> {
     await this.#transport.sendMail({ from: this.#from, to, ...message });
   }
-}
-
-/** Real Gmail transport: TLS on 465 with an app password; the account password is never used. */
-export function createGmailTransport(user: string, appPassword: string): Transporter {
-  return nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
-    auth: { user, pass: appPassword },
-  });
 }
