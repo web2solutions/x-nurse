@@ -167,3 +167,24 @@ Use the complete product type list for filtering (FR-005), including blends. Mat
 the selected category by its identifier alongside the type, lifecycle and search text.
 Count only matching rows. Keep product type required at input, in storage and at
 publication. Destructive confirmations require exact input and clear it on completion.
+
+### Confirming operator writes in both languages (XNU-229, XNU-360)
+
+For FR-022, ask for the specific action and target after local validation and
+before the first write. Use the shared confirmation dialogs. A destructive
+operation, including retirement, suspension or removal, requires an exact
+target. Cancel the pending decision on dismissal, navigation or unmount.
+Never carry it across saves or retries. Keep authentication, session checks,
+reads and WebRTC signaling separate from operator edits. Confirm attendance
+creation and the explicit choice to record before any recording can be saved.
+
+For FR-023, translate the invitation and remaining fixed labels and messages.
+Do not translate user input. Exercise both languages and a rejected save,
+cancel and retry through the browser. Check requests and persisted data.
+
+### Optional operator factor (XNU-235, FR-002)
+
+Only a signed-in operator with an enrolled optional factor gets the removal command
+in the account bar. Show the consequences in the chosen language, require password,
+one-time code and exact e-mail confirmation, and show an explicit success or refusal.
+Apply the session, notice and transaction rules of 002/FR-028 through FR-030.

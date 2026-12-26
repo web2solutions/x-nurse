@@ -105,3 +105,7 @@ PostgreSQL. Keep the full suite, coverage threshold and production runtime.
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [x] Every acceptance criterion has a passing automated test
 - [x] Spec status set to `Done` and `specs/README.md` index updated
+
+XNU-363 maintains T-011 (024/FR-012, AC-012.1). Test the catalog timing
+allowlist against untrusted titles and malformed durations in
+`browser-reporter.test.ts`. Preserve each case, attempt and final result.

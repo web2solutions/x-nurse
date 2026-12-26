@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import confirmOfficeWrite from './office-write';
 import { origins } from './origins';
 import {
   createOperator, operatorPassword, signUpCustomer,
@@ -55,8 +56,10 @@ test('XNU-67 a customer sends feedback and support resolves it with a note', asy
 
   await detail.getByLabel('Nova nota').fill('Reproduzido no Android 14, correção na 1.4.');
   await detail.getByRole('button', { name: 'Adicionar nota' }).click();
+  await confirmOfficeWrite(office);
   await expect(detail.getByTestId('feedback-notes')).toContainText('Reproduzido no Android 14, correção na 1.4.');
   await detail.getByRole('button', { name: 'Resolver' }).click();
+  await confirmOfficeWrite(office);
   await expect(detail.getByTestId('feedback-state')).toHaveText('Resolvida');
 
   // A fresh read from the API under the Resolvida filter still has state and note.

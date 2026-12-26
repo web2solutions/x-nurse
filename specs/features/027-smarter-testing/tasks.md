@@ -35,3 +35,5 @@
 - [x] Every `FR`/`NFR` in the spec is covered by at least one task
 - [x] Every acceptance criterion has a passing automated test
 - [x] Spec status set to `Done` and `specs/README.md` index updated
+
+- [x] T-011 · XNU-362 · FR-010 / AC-010.1. Verify a complete retried slice in its original workspace and reject foreign, partial and duplicate results. Exercise a real browser lane.

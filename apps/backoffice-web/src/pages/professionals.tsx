@@ -10,6 +10,7 @@ import {
   ApiFailure, professionalStatuses, type ProfessionalListingView, type ProfessionalStatusValue,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
 import { useOfficeSession } from '../session';
 
@@ -49,6 +50,7 @@ const when = (value: string, language: OfficeLanguage) => (
 export function ProfessionalsPage() {
   const { session } = useOfficeSession();
   const { language, t } = useLanguage();
+  const { confirmWrite, writeDialog } = useConfirmWrite();
   const [rows, setRows] = useState<ProfessionalListingView[] | null>(null);
   const [status, setStatus] = useState<'' | ProfessionalStatusValue>('pending');
   const [selected, setSelected] = useState<ProfessionalListingView | null>(null);
@@ -86,10 +88,13 @@ export function ProfessionalsPage() {
   const change = async (
     work: (token: string, id: string) => Promise<ProfessionalListingView>,
     done: string,
+    action: string,
+    destructive = false,
   ) => {
     if (!session || !selected) {
       return;
     }
+    if (!await confirmWrite(action, selected.email, destructive)) return;
     setBusy(true);
     try {
       setSelected(await work(session.token, selected.id));
@@ -145,7 +150,7 @@ export function ProfessionalsPage() {
     label: selected?.status === 'suspended' ? t('Reativar', 'Reinstate') : t('Aprovar', 'Approve'),
     run: (checked: ProfessionalListingView) => change((token, id) => (
       api.adminDecideProfessional(token, id, { status: 'approved', checked })
-    ), t('Registro aprovado.', 'Registration approved.')),
+    ), t('Registro aprovado.', 'Registration approved.'), approve.label),
   };
   const shown = rows === null
     ? t('Carregando…', 'Loading…')
@@ -153,14 +158,16 @@ export function ProfessionalsPage() {
 
   return (
     <div className="space-y-4">
+      {writeDialog}
       <PageHeader title={t('Profissionais', 'Professionals')} description={shown} />
       {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p> : null}
       <form
         className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-2"
         data-testid="professional-invite"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
           if (!session) return;
+          if (!await confirmWrite(t('Enviar convite?', 'Send invitation?'), invite.email)) return;
           setBusy(true);
           void api.adminInviteProfessional(session.token, invite).then(async () => {
             setNotice(t('Convite enviado.', 'Invitation sent.'));
@@ -208,8 +215,8 @@ export function ProfessionalsPage() {
           size="sm"
           variant="secondary"
           disabled={busy || invite.email.trim() === ''}
-          onClick={() => {
-            if (!session) return;
+          onClick={async () => {
+            if (!session || !await confirmWrite(t('Reenviar convite?', 'Resend invitation?'), invite.email)) return;
             setBusy(true);
             void api.adminResendProfessionalInvitation(session.token, invite.email).then(() => {
               setNotice(t('Convite reenviado.', 'Invitation resent.'));
@@ -223,8 +230,8 @@ export function ProfessionalsPage() {
           size="sm"
           variant="secondary"
           disabled={busy || invite.email.trim() === ''}
-          onClick={() => {
-            if (!session) return;
+          onClick={async () => {
+            if (!session || !await confirmWrite(t('Revogar convite?', 'Revoke invitation?'), invite.email.trim(), true)) return;
             setBusy(true);
             void api.adminRevokeProfessionalInvitation(session.token, invite.email).then(() => {
               setNotice(t('Convite revogado.', 'Invitation revoked.'));
@@ -295,13 +302,13 @@ export function ProfessionalsPage() {
               <p id="professional-reason-hint" className="text-xs text-muted">{t('De 10 a 500 caracteres. O profissional lê o motivo da recusa e da suspensão.', '10 to 500 characters. The professional reads the reason of a refusal and of a suspension.')}</p>
               <div className="flex flex-wrap gap-2">
                 {selected.status === 'pending' ? (
-                  <Button variant="destructive" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminDecideProfessional(token, id, { status: 'refused', reason }), t('Registro recusado.', 'Registration refused.')); }}>{t('Recusar', 'Refuse')}</Button>
+                  <Button variant="destructive" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminDecideProfessional(token, id, { status: 'refused', reason }), t('Registro recusado.', 'Registration refused.'), t('Recusar registro?', 'Refuse registration?'), true); }}>{t('Recusar', 'Refuse')}</Button>
                 ) : null}
                 {selected.status === 'approved' ? (
-                  <Button variant="destructive" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminDecideProfessional(token, id, { status: 'suspended', reason }), t('Conta suspensa. Todas as leituras pararam.', 'Account suspended. Every read stopped.')); }}>{t('Suspender', 'Suspend')}</Button>
+                  <Button variant="destructive" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminDecideProfessional(token, id, { status: 'suspended', reason }), t('Conta suspensa. Todas as leituras pararam.', 'Account suspended. Every read stopped.'), t('Suspender conta?', 'Suspend account?'), true); }}>{t('Suspender', 'Suspend')}</Button>
                 ) : null}
                 {selected.secondFactor ? (
-                  <Button variant="secondary" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminResetProfessionalFactor(token, id, reason), t('Segundo fator zerado. A próxima entrada ativa um novo.', 'Second factor cleared. The next sign-in sets up a new one.')); }}>{t('Zerar segundo fator', 'Clear second factor')}</Button>
+                  <Button variant="secondary" size="sm" disabled={busy || !reasonReady} onClick={() => { void change((token, id) => api.adminResetProfessionalFactor(token, id, reason), t('Segundo fator zerado. A próxima entrada ativa um novo.', 'Second factor cleared. The next sign-in sets up a new one.'), t('Zerar segundo fator?', 'Clear second factor?'), true); }}>{t('Zerar segundo fator', 'Clear second factor')}</Button>
                 ) : null}
               </div>
             </div>

@@ -267,3 +267,15 @@ test('024/T-019 AC-012.1 a failed meal step exposes only a fixed stage code', ()
   expect(BrowserReporter.failureStage([{ ...write, title: 'AC-015.4/write password' }]))
     .toBeUndefined();
 });
+
+test('024/T-011 XNU-363 reports fixed catalog stages and durations only', () => {
+  const ready = { category: 'test.step', title: '007/mobile-ready', duration: 120 };
+  expect(BrowserReporter.catalogTimes([
+    ready,
+    { ...ready, title: '007/mobile-ready private' },
+    { ...ready, title: '007/mobile-capture', duration: -1 },
+    { ...ready, duration: Number.NaN },
+    { ...ready, category: 'hook' },
+    { ...ready, title: '007/desktop-capture', error: { message: 'private' } },
+  ])).toEqual(['mobile-ready=120ms', 'desktop-capture=120ms']);
+});

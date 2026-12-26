@@ -3,6 +3,9 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import FocusTrap, { type FocusPlace } from '../../focus-trap';
 
+// A drawer can open a confirmation dialog. Only the top trap owns Escape and Tab.
+const activeTraps = new Set<HTMLElement>();
+
 const focusableSelector = [
   'a[href]',
   'button:not([disabled])',
@@ -51,7 +54,9 @@ export default function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
     const initial = items();
     (root.querySelector<HTMLElement>('[data-autofocus]') ?? initial[0] ?? root).focus();
 
+    activeTraps.add(root);
     const onKey = (event: KeyboardEvent) => {
+      if ([...activeTraps].at(-1) !== root) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         escapeRef.current();
@@ -75,6 +80,7 @@ export default function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
 
     document.addEventListener('keydown', onKey);
     return () => {
+      activeTraps.delete(root);
       document.removeEventListener('keydown', onKey);
       previous?.focus();
     };

@@ -7,11 +7,15 @@ export type ApiRequest = {
   headers: Record<string, string>;
   body: unknown;
   remoteAddress?: string;
+  /** Server-only request scope for a verified principal. Never taken from headers or JSON. */
+  identify?: (id: string) => void;
   /** Values of the `:name` segments of the matched route. */
   params?: Record<string, string>;
 };
 
 export type ApiResponse = {
+  /** Internal only. HTTP serialization reads status, headers and body exclusively. */
+  security?: { alert: 'failure_burst' } | { alert: 'renewal_reuse'; accountId: string };
   status: number;
   body: unknown;
   headers?: Record<string, string | string[]>;

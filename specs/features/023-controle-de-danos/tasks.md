@@ -31,6 +31,13 @@
 
 ## Progress
 
+XNU-274 follows up on T-011 and T-012. Verify AC-015.1 for patient-only and
+professional-only consent, with the screen, API and PostgreSQL agreeing in both
+cases. For AC-015.2 verify the professional endpoint returns `403 patient_only`,
+the recording remains intact and the patient's deletion clears it. Keep these
+checks distinct from an operator's deletion refusal. Integrated review and CI
+remain required.
+
 - [x] T-001
 - [x] T-002
 - [x] T-003

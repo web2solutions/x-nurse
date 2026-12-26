@@ -76,13 +76,14 @@ export type {
 export {
   adminAuthPaths,
   adminEnrollRequestSchema,
+  adminRemoveFactorRequestSchema,
   adminMeResponseSchema,
   adminSessionSchema,
   adminSignInRequestSchema,
   adminSignInResponseSchema,
 } from './admin-auth';
 export type {
-  AdminMeResponse, AdminSession, AdminSignInRequest, AdminSignInResponse,
+  AdminMeResponse, AdminRemoveFactorRequest, AdminSession, AdminSignInRequest, AdminSignInResponse,
 } from './admin-auth';
 export {
   catalogPath,

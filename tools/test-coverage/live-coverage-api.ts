@@ -149,6 +149,7 @@ export default class LiveCoverageApi {
           aud: google.GOOGLE_CLIENT_ID,
           sub: 'appointment-google',
           email_verified: 'true',
+          iat: Math.floor(Date.now() / 1000),
           email: 'appointment-google@example.test',
         });
       }

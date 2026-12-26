@@ -433,7 +433,7 @@ async function sealedRecording(attendanceId: string): Promise<string | null> {
   }
 }
 
-async function consentedAttendance(
+async function openProfessionalAttendance(
   browser: Browser,
   request: APIRequestContext,
 ): Promise<{
@@ -465,20 +465,6 @@ async function consentedAttendance(
   await expect(professionalPage.getByRole('heading', { name: 'Attendance' })).toBeVisible();
   const attendanceId = professionalPage.url().split('/').pop() ?? '';
   expect(attendanceId).toMatch(/^[0-9a-f-]{36}$/u);
-  expect((await request.post(`${api}/v1/professional/attendances/${attendanceId}/consent`, {
-    headers: bearer(token), data: {},
-  })).ok()).toBe(true);
-  expect((await request.post(`${api}/v1/app/attendances/${attendanceId}/consent`, {
-    headers: bearer(patient.token), data: {},
-  })).ok()).toBe(true);
-  const stored = await request.post(
-    `${api}/v1/professional/attendances/${attendanceId}/recording`,
-    {
-      headers: { ...bearer(token), 'content-type': 'application/json' },
-      data: { recording: 'dGVzdGU=' },
-    },
-  );
-  expect(stored.status()).toBe(200);
   return {
     professionalPage,
     token,
@@ -489,6 +475,112 @@ async function consentedAttendance(
     grantId: made.grant.id,
   };
 }
+
+async function consentedAttendance(browser: Browser, request: APIRequestContext) {
+  const opened = await openProfessionalAttendance(browser, request);
+  const { attendanceId, token, patientToken } = opened;
+  expect((await request.post(`${api}/v1/professional/attendances/${attendanceId}/consent`, {
+    headers: bearer(token), data: {},
+  })).ok()).toBe(true);
+  expect((await request.post(`${api}/v1/app/attendances/${attendanceId}/consent`, {
+    headers: bearer(patientToken), data: {},
+  })).ok()).toBe(true);
+  const stored = await request.post(
+    `${api}/v1/professional/attendances/${attendanceId}/recording`,
+    {
+      headers: { ...bearer(token), 'content-type': 'application/json' },
+      data: { recording: 'dGVzdGU=' },
+    },
+  );
+  expect(stored.status()).toBe(200);
+  return opened;
+}
+
+(['patient', 'professional'] as const).forEach((first) => {
+  test(`023/AC-015.1 recording waits when only the ${first} consents`, async ({
+    browser, page, request,
+  }) => {
+    test.setTimeout(240_000);
+    const opened = await openProfessionalAttendance(browser, request);
+    const { professionalPage, attendanceId } = opened;
+    const professionalUrl = `${api}/v1/professional/attendances/${attendanceId}`;
+    const patientUrl = `${api}/v1/app/attendances/${attendanceId}`;
+    try {
+      await signInMemberUi(page, opened.patientEmail);
+      await page.goto(`/atendimento/${attendanceId}`);
+      // The media denial shares the recording status line (XNU-307).
+      await expect(page.getByText('A conexão direta não abriu.')).toBeVisible();
+      await expect(professionalPage.getByText('The direct connection did not open.')).toBeVisible();
+      const patientFirst = first === 'patient';
+      const actingPage = patientFirst ? page : professionalPage;
+      const url = patientFirst ? patientUrl : professionalUrl;
+      const [consent] = await Promise.all([
+        actingPage.waitForResponse((response) => (
+          response.request().method() === 'POST' && response.url() === `${url}/consent`
+        )),
+        actingPage.getByRole('button', {
+          name: patientFirst ? 'Consentir gravação' : 'Consent to recording',
+        }).click(),
+      ]);
+      expect(consent.status()).toBe(200);
+      expect(await consent.json()).toMatchObject({
+        patientConsent: patientFirst, professionalConsent: !patientFirst, recordingStored: false,
+      });
+      await actingPage.getByRole('button', { name: patientFirst ? 'Gravar' : 'Record', exact: true }).click();
+      await expect(actingPage.getByText(patientFirst
+        ? 'A gravação espera o sim das duas partes.'
+        : 'Recording waits for both parties to agree.')).toBeVisible();
+      await Promise.all(([
+        [professionalUrl, opened.token], [patientUrl, opened.patientToken],
+      ] as const).map(async ([endpoint, token]) => {
+        const refused = await request.post(`${endpoint}/recording`, {
+          headers: bearer(token), data: { recording: 'dGVzdGU=' },
+        });
+        expect(refused.status()).toBe(409);
+        expect(await refused.json()).toMatchObject({ code: 'consent_required' });
+      }));
+      expect(await sealedRecording(attendanceId)).toBeNull();
+    } finally {
+      await professionalPage.context().close();
+    }
+  });
+});
+
+test('023/AC-015.2 professional deletion preserves the recording until the patient deletes it', async ({
+  browser, page, request,
+}) => {
+  test.setTimeout(240_000);
+  const opened = await consentedAttendance(browser, request);
+  const { attendanceId, professionalPage } = opened;
+  const professionalUrl = `${api}/v1/professional/attendances/${attendanceId}`;
+  const headers = bearer(opened.token);
+  try {
+    const kept = await sealedRecording(attendanceId);
+    expect(kept).toBeTruthy();
+    const refused = await request.delete(`${professionalUrl}/recording`, { headers });
+    expect(refused.status()).toBe(403);
+    expect(await refused.json()).toMatchObject({ code: 'patient_only' });
+    expect(await sealedRecording(attendanceId) === kept).toBe(true);
+    await signInMemberUi(page, opened.patientEmail);
+    await page.goto(`/atendimento/${attendanceId}`);
+    const remove = page.getByRole('button', { name: 'Apagar gravação' });
+    const [deleted] = await Promise.all([
+      page.waitForResponse((response) => (
+        response.request().method() === 'DELETE'
+        && response.url() === `${api}/v1/app/attendances/${attendanceId}/recording`
+      )),
+      remove.click(),
+    ]);
+    expect(deleted.status()).toBe(200);
+    await expect(remove).toHaveCount(0);
+    const remaining = await request.get(professionalUrl, { headers });
+    expect(remaining.status()).toBe(200);
+    expect(await remaining.json()).toMatchObject({ recordingStored: false });
+    expect(await sealedRecording(attendanceId)).toBeNull();
+  } finally {
+    await professionalPage.context().close();
+  }
+});
 
 test('021 suspension stops the next attendance read and recording (AC-021.2)', async ({
   browser, request,

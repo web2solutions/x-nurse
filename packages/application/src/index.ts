@@ -60,7 +60,7 @@ export type {
   OperatorSession, OperatorSignInPorts, OperatorSignInResult,
 } from './operator-sign-in';
 export type {
-  HmacSha1, OperatorAudit, OperatorChange, OperatorDirectory, OperatorInviteMailer,
+  FactorRemoval, HmacSha1, OperatorAudit, OperatorChange, OperatorDirectory, OperatorInviteMailer,
   OperatorListing, OperatorRecord, OperatorSessionRecord, OperatorStore, SecretBox,
 } from './operator-ports';
 export { default as OperatorAdmin, operatorInviteDays } from './operator-admin';
@@ -502,3 +502,4 @@ export type {
   PushMessage,
   PushSender,
 } from './alert-ports';
+export { default as RecordSecurityEvent } from './record-security-event';

@@ -92,3 +92,13 @@ describe('attempt limits (002/FR-021, XNU-93)', () => {
     expect(await limits.allow('sign_in', '127.0.0.1', 'other@example.test')).toBe(true);
   });
 });
+
+it('002/T-141 reserves one burst alert per account in the 15-minute failure window', async () => {
+  const limits = new AttemptLimits(new MemoryAttempts(), clock);
+  const failed = () => limits.failed('operator_sign_in', 'operator@example.test');
+  const below = await Promise.all([failed(), failed(), failed(), failed()]);
+  expect(below).toEqual([false, false, false, false]);
+  expect(await failed()).toBe(true);
+  expect(await failed()).toBe(false);
+  expect(await limits.failed('sign_up', 'nobody@example.test')).toBe(false);
+});

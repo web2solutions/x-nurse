@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   api, db, seedExercise, seedProgram, site, withLaunchState,
 } from './training-support';
@@ -117,33 +117,62 @@ test('AC-015.3 launched catalogs and sitemap include only eligible details', asy
 test('007/NFR-004 catalog cards fit mobile and desktop without horizontal overflow', async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   const suffix = randomUUID().slice(0, 8);
-  const client = await db();
-  try {
-    await seedExercise(client, { name: `Exercício com nome editorial longo ${suffix}` });
-    await seedProgram(client, { title: `Programa com nome editorial longo ${suffix}`, days: [] });
-  } finally {
-    await client.end();
+  const exercise = `Exercício com nome editorial longo ${suffix}`;
+  const program = `Programa com nome editorial longo ${suffix}`;
+  await test.step('007/database', async () => {
+    const client = await db();
+    try {
+      await seedExercise(client, { name: exercise, muscle: 'peito', confirmed: true });
+      const id = await seedProgram(client, { title: program, days: [] });
+      await client.query('UPDATE programs SET confirmed_fields = $2 WHERE id = $1', [id, ['title']]);
+    } finally {
+      await client.end();
+    }
+  });
+
+  async function measure(target: Page, viewport: 'mobile' | 'desktop') {
+    const mobile = viewport === 'mobile';
+    const route = mobile ? 'exercicios' : 'programas';
+    const card = target.locator('main li a')
+      .getByText(mobile ? exercise : program, { exact: true }).first();
+    const fits = async () => {
+      const sizes = await card.evaluate((label) => {
+        const root = document.documentElement;
+        const link = label.closest('a');
+        return {
+          viewport: root.clientWidth,
+          content: root.scrollWidth,
+          card: link?.getBoundingClientRect().width ?? 0,
+        };
+      });
+      expect(sizes.card).toBeGreaterThan(0);
+      expect(sizes.card).toBeLessThanOrEqual(sizes.viewport);
+      expect(sizes.content).toBeLessThanOrEqual(sizes.viewport);
+    };
+    await test.step(`007/${viewport}-navigation`, async () => {
+      const size = mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 };
+      await target.setViewportSize(size);
+      await target.goto(`${site}/${route}`, { waitUntil: 'domcontentloaded' });
+    });
+    await test.step(`007/${viewport}-ready`, async () => {
+      const name = mobile ? /Exercícios?/u : /Programas?/u;
+      await expect(target.getByRole('heading', { level: 1, name })).toBeVisible();
+      await expect(card).toBeVisible();
+      await target.evaluate(async () => { await document.fonts.ready; });
+      await fits();
+    });
+    await test.step(`007/${viewport}-capture`, async () => {
+      await target.emulateMedia({ reducedMotion: 'reduce' });
+      await target.screenshot({
+        path: testInfo.outputPath(`${route}-${viewport}.png`), fullPage: false, animations: 'disabled',
+      });
+      await fits();
+    });
   }
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${site}/exercicios`);
-  await expect(page.getByRole('heading', { level: 1, name: /Exercícios?/u })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('exercicios-mobile.png'), fullPage: false });
-  const mobile = await page.evaluate(() => ({
-    content: document.documentElement.scrollWidth,
-    viewport: document.documentElement.clientWidth,
-  }));
-  expect(mobile.content).toBeLessThanOrEqual(mobile.viewport);
-
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${site}/programas`);
-  await expect(page.getByRole('heading', { level: 1, name: /Programas?/u })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('programas-desktop.png'), fullPage: false });
-  const desktop = await page.evaluate(() => ({
-    content: document.documentElement.scrollWidth,
-    viewport: document.documentElement.clientWidth,
-  }));
-  expect(desktop.content).toBeLessThanOrEqual(desktop.viewport);
+  await measure(page, 'mobile');
+  const desktop = await page.context().newPage();
+  await measure(desktop, 'desktop');
 });
 
 test('AC-015.4 public catalog responses and pages expose only navigation fields', async ({ page, request }) => {

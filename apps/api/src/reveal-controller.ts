@@ -115,6 +115,7 @@ export default class RevealController {
     const header = request.headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const session = token ? await this.#operators.session(token) : null;
+    if (session) request.identify?.(session.id);
     if (!session) {
       return fail(401, 'session_ended');
     }

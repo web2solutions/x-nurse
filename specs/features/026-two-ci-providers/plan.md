@@ -122,3 +122,17 @@ The token is limited to this repository, with Actions read and Variables write o
 6. The owner creates the variable `CI_PROVIDER` with the value `circleci`. The switch is on.
 
 To roll back, delete the variable `CI_PROVIDER` first and then set `provider-switch` to `false`.
+
+## Protection of main
+
+Keep the trusted source check credential-free. On pushes to dev, run the existing provider gate with read-only permissions against the exact commit. Require both checks on main, with resolved conversations, merge commits only and no bypass. Never combine providers. Bound waiting and fail on timeout. Recheck the head at promotion.
+
+[Ruleset 30530849](https://github.com/web2solutions/x-nurse/rules/30530849)
+targets main without bypass actors. Require the GitHub Actions checks
+`only-dev` and `dev-verified`, strict base currency, resolved conversations
+and merge commits. The ruleset blocks deletion and non-fast-forward updates.
+Independent latest-head review remains an explicit merge condition under
+AGENTS section 8. It is not an approval count in the ruleset. A provider
+timeout or failure requires a fresh complete provider result and a rerun of
+`dev-verified` on that commit. Do not bypass or remove a required check.
+Verify both contexts again during the next owner-authorized promotion.

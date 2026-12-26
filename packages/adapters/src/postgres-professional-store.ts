@@ -77,29 +77,52 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
     );
   }
 
-  async enroll(id: string, secretSealed: string, step: number): Promise<void> {
-    await this.#run(
-      `UPDATE professional_accounts SET totp_secret_sealed = :secretSealed, totp_last_step = :step,
-         pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
-       WHERE id = :id`,
-      { id, secretSealed, step },
+  async enroll(input: Parameters<OperatorStore['enroll']>[0]): Promise<boolean> {
+    const rows = await this.#run(
+      `WITH enrolled AS (
+         UPDATE professional_accounts SET totp_secret_sealed = :secretSealed, totp_last_step = :step,
+           pending_secret_sealed = NULL, pending_ticket_hash = NULL, pending_expires_at = NULL
+         WHERE id = :operatorId AND totp_secret_sealed IS NULL
+           AND pending_ticket_hash = :ticketHash AND pending_secret_sealed = :secretSealed
+           AND pending_expires_at > :now RETURNING id
+       ), ended AS (
+         UPDATE professional_sessions SET ended_at = :now
+         WHERE professional_id IN (SELECT id FROM enrolled) AND ended_at IS NULL
+       )
+       SELECT id FROM enrolled`,
+      input,
     );
+    return rows.length === 1;
   }
 
-  async useStep(id: string, step: number): Promise<boolean> {
-    return (await this.#run(
+  async useStep(operatorId: string, step: number, secretSealed: string): Promise<boolean> {
+    const rows = await this.#run(
       `UPDATE professional_accounts SET totp_last_step = :step
-       WHERE id = :id AND (totp_last_step IS NULL OR totp_last_step < :step) RETURNING id`,
-      { id, step },
-    )).length === 1;
+       WHERE id = :operatorId AND totp_secret_sealed = :secretSealed
+         AND (totp_last_step IS NULL OR totp_last_step < :step)
+       RETURNING id`,
+      { operatorId, step, secretSealed },
+    );
+    return rows.length === 1;
   }
 
-  async createSession(tokenHash: string, id: string, now: Date): Promise<void> {
-    await this.#run(
+  async createSession(tokenHash: string, operator: OperatorRecord, now: Date): Promise<boolean> {
+    const rows = await this.#run(
       `INSERT INTO professional_sessions (token_hash, professional_id, created_at, last_used_at)
-       VALUES (:tokenHash, :id, :now, :now)`,
-      { tokenHash, id, now },
+       SELECT :tokenHash, id, :now, :now FROM professional_accounts
+       WHERE id = :id
+         AND password_hash = :passwordHash
+         AND totp_secret_sealed IS NOT DISTINCT FROM :expectedFactor
+       FOR UPDATE RETURNING professional_id`,
+      {
+        tokenHash,
+        now,
+        id: operator.id,
+        passwordHash: operator.passwordHash,
+        expectedFactor: operator.totpSecretSealed,
+      },
     );
+    return rows.length === 1;
   }
 
   async findSession(tokenHash: string): Promise<OperatorSessionRecord | null> {
@@ -126,14 +149,6 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
       `UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
        WHERE token_hash = :tokenHash`,
       { tokenHash, now },
-    );
-  }
-
-  async endAllSessions(operatorId: string, now: Date): Promise<void> {
-    await this.#run(
-      `UPDATE professional_sessions SET ended_at = COALESCE(ended_at, :now)
-       WHERE professional_id = :operatorId AND ended_at IS NULL`,
-      { operatorId, now },
     );
   }
 
