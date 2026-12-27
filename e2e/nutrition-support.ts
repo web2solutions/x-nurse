@@ -296,10 +296,45 @@ export async function withFoodCatalogWrite<T>(work: (client: Db) => T | Promise<
  * recipe that is not in its file (029/T-022), and a recipe of another suite changes the counts.
  * The connection owns the lock, so a worker that dies releases it.
  */
-export async function holdRecipeCatalog(): Promise<() => Promise<void>> {
+export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Promise<void>> {
   const client = await db();
-  await client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]);
-  return () => client.end();
+  const dropSession = async (): Promise<void> => {
+    try {
+      await client.end();
+    } catch {
+      // Hook timeout may race with lock grant; ending must not throw outward.
+    }
+  };
+  if (signal?.aborted) {
+    await dropSession();
+    throw signal.reason ?? new Error('Recipe catalog lock wait aborted.');
+  }
+  let onAbort: (() => void) | undefined;
+  const aborted = signal ? new Promise<never>((_, reject) => {
+    const finish = () => {
+      dropSession().finally(() => {
+        reject(signal.reason ?? new Error('Recipe catalog lock wait aborted.'));
+      });
+    };
+    onAbort = finish;
+    signal.addEventListener('abort', finish, { once: true });
+  }) : null;
+  try {
+    await (aborted
+      ? Promise.race([client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]), aborted])
+      : client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]));
+  } catch (error) {
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
+    await dropSession();
+    throw error;
+  }
+  if (onAbort) signal?.removeEventListener('abort', onAbort);
+  let released = false;
+  return async () => {
+    if (released) return;
+    released = true;
+    await dropSession();
+  };
 }
 
 /** Writes a food snapshot file to a temp dir and answers its path (008/FR-018). */

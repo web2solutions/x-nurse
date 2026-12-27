@@ -15,7 +15,7 @@ const glance = { width: 1280, height: 800 };
 test('023 food list, harm control, notice, and consented recording', async ({ page, request }) => {
   // The wait for the suite of the diet catalog is part of this time.
   test.setTimeout(600_000);
-  const releaseCatalog = await holdRecipeCatalog();
+  const releaseCatalog = await holdRecipeCatalog(test.info().signal);
   const client = await db();
   let foodId = '';
   let meatId = '';

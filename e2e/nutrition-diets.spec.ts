@@ -125,10 +125,10 @@ test.describe.configure({ mode: 'serial' });
 
 let releaseCatalog: (() => Promise<void>) | null = null;
 
-test.beforeAll(async () => {
+test.beforeAll(async (_fixtures, testInfo) => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(300_000);
-  releaseCatalog = await holdRecipeCatalog();
+  releaseCatalog = await holdRecipeCatalog(testInfo.signal);
   const names = new Set(recipes.flatMap((recipe) => (
     recipe.items.map((item) => item.namePt)
   )));

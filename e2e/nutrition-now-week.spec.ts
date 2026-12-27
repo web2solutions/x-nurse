@@ -669,10 +669,10 @@ test.describe('with dishes in the catalog', () => {
   let release: () => Promise<void> = () => Promise.resolve();
   let ids: string[] = [];
 
-  test.beforeAll(async () => {
+  test.beforeAll(async (_fixtures, testInfo) => {
     // The suite of the diets may hold the catalog for some minutes.
     test.setTimeout(600_000);
-    release = await holdRecipeCatalog();
+    release = await holdRecipeCatalog(testInfo.signal);
     const dishes = ways.flatMap(([occasion, count]) => (
       Array.from({ length: count }, (_, index) => ({ occasion, index, id: randomUUID() }))
     ));
