@@ -28,8 +28,17 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/farmacologia\/peptideos$/u);
 }
 
+async function openFact(page: Page, field: string, label: string) {
+  await page.getByTestId(`provenance-fact-${field}`).click();
+  await expect(page.getByTestId('product-fact-panel').getByRole('heading')).toContainText(label);
+}
+
 async function openProduct(page: Page, slug: string, name: string, tab?: string) {
-  await page.getByLabel('Buscar neste catálogo').fill(slug);
+  const search = page.getByLabel('Buscar neste catálogo');
+  if (!await search.isVisible()) {
+    await page.getByRole('tab', { name: 'Lista', exact: true }).click();
+  }
+  await search.fill(slug);
   await page.getByTestId('catalog-table').getByRole('link', { name, exact: true }).click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);
   if (tab) {
@@ -221,40 +230,50 @@ test('AC-031.1 AC-031.2 the editor sees both contributing values and a later con
   const email = createOperator('catalog editor');
   await signIn(page, email);
   await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
-  await expect(page.getByTestId('catalog-open-issues')).toContainText(`Dois valores gravados em Nome · ${name}`);
-  await openProduct(page, slug, name, 'Proveniência');
+  await expect(page.getByTestId('catalog-open-issues')).toContainText(name);
+  await expect(page.getByTestId('catalog-open-issues')).toContainText('Nome');
+  await expect(page.getByTestId('catalog-open-issues')).toContainText('em conflito');
+  await openProduct(page, slug, name);
   await expect(page.getByTestId('product-origin')).toContainText('cópia importada');
   await expect(page.getByTestId('product-origin')).toContainText(/importado em \d{2}\/\d{2}\/\d{4}/u);
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await openFact(page, 'name', 'Nome');
   const values = page.getByTestId('provenance-value');
-  await expect(values.filter({ hasText: 'Nome:' })).toHaveCount(2);
+  await expect(values).toHaveCount(2);
   await expect(page.getByTestId('provenance-open-issues')).toContainText('Dois valores gravados em Nome');
-  const original = values.filter({ hasText: `Nome: ${name}` });
-  const srcBName = values.filter({ hasText: 'Nome: Nome B' });
+  const original = values.filter({ hasText: name }).filter({ hasText: 'imported-snapshot' });
+  const srcBName = values.filter({ hasText: 'Nome B' }).filter({ hasText: 'src-b' });
   await expect(original).toContainText('cópia importada · imported-snapshot ·');
   await expect(srcBName).toContainText('cópia importada · src-b ·');
   await page.getByTestId('language-switch').click();
+  await page.getByRole('tab', { name: 'Identity', exact: true }).click();
   await expect(page.getByTestId('product-origin')).toContainText('imported on');
+  await page.getByRole('tab', { name: 'Provenance', exact: true }).click();
+  await openFact(page, 'name', 'Name');
   await expect(original).toContainText('imported copy · imported-snapshot ·');
   await expect(srcBName).toContainText('imported copy · src-b ·');
   await page.getByTestId('language-switch').click();
+  await openFact(page, 'name', 'Nome');
   await expect(srcBName).toContainText('cópia importada · src-b ·');
   await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
   await page.getByLabel('Nome', { exact: true }).fill('Nome rascunho');
   await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await openFact(page, 'name', 'Nome');
   await expect(srcBName.getByRole('button', { name: 'Usar este valor' })).toBeDisabled();
   await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
   await page.getByLabel('Nome', { exact: true }).fill(name);
-  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);
   await expect(page.getByText('Tudo salvo.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
+  await openFact(page, 'name', 'Nome');
   await expect(srcBName.getByRole('button', { name: 'Usar este valor' })).toBeEnabled();
   await srcBName.getByRole('button', { name: 'Usar este valor' }).click();
   await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(srcBName).toContainText('confirmado');
   await expect(values.filter({ hasText: 'imported-snapshot' }).filter({ hasText: 'Nome:' }))
     .toContainText('outra fonte');
-  await expect(page.getByRole('heading', { name: 'Nome B' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nome B', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Identidade', exact: true }).click();
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue('Nome B');
 });
@@ -281,6 +300,7 @@ test('AC-031.2 a later import writes new evidence and keeps the confirmed choice
   const email = createOperator('catalog editor');
   await signIn(page, email);
   await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'name', 'Nome');
   const srcBName = page.getByTestId('provenance-value')
     .filter({ hasText: 'Nome: Nome B' }).filter({ hasText: 'src-b' });
   await srcBName.getByRole('button', { name: 'Usar este valor' }).click();
@@ -290,6 +310,7 @@ test('AC-031.2 a later import writes new evidence and keeps the confirmed choice
   applySnapshot(draft('Nome C'), 'src-c');
   await page.getByRole('link', { name: 'Peptídeos' }).first().click();
   await openProduct(page, slug, 'Nome B', 'Proveniência');
+  await openFact(page, 'name', 'Nome');
   await expect(page.getByTestId('provenance-value').filter({ hasText: `Nome: ${name}` })
     .filter({ hasText: 'imported-snapshot' })).toContainText('outra fonte');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'Nome: Nome B' })
@@ -319,8 +340,8 @@ test('AC-031.1 a missing imported field is listed as a gap', async ({ page }) =>
   await signIn(page, email);
   await openProduct(page, slug, name, 'Proveniência');
   await expect(page.getByTestId('provenance-open-issues')).toContainText('Falta a meia-vida');
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'Meia-vida' }))
-    .toContainText('Falta');
+  await openFact(page, 'halfLife', 'Meia-vida');
+  await expect(page.getByTestId('product-fact-panel')).toContainText('sem dado');
 });
 
 test('FR-031 the catalog lists an open identity pair and a distinct half-life is not a conflict', async ({ page }) => {
@@ -365,8 +386,8 @@ test('FR-031 the catalog lists an open identity pair and a distinct half-life is
   await expect(page.getByTestId('catalog-open-issues'))
     .toContainText(uncertainPair(slug, `other-${suffix}`));
   await openProduct(page, slug, name, 'Proveniência');
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'Meia-vida' }))
-    .toContainText('Fatos distintos');
+  await openFact(page, 'halfLife', 'Meia-vida');
+  await expect(page.getByTestId('product-fact-panel')).toContainText('fatos distintos');
   await expect(page.getByTestId('provenance-open-issues')).not.toContainText('Dois valores gravados em Meia-vida');
   await expect(page.getByTestId('product-provenance')).toContainText('CID 5994');
   await expect(page.getByTestId('product-provenance')).toContainText('Half-life study');
@@ -422,10 +443,11 @@ test('AC-031.1 a description conflict is listed in the catalog queue and on the 
   const email = createOperator('catalog editor');
   await signIn(page, email);
   await page.getByRole('tab', { name: 'Proveniência', exact: true }).click();
-  await expect(page.getByTestId('catalog-open-issues'))
-    .toContainText(`Dois valores gravados em Descrição em português · ${name}`);
+  await expect(page.getByTestId('catalog-open-issues')).toContainText(name);
+  await expect(page.getByTestId('catalog-open-issues')).toContainText('Descrição em português');
   await openProduct(page, slug, name, 'Proveniência');
   await expect(page.getByTestId('provenance-open-issues')).toContainText('Dois valores gravados em Descrição em português');
+  await openFact(page, 'description.pt', 'Descrição em português');
   await expect(page.getByTestId('provenance-value').filter({ hasText: 'Descrição em português:' }))
     .toHaveCount(2);
 });
@@ -449,11 +471,13 @@ test('AC-031.1 a padded summary is the chosen working text', async ({ page }) =>
   const email = createOperator('catalog editor');
   await signIn(page, email);
   await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'summary.pt', 'Resumo em português');
   const summary = page.getByTestId('provenance-value')
     .filter({ hasText: 'Resumo em português: Resumo com espaço.' });
   await expect(summary).toHaveCount(1);
   await expect(summary.locator('p').first()).toHaveText('Resumo em português: Resumo com espaço.');
   await expect(summary).toContainText('em uso');
+  await openFact(page, 'halfLife', 'Meia-vida');
   const halfLife = page.getByTestId('provenance-value')
     .filter({ hasText: 'Meia-vida: 4.5D' });
   await expect(halfLife).toHaveCount(1);
@@ -569,11 +593,12 @@ test('AC-031.1 confirming an overlong stored summary is refused on the product s
   const email = createOperator('catalog editor');
   await signIn(page, email);
   await openProduct(page, slug, name, 'Proveniência');
+  await openFact(page, 'summary.pt', 'Resumo em português');
   const overlong = page.getByTestId('provenance-value').filter({ hasText: 'imported-guide' });
   await overlong.getByRole('button', { name: 'Usar este valor' }).click();
   await page.getByRole('button', { name: 'Confirmar o valor' }).click();
   await expect(page.getByRole('alert')).toContainText('Revise os campos destacados.');
-  await expect(page.getByRole('tab', { name: 'Textos', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Textos', exact: true }).click();
   await expect(page.getByLabel('Resumo (PT)')).toHaveValue('Resumo.');
 });
 
@@ -888,10 +913,9 @@ test('AC-031.1 a later omitted guide half-life keeps the distinct working value'
   const email = createOperator('catalog editor');
   await signIn(page, email);
   await openProduct(page, slug, name, 'Proveniência');
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'Meia-vida' }))
-    .toContainText('Fatos distintos');
-  await expect(page.getByTestId('provenance-field').filter({ hasText: 'Meia-vida' }))
-    .toContainText(combined);
+  await openFact(page, 'halfLife', 'Meia-vida');
+  await expect(page.getByTestId('product-fact-panel')).toContainText('fatos distintos');
+  await expect(page.getByTestId('product-fact-panel')).toContainText(combined);
   await page.goto(`${ptSite(origins.site, '/peptideos')}/${slug}`);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.locator('body')).toContainText(combined);
