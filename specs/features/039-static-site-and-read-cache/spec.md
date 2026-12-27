@@ -1,6 +1,6 @@
 # Spec 039: Static public site and read cache
 
-- **Status:** Implementing
+- **Status:** Implementing (approved by the owner on 2026-12-27)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
 - **Last updated:** 2026-12-27

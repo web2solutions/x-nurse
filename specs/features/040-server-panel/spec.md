@@ -1,6 +1,6 @@
 # Spec 040: Server panel, second version
 
-- **Status:** Approved
+- **Status:** Implementing (approved by the owner on 2026-12-27)
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
 - **Last updated:** 2026-12-27

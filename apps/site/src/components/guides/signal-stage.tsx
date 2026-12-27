@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  startTransition, useEffect, useId, useMemo, useOptimistic, useRef, useState, type MouseEvent,
+  useEffect, useId, useMemo, useRef, useState, type MouseEvent,
   type ReactNode,
 } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
@@ -321,7 +321,7 @@ function SystemFocus({ system, onFocus }: {
  */
 function SignalBoard({
   signals, at, compound = null, color, className, hrefs, header, rest = null, stacksOf,
-  busy = false, onPick,
+  onPick,
 }: {
   signals: Signal[]; at: number | null; compound?: Compound | null; color: string;
   className?: string;
@@ -332,7 +332,6 @@ function SignalBoard({
   rest?: ReactNode;
   stacksOf?: Record<string, StackLink[]>;
   /** The page of the last choice is still on its way. */
-  busy?: boolean;
   onPick: (index: number | null) => void;
 }) {
   // The list sends new objects on every navigation; the scene changes only with its places.
@@ -466,10 +465,8 @@ function SignalBoard({
       data-system={system ?? ''}
       data-sex={sex}
       data-looks={looked}
-      aria-busy={busy}
       className={cn('relative isolate flex flex-col overflow-hidden', className)}
     >
-      {busy ? <span aria-hidden className="absolute inset-x-0 top-0 z-40 h-0.5 animate-pulse bg-[var(--domain)] motion-reduce:animate-none" /> : null}
       <div className="relative z-30 px-4 pt-5 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:px-8">
         {header}
         {signal && hrefs ? <Link data-back href={hrefs['']!} onClick={here(() => pick(null))} className={backLook}>{back}</Link> : null}
@@ -615,19 +612,11 @@ export function ListSignals({
   guide: string; color: string; className?: string;
 }) {
   const id = useId();
-  // The scene already holds every collateral, so a choice answers before its page arrives.
-  const asked = { chosen, use: use.chosen, busy: false };
-  const [now, expect] = useOptimistic(asked);
-  const found = signals.findIndex(({ key }) => key === now.chosen);
+  const found = signals.findIndex(({ key }) => key === chosen);
   const at = found < 0 ? null : found;
-  const go = (href: string | undefined, next: Partial<typeof asked>) => {
-    if (!href) return;
-    startTransition(() => {
-      expect({ ...now, ...next, busy: true });
-      openPage(href);
-    });
-  };
-  const choose = (key: string) => go(hrefs[key], { chosen: key });
+  // The page already holds every collateral, so a choice asks nothing of the server (039/FR-005).
+  const go = (href: string | undefined) => { if (href) openPage(href); };
+  const choose = (key: string) => go(hrefs[key]);
   const header = (
     <>
       <div className="flex items-center justify-between gap-4">
@@ -636,7 +625,7 @@ export function ListSignals({
       </div>
       <p className="text-2xl font-semibold leading-[1.35] tracking-tight sm:text-4xl sm:leading-[1.3] lg:pointer-events-auto lg:w-fit ">
           <label htmlFor={`${id}-uso`}>Com<span className="sr-only"> o que está em uso?</span></label>{' '}
-          <select id={`${id}-uso`} aria-label="O que está em uso?" value={now.use} onChange={({ target }) => go(use.hrefs[target.value], { use: target.value, chosen: '' })} className={inline}>
+          <select id={`${id}-uso`} aria-label="O que está em uso?" value={use.chosen} onChange={({ target }) => go(use.hrefs[target.value])} className={inline}>
             <option value="">qualquer composto</option>
             {families.map(([type, label]) => (
               <optgroup key={type} label={label}>
@@ -648,7 +637,7 @@ export function ListSignals({
           </select>
           <br />
           <label htmlFor={`${id}-colateral`}>controlar</label>{' '}
-          <select id={`${id}-colateral`} aria-label="Qual colateral?" value={now.chosen} onChange={({ target }) => choose(target.value)} className={inline}>
+          <select id={`${id}-colateral`} aria-label="Qual colateral?" value={chosen} onChange={({ target }) => choose(target.value)} className={inline}>
             <option value="">o quê?</option>
             {signals.map((own) => (
               <option key={own.key} value={own.key}>{inSentence(own.label)}</option>
@@ -667,7 +656,6 @@ export function ListSignals({
       color={color}
       className={className}
       stacksOf={stacksOf}
-      busy={now.busy}
       onPick={(index) => { if (index !== at) choose(index === null ? '' : signals[index]?.key ?? ''); }}
       rest={(
         <nav aria-label="Tipo de item" className="flex flex-wrap items-baseline gap-x-5">

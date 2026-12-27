@@ -409,20 +409,21 @@ test.describe('Controle de danos', () => {
     await expect(all.getByRole('link', { name: /^Fonte/u })).toHaveCount(4);
   });
 
-  test('AC-037.5 a chosen collateral answers before its page arrives', async ({ page }) => {
+  test('AC-037.5 a chosen collateral answers without a new page', async ({ page }) => {
     await open(page, '/controle-de-danos');
-    let release = () => {};
-    const held = new Promise<void>((resolve) => { release = resolve; });
-    await page.route(/faixa=pressao/u, async (route) => {
-      await held;
-      await route.continue();
+    await expect(page.getByTestId('signal-items')).toHaveCount(0);
+    const asked: string[] = [];
+    await page.route(/controle-de-danos/u, async (route) => {
+      asked.push(route.request().url());
+      await route.abort();
     });
     await collaterals(page).getByRole('link', { name: /^Pressão/u }).click();
     await expect(page.getByTestId('signal-items')).toBeVisible();
-    await expect(board(page)).toHaveAttribute('aria-busy', 'true');
-    release();
     await expect(page).toHaveURL(/faixa=pressao/u);
-    await expect(board(page)).toHaveAttribute('aria-busy', 'false');
+    await expect(page.getByLabel('Qual colateral?')).toHaveValue('pressao');
+    await page.goBack();
+    await expect(page.getByTestId('signal-items')).toHaveCount(0);
+    expect(asked).toEqual([]);
   });
 
   test('AC-037.1, AC-037.2 lines join the names to the body, and a cause opens its own case', async ({ page }) => {

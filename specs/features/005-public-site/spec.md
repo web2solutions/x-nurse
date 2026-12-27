@@ -201,7 +201,7 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-037.2** — Given a chosen collateral, when the opening shows it, then the places where it acts stand on one side and its items on the other, its causes are named under the body, and a cause opens the case of that compound with the collateral kept.
 - **AC-037.3** — Given a collateral that comes from another (virilization from DHT), when it is chosen, then an item that lowers the driver is shown as acting there, and its line goes to the driver; and given a compound that a source leaves out of that path, then those items are not offered for it.
 - **AC-037.4** — Given a collateral without an item, when it is chosen, then the opening says so and shows the sourced advice on what to do.
-- **AC-037.5** — Given Controle de danos on a slow connection, when a visitor chooses a collateral, then the opening shows its case at once, marks itself as busy, and the address and the list follow.
+- **AC-037.5** — Given Controle de danos on a slow connection, when a visitor chooses a collateral, then the opening, the address, and the list show its case at once, without a request (039/FR-005).
 
 ## 7. Non-functional requirements
 
@@ -307,3 +307,4 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-25 | AC-037.1 (XNU-329), clarified: no collateral name is cut on a laptop. The author's own review of pull request 325 found the last one under the foot of the scene. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | AC-036.6 (XNU-329). CI without a graphics card showed that the scene waited for thirty slow frames before it got lighter, so the page did not answer. | Claude Code for Eduardo Almeida |
 | 2026-12-27 | FR-019 follows spec 039: the pages are generated files, and a missed refresh is repeated by the queue. The owner decided it on 2026-12-27. | Claude Code for Eduardo Almeida |
+| 2026-12-27 | AC-037.5 follows 039/FR-005: the browser already holds every collateral, so a choice asks nothing of the server and there is no busy state. | Claude Code for Eduardo Almeida |
