@@ -200,7 +200,7 @@ menus need a member session and were not read.
 - **AC-032.1** — Given the last step of a recipe, when Comi isto is chosen, then the diary has the recipe with the size shown.
 - **AC-032.2** — Given a food marked to avoid, when a recipe or a planned meal that has it opens, then that food is named, and the meal can still be planned and eaten.
 - **AC-033.1** — Given the committed catalog, when it is checked, then no two recipes have the same foods in the same proportion and each one records who reviewed it.
-- **AC-034.1** — Given a recipe below the minimum of its occasion, when the seed runs, then it is not published and the run names it.
+- **AC-034.1** — Given a recipe below the minimum of its occasion, when the seed runs, then it is not published and the run names it. When members already see an earlier version of it, they keep that version (037, section 10).
 - **AC-035.1** — Given that saving a tag fails, when the member taps it, then the tag returns to its previous state and the screen says so.
 - **AC-040.1** — Given chicken in today's diary, when Vegana opens, then chicken is marked as leaving the plate in text and not only by color.
 - **AC-040.2** — Given an empty diary, when a diet opens, then that part says there is nothing logged today, and the full day is still shown.
