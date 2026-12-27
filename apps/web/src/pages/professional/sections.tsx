@@ -98,24 +98,35 @@ export function GrantedContent({
         ) : null}
       </div>
     );
-    case 'record': return (
-      <div className="space-y-4">
-        <GrantedRecord {...content} />
-        {writable ? (
-          <GrantedRecordWrite
-            personId={personId}
-            token={token}
-            localDay={today}
-            onSaved={onWritten}
-          />
-        ) : null}
-      </div>
-    );
+    case 'record': {
+      const checkIn = content.checkIns.find((one) => one.localDay === today) ?? null;
+      return (
+        <div className="space-y-4">
+          <GrantedRecord {...content} />
+          {writable ? (
+            <GrantedRecordWrite
+              key={today}
+              personId={personId}
+              token={token}
+              localDay={today}
+              initial={checkIn}
+              onSaved={onWritten}
+            />
+          ) : null}
+        </div>
+      );
+    }
     default: return (
       <div className="space-y-4">
         <GrantedAssessment {...content} />
         {writable ? (
-          <GrantedAssessmentWrite personId={personId} token={token} onSaved={onWritten} />
+          <GrantedAssessmentWrite
+            key={content.assessment?.updatedOn ?? 'new'}
+            personId={personId}
+            token={token}
+            initial={content.assessment}
+            onSaved={onWritten}
+          />
         ) : null}
       </div>
     );

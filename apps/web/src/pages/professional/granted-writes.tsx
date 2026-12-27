@@ -257,13 +257,28 @@ const blankCheckIn = (localDay: string): DayCheckIn => ({
   localDay, hunger: null, energy: null, digestion: null, sleepHours: null, note: '',
 });
 
+const checkInFrom = (localDay: string, existing?: DayCheckIn | null): DayCheckIn => (
+  existing?.localDay === localDay
+    ? { ...blankCheckIn(localDay), ...existing, localDay }
+    : blankCheckIn(localDay)
+);
+
+const assessmentFrom = (existing: AssessmentInput | null | undefined): AssessmentInput => ({
+  history: existing?.history ?? '',
+  allergies: existing?.allergies ?? '',
+  restrictions: existing?.restrictions ?? '',
+  routine: existing?.routine ?? '',
+  reason: existing?.reason ?? '',
+});
+
 /** Records a daily check-in when the grant includes record (033/FR-009). */
 export function GrantedRecordWrite({
-  personId, token, localDay, onSaved,
+  personId, token, localDay, initial, onSaved,
 }: {
-  personId: string; token: string; localDay: string; onSaved: () => void;
+  personId: string; token: string; localDay: string; initial?: DayCheckIn | null;
+  onSaved: () => void;
 }) {
-  const [record, setRecord] = useState(() => blankCheckIn(localDay));
+  const [record, setRecord] = useState(() => checkInFrom(localDay, initial));
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const setScale = (key: 'hunger' | 'energy' | 'digestion', value: number) => {
@@ -315,7 +330,12 @@ export function GrantedRecordWrite({
             data-testid="professional-record-sleep"
             value={record.sleepHours ?? ''}
             onChange={(event) => {
-              const parsed = Number(event.target.value.replace(',', '.'));
+              const raw = event.target.value.trim();
+              if (raw === '') {
+                setRecord((prev) => ({ ...prev, sleepHours: null }));
+                return;
+              }
+              const parsed = Number(raw.replace(',', '.'));
               setRecord((prev) => ({
                 ...prev,
                 sleepHours: Number.isFinite(parsed) ? parsed : null,
@@ -346,13 +366,12 @@ export function GrantedRecordWrite({
 
 /** Updates assessment answers when the grant includes assessment (033/FR-009). */
 export function GrantedAssessmentWrite({
-  personId, token, onSaved,
+  personId, token, initial, onSaved,
 }: {
-  personId: string; token: string; onSaved: () => void;
+  personId: string; token: string; initial?: AssessmentInput | null;
+  onSaved: () => void;
 }) {
-  const [answers, setAnswers] = useState<AssessmentInput>({
-    history: '', allergies: '', restrictions: '', routine: '', reason: '',
-  });
+  const [answers, setAnswers] = useState<AssessmentInput>(() => assessmentFrom(initial));
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = () => {
