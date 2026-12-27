@@ -105,6 +105,7 @@ Only `Approved` (or later) specs may be implemented.
 | 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
+| 037 | Recipe review in the backoffice | Approved (XNU-405) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -177,6 +178,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0057 | Account mail through a local queue and an outside relay (supersedes 0009) | Accepted (spec 035) |
 | 0058 | Server protection without a company in front | Accepted (spec 035) |
 | 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
+| 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
 
 ## Security
 
