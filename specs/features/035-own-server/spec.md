@@ -94,6 +94,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-014 | A flood against the network is stopped before the server, and requests and connections are limited for each visitor. | Must |
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
 | FR-016 | The API and the site run in more than one instance when needed, and a release or the failure of one instance does not stop the product. | Must |
+| FR-017 | The owner watches the server and controls its services from a public address, with an account of their own. | Must |
 
 ### Acceptance criteria
 
@@ -163,6 +164,20 @@ mail records, and its present policy sends unsigned mail to quarantine.
   instance shows it.
 - **AC-016.4** — Given the refactored backend, when the present API tests and browser suites run,
   then they pass without a change to what they expect.
+- **AC-017.1** — Given `painel.x-coach.app`, when a person opens it, then nothing is shown before the
+  e-mail, the password, and the code of the phone of the owner. The owner creates the password on the
+  screen, by a link that the server makes, that is used once, and that ends in one hour. Later the
+  owner changes the e-mail, the password, and the phone on the screen.
+- **AC-017.2** — Given five errors from one address, when it tries again, then it is refused for
+  fifteen minutes and the other addresses are not. A code is accepted once. A session ends after 30
+  minutes without use, after 12 hours, and after any change of the account.
+- **AC-017.3** — Given an open session, when the owner restarts the API or the site, then no open request
+  is cut. The owner also stops and starts each one, returns to the former version, and pauses the
+  automatic release. A stop and a return ask for a new code. Nothing else can be asked of the server.
+- **AC-017.4** — Given the panel, when it shows a process, then no secret of its environment is shown,
+  and no data of a customer.
+- **AC-017.5** — Given that the API is stopped, or that a release is running, when the panel is open, then
+  it goes on.
 
 ## 7. Non-functional requirements
 
@@ -241,3 +256,4 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | FR-016 (Proposed): nginx, PM2 with Bun in cluster mode, more than one instance, and a backend on Elysia with the classes `Application` and `Server`, as the owner asked. Decision 0059 waits for approval | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-016 and decision 0059 approved by the owner, with Elysia, one step for each pull request | Claude Code for Eduardo Almeida |
 | 2026-12-27 | The owner decided: the first release already has the demo data and an account of every user type (FR-004, AC-004.2), and each green promotion of `main` reaches the server by itself, without cutting connections (FR-005, AC-005.2) | Claude Code for Eduardo Almeida |
+| 2026-12-27 | FR-017: a public panel for the processes, from the monitoring screen of the jumentix repository, with the e-mail of the owner as the user. Plan approved by the owner | Claude Code for Eduardo Almeida |

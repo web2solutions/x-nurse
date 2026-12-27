@@ -45,6 +45,7 @@
 | T-037 | PM2 files, systemd units, nginx upstreams, and the checks of the release, with every site instance in `SITE_INTERNAL_URL` | FR-006, FR-016 / AC-016.1, AC-016.2 | T-004, T-033 | XNU-406 | Reload, forced stop, and a broken version, in a container |
 | T-026 | Remove the former providers from the repository | FR-010 / AC-010.1 | T-025 | XNU-376 | Architecture test |
 | T-027 | `_dmarc` to `reject` after 14 clean days | FR-013 | T-025 | XNU-376 | Reports without a genuine failure |
+| T-038 | The panel of the processes (plan 2.13) | FR-017 / AC-017.1 to AC-017.5 | T-037 | XNU-485 | `panel.test.ts`; `panel-drill.sh` with a browser |
 | T-028 | **Owner:** approve the removal of the old server | — | T-025 | XNU-386 | Panel shows one server |
 
 ## Progress

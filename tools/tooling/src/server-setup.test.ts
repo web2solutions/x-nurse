@@ -8,7 +8,7 @@ import { describe, expect, it } from 'bun:test';
 const directory = 'infra/server';
 const read = (file: string) => readFileSync(path.join(directory, file), 'utf8');
 const files = readdirSync(directory, { recursive: true, encoding: 'utf8' })
-  .filter((file) => statSync(path.join(directory, file)).isFile());
+  .filter((file) => !file.endsWith('.test.ts') && statSync(path.join(directory, file)).isFile());
 
 describe('server setup (035/FR-002)', () => {
   it('has a checksum of the Bun version that the repository uses, for both machines', () => {
@@ -31,7 +31,7 @@ describe('server setup (035/FR-002)', () => {
   });
 
   it('035/T-018 installs outside the releases every script that the release command calls', () => {
-    const [, names] = /for name in ([a-z ]+); do\s+put "\$here\/\$name\.sh" "\/usr\/local\/lib\/xnurse/u.exec(read('setup.sh')) ?? [];
+    const [, names] = /for name in ([a-z -]+); do\s+put "\$here\/\$name\.sh" "\/usr\/local\/lib\/xnurse/u.exec(read('setup.sh')) ?? [];
     const installed = names?.split(' ') ?? [];
     const called = [...read('release.sh').matchAll(/\$lib\/([a-z-]+)\.sh/gu)].map(([, name]) => name!);
     expect(called).toEqual(expect.arrayContaining(['instances', 'backup', 'bun']));

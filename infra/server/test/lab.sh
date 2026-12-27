@@ -36,7 +36,8 @@ start_server() {
     --security-opt writable-cgroups=true --security-opt apparmor=unconfined \
     --cap-add SYS_ADMIN --cap-add NET_ADMIN --cap-add SYS_RESOURCE --cap-add SYS_PTRACE \
     --tmpfs /run --tmpfs /tmp --tmpfs /run/lock "$@" \
-    -v "$root/infra:/repo/infra:ro" -v "$root/.bun-version:/repo/.bun-version:ro" "$image" >/dev/null
+    -v "$root/infra:/repo/infra:ro" -v "$root/.bun-version:/repo/.bun-version:ro" \
+    -v "$root/packages/domain/src/totp.ts:/repo/packages/domain/src/totp.ts:ro" "$image" >/dev/null
 }
 
 # build_package COMMIT: the package of a release (T-017), built from the working tree, in the volume of

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel X-Nurse</title>
+  <link rel="stylesheet" href="/painel.css">
+  <script type="module" src="/painel.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Painel do servidor</h1>
+    <span id="stream" class="chip" data-tone="warn" role="status">Conectando</span>
+    <a class="end" href="/conta">Minha conta</a>
+    <form method="post" action="/sair"><button type="submit">Sair</button></form>
+  </header>
+  <main>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+    <section class="cards" aria-label="Servidor">
+      <article class="card">
+        <h2>Processador</h2>
+        <div class="measure"><canvas id="cpu-ring" class="ring" aria-hidden="true"></canvas>
+          <canvas id="cpu-line" class="line" aria-hidden="true"></canvas></div>
+        <p id="cpu-text">—</p>
+        <canvas id="cpu-cores" class="cores" aria-hidden="true"></canvas>
+        <p id="cpu-load" class="subtle">—</p>
+      </article>
+      <article class="card">
+        <h2>Memória</h2>
+        <div class="measure"><canvas id="memory-ring" class="ring" aria-hidden="true"></canvas>
+          <canvas id="memory-line" class="line" aria-hidden="true"></canvas></div>
+        <p id="memory-text">—</p>
+        <p id="memory-parts" class="subtle">—</p>
+      </article>
+      <article class="card">
+        <h2>Disco</h2>
+        <div class="measure"><canvas id="disk-ring" class="ring" aria-hidden="true"></canvas>
+          <canvas id="disk-line" class="line" aria-hidden="true"></canvas></div>
+        <p id="disk-text">—</p>
+        <p id="disk-rate" class="subtle">—</p>
+      </article>
+    </section>
+
+    <section class="cards" aria-label="Controles">
+      <article class="card" data-service="api">
+        <h2>API <span class="chip" data-state></span></h2>
+        <p class="subtle">Conta, dados e regras do produto.</p>
+        <div class="buttons">
+          <button type="button" data-action="reload-api">Reiniciar</button>
+          <button type="button" data-action="start-api">Iniciar</button>
+          <button type="button" class="danger" data-action="stop-api">Parar</button>
+        </div>
+      </article>
+      <article class="card" data-service="site">
+        <h2>Site <span class="chip" data-state></span></h2>
+        <p class="subtle">Páginas públicas.</p>
+        <div class="buttons">
+          <button type="button" data-action="reload-site">Reiniciar</button>
+          <button type="button" data-action="start-site">Iniciar</button>
+          <button type="button" class="danger" data-action="stop-site">Parar</button>
+        </div>
+      </article>
+      <article class="card">
+        <h2>Versão</h2>
+        <p id="release">—</p>
+        <p id="former" class="subtle">—</p>
+        <p id="automatic" class="subtle">—</p>
+        <div class="buttons">
+          <button type="button" class="danger" data-action="return">Voltar à anterior</button>
+          <button type="button" id="toggle-update" data-action="update-off">Pausar deploy</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="card" aria-labelledby="processes-title">
+      <h2 id="processes-title">Processos</h2>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="processes-title">
+        <table>
+          <thead><tr>
+            <th scope="col">Processo</th><th scope="col">Estado</th><th scope="col">CPU</th>
+            <th scope="col">Memória</th><th scope="col">Reinícios</th><th scope="col">No ar há</th>
+          </tr></thead>
+          <tbody id="processes"></tbody>
+        </table>
+      </div>
+      <p id="no-process" class="subtle">Nenhum processo em execução.</p>
+    </section>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <label for="confirm-code">Código novo do celular</label>
+      <input id="confirm-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
+        title="Seis dígitos" maxlength="6" required>
+      <div class="buttons">
+        <button type="button" id="confirm-cancel">Cancelar</button>
+        <button type="submit" value="go" class="danger" id="confirm-go"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

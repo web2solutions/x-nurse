@@ -18,12 +18,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [setup, instances, release]
+        name: [setup, instances, release, panel]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Only this drill has a browser, which runs outside the disposable server.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.name == 'panel'
+        with:
+          bun-version-file: .bun-version
+      - name: Install the browser of the panel drill
+        if: matrix.name == 'panel'
+        run: |
+          bun run install:frozen
+          bun x playwright install --with-deps chromium
       - name: Run the drill in a disposable Ubuntu
         run: infra/server/test/${{ matrix.name }}-drill.sh

@@ -28,7 +28,7 @@ returned="$state/nftables.returned"
 return_seconds="${FIREWALL_RETURN_SECONDS:-300}"
 packages=(
   age ca-certificates certbot curl fail2ban git jq nftables nginx openssh-server postfix postgresql-16
-  python3-systemd rclone sudo unattended-upgrades unzip zstd
+  python3-systemd qrencode rclone sudo unattended-upgrades unzip zstd
 )
 changes=0
 
@@ -87,7 +87,7 @@ install_packages() {
 
 create_users() {
   local name
-  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup; do
+  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup xnurse-panel; do
     if ! id "$name" >/dev/null 2>&1; then
       useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$name"
       changed "user $name"
@@ -163,10 +163,10 @@ install_gh() {
 # that a package cannot change how it is checked.
 install_commands() {
   local name
-  for name in release instances backup bun settings secret certificate update; do
+  for name in release instances backup bun settings secret certificate update panel-link; do
     put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755
   done
-  for name in release settings secret certificate update; do
+  for name in release settings secret certificate update panel-link; do
     link "/usr/local/lib/xnurse/$name.sh" "/usr/local/sbin/xnurse-$name"
   done
 }
@@ -239,12 +239,41 @@ set_services() {
   fi
   set_nginx
   put "$files/fail2ban-limits.conf" /etc/fail2ban/filter.d/xnurse-limits.conf
+  put "$files/fail2ban-panel.conf" /etc/fail2ban/filter.d/xnurse-panel.conf
   put "$files/fail2ban.local" /etc/fail2ban/jail.d/xnurse.local
-  activate fail2ban /etc/fail2ban/filter.d/xnurse-limits.conf /etc/fail2ban/jail.d/xnurse.local \
+  activate fail2ban /etc/fail2ban/filter.d/xnurse-{limits,panel}.conf /etc/fail2ban/jail.d/xnurse.local \
     -- systemctl restart fail2ban
   set_mail
   set_product_units
   set_jobs
+  set_panel
+}
+
+# The panel (T-038) stays outside PM2 and outside the releases: it answers while the product is down, and
+# no release replaces it. Bun makes one file of each program, so nothing is installed for it.
+set_panel() {
+  local name target=/usr/local/lib/xnurse/panel units=() programs=()
+  for name in panel agent client/painel client/criar; do
+    /opt/xnurse/bun/current/bun build "$here/panel/$name.ts" --minify-syntax --target \
+      "$(case "$name" in client/*) echo browser ;; *) echo bun ;; esac)" \
+      --outfile "$work/panel/${name##*/}.js" > "$work/bundle.log" 2>&1 \
+      || { cat "$work/bundle.log" >&2; fail "$name of the panel was not built"; }
+    put "$work/panel/${name##*/}.js" "$target/${name##*/}.js"
+    programs+=("$target/${name##*/}.js")
+  done
+  for name in entrar.html criar.html celular.html conta.html painel.html painel.css; do put "$here/panel/$name" "$target/$name"; done
+  for name in xnurse-panel-agent xnurse-panel; do
+    put "$files/$name.service" "/etc/systemd/system/$name.service"
+    units+=("/etc/systemd/system/$name.service")
+  done
+  activate panel-units "${units[@]}" -- systemctl daemon-reload
+  for name in xnurse-panel-agent xnurse-panel; do
+    if ! systemctl --quiet is-enabled "$name"; then
+      systemctl --quiet enable "$name"
+      changed "$name starts with the server"
+    fi
+  done
+  activate panel "${units[@]}" "${programs[@]}" -- systemctl restart xnurse-panel-agent xnurse-panel
 }
 
 # A public name gets its pages once its certificate exists: nginx refuses a file that names none.
@@ -258,7 +287,7 @@ set_nginx() {
     put "$files/nginx/xnurse-$name.conf" "/etc/nginx/conf.d/xnurse-$name.conf"
     targets+=("/etc/nginx/conf.d/xnurse-$name.conf")
   done
-  for name in x-coach.app api.x-coach.app office.x-coach.app; do
+  for name in x-coach.app api.x-coach.app office.x-coach.app painel.x-coach.app; do
     if [ -e "/etc/letsencrypt/live/$name/fullchain.pem" ]; then
       put "$files/nginx/$name.conf" "/etc/nginx/sites-enabled/$name.conf"
       targets+=("/etc/nginx/sites-enabled/$name.conf")

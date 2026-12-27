@@ -1,0 +1,28 @@
+# 035/FR-017 (T-038), written by infra/server/setup.sh: the side of the panel that reads the processes and
+# runs the fixed actions. Only the panel reaches its socket.
+[Unit]
+Description=X-Nurse panel agent
+
+[Service]
+User=root
+Group=xnurse-panel
+RuntimeDirectory=xnurse-panel
+RuntimeDirectoryMode=0750
+UMask=0007
+ExecStart=/opt/xnurse/bun/current/bun /usr/local/lib/xnurse/panel/agent.js
+Restart=always
+RestartSec=2
+MemoryMax=200M
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

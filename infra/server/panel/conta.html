@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minha conta · Painel X-Nurse</title>
+  <link rel="stylesheet" href="/painel.css">
+</head>
+<body class="door">
+  <main>
+    <p><a href="/">Voltar ao painel</a></p>
+    <h1>Minha conta</h1>
+    <p class="refusal" role="alert">{{mensagem}}</p>
+    <form method="post" action="/conta" class="card">
+      <h2>E-mail e senha</h2>
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" autocomplete="username" value="{{email}}" required>
+      <label for="nova">Senha nova</label>
+      <input id="nova" name="nova" type="password" autocomplete="new-password" minlength="14"
+        aria-describedby="regra">
+      <p id="regra" class="subtle">Pelo menos 14 caracteres. Deixe vazia para manter a atual.</p>
+      <label for="repetida">Repita a senha nova</label>
+      <input id="repetida" name="repetida" type="password" autocomplete="new-password">
+      <label for="senha">Senha atual</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      <label for="codigo">Código novo do celular</label>
+      <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code"
+        pattern="[0-9 ]{6,7}" title="Seis dígitos" maxlength="7" required>
+      <button class="primary" type="submit">Salvar</button>
+    </form>
+    <form method="post" action="/conta/celular" class="card">
+      <h2>Trocar de celular</h2>
+      <p class="subtle">O atual funciona até o novo dar o primeiro código.</p>
+      <label for="senha-celular">Senha atual</label>
+      <input id="senha-celular" name="senha" type="password" autocomplete="current-password" required>
+      <label for="codigo-celular">Código do celular atual</label>
+      <input id="codigo-celular" name="codigo" inputmode="numeric" autocomplete="one-time-code"
+        pattern="[0-9 ]{6,7}" title="Seis dígitos" maxlength="7" required>
+      <button type="submit">Trocar de celular</button>
+    </form>
+  </main>
+</body>
+</html>

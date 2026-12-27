@@ -634,6 +634,27 @@ What the tests decided:
 PostgreSQL with 1 GB, and 250 MB for the system: about 2.9 GB. A second site instance passes 80%
 and needs a larger server. The load test of phase E measures it.
 
+### 2.13 The panel (XNU-485)
+
+`infra/server/panel/` has two programs, which `setup.sh` builds with Bun and runs under systemd, outside PM2 and outside
+the releases (decision 0061).
+
+| Part | Work |
+| --- | --- |
+| `xnurse-panel` | Its own user, without rights, on `127.0.0.1:8090` behind nginx. Account, session, pages, and the live stream |
+| `xnurse-panel-agent` | Root. Answers only on a local socket that only the panel opens. Reads the two PM2 by their sockets, and runs the closed list of `actions.ts`, one at a time, each in a systemd unit of its own |
+| `xnurse-panel-link EMAIL` | Makes the link of the first access. It also replaces a lost password or phone |
+
+A restart is `instances.sh reload`, and never the restart of PM2, which cuts connections. A stop and a start use systemd.
+A service that was stopped starts again with the next release or restart of the server, and the screen says so. One reading
+each two seconds serves every open page. Without an open page there is none.
+
+The account is in `/var/lib/xnurse-panel`, which only the panel reads: the e-mail, the Argon2 hash, and the key of the
+codes. The panel stays outside the database of the product, so that it works without it.
+
+`infra/server/test/panel-drill.sh` drives the real panel with a browser, behind the real nginx and PM2, with a stand-in for
+the product. `instances-drill.sh` covers the same reload with the real one.
+
 ## 3. Requirement coverage
 
 | Requirement | Design element(s) | Test strategy |
