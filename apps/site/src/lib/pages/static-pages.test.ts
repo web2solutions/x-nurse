@@ -122,7 +122,7 @@ describe('PageStore (039/FR-001)', () => {
     await Bun.sleep(5);
     await store.write('/a/b', Buffer.from('text'));
     expect((await stat(target)).mtimeMs).toBe(mtimeMs);
-    expect(await readdir(path.join(folder, 'a'))).toEqual(['b.html', 'b.html.gz']);
+    expect((await readdir(path.join(folder, 'a'))).sort()).toEqual(['b.html', 'b.html.gz']);
     await store.remove('/a/b');
     expect(await store.addresses()).toEqual([]);
     await store.remove('/..');
