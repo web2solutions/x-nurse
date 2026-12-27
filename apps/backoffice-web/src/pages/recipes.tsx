@@ -306,10 +306,11 @@ export function RecipesPage() {
       try {
         await loadList();
         await loadRecipe(last.id);
+        visit({ filter, recipe: last.id });
       } catch (failure) {
+        // Opening the recipe would clear the warning, so the screen stays where it is.
         outdated(failure);
       }
-      visit({ filter, recipe: last.id });
     } catch (failure) {
       failed(failure);
       const left = undoLeft(last.sent);

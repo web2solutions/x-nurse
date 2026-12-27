@@ -237,6 +237,26 @@ describe('037 the Receitas area against the live API', () => {
     expect((await detail(first!.id)).state).toBe('reread');
   }, 60_000);
 
+  test('037/FR-009 the warning of an old screen stays after an undo', async () => {
+    const [first, second] = recipes;
+    page = await mount(`?estado=reread&receita=${first!.id}`);
+    await opened(first!.name);
+    await press('a');
+    await opened(second!.name);
+    const { adminRecipes } = ApiClient.prototype;
+    ApiClient.prototype.adminRecipes = () => Promise.reject(new Error('offline'));
+    try {
+      await click('Desfazer');
+      await until(() => document.body.textContent!.includes('Decisão desfeita.'), 'the undo');
+      await page.act(async () => { await FrontEndCoverage.pause(500); });
+      expect(find('[role="alert"]')?.textContent).toStartWith('Foi salvo, mas a tela');
+      expect(text('recipe-name')).toBe(second!.name);
+    } finally {
+      ApiClient.prototype.adminRecipes = adminRecipes;
+    }
+    expect((await detail(first!.id)).state).toBe('reread');
+  }, 60_000);
+
   test('037/FR-009 a decision that took too long to answer offers no undo', async () => {
     const [first] = recipes;
     page = await mount(`?estado=reread&receita=${first!.id}`);
