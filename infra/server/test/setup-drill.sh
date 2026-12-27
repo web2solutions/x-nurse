@@ -37,7 +37,7 @@ snapshot() {
 start_server
 docker run -d --name "$name-client" --network "$name" "$image" sleep infinity >/dev/null
 
-server shellcheck -S warning -x --source-path=/repo /repo/infra/server/{setup,backup,instances,package,release-gate}.sh /repo/infra/server/test/{lab,setup-drill,instances-drill}.sh
+server shellcheck -S warning -x --source-path=/repo /repo/infra/server/{setup,backup,bun,instances,package,release,release-gate}.sh /repo/infra/server/test/{lab,setup-drill,instances-drill,release-drill}.sh
 pass "shellcheck"
 client ssh-keygen -q -t ed25519 -N '' -C owner -f /root/key
 client cat /root/key.pub | docker exec -i "$name-server" bash -c 'mkdir -p -m 700 /root/.ssh
@@ -105,6 +105,8 @@ pass "22 accepts about six quick sessions from one address, on IPv4 and IPv6"
 echo "== services"
 expect "xnurse-setup" "$(server ls /var/lib)" "state directory"
 expect "$(cat "$root/.bun-version")" "$(server bash -c '/opt/xnurse/bun/current/bun --version')" "Bun of .bun-version"
+expect "$(sed -nE 's/.*gh_([0-9.]+)_linux_amd64.*/gh version \1 /p' "$root/infra/server/gh.sha256")" "$(server /opt/xnurse/gh/current/gh --version)" "gh of gh.sha256"
+expect "usage: xnurse-release" "$(server xnurse-release 2>&1 || true)" "the release command is installed"
 expect "localhost|1GB|40|8MB" "$(server bash -c "cd / && sudo -u postgres psql -qtAX -F '|' -c \"select current_setting('listen_addresses'), current_setting('shared_buffers'), current_setting('max_connections'), current_setting('work_mem')\"")" "PostgreSQL has its limits"
 expect "loopback-only" "$(server postconf -h inet_interfaces)" "Postfix listens on the machine only"
 expect "Currently banned" "$(server fail2ban-client status sshd)" "fail2ban watches sshd"
