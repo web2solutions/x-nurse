@@ -113,8 +113,8 @@ This adds one row to the role matrix of 003 section 6.1:
 | FR-014 | Each recipe keeps its history: every decision with the operator, the date and time, the note, and the version that was read. A decision is never edited. A new one is added after it. | Must |
 | FR-015 | Each decision, each undo, and each replaced menu dish enters the audit of 003/FR-018, with the state before and after. | Must |
 | FR-016 | A decision applies only to the version that the operator had on the screen. If the recipe or its state changed meanwhile, the decision is not saved, and the screen shows what changed. | Must |
-| FR-017 | After a decision of an operator, the import never changes the state of that recipe on its own. When the file brings the same version, nothing changes. When it brings another version, members keep the version that was approved, and the new one waits for review beside it, with the differences marked. A recipe without an approved version stays out of the member catalog. | Must |
-| FR-018 | Until an operator decides about a recipe, the review written in the file counts: read one by one is approved, and approved together is to read again. Both stay published, as the owner ordered on 2026-12-25. | Must |
+| FR-017 | After an operator decided about a recipe, or saved an edited preparation of it (FR-027), the import never changes the state of that recipe on its own. When the file brings the same version, nothing changes. When it brings another version, members keep the version that was approved, and the new one waits for review beside it, with the differences marked. A recipe without an approved version stays out of the member catalog. | Must |
+| FR-018 | Until an operator decides about a recipe or edits it, the review written in the file counts: read one by one is approved, and approved together is to read again. Both stay published, as the owner ordered on 2026-12-25. | Must |
 | FR-019 | A recipe that left the file is retired. If the last decision of an operator was to approve it, it stays published. The import reports each recipe whose state differs from what the file asks for. | Must |
 | FR-020 | A recipe is never deleted. When it leaves the catalog, the diary keeps its entries, a planned meal keeps its foods, and an old link still opens it, as today (029/T-021). | Must |
 | FR-021 | A decision reaches the member lists, the dishes that Agora and Semana suggest, the menus, and the suggestions of spec 025 on their next read. Public pages that change follow 003/FR-029. | Must |
@@ -218,6 +218,7 @@ Any state may receive a new decision, except that Bloqueada cannot be approved.
 - A step names a food, and its removal leaves that food without a step: the rule of the steps
   (029/FR-033) blocks the approval and names the food.
 - An undo comes after another operator decided: the undo is not accepted (FR-016).
+- An undo comes after the time of FR-009: the undo is not accepted, and the screen shows the current state.
 - The hosted database is not refreshed: the area does not work there until the owner turns the
   refresh on (019/FR-011). No step of this spec turns it on.
 
