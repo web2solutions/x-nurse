@@ -1,5 +1,5 @@
 import type {
-  FoodMeasure, FoodRef, FoodShelfStore, MealTies, SavedMeal,
+  FoodMeasure, FoodRef, FoodShelfStore, HomeFoodStore, MealTies, SavedMeal,
 } from '@x-nurse/application';
 import { Barcode, OwnFood, type LoggedNutrientValues } from '@x-nurse/domain';
 import { type Sequelize, type Transaction, UniqueConstraintError } from 'sequelize';
@@ -24,7 +24,7 @@ type ItemRow = {
   grams: string;
 };
 
-type MarkTable = 'favorite_foods' | 'avoided_foods';
+type MarkTable = 'favorite_foods' | 'avoided_foods' | 'home_foods';
 
 type MeasureRow = {
   id: string | null;
@@ -50,11 +50,11 @@ const ownFood = (row: OwnFoodRow): OwnFood => new OwnFood({
 });
 
 /**
- * Own foods, favorites, foods to avoid, measures, saved meals, and recipes of one account
- * (014/FR-010 to FR-012, FR-045 to FR-047), read and written as app_customer under the forced
- * account policy. The published measures are shared and read-only.
+ * Own foods, favorites, foods to avoid, foods at home, measures, saved meals, and recipes of one
+ * account (014/FR-010 to FR-012, FR-045 to FR-047, 029/FR-030), read and written as app_customer
+ * under the forced account policy. The published measures are shared and read-only.
  */
-export default class PostgresFoodShelfStore implements FoodShelfStore {
+export default class PostgresFoodShelfStore implements FoodShelfStore, HomeFoodStore {
   readonly #sequelize: Sequelize;
 
   constructor(sequelize: Sequelize) {
@@ -142,6 +142,35 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
 
   async setAvoided(memberId: string, food: FoodRef, avoided: boolean): Promise<void> {
     await this.#mark(memberId, 'avoided_foods', food, avoided);
+  }
+
+  async homeFoods(memberId: string): Promise<FoodRef[]> {
+    return this.#marked(memberId, 'home_foods');
+  }
+
+  async setHomeFoods(memberId: string, foods: readonly FoodRef[]): Promise<void> {
+    const kept = {
+      memberId,
+      catalog: `{${foods.flatMap(({ foodId }) => foodId ?? []).join(',')}}`,
+      own: `{${foods.flatMap(({ ownFoodId }) => ownFoodId ?? []).join(',')}}`,
+    };
+    await withAccount(this.#sequelize, memberId, async (transaction) => {
+      await this.#run(
+        transaction,
+        `DELETE FROM home_foods WHERE account_id = :memberId
+           AND (food_id IS NULL OR food_id <> ALL (CAST(:catalog AS uuid[])))
+           AND (own_food_id IS NULL OR own_food_id <> ALL (CAST(:own AS uuid[])))`,
+        kept,
+      );
+      await this.#run(
+        transaction,
+        `INSERT INTO home_foods (account_id, food_id, own_food_id)
+         SELECT CAST(:memberId AS uuid), f, CAST(NULL AS uuid) FROM unnest(CAST(:catalog AS uuid[])) AS f
+         UNION ALL SELECT CAST(:memberId AS uuid), NULL, o FROM unnest(CAST(:own AS uuid[])) AS o
+         ON CONFLICT DO NOTHING`,
+        kept,
+      );
+    });
   }
 
   async measures(memberId: string): Promise<FoodMeasure[]> {
@@ -310,7 +339,8 @@ export default class PostgresFoodShelfStore implements FoodShelfStore {
 
   async purge(memberId: string): Promise<void> {
     await [
-      'favorite_foods', 'avoided_foods', 'member_measures', 'saved_meals', 'own_foods',
+      'favorite_foods', 'avoided_foods', 'home_foods', 'member_measures', 'saved_meals',
+      'own_foods',
     ].reduce(async (previous, table) => {
       await previous;
       await this.#query(memberId, `DELETE FROM ${table} WHERE account_id = :memberId`);

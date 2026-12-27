@@ -721,12 +721,99 @@ describe('024/AC-006.2 nutrition actions on the member API', () => {
       expect(await holders()).toMatchObject([{ name }]);
       await press(control(host, dialog), 'Confirmar exclusão');
       await untilGone(host, id('nutrition-own-food-form'));
-      expect(await holders()).toEqual([]);
-      const { ownFoods } = await api.foodShelf(live.memberToken);
-      expect(ownFoods.find((food) => food.name === name)).toBeUndefined();
-      expect(ownFoods.find((food) => food.ownFoodId === previous.ownFoodId)?.label?.barcode)
-        .toBeNull();
+      expect(host.querySelector(`[aria-label="Editar ${name}"]`)).toBeNull();
+      // The server deletes it only when the time to undo is over (029/FR-005).
+      expect(await holders()).toMatchObject([{ name }]);
     });
+    // Leaving the page deletes it at once.
+    const deleted = async (start = Date.now()): Promise<void> => {
+      if ((await holders()).length === 0) return;
+      if (Date.now() - start >= 20000) throw new Error('Still stored');
+      await FrontEndCoverage.pause(50);
+      await deleted(start);
+    };
+    await deleted();
+    const { ownFoods } = await api.foodShelf(live.memberToken);
+    expect(ownFoods.find((food) => food.ownFoodId === previous.ownFoodId)?.label?.barcode)
+      .toBeNull();
+  });
+
+  test('029/FR-005 an own food, its measure, and its marks go back', async () => {
+    const own = await api.saveOwnFood(live.memberToken, {
+      name: 'Granola da casa',
+      brand: null,
+      portionGrams: 40,
+      values: {
+        calories: 160,
+        protein: 4,
+        carbohydrate: 28,
+        fat: 4,
+        sodium: null,
+        fiber: null,
+        calcium: null,
+      },
+    });
+    const stored = async () => {
+      const { ownFoods, measures, avoided } = await api.foodShelf(live.memberToken);
+      return {
+        food: ownFoods.find(({ ownFoodId }) => ownFoodId === own.ownFoodId),
+        measures: measures.filter(({ ownFoodId }) => ownFoodId === own.ownFoodId)
+          .map(({ label }) => label),
+        avoided: avoided.some(({ ownFoodId }) => ownFoodId === own.ownFoodId),
+      };
+    };
+    await visit('/nutricao/alimentos', async (host) => {
+      // The notice of an earlier write may still be open, so the newest one is pressed.
+      const pressUndo = async () => {
+        const newest = [...host.querySelectorAll('button')]
+          .filter((node) => node.textContent?.trim() === 'Desfazer').at(-1);
+        await act(async () => newest!.click());
+      };
+      const undo = async () => {
+        await pressUndo();
+        await FrontEndCoverage.waitUntilText(host, act, /Desfeito/u);
+      };
+      await waitFor(host, id('foods-search'));
+      await press(host, 'Meus');
+      const row = id(`nutrition-food-${own.ownFoodId}`);
+      await click(host, row);
+      const sheet = await waitFor(host, id(`food-sheet-${own.ownFoodId}`));
+      await fill(sheet, 'input[placeholder="pote pequeno"]', 'Xícara');
+      await fill(sheet, 'input[type="number"]', '80');
+      await click(sheet, id('measure-add'));
+      await waitFor(sheet, '[aria-label="Excluir Xícara"]');
+      await undo();
+      await untilGone(sheet, '[aria-label="Excluir Xícara"]');
+      expect((await stored()).measures).toEqual([]);
+      await click(sheet, id('food-avoid'));
+      await waitFor(sheet, `${id('food-avoid')}[aria-pressed="true"]`);
+      expect((await stored()).avoided).toBe(true);
+      await press(sheet, 'Editar');
+      const form = await waitFor(host, id('nutrition-own-food-form'));
+      await press(form, 'Excluir');
+      await press(form, 'Confirmar exclusão');
+      await untilGone(host, row);
+      expect((await stored()).food).toEqual(own);
+      await pressUndo();
+      await waitFor(host, row);
+    });
+    expect(await stored()).toEqual({ food: own, measures: [], avoided: true });
+  });
+
+  test('029/FR-030 a food at home is marked and taken back in the kitchen', async () => {
+    const home = async () => (await api.homeFoods(live.memberToken)).foods.map(({ name }) => name);
+    await visit('/nutricao/alimentos', async (host) => {
+      await click(host, id('kitchen-line'));
+      await fill(host, id('pantry-search'), 'Milho');
+      const tile = id(`pantry-${corn}`);
+      await click(host, tile);
+      await waitFor(host, `${tile}[aria-pressed="true"]`);
+      await FrontEndCoverage.waitUntilText(host, act, /1 alimento/u);
+      await press(host, 'Desfazer');
+      await waitFor(host, `${tile}[aria-pressed="false"]`);
+      await FrontEndCoverage.waitUntilText(host, act, /0 alimentos/u);
+    });
+    expect(await home()).toEqual([]);
   });
 
   test('021/AC-011.2 AC-012.1 reviews estimates and saves only catalog nutrients', async () => {

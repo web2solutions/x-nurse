@@ -170,6 +170,10 @@ export type {
 } from './nutrition-evolution';
 export { default as ServedDietMenus } from './served-diet-menus';
 export { default as DishBook } from './dish-book';
+export { default as HomeFoods } from './home-foods';
+export type {
+  HomeFoodStore, HomeFoodsView, KitchenDishView, KitchenPage,
+} from './home-foods';
 export type {
   CatalogDishRecord, Dish, DishCatalog, MemberDishShelf,
 } from './dish-book';

@@ -201,6 +201,50 @@ test('AC-047.2 a member counts with their own measure, which nobody else sees', 
   expect(JSON.stringify(await other.json())).not.toContain('pote azul');
 });
 
+test('029/FR-005 a measure and a food to avoid go back from the sheet of the food', async ({ page, request }) => {
+  test.setTimeout(150_000);
+  const name = `Farofa ${Date.now()}`;
+  const [foodId] = await seedFoods([{ namePt: name, nutrients: { calories: 400 } }]);
+  const a = await member(request, 'sheet-undo');
+  const shelf = async () => {
+    const answer = await request.get(`${api}/v1/app/nutrition/shelf`, { headers: bearer(a.token) });
+    const { measures, avoided } = await answer.json() as {
+      measures: { id: string | null; label: string; grams: number }[]; avoided: { name: string }[];
+    };
+    return {
+      measures: measures.filter(({ id }) => id !== null).map(({ label, grams }) => [label, grams]),
+      avoided: avoided.map((food) => food.name),
+    };
+  };
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await openFoods(page);
+  await findFood(page, foodId!, name);
+  await page.getByTestId(`nutrition-food-${foodId}`).click();
+  const undo = page.getByRole('button', { name: 'Desfazer' });
+  const drop = page.getByRole('button', { name: 'Excluir pote azul' });
+  const add = async () => {
+    await page.getByLabel('Minha medida').fill('pote azul');
+    await page.getByLabel('Gramas').fill('35');
+    await page.getByTestId('measure-add').click();
+    await expect(drop).toBeVisible();
+  };
+  await add();
+  await undo.click();
+  await expect(drop).toHaveCount(0);
+  await expect.poll(shelf).toEqual({ measures: [], avoided: [] });
+  await add();
+  await drop.click();
+  await expect(page.getByText('pote azul excluída')).toBeVisible();
+  await undo.last().click();
+  await expect(drop).toBeVisible();
+  await page.getByTestId('food-avoid').click();
+  await expect(page.getByText(`${name} entrou nos alimentos a evitar`)).toBeVisible();
+  await undo.last().click();
+  await expect(page.getByTestId('food-avoid')).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(shelf).toEqual({ measures: [['pote azul', 35]], avoided: [] });
+});
+
 test('AC-048.1 recipes, foods to avoid, and own measures are exported and deleted', async ({ request }) => {
   test.setTimeout(120_000);
   const [foodId] = await seedFoods([{ namePt: `Exporta ${Date.now()}`, nutrients: { calories: 100 } }]);

@@ -55,6 +55,24 @@ export const keyOf = (food: Pick<ShelfFood, 'ownFoodId' | 'foodId' | 'name'>): s
   food.ownFoodId ?? food.foodId ?? food.name
 );
 
+/** The shelf without the own foods that are on their way out (029/FR-005). */
+export function shelfWithout(shelf: FoodShelfView, gone: ReadonlySet<string>): FoodShelfView {
+  if (gone.size === 0) {
+    return shelf;
+  }
+  const stays = ({ ownFoodId }: { ownFoodId: string | null }) => (
+    ownFoodId === null || !gone.has(ownFoodId)
+  );
+  return {
+    ...shelf,
+    recent: shelf.recent.filter(({ food }) => stays(food)),
+    favorites: shelf.favorites.filter(stays),
+    avoided: shelf.avoided.filter(stays),
+    ownFoods: shelf.ownFoods.filter(stays),
+    measures: shelf.measures.filter(stays),
+  };
+}
+
 /** A catalog search result in the shape the logger picks from. */
 export function pickOf(food: FoodView): ShelfFood {
   const { servingUnit: unit, servingSizeGrams: grams } = food;

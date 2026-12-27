@@ -24,7 +24,9 @@ import { seenIn } from './plan-data';
 import { MealPanel, portionsOf } from './meal-panel';
 import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
-import { undoLog, useFoodShelf, type Run } from './use-nutrition';
+import {
+  undoLog, useFoodShelf, useWithheldFoods, type Run,
+} from './use-nutrition';
 
 /** How the day stays after saving, before saving (014/FR-005). */
 function Preview({ day, items }: { day: NutritionDayView; items: readonly BasketItem[] }) {
@@ -70,7 +72,10 @@ export function Logger({
   const [slot, setSlot] = useState(initialSlot);
   const [eatenAt, setEatenAt] = useState(time);
   const [chosen, setItems] = useState<readonly BasketItem[]>([]);
-  const items = withMeasures(shelf.data, chosen);
+  const gone = useWithheldFoods();
+  // An own food whose creation was undone cannot be logged.
+  const items = withMeasures(shelf.data, chosen)
+    .filter(({ food }) => food.ownFoodId === null || !gone.has(food.ownFoodId));
   const [reviewing, setReviewing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [ownFood, setOwnFood] = useState<{ food: ShelfFood | null; code?: string } | null>(null);

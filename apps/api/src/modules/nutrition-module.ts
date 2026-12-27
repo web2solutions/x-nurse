@@ -8,6 +8,7 @@ import NutritionDayController from '../nutrition-day-controller';
 import NutritionDietController from '../nutrition-diet-controller';
 import NutritionEvolutionController from '../nutrition-evolution-controller';
 import NutritionGrantController from '../nutrition-grant-controller';
+import NutritionKitchenController from '../nutrition-kitchen-controller';
 import NutritionPlanController from '../nutrition-plan-controller';
 import NutritionRoutineController from '../nutrition-routine-controller';
 import NutritionServices from '../nutrition-services';
@@ -31,6 +32,8 @@ export default class NutritionModule implements Module {
   readonly #plan: NutritionPlanController;
 
   readonly #evolution: NutritionEvolutionController;
+
+  readonly #kitchen: NutritionKitchenController;
 
   readonly #diets: NutritionDietController;
 
@@ -75,6 +78,9 @@ export default class NutritionModule implements Module {
       services: nutritionServices, accountOf: readAccess,
     });
     this.#evolution = new NutritionEvolutionController({
+      services: nutritionServices, accountOf: readAccess,
+    });
+    this.#kitchen = new NutritionKitchenController({
       services: nutritionServices, accountOf: readAccess,
     });
     this.#diets = new NutritionDietController({
@@ -142,6 +148,9 @@ export default class NutritionModule implements Module {
       .add('PUT', nutritionPaths.memberSavedMeal, (request) => (
         this.#nutritionDay.updateSavedMeal(request)
       ))
+      .add('GET', nutritionPaths.memberHomeFoods, (request) => this.#kitchen.foods(request))
+      .add('PUT', nutritionPaths.memberHomeFoods, (request) => this.#kitchen.saveFoods(request))
+      .add('GET', nutritionPaths.memberKitchen, (request) => this.#kitchen.dishes(request))
       .add('PUT', nutritionPaths.memberAvoided, (request) => this.#nutritionDay.setAvoided(request))
       .add('POST', nutritionPaths.memberMeasures, (request) => (
         this.#nutritionDay.addMeasure(request)

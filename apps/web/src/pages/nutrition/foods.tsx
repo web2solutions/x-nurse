@@ -16,6 +16,7 @@ import { CodeReader } from './code-reader';
 import { foodsCopy, noFood } from './copy';
 import { FoodCompare } from './food-compare';
 import { FoodSheet } from './food-sheet';
+import { Kitchen, KitchenLine } from './kitchen';
 import { Notice } from './notice';
 import { OwnFoodForm } from './own-food-form';
 import { CategoryGrid, FoodRow } from './picker';
@@ -25,9 +26,10 @@ import {
 import { useFoodSearch, useFoodShelf, useRun } from './use-nutrition';
 import { markFavorite } from './saved-meals';
 
-type Part = 'catalog' | 'favorites' | 'avoided' | 'own' | 'recipes';
+type Part = 'home' | 'catalog' | 'favorites' | 'avoided' | 'own' | 'recipes';
 
 const parts: { id: Part; label: string }[] = [
+  { id: 'home', label: 'Em casa' },
   { id: 'catalog', label: 'Catálogo' },
   { id: 'recipes', label: 'Receitas' },
   { id: 'own', label: 'Meus' },
@@ -122,6 +124,7 @@ export function NutritionFoodsPage() {
           {category}
         </Button>
       )}
+      {searching ? null : <KitchenLine activeDiet={activeDiet} onOpen={() => setPart('home')} />}
       {searching ? null : <CategoryGrid wide onChoose={setCategory} />}
       {searching && search.isPending ? <p role="status" className="text-sm text-muted">Buscando alimentos…</p> : null}
       {search.isError ? (
@@ -231,6 +234,17 @@ export function NutritionFoodsPage() {
           <p>Não foi possível abrir o que você guardou.</p>
           <Button size="sm" variant="outline" onClick={() => { shelf.refetch().catch(() => undefined); }}>Tentar de novo</Button>
         </div>
+      ) : null}
+      {part === 'home' ? (
+        <Kitchen
+          activeDiet={activeDiet}
+          shelf={shelf.data}
+          toasts={toasts}
+          onFailure={setFailure}
+          onOpenMeal={(id) => setOpen({
+            view: 'recipe', meal: shelf.data?.savedMeals.find((meal) => meal.id === id) ?? null,
+          })}
+        />
       ) : null}
       {part === 'catalog' ? catalog : null}
       {part === 'favorites' ? kept(shelf.data?.favorites, 'Toque na estrela de um alimento para guardá-lo aqui.') : null}

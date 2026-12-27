@@ -1,5 +1,5 @@
 import {
-  useCallback, useEffect, useRef, useState,
+  useCallback, useEffect, useRef, useState, useSyncExternalStore,
 } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,8 +8,11 @@ import {
 import { TOAST_TTL_MS, Toasts } from '@x-nurse/ui';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
-import { failureText, pickOf, type BasketItem } from './amounts';
+import {
+  failureText, pickOf, shelfWithout, type BasketItem,
+} from './amounts';
 import { refusals } from './copy';
+import { withheldFoods } from './withheld';
 
 const keys = {
   day: ['nutrition-day'],
@@ -130,10 +133,19 @@ export function useHealthBooks() {
   return { progress, labs };
 }
 
+/** The own foods that are on their way out or whose creation was undone (029/FR-005). */
+export const useWithheldFoods = () => (
+  useSyncExternalStore(withheldFoods.subscribe, withheldFoods.snapshot)
+);
+
 /** Recent foods, favorites, saved meals, and own foods (014/FR-011). */
 export function useFoodShelf() {
   const token = useToken();
-  return useQuery({ queryKey: [...keys.shelf, token], queryFn: () => api.foodShelf(token) });
+  const gone = useWithheldFoods();
+  const select = useCallback((shelf: FoodShelfView) => shelfWithout(shelf, gone), [gone]);
+  return useQuery({
+    queryKey: [...keys.shelf, token], queryFn: () => api.foodShelf(token), select,
+  });
 }
 
 const plain = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -161,6 +173,18 @@ export type Saved = string | {
   text: string;
   /** Null when nothing brings the earlier state back. */
   undo: ((token: string) => Promise<void>) | null;
+} | {
+  text: string;
+  /** A deletion that takes more with it than an undo could write again, so it waits. */
+  later: LaterWrite;
+};
+
+export type LaterWrite = {
+  /** The own food that leaves the screen now. */
+  id: string;
+  /** What the screen says when the server refuses it. */
+  refused: string;
+  write: (token: string, leaving: boolean) => Promise<void>;
 };
 
 export type Run = (
@@ -182,6 +206,49 @@ export const undoLog = (entries: readonly Pick<DiaryEntryView, 'id'>[]) => (toke
   }, Promise.resolve())
 );
 
+type Waiting = { timer: ReturnType<typeof setTimeout>; write: (leaving: boolean) => Promise<void> };
+
+/**
+ * Writes after six seconds, unless the member undoes it before (014/FR-014). Leaving the page
+ * writes at once, because it is what the member asked for.
+ */
+function useDelay(toasts: Toasts) {
+  const waiting = useRef(new Map<string, Waiting>());
+  const take = useCallback((id: string) => {
+    const one = waiting.current.get(id);
+    clearTimeout(one?.timer);
+    waiting.current.delete(id);
+    return one;
+  }, []);
+  useEffect(() => {
+    const flush = () => [...waiting.current.keys()].forEach((id) => {
+      take(id)?.write(true).catch(() => undefined);
+    });
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [take]);
+  return useCallback((id: string, title: string, restore: () => void, write: Waiting['write']) => {
+    const timer = setTimeout(() => {
+      take(id)?.write(false).catch(() => undefined);
+    }, TOAST_TTL_MS + 200);
+    waiting.current.set(id, { timer, write });
+    toasts.push({
+      title,
+      action: {
+        label: 'Desfazer',
+        run: () => {
+          if (take(id) !== undefined) {
+            restore();
+          }
+        },
+      },
+    });
+  }, [take, toasts]);
+}
+
 /**
  * Every write of the nutrition screens. It answers null when it was saved and the reason when
  * it was not. What the action returns becomes the notice of what changed, with Desfazer for
@@ -192,6 +259,7 @@ export function useRun(toasts: Toasts): Writer {
   const token = useToken();
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const delay = useDelay(toasts);
   const refresh = useCallback(async () => {
     // A first load still on its way was read before this write, and invalidating alone keeps it.
     const stale = [keys.day, keys.shelf, keys.evolution, keys.assessment, keys.plan];
@@ -232,6 +300,20 @@ export function useRun(toasts: Toasts): Writer {
     setBusy(true);
     try {
       const done = await action(token);
+      if (typeof done === 'object' && 'later' in done) {
+        const { id, refused, write } = done.later;
+        withheldFoods.add(id);
+        delay(id, done.text, () => withheldFoods.remove(id), async (leaving) => {
+          try {
+            await write(token, leaving);
+          } catch {
+            withheldFoods.remove(id);
+            toasts.push({ tone: 'failure', title: refused });
+          }
+          await refresh();
+        });
+        return null;
+      }
       await refresh();
       if (done) {
         const { text, undo: back } = typeof done === 'string' ? { text: done, undo: null } : done;
@@ -254,7 +336,7 @@ export function useRun(toasts: Toasts): Writer {
     } finally {
       setBusy(false);
     }
-  }, [refresh, toasts, token, undo]);
+  }, [delay, refresh, toasts, token, undo]);
   return { run, busy };
 }
 
@@ -266,58 +348,23 @@ export function useUndoableDelete(toasts: Toasts) {
   const token = useToken();
   const client = useQueryClient();
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-
-  const restore = useCallback((id: string) => {
-    setGone((current) => new Set([...current].filter((one) => one !== id)));
-  }, []);
-
-  const commit = useCallback(async (id: string, leaving = false) => {
-    clearTimeout(timers.current.get(id));
-    timers.current.delete(id);
-    try {
-      await api.deleteDiaryEntry(token, id, leaving);
-    } catch {
-      toasts.push({ tone: 'failure', title: 'O alimento não foi excluído. Tente de novo.' });
-    }
-    await client.invalidateQueries({ queryKey: keys.day });
-    restore(id);
-  }, [client, restore, toasts, token]);
-
-  const commitRef = useRef(commit);
-  commitRef.current = commit;
-  useEffect(() => {
-    const pending = timers.current;
-    const flush = () => [...pending.keys()].forEach((id) => {
-      commitRef.current(id, true).catch(() => undefined);
-    });
-    window.addEventListener('pagehide', flush);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      flush();
-    };
-  }, []);
+  const delay = useDelay(toasts);
 
   const remove = useCallback((entry: DiaryEntryView) => {
+    const restore = () => setGone((current) => (
+      new Set([...current].filter((one) => one !== entry.id))
+    ));
     setGone((current) => new Set([...current, entry.id]));
-    timers.current.set(entry.id, setTimeout(() => {
-      commitRef.current(entry.id).catch(() => undefined);
-    }, TOAST_TTL_MS + 200));
-    toasts.push({
-      title: `${entry.foodName ?? 'Alimento'} excluído`,
-      action: {
-        label: 'Desfazer',
-        run: () => {
-          const timer = timers.current.get(entry.id);
-          if (timer !== undefined) {
-            clearTimeout(timer);
-            timers.current.delete(entry.id);
-            restore(entry.id);
-          }
-        },
-      },
+    delay(entry.id, `${entry.foodName ?? 'Alimento'} excluído`, restore, async (leaving) => {
+      try {
+        await api.deleteDiaryEntry(token, entry.id, leaving);
+      } catch {
+        toasts.push({ tone: 'failure', title: 'O alimento não foi excluído. Tente de novo.' });
+      }
+      await client.invalidateQueries({ queryKey: keys.day });
+      restore();
     });
-  }, [restore, toasts]);
+  }, [client, delay, toasts, token]);
 
   return { gone, remove };
 }

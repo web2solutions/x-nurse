@@ -255,6 +255,10 @@ test('021 a professional reads every granted part and only of its own people', a
   await put('/v1/app/nutrition/check-ins', {
     localDay: today, hunger: 4, energy: 2, digestion: 3, sleepHours: 7.5, note: 'Dormi tarde',
   });
+  // 029/FR-030: what is at home is not in any granted part.
+  const homeName = `Pimenta secreta ${tag}`;
+  const [pepper] = await seedFoods([{ namePt: homeName, nutrients: { calories: 40 } }]);
+  await put('/v1/app/nutrition/home-foods', { foods: [{ foodId: pepper!, ownFoodId: null }] });
   await put('/v1/app/nutrition/assessment', {
     reason: 'Correr 10 km', history: '', allergies: 'Amendoim', restrictions: '', routine: '',
   });
@@ -324,6 +328,19 @@ test('021 a professional reads every granted part and only of its own people', a
   await part('Plan', 'No meal planned this week.');
   await part('Daily check-in', 'Dormi tarde');
   await part('Assessment', 'Amendoim');
+  // 029/FR-030: no granted part names what is at home, and the token of a professional is refused.
+  const parts = await Promise.all(all.map(async (section) => {
+    const answer = await request.get(`${api}/v1/professional/people/${anaGrant}/${section}`, {
+      headers: bearer(token),
+    });
+    expect(answer.status()).toBe(200);
+    return answer.text();
+  }));
+  expect(parts.join('')).not.toContain(homeName);
+  expect(parts.join('')).not.toContain(pepper!);
+  expect((await request.get(`${api}/v1/app/nutrition/home-foods`, {
+    headers: bearer(token),
+  })).status()).toBe(401);
   // Decision 0027: the page is in English, and so are its shared controls.
   await expect(pro.page.locator('html')).toHaveAttribute('lang', 'en');
 

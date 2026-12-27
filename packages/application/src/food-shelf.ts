@@ -124,6 +124,8 @@ export type LabelInput = {
   /** Absent keeps the code the food has; null removes it. */
   readonly barcode?: string | null | undefined;
   readonly moveBarcode?: boolean | undefined;
+  /** The day of the label that an undo brings back; absent is now. */
+  readonly savedAt?: string | undefined;
 };
 
 export type OwnFoodResult =
@@ -220,7 +222,7 @@ export default class FoodShelf {
       ...label,
       id: id ?? this.#newId(),
       barcode: label.barcode === undefined ? stored?.barcode ?? null : typed,
-      labelSavedAt: this.#now(),
+      labelSavedAt: this.#labelDay(label.savedAt),
     });
     if (!made.ok) {
       return { status: 'refused', reason: made.reason };
@@ -228,6 +230,13 @@ export default class FoodShelf {
     return await this.#shelf.saveOwnFood(memberId, made.food, label.moveBarcode ?? false)
       ? { status: 'ok', food: FoodShelf.present(made.food) }
       : { status: 'barcode_taken' };
+  }
+
+  /** Now, or the earlier day of a label that an undo brings back (029/FR-005). */
+  #labelDay(savedAt: string | undefined): Date {
+    const now = this.#now();
+    const earlier = savedAt === undefined ? now : new Date(savedAt);
+    return earlier < now ? earlier : now;
   }
 
   async deleteOwnFood(memberId: string, id: string): Promise<boolean> {

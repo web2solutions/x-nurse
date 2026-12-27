@@ -312,6 +312,8 @@ export { default as DayBalance, balanceKeys } from './day-balance';
 export { default as DietDayEnergy } from './diet-day-energy';
 export { default as DishFit } from './dish-fit';
 export type { FittedDish, FittingDish } from './dish-fit';
+export { default as HomeKitchen } from './home-kitchen';
+export type { KitchenDish, OrderedDish } from './home-kitchen';
 export { default as NextMeal } from './next-meal';
 export type { MealState } from './next-meal';
 export { default as WeekFill } from './week-fill';

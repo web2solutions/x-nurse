@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
 
 Linear holds the state of the work. This table traces requirements to tests. The test of a
 task is written first and fails before the code. A box is checked only when its end-to-end
@@ -98,8 +98,8 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-036
 - [x] T-037
 - [x] T-038
-- [ ] T-040
-- [ ] T-041
+- [x] T-040
+- [x] T-041
 - [ ] T-042
 - [ ] T-043
 - [ ] T-044
@@ -142,13 +142,13 @@ FR-005 asks for an undo on every write that can go back. T-010 gives it to a log
 planned meal, a meal eaten as planned or replaced, adjusted portions, a copied recipe, the
 goal weight, and the active diet. An entry deleted from the diary already had one. D4 gives it
 to the amount and the meal of an entry, the copy of a logged meal or day, water, a favorite, a
-saved meal, the check-in, the copy of the plan, a filled week, and the shopping list. The
+saved meal, the check-in, the copy of the plan, a filled week, and the shopping list. T-041
+gives it to a food at home, an own food, a food measure, and a food to avoid. The
 writes below say that they were saved and have no way back yet. Each one is closed by the
 task that rebuilds its screen, and that task is not checked before it.
 
 | Write | Closed by |
 | --- | --- |
-| Own food, food measure, and own recipe: create, edit, and delete | T-041 |
 | Marks on the chart | T-052 |
 | Goal, measures, and the assessment record | T-054 |
 

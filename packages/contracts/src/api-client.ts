@@ -375,14 +375,20 @@ import {
   waterRemovedSchema,
   planViewSchema,
   nextMealSchema,
+  homeFoodsSchema,
+  kitchenPageSchema,
   planFillSchema,
   planUnfillSchema,
   type NextMealView,
+  type HomeFoodsInput,
+  type HomeFoodsView,
+  type KitchenPageView,
   type PlanFillView,
   bodyFatViewSchema,
   diaryEntryViewSchema,
   diaryListSchema,
   foodListSchema,
+  foodMeasureSchema,
   foodPageSchema,
   foodViewSchema,
   publicFoodListSchema,
@@ -449,6 +455,7 @@ import {
   type DiaryEditInput,
   type AvoidedInput,
   type FavoriteInput,
+  type FoodMeasure,
   type MeasureInput,
   type FoodShelfView,
   type MealLogInput,
@@ -2388,9 +2395,13 @@ export default class ApiClient {
     );
   }
 
-  async deleteOwnFood(token: string, id: string): Promise<void> {
+  async deleteOwnFood(token: string, id: string, keepalive = false): Promise<void> {
     const path = nutritionPath(nutritionPaths.memberOwnFood, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    await this.#call(path, {
+      method: 'DELETE',
+      headers: { accept: 'application/json', ...ApiClient.#bearer(token) },
+      keepalive,
+    });
   }
 
   async setFavoriteFood(token: string, input: FavoriteInput): Promise<void> {
@@ -2401,8 +2412,10 @@ export default class ApiClient {
     await this.#post(nutritionPaths.memberAvoided, input, ApiClient.#bearer(token), 'PUT');
   }
 
-  async addFoodMeasure(token: string, input: MeasureInput): Promise<void> {
-    await this.#post(nutritionPaths.memberMeasures, input, ApiClient.#bearer(token));
+  async addFoodMeasure(token: string, input: MeasureInput): Promise<FoodMeasure> {
+    return foodMeasureSchema.parse(
+      await this.#post(nutritionPaths.memberMeasures, input, ApiClient.#bearer(token)),
+    );
   }
 
   async deleteFoodMeasure(token: string, id: string): Promise<void> {
@@ -2572,6 +2585,27 @@ export default class ApiClient {
   }
 
   /** The next meal of a day, and the dishes that fit it (029/FR-010). */
+  async homeFoods(token: string): Promise<HomeFoodsView> {
+    return homeFoodsSchema.parse(await this.#get(nutritionPaths.memberHomeFoods, token));
+  }
+
+  /** Writes the whole set of foods at home (029/FR-030). */
+  async saveHomeFoods(token: string, input: HomeFoodsInput): Promise<void> {
+    await this.#post(nutritionPaths.memberHomeFoods, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async kitchen(
+    token: string,
+    page: { diet?: string | null; limit: number; after?: string | null },
+  ): Promise<KitchenPageView> {
+    const query = new URLSearchParams({
+      limit: String(page.limit),
+      ...(page.diet ? { diet: page.diet } : {}),
+      ...(page.after ? { after: page.after } : {}),
+    });
+    return kitchenPageSchema.parse(await this.#get(`${nutritionPaths.memberKitchen}?${query}`, token));
+  }
+
   async nextMeal(token: string, day: string): Promise<NextMealView> {
     const query = new URLSearchParams({ day });
     return nextMealSchema.parse(await this.#get(`${nutritionPaths.memberNextMeal}?${query}`, token));

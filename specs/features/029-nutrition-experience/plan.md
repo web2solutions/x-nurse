@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (`Approved` on 2026-12-24)
 - **Status:** Draft
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
 
 ## 1. Constitution check
 
@@ -71,7 +71,7 @@ food has its own drawing or the drawing of its category. The categories are the 
 | FR-020, FR-021, FR-022 | `plan-week.tsx` over `PlanView`, with logged meals in the week | e2e |
 | FR-023 | `WeekFill` rule, `POST /nutrition/plan/fill` and its undo | Unit for the choice; e2e for fill and undo |
 | FR-024 | `NutritionPlan` shopping without closed meals or past days | Unit and e2e |
-| FR-030 | `HomeFoods` store, `GET` and `PUT /nutrition/home-foods` | Isolation test, export and deletion test, e2e |
+| FR-030 | `HomeKitchen` rule, `HomeFoods` use case, `GET` and `PUT /nutrition/home-foods`, `GET /nutrition/kitchen` | Unit for the order, isolation test, export and deletion test, e2e |
 | FR-031 | Page and cursor on `GET /nutrition/diet-recipes` | Contract test and e2e |
 | FR-032 | `recipe-dialog.tsx`, used by every tab; `/nutricao/receitas/:id` opens it | e2e |
 | FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files. Since 037 a person reviews each recipe in the backoffice, in the area Receitas (FR-033) | Unit, seed test, e2e of 037 |
@@ -118,7 +118,8 @@ All under `/v1/app`, with the member's session. Schemas go to `packages/contract
 | `POST /nutrition/plan/meals` | Existing, plus an optional dish | Existing | 409 meal already logged |
 | `POST /nutrition/plan/fill` | Week, today | `fillId`, meals filled, meals left free with the reason | 409 nothing free |
 | `DELETE /nutrition/plan/fill/:id` | None | Meals cleared. A meal changed or logged after the fill stays | 404 |
-| `GET`, `PUT /nutrition/home-foods` | The whole set | The set | 422 unknown food |
+| `GET`, `PUT /nutrition/home-foods` | `PUT` sends the whole set | `GET`: the foods at home, and the foods of the dishes that can be cooked with how many dishes use each. `PUT`: 204 | 422 unknown food |
+| `GET /nutrition/kitchen` | `diet`, `after`, `limit` up to 24 | Dishes by missing foods, then by time, with each food marked as at home or not, the total, and how many lack nothing | 422 diet, limit, or cursor |
 | `GET /nutrition/diets/:slug/day` | `day` | Scaled dishes, totals against the target, shortage, state of the limit, foods of today that leave | 404 diet, 409 no target |
 
 The undo of a logged dish deletes the entries whose ids the log returned, through the
@@ -191,3 +192,25 @@ check alongside the receipt check to avoid spending the undo window on serial re
 - **Phone.** The days of the current week that are over stay behind one button, so today comes first.
 - **Undo of a copied plan.** Each space goes back with a check of what the copy left there, so a
   later change is not replaced (AC-005.4).
+
+## Choices of D5, Cozinha
+
+- **Place.** The foods at home are the first tab of Alimentos, "Em casa". The page takes the name
+  Cozinha and opens on it in T-060, with the other tabs. Until then Catálogo stays the first
+  screen, and a line on it says how many dishes can be cooked now.
+- **What is a dish.** The same as in Agora: the catalog recipes and the saved meals of the member,
+  without a dish that has an avoided food, a food that left the catalog, or an unknown energy.
+- **Diet.** The dishes follow the active diet, and the screen says so. One button shows every diet.
+- **Order.** Missing foods, then time, then name. A dish whose steps say no time comes after the
+  ones that do. A food that comes twice in a dish is missing once.
+- **Same food.** A food at home is that food of the catalog. The product does not guess that two
+  foods replace each other.
+- **What to mark.** The foods of the dishes come first, the most used before. Any other food of
+  the catalog, or an own food, is found by the search.
+- **Undo.** Each mark can be undone for six seconds. The undo takes back that food alone, so it
+  does not replace what was marked after it.
+- **Undo of an own food.** A new food is deleted, and a changed one gets its earlier label back,
+  with its day. A code that moved returns to the food that had it. A deleted food leaves every
+  screen at once and the server after six seconds, because its measures, its marks, and its place
+  in the recipes go with it. Leaving the page deletes it at once.
+- **Phone.** The foods slide in two rows, so the dishes come right after them.

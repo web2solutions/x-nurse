@@ -606,6 +606,12 @@ describe('nutrition routes (008/T-103)', () => {
         .toBe('0036000291452');
       expect((await send('PUT', `own-foods/${barra.ownFoodId}`, label, 200)).label.barcode)
         .toBe('0036000291452');
+      // An undo brings the day of the label back, and no label is from a later day.
+      const { savedAt } = barra.label;
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, savedAt }, 200)).label.savedAt)
+        .toBe(savedAt);
+      expect((await send('PUT', `own-foods/${barra.ownFoodId}`, { ...label, savedAt: '2999-01-01T00:00:00.000Z' }, 200)).label.savedAt)
+        .not.toStartWith('2999');
       expect(await send('POST', 'own-foods', { ...label, barcode: code }, 409))
         .toMatchObject({ code: 'barcode_taken' });
       const recoded = await send('POST', 'own-foods', { ...label, barcode: code, moveBarcode: true }, 201);
@@ -1163,6 +1169,99 @@ describe('nutrition routes (008/T-103)', () => {
       expect((await read('export')).plan).toEqual({
         items: [], outcomes: [], shopping: [], dishes: [],
       });
+    } finally {
+      await stopRig(rig);
+    }
+  }, 120_000);
+
+  it('029/FR-030 orders the dishes by what is missing at home, for the member alone', async () => {
+    const rig = await startRig();
+    const call = callerOf(rig.base);
+    const root = '/v1/app/nutrition';
+    try {
+      const token = await member(call, rig.sent, 'cozinha@example.com');
+      const other = await member(call, rig.sent, 'vizinha@example.com');
+      const rice = await seedFood(rig.database);
+      const oil = '0a000000-0000-4000-8000-000000000001';
+      await rig.database.query(
+        `INSERT INTO foods (id, name_pt, category) VALUES ('${oil}', 'Azeite', 'Outros')`,
+      );
+      await rig.database.query(
+        `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+         VALUES ('${oil}', 'calories', 880, 880)`,
+      );
+      const [plain, dressed] = [
+        'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      ];
+      await rig.database.query(
+        `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps) VALUES
+           ('${plain}', 'arroz', 'Arroz', 'meal', 1, '[{"text":"Cozinhe.","minutes":20}]'),
+           ('${dressed}', 'arroz-com-azeite', 'Arroz com azeite', 'meal', 2, '["Regue."]')`,
+      );
+      await rig.database.query(
+        `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams) VALUES
+           ('${plain}', 1, '${rice}', 'Arroz', 200),
+           ('${dressed}', 1, '${rice}', 'Arroz', 300), ('${dressed}', 2, '${oil}', 'Azeite', 20)`,
+      );
+      const ask = async (
+        method: string,
+        path: string,
+        status: number,
+        body?: unknown,
+        by = token,
+      ) => {
+        const answer = await call(method, `${root}/${path}`, by, body);
+        expect(answer.status, `${method} ${path}`).toBe(status);
+        return status === 204 ? {} : await answer.json() as Record<string, any>;
+      };
+      const ref = (foodId: string) => ({ foodId, ownFoodId: null });
+      const order = async (by = token) => (await ask('GET', 'kitchen?limit=24', 200, undefined, by))
+        .dishes.map((dish: { name: string; missing: number }) => [dish.name, dish.missing]);
+
+      expect((await call('GET', `${root}/home-foods`, '')).status).toBe(401);
+      expect(await ask('GET', 'home-foods', 200)).toMatchObject({
+        foods: [],
+        usual: [{ food: { foodId: rice }, dishes: 2 }, { food: { foodId: oil }, dishes: 1 }],
+      });
+      expect(await order()).toEqual([['Arroz', 1], ['Arroz com azeite', 2]]);
+      await ask('PUT', 'home-foods', 204, { foods: [ref(oil), ref(oil)] });
+      // One is missing in each, and the dish with a known time comes first.
+      expect(await order()).toEqual([['Arroz', 1], ['Arroz com azeite', 1]]);
+      await ask('PUT', 'home-foods', 204, { foods: [ref(rice), ref(oil)] });
+      const page = await ask('GET', 'kitchen?limit=1', 200);
+      expect(page).toMatchObject({
+        total: 2, ready: 2, next: plain, dishes: [{ recipeId: plain, minutes: 20, missing: 0 }],
+      });
+      expect(await ask('GET', `kitchen?limit=1&after=${plain}`, 200)).toMatchObject({
+        next: null,
+        dishes: [{
+          recipeId: dressed, minutes: null, foods: [{ grams: 150, atHome: true }, { grams: 10 }],
+        }],
+      });
+      expect(await ask('GET', 'kitchen?limit=24&diet=vegana', 200))
+        .toEqual({
+          dishes: [], total: 0, ready: 0, next: null,
+        });
+
+      // What is refused writes nothing.
+      expect((await ask('PUT', 'home-foods', 422, { foods: [ref(rice), ref(MISSING_ID)] })).fields)
+        .toEqual(['foods']);
+      await ask('PUT', 'home-foods', 400, { foods: [{ foodId: rice, ownFoodId: rice }] });
+      expect((await ask('GET', 'kitchen?limit=99&diet=sopa', 422)).fields).toEqual(['diet', 'limit']);
+      expect((await ask('GET', `kitchen?limit=24&after=${MISSING_ID}`, 422)).fields).toEqual(['after']);
+      expect((await ask('GET', 'home-foods', 200)).foods).toHaveLength(2);
+
+      // Another account has its own set, and the export and the deletion hold this one.
+      expect((await ask('GET', 'home-foods', 200, undefined, other)).foods).toEqual([]);
+      expect(await order(other)).toEqual([['Arroz', 1], ['Arroz com azeite', 2]]);
+      expect((await ask('GET', 'export', 200)).homeFoods).toHaveLength(2);
+      // An avoided food takes its dishes out, and a retired one leaves the shelf.
+      await ask('PUT', 'avoided', 204, { ...ref(oil), avoided: true });
+      expect(await order()).toEqual([['Arroz', 0]]);
+      await rig.database.query(`UPDATE foods SET retired = true WHERE id = '${rice}'`);
+      expect(await ask('GET', 'home-foods', 200)).toMatchObject({ foods: [{ foodId: oil }], usual: [] });
+      await ask('DELETE', 'data', 204);
+      expect((await ask('GET', 'export', 200)).homeFoods).toEqual([]);
     } finally {
       await stopRig(rig);
     }

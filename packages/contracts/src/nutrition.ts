@@ -201,6 +201,8 @@ export const ownFoodInputSchema = z.object({
   barcode: z.string().max(32).nullable().optional(),
   /** Takes the code from the own food that has it (021/FR-003). */
   moveBarcode: z.boolean().optional(),
+  /** The day of the label that an undo brings back. Absent is now, and so is a later one. */
+  savedAt: z.iso.datetime().optional(),
 });
 
 export const favoriteInputSchema = z.object({
@@ -512,6 +514,34 @@ export const nextMealSchema = z.object({
   })),
 });
 
+/** The foods at home, as a whole set (029/FR-030). */
+export const homeFoodsInputSchema = z.object({
+  foods: z.array(z.object(foodRefShape).refine(namesOneFood)).max(1000),
+});
+
+export const homeFoodsSchema = z.object({
+  foods: z.array(shelfFoodSchema),
+  /** The foods of the dishes the member can cook, the most used first. */
+  usual: z.array(z.object({ food: shelfFoodSchema, dishes: z.number().int() })),
+});
+
+/** Dishes by missing foods, then by time (029/FR-030). */
+export const kitchenPageSchema = z.object({
+  dishes: z.array(z.object({
+    ...dishRef,
+    key: z.string(),
+    name: z.string(),
+    occasion: z.string().nullable(),
+    minutes: z.number().nullable(),
+    calories: z.number(),
+    foods: z.array(z.object({ food: shelfFoodSchema, grams: z.number(), atHome: z.boolean() })),
+    missing: z.number().int(),
+  })),
+  total: z.number().int(),
+  ready: z.number().int(),
+  next: z.uuid().nullable(),
+});
+
 /** Any day of the week to fill. */
 export const planFillInputSchema = z.object({ localDay });
 
@@ -767,6 +797,7 @@ export const nutritionExportSchema = z.object({
   })),
   favorites: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })),
   avoided: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })),
+  homeFoods: z.array(z.object({ foodId: id.nullable(), ownFoodId: id.nullable() })).default([]),
   /** Only the member's own; the published ones are not personal data. */
   measures: z.array(foodMeasureSchema),
   savedMeals: z.array(z.object({
@@ -1094,6 +1125,8 @@ export const nutritionPaths = {
   memberOwnFood: '/v1/app/nutrition/own-foods/:id',
   memberFavorites: '/v1/app/nutrition/favorites',
   memberAvoided: '/v1/app/nutrition/avoided',
+  memberHomeFoods: '/v1/app/nutrition/home-foods',
+  memberKitchen: '/v1/app/nutrition/kitchen',
   memberMeasures: '/v1/app/nutrition/measures',
   memberMeasure: '/v1/app/nutrition/measures/:id',
   memberSavedMeals: '/v1/app/nutrition/saved-meals',
@@ -1197,6 +1230,10 @@ export type PlanView = z.infer<typeof planViewSchema>;
 export type PlannedMeal = z.infer<typeof plannedMealSchema>;
 export type NextMealView = z.infer<typeof nextMealSchema>;
 export type OfferedDish = NextMealView['dishes'][number];
+export type HomeFoodsInput = z.infer<typeof homeFoodsInputSchema>;
+export type HomeFoodsView = z.infer<typeof homeFoodsSchema>;
+export type KitchenPageView = z.infer<typeof kitchenPageSchema>;
+export type KitchenDish = KitchenPageView['dishes'][number];
 export type PlanFillView = z.infer<typeof planFillSchema>;
 export type PlanAdjustment = z.infer<typeof planAdjustmentSchema>;
 export type PlanMealInput = z.infer<typeof planMealInputSchema>;
