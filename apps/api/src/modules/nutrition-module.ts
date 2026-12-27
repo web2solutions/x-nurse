@@ -227,6 +227,7 @@ export default class NutritionModule implements Module {
       ))
       .add('GET', nutritionPaths.publicFoods, (request) => this.#nutrition.publicFoods(request))
       .add('GET', nutritionPaths.publicFood, (request) => this.#nutrition.publicFood(request))
+      .add('GET', nutritionPaths.publicDiets, () => this.#nutrition.publicDiets())
       .add('GET', nutritionPaths.publicNutritionSitemap, () => this.#nutrition.publicSitemap())
       .routes();
   }

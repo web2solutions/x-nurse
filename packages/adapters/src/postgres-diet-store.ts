@@ -145,6 +145,18 @@ export default class PostgresDietStore {
     this.#sequelize = sequelize;
   }
 
+  /** What each diet is, in one published sentence, for the public site (023/FR-002). */
+  async listPublic(): Promise<Pick<DietPage, 'slug' | 'name' | 'summary'>[]> {
+    return this.#sequelize.transaction(async (transaction) => {
+      await this.#sequelize.query('SET LOCAL ROLE app_public', { transaction });
+      const [rows] = await this.#sequelize.query(
+        'SELECT slug, name, summary FROM diet_pages ORDER BY sort',
+        { transaction },
+      );
+      return rows as Pick<DietPage, 'slug' | 'name' | 'summary'>[];
+    });
+  }
+
   async listPages(memberId: string): Promise<DietPage[]> {
     return this.#account(memberId, async (transaction) => {
       const [rows] = await this.#sequelize.query(

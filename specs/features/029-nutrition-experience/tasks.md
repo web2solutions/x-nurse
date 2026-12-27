@@ -101,7 +101,7 @@ test passes through the real screen, the API, and Postgres.
 - [ ] T-040
 - [ ] T-041
 - [ ] T-042
-- [ ] T-043
+- [ ] T-043 — the data is `foods.diets`, from 023/T-029. The mark in today's diary is T-045
 - [ ] T-044
 - [ ] T-045
 - [ ] T-046
@@ -179,7 +179,7 @@ The first catalog, its script, and the plain-list format are gone.
 | The food catalog does not say whether a weight is of raw or cooked food | Default: the step says it where it changes the energy. Recipe 84 still does not, and is in the list to read again |
 | The food catalog has no salt and no dry spice, so the sodium shown leaves cooking salt out | No recipe names a food that is not in its list. `recipes.md` says it |
 | The category `Carnes` also holds tuna, sardine, and cod, which a limit by category alone refuses | The limits of each diet name their exceptions, and the seed test runs the rules on the seeded values |
-| The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data |
+| The limits of each diet were written by an agent | They are in `diets.json` and were approved with the recipes. T-043 reads the same data. On 2026-12-26 the review of every food corrected them (023, plan) |
 | The importer now retires a recipe that is not in its file, so a browser suite that writes its own recipe lost it to a parallel import | `holdRecipeCatalog` keeps the recipe catalog to one suite at a time. `session-021.spec.ts` and `nutrition-diets.spec.ts` hold it |
 
 ## Menus of D3 (T-025)

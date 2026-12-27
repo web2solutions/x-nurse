@@ -59,9 +59,13 @@ export async function GuideFrame({
 
 /** The frame that opens a list: the color of its domain, its count, and its scene (005/FR-029). */
 export function OpeningFrame({
-  kind, title, total, guide = true, overlap = true, tools = null, locale = 'pt', children,
+  kind, title, total, lead = '', about = '', guide = true, overlap = true, tools = null, locale = 'pt', children,
 }: {
   kind: DomainKind; title: string; total: number;
+  /** What to do here; it holds the count, so the title goes without it. */
+  lead?: string;
+  /** What the visitor gets here, under the count. */
+  about?: string;
   /** False while the guide of the domain has nothing to show. */
   guide?: boolean;
   /** The title sits over the empty top of a 3D scene. */
@@ -78,9 +82,13 @@ export function OpeningFrame({
       className="overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]"
       data-list-opening={kind}
     >
-      <header className={cn('pointer-events-none relative z-10 flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5', children && overlap && 'sm:-mb-32')}>
-        <h1 className="public-display text-3xl sm:text-5xl"><span className="text-[var(--domain)]">{total}</span> {title}</h1>
-        {guide ? <Link href={SiteLocale.publicPath(locale, `/guia/${slug}`)} className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--domain)] px-5 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]">{siteSay(locale, 'Abrir o guia')}<ArrowRight className="size-4" aria-hidden /></Link> : null}
+      <header className={cn('pointer-events-none relative z-10 flex items-start justify-between gap-4 p-4 sm:p-5', !about && 'flex-wrap', children && overlap && 'sm:-mb-32')}>
+        <div className="min-w-0">
+          <h1 className="public-display text-3xl sm:text-5xl">{lead ? null : <><span className="text-[var(--domain)]">{total}</span>{' '}</>}{title}</h1>
+          {lead ? <p className="mt-1 text-sm text-muted sm:text-base">{lead}</p> : null}
+          {about ? <p className="mt-1 text-muted max-md:hidden">{about}</p> : null}
+        </div>
+        {guide ? <Link href={SiteLocale.publicPath(locale, `/guia/${slug}`)} aria-label={siteSay(locale, 'Abrir o guia')} className="pointer-events-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--domain)] px-5 text-sm font-semibold hover:bg-[color-mix(in_srgb,var(--domain)_18%,transparent)]">{about ? <span className="md:hidden">{siteSay(locale, 'Guia')}</span> : null}<span className={cn(about && 'max-md:hidden')}>{siteSay(locale, 'Abrir o guia')}</span><ArrowRight className="size-4" aria-hidden /></Link> : null}
         {tools ? <div className="pointer-events-auto basis-full">{tools}</div> : null}
       </header>
       {children}
@@ -102,7 +110,7 @@ export function SheetHero({
   wide?: boolean;
   /** The scene grows with the name column, so a short plate does not leave the hero empty. */
   stretch?: boolean;
-  /** The whole hero stays inside the viewport, below the site header. */
+  /** Tighter spaces, so the hero of an item fits a laptop screen; a longer text makes it grow. */
   fit?: boolean;
   /** Full width under the name and the scene. */
   below?: ReactNode;
@@ -117,7 +125,7 @@ export function SheetHero({
       className={cn(
         'public-hero overflow-clip',
         fit
-          ? 'p-4 sm:p-5 lg:flex lg:max-h-[calc(100dvh-12rem)] lg:flex-col'
+          ? 'p-4 sm:p-5 lg:flex lg:flex-col'
           : 'p-5 sm:p-6',
       )}
       data-sheet-hero={kind ?? 'other'}
@@ -126,7 +134,7 @@ export function SheetHero({
         'relative z-10 grid gap-5',
         !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]',
         stretch ? 'lg:items-stretch' : 'lg:items-start',
-        fit && 'lg:min-h-0 lg:flex-1',
+        fit && 'lg:flex-1',
       )}
       >
         <div className="min-w-0">{children}</div>

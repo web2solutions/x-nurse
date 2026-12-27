@@ -94,7 +94,7 @@ Only `Approved` (or later) specs may be implemented.
 | 020 | Diet recipes and menus | Done (XNU-219) | Eduardo Almeida |
 | 021 | Professional access, barcode, and meal photo | Done (XNU-188) | Eduardo Almeida |
 | 022 | Cycle estimate workbench | Done (XNU-222) | Eduardo Almeida |
-| 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348) | Eduardo Almeida |
+| 023 | Food explorer, harm control, and professional attendance | Implementing (XNU-358, approved amendment XNU-348; XNU-445 and XNU-396, approved 2026-12-26) | Eduardo Almeida |
 | 024 | Faster complete verification | Done (XNU-276) | Eduardo Almeida |
 | 025 | Personal prescription suggestions | Done (XNU-290; amendment 2026-12-24, XNU-315) | Eduardo Almeida |
 | 026 | Two verification providers and a current README | Implementing (XNU-325, XNU-326, XNU-355) | Eduardo Almeida |

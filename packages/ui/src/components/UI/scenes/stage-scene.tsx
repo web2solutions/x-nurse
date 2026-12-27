@@ -120,6 +120,8 @@ export default class StageScene {
   /** What the skin shows; empty for the anatomical model. */
   #looks: readonly Look[] = [];
 
+  #close = false;
+
   #zoom = 1;
 
   #zoomGoal = 1;
@@ -241,7 +243,7 @@ export default class StageScene {
   select(index: number | null): void {
     const changed = index !== this.#selected;
     this.#selected = index;
-    this.#set.paint(this.host);
+    this.#set.paint(this.host, this.#served);
     if (changed) this.#zoomGoal = 1;
     if (index !== null && this.#count > 0) this.#target = turnTo(this.#angle, index, this.#count);
     if (this.#spec.kind === 'body' && changed && index !== null) {
@@ -280,6 +282,13 @@ export default class StageScene {
     this.#props[0]?.focus(system, sex, looks).catch(() => {});
   }
 
+  /** Brings the camera to a figure that stands alone, or back to the whole scene. */
+  approach(close: boolean): void {
+    if (close === this.#close) return;
+    this.#close = close;
+    this.#zoomGoal = 1;
+  }
+
   /** Moves the camera closer (above 1) or away (below 1). */
   zoom(factor: number): void {
     this.#zoomGoal = THREE.MathUtils.clamp(this.#zoomGoal / factor, NEAREST, FARTHEST);
@@ -309,6 +318,12 @@ export default class StageScene {
     this.#environment.dispose();
     this.#renderer.dispose();
     this.#renderer.domElement.remove();
+  }
+
+  /** Whether an object on the stage is a plate with its food. */
+  get #served(): boolean {
+    return 'figures' in this.#spec
+      && this.#spec.figures.some((prop) => prop.kind === 'plate' && prop.food !== undefined);
   }
 
   /** Whether the chosen signal is on the back of the body. */
@@ -517,7 +532,7 @@ export default class StageScene {
     const before = this.#beads?.moving;
     this.#clear();
     this.#root.rotation.set(0, 0, 0);
-    this.#set.paint(this.host);
+    this.#set.paint(this.host, this.#served);
     const spec = this.#spec;
     if (spec.kind === 'chain') this.#buildChain(spec.colors, before);
     else if (spec.kind === 'curtain') this.#buildCurtain(spec.strands);
@@ -855,6 +870,13 @@ export default class StageScene {
       };
     }
     if (this.#spec.kind === 'domains' && this.#count === 1) {
+      // Close to it, the picture has the object and no floor around it.
+      if (this.#close) {
+        return {
+          look: new THREE.Vector3(0, -0.45, this.#reach),
+          distance: Math.max(1.48 / HALF, 1.95 / wide) + 0.9,
+        };
+      }
       // One figure alone fills the picture, with floor below it.
       return {
         look: new THREE.Vector3(0, -0.2, this.#reach),
@@ -1075,8 +1097,8 @@ export default class StageScene {
     this.#side = approach(this.#side, across * 0.22, step * 5);
     if (this.#pointer) this.#aim.set(across, -along);
     const yaw = this.#side - (this.#spec.kind === 'chain' ? this.#angle : 0);
-    // The crown is seen from above.
-    this.#lift = approach(this.#lift, this.#looks.includes('crown') ? 0.55 / this.#looks.length : 0, step * 4);
+    // The crown is seen from above, and so is an object up close.
+    this.#lift = approach(this.#lift, this.#looks.includes('crown') ? 0.55 / this.#looks.length : Number(this.#close) * 0.14, step * 4);
     const pitch = LEAN[this.#spec.kind] + this.#tilt + this.#lift;
     const away = this.#distance * this.#zoom;
     this.#camera.position.set(

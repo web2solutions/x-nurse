@@ -1,64 +1,90 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@x-nurse/ui';
+import type { PlateFood } from '../../lib/food-scenes';
 import { useSiteSay } from '../site-locale-provider';
 
-export type FoodStripItem = { id: string; label: string; href: string };
+/** More names than any row holds. The ones that do not fit stay out of sight and out of reach. */
+const most = 24;
+const arrow = 'inline-flex h-11 shrink-0 items-center rounded-lg border border-border px-2 hover:border-[var(--domain)] disabled:pointer-events-none disabled:opacity-40';
 
-const pageSize = 6;
+/** About how wide a name is, with its space, before it is drawn. */
+const widthOf = ({ name }: PlateFood) => name.length * 8 + 32;
 
-/** The foods of the current cut, paged with previous and next, and no scrollbar. */
-export function FoodStrip({ items }: { items: FoodStripItem[] }) {
+/**
+ * The foods of the list in one row, to change the food in focus. The row holds as many names as
+ * its width takes, so it has no empty space and no scrollbar.
+ */
+export function FoodStrip({
+  foods, chosen, onChoose, className,
+}: {
+  foods: PlateFood[]; chosen: string; onChoose: (id: string) => void; className?: string;
+}) {
   const say = useSiteSay();
-
-  const [page, setPage] = useState(0);
-  if (items.length === 0) return null;
-  const pages = Math.max(1, Math.ceil(items.length / pageSize));
-  const safePage = Math.min(page, pages - 1);
-  const shown = items.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const at = foods.findIndex(({ id }) => id === chosen);
+  const [start, setStart] = useState(Math.max(0, at));
+  const [fit, setFit] = useState(6);
+  // A food chosen outside the row brings the row to it.
+  const [followed, setFollowed] = useState(chosen);
+  if (followed !== chosen) {
+    setFollowed(chosen);
+    if (at >= 0 && (at < start || at >= start + fit)) setStart(at);
+  }
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const row = list.current;
+    if (!row) return undefined;
+    const measure = () => {
+      if (row.clientWidth === 0) return;
+      // The end of the list goes back until the row is full.
+      let [from, room] = [start, row.clientWidth];
+      foods.slice(start).forEach((food) => { room -= widthOf(food); });
+      while (from > 0 && room >= widthOf(foods[from - 1]!)) {
+        from -= 1;
+        room -= widthOf(foods[from]!);
+      }
+      if (from !== start) { setStart(from); return; }
+      const names = [...row.children] as HTMLElement[];
+      setFit(Math.max(1, names.filter((name) => (
+        name.offsetTop - row.offsetTop < row.clientHeight
+      )).length));
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(row);
+    measure();
+    return () => resize.disconnect();
+  }, [start, foods]);
+  const end = Math.min(foods.length, start + fit);
   return (
-    <div className="px-4 pb-3 sm:px-8" data-food-strip="itens">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={
-            'inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-2 text-sm'
-          }
-          aria-label={say('Anterior, itens')}
-          disabled={safePage === 0}
-          onClick={() => setPage((current) => Math.max(0, current - 1))}
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-        <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-          {shown.map((item) => (
-            <li key={item.id} className="min-w-0">
-              <Link
-                href={item.href}
-                className={
-                  'inline-flex min-h-11 max-w-full items-center whitespace-normal break-words rounded-full'
-                  + ' border border-border px-3 text-sm text-muted'
-                }
-              >
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className={
-            'inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-2 text-sm'
-          }
-          aria-label={say('Próximo, itens')}
-          disabled={safePage >= pages - 1}
-          onClick={() => setPage((current) => Math.min(pages - 1, current + 1))}
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
-      </div>
+    <div role="group" aria-label={say('Alimentos da lista')} className={cn('flex min-w-0 items-center gap-2', className)} data-food-strip={`${start + 1}-${end}`}>
+      <button type="button" className={arrow} aria-label={say('Alimentos anteriores')} disabled={start === 0} onClick={() => setStart(Math.max(0, start - fit))}>
+        <ChevronLeft className="size-4" aria-hidden />
+      </button>
+      <ul ref={list} className="flex h-11 min-w-0 flex-1 flex-wrap content-start gap-1.5 overflow-hidden">
+        {foods.slice(start, start + most).map((food, index) => (
+          // A list that fits whole keeps the width of its names.
+          <li key={food.id} inert={index >= fit} className={cn('min-w-0 max-w-full', (start > 0 || end < foods.length) && 'flex-auto')}>
+            <button
+              type="button"
+              aria-current={food.id === chosen ? 'true' : undefined}
+              onClick={() => onChoose(food.id)}
+              className={cn(
+                'h-11 w-full truncate rounded-full border px-3 text-sm',
+                food.id === chosen
+                  ? 'border-[var(--domain)] bg-[color-mix(in_srgb,var(--domain)_16%,transparent)] font-semibold'
+                  : 'border-border text-muted hover:border-[var(--domain)] hover:text-foreground',
+              )}
+            >
+              {food.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={arrow} aria-label={say('Próximos alimentos')} disabled={end >= foods.length} onClick={() => setStart(end)}>
+        <ChevronRight className="size-4" aria-hidden />
+      </button>
     </div>
   );
 }

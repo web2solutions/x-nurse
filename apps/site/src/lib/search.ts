@@ -65,7 +65,7 @@ const kindOrder: Array<{ kind: SearchKind; href: string; label: string }> = [
   { kind: 'stack', href: '/stacks', label: 'Stacks' },
 ];
 
-const fold = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const fold = (value: string): string => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 const compact = (value: string): string => fold(value).replace(/[^a-z0-9]+/gu, '');
 

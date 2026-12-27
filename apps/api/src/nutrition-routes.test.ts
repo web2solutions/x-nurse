@@ -1583,7 +1583,7 @@ describe('nutrition routes (008/T-103)', () => {
       const bankBody = await bank.json() as {
         foods: {
           id: string; namePt: string; nameEn: string; category: string; macros: object;
-          scientificName: string | null; glycemicIndex: number | null; diets: string[];
+          scientificName: string | null; glycemicIndex: number | null; diets: string[] | null;
           glycemicCommunity: boolean; duplicateName: boolean;
         }[];
       };
@@ -1599,7 +1599,7 @@ describe('nutrition routes (008/T-103)', () => {
         duplicateName: false,
         glycemicCommunity: false,
         glycemicIndex: null,
-        diets: [],
+        diets: null,
       }]);
       expect(JSON.stringify(bankBody)).not.toContain('source');
       expect((await call('GET', `/v1/public/alimentos/${MISSING_ID}`)).status).toBe(404);

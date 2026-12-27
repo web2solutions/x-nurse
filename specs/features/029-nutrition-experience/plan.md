@@ -76,7 +76,7 @@ food has its own drawing or the drawing of its category. The categories are the 
 | FR-032 | `recipe-dialog.tsx`, used by every tab; `/nutricao/receitas/:id` opens it | e2e |
 | FR-033, FR-034, FR-042 | `DietCatalogRules` in the domain, run by the importer and by a test on the files. Since 037 a person reviews each recipe in the backoffice, in the area Receitas (FR-033) | Unit, seed test, e2e of 037 |
 | FR-035 | Tag mutation with rollback and message | e2e with a refused write |
-| FR-040 | `excludes` of each diet in `diets.json`; `GET /nutrition/diets/:slug/day` | e2e, with an empty diary too |
+| FR-040 | `foods.diets`, the reviewed fit of 023/FR-004, null without a review; `GET /nutrition/diets/:slug/day` | e2e, with an empty diary too |
 | FR-041, FR-043 | `DietDay` rule: scale, macronutrients, shortage, limit | Unit for the ten diets at four targets; e2e |
 | FR-044 | Existing choice, then the fill of FR-023; the screen names planned meals that stay | e2e for AC-044.1 and AC-044.2 |
 | FR-045 | Start hour of the window in the diet choice | e2e; the 5:2 tests of 020 stay |

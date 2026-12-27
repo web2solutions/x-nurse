@@ -1,57 +1,50 @@
-import {
-  afterEach, beforeEach, describe, expect, it,
-} from 'bun:test';
-import type { Sequelize } from 'sequelize';
+import { describe, expect, it } from 'bun:test';
+import { FoodImporter, type SnapshotFoodRow } from '@x-nurse/domain';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresFoodDietStore from './postgres-food-diet-store';
+import PostgresFoodImportStore from './postgres-food-import-store';
 import PostgresFoodStore from './postgres-food-store';
 
-const foodId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-const otherId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-const recipeId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+const food = (sourceId: string, namePt: string, calories: number): SnapshotFoodRow => ({
+  sourceId,
+  namePt,
+  nameEn: null,
+  category: 'Outros',
+  servingUnit: 'g',
+  servingSizeGrams: 100,
+  nutrients: { calories },
+});
 
-describe('public food diets (023/FR-004)', () => {
-  let database: Sequelize;
-  let store: PostgresFoodStore;
-
-  beforeEach(async () => {
-    database = await dryRunDatabase();
+describe('public food diets (023/FR-004, T-029)', () => {
+  it('reads the reviewed diets, and nothing for a food without a review', async () => {
+    const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
-    await database.query(
-      `INSERT INTO foods (id, name_pt, category) VALUES
-         ('${foodId}', 'Tofu', 'Outros'),
-         ('${otherId}', 'Arroz', 'Grãos')`,
-    );
-    await database.query(
-      `INSERT INTO diet_pages (slug, name, summary, body, sort)
-       VALUES ('vegana', 'Vegana', 'Sem animal.', 'Sem carne.', 1)`,
-    );
-    await database.query(
-      `INSERT INTO catalog_recipes (id, slug, name, occasion, yield_portions, steps)
-       VALUES ('${recipeId}', 'vegana-meal-1', 'Tofu grelhado', 'meal', 2, '["Grelhe."]')`,
-    );
-    await database.query(
-      `INSERT INTO catalog_recipe_diets (recipe_id, diet_slug) VALUES ('${recipeId}', 'vegana')`,
-    );
-    await database.query(
-      `INSERT INTO catalog_recipe_items (recipe_id, position, food_id, food_name, grams)
-       VALUES ('${recipeId}', 1, '${foodId}', 'Tofu', 200)`,
-    );
-    store = new PostgresFoodStore(database);
+    try {
+      // The twins become one food, so the review of either source id reaches it.
+      await new PostgresFoodImportStore(database).apply([
+        food('tofu-a', 'Tofu', 76), food('tofu-b', 'Tofu', 76),
+        food('bala', 'Bala', 380), food('novo', 'Novo', 10),
+      ], FoodImporter.plan);
+      const store = new PostgresFoodDietStore(database);
+      const read = async () => Object.fromEntries(
+        (await new PostgresFoodStore(database).listPublic())
+          .map(({ namePt, diets }) => [namePt, diets]),
+      );
+      await store.apply([
+        { sourceId: 'tofu-b', diets: ['vegana', 'low-carb'] },
+        { sourceId: 'bala', diets: [] },
+        { sourceId: 'gone', diets: ['vegana'] },
+      ]);
+      expect(await read()).toEqual({ Tofu: ['vegana', 'low-carb'], Bala: [], Novo: null });
+
+      // An empty review clears nothing; a food that left the review has none.
+      await store.apply([]);
+      expect((await read()).Tofu).toEqual(['vegana', 'low-carb']);
+      await store.apply([{ sourceId: 'novo', diets: ['paleo'] }]);
+      expect(await read()).toEqual({ Tofu: null, Bala: null, Novo: ['paleo'] });
+    } finally {
+      await database.close();
+    }
   }, 60_000);
-
-  afterEach(async () => {
-    await database.close();
-  });
-
-  it('lists a diet only when a catalog recipe includes the food', async () => {
-    const rows = await store.listPublic();
-    const tofu = rows.find((row) => row.id === foodId);
-    const rice = rows.find((row) => row.id === otherId);
-    expect(tofu?.diets).toEqual(['vegana']);
-    expect(rice?.diets).toEqual([]);
-    // 029/T-021: a recipe that left the catalog says nothing about the food.
-    await database.query('UPDATE catalog_recipes SET retired = true');
-    expect((await store.listPublic()).find((row) => row.id === foodId)?.diets).toEqual([]);
-  });
 });

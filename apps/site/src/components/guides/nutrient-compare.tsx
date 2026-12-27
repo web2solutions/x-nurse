@@ -3,9 +3,12 @@ import type { Locale } from '@x-nurse/i18n';
 import { cn } from '@x-nurse/ui';
 import { siteLower, siteNumber, siteSay } from '../../lib/site-say';
 import {
-  dailyReference, densest, detailNames, mineralKeys, plotsOf, shareOf, trackTone,
-  vitaminKeys, type OpenPlot, type Plot, type TrackTone,
+  dailyReference, densest, detailNames, mineralKeys, needLevel, plotsOf, shareOf,
+  vitaminKeys, type OpenPlot, type Plot,
 } from '../../lib/daily-reference';
+import {
+  NeedLegend, ProfileOffer, ReferenceProfile, needColors,
+} from './daily-needs';
 
 const kindText: Record<string, string> = {
   working: 'valor de trabalho',
@@ -13,13 +16,6 @@ const kindText: Record<string, string> = {
   estimate: 'estimativa',
   confirmed: 'confirmado',
   default: 'padrão',
-};
-
-const toneClass: Record<TrackTone, string> = {
-  under: 'bg-accent',
-  over: 'bg-danger',
-  between: 'bg-warning',
-  meet: 'bg-accent',
 };
 
 type Fields = FoodPage['fields'];
@@ -35,42 +31,23 @@ function relation(amount: number, reference: number, unit: string, locale: Local
   return siteSay(locale, 'igual à referência');
 }
 
-function sides(amount: number, male: number, female: number, unit: string, locale: Locale): string {
-  if (male === female) {
-    return relation(amount, male, unit, locale);
-  }
-  return `${siteSay(locale, 'Homem')} ${relation(amount, male, unit, locale)} · ${siteSay(locale, 'Mulher')} ${relation(amount, female, unit, locale)}`;
-}
-
 function Track({
-  amount, male, female, unit, tall, locale,
+  nutrient, amount, reference, unit, tall, locale,
 }: {
-  amount: number;
-  male: number;
-  female: number;
-  unit: string;
-  tall?: boolean;
-  locale: Locale;
+  nutrient: string; amount: number; reference: number; unit: string; tall?: boolean; locale: Locale;
 }) {
-  const high = Math.max(male, female);
-  const low = Math.min(male, female);
-  const share = shareOf(amount, high);
-  const tone = trackTone(amount, male, female);
-  const tick = male === female ? null : (low / high) * 100;
+  const share = shareOf(amount, reference) * 100;
   return (
     <div>
-      <p className="text-xs tabular-nums text-muted">{sides(amount, male, female, unit, locale)}</p>
-      <div className={cn('relative mt-1.5 overflow-hidden rounded-full bg-elevated', tall ? 'h-5' : 'h-4')} aria-hidden>
+      <p className="text-xs tabular-nums text-muted">{relation(amount, reference, unit, locale)}</p>
+      <div className={cn('mt-1.5 overflow-hidden rounded-full bg-elevated', tall ? 'h-5' : 'h-4')} aria-hidden>
         <div
-          className={cn('h-full rounded-full', toneClass[tone])}
+          className={cn('h-full rounded-full', needColors[needLevel({ key: nutrient, percent: share })])}
           style={{
-            width: `${Math.min(100, share * 100)}%`,
+            width: `${Math.min(100, share)}%`,
             minWidth: amount > 0 ? '0.45rem' : 0,
           }}
         />
-        {tick === null ? null : (
-          <span className="absolute inset-y-0 w-0.5 bg-foreground" style={{ left: `${tick}%` }} />
-        )}
       </div>
     </div>
   );
@@ -85,9 +62,7 @@ function reviewOf(fields: Fields, key: string, locale: Locale): string | null {
   return siteSay(locale, kindText[value.kind] ?? value.kind);
 }
 
-function Meter({
-  plot, fields, tall, locale,
-}: { plot: OpenPlot; fields: Fields; tall?: boolean; locale: Locale }) {
+function Meter({ plot, fields, tall, locale }: { plot: OpenPlot; fields: Fields; tall?: boolean; locale: Locale }) {
   const row = dailyReference[plot.key];
   if (!row) {
     return null;
@@ -98,7 +73,6 @@ function Meter({
       <div className="flex items-baseline justify-between gap-3">
         <p className={tall ? 'text-base font-semibold' : 'font-medium'}>
           {siteSay(locale, row.label)}
-          {row.kind === 'ai' ? <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-[10px] font-normal tracking-wide text-muted">IA</span> : null}
         </p>
         <p className={cn('font-mono tabular-nums', tall ? 'text-lg' : 'text-sm')}>
           {`${siteNumber(locale, plot.amount, 2)} ${row.unit}`}
@@ -107,12 +81,12 @@ function Meter({
       {review === null ? null : <p className="text-xs text-muted">{review}</p>}
       <div className="mt-1">
         <p className="sr-only">
-          {`${siteNumber(locale, shareOf(plot.amount, Math.max(row.male, row.female)) * 100, 0)}%`}
+          {`${siteNumber(locale, shareOf(plot.amount, row.value) * 100, 0)}%`}
         </p>
         <Track
+          nutrient={plot.key}
           amount={plot.amount}
-          male={row.male}
-          female={row.female}
+          reference={row.value}
           unit={row.unit}
           tall={tall}
           locale={locale}
@@ -122,9 +96,7 @@ function Meter({
   );
 }
 
-function ConflictRow({ plot, locale }: {
-  plot: Extract<Plot, { conflict: true }>; locale: Locale;
-}) {
+function ConflictRow({ plot, locale }: { plot: Extract<Plot, { conflict: true }>; locale: Locale }) {
   const row = dailyReference[plot.key];
   if (!row) {
     return null;
@@ -256,16 +228,14 @@ export function FoodReadingStrip({
       </div>
       {top.length === 0 ? null : (
         <ol className="mt-2 grid gap-4 sm:grid-cols-3">
-            {top.map((plot) => (
-              <Meter key={plot.key} plot={plot} fields={fields} locale={locale} />
-            ))}
+            {top.map((plot) => <Meter key={plot.key} plot={plot} fields={fields} locale={locale} />)}
         </ol>
       )}
     </div>
   );
 }
 
-/** 100 g against the adult daily reference. One track; a conflict draws no bar. */
+/** 100 g against the daily reference. One track; a conflict draws no bar. */
 export function NutrientCompare({ fields, locale = 'pt' }: { fields: Fields; locale?: Locale }) {
   const plots = plotsOf(fields);
   const details = Object.keys(detailNames).filter((key) => (
@@ -281,24 +251,16 @@ export function NutrientCompare({ fields, locale = 'pt' }: { fields: Fields; loc
           <p className="public-kicker">{siteSay(locale, 'Referência diária')}</p>
           <h2 className="mt-2 text-xl">{siteSay(locale, '100 g diante da referência')}</h2>
         </div>
-        <p className="flex flex-wrap gap-4 text-xs text-muted">
-          <span className="inline-flex items-center gap-2">
-            <span className="size-3 rounded-full bg-accent" aria-hidden />
-            {siteSay(locale, 'Abaixo das duas')}
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="size-3 rounded-full bg-warning" aria-hidden />
-            {siteSay(locale, 'Entre as duas')}
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="size-3 rounded-full bg-danger" aria-hidden />
-            {siteSay(locale, 'Acima das duas')}
-          </span>
-        </p>
+        <ProfileOffer />
       </div>
       <p className="max-w-3xl text-sm leading-relaxed text-muted">
-        {siteSay(locale, 'O fim da barra é a maior referência de adultos de 19 a 30 anos.\n        O traço marca a outra. IA é ingestão adequada: a tabela não fixou uma recomendação.\n        Dietary Reference Intakes, tabelas publicadas pela Health Canada.\n        Comparação, não prescrição.')}
+        {siteSay(locale, 'O fim da barra é o valor diário de referência do perfil abaixo. Comparação, não prescrição.')}
       </p>
+      <ReferenceProfile />
+      <NeedLegend sodium={plots.some((plot) => (
+        !plot.conflict && plot.key === 'sodium' && plot.amount >= dailyReference.sodium!.value
+      ))}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <CompareCard title={siteSay(locale, 'Vitaminas')} keys={vitaminKeys} plots={plots} fields={fields} locale={locale} />
         <CompareCard title={siteSay(locale, 'Minerais e fibra')} keys={mineralKeys} plots={plots} fields={fields} locale={locale} />

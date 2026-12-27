@@ -1,3 +1,5 @@
+import type { PlateShape, Vessel } from './plate-layout';
+
 /** The muscle groups a body can light. */
 export const muscles = ['chest', 'back', 'shoulders', 'arms', 'core', 'glutes', 'legs'] as const;
 export type Muscle = (typeof muscles)[number];
@@ -31,6 +33,10 @@ export const macroColors = {
   protein: '#ff7a66', carbohydrate: '#ffcf5c', fat: '#5cc8ff',
 } as const;
 
+export type PlateLabels = Readonly<Record<
+keyof typeof macroColors, readonly [name: string, amount: string]
+>>;
+
 /** The nine public domains that have a figure (005/FR-028, decision 0026). */
 export const figureKinds = [
   'peptide', 'steroid', 'SARM', 'supplement', 'supply', 'stack', 'food', 'exercise', 'program',
@@ -47,8 +53,13 @@ export type Prop =
   | { kind: 'jar'; color: string; pills: number }
   /** A tower of blocks, the first at the bottom. `height` is its share of the tallest tower. */
   | { kind: 'tower'; color: string; floors: { color: string; on: boolean }[]; height: number }
-  /** A plate with one column for each macronutrient. */
-  | { kind: 'plate'; color: string; protein: number; carbohydrate: number; fat: number }
+  /** A plate with one column for each macronutrient, and the food itself in front of them. */
+  | {
+    kind: 'plate'; color: string; protein: number; carbohydrate: number; fat: number;
+    food?: PlateShape | Vessel;
+    /** What is written over each column: its name and its amount. */
+    labels?: PlateLabels;
+  }
   /** A loaded bar: one plate for each set, from the middle outwards. */
   | { kind: 'bar'; color: string; plates: string[] }
   /** A body with one muscle group lit; `also` glows softer (016/FR-003). */

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import type { PublicFoodSummary } from '@x-nurse/contracts';
 import {
-  dietLabel, foldFoodChoice, foodChoiceMatches, foodHref, foodNameGap, foodOtherName,
-  foodShortcut, foodTitle, narrowFoods, readFoodQuery,
+  activeFoodFilters, chosenFood, clearFoodFilters, dietLabel, foodDiets, foodHref, foodNameGap,
+  foodOptions, foodOrders, foodOtherName, foodTitle, listStart, moreHref, narrowFoods, pageHref,
+  plateHref, readFoodQuery, shownFoods,
   type FoodSort,
 } from './food-list';
 
@@ -31,10 +32,6 @@ describe('food list', () => {
     expect(foodTitle(food(null, 'Apple'))).toBe('Apple');
     expect(foodNameGap(food(null, 'Apple'))).toBe('português');
     expect(dietLabel('vegana')).toBe('Vegana');
-    expect(foldFoodChoice('Cetogênica')).toBe('cetogenica');
-    expect(foodChoiceMatches('Cetogênica', 'Ceto')).toBe(true);
-    expect(foodChoiceMatches('Grãos', 'Graos')).toBe(true);
-    expect(foodChoiceMatches('Cetogênica', 'paleo')).toBe(false);
     expect(dietLabel('outra')).toBe('outra');
     expect(foodTitle(food(null, null))).toBe('Alimento');
     expect(foodNameGap(food(null, null))).toBeNull();
@@ -52,7 +49,7 @@ describe('food list', () => {
     expect(narrowFoods(rows, { categoria: 'Suplementos', ordem: 'nome' }).map(foodTitle)).toEqual(['Whey']);
     expect(foodHref(
       {
-        q: 'aveia', categoria: 'Grãos', dieta: '', glicemia: '', ordem: 'nome', vista: 'grade',
+        q: 'aveia', categoria: 'Grãos', dieta: '', glicemia: '', ordem: 'proteina', vista: 'grade',
       },
       { categoria: '' },
     )).toBe('/alimentos?q=aveia');
@@ -70,7 +67,7 @@ describe('food list', () => {
     expect(names('proteina')).toEqual(['Atum', 'Alface', 'Aveia', 'Sem dado']);
     expect(names('leveza')).toEqual(['Alface', 'Atum', 'Aveia', 'Sem dado']);
     expect(readFoodQuery({ ordem: 'proteina' }).ordem).toBe('proteina');
-    expect(readFoodQuery({ ordem: 'toString' }).ordem).toBe('nome');
+    expect(readFoodQuery({ ordem: 'toString' }).ordem).toBe('proteina');
   });
 
   it('keeps a selected group on the ranking and drops a food without a published GI', () => {
@@ -98,21 +95,127 @@ describe('food list', () => {
     expect(narrowFoods([{ ...grain, diets: ['cetogenica'] }, meat], {
       categoria: '', ordem: 'nome', dieta: 'cetogenica',
     }).map(foodTitle)).toEqual(['Aveia']);
-    expect(narrowFoods(rows, {
-      categoria: '', ordem: 'nome', dieta: 'jejum-intermitente',
-    })).toHaveLength(2);
     expect(narrowFoods(rows, { categoria: '', ordem: 'categoria' }).map(foodTitle))
       .toEqual(['Frango', 'Aveia']);
   });
 });
 
-it('019/T-010 distinguishes namesakes without inventing an energy value', () => {
-  const grain = food('Arroz', null);
-  expect(foodShortcut(grain)).toBe('Arroz');
-  const twin = { ...grain, duplicateName: true };
-  expect(foodShortcut(twin)).toBe('Arroz · composição diferente');
-  const macros = {
-    calories: 0, carbohydrate: 0, protein: 0, fat: 0,
-  };
-  expect(foodShortcut({ ...twin, macros })).toBe('Arroz · 0 kcal/100 g');
+describe('food groups, options, and filters (023/FR-002)', () => {
+  const one = (
+    name: string,
+    category: PublicFoodSummary['category'],
+    diets: string[] | null,
+    glycemicIndex: number | null = null,
+  ): PublicFoodSummary => ({ ...food(name, null, category), diets, glycemicIndex });
+  const bank = [
+    one('Cogumelo', 'Outros', ['vegana', 'cetogenica']),
+    one('Frango', 'Carnes', ['cetogenica']),
+    one('Bacon', 'Carnes', ['cetogenica']),
+    one('Aveia', 'Grãos', ['vegana'], 55),
+    one('Arroz', 'Grãos', ['vegana'], 73),
+    one('Novo', 'Grãos', null),
+    one('Bala', 'Doces', []),
+  ];
+
+  it('AC-002.1 counts what each choice lists, for every combination of filters', () => {
+    const groups = ['', 'Carnes', 'Doces', 'Grãos', 'Outros'];
+    const diets = ['', 'cetogenica', 'vegana'];
+    const bands = ['', 'baixo', 'alto'];
+    const searches = [bank, bank.slice(2, 5), []];
+    let checked = 0;
+    searches.forEach((matched) => groups.forEach((categoria) => diets.forEach((dieta) => {
+      bands.forEach((glicemia) => {
+        const query = readFoodQuery({ categoria, dieta, glicemia });
+        const options = foodOptions(bank, matched, query);
+        [...options.groups, ...options.diets, ...options.glycemic].forEach((option) => {
+          if (option.value === '') {
+            expect(option.count).toBeNull();
+            return;
+          }
+          const params = Object.fromEntries(new URL(option.href, 'http://site').searchParams);
+          expect(narrowFoods(matched, readFoodQuery(params))).toHaveLength(option.count ?? -1);
+          checked += 1;
+        });
+      });
+    })));
+    expect(checked).toBe(3 * 5 * 3 * 3 * (4 + 2 + 2));
+  });
+
+  it('finds the milk to drink in Bebidas too, and counts it there', () => {
+    const milk = [
+      one('Leite Integral', 'Laticínios', []), one('Kefir natural', 'Laticínios', []),
+      one('Leitelho', 'Laticínios', []), one('Queijo prato', 'Laticínios', []),
+      one('Leite condensado', 'Doces', []), one('Café preto', 'Bebidas', []),
+    ];
+    const names = (categoria: string) => (
+      narrowFoods(milk, readFoodQuery({ categoria })).map(foodTitle).sort()
+    );
+    expect(names('Bebidas')).toEqual(['Café preto', 'Kefir natural', 'Leite Integral', 'Leitelho']);
+    expect(names('Laticínios')).toHaveLength(4);
+    const { groups } = foodOptions(milk, milk, readFoodQuery({}));
+    expect(groups.map(({ label, count }) => [label, count])).toEqual([
+      ['Bebidas', 4], ['Doces', 1], ['Leite e laticínios', 4],
+    ]);
+  });
+
+  it('keeps every group in one order, with Outros last and the empty ones in place', () => {
+    const { groups, diets, glycemic } = foodOptions(bank, bank, readFoodQuery({ dieta: 'cetogenica' }));
+    expect(groups.map(({ label, count }) => [label, count])).toEqual([
+      ['Carnes', 2], ['Doces', 0], ['Grãos', 0], ['Outros', 1],
+    ]);
+    expect(diets.map(({ label }) => label)).toEqual(['Todas', 'Cetogênica', 'Vegana']);
+    expect(diets.filter(({ chosen }) => chosen).map(({ value }) => value)).toEqual(['cetogenica']);
+    expect(glycemic).toHaveLength(3);
+    const plain = foodOptions([one('Novo', 'Grãos', null)], [], readFoodQuery({}));
+    expect(plain.diets).toEqual([]);
+    expect(plain.glycemic).toEqual([]);
+  });
+
+  it('AC-002.3 removes one filter or all of them, and keeps the order and the view', () => {
+    const query = readFoodQuery({
+      q: 'fran', categoria: 'Carnes', dieta: 'atkins', glicemia: 'baixo', ordem: 'leveza', vista: 'tabela',
+    });
+    const filters = activeFoodFilters(query);
+    expect(filters.map(({ label }) => label)).toEqual([
+      'Busca: fran', 'Carnes', 'Cabe na Atkins', 'Índice glicêmico baixo',
+    ]);
+    expect(filters[1]?.href).toBe('/alimentos?q=fran&dieta=atkins&glicemia=baixo&ordem=leveza&vista=tabela');
+    expect(clearFoodFilters(query)).toBe('/alimentos?ordem=leveza&vista=tabela');
+    expect(activeFoodFilters(readFoodQuery({ ordem: 'leveza' }))).toEqual([]);
+    expect(foodOrders(query).filter(({ chosen }) => chosen).map(({ label }) => label)).toEqual(['Menos kcal']);
+  });
+
+  it('AC-002.4 drops a diet that leaves no food out, and one nobody knows', () => {
+    ['iifym', 'jejum-intermitente', 'inventada', 'toString'].forEach((dieta) => {
+      expect(readFoodQuery({ dieta }).dieta).toBe('');
+    });
+    expect(Object.keys(foodDiets)).toHaveLength(8);
+  });
+
+  it('AC-004.3 never lists a food without a review under a diet', () => {
+    Object.keys(foodDiets).forEach((dieta) => {
+      expect(narrowFoods([one('Novo', 'Grãos', null)], { categoria: '', ordem: 'nome', dieta })).toEqual([]);
+    });
+  });
+
+  it('keeps the page, the food in focus, and the number of cards in the address (023/AC-002.5)', () => {
+    const query = readFoodQuery({ categoria: 'Ovos' });
+    expect(pageHref(query, 0)).toBe('/alimentos?categoria=Ovos');
+    expect(pageHref(query, 10)).toBe('/alimentos?categoria=Ovos&inicio=11');
+    expect(listStart({ inicio: '11' })).toBe(10);
+    ['', '-3', '1', 'x', '2.5'].forEach((inicio) => expect(listStart({ inicio })).toBe(0));
+    expect(plateHref(query, 'a b')).toBe('/alimentos?categoria=Ovos&alimento=a+b');
+    expect(chosenFood({ alimento: ['um', 'dois'] })).toBe('um');
+    expect(moreHref(query, 24)).toBe('/alimentos?categoria=Ovos&mostrar=48');
+    expect(shownFoods({ mostrar: '48' })).toBe(48);
+    ['', '3', 'x', '1e99'].forEach((mostrar) => expect(shownFoods({ mostrar })).toBe(24));
+  });
+
+  it('offers the drinks when milk is the only one (023/AC-002.9)', () => {
+    const dairy = [food('Leite integral', null, 'Laticínios'), food('Queijo', null, 'Laticínios')];
+    const groups = (foods: PublicFoodSummary[]) => foodOptions(foods, foods, readFoodQuery({}))
+      .groups.map(({ value, count }) => [value, count]);
+    expect(groups(dairy)).toEqual([['Bebidas', 1], ['Laticínios', 2]]);
+    expect(groups(dairy.slice(1))).toEqual([['Laticínios', 1]]);
+  });
 });

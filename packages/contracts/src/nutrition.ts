@@ -11,6 +11,7 @@ export const portionUnits = ['g', 'oz', 'lb', 'scoop', 'unit'] as const;
 export const servingUnits = ['g', 'scoop', 'unit'] as const;
 export const foodCategories = [
   'Carnes',
+  'Ovos',
   'Laticínios',
   'Grãos',
   'Frutas',
@@ -1036,12 +1037,16 @@ export const publicFoodSummarySchema = z.object({
   glycemicIndex: z.number().nullable().default(null),
   glycemicCommunity: z.boolean().optional(),
   duplicateName: z.boolean().optional(),
-  /** Diet slugs whose published recipes include this food. Empty when none do. */
-  diets: z.array(z.string()).default([]),
+  /** Diets the food was reviewed as fitting. Null without a review (023/FR-004). */
+  diets: z.array(z.string()).nullable().default(null),
 });
 
 export const publicFoodListSchema = z.object({
   foods: z.array(publicFoodSummarySchema),
+});
+
+export const publicDietListSchema = z.object({
+  diets: z.array(z.object({ slug: z.string(), name: z.string(), summary: z.string() })),
 });
 
 export const nutritionSitemapSchema = z.object({ entries: z.array(z.string()) });
@@ -1137,6 +1142,7 @@ export const nutritionPaths = {
   adminFoodEstimateAccept: '/v1/admin/nutrition/foods/:id/estimates/:nutrient/accept',
   publicFoods: '/v1/public/alimentos',
   publicFood: '/v1/public/alimentos/:id',
+  publicDiets: '/v1/public/dietas',
   publicNutritionSitemap: '/v1/public/nutrition/sitemap',
 } as const;
 
@@ -1147,6 +1153,7 @@ export const nutritionPath = (path: string, params: Record<string, string>): str
 );
 
 export type FoodMacros = z.infer<typeof foodMacrosSchema>;
+export type PublicDiet = z.infer<typeof publicDietListSchema>['diets'][number];
 export type PublicFoodSummary = z.infer<typeof publicFoodSummarySchema>;
 export type FoodView = z.infer<typeof foodViewSchema>;
 export type DiaryEntryView = z.infer<typeof diaryEntryViewSchema>;

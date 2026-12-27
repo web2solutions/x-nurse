@@ -35,6 +35,9 @@ export default class StageSet {
 
   readonly #rim = new THREE.DirectionalLight('#38bdf8', 1.8);
 
+  /** Whether food is on the stage. */
+  #food = false;
+
   readonly #floor = new THREE.Group();
 
   readonly #glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -88,8 +91,12 @@ export default class StageSet {
     scene.add(this.#key, this.#key.target, this.#rim, this.#floor, this.#dust);
   }
 
-  /** Reads the domain color of the page. The set then fades to it. */
-  paint(host: HTMLElement): void {
+  /**
+   * Reads the domain color of the page. The set then fades to it. Food keeps its own colors
+   * (029/NFR-005), so the light on its edge is the warm white of a kitchen, not the domain color.
+   */
+  paint(host: HTMLElement, food: boolean): void {
+    this.#food = food;
     const color = getComputedStyle(host).getPropertyValue('--domain').trim();
     if (/^#[\da-f]{6}$/iu.test(color)) this.#goal.set(color);
   }
@@ -120,7 +127,8 @@ export default class StageSet {
 
   drift(seconds: number, step: number): void {
     this.#accent.lerp(this.#goal, Math.min(1, step * 3));
-    this.#rim.color.copy(this.#accent);
+    if (this.#food) this.#rim.color.set('#fff0dc');
+    else this.#rim.color.copy(this.#accent);
     this.#glow.material.color.copy(this.#accent);
     this.#dust.material.color.copy(this.#accent);
     this.#rings.forEach((ring, index) => {

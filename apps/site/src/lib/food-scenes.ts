@@ -1,8 +1,10 @@
 import type { FoodMacros, PublicFoodSummary } from '@x-nurse/contracts';
+import type { PlateShape, Vessel } from '@x-nurse/ui/plate';
 import type { Prop } from '@x-nurse/ui/scene-layout';
 import type { Locale } from '@x-nurse/i18n';
 import { foodTitle } from './food-list';
 import SiteLocale from './site-locale';
+import { macroNames, type Macro } from './food-reading';
 
 /** A food that can go on the plate: every macronutrient of it is published. */
 export type PlateFood = {
@@ -32,7 +34,12 @@ export function plateTotal(foods: readonly Pick<PlateFood, 'macros'>[]): FoodMac
 }
 
 /** A plate whose columns are full at `full` grams. */
-export function plateProp(macros: FoodMacros, color: string, full = 100): Prop {
+export function plateProp(
+  macros: FoodMacros,
+  color: string,
+  full = 100,
+  food?: PlateShape | Vessel,
+): Prop {
   const share = (grams: number) => Math.min(1, Math.max(0, grams / full));
   return {
     kind: 'plate',
@@ -40,6 +47,21 @@ export function plateProp(macros: FoodMacros, color: string, full = 100): Prop {
     protein: share(macros.protein),
     carbohydrate: share(macros.carbohydrate),
     fat: share(macros.fat),
+    ...(food === undefined ? {} : { food }),
+  };
+}
+
+const amount = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+/** Writes the name and the grams of each macronutrient over its column. */
+export function labelled(plate: Prop, macros: FoodMacros): Prop {
+  if (plate.kind !== 'plate') return plate;
+  const label = (key: Macro, name = macroNames[key]) => (
+    [name, `${amount.format(macros[key])} g`] as const
+  );
+  return {
+    ...plate,
+    labels: { protein: label('protein'), carbohydrate: label('carbohydrate', 'Carbo'), fat: label('fat') },
   };
 }
 
@@ -48,6 +70,14 @@ export const plateFull = (macros: FoodMacros, step = 60): number => {
   const most = Math.max(macros.protein, macros.carbohydrate, macros.fat);
   return Math.max(step, Math.ceil(most / step) * step);
 };
+
+/**
+ * The three macronutrients together. As the full scale of one food, it makes each column the part
+ * of its macronutrient, so the columns of two foods compare.
+ */
+export const macroTotal = ({ protein, carbohydrate, fat }: FoodMacros): number => (
+  protein + carbohydrate + fat || 1
+);
 
 export type Stall = { category: string; count: number };
 

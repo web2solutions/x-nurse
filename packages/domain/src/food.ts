@@ -77,6 +77,7 @@ export type LoggedNutrientValues = Readonly<Partial<Record<LoggedNutrientKey, nu
 
 export const foodCategories = [
   'Carnes',
+  'Ovos',
   'Laticínios',
   'Grãos',
   'Frutas',

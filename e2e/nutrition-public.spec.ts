@@ -288,20 +288,11 @@ const referenceUnit: Record<string, string> = {
   fiber: 'g',
 };
 
-function recoveredReference(track: string, unit: string): { male: number; female: number } {
-  const both = new RegExp(
-    `Homem faltam ([\\d.,]+) ${unit} · Mulher faltam ([\\d.,]+) ${unit}`,
-    'u',
-  ).exec(track);
-  if (both) {
-    return { male: figureOf(both[1]!), female: figureOf(both[2]!) };
-  }
-  const same = new RegExp(`faltam ([\\d.,]+) ${unit}`, 'u').exec(track);
-  if (!same) {
-    throw new Error(`track does not recover a 19-to-30 reference: ${track}`);
-  }
-  const amount = figureOf(same[1]!);
-  return { male: amount, female: amount };
+/** The reference a track implies: an empty amount misses all of it. */
+function recoveredReference(track: string, unit: string): number {
+  const missing = new RegExp(`faltam ([\\d.,]+) ${unit}`, 'u').exec(track);
+  if (!missing) throw new Error(`track does not recover the reference: ${track}`);
+  return figureOf(missing[1]!);
 }
 
 test('AC-014.6 the public list returns the four macros, or none when one is missing, split, or unconfirmed', async ({ page, request }) => {
@@ -377,7 +368,7 @@ test('AC-014.6 the public list returns the four macros, or none when one is miss
   });
 });
 
-test('AC-014.8 the public 19-to-30 table matches NutrientReference for every referenced nutrient', async ({ page }) => {
+test('AC-014.8 the public reference is one stated profile and matches NutrientReference', async ({ page }) => {
   test.setTimeout(180_000);
   const zeros = Object.fromEntries(referencedNutrients.map((key) => [key, 0]));
   const client = await db();
@@ -398,29 +389,24 @@ test('AC-014.8 the public 19-to-30 table matches NutrientReference for every ref
     await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`, { waitUntil: 'domcontentloaded' });
     const charts = page.getByTestId('nutrient-compare');
     await expect(charts).toBeVisible();
+    await expect(charts).toContainText('Perfil considerado');
+    await expect(charts).toContainText('masculino');
+    await expect(charts).toContainText('31 a 50 anos');
+    await expect(charts.getByRole('link', { name: /^Fonte: DRI/u })).toBeVisible();
+    await expect(charts.getByRole('link', { name: 'Ver valores para o meu perfil' }))
+      .toHaveAttribute('href', /\/criar-conta\?retorno=/u);
     await referencedNutrients.reduce(async (previous, key) => {
       await previous;
-      const male = NutrientReference.of(key, { sex: 'male', ageYears: 25 });
-      const female = NutrientReference.of(key, { sex: 'female', ageYears: 25 });
-      expect(male, key).not.toBeNull();
-      expect(female, key).not.toBeNull();
       const unit = referenceUnit[key];
       if (unit === undefined) {
         throw new Error(`no unit for ${key}`);
       }
       const row = charts.getByTestId(`compare-${key}`);
       await expect(row).toBeVisible();
-      const recovered = recoveredReference(await row.innerText(), unit);
-      expect(recovered.male, `${key} male`).toBe(male!.amount);
-      expect(recovered.female, `${key} female`).toBe(female!.amount);
-      expect(male!.kind).toBe(female!.kind);
-      if (male!.kind === 'ai') {
-        await expect(row.getByText('IA', { exact: true })).toBeVisible();
-      } else {
-        await expect(row.getByText('IA', { exact: true })).toHaveCount(0);
-      }
-      expect(NutrientReference.of(key, { sex: 'male', ageYears: 19 })?.amount).toBe(male!.amount);
-      expect(NutrientReference.of(key, { sex: 'female', ageYears: 30 })?.amount).toBe(female!.amount);
+      const shown = recoveredReference(await row.innerText(), unit);
+      [31, 50].forEach((ageYears) => {
+        expect(NutrientReference.of(key, { sex: 'male', ageYears })?.amount, `${key} at ${ageYears}`).toBe(shown);
+      });
     }, Promise.resolve());
   });
 });

@@ -388,6 +388,7 @@ import {
   foodListSchema,
   foodPageSchema,
   foodViewSchema,
+  publicDietListSchema,
   publicFoodListSchema,
   measurementViewSchema,
   nutritionExportSchema,
@@ -427,6 +428,7 @@ import {
   type EstimateInput,
   type FoodDraftInput,
   type FoodPage,
+  type PublicDiet,
   type PublicFoodSummary,
   type FoodPatchInput,
   type FoodView,
@@ -2759,6 +2761,11 @@ export default class ApiClient {
       ? `${nutritionPaths.publicFoods}?q=${encodeURIComponent(q)}`
       : nutritionPaths.publicFoods;
     return publicFoodListSchema.parse(await this.#get(path)).foods;
+  }
+
+  /** The diets of the catalog, each with one sentence that says what it is. */
+  async publicDiets(): Promise<PublicDiet[]> {
+    return publicDietListSchema.parse(await this.#get(nutritionPaths.publicDiets)).diets;
   }
 
   /** A public food page with its indexing state, or null when it is not found. */

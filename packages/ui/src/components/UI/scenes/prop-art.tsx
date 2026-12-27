@@ -7,6 +7,7 @@ import { atlasOutline } from '../../../atlas-men';
 import {
   isBehind, macroColors, muscles, PLATE_LIMIT, platePlace, type BodySystem, type Look, type Muscle, type Prop,
 } from '../../../scene-layout';
+import { isDrink } from '../../../plate-layout';
 import { cn } from '../../../cn';
 
 const muscleLabel: Record<Muscle, string> = {
@@ -99,19 +100,35 @@ function Tower({ floors, height }: Extract<Prop, { kind: 'tower' }>) {
 }
 
 function Plate({
-  color, protein, carbohydrate, fat,
+  color, protein, carbohydrate, fat, food, labels,
 }: Extract<Prop, { kind: 'plate' }>) {
-  const columns = [[protein, macroColors.protein], [carbohydrate, macroColors.carbohydrate], [fat, macroColors.fat]] as const;
+  const drink = isDrink(food);
+  const columns = [
+    [protein, macroColors.protein, labels?.protein],
+    [carbohydrate, macroColors.carbohydrate, labels?.carbohydrate],
+    [fat, macroColors.fat, labels?.fat],
+  ] as const;
   return (
     <>
-      <ellipse cx="50" cy="104" rx="46" ry="13" fill="#eef4ff" stroke={color} strokeWidth="2" />
-      <ellipse cx="50" cy="104" rx="32" ry="8" fill="#d5e0f2" />
-      {columns.map(([share, own], index) => {
-        const tall = Math.min(share, 1) * 84;
+      {drink ? (
+        <>
+          <path d="M5 66h26l-3 40H8z" fill={food.tone} />
+          <path d="M3 52h30l-4 56H7z" {...glass} />
+          {food.kind === 'shaker' ? <path d="M2 43h32v10H2z" fill="#2f6fed" /> : null}
+        </>
+      ) : (
+        <>
+          <ellipse cx="50" cy="104" rx="46" ry="13" fill="#eef4ff" stroke={color} strokeWidth="2" />
+          <ellipse cx="50" cy="104" rx="32" ry="8" fill="#d5e0f2" />
+        </>
+      )}
+      {columns.map(([share, own, label], index) => {
+        const tall = Math.min(share, 1) * (labels ? 70 : 84);
         return tall > 0.3 ? (
-          <g key={own} transform={`translate(${26 + index * 24} 104)`}>
+          <g key={own} transform={`translate(${drink ? 48 + index * 20 : 26 + index * 24} 104)`}>
             <path d={`M-8 0v${-tall}h16v${tall}a8 3 0 0 1-16 0z`} fill={own} />
             <ellipse cy={-tall} rx="8" ry="3" fill="#fff" fillOpacity="0.35" />
+            {label ? <text y={-tall - 5} textAnchor="middle" fontSize="6" fontWeight="600" fill="currentColor">{label[1]}</text> : null}
           </g>
         ) : null;
       })}

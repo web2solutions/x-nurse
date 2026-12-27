@@ -331,17 +331,17 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     }))).toBe('');
   });
 
-  test('024/T-007 024/AC-006.2 links each diet and ranks foods against published peers', async () => {
+  test('024/T-007 024/AC-006.2 marks each diet and ranks foods against published peers', async () => {
     const { NutritionFoodList, NutritionFoodPage, foodMeta } = await import('./components/nutrition-pages');
     const all = await mount(await NutritionFoodList({ params: {} }));
     expect(all.host.querySelector('[data-testid="food-rank"]')?.textContent).toContain('º de 3');
-    expect(all.host.textContent).toContain('Ver dietas');
-    expect(all.host.textContent).toContain('Vegana');
+    expect(all.host.querySelector('[aria-label="Cabe nas dietas"]')?.textContent).toContain('Vegana');
+    expect(all.host.textContent).toContain('Sem classificação de dieta');
     await all.close();
     const grain = await mount(await NutritionFoodPage({ id: '00000000-0000-4000-8000-000000000803' }));
     expect(grain.host.querySelector('[data-testid="food-ingredient-names"]')?.textContent)
       .toContain('Oryza sativa');
-    expect(grain.host.querySelectorAll('[aria-label="Dietas com este alimento"] li')).toHaveLength(4);
+    expect(grain.host.querySelectorAll('[aria-label="Cabe nas dietas"] li')).toHaveLength(4);
     await grain.close();
     const missing = '00000000-0000-4000-8000-000000000000';
     expect(await foodMeta(missing)).toEqual({});

@@ -6,8 +6,10 @@ import {
 import { useMemo } from 'react';
 
 /** One object to turn and zoom, for the hero of an item page (005/FR-030). */
-export function PropStage({ prop, label, className }: {
-  prop: Prop; label: string; className: string;
+export function PropStage({
+  prop, label, close = false, className,
+}: {
+  prop: Prop; label: string; close?: boolean; className: string;
 }) {
   const spec = useMemo<SceneSpec>(() => {
     if (prop.kind === 'body' && prop.lit) return { kind: 'body', color: prop.color, muscles: [prop.lit] };
@@ -25,6 +27,7 @@ export function PropStage({ prop, label, className }: {
         spec={spec}
         label={label}
         selected={0}
+        close={close}
         system={place?.system ?? null}
         sex={place && !place.men ? 'women' : 'men'}
         onPick={() => {}}

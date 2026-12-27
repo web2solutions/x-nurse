@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-26
 - **Related:** [decision 0005](../../decisions/0005-web-platform-and-code-standard.md), [spec 001](../001-mvp-domain/spec.md) (catalog, calculators, news, protocol link, affiliate, public calendar), [spec 003](../003-backoffice/spec.md) (content editing), spec 006 (seed and catalog import), XNU-218, XNU-230
 
 ## 1. Problem
@@ -166,7 +166,7 @@ A public website that search engines can index, with the catalog, product pages,
 - **AC-029.3** — Given the supplement list, when a visitor picks an objective on the shelf, then the list shows only the supplements whose published score for it is 3 or more, and keeps the search and the other filters.
 - **AC-029.4** — Given the steroid, SARM, peptide, supply, stack, or program list, when a visitor picks a band of its scene (how long it lasts, the size of its chain, its class, or its training days), then the scene and the cards show only the items of that band, the address keeps it, and the other filters stay; each band counts the items left by the other filters; and given fewer than two bands with items and none chosen, then no band is offered.
 - **AC-029.5** — Given the scene of one of these lists, when a visitor picks an item, then its published facts show, and the visitor can open it or, for a compound, add it to the comparison. The harm-control list opens instead with the map of FR-037: picking a collateral applies its band and shows its items, each with a link to its sheet.
-- **AC-029.6** — Given the food list, then each card shows energy, the three macronutrients with their part of the energy, the protein for 100 kcal, and its place in its category, all computed from the published 100 g; the opening ranks the foods of the result by each value; the list sorts by protein and by energy; and a food without the four values shows none of these and goes last in those orders.
+- **AC-029.6** — Given the food list, then each card shows energy, the three macronutrients with their part of the energy, the protein for 100 kcal, and its place in its category, all computed from the published 100 g; the opening lists the foods of the result by the value of the chosen order, with the chosen food in its scene, as 023/FR-002 states; and a food without the four values shows none of these and goes last in those orders.
 - **AC-030.3** — Given an item page, then the name of the item and its scene are in the same hero.
 - **AC-030.1** — Given an item with the data of its scene, when its page opens, then the scene shows that item's published data; and given an item without it, then the page opens without the scene.
 - **AC-030.2** — Given a 390 px wide screen, when a domain guide, a list, or an item page is shown, then the page does not scroll horizontally.
@@ -306,3 +306,4 @@ Defaults chosen by the drafting agent on 2026-12-08, reversible by the owner bef
 | 2026-12-25 | Amendment (XNU-329): FR-036 with AC-036.4 and AC-036.5. The owner asked on 2026-12-25 for a better anatomy of the head, the body, and the female and male parts, approved the download of the female models, and asked that the skin be used, with realism, for outer collaterals such as hair and skin problems (decision 0051). Status stays Implementing. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | AC-037.1 (XNU-329), clarified: no collateral name is cut on a laptop. The author's own review of pull request 325 found the last one under the foot of the scene. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | AC-036.6 (XNU-329). CI without a graphics card showed that the scene waited for thirty slow frames before it got lighter, so the page did not answer. | Claude Code for Eduardo Almeida |
+| 2026-12-26 | Amendment (XNU-445): AC-029.6. The opening of the food list follows the order of the list, so there is one ranking and not two. The owner refused a first version that replaced the opening with a wall of groups, and approved this one, which keeps the scene and every function, on 2026-12-26. Status stays Implementing. | Claude Code for Eduardo Almeida |

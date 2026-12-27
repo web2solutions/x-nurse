@@ -15,36 +15,23 @@ export const foodSorts: Record<FoodSort, string> = {
 export type FoodView = 'grade' | 'tabela';
 export type GlycemicBand = '' | 'baixo' | 'alto';
 
-/** Diets that name a pattern and do not remove a food from the list. */
-export const dietsWithoutFoodCut = new Set(['jejum-intermitente', 'iifym']);
-
-/** Published diet names from the catalog pages. An unknown slug stays as stored. */
-export const dietNames: Record<string, string> = {
+/**
+ * The diets a food can fit (023/FR-004). Intermittent fasting and flexible dieting are not here:
+ * they do not leave any food out, so they cannot narrow a list.
+ */
+export const foodDiets: Record<string, string> = {
+  atkins: 'Atkins',
   cetogenica: 'Cetogênica',
+  dash: 'DASH',
+  detox: 'Detox',
   'low-carb': 'Low carb',
   mediterranea: 'Mediterrânea',
-  'jejum-intermitente': 'Jejum intermitente',
   paleo: 'Paleo',
   vegana: 'Vegana',
-  iifym: 'IIFYM',
-  detox: 'Detox',
-  dash: 'DASH',
-  atkins: 'Atkins',
 };
 
 export function dietLabel(slug: string): string {
-  return dietNames[slug] ?? slug;
-}
-
-/** Fold case and accents so "Ceto" matches "Cetogênica" and "Graos" matches "Grãos". */
-export function foldFoodChoice(value: string): string {
-  return value.trim().normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
-}
-
-export function foodChoiceMatches(label: string, query: string): boolean {
-  const needle = foldFoodChoice(query);
-  if (!needle) return true;
-  return foldFoodChoice(label).includes(needle);
+  return foodDiets[slug] ?? slug;
 }
 
 /**
@@ -62,7 +49,7 @@ export type FoodQuery = {
   vista: FoodView;
 };
 
-export type FoodParams = Partial<Record<keyof FoodQuery, string | string[] | undefined>>;
+export type FoodParams = Partial<Record<keyof FoodQuery | 'alimento' | 'inicio' | 'mostrar', string | string[] | undefined>>;
 
 const knownCategories = new Set<string>(foodCategories);
 
@@ -70,7 +57,7 @@ const first = (value: string | string[] | undefined): string => (
   (Array.isArray(value) ? value[0] : value) ?? ''
 ).trim();
 
-/** Reads the food-list URL. An unknown category is dropped, the same way the catalog drops one. */
+/** Reads the food-list URL. An unknown category or diet is dropped, as the catalog does. */
 export function readFoodQuery(params: FoodParams): FoodQuery {
   const categoria = first(params.categoria);
   const ordem = first(params.ordem);
@@ -79,25 +66,67 @@ export function readFoodQuery(params: FoodParams): FoodQuery {
   return {
     q: first(params.q),
     categoria: knownCategories.has(categoria) ? categoria : '',
-    dieta: /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(dieta) ? dieta : '',
+    dieta: Object.hasOwn(foodDiets, dieta) ? dieta : '',
     glicemia: glicemia === 'baixo' || glicemia === 'alto' ? glicemia : '',
-    ordem: Object.hasOwn(foodSorts, ordem) ? ordem as FoodSort : 'nome',
+    ordem: Object.hasOwn(foodSorts, ordem) ? ordem as FoodSort : 'proteina',
     vista: first(params.vista) === 'tabela' ? 'tabela' : 'grade',
   };
 }
 
+const defaults: FoodQuery = {
+  q: '', categoria: '', dieta: '', glicemia: '', ordem: 'proteina', vista: 'grade',
+};
+
+/** The parameters that differ from the defaults, in the order of the address. */
+export function foodParams(query: FoodQuery): [keyof FoodQuery, string][] {
+  return (Object.keys(defaults) as (keyof FoodQuery)[])
+    .filter((key) => query[key] !== defaults[key])
+    .map((key) => [key, query[key]]);
+}
+
 /** The list address after a filter change. Defaults stay off the URL. */
 export function foodHref(query: FoodQuery, change: Partial<FoodQuery> = {}): string {
-  const next = { ...query, ...change };
-  const params = new URLSearchParams();
-  if (next.q) params.set('q', next.q);
-  if (next.categoria) params.set('categoria', next.categoria);
-  if (next.dieta) params.set('dieta', next.dieta);
-  if (next.glicemia) params.set('glicemia', next.glicemia);
-  if (next.ordem !== 'nome') params.set('ordem', next.ordem);
-  if (next.vista !== 'grade') params.set('vista', next.vista);
-  const search = params.toString();
+  const search = new URLSearchParams(foodParams({ ...query, ...change })).toString();
   return search ? `/alimentos?${search}` : '/alimentos';
+}
+
+/** The food the address puts on the plate. A new filter leaves it, so it is not one of them. */
+export function chosenFood(params: FoodParams): string {
+  return first(params.alimento);
+}
+
+/** The cards and the rows come this many at a time, and more only when asked for. */
+const batch = 24;
+
+/** How many foods the cards or the table show. */
+export function shownFoods(params: FoodParams): number {
+  const wanted = Number(first(params.mostrar));
+  return Number.isSafeInteger(wanted) && wanted > batch ? wanted : batch;
+}
+
+/** The same result with one more batch of foods. */
+export function moreHref(query: FoodQuery, shown: number): string {
+  const search = new URLSearchParams([...foodParams(query), ['mostrar', String(shown + batch)]]);
+  return `/alimentos?${search.toString()}`;
+}
+
+/** How many foods come before the page of the list the address opens. */
+export function listStart(params: FoodParams): number {
+  const place = Number(first(params.inicio));
+  return Number.isSafeInteger(place) && place > 1 ? place - 1 : 0;
+}
+
+/** The same list, open on the page that starts after `start` foods. */
+export function pageHref(query: FoodQuery, start: number): string {
+  if (start <= 0) return foodHref(query);
+  const search = new URLSearchParams([...foodParams(query), ['inicio', String(start + 1)]]);
+  return `/alimentos?${search.toString()}`;
+}
+
+/** The same list with one food on the plate of the opening. */
+export function plateHref(query: FoodQuery, id: string): string {
+  const search = new URLSearchParams([...foodParams(query), ['alimento', id]]);
+  return `/alimentos?${search.toString()}`;
 }
 
 /** Portuguese name, else English, else the placeholder for a row with neither. */
@@ -138,16 +167,36 @@ const byMacros = (ordem: FoodSort, left: PublicFoodSummary, right: PublicFoodSum
 };
 
 const inGlycemicBand = (food: PublicFoodSummary, band: GlycemicBand): boolean => {
-  if (!band || !glycemicCutoff) return true;
+  if (!band) return true;
   if (food.glycemicIndex === null) return false;
   if (band === 'baixo') return food.glycemicIndex <= glycemicCutoff.lowMax;
   return food.glycemicIndex >= glycemicCutoff.highMin;
 };
 
-const inDiet = (food: PublicFoodSummary, diet: string): boolean => {
-  if (!diet || dietsWithoutFoodCut.has(diet)) return true;
-  return food.diets.includes(diet);
-};
+const inDiet = (food: PublicFoodSummary, diet: string): boolean => (
+  !diet || (food.diets ?? []).includes(diet)
+);
+
+/** Milk to drink is dairy and also a drink, so it is found in both groups. */
+const drunkMilk = /^(leite|leitelho|kefir)\b/iu;
+
+export function inGroup(food: Pick<PublicFoodSummary, 'namePt' | 'category'>, group: string): boolean {
+  return food.category === group
+    || (group === 'Bebidas' && food.category === 'Laticínios' && drunkMilk.test(food.namePt ?? ''));
+}
+
+/** The name a group has on the page. The stored one stays in the address. */
+export const groupLabel = (group: string): string => (
+  group === 'Laticínios' ? 'Leite e laticínios' : group
+);
+
+type FoodFilters = Pick<FoodQuery, 'categoria'> & Partial<Pick<FoodQuery, 'dieta' | 'glicemia'>>;
+
+const keeps = (query: FoodFilters) => (food: PublicFoodSummary): boolean => (
+  (!query.categoria || inGroup(food, query.categoria))
+  && inDiet(food, query.dieta ?? '')
+  && inGlycemicBand(food, query.glicemia ?? '')
+);
 
 /**
  * Category and order only. Text search stays on the API so an alias match is not dropped
@@ -155,13 +204,10 @@ const inDiet = (food: PublicFoodSummary, diet: string): boolean => {
  */
 export function narrowFoods(
   foods: readonly PublicFoodSummary[],
-  query: Pick<FoodQuery, 'categoria' | 'ordem'> & Partial<Pick<FoodQuery, 'dieta' | 'glicemia'>>,
+  query: FoodFilters & Pick<FoodQuery, 'ordem'>,
 ): PublicFoodSummary[] {
   return foods
-    .filter((food) => !query.categoria || food.category === query.categoria)
-    .filter((food) => inDiet(food, query.dieta ?? ''))
-    .filter((food) => inGlycemicBand(food, query.glicemia ?? ''))
-    .slice()
+    .filter(keeps(query))
     .sort((left, right) => {
       if (query.ordem === 'categoria') {
         const byCategory = left.category.localeCompare(right.category, 'pt');
@@ -171,3 +217,87 @@ export function narrowFoods(
         || foodTitle(left).localeCompare(foodTitle(right), 'pt');
     });
 }
+
+/** A choice of the list. The count is null when it narrows nothing: an order, or no filter. */
+export type FoodOption = {
+  value: string; label: string; count: number | null; href: string; chosen: boolean;
+};
+
+/** The last group: it holds what no other one names. */
+const lastGroup = 'Outros';
+
+const glycemicBands: Record<Exclude<GlycemicBand, ''>, string> = {
+  baixo: `Baixo (até ${glycemicCutoff.lowMax})`,
+  alto: `Alto (${glycemicCutoff.highMin} ou mais)`,
+};
+
+/**
+ * Every group, diet, and glycemic band the bank has, in a fixed order. Each one counts the foods
+ * of the search that the other filters keep, so the number is what choosing it lists (023/FR-002).
+ */
+export function foodOptions(
+  bank: readonly PublicFoodSummary[],
+  matched: readonly PublicFoodSummary[],
+  query: FoodQuery,
+): { groups: FoodOption[]; diets: FoodOption[]; glycemic: FoodOption[] } {
+  const option = (key: 'categoria' | 'dieta' | 'glicemia', value: string, label: string): FoodOption => {
+    const next = { ...query, [key]: value };
+    return {
+      value,
+      label,
+      count: value === '' ? null : matched.filter(keeps(next)).length,
+      href: foodHref(next),
+      chosen: query[key] === value,
+    };
+  };
+  // Drinks may hold only milk, which is stored as dairy.
+  const groups = [...new Set<string>([...bank.map(({ category }) => category), 'Bebidas'])]
+    .filter((group) => bank.some((food) => inGroup(food, group)))
+    .sort((left, right) => (
+      Number(left === lastGroup) - Number(right === lastGroup) || left.localeCompare(right, 'pt-BR')
+    ));
+  const diets = Object.keys(foodDiets).filter((diet) => bank.some((food) => inDiet(food, diet)));
+  const rated = bank.some(({ glycemicIndex }) => glycemicIndex !== null);
+  return {
+    groups: groups.map((name) => option('categoria', name, groupLabel(name))),
+    diets: diets.length === 0 ? [] : [
+      option('dieta', '', 'Todas'),
+      ...diets.map((diet) => option('dieta', diet, dietLabel(diet))),
+    ],
+    glycemic: !rated ? [] : [
+      option('glicemia', '', 'Qualquer índice'),
+      ...Object.entries(glycemicBands).map(([band, label]) => option('glicemia', band, label)),
+    ],
+  };
+}
+
+/** The orders of the list. An order removes no food. */
+export function foodOrders(query: FoodQuery): FoodOption[] {
+  return (Object.keys(foodSorts) as FoodSort[]).map((ordem) => ({
+    value: ordem,
+    label: foodSorts[ordem],
+    count: null,
+    href: foodHref(query, { ordem }),
+    chosen: query.ordem === ordem,
+  }));
+}
+
+export type ActiveFoodFilter = { key: keyof FoodQuery; label: string; href: string };
+
+/** The filters in force, each with the address without it (023/AC-002.3). */
+export function activeFoodFilters(query: FoodQuery): ActiveFoodFilter[] {
+  const labels: Partial<Record<keyof FoodQuery, string>> = {
+    q: `Busca: ${query.q}`,
+    categoria: groupLabel(query.categoria),
+    dieta: `Cabe na ${dietLabel(query.dieta)}`,
+    glicemia: query.glicemia ? `Índice glicêmico ${query.glicemia}` : '',
+  };
+  return foodParams(query).flatMap(([key]) => (labels[key] === undefined ? [] : [{
+    key, label: labels[key], href: foodHref(query, { [key]: '' }),
+  }]));
+}
+
+/** The address without any filter. The order and the view stay. */
+export const clearFoodFilters = (query: FoodQuery): string => foodHref(query, {
+  q: '', categoria: '', dieta: '', glicemia: '',
+});

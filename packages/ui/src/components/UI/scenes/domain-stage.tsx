@@ -38,6 +38,7 @@ const itemCount = (spec: SceneSpec): number => {
  */
 export function DomainStage({
   spec, label, selected = null, shown = null, system = null, framed = false,
+  close = false,
   sex = 'men', looks = plain, onPick, onOpen, onPlaces, nameOf, poster, className,
 }: {
   spec: SceneSpec;
@@ -49,6 +50,8 @@ export function DomainStage({
   /** The system of a body in focus; `framed` when the visitor chose it, and not a signal. */
   system?: BodySystem | null;
   framed?: boolean;
+  /** The camera goes close to a figure that stands alone. */
+  close?: boolean;
   /** Whose body it is, and what its skin shows; empty for the anatomical model. Keep `looks`. */
   sex?: Sex;
   looks?: readonly Look[];
@@ -134,6 +137,7 @@ export function DomainStage({
 
   useEffect(() => { scene.current?.show(spec); }, [spec]);
   useEffect(() => { scene.current?.select(selected); }, [selected, spec, live]);
+  useEffect(() => { scene.current?.approach(close); }, [close, spec, live]);
   useEffect(() => { scene.current?.mark(shown); }, [shown, spec, live]);
   useEffect(() => { scene.current?.focus(system, framed, sex, looks); }, [system, framed, sex, looks, live]);
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { PublicFoodSummary, Stack, StackSummary } from '@x-nurse/contracts';
 import {
-  plateFoods, plateFull, plateProp, plateTotal, richest, shelfFoods, stalls,
+  labelled, macroTotal, plateFoods, plateFull, plateProp, plateTotal, richest, shelfFoods, stalls,
 } from './food-scenes';
 import {
   entryPlans, isIn, movingPlans, stackPlan, stackTower, weeksOf,
@@ -128,6 +128,30 @@ describe('the plate (005/FR-028, FR-029)', () => {
     expect(plateFull(heavy)).toBe(180);
     expect(plateFull({ ...heavy, protein: 0, fat: 0 })).toBe(60);
     expect(plateProp(heavy, '#fff')).toMatchObject({ protein: 1, carbohydrate: 0, fat: 0.61 });
+  });
+
+  it('compares two foods by the part of each macronutrient (005/FR-029)', () => {
+    const column = (protein: number, carbohydrate: number, fat: number) => {
+      const macros = {
+        calories: 0, protein, carbohydrate, fat,
+      };
+      return plateProp(macros, '#fff', macroTotal(macros));
+    };
+    // 26 g of protein never draws a shorter column than 20 g with the same kind of food.
+    expect(column(20, 4, 4)).toMatchObject({ protein: 20 / 28, carbohydrate: 4 / 28, fat: 4 / 28 });
+    expect(column(26, 0, 5)).toMatchObject({ protein: 26 / 31, carbohydrate: 0, fat: 5 / 31 });
+    expect(column(0, 0, 0)).toMatchObject({ protein: 0, carbohydrate: 0, fat: 0 });
+  });
+
+  it('writes the name and the grams of each macronutrient over its column (005/FR-029)', () => {
+    const macros = {
+      calories: 153, protein: 26.5, carbohydrate: 0, fat: 5,
+    };
+    expect(labelled(plateProp(macros, '#fff'), macros)).toMatchObject({
+      labels: { protein: ['Proteína', '26,5 g'], carbohydrate: ['Carbo', '0 g'], fat: ['Gordura', '5 g'] },
+    });
+    const bar = { kind: 'bar', color: '#fff', plates: [] } as const;
+    expect(labelled({ ...bar, plates: [] }, macros)).toEqual({ ...bar, plates: [] });
   });
 
   it('opens one stall for each category, the fullest first', () => {

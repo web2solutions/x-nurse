@@ -4,7 +4,7 @@ import {
 } from '@playwright/test';
 import { origins, ptSite } from './origins';
 import {
-  accountId, api, bearer, db, holdRecipeCatalog, member, newEmail,
+  accountId, api, bearer, chooseFood, db, holdRecipeCatalog, member, newEmail,
   recipeCatalogLockTimeout, readyProfessional,
   seedFood, signInMemberUi, signInProfessionalUi, site,
 } from './nutrition-support';
@@ -49,6 +49,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     foodId = await seedFood(client, {
       namePt: grainName,
       category: 'Grãos',
+      diets: ['vegana'],
       nutrients: {
         calories: 120, protein: 8, carbohydrate: 22, fat: 2,
       },
@@ -57,6 +58,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     meatId = await seedFood(client, {
       namePt: meatName,
       category: 'Carnes',
+      diets: ['cetogenica'],
       nutrients: {
         calories: 180, protein: 26, carbohydrate: 0, fat: 8,
       },
@@ -120,18 +122,8 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await page.setViewportSize(glance);
     await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('[data-food-control="Grupo"]')).toBeVisible();
-    const strip = page.locator('[data-food-control="Grupo"]');
-    expect(await strip.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
-    // 023/AC-002.1: replace the query so a missing group cannot pass as a filtered one.
-    const group = strip.getByRole('textbox', { name: 'Grupo' });
-    const options = strip.getByRole('link');
-    await group.fill('carnes');
-    await expect(options.filter({ hasText: /Carnes/u })).toBeVisible();
-    await group.fill('graos');
-    await expect(options.filter({ hasText: /Grãos/u })).toBeVisible();
-    await expect(options.filter({ hasNotText: /grãos/iu })).toHaveCount(0);
-    await group.clear();
+    // 023/FR-002: the chosen group is written in its choice.
+    await expect(page.getByRole('combobox', { name: /^Grupo/u })).toContainText('Grãos');
     const header = page.locator('header[data-design="public-shell"]');
     const headerBox = await header.boundingBox();
     expect(headerBox).not.toBeNull();
@@ -142,66 +134,14 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(firstLink).not.toBeNull();
     expect(lastNav).not.toBeNull();
     expect(Math.abs(firstLink!.y - lastNav!.y)).toBeLessThan(4);
-    await page.locator('[data-food-control="Dieta"] input').fill('Cetogenica');
-    await expect(
-      page.locator('[data-food-control="Dieta"]').getByRole('link', { name: /Cetogênica/ }),
-    ).toBeVisible();
-    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Carnes')}`);
-    const meatOnList = await page.locator('[data-design="food-card"] h3').first().textContent();
-    expect(meatOnList).toBeTruthy();
-    const items = page.locator('[data-food-strip="itens"]');
-    await expect(items.getByRole('link', { name: meatOnList ?? '', exact: true })).toBeVisible();
-    expect(await items.evaluate((node) => getComputedStyle(node).overflowX)).not.toBe('auto');
-    expect(await items.locator('ul').evaluate((node) => getComputedStyle(node).overflowX))
-      .not.toBe('auto');
-    await page.setViewportSize({ width: 390, height: 844 });
-    const shownLinks = items.getByRole('link');
-    expect(await shownLinks.count()).toBeGreaterThan(0);
-    const phone = page.viewportSize();
-    const assertShownReadable = async () => {
-      await items.scrollIntoViewIfNeeded();
-      const boxes = await shownLinks.evaluateAll((nodes) => nodes.map((node) => {
-        const rect = node.getBoundingClientRect();
-        return {
-          left: rect.left,
-          right: rect.right,
-          width: rect.width,
-          height: rect.height,
-          label: node.textContent ?? '',
-          scrollWidth: node.scrollWidth,
-          clientWidth: node.clientWidth,
-        };
-      }));
-      expect(boxes.length).toBeGreaterThan(0);
-      boxes.forEach((box) => {
-        expect(box.width).toBeGreaterThan(0);
-        expect(box.height).toBeGreaterThan(0);
-        expect(box.left).toBeGreaterThanOrEqual(0);
-        expect(box.right).toBeLessThanOrEqual((phone?.width ?? 0) + 1);
-        expect(box.label.length).toBeGreaterThan(0);
-        expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
-      });
-    };
-    await assertShownReadable();
-    const nextItems = items.getByRole('button', { name: 'Próximo, itens' });
-    await expect(nextItems).toBeEnabled();
-    const firstShown = await shownLinks.first().textContent();
-    await nextItems.click();
-    await expect(shownLinks.first()).not.toHaveText(firstShown ?? '');
-    await assertShownReadable();
-    const previousItems = items.getByRole('button', { name: 'Anterior, itens' });
-    await expect(previousItems).toBeEnabled();
-    await previousItems.click();
-    await expect(shownLinks.first()).toHaveText(firstShown ?? '');
-    await assertShownReadable();
-    await page.setViewportSize(glance);
-    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
-    await page.getByRole('link', { name: 'Mais proteína' }).click();
+    await chooseFood(page, 'Ordenar por', /^Menos kcal/u, /ordem=leveza/u);
     const cards = page.locator('[data-design="food-card"]');
     await expect(cards.first()).toBeVisible();
     const count = await cards.count();
     expect(count).toBeGreaterThan(0);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(String(count));
+    // The cards come 24 at a time, and the title counts the whole result.
+    const total = Number(/\d+/u.exec(await page.getByRole('heading', { level: 1 }).innerText())?.[0]);
+    expect(count).toBe(Math.min(24, total));
     await expect(cards.first().locator('p').first()).toHaveText('Grãos');
     const categories = await cards.locator('p').allTextContents();
     expect(categories.filter((text) => text === 'Grãos')).toHaveLength(count);
@@ -212,13 +152,12 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     ).toHaveCount(0);
     await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(grainName)}`);
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
-    await page.goto(`${ptSite(site, '/alimentos')}?dieta=cetogenica`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(meatName)}&dieta=cetogenica`);
     await expect(
       page.locator('[data-design="food-card"]').getByText(meatName),
     ).toBeVisible();
-    await expect(
-      page.locator('[data-design="food-card"]').getByText(grainName),
-    ).toHaveCount(0);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(grainName)}&dieta=cetogenica`);
+    await expect(page.getByText('Nada encontrado')).toBeVisible();
     await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     const opening = page.locator('[data-list-opening="food"]');

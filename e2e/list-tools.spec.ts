@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
-import { seedFood } from './nutrition-support';
+import { chooseFood, seedFood } from './nutrition-support';
 import { db, seedProgram, withLaunchState } from './training-support';
 
 // XNU-179 (005/AC-029.4 to AC-029.6, AC-030.3): the lists filter, inform, and compare from their
@@ -66,7 +66,7 @@ test('AC-029.4, AC-029.5, AC-030.3 a band narrows the scene and the cards, and t
   }
 });
 
-test('AC-029.6, AC-030.3 food cards read the published 100 g, and the opening ranks the result', async ({ page }) => {
+test('AC-029.6, AC-030.3 food cards read the published 100 g, and the order ranks the result', async ({ page }) => {
   const tag = tagOf();
   const nutrients = (protein: number, carbohydrate: number, fat: number, calories: number) => ({
     protein, carbohydrate, fat, calories,
@@ -89,25 +89,17 @@ test('AC-029.6, AC-030.3 food cards read the published 100 g, and the opening ra
       await expect(lean.getByTestId('food-rank')).toBeVisible();
       await expect(cards.filter({ hasText: `Incompleto ${tag}` }).locator('[data-macro]')).toHaveCount(0);
 
-      const board = page.getByTestId('food-board');
-      const first = board.getByRole('listitem').first();
-      await expect(first).toContainText(`Forte ${tag}`);
-      // No food of this result has carbohydrate, so no such ranking is offered.
-      await expect(board.getByRole('button', { name: 'Mais carboidrato' })).toHaveCount(0);
-      await expect(async () => {
-        await board.getByRole('button', { name: 'Menos kcal' }).click();
-        await expect(first).toContainText(`Magro ${tag}`, { timeout: 500 });
-      }).toPass();
-      await expect(board).not.toContainText(`Incompleto ${tag}`);
-
-      const sorts = page.getByRole('navigation', { name: 'Ordenar por' });
-      await sorts.getByRole('link', { name: 'Mais proteína' }).click();
-      await expect(page).toHaveURL(/ordem=proteina/u);
+      // Protein is the order the list opens with, and the opening follows it.
+      const places = page.locator('[data-board="desktop"]').getByRole('list', { name: 'Alimentos', exact: true });
       await expect(cards.first()).toContainText(`Forte ${tag}`);
+      await expect(places.getByRole('listitem').first()).toContainText(`Forte ${tag}`);
+      await chooseFood(page, 'Ordenar por', /^Menos kcal/u, /ordem=leveza/u);
+      await expect(places.getByRole('listitem').first()).toContainText(`Magro ${tag}`);
+      await expect(places).not.toContainText(`Incompleto ${tag}`);
+      await expect(cards.first()).toContainText(`Magro ${tag}`);
       await expect(cards.last()).toContainText(`Incompleto ${tag}`);
 
-      await board.getByRole('button', { name: new RegExp(`Forte ${tag}`, 'u') }).click();
-      await board.getByRole('link', { name: `Forte ${tag}` }).click();
+      await cards.getByRole('link', { name: `Forte ${tag}` }).click();
       await expect(page).toHaveURL(new RegExp(`${ptPublicPath(`/alimentos/${ids[1]}`)}$`, 'u'));
       const hero = page.locator('[data-sheet-hero="food"]');
       await expect(hero.getByRole('heading', { level: 1 })).toHaveText(`Forte ${tag}`);

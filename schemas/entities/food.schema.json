@@ -65,6 +65,7 @@
       "type": "string",
       "enum": [
         "Carnes",
+        "Ovos",
         "Laticínios",
         "Grãos",
         "Frutas",

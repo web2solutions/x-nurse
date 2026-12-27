@@ -53,12 +53,8 @@ const item = pharmacopoeia[0];
 const flax = foods.find((food) => food.namePt === 'Semente de Linhaça');
 const salami = keto.find((food) => food.namePt === 'Salame');
 const steroidCollateral = 'Acne da sessão exclusiva';
-const proteinRanking = 'Mais proteína';
-const carbohydrateRanking = 'Mais carboidrato';
-const fatRanking = 'Mais gordura';
-const calorieRanking = 'Menos kcal';
-const otherRankings = [carbohydrateRanking, fatRanking, calorieRanking] as const;
-const allRankings = [proteinRanking, carbohydrateRanking, fatRanking, calorieRanking] as const;
+/** The orders of the food list that rank by a value (005/AC-029.6). */
+const rankedOrders = ['proteina', 'carboidrato', 'gordura', 'leveza'] as const;
 
 function runProductionSeed(): void {
   const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -298,29 +294,14 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   await page.goto(`${ptSite(site, '/alimentos')}?q=Serenoa`);
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: 'Serenoa' })).toHaveCount(0);
   await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Suplementos')}`);
-  await page.getByRole('button', { name: proteinRanking }).click();
-  await expect(page.getByRole('list', { name: proteinRanking })).toContainText(ordinaryName);
-  await expect(page.getByRole('list', { name: proteinRanking })).not.toContainText(leftoverName);
-  // A macronutrient that no remaining food has leads nothing, so that ranking is absent.
-  await otherRankings.reduce(async (previous, ranking) => {
-    await previous;
-    const button = page.getByRole('button', { name: ranking });
-    if (await button.count() > 0) {
-      // The first ranking is pressed from the start, so its click does not prove that the page
-      // answers. A click before React starts is lost, so this one repeats until it takes effect.
-      await expect(async () => {
-        await button.click();
-        await expect(button).toHaveAttribute('aria-pressed', 'true', { timeout: 1_000 });
-      }).toPass({ timeout: 15_000 });
-      await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
-    }
-  }, Promise.resolve());
+  await expect(page.locator('[data-design="food-card"]').filter({ hasText: ordinaryName })).toBeVisible();
   await expectPublicFoodHeading(page, request);
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: leftoverName })).toHaveCount(0);
-  await allRankings.reduce(async (previous, ranking) => {
+  await rankedOrders.reduce(async (previous, order) => {
     await previous;
-    await page.getByRole('button', { name: ranking }).click();
-    await expect(page.getByRole('list', { name: ranking })).not.toContainText(leftoverName);
+    await page.goto(`${ptSite(site, '/alimentos')}?ordem=${order}`);
+    await expect(page.locator('[data-design="food-card"]').first()).toBeVisible();
+    await expect(page.locator('[data-design="food-card"]').filter({ hasText: leftoverName })).toHaveCount(0);
   }, Promise.resolve());
 
   await expectHomeFoodCount(page, request);
@@ -602,9 +583,6 @@ test('019/T-010 AC-006.2 exact twins merge and namesakes remain distinct', async
     expect(amounts.sort()).toEqual(['77', '83']);
     await expect(cards.getByText('Mesmo nome, composição diferente')).toHaveCount(2);
     await expect(page.getByText(`harvest-${tag}`)).toHaveCount(0);
-    const shortcuts = page.locator('[data-food-strip="itens"]');
-    await expect(shortcuts.getByText(`${namePt} · 77 kcal/100 g`)).toBeVisible();
-    await expect(shortcuts.getByText(`${namePt} · 83 kcal/100 g`)).toBeVisible();
     await page.getByRole('link', { name: 'Tabela', exact: true }).click();
     const table = page.getByRole('table');
     await expect(table.getByText('Mesmo nome, composição diferente')).toHaveCount(2);

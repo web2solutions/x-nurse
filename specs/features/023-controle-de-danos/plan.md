@@ -76,9 +76,9 @@ slices, and the 99% coverage gate on CI. A new Playwright case belongs in
 | Requirement | Design element(s) | Test strategy |
 | --- | --- | --- |
 | FR-001 | Food query, rankings, search, list title, home count, public food page, and sitemap; pharmacopoeia items excluded by the leftover food row's stored `sourceId` in `food_source_ids.source_id` | Unit and Playwright |
-| FR-002 | Searchable group and diet controls; remaining strip shows full names and pages | Playwright |
+| FR-002 | `food-controls.tsx`, `food-search.tsx`, and `list-choice.tsx` choose; `food-board.tsx` lists and focuses, with a version for wide screens and one for phones; `daily-needs.tsx` reads vitamins and minerals; `use-amounts.ts` asks for one food when it is chosen; one count for every option in `lib/food-list.ts` | Unit over every group and diet; Playwright `e2e/food-hero.spec.ts` |
 | FR-003 | Glycemic filter hidden without accepted values; card shows a published, peer-reviewed, or community value for the same food and preparation; community label when the value is community; published table, then peer-reviewed study, then community; same-rank ties, including two community sources, keep the more recent publication; card and filters follow the launch switch of 008/FR-014; AC-003.2 is the switch-off card for a published or peer-reviewed value; AC-003.13 is the switch-on card and filters for that value; after launch an unconfirmed published, peer-reviewed, or community value is omitted and does not place the food in those filters; a confirmed glycemic index stays the working value and a later source does not replace it; that index's source rank stays with the number; AC-003.5 applies only when no operator has confirmed the index; an incomparable same-rank date leaves a hold a later source does not fill; AC-003.14 covers the confirmed case; WHO cutoff stays; public response has no source key | Unit and Playwright |
-| FR-004 | Food card diet marks | Unit |
+| FR-004 | `tools/seed/data/food-diets.json` (reviewed), `foods.diets` (null without a review), `PostgresFoodDietStore`, card and page marks | Seed test, store test, Playwright |
 | FR-005 | Hero fit and one-row header | Playwright |
 | FR-006 | Public labels and redirect | Playwright |
 | FR-007 | One list of supplies, and of peptides, supplements, and plants that a record or a source ties to a collateral (`harm-items.ts`) | Unit and Playwright |
@@ -176,3 +176,24 @@ the historical prefix rule for older Indian rows. The public label for a classic
 biohacker record is `Comunidade`. No monograph is imported. The additional records
 store only identifying facts from [GCMTI FS:2020-1](https://www.cmro.gov.hk/files/gcmti/research/btc/dna_sequences/Factsheet-Panax_ginseng.pdf)
 and [PM039-00](https://bibliotecadigital.anvisa.gov.br/jspui/bitstream/anvisa/568/1/Espinheira-santa%2C%20folha_PM039-00_6ed_2019.pdf).
+
+## How the foods were classified by diet (FR-004, 2026-12-26)
+
+The stored limits of a diet say what it leaves out. "Not left out" is not "fits": they accept
+a caramel in low carb and lard in detox. Each food was read in this order:
+
+1. The limits of the diet leave it out: it does not fit.
+2. A published recipe of the diet uses it: it fits.
+3. Cetogênica, low carb, and Atkins: carbohydrate in 100 g up to the ceiling the diet has for
+   one portion (10, 40, and 30 g). Grains, sweets, cola, and fruit juice do not fit, because the
+   published texts name them as what is reduced.
+4. DASH: up to 600 mg of sodium in 100 g, meat and poultry up to 10 g of fat, dairy up to 5 g,
+   and no tropical oil. Fish keeps its fat.
+5. Mediterrânea, paleo, vegana, and detox: the published text of the diet, food by food.
+
+| Finding | Mitigation |
+| --- | --- |
+| The limits let lard and other animal fat into detox, fatty cuts and tropical oils into DASH, and corn oil, rice oil, and clarified butter into paleo | Corrected in `diets.json`, so recipes, the diet game, and this list use the same rule. The seed test refuses a recipe that the correction would break |
+| Some foods divide the guides, or change with the maker | They do not fit, and `doubts` in the file says why. The owner may reverse each one |
+| The classification was written by an agent, by kind of food | The criteria are above, the file is reviewed data, and the screen says that the portion counts too |
+| An operator may create a food, and a new import may add one | `foods.diets` is null, and the screen says that it has no classification |

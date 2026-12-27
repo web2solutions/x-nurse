@@ -747,6 +747,10 @@ export default class LiveCoverageApi {
          AS n(name, amount)
        WHERE f.id IN ('00000000-0000-4000-8000-000000000830', '00000000-0000-4000-8000-000000000831')`,
     );
+    await this.database.query(
+      "UPDATE foods SET diets = ARRAY['vegana', 'mediterranea', 'dash', 'detox'] WHERE id = :rice",
+      { replacements: { rice } },
+    );
     await this.confirmFoodFields();
     await this.database.query(
       `INSERT INTO food_ingredient_scientific_names (food_id, ingredient, scientific_name, source)

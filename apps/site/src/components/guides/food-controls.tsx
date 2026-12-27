@@ -1,84 +1,54 @@
-'use client';
+import { Button, cn } from '@x-nurse/ui';
+import {
+  foodHref, foodOrders, foodParams, type FoodOption, type FoodQuery,
+} from '../../lib/food-list';
+import type { FoodSuggestion } from '../../lib/food-suggestions';
+import { DietInfo, type DietNote } from './diet-info';
+import { FoodSearch } from './food-search';
+import { ListChoice } from './list-choice';
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn } from '@x-nurse/ui';
-import { foodChoiceMatches } from '../../lib/food-list';
-
-export type FoodChoice = { id: string; label: string; href: string; count?: number };
-
-const pageSize = 6;
-
-/** One searchable control. A long list pages with previous and next, and shows no scrollbar. */
-export function FoodChoiceControl({
-  label, choices, chosen,
+/**
+ * The one place that says which foods the page lists: a name, a group, a diet, and the order. They
+ * share a row on a wide screen, so the room goes to the food. Every option carries the number of
+ * foods behind it.
+ */
+export function FoodControls({
+  query, foods, groups, diets, notes,
 }: {
-  label: string;
-  choices: FoodChoice[];
-  chosen: string;
+  foods: FoodSuggestion[];
+  query: FoodQuery; groups: FoodOption[]; diets: FoodOption[]; notes: DietNote[];
 }) {
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(0);
-  const matched = useMemo(
-    () => choices.filter((choice) => foodChoiceMatches(choice.label, query)),
-    [choices, query],
-  );
-  const pages = Math.max(1, Math.ceil(matched.length / pageSize));
-  const safePage = Math.min(page, pages - 1);
-  const shown = matched.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const noteOf = new Map(notes.map((note) => [note.slug, note]));
+  const listed = diets.flatMap(({ value }) => noteOf.get(value) ?? []);
+  const rows = [
+    {
+      name: 'categoria' as const,
+      label: 'Grupo',
+      options: [{
+        value: '', label: 'Todos', count: null, href: foodHref(query, { categoria: '' }), chosen: query.categoria === '',
+      }, ...groups],
+    },
+    { name: 'dieta' as const, label: 'Dieta', options: diets },
+    { name: 'ordem' as const, label: 'Ordenar por', options: foodOrders(query) },
+  ].filter(({ options }) => options.length > 1);
+  const own = new Set<string>(rows.map(({ name }) => name));
   return (
-    <div className="min-w-0" data-food-control={label}>
-      <label className="sr-only" htmlFor={`food-${label}`}>{label}</label>
-      <input
-        id={`food-${label}`}
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setPage(0);
-        }}
-        placeholder={label}
-        className="mb-2 h-10 w-full rounded-lg border border-input bg-surface px-3 text-sm"
-      />
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-2 text-sm"
-          aria-label={`Anterior, ${label}`}
-          disabled={safePage === 0}
-          onClick={() => setPage((current) => Math.max(0, current - 1))}
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-        <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-          {shown.map((choice) => (
-            <li key={choice.id}>
-              <Link
-                href={choice.href}
-                aria-current={choice.id === chosen ? 'true' : undefined}
-                className={cn(
-                  'inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm',
-                  choice.id === chosen
-                    ? 'border-[var(--domain)] bg-[color-mix(in_srgb,var(--domain)_16%,transparent)]'
-                    : 'border-border text-muted',
-                )}
-              >
-                <span>{choice.label}</span>
-                {choice.count === undefined ? null : <span className="font-mono text-xs">{choice.count}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-2 text-sm"
-          aria-label={`Próximo, ${label}`}
-          disabled={safePage >= pages - 1}
-          onClick={() => setPage((current) => Math.min(pages - 1, current + 1))}
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
-      </div>
+    <div className="grid gap-3 px-4 pb-4 md:flex md:items-end md:px-8 md:pb-3">
+      <FoodSearch query={query} foods={foods} />
+      <form action="/alimentos" aria-label="Grupo, dieta e ordem" className="grid grid-cols-2 items-end gap-3 md:w-[34rem] md:grid-cols-3">
+        {foodParams(query).filter(([name]) => !own.has(name)).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+        {rows.map((row) => (
+          <div key={row.name} className={cn('relative min-w-0', row.name === 'ordem' && 'max-md:col-span-2')}>
+            <ListChoice {...row} />
+            {row.name === 'dieta' && listed.length > 0 ? (
+              <DietInfo label="O que é cada dieta" notes={listed} className="absolute -top-3.5 right-0" />
+            ) : null}
+          </div>
+        ))}
+        <noscript><Button type="submit" variant="outline" className="h-11">Aplicar</Button></noscript>
+      </form>
     </div>
   );
 }

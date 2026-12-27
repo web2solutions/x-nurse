@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { seedFood } from './nutrition-support';
+import { chooseFood, seedFood } from './nutrition-support';
 import { ptPublicPath, ptSite } from './origins';
 import {
   db, seedExercise, seedProgram, site, withLaunchState, type Db,
@@ -151,10 +151,7 @@ test('AC-028.8, AC-029.1, AC-030.1 the plate adds the published 100 g, by touch 
 
       // The group control keeps the search when it narrows the result.
       await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(tag)}`);
-      const group = page.locator('[data-food-control="Grupo"]');
-      await group.getByRole('textbox', { name: 'Grupo' }).fill('Carnes');
-      await group.getByRole('link', { name: 'Carnes' }).click();
-      await expect(page).toHaveURL(/categoria=Carnes/u);
+      await chooseFood(page, 'Grupo', /^Carnes/u, /categoria=Carnes/u);
       await expect(page).toHaveURL(new RegExp(`q=${tag}`, 'u'));
     });
   } finally {
