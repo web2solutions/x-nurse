@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createOperator, db, foodSnapshotFile, importFoods, member, openLogger, openNutrition, pickFood,
   readDay, resetAttempts, signInCatalogEditorUi, signInMemberUi,
-  withFoodCatalogWrite,
+  openFoodFact, withFoodCatalogWrite,
 } from './nutrition-support';
 import choose from './choice';
 
@@ -131,11 +131,11 @@ test('AC-006.1 the catalog editor sees the table, the row, and the closest mark'
   test.setTimeout(150_000);
   await signInCatalogEditorUi(page, createOperator('catalog editor'));
   await page.getByRole('searchbox').fill('Queijo coalho');
-  await page.getByTestId(`provenance-${idOf('Queijo coalho')}`).click();
+  await openFoodFact(page, idOf('Queijo coalho'), 'Cálcio');
   await expect(page.getByTestId('prov-field-calcium')).not.toContainText('linha mais próxima');
   await expect(page.getByTestId('prov-source-calcium')).toHaveCount(0);
   await page.getByRole('searchbox').fill('Alface');
-  await page.getByTestId(`provenance-${idOf('Alface')}`).click();
+  await openFoodFact(page, idOf('Alface'), 'Vitamina A');
   await expect(page.getByTestId('prov-source-vitaminA')).toContainText('USDA FoodData Central');
 });
 
