@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
+import type { Locale } from '@x-nurse/i18n';
 import { catalog, type Product } from '../../lib/catalog';
+import { requestLocale } from '../../lib/site-request-locale';
+import SiteLocale from '../../lib/site-locale';
 import {
   harmSignals, spreadForms, timedForms, type TimedForm,
 } from '../../lib/compound-scenes';
@@ -56,20 +59,22 @@ function Ruler({ forms }: { forms: TimedForm[] }) {
   );
 }
 
-const timed = (kind: 'steroid' | 'SARM'): Pick<World, 'toy' | 'glance'> => ({
+const timed = (kind: 'steroid' | 'SARM', locale: Locale): Pick<World, 'toy' | 'glance'> => ({
   toy: (products) => {
-    const forms = spreadForms(timedForms(products), 9);
+    const forms = spreadForms(timedForms(products, locale), 9);
     return forms.length ? (
       <TimeStage figure={kind === 'SARM' ? 'dial' : 'ampoule'} forms={forms} color={domainGuides[kind].color} className={guideStage} />
     ) : null;
   },
-  glance: (products) => <Ruler forms={timedForms(products)} />,
+  glance: (products) => <Ruler forms={timedForms(products, locale)} />,
 });
 
-const worlds: Record<CompoundKind, World> = {
+const guideList = (locale: Locale, path: string) => SiteLocale.publicPath(locale, path);
+
+const worldsFor = (locale: Locale): Record<CompoundKind, World> => ({
   steroid: {
-    ...timed('steroid'),
-    list: '/esteroides',
+    ...timed('steroid', locale),
+    list: guideList(locale, '/esteroides'),
     noun: 'esteroides',
     questions: [
       ['O que a ampola mostra?', 'Quanto resta da substância, calculado da meia-vida da ficha.'],
@@ -78,8 +83,8 @@ const worlds: Record<CompoundKind, World> = {
     ],
   },
   SARM: {
-    ...timed('SARM'),
-    list: '/sarms',
+    ...timed('SARM', locale),
+    list: guideList(locale, '/sarms'),
     noun: 'SARMs',
     questions: [
       ['O que cada barra mostra?', 'O que resta naquela hora do dia, calculado da meia-vida da ficha.'],
@@ -88,14 +93,14 @@ const worlds: Record<CompoundKind, World> = {
     ],
   },
   supplement: {
-    list: '/suplementos',
+    list: guideList(locale, '/suplementos'),
     noun: 'suplementos',
     toy: (products) => {
-      const jars = objectives(products);
+      const jars = objectives(products, locale);
       return jars.length ? <JarStage objectives={jars} /> : null;
     },
     glance: (products) => {
-      const jars = objectives(products);
+      const jars = objectives(products, locale);
       return jars.length ? (
         <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8" aria-labelledby="podio">
           <Heading id="podio">Os três primeiros de cada pote.</Heading>
@@ -110,7 +115,7 @@ const worlds: Record<CompoundKind, World> = {
                     <li key={item.slug}><Link href={item.href} className="flex min-h-11 items-center justify-between gap-3 border-b border-border text-lg hover:text-[var(--domain)]">{item.name}<span className="public-display" style={{ color }}>{item.score}</span></Link></li>
                   ))}
                 </ol>
-                <Link href={`/suplementos?objetivo=${key}`} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">Ver os {items.length}<ArrowRight className="size-4" aria-hidden /></Link>
+                <Link href={`${guideList(locale, '/suplementos')}?objetivo=${key}`} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">Ver os {items.length}<ArrowRight className="size-4" aria-hidden /></Link>
               </li>
             ))}
           </ul>
@@ -123,7 +128,7 @@ const worlds: Record<CompoundKind, World> = {
     ],
   },
   supply: {
-    list: '/controle-de-danos',
+    list: guideList(locale, '/controle-de-danos'),
     noun: 'itens',
     toy: (products, domain) => (
       <GuideSignals
@@ -135,7 +140,7 @@ const worlds: Record<CompoundKind, World> = {
     glance: (products, domain) => (
       <>
         <SupplyWeeks products={products} />
-        <Ruler forms={timedForms(products)} />
+        <Ruler forms={timedForms(products, locale)} />
         <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
           <CollateralIndex signals={harmSignals(products, domain)} />
         </div>
@@ -150,17 +155,18 @@ const worlds: Record<CompoundKind, World> = {
       ['Por que não há esteroides aqui?', 'Porque eles têm catálogo próprio. Aqui fica o que é usado para controlar colaterais.'],
     ],
   },
-};
+});
 
 /** The guide of one compound domain: its toy, the domain at a glance, and short answers. */
 export async function CompoundGuidePage({ kind }: { kind: CompoundKind }) {
+  const locale = await requestLocale();
   const domain = kind === 'supply' ? await harmCatalog()
     : { ...noHarm, items: await catalog.publicProducts(kind) };
   const products = domain.items;
   if (products.length === 0) notFound();
   const {
     list, noun, toy, glance, questions,
-  } = worlds[kind];
+  } = worldsFor(locale)[kind];
   return (
     <GuideFrame kind={kind} list={list} action={`Ver os ${products.length} ${noun}`} toy={toy(products, domain)} questions={questions}>
       {glance(products, domain)}

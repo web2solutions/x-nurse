@@ -2,7 +2,8 @@ import type {
   Collateral, CollateralEffect, CollateralEvidence, CollateralPath,
 } from '@x-nurse/contracts';
 import type { BodyPlace, Prop } from '@x-nurse/ui/scene-layout';
-import { productHref, type Product } from './catalog';
+import type { Locale } from '@x-nurse/i18n';
+import { productHref, publicProductHref, type Product } from './catalog';
 import { frequencyLabel } from './catalog-query';
 import {
   halfLives, rangeLabel, remaining, type HalfLife,
@@ -17,12 +18,15 @@ import { slugOf } from './slug';
 export type TimedForm = HalfLife & { slug: string; name: string; href: string; range: string };
 
 /** The half-lives that can be drawn, from the shortest to the longest. */
-export function timedForms(products: readonly Product[]): TimedForm[] {
+export function timedForms(products: readonly Product[], locale?: Locale): TimedForm[] {
+  const hrefFor = (product: Product) => (
+    locale ? publicProductHref(locale, product) : productHref(product)
+  );
   return products.flatMap((product) => halfLives(product.facts.halfLife).map((one) => ({
     ...one,
     slug: product.slug,
     name: product.name,
-    href: productHref(product),
+    href: hrefFor(product),
     range: rangeLabel(one),
   }))).sort((a, b) => a.high - b.high || a.name.localeCompare(b.name, 'pt-BR'));
 }

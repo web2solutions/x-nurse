@@ -1,7 +1,9 @@
 import {
   ApiClient, type Category, type Product, type ProductType,
 } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
 import { harmItems } from './harm-items';
+import SiteLocale from './site-locale';
 
 /** The API origin the site server calls; the browser never reaches it from these pages. */
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:8788';
@@ -98,6 +100,11 @@ export function sectionOf(type: ProductType): CatalogSection | undefined {
 export function productHref(p: Pick<Product, 'type' | 'slug'>): string {
   const section = sectionOf(p.type);
   return section ? `${section.href}/${p.slug}` : `/${p.slug}`;
+}
+
+/** Locale-prefixed public URL for a product sheet (032/FR-004). */
+export function publicProductHref(locale: Locale, p: Pick<Product, 'type' | 'slug'>): string {
+  return SiteLocale.publicPath(locale, productHref(p));
 }
 
 /**

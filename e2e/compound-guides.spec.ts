@@ -107,7 +107,7 @@ test('AC-028.1, AC-028.6 the steroid guide empties the vials by the published ha
   // Every published half-life is on the ruler, and it leads to its sheet.
   await expect(page.getByRole('link', { name: new RegExp(`${slow.name}.*10 dias`, 'u') })).toBeVisible();
   await page.getByRole('link', { name: new RegExp(`${steroid.name}.*9 h`, 'u') }).click();
-  await expect(page).toHaveURL(new RegExp(`/esteroides/${steroid.slug}$`, 'u'));
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/esteroides/${steroid.slug}`).replace(site, '')}$`, 'u'));
   await expect(page.locator('[data-sheet-opening="steroid"]')).toContainText('Meia-vida de 9 h');
 });
 
