@@ -106,6 +106,7 @@ Only `Approved` (or later) specs may be implemented.
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
+| 038 | Errors, logs, and traces of the backend | In Review (XNU-494) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -180,6 +181,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
 | 0062 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
+| 0063 | Errors use the jumentix classes and the journal of the server | Proposed (spec 038) |
 
 ## Security
 
