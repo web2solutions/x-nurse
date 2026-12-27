@@ -1,7 +1,7 @@
 # Engineering runtime and production boundary
 
 Specification 010 and decision 0049 select the exact Bun version in `.bun-version` for
-installation, tooling and production entry points. Vercel uses the matching Bun minor.
+installation, tooling and production entry points.
 `bun.lock` is the sole canonical lockfile.
 
 Run these commands from the repository root.

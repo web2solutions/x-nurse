@@ -34,8 +34,7 @@ export default class ApiConfig {
 
   /**
    * Account mail: the SMTP queue of the same host in production (002/FR-028, 035/FR-009),
-   * Mailpit in local and CI, and a discard transport on a preview (APP_ENV=preview), which has
-   * neither. The union narrows so the container never mixes the transports. `securityTo`
+   * and Mailpit in local and CI. The union narrows so nothing mixes the two. `securityTo`
    * receives the security alerts of the operation: the sender address has no inbox.
    */
   readonly mail:
@@ -43,8 +42,7 @@ export default class ApiConfig {
     readonly mode: 'smtp'; readonly host: string; readonly port: number;
     readonly from: string; readonly securityTo: string;
   }
-  | { readonly mode: 'mailpit'; readonly url: string; readonly from: string }
-  | { readonly mode: 'preview'; readonly from: string };
+  | { readonly mode: 'mailpit'; readonly url: string; readonly from: string };
 
   /** Base64 AES-256 key that seals operator second-factor secrets. */
   readonly operatorSecretKey: string;
@@ -153,15 +151,7 @@ export default class ApiConfig {
     if (backofficeRaw !== '' && !URL.canParse(backofficeRaw)) {
       throw new Error('BACKOFFICE_ORIGIN must be the origin of the backoffice web app.');
     }
-    // An explicit preview wins over the NODE_ENV=production that Vercel sets,
-    // so this host does not demand a mail queue. Official production stays APP_ENV=production.
-    if (env.APP_ENV === 'preview') {
-      const from = env.MAIL_FROM?.trim() || 'no-reply@x-coach.preview';
-      if (!from.includes('@')) {
-        throw new Error('MAIL_FROM must be an e-mail address.');
-      }
-      this.mail = Object.freeze({ mode: 'preview', from });
-    } else if (env.APP_ENV === 'production' || env.NODE_ENV === 'production' || env.SMTP_HOST?.trim()) {
+    if (env.APP_ENV === 'production' || env.NODE_ENV === 'production' || env.SMTP_HOST?.trim()) {
       this.mail = ApiConfig.#parseSmtp(env);
     } else {
       if (!env.MAILPIT_URL) {
@@ -278,8 +268,7 @@ export default class ApiConfig {
     const google = parsed.protocol === 'https:'
       && parsed.hostname === 'oauth2.googleapis.com'
       && parsed.pathname === '/tokeninfo';
-    const production = env.APP_ENV === 'production'
-      || (env.NODE_ENV === 'production' && env.APP_ENV !== 'preview');
+    const production = env.APP_ENV === 'production' || env.NODE_ENV === 'production';
     const testHost = parsed.hostname === '127.0.0.1'
       || parsed.hostname === 'localhost'
       || parsed.hostname === 'google.test';
