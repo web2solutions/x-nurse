@@ -125,7 +125,9 @@ test.describe.configure({ mode: 'serial' });
 
 let releaseCatalog: (() => Promise<void>) | null = null;
 
-test.beforeAll(async (_fixtures, testInfo) => {
+// Playwright requires fixture destructuring; this hook uses no fixtures.
+// eslint-disable-next-line no-empty-pattern
+test.beforeAll(async ({}, testInfo) => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(300_000);
   releaseCatalog = await holdRecipeCatalog(testInfo.signal);

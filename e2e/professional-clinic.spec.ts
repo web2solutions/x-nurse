@@ -281,9 +281,6 @@ test('033 record today hydration failure offers retry', async ({ browser, reques
   const owner = await member(request, 'clinic-record-hydration');
   const proEmail = newEmail('clinic-record-hydration-pro');
   const proToken = await readyProfessional(request, proEmail, 'Record Hydration Pro');
-  const { today } = await readDay(request, owner.token);
-  const hydrationFrom = shiftDay(today, -6);
-
   const grantsPath = `${api}/v1/app/nutrition/professionals`;
   const invited = await (await request.post(grantsPath, {
     headers: bearer(owner.token),
@@ -297,10 +294,15 @@ test('033 record today hydration failure offers retry', async ({ browser, reques
   });
 
   const page = await (await browser.newContext()).newPage();
-  let failTodayHydration = true;
-  await page.route(`**/v1/professional/people/**/record?from=${hydrationFrom}`, async (route) => {
-    if (failTodayHydration && route.request().method() === 'GET') {
-      failTodayHydration = false;
+  let failRecordOpen = true;
+  await page.route('**/v1/professional/people/**/record**', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue();
+      return;
+    }
+    const url = new URL(route.request().url());
+    if (failRecordOpen && !url.searchParams.has('from')) {
+      failRecordOpen = false;
       await route.abort('failed');
       return;
     }

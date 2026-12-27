@@ -291,6 +291,12 @@ export async function withFoodCatalogWrite<T>(work: (client: Db) => T | Promise<
   }
 }
 
+function severPgClient(client: Db): void {
+  const { connection } = client as { connection?: { stream?: { destroy(): void } } };
+  connection?.stream?.destroy();
+  client.end().catch(() => undefined);
+}
+
 /**
  * Keeps the recipe catalog to one suite and answers how to let it go. The import retires a
  * recipe that is not in its file (029/T-022), and a recipe of another suite changes the counts.
@@ -298,6 +304,8 @@ export async function withFoodCatalogWrite<T>(work: (client: Db) => T | Promise<
  */
 export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Promise<void>> {
   const client = await db();
+  let abandoned = false;
+  const abortError = () => signal?.reason ?? new Error('Recipe catalog lock wait aborted.');
   const dropSession = async (): Promise<void> => {
     try {
       await client.end();
@@ -306,15 +314,15 @@ export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Pro
     }
   };
   if (signal?.aborted) {
-    await dropSession();
-    throw signal.reason ?? new Error('Recipe catalog lock wait aborted.');
+    severPgClient(client);
+    throw abortError();
   }
   let onAbort: (() => void) | undefined;
   const aborted = signal ? new Promise<never>((_, reject) => {
     const finish = () => {
-      dropSession().finally(() => {
-        reject(signal.reason ?? new Error('Recipe catalog lock wait aborted.'));
-      });
+      abandoned = true;
+      severPgClient(client);
+      reject(abortError());
     };
     onAbort = finish;
     signal.addEventListener('abort', finish, { once: true });
@@ -323,9 +331,13 @@ export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Pro
     await (aborted
       ? Promise.race([client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]), aborted])
       : client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]));
+    if (abandoned) {
+      severPgClient(client);
+      throw abortError();
+    }
   } catch (error) {
     if (onAbort) signal?.removeEventListener('abort', onAbort);
-    await dropSession();
+    if (!abandoned) severPgClient(client);
     throw error;
   }
   if (onAbort) signal?.removeEventListener('abort', onAbort);

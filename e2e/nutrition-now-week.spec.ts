@@ -669,7 +669,9 @@ test.describe('with dishes in the catalog', () => {
   let release: () => Promise<void> = () => Promise.resolve();
   let ids: string[] = [];
 
-  test.beforeAll(async (_fixtures, testInfo) => {
+  // Playwright requires fixture destructuring; this hook uses no fixtures.
+  // eslint-disable-next-line no-empty-pattern
+  test.beforeAll(async ({}, testInfo) => {
     // The suite of the diets may hold the catalog for some minutes.
     test.setTimeout(600_000);
     release = await holdRecipeCatalog(testInfo.signal);
