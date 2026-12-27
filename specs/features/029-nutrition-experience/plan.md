@@ -111,7 +111,7 @@ All under `/v1/app`, with the member's session. Schemas go to `packages/contract
 
 | Endpoint | Request | Response | Errors |
 | --- | --- | --- | --- |
-| `GET /nutrition/day/next` | `day` | Next free meal or none, energy left, up to five dishes with foods, grams, and nutrients, and the reason when there is none | 422 future day |
+| `GET /nutrition/day/next` | `day` | Next meal without a record or none, if it is planned, energy left, and up to five dishes with foods, grams of one portion, and size. A planned meal gets up to four others. An empty list says that no dish serves the meal | 422 future day |
 | `GET /nutrition/diet-recipes` | Existing filters, `after`, `limit` up to 24 | Page and next cursor | 422 limit |
 | `GET /nutrition/diet-recipes`, `GET /nutrition/diets/:slug` | Existing | Each recipe summary adds `plate`: the name, category, and grams of the foods in one portion | Existing |
 | `GET /nutrition/diets` | Existing | Each diet adds `dishes`: one summary for breakfast, one meal, and one snack | Existing |
@@ -171,3 +171,23 @@ a fresh day read can now render that lunch. Remove it remotely after the browser
 can act on it. Check the refused write and the resulting diary without changing
 timeouts or bypassing actionability. In the undo case, start the persisted diary
 check alongside the receipt check to avoid spending the undo window on serial reads.
+
+## Choices of D4
+
+- **Energy of a suggestion.** The energy left, without what later planned meals hold, is shared
+  among the meals still free by their usual part of the day (20, 10, 30, 10, 25, and 5%). The
+  aim is never below half of a usual meal, so a day past its target does not suggest skipping one.
+- **Size.** A dish is offered between half and twice its portion, by tenths. The size on the
+  screen goes in the write: `POST /nutrition/plan/outcomes` takes `scale` for a planned meal
+  that was eaten, and the plan keeps its own grams.
+- **Own dishes.** A saved meal has no occasion, so it serves every meal. A dish with an avoided
+  food, with one that left the catalog, or with an unknown energy is never offered.
+- **Next meal.** It is the one after the last logged. A meal that was skipped before it is not
+  offered again, and it is still open on the day strip.
+- **Low days of 5:2.** Filling the week leaves their meals free and says so. The catalog has no
+  menu for a day of that energy, and the product does not invent one.
+- **Today in Semana.** The energy of today is what the diary has, equal to Agora. What is still
+  planned is written apart.
+- **Phone.** The days of the current week that are over stay behind one button, so today comes first.
+- **Undo of a copied plan.** Each space goes back with a check of what the copy left there, so a
+  later change is not replaced (AC-005.4).

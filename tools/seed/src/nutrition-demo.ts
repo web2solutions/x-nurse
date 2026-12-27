@@ -261,7 +261,13 @@ export default class NutritionDemo {
       );
       await (isUnmarked(back, index)
         ? this.#diary.append(entries)
-        : this.#plans.close(accountId, { localDay, mealSlot, outcome: 'eaten' }, entries));
+        : this.#plans.close(
+          accountId,
+          { localDay, mealSlot, outcome: 'eaten' },
+          entries,
+          (await this.#plans.items(accountId, localDay, localDay))
+            .filter((item) => item.mealSlot === mealSlot),
+        ));
     }, Promise.resolve());
   }
 

@@ -398,7 +398,7 @@ describe('hosted catalog seed script (019)', () => {
   });
 
   it('019/AC-005.2 refuses a hosted CA that is not PEM', () => {
-    const box = fixture();
+    const box = gitFixture();
     const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'not-pem', TMPDIR: box.dir });
     expect(refused.status).not.toBe(0);
     expect(`${refused.stdout}${refused.stderr}`).toContain('hosted database certificate is not PEM');
@@ -407,7 +407,7 @@ describe('hosted catalog seed script (019)', () => {
   });
 
   it('019/AC-005.2 refuses a hosted CA whose checksum does not match the pin', () => {
-    const box = fixture();
+    const box = gitFixture();
     const refused = runSeed(box, { HOSTED_CATALOG_CA_STUB: 'mismatch', TMPDIR: box.dir });
     expect(refused.status).not.toBe(0);
     expect(`${refused.stdout}${refused.stderr}`)
@@ -417,7 +417,7 @@ describe('hosted catalog seed script (019)', () => {
   });
 
   it('019/AC-003.3 refreshes when no success is recorded, even with no seed change', () => {
-    const box = fixture();
+    const box = gitFixture();
     const first = runSeed(box, { TMPDIR: box.dir });
     expect(first.status, first.stderr).toBe(0);
     const log = readFileSync(box.log, 'utf8');
@@ -506,7 +506,7 @@ describe('hosted catalog seed script (019)', () => {
   });
 
   it('019/FR-005 records failure and redacts the credential when migrate fails', () => {
-    const box = fixture();
+    const box = gitFixture();
     const failed = runSeed(box, { HOSTED_CATALOG_FAIL: 'migrate' });
     expect(failed.status).not.toBe(0);
     const output = `${failed.stdout}${failed.stderr}`;
@@ -522,7 +522,7 @@ describe('hosted catalog seed script (019)', () => {
   });
 
   it('019/FR-002 sets APP_ENV=production and leaves GUIDE_SEED unset', () => {
-    const box = fixture();
+    const box = gitFixture();
     const ran = runSeed(box, { GUIDE_SEED: 'off', APP_ENV: 'development' });
     expect(ran.status, ran.stderr).toBe(0);
     const log = readFileSync(box.log, 'utf8');
@@ -531,7 +531,7 @@ describe('hosted catalog seed script (019)', () => {
   });
 
   it('019/FR-006 signs the catalog refresh with the first rotation secret', () => {
-    const box = fixture();
+    const box = gitFixture();
     const ran = runSeed(box, {
       SITE_URL: 'https://site.example',
       SITE_REFRESH_SECRET: 'first-secret,second-secret',

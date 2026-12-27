@@ -102,7 +102,9 @@ describe('api client nutrition calls (008/T-103)', () => {
         waterGoalMl: null,
         weightGoal: null,
         assessment: null,
-        plan: { items: [], outcomes: [], shopping: [] },
+        plan: {
+          items: [], outcomes: [], dishes: [], shopping: [],
+        },
         marks: [],
         checkIns: [],
         reminders: null,
@@ -197,7 +199,14 @@ describe('api client nutrition calls (008/T-103)', () => {
       }],
       [201, own],
       [200, own],
-      ...Array.from({ length: 11 }, (): [number, unknown] => [204, null]),
+      // Own food, favorite, avoided, measure, and measure deleted.
+      ...Array.from({ length: 5 }, (): [number, unknown] => [204, null]),
+      [201, { id: '00000000-0000-4000-8000-000000000003' }],
+      [200, { id: '00000000-0000-4000-8000-000000000003' }],
+      [200, { diets: ['vegana'], planned: [] }],
+      [201, { id: '00000000-0000-4000-8000-000000000004' }],
+      [200, { millilitres: 250 }],
+      [204, null],
     ]);
     const label = {
       name: 'Barra',
@@ -226,11 +235,13 @@ describe('api client nutrition calls (008/T-103)', () => {
       foodId: 'f1', ownFoodId: null, label: 'filé', grams: 110,
     });
     await api.deleteFoodMeasure('tok', 'm1');
-    await api.saveMeal('tok', { name: 'Almoço', yieldPortions: null, items: [] });
+    expect(await api.saveMeal('tok', { name: 'Almoço', yieldPortions: null, items: [] }))
+      .toBe('00000000-0000-4000-8000-000000000003');
     await api.saveMeal('tok', { name: 'Bolo', yieldPortions: 8, items: [] }, 's1');
-    await api.deleteSavedMeal('tok', 's1');
-    await api.addWater('tok', { localDay: '2026-12-17', millilitres: 250 });
-    await api.removeWater('tok', 'w1');
+    expect(await api.deleteSavedMeal('tok', 's1')).toEqual({ diets: ['vegana'], planned: [] });
+    expect(await api.addWater('tok', { localDay: '2026-12-17', millilitres: 250 }))
+      .toBe('00000000-0000-4000-8000-000000000004');
+    expect(await api.removeWater('tok', 'w1')).toBe(250);
     await api.setWaterGoal('tok', 2500);
 
     expect(calls.map(({ method, url }) => (
@@ -316,8 +327,10 @@ describe('api client nutrition calls (008/T-103)', () => {
     const week = {
       today: day, days: [], adherence: { planned: 4, eaten: 3, days: 30 }, shopping: [],
     };
+    const copied = { localDay: day, mealSlot: 'lunch' as const, items: [{ id, grams: 120 }] };
     const { api, calls } = client([
-      [200, week], [200, week], [200, { items: [{ id, grams: 120 }] }], [204, null],
+      [200, week], [200, week], [200, { items: [{ id, grams: 120 }] }],
+      [200, { copied: [{ ...copied, before: null }] }], [204, null],
       [200, { portions: [{ id, grams: 120 }], planned: macros }],
       [204, null], [204, null], [204, null], [204, null],
     ]);
@@ -326,7 +339,9 @@ describe('api client nutrition calls (008/T-103)', () => {
     const meal = { localDay: day, mealSlot: 'lunch' } as const;
     expect((await api.savePlannedMeal('tok', { ...meal, items: [] })).items)
       .toEqual([{ id, grams: 120 }]);
-    await api.copyPlan('tok', { pairs: [{ fromDay: day, toDay: '2026-12-19' }] });
+    expect((await api.copyPlan('tok', { pairs: [{ fromDay: day, toDay: '2026-12-19' }] })).copied)
+      .toEqual([{ ...copied, before: null }]);
+    await api.restorePlan('tok', { meals: [{ ...meal, items: [], expected: copied.items }] });
     expect((await api.adjustPlan('tok', { localDay: day, ids: [id] })).portions[0]!.grams).toBe(120);
     await api.savePlanPortions('tok', { localDay: day, portions: [{ id, grams: 120 }] });
     await api.closePlannedMeal('tok', { ...meal, outcome: 'eaten', eatenAt: null });
@@ -335,7 +350,7 @@ describe('api client nutrition calls (008/T-103)', () => {
     const root = '/v1/app/nutrition/plan';
     expect(calls.map(({ method, url }) => [method, url.replace('http://api.test', '')])).toEqual([
       ['GET', root], ['GET', `${root}?day=${day}`], ['PUT', `${root}/meals`],
-      ['POST', `${root}/copies`], ['POST', `${root}/adjustments`], ['PUT', `${root}/portions`],
+      ['POST', `${root}/copies`], ['PUT', `${root}/copies`], ['POST', `${root}/adjustments`], ['PUT', `${root}/portions`],
       ['POST', `${root}/outcomes`], ['DELETE', `${root}/outcomes/${day}/lunch`],
       ['PUT', `${root}/shopping`],
     ]);

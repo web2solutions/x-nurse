@@ -363,7 +363,15 @@ import {
   remindersSchema,
   planAdjustmentSchema,
   planMealResultSchema,
+  planCopyResultSchema,
+  savedIdSchema, mealTiesSchema,
+  waterRemovedSchema,
   planViewSchema,
+  nextMealSchema,
+  planFillSchema,
+  planUnfillSchema,
+  type NextMealView,
+  type PlanFillView,
   bodyFatViewSchema,
   diaryEntryViewSchema,
   diaryListSchema,
@@ -384,6 +392,8 @@ import {
   type PlanAdjustment,
   type PlanAdjustmentInput,
   type PlanCopyInput,
+  type PlanCopyResult,
+  type PlanRestoreInput,
   type PlanMealInput,
   type PlanOutcomeInput,
   type PlanMealResult,
@@ -440,7 +450,7 @@ import {
   type TimelineNoteInput,
   evolutionSchema,
   type OwnFoodInput,
-  type SavedMealInput,
+  type MealTies, type SavedMealInput,
   type ShelfFood,
   type WaterInput,
 } from './nutrition';
@@ -2328,26 +2338,37 @@ export default class ApiClient {
     await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
   }
 
-  /** Writes a new saved meal or recipe, or replaces the one the id names (014/FR-045). */
-  async saveMeal(token: string, input: SavedMealInput, id?: string): Promise<void> {
+  /** Writes a new saved meal, or replaces the one the id names, and answers its id (014/FR-045). */
+  async saveMeal(token: string, input: SavedMealInput, id?: string): Promise<string> {
     const path = id === undefined
       ? nutritionPaths.memberSavedMeals
       : nutritionPath(nutritionPaths.memberSavedMeal, { id });
-    await this.#post(path, input, ApiClient.#bearer(token), id === undefined ? 'POST' : 'PUT');
+    return savedIdSchema.parse(
+      await this.#post(path, input, ApiClient.#bearer(token), id === undefined ? 'POST' : 'PUT'),
+    ).id;
   }
 
-  async deleteSavedMeal(token: string, id: string): Promise<void> {
+  /** Deletes a saved meal and answers what it was tied to, which an undo sends back. */
+  async deleteSavedMeal(token: string, id: string): Promise<MealTies> {
     const path = nutritionPath(nutritionPaths.memberSavedMeal, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    return mealTiesSchema.parse(
+      await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE'),
+    );
   }
 
-  async addWater(token: string, input: WaterInput): Promise<void> {
-    await this.#post(nutritionPaths.memberWater, input, ApiClient.#bearer(token));
+  /** Records water and answers the id of the record. */
+  async addWater(token: string, input: WaterInput): Promise<string> {
+    return savedIdSchema.parse(
+      await this.#post(nutritionPaths.memberWater, input, ApiClient.#bearer(token)),
+    ).id;
   }
 
-  async removeWater(token: string, id: string): Promise<void> {
+  /** Removes a record of water and answers how much it had. */
+  async removeWater(token: string, id: string): Promise<number> {
     const path = nutritionPath(nutritionPaths.memberWaterEntry, { id });
-    await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE');
+    return waterRemovedSchema.parse(
+      await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE'),
+    ).millilitres;
   }
 
   async setWaterGoal(token: string, waterMl: number | null): Promise<void> {
@@ -2478,8 +2499,36 @@ export default class ApiClient {
     );
   }
 
-  async copyPlan(token: string, input: PlanCopyInput): Promise<void> {
-    await this.#post(nutritionPaths.memberPlanCopies, input, ApiClient.#bearer(token));
+  /** The next meal of a day, and the dishes that fit it (029/FR-010). */
+  async nextMeal(token: string, day: string): Promise<NextMealView> {
+    const query = new URLSearchParams({ day });
+    return nextMealSchema.parse(await this.#get(`${nutritionPaths.memberNextMeal}?${query}`, token));
+  }
+
+  /** Fills the free meals of the week of a day (029/FR-023). */
+  async fillPlan(token: string, localDay: string): Promise<PlanFillView> {
+    return planFillSchema.parse(
+      await this.#post(nutritionPaths.memberPlanFills, { localDay }, ApiClient.#bearer(token)),
+    );
+  }
+
+  /** Clears the meals of a fill that are still as it left them; answers how many. */
+  async undoPlanFill(token: string, id: string): Promise<number> {
+    const path = nutritionPath(nutritionPaths.memberPlanFill, { id });
+    return planUnfillSchema.parse(
+      await this.#post(path, {}, ApiClient.#bearer(token), 'DELETE'),
+    ).cleared;
+  }
+
+  async copyPlan(token: string, input: PlanCopyInput): Promise<PlanCopyResult> {
+    return planCopyResultSchema.parse(
+      await this.#post(nutritionPaths.memberPlanCopies, input, ApiClient.#bearer(token)),
+    );
+  }
+
+  /** Gives meals back what they had, all of them or none (029/FR-005). */
+  async restorePlan(token: string, input: PlanRestoreInput): Promise<void> {
+    await this.#post(nutritionPaths.memberPlanCopies, input, ApiClient.#bearer(token), 'PUT');
   }
 
   /** New grams for the chosen foods; nothing is saved (014/AC-042.1). */

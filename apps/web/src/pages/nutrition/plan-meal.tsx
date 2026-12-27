@@ -13,7 +13,7 @@ import { mealOf } from './meal-data';
 import { MealPanel, portionsOf } from './meal-panel';
 import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
-import { restorable, type PlanDay } from './plan-data';
+import { dishOf, restorable, type PlanDay } from './plan-data';
 import { useFoodShelf, type Run } from './use-nutrition';
 
 /** Chooses what one meal of one day will have (014/AC-041.1). */
@@ -56,7 +56,11 @@ export function PlanMealEditor({
         text: clearing ? `${mealNames[slot]} fora do plano` : `${mealNames[slot]} no plano`,
         undo: before === null ? null : async (bearer) => {
           await api.savePlannedMeal(bearer, {
-            localDay: day.localDay, mealSlot: slot, items: before, expected: saved.items,
+            localDay: day.localDay,
+            mealSlot: slot,
+            items: before,
+            expected: saved.items,
+            ...dishOf(meal),
           });
         },
       };

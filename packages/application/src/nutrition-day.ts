@@ -59,8 +59,10 @@ export interface RecordedTargetStore {
 
 export interface WaterStore {
   day(memberId: string, localDay: string): Promise<{ totalMl: number; lastId: string | null }>;
-  add(memberId: string, localDay: string, millilitres: number): Promise<void>;
-  remove(memberId: string, id: string): Promise<boolean>;
+  /** Answers the id of the record. */
+  add(memberId: string, localDay: string, millilitres: number): Promise<string>;
+  /** Answers the amount that left; null when there is no such record. */
+  remove(memberId: string, id: string): Promise<number | null>;
   goal(memberId: string): Promise<number | null>;
   setGoal(memberId: string, millilitres: number | null): Promise<void>;
 }

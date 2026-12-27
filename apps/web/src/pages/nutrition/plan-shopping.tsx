@@ -20,9 +20,15 @@ export function Shopping({
   // A tick shows at once and the server confirms it; a refused one goes back.
   const [moving, setMoving] = useState<ReadonlyMap<string, boolean>>(new Map());
   const ticked = (line: ShoppingLine) => moving.get(line.key) ?? line.ticked;
-  const tick = (key: string, on: boolean) => {
+  const tick = ({ key, foodName }: ShoppingLine, on: boolean) => {
     setMoving((now) => new Map(now).set(key, on));
-    run((token) => api.tickShopping(token, { localDay: week, key, ticked: on }))
+    run(async (token) => {
+      await api.tickShopping(token, { localDay: week, key, ticked: on });
+      return {
+        text: `${foodName} ${on ? 'na cesta' : 'fora da cesta'}`,
+        undo: (bearer) => api.tickShopping(bearer, { localDay: week, key, ticked: !on }),
+      };
+    })
       .then(onFailure)
       .catch(() => undefined)
       .finally(() => setMoving((now) => new Map([...now].filter(([one]) => one !== key))));
@@ -39,7 +45,10 @@ export function Shopping({
         {lines.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
             <ShoppingBasket className="size-6 text-primary" aria-hidden />
-            <p>Planeje uma refeição e os alimentos da semana aparecem aqui, já somados.</p>
+            <p>
+              Nada para comprar de hoje até o fim da semana.
+              {' Ponha um prato num dia e os alimentos aparecem aqui, já somados.'}
+            </p>
           </div>
         ) : (
           <div className="gap-8 space-y-4 md:columns-2 xl:columns-3">
@@ -54,7 +63,7 @@ export function Shopping({
                       type="checkbox"
                       className="tick size-5 shrink-0"
                       checked={ticked(line)}
-                      onChange={(event) => tick(line.key, event.target.checked)}
+                      onChange={(event) => tick(line, event.target.checked)}
                     />
                     <FoodThumb name={line.foodName} category={group.name} className="size-8 bg-transparent" />
                     <span className={cn('min-w-0 flex-1', ticked(line) && 'text-muted line-through')}>{line.foodName}</span>

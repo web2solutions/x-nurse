@@ -651,7 +651,7 @@ test('029/AC-005.4 undoing on one device keeps what another one planned after it
     },
   })).status()).toBe(200);
   await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(page.getByText('O plano mudou depois de você salvar.')).toBeVisible();
+  await expect(page.getByText('O plano mudou em outro lugar.')).toBeVisible();
   const plan = await request.get(`${api}/v1/app/nutrition/plan?day=${today}`, { headers: bearer(a.token) });
   const { days } = await plan.json() as PlannedWeek;
   expect(days.find(({ localDay }) => localDay === today)!.meals
@@ -702,6 +702,8 @@ test('029/AC-009.2 a food of unknown fiber is named in a recipe and in a meal', 
   await page.getByTestId('recipe-eat').click();
   await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
   await page.goto('/nutricao');
+  // The next meal is on the plate, so the one just eaten is opened from the strip (029/FR-014).
+  await page.getByTestId('day-strip').locator('[data-state="logged"]').click();
   await page.getByTestId('meal-profile-toggle').click();
   await expect(index).toContainText('Sem número: falta o índice ou a fibra de');
   await expect(index).toContainText('Pão francês');
@@ -986,7 +988,7 @@ test('029/AC-035.1 a diet tag that is not saved returns to its previous state an
   // The recipe leaves on another device, so the real server refuses the tag.
   expect((await request.delete(`${api}/v1/app/nutrition/saved-meals/${id}`, {
     headers: bearer(a.token),
-  })).status()).toBe(204);
+  })).status()).toBe(200);
   const refused = page.waitForResponse((response) => (
     response.request().method() === 'PUT' && response.url().endsWith(`/${id}/diets`)
   ));

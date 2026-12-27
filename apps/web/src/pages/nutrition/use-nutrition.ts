@@ -29,6 +29,19 @@ export function useNutritionDay(day: string | undefined) {
   });
 }
 
+/** The next meal of today and the dishes that fit it (029/FR-010); no other day has one. */
+export function useNextMeal(today: string | undefined) {
+  const token = useToken();
+  return useQuery({
+    // Under the key of the day, so every write that reads the day again reads this too.
+    queryKey: [...keys.day, 'next', token, today],
+    queryFn: () => api.nextMeal(token, today!),
+    enabled: today !== undefined,
+    placeholderData: keepPreviousData,
+    retry: 1,
+  });
+}
+
 /** The week of a day, planned (014/FR-041). */
 export function usePlan(day: string | undefined) {
   const token = useToken();

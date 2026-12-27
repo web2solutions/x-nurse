@@ -70,8 +70,8 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
   it('closes a meal once, even when it is asked twice', async () => {
     await plans.replace(memberA, [meal], [item]);
     // The test database has one connection, so the two calls run one after the other.
-    const close = () => plans.close(memberA, { ...meal, outcome: 'eaten' }, [entry]);
-    expect([await close(), await close()]).toEqual([true, false]);
+    const close = () => plans.close(memberA, { ...meal, outcome: 'eaten' }, [entry], [item]);
+    expect([await close(), await close()]).toEqual(['written', 'closed']);
     expect(await diary.listRows(memberA, meal.localDay)).toHaveLength(1);
     // A closed meal keeps its plan, and its grams.
     expect(await plans.replace(memberA, [meal], [])).toBe('closed');
@@ -106,10 +106,91 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
     expect(await now()).toEqual([]);
   });
 
+  it('029/FR-021 keeps the dish of a meal until the meal changes, and to one account', async () => {
+    const saved = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const fill = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    await withAccount(database, memberA, (transaction) => database.query(
+      `INSERT INTO saved_meals (id, account_id, name, yield_portions)
+       VALUES ('${saved}', '${memberA}', 'Prato da casa', 2)`,
+      { transaction },
+    ));
+    const ref = { recipeId: null, savedMealId: saved };
+    expect(await plans.dishName(memberA, ref)).toBe('Prato da casa');
+    expect(await plans.dishName(memberB, ref)).toBeNull();
+    expect(await plans.dishName(memberA, { recipeId: saved, savedMealId: null })).toBeNull();
+    const dish = {
+      ...meal, ...ref, name: 'Prato da casa', scale: 1.5, fillId: fill,
+    };
+    const dishes = () => plans.dishes(memberA, meal.localDay, meal.localDay);
+    await plans.replace(memberA, [meal], [item], undefined, [dish]);
+    expect(await dishes()).toEqual([dish]);
+    expect(await plans.dishes(memberB, meal.localDay, meal.localDay)).toEqual([]);
+    expect((await plans.exportRows(memberA)).dishes).toEqual([dish]);
+    // New grams make the meal the member's own. A refused write leaves the mark.
+    await plans.setGrams(memberA, meal.localDay, [{ id: memberB, grams: 1 }]);
+    expect(await dishes()).toEqual([dish]);
+    await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }]);
+    expect(await dishes()).toEqual([{ ...dish, fillId: null }]);
+    await withAccount(database, memberA, (transaction) => (
+      database.query('DELETE FROM saved_meals', { transaction })
+    ));
+    expect(await dishes()).toEqual([{ ...dish, savedMealId: null, fillId: null }]);
+    await plans.replace(memberA, [meal], [item]);
+    expect(await dishes()).toEqual([]);
+    await plans.replace(memberA, [meal], [item], undefined, [{ ...dish, savedMealId: null }]);
+    await plans.purge(memberB);
+    expect(await dishes()).toHaveLength(1);
+    await plans.purge(memberA);
+    expect(await dishes()).toEqual([]);
+  });
+
+  it('029/FR-012 closes a meal only while its plan is what was seen', async () => {
+    await plans.replace(memberA, [meal], [item]);
+    const close = (seen: { id: string; grams: number }[]) => (
+      plans.close(memberA, { ...meal, outcome: 'eaten' }, [entry], seen)
+    );
+    expect(await close([{ ...item, grams: 41 }])).toBe('changed');
+    expect(await close([{ ...item, id: memberB }])).toBe('changed');
+    expect(await diary.listRows(memberA, meal.localDay)).toEqual([]);
+    expect(await close([item])).toBe('written');
+  });
+
+  it('029/FR-023 undoing a fill leaves a meal whose grams changed after it', async () => {
+    const fill = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const dinner = { ...meal, mealSlot: 'dinner' as const };
+    const dish = {
+      recipeId: null, savedMealId: null, name: 'Prato', scale: 1, fillId: fill,
+    };
+    await plans.fill(
+      memberA,
+      [item, { ...item, ...dinner, id: memberB }],
+      [{ ...meal, ...dish }, { ...dinner, ...dish }],
+    );
+    await plans.setGrams(memberA, meal.localDay, [{ id: itemId, grams: 80 }]);
+    expect(await plans.unfill(memberA, fill)).toBe(1);
+    expect(await plans.items(memberA, meal.localDay, meal.localDay))
+      .toEqual([{ ...item, grams: 80 }]);
+    expect(await plans.unfill(memberA, fill)).toBeNull();
+  });
+
+  it('029/AC-005.4 a copy answers what it wrote over, and stops at a closed meal', async () => {
+    const other = { ...item, id: memberB, grams: 10 };
+    const put = (one: typeof item) => () => ({ meals: [meal], items: [one], dishes: [] });
+    expect(await plans.overwrite(memberA, [meal.localDay], put(item)))
+      .toEqual({ items: [], dishes: [] });
+    expect(await plans.overwrite(memberA, [meal.localDay], (source) => {
+      // The source is read under the same lock as the write.
+      expect(source).toEqual({ items: [item], dishes: [] });
+      return put(other)();
+    })).toEqual({ items: [item], dishes: [] });
+    await plans.close(memberA, { ...meal, outcome: 'eaten' }, [entry], [other]);
+    expect(await plans.overwrite(memberA, [meal.localDay], put(item))).toBeNull();
+  });
+
   it('writes neither the diary nor the outcome when one of them fails', async () => {
     await plans.replace(memberA, [meal], [item]);
     const broken = { ...meal, outcome: 'other' as 'eaten' };
-    await expect(plans.close(memberA, broken, [entry])).rejects.toThrow(/check constraint/u);
+    await expect(plans.close(memberA, broken, [entry], [item])).rejects.toThrow(/check constraint/u);
     expect(await diary.listRows(memberA, meal.localDay)).toEqual([]);
     expect(await plans.closed(memberA, meal.localDay, meal.localDay)).toEqual([]);
   });
@@ -122,7 +203,9 @@ describe('nutrition plan store (014/FR-041 to FR-044, FR-048)', () => {
     ));
     expect(await plans.items(memberA, meal.localDay, meal.localDay))
       .toEqual([{ ...item, ownFoodId: null }]);
-    expect(await plans.exportRows(memberB)).toEqual({ items: [], outcomes: [], shopping: [] });
+    expect(await plans.exportRows(memberB)).toEqual({
+      items: [], outcomes: [], dishes: [], shopping: [],
+    });
     expect(await plans.ticks(memberB, '2026-12-14')).toEqual(new Set());
     await plans.purge(memberB);
     expect((await plans.exportRows(memberA)).items).toHaveLength(1);
