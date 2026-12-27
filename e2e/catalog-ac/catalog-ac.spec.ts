@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { origins, ptSite } from '../origins';
+import { origins, ptPublicPath, ptSite } from '../origins';
 import { createOperator, operatorPassword } from '../support';
 
 // XNU-72 (005/T-008, T-009): the home and catalog acceptance criteria proven on a database no
@@ -220,7 +220,10 @@ test('005/AC-001.1 current behavior pinned: the home search opens the match or t
     await expect(page.getByText('Nada publicado com esse texto. Enter abre a busca.')).toBeVisible();
     await secondField.press('Enter');
     // The submit lands on the site search page, not on a catalog.
-    await expect(page).toHaveURL(new RegExp(`/busca[?&]q=${miss}`, 'u'), { timeout: 90_000 });
+    await expect(page).toHaveURL(
+      new RegExp(`${ptPublicPath('/busca')}[?&]q=${miss}`, 'u'),
+      { timeout: 90_000 },
+    );
     await expect(page.getByRole('heading', { name: 'Buscar no catálogo' })).toBeVisible();
     await expect(page.getByText('Nada publicado contém esse texto.')).toBeVisible();
   } finally {
