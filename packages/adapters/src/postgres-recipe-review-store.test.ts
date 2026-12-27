@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -10,6 +11,7 @@ import type { QueryInterface, Sequelize } from 'sequelize';
 import DietCatalogImport, { type DietCatalogReport } from './diet-catalog-import';
 import { dryRunDatabase } from './dry-run-database';
 import { migrateUp, migrationsDirectory } from './migrate';
+import PostgresDietStore from './postgres-diet-store';
 import PostgresRecipeReviewStore from './postgres-recipe-review-store';
 
 const editor = '44444444-4444-4444-8444-444444444444';
@@ -61,13 +63,14 @@ describe('the recipe review on Postgres (037)', () => {
   const run = async (
     recipes: object[] = catalog,
     menus: object[] = menu,
+    pages: object[] = diets,
   ): Promise<DietCatalogReport> => {
     const files = {
       diets: path.join(dir, 'diets.json'),
       recipes: path.join(dir, 'recipes.json'),
       menus: path.join(dir, 'menus.json'),
     };
-    writeFileSync(files.diets, JSON.stringify(diets));
+    writeFileSync(files.diets, JSON.stringify(pages));
     writeFileSync(files.recipes, JSON.stringify({ format: 2, recipes }));
     writeFileSync(files.menus, JSON.stringify(menus));
     return new DietCatalogImport(database).apply(files);
@@ -326,6 +329,37 @@ describe('the recipe review on Postgres (037)', () => {
     expect(await listed()).toContain('prato-0');
   });
 
+  it('037 section 10 keeps a menu day when a food of it leaves the catalog', async () => {
+    await run();
+    await database.query("UPDATE foods SET retired = true WHERE name_pt = 'Espinafre'");
+    expect(await run()).toMatchObject({ recipes: 8, menus: 6, refusedMenus: [] });
+    expect(await mealOfMenu()).toBe('prato-2');
+    // What a member reads still has its energy, so the day is served.
+    const seen = await new PostgresDietStore(database).menus(randomUUID(), 'vegana');
+    expect(seen).toHaveLength(6);
+    expect(seen.every(({ recipe }) => recipe.calories !== null)).toBe(true);
+    expect(await read('2')).toMatchObject({
+      state: 'reread', published: true, broken: { reason: 'food', detail: 'Espinafre' },
+    });
+    // The refusal of a dish of that day still offers another one.
+    const impact = value(await review.impact(as(), idOf('2')));
+    expect(impact.days[0]?.options.map(({ id }) => id)).toEqual([idOf('7')]);
+  });
+
+  it('037 section 10 keeps a published recipe when the limits of its diet change', async () => {
+    await run();
+    const strict = diets.map((one) => ({ ...one, limits: { ...free, maxCarbohydrate: 1 } }));
+    expect(await run([...catalog, dish('9')], menu, strict)).toMatchObject({ recipes: 8, menus: 6 });
+    expect(await read('7')).toMatchObject({
+      state: 'reread', published: true, broken: { reason: 'diet' },
+    });
+    expect(await decide('7', 'approve')).toMatchObject({ status: 'refused', code: 'rule' });
+    // One that members never saw waits.
+    expect(await read('9')).toMatchObject({ state: 'blocked', published: false });
+    expect(await listed()).toContain('prato-7');
+    expect(await listed()).not.toContain('prato-9');
+  });
+
   it('037/AC-012.1 does not leave a diet without a recipe', async () => {
     await run();
     expect(await decide('8', 'refuse'))
@@ -416,6 +450,11 @@ describe('the recipe review on Postgres (037)', () => {
               unnest(ARRAY['${tables.join("', '")}']) t WHERE has_table_privilege(r, t, 'SELECT')`,
     );
     expect(open).toEqual([]);
+    // The values of the foods in a dish are for members, and for nobody without a role.
+    expect(await rows(
+      `SELECT r FROM unnest(ARRAY['app_customer', 'app_public', 'app_operator']) r
+       WHERE has_function_privilege(r, 'catalog_dish_foods(uuid[])', 'EXECUTE')`,
+    )).toEqual([{ r: 'app_customer' }]);
   });
 
   it('037/T-003 fills the review from the stored recipes, and goes back', async () => {

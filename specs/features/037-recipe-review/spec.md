@@ -189,7 +189,7 @@ This adds one row to the role matrix of 003 section 6.1:
 | Corrigir | An operator asked for a change | As before the request |
 | Recusada | An operator refused it | No |
 | Retirada | It left the file, and no operator had approved it | No |
-| Bloqueada | It breaks a rule of 029 or names a food that the catalog lacks | No |
+| Bloqueada | It waits, and it breaks a rule of 029 or names a food that the catalog lacks. A published recipe that comes to break one keeps its state (section 10) | No, or the version that they had before |
 
 Any state may receive a new decision, except that Bloqueada cannot be approved.
 
@@ -212,7 +212,7 @@ Any state may receive a new decision, except that Bloqueada cannot be approved.
 - A food of a published recipe leaves the food catalog: the recipe becomes a point to look at. It
   is not hidden on its own.
 - The rules or the limits of a diet change: published recipes that break the new ones are shown as
-  points to look at. The import does not hide a recipe that an operator approved.
+  points to look at. The import does not hide a version that members already see.
 - Two operators edit the same preparation: the second one to save is told that the recipe changed,
   and the text they wrote stays on the screen (FR-016).
 - A step names a food, and its removal leaves that food without a step: the rule of the steps

@@ -214,7 +214,6 @@ export default class DietCatalogImport {
       review: refusal === 'review' || (recipe.reviewedBy ?? null) === null
         ? null : recipe.review ?? 'one-by-one',
       keepsRules: refusal === undefined || refusal === 'review',
-      lacksFood: refusal === 'food',
     };
     return {
       recipe,
@@ -292,7 +291,7 @@ export default class DietCatalogImport {
       if (recipe.items.length === 0) {
         return [{ slug: recipe.slug, reason: 'food' as const, detail: 'no food' }];
       }
-      const absent = recipe.items.find((item) => !foods.has(item.namePt));
+      const absent = recipe.items.find((item) => foods.get(item.namePt)?.retired !== false);
       return absent === undefined
         ? []
         : [{ slug: recipe.slug, reason: 'food' as const, detail: absent.namePt }];

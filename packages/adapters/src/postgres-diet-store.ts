@@ -696,15 +696,7 @@ export default class PostgresDietStore {
     }
     const ids = rows.map((row) => row.id);
     const [nutrients] = await this.#sequelize.query(
-      `SELECT i.recipe_id, i.grams, i.food_name, f.category, f.glycemic_index,
-              COALESCE(jsonb_object_agg(n.nutrient, n.working)
-                FILTER (WHERE n.working IS NOT NULL), '{}')::text AS per100
-       FROM catalog_recipe_items i
-       LEFT JOIN food_nutrients n ON n.food_id = i.food_id
-       LEFT JOIN foods f ON f.id = i.food_id
-       WHERE i.recipe_id IN (:ids)
-       GROUP BY i.recipe_id, i.position, i.grams, i.food_name, f.category, f.glycemic_index
-       ORDER BY i.recipe_id, i.position`,
+      'SELECT * FROM catalog_dish_foods(ARRAY[:ids]::uuid[])',
       { replacements: { ids }, transaction },
     );
     const [tags] = await this.#sequelize.query(

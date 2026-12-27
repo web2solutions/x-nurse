@@ -165,7 +165,8 @@ describe('diet catalog import (029/T-022)', () => {
     );
     await expect(run(reviewed(dish('2', { diets: ['dash'] })))).rejects.toThrow('vegana');
     await expect(run(reviewed())).rejects.toThrow('vegana, dash');
-    await expect(run(reviewed(dish('1')), [], [{ ...page('vegana', 1), limits: undefined }]))
+    // A dish that was never published. One that members see stays (037, section 10).
+    await expect(run(reviewed(dish('3')), [], [{ ...page('vegana', 1), limits: undefined }]))
       .rejects.toThrow('vegana: no limits');
     expect(await stored()).toEqual(before);
   });

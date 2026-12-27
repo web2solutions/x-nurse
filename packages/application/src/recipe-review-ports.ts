@@ -20,6 +20,8 @@ export type ReviewedRecipe = {
 };
 
 export type ReviewFood = {
+  /** Whether it left the catalog, so no recipe with it can be approved. */
+  retired: boolean;
   category: string | null;
   per100: Readonly<Partial<Record<RecipeNutrient, number>>>;
 };
@@ -36,7 +38,7 @@ export type MenuSlot = {
 /** The whole review, read at one moment. */
 export type RecipeBook = {
   recipes: readonly ReviewedRecipe[];
-  /** The foods of the catalog by name. A retired one is not here. */
+  /** The foods of the catalog by name, with the ones that left it. */
   foods: ReadonlyMap<string, ReviewFood>;
   diets: readonly { slug: string; name: string; limits: DietLimits | null }[];
   menus: readonly MenuSlot[];

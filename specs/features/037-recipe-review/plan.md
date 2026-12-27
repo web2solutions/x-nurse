@@ -1,7 +1,7 @@
 # Plan 037: Recipe review in the backoffice
 
 - **Spec:** [spec.md](spec.md) (`Implementing`)
-- **Status:** Approved
+- **Status:** Implementing
 - **Author:** Claude Code for Eduardo Almeida
 - **Last updated:** 2026-12-26
 
@@ -73,6 +73,9 @@ Migration `20270106100000-recipe-review.cjs`, after `20270105100000` of 029 D4.
   computed.
 - The migration fills the new tables from the recipes that are in the database, so an existing
   one works before the next import.
+- `catalog_dish_foods` gives a member the values of the foods of catalog recipes, also of one that
+  left the catalog, which the row policy of `foods` hides. Without it the dish has no energy, and its
+  menu day is not served.
 - The points of `recipes.md` enter `diet-recipes.json` as `notes`. They are not part of the
   version.
 
@@ -81,7 +84,7 @@ What the import does for each recipe:
 | Situation | Result |
 | --- | --- |
 | No decision of an operator | The state comes from the file. It is published when the file has a review and no rule is broken |
-| No decision of an operator, the same version that members see, and a food of it left the catalog | It stays published, with the missing food as a point to look at (spec section 10) |
+| No decision of an operator, the same version that members see, and a food of it left the catalog or a rule changed | It stays published, in its menu days too, with what is wrong as a point to look at (spec section 10) |
 | Same version as the last one that the file brought | Nothing changes, also when an operator edited the recipe since |
 | A version that an operator already decided about | The state of that decision |
 | Any other version | It waits. Members keep the version that they had, approved or to read again |

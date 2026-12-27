@@ -46,15 +46,20 @@ const inMenu = new Set(menus.map(({ recipeSlug }) => recipeSlug));
 const free = recipes.filter(({ slug, review }) => review === 'bulk' && !inMenu.has(slug));
 
 /** The real import of the catalog, from the committed file or from another list of recipes. */
-function importCatalog(list: readonly object[] = recipes): string {
+function importCatalog(
+  list: readonly object[] = recipes,
+  days: readonly object[] = menus,
+): string {
   const dir = mkdtempSync(join(tmpdir(), 'xn-review-'));
   try {
     const path = join(dir, 'recipes.json');
     writeFileSync(path, JSON.stringify({ format: 2, recipes: list }));
+    const menuPath = join(dir, 'menus.json');
+    writeFileSync(menuPath, JSON.stringify(days));
     const { stdout, stderr, status } = spawnSync(
       process.execPath,
       new EngineeringProcess().cliArguments('packages/adapters/src/diet-catalog-cli.ts', [
-        file('diets'), path, file('diet-menus'),
+        file('diets'), path, menuPath,
       ]),
       { env: process.env, stdio: 'pipe', encoding: 'utf8' },
     );
@@ -91,6 +96,8 @@ async function forget(): Promise<void> {
   try {
     await client.query(`DELETE FROM diet_menu_replacements;
       TRUNCATE recipe_decisions, recipe_reviews, recipe_versions;
+      DELETE FROM diet_menus WHERE recipe_id IN (
+        SELECT id FROM catalog_recipes WHERE slug LIKE 'e2e-037-%');
       DELETE FROM catalog_recipes WHERE slug LIKE 'e2e-037-%'`);
     await resetAttempts(client);
   } finally {
@@ -272,7 +279,7 @@ test('037/AC-002.1 037/AC-002.2 037/AC-008.1 every state is there, and a rule bl
   expect(await listed(request, a.token, weak)).toBeNull();
 });
 
-test('037 section 10 a food that leaves the catalog does not hide a published recipe', async ({ page, request }) => {
+test('037 section 10 a food that leaves the catalog hides neither the recipe nor its menu day', async ({ page, request }) => {
   const food = `Tofu e2e ${randomUUID().slice(0, 8)}`;
   const recipe = extra({
     name: 'Prato com alimento que saiu e2e',
@@ -293,15 +300,24 @@ test('037 section 10 a food that leaves the catalog does not hide a published re
       [food],
     );
   });
-  importCatalog([...recipes, recipe]);
+  const days = menus.map((slot) => (
+    slot.diet === 'vegana' && slot.dayKind === 'training' && slot.occasion === 'meal'
+      ? { ...slot, recipeSlug: recipe.slug } : slot
+  ));
+  importCatalog([...recipes, recipe], days);
   const a = await member(request, 'review-food-left');
   expect(await listed(request, a.token, recipe)).not.toBeNull();
 
   await withFoodCatalogWrite((client) => (
     client.query('UPDATE foods SET retired = true WHERE name_pt = $1', [food])
   ));
-  importCatalog([...recipes, recipe]);
+  importCatalog([...recipes, recipe], days);
   expect(await listed(request, a.token, recipe)).not.toBeNull();
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/vegana');
+  await expect(page.getByTestId('diet-menus')).toContainText(recipe.name);
+  await expect(page.getByTestId('diet-menus-in-review')).toHaveCount(0);
   await office(page, `?estado=reread&receita=${recipe.id}`);
   await opened(page, recipe.name);
   await expect(page.getByTestId('recipe-visible')).toHaveText('Membros veem');

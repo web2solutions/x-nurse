@@ -30,8 +30,6 @@ export type RecipeArrival = {
   readonly review: RecipeFileReview;
   /** Whether the version keeps every rule of 029 and all its foods are in the catalog. */
   readonly keepsRules: boolean;
-  /** Whether a food of the version is not in the catalog, or not any more. */
-  readonly lacksFood: boolean;
 };
 
 const fileStates = { 'one-by-one': 'approved', bulk: 'reread' } as const;
@@ -66,8 +64,9 @@ export default class RecipeReviewPolicy {
     const { versionId } = arrival;
     const file = { fileVersionId: versionId, inFile: true };
     if (now === null || !RecipeReviewPolicy.#touched(now, taken)) {
-      // A food that leaves the catalog does not hide a published recipe on its own (section 10).
-      const stays = arrival.lacksFood && now?.shownVersionId === versionId;
+      // A food that leaves, or a rule that changes, does not hide what members already see. It
+      // is a point to look at (section 10).
+      const stays = now?.shownVersionId === versionId;
       return {
         ...RecipeReviewPolicy.#fromFile({ ...arrival, keepsRules: arrival.keepsRules || stays }),
         versionId,

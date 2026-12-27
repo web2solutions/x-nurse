@@ -10,6 +10,8 @@ import RecipeVersion from './recipe-version';
 export type CatalogFood = {
   id: string;
   category: string | null;
+  /** Whether it left the catalog. */
+  retired: boolean;
   per100: Partial<Record<RecipeNutrient, number>>;
 };
 
@@ -73,26 +75,28 @@ export default class RecipeTables {
   }
 
   /**
-   * The foods a member can find, by name, with the values a portion is computed from. With the
-   * retired ones too, a version that members already saw can go back to them.
+   * The foods by name, with the values a portion is computed from. One that left the catalog is
+   * here too, for the dishes and the menu days that members already see. The one that a member can
+   * find wins when two have the same name.
    */
-  async foods(retired = false): Promise<Map<string, CatalogFood>> {
+  async foods(): Promise<Map<string, CatalogFood>> {
     const rows = await this.query<{
-      id: string; name_pt: string; category: string | null; per100: string;
+      id: string; name_pt: string; category: string | null; retired: boolean; per100: string;
     }>(
-      `SELECT f.id, f.name_pt, f.category,
+      `SELECT f.id, f.name_pt, f.category, f.retired,
               COALESCE(json_object_agg(n.nutrient, n.working::float8)
                 FILTER (WHERE n.working IS NOT NULL), '{}')::text AS per100
        FROM foods f
        LEFT JOIN food_nutrients n ON n.food_id = f.id AND n.nutrient IN (:nutrients)
-       WHERE f.name_pt IS NOT NULL AND (f.retired = false OR :retired)
+       WHERE f.name_pt IS NOT NULL
        GROUP BY f.id, f.name_pt, f.category
        ORDER BY f.retired DESC, f.id`,
-      { nutrients: [...recipeNutrients], retired },
+      { nutrients: [...recipeNutrients] },
     );
     return new Map(rows.map((row) => [row.name_pt, {
       id: row.id,
       category: row.category,
+      retired: row.retired,
       per100: JSON.parse(row.per100) as CatalogFood['per100'],
     }]));
   }

@@ -60,7 +60,9 @@ export default class RecipeDesk {
     findings: Omit<RecipeFindings, 'broken'>; broken: RecipeRule | null;
   } {
     const { broken, ...findings } = this.#check.of(this.dish(slug, content), this.#published);
-    const absent = content.items.filter(({ foodName }) => !this.book.foods.has(foodName));
+    const absent = content.items.filter(({ foodName }) => (
+      this.book.foods.get(foodName)?.retired !== false
+    ));
     return {
       findings,
       broken: absent.length === 0
