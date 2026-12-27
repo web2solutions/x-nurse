@@ -207,6 +207,8 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
         await click(host, id('review-approve'));
         await acceptWrite();
         await waitText(host, /Sua sessão terminou/u);
+        // The refusal must finish before the button is free for the next decision.
+        await FrontEndCoverage.waitUntilSettled(host, act);
       });
       expect(await client.adminGroupProducts(api.operatorToken)).toEqual(before);
       expect(control(host, id('review-approve')).hasAttribute('disabled')).toBe(false);
