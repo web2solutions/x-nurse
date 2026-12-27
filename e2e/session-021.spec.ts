@@ -699,3 +699,172 @@ test('021 ended or expired access stops the next attendance read (AC-025.1, AC-0
   })).status()).toBe(200);
   await opened.professionalPage.close();
 });
+
+test('023/FR-014 a call outlives a failed poll and leaves none behind (XNU-437)', async ({
+  browser, request,
+}) => {
+  test.setTimeout(240_000);
+  const opened = await openProfessionalAttendance(browser, request);
+  const { professionalPage } = opened;
+  const errors: string[] = [];
+  professionalPage.on('pageerror', (error) => errors.push(error.message));
+  const home = professionalPage.getByRole('link', { name: 'Professional area home' });
+  try {
+    // A canvas stands in for the camera. The connection, the API and the database are real.
+    await professionalPage.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.resolve(
+        document.createElement('canvas').captureStream(),
+      );
+    });
+    await home.click();
+    await professionalPage.getByTestId(`person-${opened.grantId}`).click();
+    await professionalPage.getByRole('button', { name: 'Start attendance' }).click();
+    await expect(professionalPage.getByText(/Patient address:/u)).toBeVisible();
+    const attendanceId = professionalPage.url().split('/').pop() ?? '';
+    const signals = `${api}/v1/professional/attendances/${attendanceId}/signals`;
+    const patientSignals = `${api}/v1/app/attendances/${attendanceId}/signals`;
+    await expect.poll(async () => {
+      const sent = await request.get(patientSignals, { headers: bearer(opened.patientToken) });
+      const body = await sent.json() as { signals: { kind: string }[] };
+      return body.signals.some((signal) => signal.kind === 'offer');
+    }).toBe(true);
+
+    let lost = 0;
+    await professionalPage.route(signals, async (route) => {
+      if (route.request().method() !== 'GET' || lost >= 2) {
+        await route.continue();
+        return;
+      }
+      lost += 1;
+      await route.abort('failed');
+    });
+    await expect.poll(() => lost).toBe(2);
+    const recovered = await professionalPage.waitForResponse((response) => (
+      response.url() === signals && response.request().method() === 'GET'
+    ));
+    expect(recovered.status()).toBe(200);
+    await expect(professionalPage.getByText('The direct connection did not open.')).toHaveCount(0);
+    expect(errors).toEqual([]);
+
+    // Hold one poll, end the access, leave the page, and let the real 404 arrive.
+    await professionalPage.unroute(signals);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let held = 0;
+    await professionalPage.route(signals, async (route) => {
+      held += 1;
+      await gate;
+      await route.continue();
+    });
+    await expect.poll(() => held).toBe(1);
+    await home.click();
+    await expect(professionalPage.getByTestId(`person-${opened.grantId}`)).toBeVisible();
+    const ended = await db();
+    try {
+      await ended.query(
+        "UPDATE nutrition_grants SET expires_at = now() - interval '1 minute' WHERE id = $1",
+        [opened.grantId],
+      );
+    } finally {
+      await ended.end();
+    }
+    const late = professionalPage.waitForResponse(signals);
+    release();
+    expect((await late).status()).toBe(404);
+    // One poll interval and a margin: a poll left behind would ask again in this time.
+    await professionalPage.waitForTimeout(1_500);
+    expect(held).toBe(1);
+    expect(errors).toEqual([]);
+  } finally {
+    await professionalPage.context().close();
+  }
+});
+
+test('023/FR-014 leaving during the opening of a call stops the camera and the opening (XNU-437)', async ({
+  browser, request,
+}) => {
+  test.setTimeout(240_000);
+  const opened = await openProfessionalAttendance(browser, request);
+  const { professionalPage } = opened;
+  const errors: string[] = [];
+  professionalPage.on('pageerror', (error) => errors.push(error.message));
+  const home = professionalPage.getByRole('link', { name: 'Professional area home' });
+  const person = professionalPage.getByTestId(`person-${opened.grantId}`);
+  const signalsOf = async (id: string) => {
+    const sent = await request.get(`${api}/v1/app/attendances/${id}/signals`, {
+      headers: bearer(opened.patientToken),
+    });
+    return (await sent.json() as { signals: unknown[] }).signals;
+  };
+  const start = async () => {
+    await person.click();
+    await professionalPage.getByRole('button', { name: 'Start attendance' }).click();
+    await expect(professionalPage.getByText(/Patient address:/u)).toBeVisible();
+    return professionalPage.url().split('/').pop() ?? '';
+  };
+  try {
+    // A canvas stands in for the camera, and the test answers the prompts. The development
+    // build of React opens each page twice, so one visit can ask more than once.
+    await professionalPage.evaluate(() => {
+      const stand = window as unknown as {
+        prompts: (() => void)[]; tracks: MediaStreamTrack[];
+      };
+      stand.tracks = [];
+      stand.prompts = [];
+      navigator.mediaDevices.getUserMedia = () => new Promise((resolve) => {
+        stand.prompts.push(() => {
+          const stream = document.createElement('canvas').captureStream();
+          stand.tracks.push(...stream.getTracks());
+          resolve(stream);
+        });
+      });
+    });
+    const prompts = () => professionalPage.evaluate(
+      () => (window as unknown as { prompts: unknown[] }).prompts.length,
+    );
+    const answer = () => professionalPage.evaluate(
+      () => (window as unknown as { prompts: (() => void)[] }).prompts.splice(0)
+        .forEach((prompt) => prompt()),
+    );
+    const states = () => professionalPage.evaluate(() => [...new Set(
+      (window as unknown as { tracks: MediaStreamTrack[] }).tracks
+        .map((track) => track.readyState),
+    )]);
+
+    // Left during the camera prompt: the camera that arrives late is stopped.
+    await home.click();
+    const first = await start();
+    await expect.poll(prompts).toBeGreaterThan(0);
+    await home.click();
+    await expect(person).toBeVisible();
+    await answer();
+    await expect.poll(states).toEqual(['ended']);
+
+    // Left during the first read of the attendance: the opening sends no offer.
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let reads = 0;
+    await professionalPage.route(/\/v1\/professional\/attendances\/[0-9a-f-]{36}$/u, async (route) => {
+      reads += 1;
+      await gate;
+      await route.continue();
+    });
+    const second = await start();
+    await expect.poll(prompts).toBeGreaterThan(0);
+    const before = reads;
+    await answer();
+    await expect.poll(() => reads).toBeGreaterThan(before);
+    expect(await states()).toContain('live');
+    await home.click();
+    await expect(person).toBeVisible();
+    release();
+    await expect.poll(states).toEqual(['ended']);
+    // Time for an offer that a discarded opening would send.
+    await professionalPage.waitForTimeout(1_500);
+    expect(await signalsOf(first)).toEqual([]);
+    expect(await signalsOf(second)).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await professionalPage.context().close();
+  }
+});
