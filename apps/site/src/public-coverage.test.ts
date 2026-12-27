@@ -78,7 +78,7 @@ describe('024/FR-006 public catalog sheets', () => {
     const { StackPage } = await import('./components/stack-page');
     const { TrainingExercisePage } = await import('./components/training-pages');
     const food = await NutritionFoodPage({ id: '00000000-0000-4000-8000-000000000803' });
-    const stack = await StackPage({ slug: 'base-diaria', phaseIndex: 0 });
+    const stack = await StackPage({ slug: 'base-diaria' });
     const exercise = await TrainingExercisePage({ name: 'supino reto' });
     const foodText = await paint(food);
     expect(foodText).toContain('Arroz');

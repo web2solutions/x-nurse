@@ -178,6 +178,7 @@ describe('food reading (005/AC-029.6)', () => {
     macros,
     scientificName: null,
     glycemicIndex: null,
+    aliases: [],
     diets: [],
   });
   const bank = [

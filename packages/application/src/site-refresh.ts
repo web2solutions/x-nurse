@@ -36,6 +36,11 @@ export interface SiteCaller {
   call(scope: string): Promise<void>;
 }
 
+/** Tells that a scheduled news item became visible, which no write announces (039/AC-002.3). */
+export interface ScheduledNews {
+  appeared(now: Date): Promise<boolean>;
+}
+
 export default class SiteRefresh {
   readonly #queue: SiteRefreshQueueStore;
 
@@ -43,7 +48,15 @@ export default class SiteRefresh {
 
   readonly #clock: { now(): Date };
 
-  constructor(queue: SiteRefreshQueueStore, caller: SiteCaller, clock: { now(): Date }) {
+  readonly #news: ScheduledNews | null;
+
+  constructor(
+    queue: SiteRefreshQueueStore,
+    caller: SiteCaller,
+    clock: { now(): Date },
+    news: ScheduledNews | null = null,
+  ) {
+    this.#news = news;
     this.#queue = queue;
     this.#caller = caller;
     this.#clock = clock;
@@ -64,8 +77,14 @@ export default class SiteRefresh {
     return 'confirmed';
   }
 
-  /** The retry sweep behind the 'site-refresh' job; a run with nothing pending affects nothing. */
+  /**
+   * The sweep behind the 'site-refresh' job: it announces news whose time came, and then repeats
+   * what is pending. A run with nothing to do affects nothing.
+   */
   async sweep(): Promise<{ affected: number; failures: number }> {
+    if (await this.#news?.appeared(this.#clock.now())) {
+      await this.#queue.enqueue('editorial:news', 'scheduled', this.#clock.now());
+    }
     const items = await this.#queue.pending();
     // Sequential on purpose: the sweep retries one scope at a time, never in parallel against
     // the public site.

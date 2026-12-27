@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { cn } from '@x-nurse/ui';
+import Link from './page-link';
 
 export type GoalOption = {
   slug: string; name: string; href: string; total: number; strong: number;

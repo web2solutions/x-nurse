@@ -11,11 +11,6 @@ export async function generateMetadata({ params }: {
   return { title: stack?.name ?? 'Stack' };
 }
 
-export default async function Page({ params, searchParams }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ fase?: string }>;
-}) {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const phase = Number(query.fase ?? '0');
-  return <StackPage slug={slug} phaseIndex={Number.isInteger(phase) && phase >= 0 ? phase : 0} />;
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  return <StackPage slug={(await params).slug} />;
 }

@@ -27,6 +27,7 @@ current="$root/current"
 former="$root/former"
 downloads=/var/lib/xnurse/downloads
 work="$releases/.new"
+pages=/var/lib/xnurse-site/pages
 name_guard=/etc/xnurse/name-guard
 repository=web2solutions/x-nurse
 free_bytes=$((5 * 1024 * 1024 * 1024))
@@ -109,6 +110,7 @@ go_back() {
   fi
   # A reload that was cut leaves PM2 busy for some seconds. The second try goes past the 30 s, and it is
   # better than a product that stays down.
+  prepare_pages "$previous" || true
   if use "$previous" "$return_grace" || use "$previous" "$return_grace"; then
     say "the former version is back in $((SECONDS - start)) s: $(basename "$previous")"
     return 3
@@ -255,6 +257,22 @@ migrate() {
   migrating=""
 }
 
+as_site() { (cd / && runuser -u xnurse-site -- "$@"); }
+
+# prepare_pages RELEASE: gives the version its directory of public pages (039/FR-001). Nobody told it of the
+# changes while another one was in use, so without its state it makes every page again, and the files stay
+# until then. The user of the site makes the directory, because everything below that place is its own.
+prepare_pages() {
+  local own
+  # The answers kept by another version, or by this one before it left, are not asked again.
+  redis-cli -s /run/redis/redis-server.sock flushall >/dev/null 2>&1 || true
+  own="$pages/$(basename "$1")"
+  # A version from before the pages would never make them.
+  grep -q SITE_PAGES_DIR "$1/infra/server/pm2/site.cjs" 2>/dev/null || return 0
+  as_site mkdir -p -m 755 "$pages" "$own" && as_site rm -f "$own/.state.json" || return 1
+  [ -L "$1/pages" ] || ln -s "$own" "$1/pages"
+}
+
 # The one in use, the former one, and the newest of the others.
 prune() {
   local name count=0
@@ -264,6 +282,9 @@ prune() {
     [ "$count" -le $((kept - 2)) ] || rm -rf "${releases:?}/$name"
   done < <(find "$releases" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[a-f0-9]{40}' \
     -printf '%T@ %f\n' | sort -rn | cut -d ' ' -f 2)
+  while read -r name; do
+    [ -d "$releases/$name" ] || as_site rm -rf "${pages:?}/$name"
+  done < <(find "$pages" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null)
 }
 
 cmd_release() {
@@ -284,6 +305,7 @@ cmd_release() {
   back_up
   migrate
   say "the database is ready"
+  prepare_pages "$release" || fail "the directory of the pages was not made"
   # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
   if running && same_bun "$release"; then instances try "$release" || fail "the trial failed, and nothing in use changed"; fi
   switch_to "$release" "$release_grace"
@@ -299,6 +321,7 @@ cmd_return() {
   require_hour "$target"
   # The version that the administrator leaves does not come back by itself (update.sh).
   left="$(basename "$(readlink -e "$current" || true)")"
+  prepare_pages "$target" || say "its pages stay as they were: make them again in the backoffice"
   switch_to "$target" "$return_grace"
   printf '%s\n' "$left" "$left" "$left" >> /var/lib/xnurse/refused
   say "$(basename "$target") is in use again"

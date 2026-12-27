@@ -1,0 +1,65 @@
+# Plan 039: Static public site and read cache
+
+- **Spec:** [spec.md](spec.md)
+- **Status:** Approved
+- **Author:** Claude Code for Eduardo Almeida
+- **Last updated:** 2026-12-27
+
+## 1. Constitution check
+
+| Principle | Status | Notes |
+| --- | --- | --- |
+| I to V | Pass | The owner approved the plan on 2026-12-27 |
+| VI. Health data is sensitive | Pass | Only public answers are cached |
+| VII. Simplicity | Pass | Redis and the generated pages have decisions 0066 and 0067 |
+| VIII, IX | Pass | |
+
+## 2. Approach
+
+A write route says which content group it changes. After it succeeds, `ContentEvents` clears the group in `ReadCache`
+and asks the site to make the affected pages, through the signed call of 002/FR-024. The write is confirmed when both
+ended. A failure of either joins `site_refresh_queue`.
+
+## 3. Requirement coverage
+
+| Requirement | Design element(s) | Test strategy |
+| --- | --- | --- |
+| FR-001, FR-004 | `StaticPages` in `apps/site`, nginx | Unit; browser suite of the static site |
+| FR-002 | `ContentEvents`, the job `site-refresh`, `release.sh` | Unit; browser suite; release drill |
+| FR-003 | `/v1/admin/site-pages`, screen Site of the backoffice | Browser suite |
+| FR-005 | Client components of the lists, `/busca.json` | Present browser suites; suite with the program stopped |
+| FR-006, FR-008 | `ReadCache`, `RedisCacheStore` | Unit; suite with a real Redis |
+| FR-007 | `Route.changes`, `ContentEvents` | Unit; test over every route |
+
+## 4. Data model
+
+No new table. The pages and the state of the last generation are files of the site. The queue is `site_refresh_queue`.
+
+## 5. Interfaces and contracts
+
+- `POST /internal/refresh` of the site: `{ tags }` as before, and also `{ generate: "all" | "/address" }`; `GET` gives the state.
+  Both are signed.
+- `GET /v1/admin/site-pages`, `POST /v1/admin/site-pages` (`{ scope: "all" | "page" | "cache", path? }`).
+- Settings: `REDIS_URL` and `READ_CACHE_SECONDS` of the API; `SITE_PAGES_DIR` of the site. Without the first and the
+  last, the product works as before, which local development uses.
+
+## 6. Security and privacy
+
+A route with a session or a token cannot be cached. The state of the pages is read with an operator session. The
+address of a page to generate must be one of the list, so no other address is asked.
+
+## 7. Risks and mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| An empty page because a read failed | The generation counts failed reads and refuses the page |
+| A page asks for scripts of the former release | nginx serves the scripts of both releases |
+| Many different comparisons fill the disk | A limit of kept comparisons |
+
+## 8. Decisions
+
+0066, 0067.
+
+## 9. Rollout
+
+One release. nginx uses the program while the files do not exist, so the server can be prepared before.

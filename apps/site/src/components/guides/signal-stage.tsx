@@ -4,14 +4,14 @@ import {
   startTransition, useEffect, useId, useMemo, useOptimistic, useRef, useState, type MouseEvent,
   type ReactNode,
 } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import {
   AtlasCredit, atlasOrgans, bodySystems, DomainStage, PropArt, systemLabels,
   type BodyPlace, type BodySystem, type Look, type SceneSpec, type Sex,
 } from '@x-nurse/ui/scenes';
+import { openPage } from '../../lib/address';
+import Link from '../page-link';
 import type {
   Effect, Signal, SignalItem, Source,
 } from '../../lib/compound-scenes';
@@ -99,7 +99,6 @@ function Names({
           ? (
             <Link
               href={hrefs[key]!}
-              scroll={false}
               onClick={here(() => onPick(index))}
               className={look}
               {...hot}
@@ -242,7 +241,7 @@ const Causes = ({ signal, chain, onHot }: {
   <div className="flex flex-wrap items-baseline gap-x-5 border-b border-border px-4 py-1 lg:px-8" data-testid="signal-causes">
     <h2 className="text-sm font-semibold">{chain.causes.length ? 'Quem causa' : 'Sem causa com fonte'}</h2>
     {chain.causes.slice(0, SHOWN).map(({ id, own }) => (
-      <Link key={id} href={`/controle-de-danos?faixa=${signal.key}&uso=${own.slug}`} scroll={false} className="inline-flex min-h-9 items-center text-sm hover:text-danger hover:underline" onPointerEnter={() => onHot(id)} onFocus={() => onHot(id)}>{own.name}</Link>
+      <Link key={id} href={`/controle-de-danos?faixa=${signal.key}&uso=${own.slug}`} className="inline-flex min-h-9 items-center text-sm hover:text-danger hover:underline" onPointerEnter={() => onHot(id)} onFocus={() => onHot(id)}>{own.name}</Link>
     ))}
     {more(chain.causes) ? <a href={`#colateral-${signal.key}`} className="inline-flex min-h-9 items-center text-sm text-muted hover:text-foreground">{more(chain.causes)}</a> : null}
   </div>
@@ -473,7 +472,7 @@ function SignalBoard({
       {busy ? <span aria-hidden className="absolute inset-x-0 top-0 z-40 h-0.5 animate-pulse bg-[var(--domain)] motion-reduce:animate-none" /> : null}
       <div className="relative z-30 px-4 pt-5 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:px-8">
         {header}
-        {signal && hrefs ? <Link data-back href={hrefs['']!} scroll={false} onClick={here(() => pick(null))} className={backLook}>{back}</Link> : null}
+        {signal && hrefs ? <Link data-back href={hrefs['']!} onClick={here(() => pick(null))} className={backLook}>{back}</Link> : null}
         {signal && !hrefs ? <button data-back type="button" onClick={() => pick(null)} className={backLook}>{back}</button> : null}
       </div>
       <div className={cn('relative lg:min-h-0 lg:flex-1', !signal && 'h-[35rem] lg:h-auto')}>
@@ -539,7 +538,7 @@ function SignalBoard({
           {placed || (signal.place && !seen.length) ? <span data-pin={lit ?? at} className="invisible absolute left-0 top-0 z-20 rounded-full bg-[var(--domain)] px-3 py-1 text-sm font-semibold text-background">{placed?.place.name ?? signal.label}</span> : null}
           {chain.drivers.filter(({ to }) => dots[to] !== undefined).map(({ id, to, own }) => (
             hrefs?.[own.key]
-              ? <Link key={id} data-pin={dots[to]} href={hrefs[own.key]!} scroll={false} onClick={here(() => pick(to))} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground hover:underline">{own.label}</Link>
+              ? <Link key={id} data-pin={dots[to]} href={hrefs[own.key]!} onClick={here(() => pick(to))} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground hover:underline">{own.label}</Link>
               : <span key={id} data-pin={dots[to]} className="invisible absolute left-0 top-0 z-20 rounded-full bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground">{own.label}</span>
           ))}
         </>
@@ -615,7 +614,6 @@ export function ListSignals({
   stacksOf: Record<string, StackLink[]>;
   guide: string; color: string; className?: string;
 }) {
-  const router = useRouter();
   const id = useId();
   // The scene already holds every collateral, so a choice answers before its page arrives.
   const asked = { chosen, use: use.chosen, busy: false };
@@ -626,7 +624,7 @@ export function ListSignals({
     if (!href) return;
     startTransition(() => {
       expect({ ...now, ...next, busy: true });
-      router.push(href, { scroll: false });
+      openPage(href);
     });
   };
   const choose = (key: string) => go(hrefs[key], { chosen: key });
@@ -676,7 +674,7 @@ export function ListSignals({
           {kinds.map(({
             label, count, href, on,
           }) => (
-            <Link key={label} href={href} scroll={false} aria-current={on ? 'true' : undefined} className={cn('inline-flex min-h-9 items-baseline gap-1.5 text-sm hover:text-[var(--domain)]', on && 'text-[var(--domain)] underline underline-offset-4')}>
+            <Link key={label} href={href} aria-current={on ? 'true' : undefined} className={cn('inline-flex min-h-9 items-baseline gap-1.5 text-sm hover:text-[var(--domain)]', on && 'text-[var(--domain)] underline underline-offset-4')}>
               <span className="public-display text-2xl">{count}</span>{label.toLocaleLowerCase('pt-BR')}
             </Link>
           ))}

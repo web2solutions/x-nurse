@@ -59,7 +59,13 @@ describe('instances of the product (035/FR-016)', () => {
       autorestart: false,
       env: { API_PORT: '9788', API_SHARED_PORT: 'off' },
     });
-    expect(app('site')).toMatchObject({ name: 'site-try', env: { PORT: '4100' } });
+    // 039/FR-002: its site makes the pages with its own API.
+    expect(app('site')).toMatchObject({
+      name: 'site-try',
+      env: { PORT: '4100', API_ORIGIN: 'http://127.0.0.1:9788', SITE_PAGES_TRIAL: 'on' },
+    });
+    delete process.env.XNURSE_TRY;
+    expect(app('site').env).toEqual({ PORT: '3100' });
   });
 
   it('waits from the inside out: the server, then PM2, then systemd', () => {

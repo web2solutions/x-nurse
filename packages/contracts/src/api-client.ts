@@ -93,9 +93,10 @@ import {
   type OwnAffiliateView, type PayoutDecisionInput,
 } from './affiliates';
 import {
-  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, siteRefreshStatusSchema,
+  exchangeRatesSchema, jobListSchema, jobRerunSchema, operationsPaths, sitePagesSchema,
+  siteRefreshStatusSchema,
   type ExchangeRatesView, type JobRerunView, type JobStatusView, type ManualRateInput,
-  type SiteRefreshStateView, type SiteRefreshStatusView,
+  type SitePagesAction, type SitePagesView, type SiteRefreshStateView, type SiteRefreshStatusView,
 } from './operations';
 import {
   alertPreferenceSchema, alertsPaths, deviceListSchema, feedSchema, pushKeySchema,
@@ -1210,6 +1211,16 @@ export default class ApiClient {
   /** The site refresh queue read behind the backoffice pending state (003/FR-029). */
   async adminSiteRefresh(token: string): Promise<SiteRefreshStatusView> {
     return siteRefreshStatusSchema.parse(await this.#get(operationsPaths.adminSiteRefresh, token));
+  }
+
+  /** The generated pages of the site (039/FR-003). */
+  async adminSitePages(token: string): Promise<SitePagesView> {
+    return sitePagesSchema.parse(await this.#get(operationsPaths.adminSitePages, token));
+  }
+
+  /** Makes pages again, or clears the cache of the public reads. */
+  async adminSitePagesAct(token: string, action: SitePagesAction): Promise<void> {
+    await this.#post(operationsPaths.adminSitePages, action, ApiClient.#bearer(token));
   }
 
   /** The exchange rate in use and the last 48 hours (003/FR-020). */

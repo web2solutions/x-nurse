@@ -1,0 +1,310 @@
+import {
+  afterEach, beforeEach, describe, expect, it,
+} from 'bun:test';
+import {
+  mkdtemp, readdir, readFile, rm, stat, writeFile,
+} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import PageStore from './page-store';
+import { countReadFailure } from './read-failures';
+import StaticPages, { type PageAddress } from './static-pages';
+
+const extra = ['/sitemap.xml', '/busca.json', '/robots.txt', '/em-breve'];
+
+/** The site as the generator sees it: a list of pages and what each one answers. */
+class FakeSite {
+  pages = new Map<string, { page: PageAddress; text: string; status?: number }>();
+
+  frame = 'one';
+
+  listStatus = 200;
+
+  asked: string[] = [];
+
+  /** Runs while a page is being made. */
+  // eslint-disable-next-line class-methods-use-this
+  during: (address: string) => Promise<void> | void = () => {};
+
+  put(address: string, text: string, groups = ['catalog'], version: string | null = text): void {
+    this.pages.set(address, { page: { path: address, groups, version }, text });
+  }
+
+  ask = async (address: string): Promise<Response> => {
+    if (address === '/internal/addresses') {
+      return Response.json(
+        { pages: [...this.pages.values()].map(({ page }) => page), frame: this.frame },
+        { status: this.listStatus },
+      );
+    }
+    this.asked.push(address);
+    await this.during(address);
+    const found = this.pages.get(address);
+    if (!found) return new Response(extra.includes(address) ? address : 'missing', { status: extra.includes(address) ? 200 : 404 });
+    return new Response(found.text, { status: found.status ?? 200 });
+  };
+}
+
+let folder: string;
+let site: FakeSite;
+let running: StaticPages[];
+
+const file = (name: string) => readFile(path.join(folder, name), 'utf8').catch(() => null);
+
+async function idle(pages: StaticPages): Promise<void> {
+  if (pages.state().running === null) {
+    // The state reaches the disk a moment later.
+    await Bun.sleep(20);
+    return;
+  }
+  await Bun.sleep(2);
+  await idle(pages);
+}
+
+function generator(options: Partial<ConstructorParameters<typeof StaticPages>[0]> = {}) {
+  const pages = new StaticPages({
+    store: new PageStore(folder), ask: site.ask, retryMs: 3_600_000, ...options,
+  });
+  running.push(pages);
+  return pages;
+}
+
+async function started(options = {}): Promise<StaticPages> {
+  const pages = generator(options);
+  await pages.start();
+  await idle(pages);
+  site.asked = [];
+  return pages;
+}
+
+beforeEach(async () => {
+  folder = await mkdtemp(path.join(os.tmpdir(), 'pages-'));
+  site = new FakeSite();
+  running = [];
+  site.put('/', 'home', ['*'], null);
+  site.put('/peptideos', 'list', ['catalog'], null);
+  site.put('/peptideos/bpc-157', 'bpc one');
+  site.put('/peptideos/tb-500', 'tb one');
+  site.put('/alimentos/arroz', 'rice', ['nutrition']);
+});
+
+afterEach(async () => {
+  running.forEach((pages) => pages.stop());
+  await rm(folder, { recursive: true, force: true });
+});
+
+describe('PageStore (039/FR-001)', () => {
+  it('gives each address one file inside the folder, and back', () => {
+    const files: [string, string | null][] = [
+      ['/', 'index.html'],
+      ['/peptideos/bpc-157', 'peptideos/bpc-157.html'],
+      ['/exercicios/supino%20reto', 'exercicios/supino reto.html'],
+      ['/busca.json', 'busca.json'],
+      ['/molecula/bpc-157', 'molecula/bpc-157.txt'],
+      ['/../etc/passwd', null], ['/a/%2e%2e/b', null], ['/.env', null], ['/a//b', null],
+      ['/a%00b', null], ['/a%5Cb', null], ['/%E0%A4%A', null], [`/${'a'.repeat(201)}`, null],
+      ['peptideos', null],
+    ];
+    expect(files.map(([address]) => [address, PageStore.fileOf(address)])).toEqual(files);
+    files.filter(([, name]) => name !== null)
+      .forEach(([address, name]) => expect(PageStore.addressOf(name!)).toBe(address));
+  });
+
+  it('writes a readable page with its compressed copy, and keeps the date of the same content', async () => {
+    const store = new PageStore(folder);
+    await store.write('/a/b', Buffer.from('text'));
+    const target = path.join(folder, 'a/b.html');
+    expect(gunzipSync(await readFile(`${target}.gz`)).toString()).toBe('text');
+    expect((await stat(target)).mode % 0o1000).toBe(0o644);
+    expect((await stat(path.dirname(target))).mode % 0o1000).toBe(0o755);
+    const { mtimeMs } = await stat(target);
+    await Bun.sleep(5);
+    await store.write('/a/b', Buffer.from('text'));
+    expect((await stat(target)).mtimeMs).toBe(mtimeMs);
+    expect(await readdir(path.join(folder, 'a'))).toEqual(['b.html', 'b.html.gz']);
+    await store.remove('/a/b');
+    expect(await store.addresses()).toEqual([]);
+    await store.remove('/..');
+    await expect(store.write('/..', Buffer.from('x'))).rejects.toThrow('cannot be a file');
+  });
+});
+
+describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
+  it('makes every page at the start, and nothing at the next one of the same day', async () => {
+    const pages = await started();
+    expect(await file('index.html')).toBe('home');
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
+    expect(pages.state()).toMatchObject({
+      complete: true, pages: 9, running: null, failures: [], last: { reason: 'start', pages: 9 },
+    });
+    await started();
+    expect(site.asked).toEqual([]);
+    const later = generator({ clock: { now: () => new Date(Date.now() + 25 * 3_600_000) } });
+    await later.start();
+    await idle(later);
+    expect(site.asked).toHaveLength(9);
+    expect(later.state().last?.reason).toBe('daily');
+  });
+
+  it('AC-002.2 — makes the pages again once after a trial, which no change reached', async () => {
+    const trial = await started({ trial: true });
+    expect(trial.state()).toMatchObject({ complete: true, lastFullAt: null });
+    trial.stop();
+    site.put('/peptideos/bpc-157', 'changed during the trial');
+    const pages = generator();
+    await pages.start();
+    await idle(pages);
+    expect(await file('peptideos/bpc-157.html')).toBe('changed during the trial');
+    expect(pages.state().last?.reason).toBe('release');
+    site.asked = [];
+    await started();
+    expect(site.asked).toEqual([]);
+  });
+
+  it('AC-002.1 — makes the lists and the changed page before it answers, and the rest after', async () => {
+    const pages = await started({ workers: 1 });
+    site.put('/peptideos/bpc-157', 'bpc two');
+    site.put('/peptideos/novo', 'new');
+    await pages.changed(['catalog']);
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc two');
+    expect(await file('peptideos/novo.html')).toBe('new');
+    await idle(pages);
+    expect(site.asked.at(-1)).toBe('/peptideos/tb-500');
+    expect(new Set(site.asked).size).toBe(site.asked.length);
+    expect(site.asked).not.toContain('/alimentos/arroz');
+  });
+
+  it('AC-004.2 — removes the page of an unpublished item before it answers', async () => {
+    const pages = await started();
+    site.pages.delete('/peptideos/bpc-157');
+    await pages.changed(['catalog']);
+    expect(await file('peptideos/bpc-157.html')).toBeNull();
+    expect(await file('peptideos/bpc-157.html.gz')).toBeNull();
+    expect(await file('peptideos/tb-500.html')).toBe('tb one');
+  });
+
+  it('makes every page again when the header or the footer changes', async () => {
+    const pages = await started();
+    site.frame = 'two';
+    await pages.changed(['catalog']);
+    await idle(pages);
+    expect(site.asked).toContain('/alimentos/arroz');
+  });
+
+  it('AC-004.1 — keeps the former page when a read fails, says why, and tries it again', async () => {
+    const pages = await started();
+    site.put('/peptideos/bpc-157', 'an empty list');
+    site.during = (address) => { if (address === '/peptideos/bpc-157') countReadFailure(); };
+    await expect(pages.changed(['catalog'])).rejects.toThrow('a read of the API failed');
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
+    expect(pages.state().failures).toContainEqual({
+      path: '/peptideos/bpc-157', reason: 'a read of the API failed',
+    });
+    await idle(pages);
+    site.during = () => {};
+    const again = generator();
+    await again.start();
+    await idle(again);
+    expect(again.state().failures).toEqual([]);
+    expect(await file('peptideos/bpc-157.html')).toBe('an empty list');
+  });
+
+  it('keeps the former page after an error, an empty answer, or no answer', async () => {
+    const pages = await started();
+    site.pages.get('/peptideos/bpc-157')!.status = 500;
+    expect(await pages.one('/peptideos/bpc-157')).toBe('the page answered 500');
+    site.pages.get('/peptideos/tb-500')!.text = '';
+    expect(await pages.one('/peptideos/tb-500')).toBe('the page is empty');
+    site.during = () => { throw new Error('connection refused'); };
+    expect(await pages.one('/')).toBe('connection refused');
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
+    expect(await file('peptideos/tb-500.html')).toBe('tb one');
+    expect(await file('index.html')).toBe('home');
+  });
+
+  it('removes nothing when the list of pages cannot be read', async () => {
+    const pages = await started();
+    site.pages.clear();
+    site.listStatus = 503;
+    await expect(pages.changed(['catalog'])).rejects.toThrow('the list of pages answered 503');
+    await expect(pages.all()).rejects.toThrow('503');
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc one');
+    site.listStatus = 200;
+    site.put('/', 'home two', ['*'], null);
+    await pages.changed(['catalog']);
+    expect(await file('index.html')).toBe('home two');
+  });
+
+  it('gives the last word to a change that arrives while the page is being made', async () => {
+    const pages = await started();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const { ask } = site;
+    let first = true;
+    const slow = generator({
+      ask: async (address) => {
+        const answer = await ask(address);
+        if (address === '/peptideos/bpc-157' && first) {
+          first = false;
+          await held;
+        }
+        return answer;
+      },
+    });
+    pages.stop();
+    await slow.start();
+    const old = slow.one('/peptideos/bpc-157');
+    await Bun.sleep(5);
+    site.put('/peptideos/bpc-157', 'bpc two');
+    const change = slow.changed(['catalog']);
+    await Bun.sleep(5);
+    release();
+    await Promise.all([old, change]);
+    expect(await file('peptideos/bpc-157.html')).toBe('bpc two');
+  });
+
+  it('runs one generation of every page at a time', async () => {
+    const pages = await started();
+    expect(await Promise.all([pages.all('operator'), pages.all('operator')])).toEqual([true, false]);
+    await idle(pages);
+    expect(pages.state().last).toMatchObject({ reason: 'operator', pages: 9 });
+    expect(await pages.all()).toBe(true);
+    await idle(pages);
+  });
+
+  it('AC-001.2 — keeps a comparison that a visitor opened, up to a limit', async () => {
+    const pages = await started({ comparisons: 1 });
+    site.ask = async (address) => new Response(address);
+    const asking = generator({
+      comparisons: 1,
+      ask: async (address) => (address === '/internal/addresses'
+        ? Response.json({ pages: [...site.pages.values()].map(({ page }) => page), frame: 'one' })
+        : new Response(address)),
+    });
+    pages.stop();
+    await asking.start();
+    asking.keep('/peptideos/comparar/a-vs-b');
+    asking.keep('/peptideos/comparar/c-vs-d');
+    asking.keep('/peptideos/qualquer');
+    await idle(asking);
+    expect(await file('peptideos/comparar/a-vs-b.html')).toBe('/peptideos/comparar/a-vs-b');
+    expect(await file('peptideos/comparar/c-vs-d.html')).toBeNull();
+    expect(await file('peptideos/qualquer.html')).toBeNull();
+    // The next run over every page gives its place to another one.
+    await asking.all();
+    await idle(asking);
+    expect(await file('peptideos/comparar/a-vs-b.html')).toBeNull();
+    asking.keep('/peptideos/comparar/c-vs-d');
+    await idle(asking);
+    expect(await file('peptideos/comparar/c-vs-d.html')).not.toBeNull();
+  });
+
+  it('starts again from a state that cannot be read', async () => {
+    await started();
+    await writeFile(path.join(folder, '.state.json'), '{"complete":');
+    await started();
+    expect(await file('index.html')).toBe('home');
+    expect(await (await started()).list()).toContain('/peptideos/bpc-157');
+  });
+});

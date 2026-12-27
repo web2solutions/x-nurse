@@ -102,6 +102,7 @@ describe('the plate (005/FR-028, FR-029)', () => {
     },
     scientificName: null,
     glycemicIndex: null,
+    aliases: [],
     diets: [],
   });
   const bank = [food('maçã', 1), food('frango', 31), food('sem dado', null), food('uva', 1)];

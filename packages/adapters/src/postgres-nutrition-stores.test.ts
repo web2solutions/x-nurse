@@ -134,6 +134,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
       duplicateName: false,
       glycemicCommunity: false,
       glycemicIndex: null,
+      aliases: [],
       diets: [],
     }]);
     // Two published versions of one value: only the food page shows them, each with its label.

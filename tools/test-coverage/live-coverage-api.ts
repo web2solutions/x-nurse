@@ -86,6 +86,9 @@ export default class LiveCoverageApi {
 
   private refreshUrl: URL | undefined;
 
+  /** What the generated `/busca.json` of the site holds (039/FR-005). */
+  searchIndex: unknown[] = [];
+
   labelReader: ((image: unknown) => Response) | undefined;
 
   /** Ephemeral browser keys, with no running delivery job or external photo requests. */
@@ -186,6 +189,7 @@ export default class LiveCoverageApi {
       const url = new URL(original?.url ?? String(input), this.origin);
       const method = init?.method ?? original?.method ?? 'GET';
       const { pathname, search } = url;
+      if (pathname === '/busca.json') return Response.json(this.searchIndex);
       if (mode === 'refuse-reads' && method === 'GET' && !pathname.includes('/auth/')
         && pathname !== '/v1/app/legal/pending') {
         return Response.json({ code: 'unexpected', fields: [] }, { status: 500 });
@@ -414,7 +418,9 @@ export default class LiveCoverageApi {
     const site = Bun.serve({
       hostname: '127.0.0.1',
       port: 0,
-      fetch: (request) => handleRefresh(request, (tag) => { tags.add(tag); }),
+      fetch: (request) => handleRefresh(request, {
+        revalidate: (tag) => { tags.add(tag); }, pages: null,
+      }),
     });
     this.refreshUrl = new URL('/internal/refresh', site.url);
     process.env.SITE_REFRESH_SECRET = env.SITE_REFRESH_SECRET;

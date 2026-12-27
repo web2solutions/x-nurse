@@ -1,16 +1,18 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Scale } from 'lucide-react';
 import {
   Badge, PageHeader, PublishedText, cn,
 } from '@x-nurse/ui';
+import Link from './page-link';
 import {
   catalog, categoryName, localText, productHref, type Category, type Product,
 } from '../lib/catalog';
 import { halfLifeHours, residueCount, routeLabel } from '../lib/catalog-query';
 import {
-  citedDoses, compareSlugs, guideList, logAxis, massLabel, scalarText,
+  COMPARE_SEPARATOR, citedDoses, compareHref, compareSlugs, guideList, logAxis, massLabel,
+  scalarText,
 } from '../lib/compare';
+import { sitePages } from '../lib/pages/site-pages';
 import { cardLead } from '../lib/card-copy';
 import { gradeVariant } from './product-card';
 
@@ -223,6 +225,10 @@ export async function ComparePage({
   if (products.length < 2) notFound();
   const rows = rowsOf(products, categories);
   const missing = slugs.length - products.length;
+  // One address for each comparison: another spelling of the same one gets no file of its own.
+  if (!missing && pair === slugs.join(COMPARE_SEPARATOR)) {
+    sitePages()?.keep(compareHref(slugs, base));
+  }
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-8" data-design="public-compare">
       <Link href={base} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />Voltar ao catálogo</Link>

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import {
   BookOpenText, Calculator, FlaskConical, HeartHandshake, LibraryBig, UtensilsCrossed,
 } from 'lucide-react';
 import { PageHeader } from '@x-nurse/ui';
+import Link from '../../components/page-link';
 import { pageMeta } from '../../lib/seo';
 import { APP_URL } from '../../lib/urls';
 import { AccountOffer } from '../../components/account-nav';

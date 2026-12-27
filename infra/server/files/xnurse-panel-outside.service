@@ -1,0 +1,35 @@
+# 040/FR-012, FR-014 (decision 0069), written by infra/server/setup.sh: the only program of the panel that
+# reaches the internet. It has the keys of Linear and GitHub, and no right over the server. The agent does
+# not reach the internet, so neither side can both change the server and send something out.
+[Unit]
+Description=X-Nurse panel, Linear and GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+# An empty file means that the owner gave no key (xnurse-secret).
+LoadCredential=linear:/etc/xnurse/linear.key
+LoadCredential=github:/etc/xnurse/github.key
+RuntimeDirectory=xnurse-panel-outside
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/opt/xnurse/bun/current/bun /usr/local/lib/xnurse/panel/outside.js
+Restart=always
+RestartSec=5
+MemoryMax=150M
+TasksMax=32
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import { accentOf, domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
 

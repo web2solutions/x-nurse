@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import { useAddress } from '../lib/address';
+import Link from './page-link';
 import {
-  matchSearch, searchHref, searchKindGroup, searchKindLabel, searchKinds,
-  type SearchKind, type SearchRecord,
+  matchSearch, searchHref, searchKind, searchKindGroup, searchKindLabel, searchKinds,
+  type SearchKind,
 } from '../lib/search';
+import { useSearchIndex } from './use-search-index';
 
 function KindChip({
   label, count, pressed, onClick,
@@ -44,17 +46,16 @@ const catalogHref: Partial<Record<SearchKind, string>> = {
 };
 
 /** The search page: the field filters the list on each key, and the address keeps the query. */
-export function SearchScreen({
-  records,
-  initialQuery,
-  initialKind,
-}: {
-  records: SearchRecord[];
-  initialQuery: string;
-  initialKind: SearchKind | '';
-}) {
-  const [query, setQuery] = useState(initialQuery);
-  const [kind, setKind] = useState<SearchKind | ''>(initialKind);
+export function SearchScreen() {
+  const address = useAddress();
+  const { records, status } = useSearchIndex(true);
+  // What the visitor typed; until then, the address answers (039/AC-005.1).
+  const [typed, setTyped] = useState<{ query: string; kind: SearchKind | '' } | null>(null);
+  const { query, kind } = typed ?? {
+    query: (address.q ?? '').slice(0, 120), kind: searchKind(address.tipo),
+  };
+  const setQuery = (next: string) => setTyped({ query: next, kind });
+  const setKind = (next: SearchKind | '') => setTyped({ query, kind: next });
   const present = searchKinds.filter((item) => records.some((record) => record.kind === item));
   const found = useMemo(() => matchSearch(records, query, kind), [records, query, kind]);
   const shown = found.slice(0, 40);
@@ -69,6 +70,7 @@ export function SearchScreen({
     : records.length;
 
   useEffect(() => {
+    if (!typed) return undefined;
     const handle = window.setTimeout(() => {
       const next = searchHref(query, kind);
       if (`${window.location.pathname}${window.location.search}` !== next) {
@@ -76,7 +78,7 @@ export function SearchScreen({
       }
     }, 180);
     return () => window.clearTimeout(handle);
-  }, [query, kind]);
+  }, [typed, query, kind]);
 
   return (
     <div>
@@ -122,12 +124,17 @@ export function SearchScreen({
           );
         })}
       </div>
+      {status === 'failed' ? (
+        <p role="alert" className="mt-5 text-sm text-danger">
+          A busca não respondeu. Recarregue a página para tentar de novo.
+        </p>
+      ) : null}
       <p className="mt-5 text-sm text-muted" aria-live="polite">
-        {query.trim()
+        {query.trim() && status === 'ready'
           ? `${found.length} ${found.length === 1 ? 'resultado' : 'resultados'}`
           : 'Digite para ver fichas, stacks, termos e páginas.'}
       </p>
-      {query.trim() && found.length === 0 ? (
+      {status === 'ready' && query.trim() && found.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-border bg-background/40 p-6 text-sm text-muted">
           Nada publicado contém esse texto. Tente o nome comercial, o CAS ou uma palavra do resumo.
         </p>

@@ -26,6 +26,7 @@ release() {
     server journalctl --no-pager -o cat -n 30 -u xnurse-release-migrate -u xnurse-release-backup -u xnurse-api -u xnurse-site >&2
     fail "$message (exit $got, expected $code)"
   fi
+  printf '%s\n' "$out" > /tmp/"$name".release
   expect "$text" "$out" "$message"
 }
 
@@ -93,20 +94,40 @@ server bash -c 'set -e
   (umask 077; printf "%s\n" PGHOST=127.0.0.1 PGUSER=xnurse_backup "PGPASSWORD=$password" PGDATABASE=xnurse HOME=/var/lib/xnurse/backups \
     BACKUP_DIR=/var/lib/xnurse/backups "AGE_RECIPIENT=$key" RCLONE_TARGET=/var/lib/xnurse/backups/outside > /etc/xnurse/backup.env)'
 release 0 "$first is in use" "with a backup, the first version is in use" "$first"
+state_of() { server jq -r "$2" "/opt/xnurse/releases/$1/pages/.state.json"; }
+# pages_ready COMMIT: the site made every public page of that version, and none failed (039/FR-001).
+pages_ready() {
+  local end=$((SECONDS + 600))
+  until server jq -e '.complete and .running == null and .lastFullAt' "/opt/xnurse/releases/$1/pages/.state.json" >/dev/null 2>&1; do
+    [ "$SECONDS" -lt "$end" ] || fail "the pages of $1 were not made"
+    sleep 2
+  done
+  [ "$(state_of "$1" '.failures | length')" -eq 0 ] || { state_of "$1" '.failures[:5]' >&2; fail "pages of $1 failed"; }
+  [ "$(state_of "$1" .pages)" -ge 400 ] || fail "only $(state_of "$1" .pages) pages of $1"
+  server runuser -u www-data -- grep -q '</html>' "/opt/xnurse/releases/$1/pages/index.html" || fail "nginx cannot read the pages of $1"
+}
+pages_ready "$first"
+pass "$(state_of "$first" '"\(.pages) pages in \(.last.seconds) s"') with the first version, and nginx reads them"
+expect "xn:read:" "$(server redis-cli -s /run/redis/redis-server.sock --scan)" "the public reads are in the cache"
 expect ".dump.age" "$(server ls /var/lib/xnurse/backups/outside)" "the data was copied first"
 expect "--source-ref refs/heads/main --deny-self-hosted-runners" "$(server cat /var/tmp/asked)" "the attestation of main was asked for"
 expect "true" "$(server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select (count(*) > 300)::text from products'")" "the database has its catalog"
 
 echo "== a release under load"
-server /opt/xnurse/bun/current/bun /repo/infra/server/test/load.mjs 75 20 > /tmp/"$name".load &
+server /opt/xnurse/bun/current/bun /repo/infra/server/test/load.mjs 420 20 > /tmp/"$name".load &
 visitors=$!
 start=$SECONDS
 release 0 "$second is in use" "the new version is in use" "$second"
 took=$((SECONDS - start))
-[ "$took" -lt 75 ] || fail "the load ended before the release"
+[ "$took" -lt 420 ] || fail "the load ended before the release"
 wait "$visitors"
 cat /tmp/"$name".load
+expect " pages in " "$(server journalctl -t xnurse-release -o cat; cat /tmp/"$name".release)" "its pages were made before the change"
 expect '"failures":{}' "$(cat /tmp/"$name".load)" "no request failed, in a release of $took s"
+
+pages_ready "$second"
+[ "$(state_of "$second" .last.reason)" = release ] || fail "the pages were not made again after the trial"
+pass "and once again after it, for what changed in the middle"
 
 echo "== a version that does not work (AC-006.1)"
 before="$(ids)"
@@ -155,6 +176,8 @@ expect "$other_version" "$(server /opt/xnurse/bun/current/bun --version)" "a new
 server ln -sfn /opt/xnurse/gh/stand-in /opt/xnurse/gh/current
 [ "$(server bash -c 'ls /opt/xnurse/releases | wc -l')" -eq 3 ] || fail "three releases are kept"
 pass "three releases are kept"
+[ "$(server ls /opt/xnurse/releases)" = "$(server ls /var/lib/xnurse-site/pages)" ] || fail "the pages of a removed release stayed"
+pass "and only their pages"
 
 echo "== the former version, released again and returned to"
 tree="$(server stat -c %i "/opt/xnurse/releases/$second")"
@@ -173,6 +196,9 @@ took=$((SECONDS - start))
 [ "$took" -le 30 ] || fail "the return took $took s, and not 30 at most (NFR-002)"
 pass "it took $took s, with a stop and a hung request"
 wait "$hung"
+pages_ready "$second"
+[ "$(state_of "$second" .last.reason)" = start ] || fail "the pages of the returned version were not made again"
+pass "its pages are made again"
 expect "$(cat "$root/.bun-version")" "$(server /opt/xnurse/bun/current/bun --version)" "the former Bun is back"
 if server bash -c 'for file in api migrate backup; do sed -nE "s/^(JOB_SECRET|MIGRATION_DATABASE_URL|PGPASSWORD)=//p" "/etc/xnurse/$file.env"; done > /tmp/secrets
   journalctl | grep -qFf /tmp/secrets'; then fail "the journal holds a secret"; fi

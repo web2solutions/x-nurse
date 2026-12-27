@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import type { BodyPlace, Prop } from '@x-nurse/ui/scene-layout';
 import { readableChain } from '@x-nurse/ui/residues';
+import Link from '../page-link';
 import { catalog, type Product } from '../../lib/catalog';
 import { routeLabel } from '../../lib/catalog-query';
 import { rhythm, harmSignals, timedForms } from '../../lib/compound-scenes';

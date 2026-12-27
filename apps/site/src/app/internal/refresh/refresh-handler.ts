@@ -1,3 +1,6 @@
+import { contentGroups, siteCallSchema } from '@x-nurse/contracts';
+import type StaticPages from '../../../lib/pages/static-pages';
+
 /**
  * The signed refresh hook the API calls after a public-content write (002/FR-024, 005/FR-019).
  * The call confirms with 204 only when HMAC-SHA256(secret, timestamp + body) verifies against
@@ -6,8 +9,8 @@
  * Server-Action-only updateTag), and the next read of a cached page is a blocking re-fetch —
  * the "shows it on the next load" of AC-019.1. Public reads are cached under those same tags
  * (005/T-026, see lib/catalog.ts); reads also self-revalidate after 60 seconds, the bound
- * FR-019 sets for a missed refresh. The revalidate sink is injected so the handler is testable
- * without touching the cache.
+ * FR-019 sets for a missed refresh. Where the pages are kept as files, the changed ones are made
+ * before the answer (039/AC-002.1). The sinks are injected, so the handler is testable alone.
  */
 
 const maxSkewSeconds = 60;
@@ -56,29 +59,64 @@ async function authorized(timestamp: string, body: string, signature: string): P
   return (await Promise.all(checks)).some(Boolean);
 }
 
+/** The part of the page generator that the hook uses; null where the pages are not kept. */
+export type RefreshPages = Pick<StaticPages, 'all' | 'changed' | 'list' | 'one' | 'state'>;
+
+export type RefreshSinks = {
+  /** Forgets the reads of one content group. */
+  revalidate: (tag: string) => void;
+  pages: RefreshPages | null;
+};
+
+const refused = (status: number) => new Response(null, { status });
+
+/** One page or all of them, on the word of an operator (039/FR-003). */
+async function generate(target: string, { revalidate, pages }: RefreshSinks): Promise<Response> {
+  if (!pages) return Response.json({ code: 'pages_off' }, { status: 409 });
+  if (target !== 'all' && !(await pages.list()).includes(target)) {
+    return Response.json({ code: 'not_found' }, { status: 404 });
+  }
+  // The operator asks because something is old, so no read that was kept answers now.
+  contentGroups.forEach(revalidate);
+  if (target === 'all') {
+    return await pages.all('operator') ? refused(202)
+      : Response.json({ code: 'running' }, { status: 409 });
+  }
+  const reason = await pages.one(target);
+  return reason === null ? refused(204)
+    : Response.json({ code: 'page_failed', reason }, { status: 502 });
+}
+
 export default async function handleRefresh(
   request: Request,
-  revalidate: (tag: string) => void,
+  sinks: RefreshSinks,
 ): Promise<Response> {
-  if (secrets().length === 0) {
-    return new Response(null, { status: 500 });
-  }
+  if (secrets().length === 0) return refused(500);
   const timestamp = request.headers.get('x-timestamp') ?? '';
   const signature = request.headers.get('x-signature') ?? '';
   const raw = await request.text();
-  if (!await authorized(timestamp, raw, signature)) {
-    return new Response(null, { status: 401 });
-  }
-  let parsed: { tags?: unknown };
+  if (!await authorized(timestamp, raw, signature)) return refused(401);
+  let body: unknown;
   try {
-    parsed = JSON.parse(raw) as { tags?: unknown };
+    body = JSON.parse(raw);
   } catch {
-    return new Response(null, { status: 400 });
+    return refused(400);
   }
-  if (!Array.isArray(parsed.tags)
-    || !parsed.tags.every((tag) => typeof tag === 'string' && tag.length > 0 && tag.length <= 256)) {
-    return new Response(null, { status: 400 });
+  const asked = siteCallSchema.safeParse(body);
+  if (!asked.success) return refused(400);
+  if ('state' in asked.data) {
+    const { pages } = sinks;
+    return Response.json(pages
+      ? { kept: true, ...pages.state(), addresses: await pages.list() } : { kept: false });
   }
-  (parsed.tags as string[]).forEach(revalidate);
-  return new Response(null, { status: 204 });
+  if ('generate' in asked.data) return generate(asked.data.generate, sinks);
+  asked.data.tags.forEach(sinks.revalidate);
+  try {
+    // The answer is the confirmation of the backoffice, so the pages come before it.
+    await sinks.pages?.changed(asked.data.tags);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'unknown error';
+    return Response.json({ code: 'page_failed', reason }, { status: 502 });
+  }
+  return refused(204);
 }

@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import { foodChoiceMatches } from '../../lib/food-list';
 
 export type FoodChoice = { id: string; label: string; href: string; count?: number };

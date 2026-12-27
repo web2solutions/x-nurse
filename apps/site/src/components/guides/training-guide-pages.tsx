@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PropArt } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
 import { catalog } from '../../lib/catalog';
 import { domainGuides } from '../../lib/domain-guides';
 import {

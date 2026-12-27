@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import confirmOfficeWrite from '../office-write';
 import { origins } from '../origins';
-import { createOperator, operatorPassword } from '../support';
+import { createOperator } from '../support';
 import { db } from '../training-support';
+import { signIn, startProduct } from './support';
 
 // 005/FR-019, T-026 (XNU-165): the production read path of the public site is the tagged data
 // cache — a publish revalidates its scope through the signed POST /internal/refresh, so the
@@ -12,33 +13,7 @@ import { db } from '../training-support';
 // beside the publish flow; this suite keeps it on and proves both behaviors on the real
 // cache: real backoffice screens, real API, real Postgres, production-mode site.
 
-const { backoffice, site, secondSite } = origins;
-
-/** Signs in a catalog editor and lands on the catalog screen. */
-async function signIn(page: Page, email: string) {
-  await page.goto(`${backoffice}/entrar`);
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
-}
-
-/** Creates the category the product needs and fills the new-product form up to the summaries. */
-async function startProduct(page: Page, suffix: string) {
-  await page.getByLabel('Nome da categoria (PT)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
-  await page.getByRole('button', { name: 'Criar categoria' }).click();
-  await confirmOfficeWrite(page);
-  await page.getByRole('link', { name: 'Novo produto' }).first().click();
-  await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
-  await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
-  await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
-  await page.getByLabel('Categoria').selectOption({ label: `Cache ${suffix}` });
-  await page.getByLabel('Meia-vida').fill('4 horas');
-}
+const { site, secondSite } = origins;
 
 test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-revalidate bound picks up a missed write', async ({ page, browser }) => {
   test.setTimeout(420_000);

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '../page-link';
 
 /** Each bar represents a real count in the currently published catalog, not a health outcome. */
 export function CatalogMap({ entries, total, base }: {

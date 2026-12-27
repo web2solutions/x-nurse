@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import {
   ChainArt, DomainStage, chainColors, residueInfo, type SceneSpec,
 } from '@x-nurse/ui/scenes';
 import { cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import type { DrawnChain } from '../../lib/domain-guides';
 
 /** Every published chain on one slider: the chain grows as the visitor drags (005/FR-028). */

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CalendarClock, Pill, ShieldAlert } from 'lucide-react';
 import { Badge, PageHeader } from '@x-nurse/ui';
+import Link from '../../../../components/page-link';
 import { catalog } from '../../../../lib/catalog';
 
 export const dynamic = 'force-dynamic';

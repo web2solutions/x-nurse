@@ -95,12 +95,23 @@ export default class ApiConfig {
   readonly siteRefreshSecrets: readonly string[];
 
   /**
+   * The cache of the public reads (039/FR-006, decision 0067): the local Redis, the default time
+   * to live of an answer, and a name apart for each release. Null keeps every read on the database.
+   */
+  readonly readCache: {
+    readonly url: string; readonly seconds: number; readonly namespace: string;
+  } | null;
+
+  /**
    * Where the request log is appended when set. A line is the correlation id (XNU-42), the
    * method, the path, and the status — never a body value like a load, a repetition count,
    * a rest, or plates (007/FR-011). Unexpected errors go to standard error when it is unset
    * (002/AC-032.2).
    */
   readonly apiLogFile: string | undefined;
+
+  /** Where the lines of each request and error go, or null to write none (038). */
+  readonly trace: { readonly version: string; readonly file: string | undefined } | null;
 
   /**
    * The one header the host in front of the API sets to the client address, in lower case
@@ -228,6 +239,11 @@ export default class ApiConfig {
     const scale = Number(env.ATTEMPT_LIMIT_SCALE ?? '1');
     this.attemptLimitScale = Number.isInteger(scale) && scale >= 1 ? scale : 1;
     this.apiLogFile = env.API_LOG_FILE?.trim() || undefined;
+    const production = env.APP_ENV === 'production' || env.NODE_ENV === 'production';
+    this.trace = production || env.API_TRACE_FILE?.trim() ? Object.freeze({
+      version: env.RELEASE_ID?.trim().replace(/-try$/u, '') || 'local',
+      file: env.API_TRACE_FILE?.trim() || undefined,
+    }) : null;
     const addressHeader = env.CLIENT_ADDRESS_HEADER?.trim().toLowerCase() ?? '';
     if (!/^[a-z0-9-]*$/u.test(addressHeader)) {
       throw new Error('CLIENT_ADDRESS_HEADER must be one header name.');
@@ -238,6 +254,7 @@ export default class ApiConfig {
     this.mealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER', 'https://api.anthropic.com');
     this.freeMealReader = ApiConfig.#parsePhotoReader(env, 'MEAL_READER_FREE');
     this.google = ApiConfig.#parseGoogle(env);
+    this.readCache = ApiConfig.#parseReadCache(env);
     this.accessTokenSecret = secret;
     this.appOrigin = appOrigin;
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
@@ -280,6 +297,25 @@ export default class ApiConfig {
       throw new Error(`${name} must be the e-mail address that ${purpose}.`);
     }
     return address;
+  }
+
+  static #parseReadCache(env: Env): ApiConfig['readCache'] {
+    const url = env.REDIS_URL?.trim() ?? '';
+    if (url === '') return null;
+    // The connection has no TLS and no password, so it never leaves the host.
+    const local = URL.canParse(url) && (
+      new URL(url).protocol === 'redis+unix:'
+      || (new URL(url).protocol === 'redis:'
+        && ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname))
+    );
+    if (!local) {
+      throw new Error('REDIS_URL must be a Redis of this host: redis+unix:///path or redis://127.0.0.1.');
+    }
+    const seconds = Number(env.READ_CACHE_SECONDS?.trim() || '300');
+    if (!Number.isInteger(seconds) || seconds < 1 || seconds > 86_400) {
+      throw new Error('READ_CACHE_SECONDS must be a whole number from 1 to 86400.');
+    }
+    return Object.freeze({ url, seconds, namespace: env.RELEASE_ID?.trim() || 'local' });
   }
 
   static #parseGoogle(env: Env): ApiConfig['google'] {

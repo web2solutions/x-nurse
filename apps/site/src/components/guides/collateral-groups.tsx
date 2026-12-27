@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
-import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
 import type { StackSummary } from '@x-nurse/contracts';
+import Link from '../page-link';
 import type {
   Cause, Effect, Link as Path, Signal, SignalItem,
 } from '../../lib/compound-scenes';

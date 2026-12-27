@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import type { DrawnChain } from '../../lib/domain-guides';
 import { ChainViewer } from './chain-viewer';
 import { guideStage } from './guide-frame';

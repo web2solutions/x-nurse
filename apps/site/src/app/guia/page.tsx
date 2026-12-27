@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
+import Link from '../../components/page-link';
 import { pageMeta } from '../../lib/seo';
 import { DomainWheel } from '../../components/guides/domain-wheel';
 import { publishedDomains } from '../../lib/domain-guides';

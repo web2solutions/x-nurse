@@ -48,11 +48,7 @@ export default class NutritionModule implements Module {
       mealReader: NutritionModule.#mealReader(config, fetchImpl),
     });
     // The redacted nutrition lines (008/FR-015) go to the process log as JSON.
-    const nutritionLogs = {
-      write: (record: Record<string, string>) => {
-        process.stderr.write(`${JSON.stringify(record)}\n`);
-      },
-    };
+    const nutritionLogs = { write: shared.writeLog };
     this.#nutrition = new NutritionController({
       sequelize: database,
       clock,

@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import Link from '../page-link';
 import type { ItemFact } from '../../lib/item-facts';
 import { CompareToggle } from '../compare-tray';
 
