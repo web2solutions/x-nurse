@@ -3,29 +3,43 @@ import { expect, test, type Page } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
 import { createOperator, operatorPassword } from './support';
-import { db } from './training-support';
+import { db, totp } from './training-support';
 
 // 009/FR-030, AC-030.1 to AC-030.10. The desk shows the stored record. Real screen,
 // real API, real Postgres.
 
 const { backoffice, api } = origins;
 
+const SEED_LOCK = 900_021;
+
 async function ensureCatalog() {
   const client = await db();
   try {
-    const { rows } = await client.query<{ slug: string }>(
-      "SELECT slug FROM products WHERE slug = 'atorvastatin'",
+    await client.query('SELECT pg_advisory_lock($1::bigint)', [SEED_LOCK]);
+    const ready = await client.query<{ n: string; sequence: string | null }>(
+      `SELECT
+         (SELECT count(*)::text FROM products
+           WHERE slug IN ('atorvastatin', 'acetic-acid-water')) AS n,
+         (SELECT guide->'scalars'->>'aminoAcidSequence' FROM products
+           WHERE slug = 'bpc-157') AS sequence`,
     );
-    if (rows.length > 0) return;
+    if (ready.rows[0]?.n === '2' && ready.rows[0]?.sequence) return;
+    const seeded = spawnSync(
+      process.execPath,
+      new EngineeringProcess().cliArguments('tools/seed/src/seed-cli.ts'),
+      { env: process.env, encoding: 'utf8' },
+    );
+    expect(seeded.status, `${seeded.stdout}\n${seeded.stderr}`).toBe(0);
+    const guides = spawnSync(
+      process.execPath,
+      new EngineeringProcess().cliArguments('packages/adapters/src/import-guides-cli.ts'),
+      { env: process.env, encoding: 'utf8' },
+    );
+    expect(guides.status, `${guides.stdout}\n${guides.stderr}`).toBe(0);
   } finally {
+    await client.query('SELECT pg_advisory_unlock($1::bigint)', [SEED_LOCK]);
     await client.end();
   }
-  const seeded = spawnSync(
-    process.execPath,
-    new EngineeringProcess().cliArguments('tools/seed/src/seed-cli.ts'),
-    { env: process.env, encoding: 'utf8' },
-  );
-  expect(seeded.status, `${seeded.stdout}\n${seeded.stderr}`).toBe(0);
 }
 
 async function signInEditor(page: Page) {
@@ -36,12 +50,13 @@ async function signInEditor(page: Page) {
   await expect(page).toHaveURL(/\/painel$/u);
 }
 
-test.beforeAll(async () => {
+test.describe.configure({ timeout: 360_000 });
+
+test.beforeEach(async () => {
   await ensureCatalog();
 });
 
 test('009/AC-030.1 to AC-030.4 the context desk names the stored harm facts', async ({ page }) => {
-  test.setTimeout(180_000);
   await signInEditor(page);
   await page.goto(`${backoffice}/controle-de-danos/contextos?colateral=Colesterol`);
   const atorvastatin = page.getByRole('row').filter({ hasText: 'Atorvastatin' });
@@ -80,7 +95,6 @@ test('009/AC-030.1 to AC-030.4 the context desk names the stored harm facts', as
 });
 
 test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the named gaps', async ({ page }) => {
-  test.setTimeout(180_000);
   await signInEditor(page);
 
   const client = await db();
@@ -128,18 +142,52 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
 
   await page.goto(`${backoffice}/farmacologia/peptideos`);
   await page.getByLabel('Buscar neste catálogo').fill('BPC-157');
-  await page.getByRole('row').filter({ hasText: 'BPC-157' }).getByRole('button', { name: 'Abrir linha' }).click();
-  if (storedSequence) {
-    await expect(page.getByText(storedSequence)).toBeVisible();
-  } else {
-    await expect(page.getByText('Falta a sequência')).toBeVisible();
-    await expect(page.getByText('Sem sequência gravada.')).toBeVisible();
-    await expect(page.getByText('Sem reconstituição gravada')).toBeVisible();
+  await page.getByRole('row').filter({
+    has: page.getByRole('link', { name: 'BPC-157', exact: true }),
+  }).getByRole('button', { name: 'Abrir linha' }).click();
+  expect(storedSequence).toBe('Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val');
+  await expect(page.getByText(storedSequence)).toBeVisible();
+  const prep = await db();
+  let reconstitution: { vial?: string; ml?: string; concentration?: string }[] = [];
+  let syringeUnits: string | null = null;
+  try {
+    const stored = await prep.query<{
+      reconstitution: { vial?: string; ml?: string; concentration?: string }[] | null;
+      syringe: string | null;
+    }>(
+      `SELECT guide->'reconstitution' AS reconstitution,
+              guide->'syringe'->>'units' AS syringe
+         FROM products WHERE slug = 'bpc-157'`,
+    );
+    reconstitution = stored.rows[0]?.reconstitution ?? [];
+    syringeUnits = stored.rows[0]?.syringe ?? null;
+  } finally {
+    await prep.end();
   }
+  const use = page.getByTestId('catalog-use');
+  expect(reconstitution.length).toBe(4);
+  await reconstitution.reduce(async (previous, line) => {
+    await previous;
+    const vial = line.vial ? String(line.vial) : 'Sem frasco';
+    const ml = line.ml ? `${String(line.ml)} ml` : 'Sem volume gravado';
+    const concentration = line.concentration
+      ? String(line.concentration)
+      : 'Sem concentração gravada';
+    await expect(use.getByText(`Frasco ${vial} · ${ml} · ${concentration}`)).toBeVisible();
+  }, Promise.resolve());
+  expect(syringeUnits).toBeTruthy();
+  await expect(use.getByText(`${syringeUnits} unidades`)).toBeVisible();
+
+  await page.getByLabel('Buscar neste catálogo').fill('Acetic');
+  const acetic = page.getByRole('row').filter({ hasText: 'Acetic acid water' });
+  await expect(acetic).toContainText('Sem via');
+  await expect(acetic).toContainText('Sem meia-vida');
 
   await page.getByLabel('Buscar neste catálogo').fill('Ipamorelin');
-  const ipamorelin = page.getByRole('row').filter({ hasText: 'Ipamorelin' });
-  await expect(ipamorelin).toContainText('Sem meia-vida');
+  const ipamorelin = page.getByRole('row').filter({
+    has: page.getByRole('link', { name: 'Ipamorelin', exact: true }),
+  });
+  await expect(ipamorelin).toContainText('2 hours');
   await expect(ipamorelin).not.toContainText('—');
 
   await page.goto(`${backoffice}/medicina-esportiva/exercicios`);
@@ -163,8 +211,37 @@ test('009/AC-030.5 to AC-030.9 the catalog desks show the stored facts and the n
   await expect(page.getByText('Sem justificativa gravada')).toBeVisible();
 });
 
+test('009/AC-030.9 stored editorial, account, and feedback text stay whole', async ({ page }) => {
+  await signInEditor(page);
+  await page.goto(`${backoffice}/artigos`);
+  await expect(page.getByText('Como reconstituir um peptídeo')).toBeVisible();
+  await page.goto(`${backoffice}/auditoria`);
+  await page.locator('tbody tr').first().click();
+  await expect(page.getByText('Justificativa', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sem justificativa gravada')).toBeVisible();
+
+  await page.goto(`${backoffice}/entrar`);
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByLabel('E-mail').fill(createOperator('support'));
+  await page.getByLabel('Senha').fill(operatorPassword);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  const enroll = page.getByRole('heading', { name: 'Ative a verificação em duas etapas' });
+  await expect(enroll.or(page.getByRole('heading', { name: 'Painel' }))).toBeVisible();
+  if (await enroll.isVisible()) {
+    const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+    await page.getByLabel('Código').fill(totp(secret));
+    await page.getByRole('button', { name: 'Verificar' }).click();
+  }
+  await expect(page).toHaveURL(/\/painel$/u);
+
+  await page.goto(`${backoffice}/contas`);
+  await expect(page.getByText('cliente@x-nurse.test')).toBeVisible();
+
+  await page.goto(`${backoffice}/feedback`);
+  await expect(page.getByText('O lembrete da dose das 8h não tocou hoje.')).toBeVisible();
+});
+
 test('009/AC-030.10 a reload keeps the signed-in desk', async ({ page }) => {
-  test.setTimeout(120_000);
   await signInEditor(page);
   await page.goto(`${backoffice}/controle-de-danos/contextos`);
   await expect(page.getByRole('heading', { name: 'Contextos' })).toBeVisible();

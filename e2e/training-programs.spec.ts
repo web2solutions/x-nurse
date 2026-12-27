@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
 import {
   api, bearer, changeSetFile, createOperator, db, importPrograms, memberToken, newEmail,
@@ -20,6 +20,16 @@ test.beforeEach(async () => {
     await client.end();
   }
 });
+
+async function openProgramEdit(page: Page, programId: string, title: string) {
+  await page.getByRole('link', { name: 'Programas' }).first().click();
+  await expect(page).toHaveURL(/\/medicina-esportiva\/programas$/u);
+  await page.getByLabel('Buscar programa').fill(title);
+  const row = page.getByTestId(`admin-program-${programId}`);
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Abrir linha' }).click();
+  await page.getByRole('tab', { name: 'Edição', exact: true }).click();
+}
 
 test('AC-001.1 an imported program shows in the catalog with its structure; the public page hides the source key', async ({ page, request }) => {
   test.setTimeout(120_000);
@@ -113,6 +123,7 @@ test('AC-001.2 retiring a program hides it from the catalog and the public page;
 
   const operator = createOperator('catalog editor');
   await signInOperatorUi(page, operator);
+  await openProgramEdit(page, programId, 'Programa para aposentar');
   await page.getByTestId(`retire-program-${programId}`).click();
   await confirmOfficeWrite(page, true);
   await expect(page.getByTestId(`admin-program-${programId}`)).toContainText('aposentado');
@@ -209,6 +220,7 @@ test('AC-002.2 renaming the catalog program does not rename the member copy', as
 
   const operator = createOperator('catalog editor');
   await signInOperatorUi(page, operator);
+  await openProgramEdit(page, programId, 'Nome original');
   await page.getByTestId(`program-title-${programId}`).fill('Nome trocado pelo editor');
   await page.getByTestId(`save-program-${programId}`).click();
   await confirmOfficeWrite(page);
@@ -322,9 +334,12 @@ test('AC-013.1 an operator title edit is recorded and the next import skips the 
 
   const operator = createOperator('catalog editor');
   await signInOperatorUi(page, operator);
+  await openProgramEdit(page, programId, 'Título importado');
   await page.getByTestId(`program-title-${programId}`).fill('Título do operador');
   await page.getByTestId(`save-program-${programId}`).click();
   await confirmOfficeWrite(page);
+  await page.getByLabel('Buscar programa').fill('Título do operador');
+  await expect(page.getByTestId(`admin-program-${programId}`)).toContainText('Título do operador');
   await expect(page.getByTestId(`admin-program-${programId}`)).toContainText('editado');
 
   const out = importPrograms(changeSetFile([{ ...row, title: 'Título importado de novo' }]));
@@ -370,6 +385,7 @@ test('AC-013.2 a retired program leaves the member catalog', async ({ page, requ
 
   const operator = createOperator('catalog editor');
   await signInOperatorUi(page, operator);
+  await openProgramEdit(page, programId, 'Saindo do catálogo');
   await page.getByTestId(`retire-program-${programId}`).click();
   await confirmOfficeWrite(page, true);
   await expect(page.getByTestId(`admin-program-${programId}`)).toContainText('aposentado');

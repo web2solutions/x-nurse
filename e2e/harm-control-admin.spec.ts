@@ -77,7 +77,8 @@ test('the operator marks a control stack and stores a harm-control context', asy
     await page.getByLabel('Colateral').selectOption(collateral);
     await page.getByRole('button', { name: 'Gravar contexto' }).click();
     await confirmOfficeWrite(page);
-    await expect(page.getByText(collateral)).toBeVisible();
+    await expect(page.getByTestId('harm-context-table').getByRole('cell', { name: collateral }))
+      .toBeVisible();
 
     await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     await expect(page.getByRole('region', { name: collateral })
