@@ -1,6 +1,7 @@
-# 035/FR-005, decision 0055 (T-017): builds the package of a release for the owner's server. A person
-# starts it. It never reaches the server: the administrator installs the package with one command,
-# after the check of its attestation (T-018).
+# 035/FR-005, decision 0055 (T-017): builds the package of a release for the owner's server, after each
+# promotion of main whose CI passed. It never reaches the server: the server looks for the package
+# every minute, and installs it after the check of its attestation (AC-005.2). A person can also start
+# it for an older commit of main.
 #
 # It refuses a commit that is not on main, or whose gates did not all pass. Only the copy of this file
 # on main runs, and the server accepts only an attestation of this file on main.
@@ -9,6 +10,10 @@
 name: Release package
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       commit:
@@ -19,7 +24,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: release-package-${{ inputs.commit }}
+  group: release-package-${{ inputs.commit || github.event.workflow_run.head_sha }}
   cancel-in-progress: false
 
 defaults:
@@ -27,11 +32,21 @@ defaults:
     shell: bash
 
 env:
-  COMMIT: ${{ inputs.commit }}
+  COMMIT: ${{ inputs.commit || github.event.workflow_run.head_sha }}
 
 jobs:
   verified:
-    if: github.ref == 'refs/heads/main'
+    # The branch of a fork can also have the name main.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

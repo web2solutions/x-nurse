@@ -4,7 +4,7 @@
 #
 #   instances.sh try RELEASE   starts one instance of RELEASE beside the ones in use, on another
 #                              port, waits for its health, and ends it. Nothing in use changes
-#   instances.sh reload        replaces the instances by the version that /opt/xnurse/current names.
+#   instances.sh reload [SERVICE]  replaces the instances by the version that /opt/xnurse/current names.
 #                              No request is lost
 #   instances.sh check         fails unless every instance runs that version, stays up, and answers
 #
@@ -100,8 +100,9 @@ cmd_try() {
 }
 
 cmd_reload() {
-  local service
-  for service in api site; do
+  local service services=(api site)
+  case "${1:-}" in '') ;; api | site) services=("$1") ;; *) fail "usage: instances.sh reload [api | site]" 2 ;; esac
+  for service in "${services[@]}"; do
     run_pm2 "$service" -- reload "$current/infra/server/pm2/$service.config.cjs" >/dev/null \
       || fail "$service did not reload"
   done
@@ -123,7 +124,12 @@ cmd_check() {
   local release service count port before after i
   release="$(readlink -e "$current")" || fail "no release is in use"
   check_site_list
-  before="$(processes api api; processes site site)"
+  # PM2 ends a reload some moments before it calls the new instances online.
+  for ((i = 0; i < 20; i++)); do
+    before="$(processes api api; processes site site)"
+    grep -qE ' (launching|stopping|waiting restart) ' <<< "$before" || break
+    sleep 0.5
+  done
   sleep "$steady_seconds"
   after="$(processes api api; processes site site)"
   [ "$before" = "$after" ] || fail "an instance started again during the check"
@@ -148,7 +154,7 @@ cmd_check() {
 case "${1:-}" in try | reload | check) require_services ;; esac
 case "${1:-}" in
   try) shift; cmd_try "$@" ;;
-  reload) cmd_reload ;;
+  reload) shift; cmd_reload "$@" ;;
   check) cmd_check ;;
   *) fail "usage: instances.sh try RELEASE | reload | check" 2 ;;
 esac

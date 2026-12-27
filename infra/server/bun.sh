@@ -22,7 +22,7 @@ sum="$(awk -v name="bun-v$version/$name.zip" '$2 == name { print $1 }' "$1/infra
 [ -n "$sum" ] || fail "infra/server/bun.sha256 has no checksum of Bun $version"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+curl --fail --silent --show-error --location --retry 3 --proto '=https' --max-time 300 \
   "https://github.com/oven-sh/bun/releases/download/bun-v$version/$name.zip" -o "$work/bun.zip"
 echo "$sum  $work/bun.zip" | sha256sum --check --status || fail "the checksum of Bun does not match"
 unzip -q "$work/bun.zip" -d "$work"

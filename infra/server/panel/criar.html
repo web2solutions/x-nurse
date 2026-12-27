@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criar conta · Painel X-Nurse</title>
+  <link rel="stylesheet" href="/painel.css">
+  <script type="module" src="/criar.js"></script>
+</head>
+<body class="door">
+  <main>
+    <h1>Crie sua senha</h1>
+    <form method="post" action="/criar">
+      <p class="refusal" role="alert">{{mensagem}}</p>
+      <input id="link" name="link" type="hidden" value="{{link}}">
+      <label for="nova">Senha</label>
+      <input id="nova" name="nova" type="password" autocomplete="new-password" minlength="14" required
+        aria-describedby="regra">
+      <p id="regra" class="subtle">Pelo menos 14 caracteres.</p>
+      <label for="repetida">Repita a senha</label>
+      <input id="repetida" name="repetida" type="password" autocomplete="new-password" required>
+      <button class="primary" type="submit">Continuar</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 
 > The owner approved the spec on 2026-12-26. **Owner** marks a step that waits for the
 > owner's action or explicit yes. The Linear issue is claimed and updated before the step runs.
@@ -45,12 +45,13 @@
 | T-037 | PM2 files, systemd units, nginx upstreams, and the checks of the release, with every site instance in `SITE_INTERNAL_URL` | FR-006, FR-016 / AC-016.1, AC-016.2 | T-004, T-033 | XNU-406 | Reload, forced stop, and a broken version, in a container |
 | T-026 | Remove the former providers from the repository | FR-010 / AC-010.1 | T-025 | XNU-376 | Architecture test |
 | T-027 | `_dmarc` to `reject` after 14 clean days | FR-013 | T-025 | XNU-376 | Reports without a genuine failure |
+| T-038 | The panel of the processes (plan 2.13) | FR-017 / AC-017.1 to AC-017.10 | T-037 | XNU-485 | `server-panel.test.ts`; `panel-drill.sh` with a browser |
 | T-028 | **Owner:** approve the removal of the old server | — | T-025 | XNU-386 | Panel shows one server |
 
 ## Progress
 
 Linear holds the progress. T-001, T-006, T-007, T-008, and the script of T-009
-were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406, pull request 339 for T-035), and T-036 is merged (pull request 341). T-004, T-017, and T-037 are merged (pull request 343). T-018 (XNU-373) is in review. The first run of the workflow
+were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406, pull request 339 for T-035), and T-036 is merged (pull request 341). T-004, T-017, and T-037 are merged (pull request 343). T-018 is merged (pull request 345). T-002, T-003, T-005, and T-028 were done on 2026-12-27 (XNU-369, XNU-370, XNU-386): the new server is in use and the old one was removed. The files of T-010, T-014, T-015, T-016, and T-021, the demo data, and the automatic release are in one pull request (XNU-371 to XNU-374, XNU-385). The first run of the workflow
 of T-017 needs it on `main`, and so does the first real attestation that T-018 checks. The instances drill and the release drill must
 pass on x86_64 before the cutover. Of AC-002.1, the second half is proven in a container, and the first half, the product that
 answers, belongs to T-019. T-005 also checks the swap and the

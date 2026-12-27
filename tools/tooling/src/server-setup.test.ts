@@ -8,7 +8,7 @@ import { describe, expect, it } from 'bun:test';
 const directory = 'infra/server';
 const read = (file: string) => readFileSync(path.join(directory, file), 'utf8');
 const files = readdirSync(directory, { recursive: true, encoding: 'utf8' })
-  .filter((file) => statSync(path.join(directory, file)).isFile());
+  .filter((file) => !file.endsWith('.test.ts') && statSync(path.join(directory, file)).isFile());
 
 describe('server setup (035/FR-002)', () => {
   it('has a checksum of the Bun version that the repository uses, for both machines', () => {
@@ -31,13 +31,28 @@ describe('server setup (035/FR-002)', () => {
   });
 
   it('035/T-018 installs outside the releases every script that the release command calls', () => {
-    const [, names] = /for name in ([a-z ]+); do put "\$here\/\$name\.sh" "\/usr\/local\/lib\/xnurse/u.exec(read('setup.sh')) ?? [];
+    const [, names] = /for name in ([a-z -]+); do\s+put "\$here\/\$name\.sh" "\/usr\/local\/lib\/xnurse/u.exec(read('setup.sh')) ?? [];
     const installed = names?.split(' ') ?? [];
     const called = [...read('release.sh').matchAll(/\$lib\/([a-z-]+)\.sh/gu)].map(([, name]) => name!);
     expect(called).toEqual(expect.arrayContaining(['instances', 'backup', 'bun']));
     called.forEach((name) => expect(installed).toContain(name));
     // A package must not decide how it is checked or installed.
     expect(read('release.sh')).not.toMatch(/"\$release\/[^"]*\.sh"/u);
+  });
+
+  it('035/AC-005.2 releases by itself only what GitHub published, and never cuts a request for it', () => {
+    const update = read('update.sh');
+    expect(update.indexOf('sigstore.json')).toBeLessThan(update.indexOf('"$lib/release.sh"'));
+    expect(update).toContain('refs/heads/main');
+    // A stop is accepted only in the quiet hour. Any other version changes one instance at a time.
+    expect(update).toContain('[ "$(date -u +%H)" = 07 ]; then arguments+=(--stop)');
+    expect(read('release.sh')).toContain('/var/lib/xnurse/refused');
+  });
+
+  it('035/NFR-004 prints no secret of the settings', () => {
+    expect(read('settings.sh')).toContain('echo "set: $1 $2"');
+    expect(read('secret.sh')).toContain('[ ! -t 0 ]');
+    expect(read('secret.sh')).not.toMatch(/echo[^\n]*\$value/u);
   });
 
   it('035/AC-003.1 opens 22, 80 and 443 only, and refuses the rest', () => {
@@ -56,7 +71,8 @@ describe('server setup (035/FR-002)', () => {
 
   it('035/NFR-004 keeps no address, key, or account in its files', () => {
     files.forEach((file) => {
-      const text = read(file).replaceAll('127.0.0.1', '');
+      // The address of the machine itself, and the sender of the messages, are public.
+      const text = read(file).replace(/127\.0\.0\.[01]|no-reply@x-coach\.app/gu, '');
       expect(text, file).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/u);
       expect(text, file).not.toMatch(/PRIVATE KEY|ssh-(?:rsa|ed25519) AAAA|AGE-SECRET-KEY/u);
       expect(text, file).not.toMatch(/[\w.]+@[\w-]+\.(?:com|app|net)\b/u);

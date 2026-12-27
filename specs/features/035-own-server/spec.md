@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 - **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 026 (verification providers), decisions 0055, 0057 and 0058, XNU-366, XNU-364, XNU-346
 
 > The owner decided on 2026-12-26 that the product leaves its hosting provider and its
@@ -81,8 +81,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-001 | The four parts of the product answer from the owner's server over HTTPS on the product domain. | Must |
 | FR-002 | The server is set up by a repeatable procedure kept in the repository. | Must |
 | FR-003 | Only web traffic and key-based administration reach the server from the internet. | Must |
-| FR-004 | The database starts from the committed migrations and the committed catalog, with no test account and no demo health record. | Must |
-| FR-005 | A release runs only on the owner's request, for a commit of `main` whose gates passed. | Must |
+| FR-004 | The product uses its own PostgreSQL on this server. The first release starts it from the committed migrations, the committed catalog, the demo data, and one demo account of every user type. | Must |
+| FR-005 | Each promotion to `main` whose gates passed reaches the server by itself: the server takes the new version, installs only what it lacks, and restarts each service when its open requests have ended. | Must |
 | FR-006 | A failed release restores the previous version without manual repair. | Must |
 | FR-007 | The database is copied every day to a place outside the server, and the copy can be restored. | Must |
 | FR-008 | Scheduled work runs on time and a failed run is visible. | Must |
@@ -94,6 +94,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-014 | A flood against the network is stopped before the server, and requests and connections are limited for each visitor. | Must |
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
 | FR-016 | The API and the site run in more than one instance when needed, and a release or the failure of one instance does not stop the product. | Must |
+| FR-017 | The owner watches the server and controls its services from a public address, with an account of their own. | Must |
 
 ### Acceptance criteria
 
@@ -115,13 +116,16 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
   table has the same number of rows as a clean local load of the same commit.
 - **AC-004.2** — Given the loaded database, when the accounts are counted, then there is
-  none until the owner creates the first operator.
+  a demo account of every type (customer, partner, dependent, child, each professional kind,
+  affiliate, and each operator role). Their password is made on the server, is not the one of the
+  repository, and is shown only to the administrator. No message leaves for a demo address.
 - **AC-004.3** — Given a mismatch in either check, when the cutover is requested, then it
   does not happen.
 - **AC-005.1** — Given a commit that is not on `main`, or whose gates did not all pass,
   when a release is requested, then it is refused.
-- **AC-005.2** — Given a merge into `main`, when nobody asks for a release, then the server
-  and its database do not change.
+- **AC-005.2** — Given a merge into `main`, when its gates pass, then the server uses that
+  version without a command, and no open request is cut. When a gate fails, the server and its
+  database do not change. A version that failed on the server is not tried again by itself.
 - **AC-006.1** — Given a new version that fails its health check, when the release runs,
   then the previous version answers and the release is reported as failed.
 - **AC-007.1** — Given a daily backup, when it is restored into an empty database, then a
@@ -160,13 +164,44 @@ mail records, and its present policy sends unsigned mail to quarantine.
   instance shows it.
 - **AC-016.4** — Given the refactored backend, when the present API tests and browser suites run,
   then they pass without a change to what they expect.
+- **AC-017.1** — Given `painel.x-coach.app`, when a person opens it, then nothing is shown before the
+  e-mail, the password, and the code of the phone of the owner. The owner creates the password on the
+  screen, by a link that the server makes, that is used once, and that ends in one hour. Later the
+  owner changes the e-mail, the password, and the phone on the screen.
+- **AC-017.2** — Given five errors from one address, when it tries again, then it is refused for
+  fifteen minutes and the other addresses are not. A code is accepted once. A session ends after 30
+  minutes without use, after 12 hours, and after any change of the account.
+- **AC-017.3** — Given an open session, when the owner restarts the API or the site, then no open request
+  is cut. The owner also stops and starts each one, returns to the former version, and pauses the
+  automatic release. What leaves visitors without a service, changes the version, or changes nginx asks
+  for a new code. The panel asks only for a closed list of actions, and no free text reaches the server.
+- **AC-017.4** — Given the panel, when it shows a process, then no secret of its environment is shown,
+  and no data of a customer.
+- **AC-017.5** — Given that the API is stopped, or that a release is running, when the panel is open, then
+  it goes on.
+- **AC-017.6** — Given the screen of the releases, when the owner opens it, then it shows the version in
+  use, the newest promotion of `main` and what it waits for, the steps of a release, and the last twenty
+  releases with their result. The owner can install the newest one at once.
+- **AC-017.7** — Given the screen of PostgreSQL, when the owner opens it, then it shows whether it answers,
+  its connections, the longest query, blocked sessions, transactions, cache, sizes, the largest tables,
+  and the newest backup. It shows no query and no row, and it only reads.
+- **AC-017.8** — Given the screen of nginx, when the owner opens it, then it shows its connections, and for
+  each public name the requests, errors, limited visitors, times, and the end of the certificate. No
+  address of a visitor is shown.
+- **AC-017.9** — Given the general settings of nginx and the ones of each public name, when the owner
+  changes one, then it must be inside its limits, nginx tests it, and the former settings come back by
+  themselves if nginx refuses them or does not answer. A public name can show a maintenance page, but not
+  the one of the panel. The next setup of the server keeps what the owner chose.
+- **AC-017.10** — Given an open session, when the panel opens, then the first screen shows each app with
+  its public address, its state, and its traffic, and each service of the server with its state. An app
+  whose address is not served by this server yet says so, and what needs attention comes first.
 
 ## 7. Non-functional requirements
 
 | ID | Requirement | Measure |
 | --- | --- | --- |
 | NFR-001 | The product fits the server. The server has 4 GB of memory, and use stays under 80%. | Load test recorded before the cutover |
-| NFR-002 | A release interrupts no request (AC-016.1). A return to the previous version takes at most 30 seconds. | Measured during a release |
+| NFR-002 | A release interrupts no request (AC-016.1). A return to the previous version takes at most 30 seconds. If its first try fails, a second one follows, which can pass them (plan 2.8). | Measured during a release |
 | NFR-003 | At most 24 hours of data can be lost, and the product returns in at most 4 hours. | Restore drill |
 | NFR-004 | No secret, server address, or key is stored in the repository or printed in a log. | Repository check and log review |
 | NFR-005 | Security updates of the operating system install by themselves. | Setup check |
@@ -237,3 +272,6 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | Approved by the owner. The defaults of section 11 apply. The new server, the cutover, and the removal of the old server still wait for one yes each | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-016 (Proposed): nginx, PM2 with Bun in cluster mode, more than one instance, and a backend on Elysia with the classes `Application` and `Server`, as the owner asked. Decision 0059 waits for approval | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-016 and decision 0059 approved by the owner, with Elysia, one step for each pull request | Claude Code for Eduardo Almeida |
+| 2026-12-27 | The owner decided: the first release already has the demo data and an account of every user type (FR-004, AC-004.2), and each green promotion of `main` reaches the server by itself, without cutting connections (FR-005, AC-005.2) | Claude Code for Eduardo Almeida |
+| 2026-12-27 | FR-017: a public panel for the processes, from the monitoring screen of the jumentix repository, with the e-mail of the owner as the user. Plan approved by the owner | Claude Code for Eduardo Almeida |
+| 2026-12-27 | AC-017.6 to AC-017.10: the owner asked for an overview of every app and service with the public addresses, a screen of the releases, and PostgreSQL and nginx in the panel | Claude Code for Eduardo Almeida |

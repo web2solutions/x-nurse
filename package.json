@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/eslint/bin/eslint.js . tools/toolchain/install.mjs --ext .js,.jsx,.ts,.tsx",
     "test": "bun test --isolate --parallel=4 --timeout=120000",
-    "typecheck": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit && bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.coverage-harness.json && bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.browser-tests.json",
+    "typecheck": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit && bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.coverage-harness.json && bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.browser-tests.json && bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p infra/server/panel/client",
     "typecheck:site": "bun --no-env-file --preload ./tools/toolchain/runtime.cjs ./node_modules/typescript/bin/tsc --noEmit -p apps/site/tsconfig.json",
     "db:migrate": "bun run --filter @x-nurse/adapters migrate",
     "db:migrate:undo": "bun run --filter @x-nurse/adapters migrate:undo",

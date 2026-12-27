@@ -14,9 +14,10 @@ setup() { server env "FIREWALL_RETURN_SECONDS=${1:-300}" /repo/infra/server/setu
 clear_count() {
   server nft 'flush set inet xnurse ssh4; flush set inet xnurse ssh6' 2>/dev/null || true
 }
+# Without a limit, a session whose address is closed in the middle waits for ever.
 sign_in() { # sign_in USER COMMAND [ADDRESS]
   clear_count
-  client ssh -i /root/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no \
+  client timeout 30 ssh -i /root/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=4 -o BatchMode=yes "$1@${3:-server}" "$2" 2>&1
 }
 reaches() { client nc -z -w 2 "$1" "$2" 2>/dev/null; }
@@ -130,6 +131,27 @@ expect "sshd refuses" "$(server bash /tmp/broken/infra/server/setup.sh 2>&1 || t
 server sshd -t && server cmp /repo/infra/server/files/sshd.conf /etc/ssh/sshd_config.d/10-xnurse.conf
 pass "the former sshd setting stays"
 expect "setup: 0 changes" "$(setup)" "the setup is complete again"
+
+echo "== the automatic release (AC-005.2)"
+# A copy with a release that only answers: release-drill.sh covers the real one.
+server bash -c 'mkdir -p /opt/update/bin && cp /repo/infra/server/update.sh /opt/update/ && rm -f /var/lib/xnurse/refused
+  printf "#!/bin/sh\necho %040d refs/heads/main | tr \" \" \"\t\"\n" 7 > /opt/update/bin/git
+  printf "#!/bin/sh\nexit 0\n" > /opt/update/bin/curl
+  printf "#!/bin/sh\necho release asked\nexit 1\n" > /opt/update/release.sh
+  chmod +x /opt/update/bin/* /opt/update/*.sh'
+update() { server env PATH=/opt/update/bin:/usr/sbin:/usr/bin:/sbin:/bin /opt/update/update.sh "$@" 2>&1 || true; }
+[ "$(update)" = "release asked" ] || fail "a server without a refused version does not release"
+pass "the first version is released, with no refused version before it"
+update > /dev/null; update > /dev/null
+[ -z "$(update)" ] || fail "a version that failed three times is tried again"
+pass "a version that failed three times waits for the next promotion"
+expect '"state":"refused"' "$(server cat /var/lib/xnurse/update.json)" "the panel can tell why"
+server touch /var/lib/xnurse/update-off
+server rm /var/lib/xnurse/refused
+[ -z "$(update)" ] || fail "a release came while they are off"
+expect '"state":"ready"' "$(server cat /var/lib/xnurse/update.json)" "while they are off, the panel knows of a new version"
+expect "release asked" "$(update now)" "the administrator installs it all the same"
+server rm -rf /opt/update /var/lib/xnurse/{refused,update-off,update.json}
 
 # failing NAME PATTERN: the program NAME fails when its arguments match PATTERN.
 failing() {

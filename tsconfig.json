@@ -3,7 +3,8 @@
   "include": [
     "apps/*/src/**/*.ts",
     "packages/*/src/**/*.ts",
-    "tools/*/src/**/*.ts"
+    "tools/*/src/**/*.ts",
+    "infra/server/panel/*.ts"
   ],
   "exclude": [
     "apps/site",

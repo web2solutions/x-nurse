@@ -66,9 +66,13 @@ describe('workflow of the package (035/FR-005, AC-005.2)', () => {
   const source = readFileSync('.github/workflows/release-package.yml', 'utf8');
   const file = YAML.parse(source) as { on: Record<string, unknown>; jobs: Record<string, Job> };
 
-  it('starts by hand only, from main only, and builds after the gate', () => {
-    expect(Object.keys(file.on)).toEqual(['workflow_dispatch']);
-    expect(file.jobs.verified?.if).toBe("github.ref == 'refs/heads/main'");
+  it('starts after a green push to main, or by hand, and builds after the gate', () => {
+    expect(Object.keys(file.on)).toEqual(['workflow_run', 'workflow_dispatch']);
+    expect(file.on.workflow_run).toEqual({ workflows: ['CI'], types: ['completed'], branches: ['main'] });
+    const condition = file.jobs.verified?.if ?? '';
+    expect(condition).toStartWith("github.ref == 'refs/heads/main' &&");
+    ["conclusion == 'success'", "event == 'push'", 'head_repository.full_name == github.repository']
+      .forEach((part) => expect(condition).toContain(`github.event.workflow_run.${part}`));
     expect(file.jobs.verified?.steps.at(-1)?.run).toBe('bash infra/server/release-gate.sh "$COMMIT"');
     expect(file.jobs.build?.needs).toBe('verified');
     expect(file.jobs.publish?.needs).toBe('build');

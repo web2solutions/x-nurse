@@ -27,8 +27,8 @@ pending="$state/nftables.pending"
 returned="$state/nftables.returned"
 return_seconds="${FIREWALL_RETURN_SECONDS:-300}"
 packages=(
-  age ca-certificates certbot curl fail2ban jq nftables nginx openssh-server postfix postgresql-16
-  python3-systemd rclone sudo unattended-upgrades unzip zstd
+  age ca-certificates certbot curl fail2ban git jq nftables nginx openssh-server postfix postgresql-16
+  python3-systemd qrencode rclone sudo unattended-upgrades unzip zstd
 )
 changes=0
 
@@ -78,7 +78,7 @@ install_packages() {
     [ "$(dpkg-query -W -f '${db:Status-Status}' "$name" 2>/dev/null)" = installed ] || missing+=("$name")
   done
   [ "${#missing[@]}" -gt 0 ] || return 0
-  # Postfix must not listen on the public address, not even until its own setup (T-010).
+  # Postfix must not listen on the public address, not even until its own setup.
   echo "postfix postfix/main_mailer_type select Local only" | debconf-set-selections
   apt-get -qq update
   apt-get -qq install -y --no-install-recommends "${missing[@]}" >/dev/null
@@ -87,7 +87,7 @@ install_packages() {
 
 create_users() {
   local name
-  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup; do
+  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup xnurse-panel; do
     if ! id "$name" >/dev/null 2>&1; then
       useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$name"
       changed "user $name"
@@ -123,7 +123,9 @@ create_directories() {
   directory /opt/xnurse/bun 755 root:root
   directory /opt/xnurse/pm2 755 root:root
   directory /opt/xnurse/releases 755 root:root
+  directory /opt/xnurse/public 755 root:root
   directory /var/lib/xnurse 755 root:root
+  directory /var/lib/xnurse/acme 755 root:root
   directory /var/lib/xnurse/backups 700 xnurse-backup:xnurse-backup
   directory /var/lib/xnurse/downloads 700 root:root
   directory "$state" 700 root:root
@@ -148,7 +150,7 @@ install_gh() {
   read -r sum name < <(grep "_linux_$(dpkg --print-architecture).tar.gz$" "$here/gh.sha256") || fail "no gh for this machine"
   target="/opt/xnurse/gh/${name%.tar.gz}"
   if [ ! -x "$target/gh" ]; then
-    curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+    curl --fail --silent --show-error --location --retry 3 --proto '=https' --max-time 300 \
       "https://github.com/cli/cli/releases/download/v$(cut -d _ -f 2 <<< "$name")/$name" -o "$work/gh.tar.gz"
     echo "$sum  $work/gh.tar.gz" | sha256sum --check --status || fail "the checksum of gh does not match"
     tar -C "$work" --no-same-owner -xzf "$work/gh.tar.gz"
@@ -161,8 +163,12 @@ install_gh() {
 # that a package cannot change how it is checked.
 install_commands() {
   local name
-  for name in release instances backup bun; do put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755; done
-  link /usr/local/lib/xnurse/release.sh /usr/local/sbin/xnurse-release
+  for name in release instances backup bun settings secret certificate update panel-link; do
+    put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755
+  done
+  for name in release settings secret certificate update panel-link; do
+    link "/usr/local/lib/xnurse/$name.sh" "/usr/local/sbin/xnurse-$name"
+  done
 }
 
 link() {
@@ -226,19 +232,111 @@ set_swap() {
 set_services() {
   put "$files/postgresql.conf" /etc/postgresql/16/main/conf.d/xnurse.conf
   activate postgresql /etc/postgresql/16/main/conf.d/xnurse.conf -- systemctl restart postgresql@16-main
-  # The welcome page of nginx is not part of the product. The product pages come with T-015.
+  # The welcome page of nginx is not part of the product.
   if [ -L /etc/nginx/sites-enabled/default ]; then
     rm -f "$state/active-nginx" /etc/nginx/sites-enabled/default
     changed "nginx without its welcome page"
   fi
-  put "$files/nginx/xnurse-proxy.conf" /etc/nginx/snippets/xnurse-proxy.conf
-  put "$files/nginx/xnurse-upstreams.conf" /etc/nginx/conf.d/xnurse-upstreams.conf
-  nginx -tq
-  activate nginx /etc/nginx/nginx.conf /etc/nginx/snippets/xnurse-proxy.conf \
-    /etc/nginx/conf.d/xnurse-upstreams.conf -- systemctl reload-or-restart nginx
+  set_nginx
+  put "$files/fail2ban-limits.conf" /etc/fail2ban/filter.d/xnurse-limits.conf
+  put "$files/fail2ban-panel.conf" /etc/fail2ban/filter.d/xnurse-panel.conf
   put "$files/fail2ban.local" /etc/fail2ban/jail.d/xnurse.local
-  activate fail2ban /etc/fail2ban/jail.d/xnurse.local -- systemctl restart fail2ban
+  activate fail2ban /etc/fail2ban/filter.d/xnurse-{limits,panel}.conf /etc/fail2ban/jail.d/xnurse.local \
+    -- systemctl restart fail2ban
+  set_mail
   set_product_units
+  set_jobs
+  set_panel
+}
+
+# The panel (T-038) stays outside PM2 and outside the releases: it answers while the product is down, and
+# no release replaces it. Bun makes one file of each program, so nothing is installed for it.
+set_panel() {
+  local name target=/usr/local/lib/xnurse/panel units=() programs=()
+  for name in panel agent client/painel client/criar; do
+    build_panel "$name"
+    programs+=("$target/${name##*/}.js")
+  done
+  for name in entrar.html criar.html celular.html conta.html painel.html painel.css; do put "$here/panel/$name" "$target/$name"; done
+  for name in xnurse-panel-agent xnurse-panel; do
+    put "$files/$name.service" "/etc/systemd/system/$name.service"
+    units+=("/etc/systemd/system/$name.service")
+  done
+  activate panel-units "${units[@]}" -- systemctl daemon-reload
+  for name in xnurse-panel-agent xnurse-panel; do
+    if ! systemctl --quiet is-enabled "$name"; then
+      systemctl --quiet enable "$name"
+      changed "$name starts with the server"
+    fi
+  done
+  activate panel "${units[@]}" "${programs[@]}" -- systemctl restart xnurse-panel-agent xnurse-panel
+}
+
+# build_panel NAME: Bun makes one file of a program of the panel. It writes the paths of the sources there,
+# so they are relative: another copy of the repository then makes the same file.
+build_panel() {
+  local file="${1##*/}.js"
+  (cd "$here" && /opt/xnurse/bun/current/bun build "panel/$1.ts" --minify-syntax --target \
+    "$(case "$1" in client/*) echo browser ;; *) echo bun ;; esac)" \
+    --outfile "$work/panel/$file") > "$work/bundle.log" 2>&1 \
+    || { cat "$work/bundle.log" >&2; fail "$1 of the panel was not built"; }
+  put "$work/panel/$file" "/usr/local/lib/xnurse/panel/$file"
+}
+
+# The files hold the values that the owner chose in the panel (AC-017.9), which nginx-apply puts in them.
+# A public name gets its pages once its certificate exists: nginx refuses a file that names none.
+set_nginx() {
+  local name targets=(/etc/nginx/nginx.conf) made="$work/nginx"
+  build_panel nginx-apply
+  for name in "$files"/nginx/*; do put "$name" "/usr/local/lib/xnurse/nginx/${name##*/}"; done
+  /opt/xnurse/bun/current/bun /usr/local/lib/xnurse/panel/nginx-apply.js make /usr/local/lib/xnurse/nginx "$made" \
+    || fail "the files of nginx were not made"
+  for name in proxy server; do
+    put "$made/xnurse-$name.conf" "/etc/nginx/snippets/xnurse-$name.conf"
+    targets+=("/etc/nginx/snippets/xnurse-$name.conf")
+  done
+  for name in upstreams limits; do
+    put "$made/xnurse-$name.conf" "/etc/nginx/conf.d/xnurse-$name.conf"
+    targets+=("/etc/nginx/conf.d/xnurse-$name.conf")
+  done
+  for name in x-coach.app api.x-coach.app office.x-coach.app painel.x-coach.app; do
+    if [ -e "/etc/letsencrypt/live/$name/fullchain.pem" ]; then
+      put "$made/$name.conf" "/etc/nginx/sites-enabled/$name.conf"
+      targets+=("/etc/nginx/sites-enabled/$name.conf")
+    fi
+  done
+  link /opt/xnurse/current/apps/web/dist /opt/xnurse/public/app
+  # fail2ban does not start without the file that it reads.
+  [ -e /var/log/nginx/xnurse.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/nginx/xnurse.log
+  nginx -tq
+  activate nginx "${targets[@]}" -- systemctl reload-or-restart nginx
+}
+
+# Without the password of the relay (secret.sh) a message waits in the queue, and then comes back.
+set_mail() {
+  if [ ! -e /etc/postfix/sasl_passwd ]; then
+    install -m 600 /dev/null /etc/postfix/sasl_passwd
+    postmap /etc/postfix/sasl_passwd
+    changed /etc/postfix/sasl_passwd
+  fi
+  put "$files/postfix.cf" /etc/postfix/main.cf
+  activate postfix /etc/postfix/main.cf -- systemctl restart postfix
+}
+
+set_jobs() {
+  local unit timers=() targets=()
+  for unit in "$files"/jobs/* "$files"/xnurse-update.*; do
+    put "$unit" "/etc/systemd/system/${unit##*/}"
+    targets+=("/etc/systemd/system/${unit##*/}")
+    case "$unit" in *.timer) timers+=("${unit##*/}") ;; esac
+  done
+  activate jobs "${targets[@]}" -- systemctl daemon-reload
+  for unit in "${timers[@]}"; do
+    if ! systemctl --quiet is-enabled "$unit" || ! systemctl --quiet is-active "$unit"; then
+      systemctl --quiet enable --now "$unit"
+      changed "$unit"
+    fi
+  done
 }
 
 # The units start with the first release (T-018). A change of a unit does not restart the product:

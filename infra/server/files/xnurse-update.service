@@ -1,0 +1,13 @@
+# 035/FR-005 (AC-005.2), written by infra/server/setup.sh: the newest promotion of main.
+[Unit]
+Description=X-Nurse automatic release
+After=network-online.target postgresql@16-main.service
+Wants=network-online.target
+# xnurse-settings and the list of blocked names come first.
+ConditionPathExists=/etc/xnurse/migrate.env
+ConditionPathExists=/etc/xnurse/name-guard
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/xnurse/update.sh
+TimeoutStartSec=3600

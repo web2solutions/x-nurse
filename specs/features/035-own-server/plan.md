@@ -312,7 +312,25 @@ The site needs `/app` in its own setting, because its links to pages such as `/h
 redirect. `VITE_PREVIEW_LOGIN` is never set. The owner keeps a copy of `HEALTH_FIELD_KEYS` and
 `OPERATOR_SECRET_KEY` outside the server: without them a restored backup cannot be read.
 
-**Package.** `.github/workflows/release-package.yml`, started by hand, replaces
+**Commands.** `xnurse-settings` (`settings.sh`) makes the database, its roles, and every secret of the table. It
+prints none, and never replaces one that exists. `xnurse-secret` (`secret.sh`) keeps a secret of another company,
+which arrives by its input. `xnurse-certificate` (`certificate.sh`) asks for the certificate of a name.
+
+**Demo data (FR-004, AC-004.2).** `DEMO=yes xnurse-settings` puts `DEMO_PASSWORD`, made on the server, in
+`migrate.env`. Without it the seed creates no demo account in production, and it refuses the password that this public
+repository holds. `xnurse-settings demo-password` shows it to the administrator, and `demo-off` stops the seed from
+creating the accounts again. Operators and professionals still enroll a second factor at their first sign-in, so the owner makes that first
+sign-in before the cutover. Postfix discards every message to `x-nurse.test`.
+
+**Automatic release (FR-005, AC-005.2).** After a green CI of a push to `main`, `release-package.yml` builds and attests the
+package. On the server, `xnurse-update.timer` compares each minute the head of `main` with the version in use
+(`update.sh`), and calls `xnurse-release` once the attestation is published. The server keeps no key and opens no port
+for it. Nothing is built there, because a build could take the memory of the product (decision 0055): it unpacks the new version, and
+installs Bun only when its version changed. PM2 changes one instance at a time, and each one ends after its open
+requests. Another version of Bun needs a stop of some seconds, so it waits for 04:00 in Brasília. A version that failed in use, or that
+`xnurse-release return` left, is not tried again. A download is tried three times. `xnurse-update off` stops all of it.
+
+**Package.** `.github/workflows/release-package.yml`, started by a green `main` or by hand, replaces
 `deploy-vercel.yml` in phase H. It refuses a commit that is not on `main` or without its gates
 (`bun run ci:gate`), builds on `ubuntu-24.04` x86_64, because `argon2` is native, and publishes
 `xnurse-<commit>.tar.zst` with its SHA-256 and a build attestation. The package has the source,
@@ -341,7 +359,7 @@ releases, so that a package cannot change how it is checked):
    of `release-package.yml`, on `main`, from a machine of GitHub. It needs no token, so the server holds none.
 3. Unpack in a new directory. The content, which the attestation covers, must name the commit.
    The former version is the way back, so its directory is never replaced. Install the Bun of the package, with the installed `bun.sh`.
-4. Back up the database, with `backup.env`. Without a backup the release stops. Only a database
+4. Back up the database, with `backup.env`. Without a backup the release stops. Until T-022 gives a key and a storage of the owner, the encrypted copy stays on the server with its key (`RCLONE_TARGET=none`): it covers a failed migration, not the loss of the server. Only a database
    that no migration touched has nothing to copy: a first release that failed leaves its data, so the next one makes a copy.
 5. Migrate, then seed, with `migrate.env`, as a user that exists only during that job.
 6. Steps 1 to 5 of the release in section 2.12.
@@ -615,6 +633,40 @@ What the tests decided:
 **Memory for 4 GB.** Two API instances of 400 MB, one site instance of 700 MB, two PM2 of about 60 MB,
 PostgreSQL with 1 GB, and 250 MB for the system: about 2.9 GB. A second site instance passes 80%
 and needs a larger server. The load test of phase E measures it.
+
+### 2.13 The panel (XNU-485)
+
+`infra/server/panel/` has two programs, which `setup.sh` builds with Bun and runs under systemd, outside PM2 and outside
+the releases (decision 0062).
+
+| Part | Work |
+| --- | --- |
+| `xnurse-panel` | Its own user, without rights, on `127.0.0.1:8090` behind nginx. Account, session, pages, and the live stream |
+| `xnurse-panel-agent` | Root. Answers only on a local socket that only the panel opens. Reads the two PM2 by their sockets, and runs the closed list of `actions.ts`, one at a time, each in a systemd unit of its own |
+| `xnurse-panel-link EMAIL` | Makes the link of the first access. It also replaces a lost password or phone |
+
+A restart is `instances.sh reload`, and never the restart of PM2, which cuts connections. A stop and a start use systemd.
+A service that was stopped starts again with the next release or restart of the server, and the screen says so. One reading
+each two seconds serves every open page. Without an open page there is none.
+
+The account is in `/var/lib/xnurse-panel`, which only the panel reads: the e-mail, the Argon2 hash, and the key of the
+codes. The panel stays outside the database of the product, so that it works without it.
+
+| Screen | Where it reads | What it changes |
+| --- | --- | --- |
+| Visão geral | What the other screens read, the timers, and the queue of the mail | Nothing |
+| Servidor | `/proc`, the two PM2, systemd | Restart, stop, and start of the API and of the site |
+| Deploy | `update.json` (the last look at `main`), `releases.jsonl` (the last hundred results), the journal of `xnurse-release` | Install now, return, pause |
+| PostgreSQL | The statistics views, each 10 s, as `postgres` by the local socket, in a read-only transaction with a limit of 2 s | Nothing |
+| nginx | `stub_status` on the local listener, `xnurse.log`, the certificates | The values of `panel/nginx-settings.ts` |
+
+The values that the owner chose for nginx stay in `/etc/xnurse/nginx.json`. `setup.sh` and the panel make the files of
+nginx in the same way: the ones of `infra/server/files/nginx`, with these values in place of the present ones. Each value
+is a number with limits, or a yes or no. There is no field for text: nginx starts as root, and a free line could read any
+file or close the panel itself. nginx is never stopped from the panel, because the panel is behind it.
+
+`infra/server/test/panel-drill.sh` drives the real panel with a browser, behind the real nginx and PM2, with a stand-in for
+the product. `instances-drill.sh` covers the same reload with the real one.
 
 ## 3. Requirement coverage
 
