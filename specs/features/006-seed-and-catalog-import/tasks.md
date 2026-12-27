@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-15
+- **Last updated:** 2026-12-27
 
 Start after M1 delivers persistence (XNU-21), the operator and account use cases of specs 001 and 003, and file storage. Linear tracks the work (milestone M2, label "006 Seed and import"). This file only traces the requirements to tests.
 
@@ -50,41 +50,45 @@ Write each test before the code that makes it pass, and check a box only when it
 | T-036 | Playwright proof of the SARM, supply, and stack seed: each SARM is a published product of type SARM and each supply of type supply; the public stack read keeps a stated dose range a minimum and a maximum; a member links to its product only when that product is published; a second run with the same files changes nothing | FR-024, AC-024.1, 005/FR-002 | T-034 | `e2e/stacks.spec.ts`, test titled `AC-024.1 …`, green in the CI e2e job on Postgres |
 | T-037 | Verify the three shared slugs through both import orders and re-import, retaining identity, links, guide and operator edits (XNU-303) | FR-004, FR-005, FR-022, FR-024, NFR-005 | T-036 | Playwright, public API and Postgres in `e2e/catalog-guide-order.spec.ts` |
 
+## Reconciliation of 2026-12-27 (XNU-231)
+
+The seed shipped in a different shape than the original task list: it works from committed snapshot files (compounds, foods, SARMs, supplies, stacks, guide, glossary, lake export), not from a live x-synth pipeline. The owner reversed the live-connection ban on 2026-12-09 (spec §3) and the catalog lake (034) produces the committed rows. The root `bun run seed` verifies the lake export, applies the catalog snapshots through `PostgresCatalogSnapshotStore`, seeds foods through `ImportFoodsFromFile`, and imports guide and glossary through the adapters CLIs. Each box below keeps its original wording and records where its verification lives today; boxes that name components the current design dropped (live source adapter, image importer, checklist verifier, `--check` subcommand) stay open and name the spec decision that closes them. Audit by Kimi, 2026-12-27.
+
 ## Progress
 
-- [ ] T-001
-- [ ] T-002
-- [ ] T-003 (partial, XNU-80: category, product, and text tables with RLS for app_public; XNU-170: blend component table with RLS and the `blend` product type; former slug, molecule description, image, and glossary open)
-- [ ] T-004
-- [ ] T-005
-- [ ] T-006
-- [ ] T-007
-- [ ] T-008
+- [ ] T-001 (owner prerequisite, XNU-73; 2026-12-27 audit: the deny list and its guard are delivered, T-013/T-014. The x-synth supplement table, the read-only key, and the checklist are superseded by the committed snapshot files and the lake export, §3 non-goals of 2026-12-09; the current seed fails before any write on a missing or invalid file. Stays open as the owner-side record of that reversal.)
+- [ ] T-002 (2026-12-27 audit: the scaffold shipped as the `@x-nurse/seed` package — `tools/seed/src/seed-cli.ts`, `seed-cli.test.ts`, and the root `bun run seed` script; exit codes are proven in tests. The `sharp` smoke test is obsolete: the committed-file seed has no image stage, see T-017/T-018.)
+- [ ] T-003 (partial, XNU-80: category, product, and text tables with RLS for app_public; XNU-170: blend component table with RLS and the `blend` product type. 2026-12-27 audit: the model is complete in `schemas/entities/` — product, product-category, product-image, molecule-description, glossary-term, blend-component, catalog-import-run — and former slugs are kept as `catalog_identity_pairs` (`recordIdentityPairs`). Remaining: a per-table re-audit of migration undo and RLS.)
+- [x] T-004 (2026-12-27 audit: the new catalog model ships in `schemas/entities/` — product, product-category, product-image, molecule-description, glossary-term, blend-component, catalog-import-run, catalog-identity-pair.)
+- [x] T-005 (2026-12-27 audit: production refusal is tested in `usage-demo.test.ts` 'does nothing in production and refuses a breached password before any write', AC-014.1/AC-023.2.)
+- [x] T-006 (2026-12-27 audit: the guard itself lives in `UsageDemo.apply` (`tools/seed/src/usage-demo.ts` returns `skipped: 'production'` when `APP_ENV` or `NODE_ENV` is production, before any account write); same test evidence as T-005.)
+- [ ] T-007 (2026-12-27 audit: `XSynthCatalogSource` was never built; the live source is superseded by the committed snapshot files and the lake export (§3 non-goals, 2026-12-09; 034). FR-003/AC-006.2 as written need a spec decision — the current guard is 'the seed fails before any write on a missing or invalid file'.)
+- [ ] T-008 (2026-12-27 audit: same supersession as T-007; no live adapter exists and the seed opens no network connection.)
 - [x] T-009 (XNU-49: tests for `ProductMapper`, proven failing without the mapper; §8 fields, AC-003.1, AC-004.1, AC-004.2, AC-005.1, AC-006.1, FR-007 provenance)
 - [x] T-010 (XNU-49: `ProductMapper` with Zod validation of the record and the JSON tables, FR-004 to FR-007, FR-016; rejections name the field; wiring into the import pipeline arrives with T-015/T-016)
 - [x] T-011 (XNU-49: hostile-markup tests for `RichTextSanitizer`; proven failing without the module)
 - [x] T-012 (XNU-49: `RichTextSanitizer` on a fixed allowlist over `sanitize-html`, FR-008/AC-008.1; wiring into the import pipeline arrives with T-015/T-016)
 - [x] T-013 (XNU-49: deny-list tests with a test-only term, proven failing without the guard; report names the field, never the term, AC-009.1)
 - [x] T-014 (XNU-49: `DenyListGuard` reading `SEED_DENY_LIST_PATH`, fail-closed on missing/unreadable/empty list; wiring into the import pipeline arrives with T-015/T-016)
-- [ ] T-015 (partial, XNU-170: blend with a missing component stays a draft, a later import completes the link by `external_id`, the report names the missing component, and the publish gate refuses an open link — `postgres-catalog-snapshot-store.test.ts`, `catalog-flow.test.ts`, `e2e/blend-components.spec.ts`)
-- [ ] T-016
-- [ ] T-017
-- [ ] T-018
-- [ ] T-019
-- [ ] T-020
-- [ ] T-021
-- [ ] T-022
-- [ ] T-023
-- [ ] T-024
-- [ ] T-025
-- [ ] T-026
-- [ ] T-027
-- [ ] T-028
-- [ ] T-029
-- [ ] T-030
-- [ ] T-031
-- [ ] T-032
-- [ ] T-033
+- [ ] T-015 (partial, XNU-170: blend with a missing component stays a draft, a later import completes the link by `external_id`, the report names the missing component, and the publish gate refuses an open link — `postgres-catalog-snapshot-store.test.ts`, `catalog-flow.test.ts`, `e2e/blend-components.spec.ts`. 2026-12-27 audit: the rest of the matrix shipped on `PostgresCatalogSnapshotStore.apply` — an operator save survives a later snapshot (`postgres-catalog-snapshot-store.test.ts`, 006/FR-010, AC-010.1), a taken slug and a missing category are refused (`catalog-flow.test.ts`), and identity survives both import orders and re-import through identity pairs (T-037, XNU-303, AC-002.2). Remaining: the force overwrite with an audit record of the previous version, AC-010.2.)
+- [x] T-016 (2026-12-27 audit: the importer and its report ship as `PostgresCatalogSnapshotStore.apply` plus the summary JSON of `seed-cli.ts` — created, updated, unchanged, skipped, rejected, and missing components per stage; idempotency is proven by `seed-cli.test.ts` 'loads the compound snapshot and the food snapshot, then changes nothing the second time', AC-002.1.)
+- [ ] T-017 (2026-12-27 audit: no image stage exists in the committed-file seed — nothing in `tools/seed` fetches or inspects images (`sharp` is absent). FR-018/AC-018.1 as written are unaddressed; the spec needs an owner decision on whether the file-based catalog still imports images.)
+- [ ] T-018 (2026-12-27 audit: superseded with T-017 — no `ImageImporter` and no content-addressed image storage in the seed; `product-image` exists only as a schema.)
+- [x] T-019 (2026-12-27 audit: the glossary seed ships as `packages/adapters/src/import-glossary-cli.ts` with `import-glossary-cli.test.ts` (XNU-154, 006/FR-019) — terms land as drafts with origin `import`, and the refusal cases are tested there.)
+- [x] T-020 (2026-12-27 audit: the CLI runs inside the root `bun run seed`; `import-glossary-cli.test.ts` proves a second run creates no duplicate and keeps the terms (AC-019.1).)
+- [ ] T-021 (2026-12-27 audit: `ChecklistVerifier` was never built; `SEED_CHECKLIST_PATH` appears only in this plan and tasks file. FR-011/AC-011.1 are unenforced; the spec needs a decision — the committed-snapshot flow guards with the lake export verify and the catalog-ac exact-count suite instead.)
+- [ ] T-022 (2026-12-27 audit: same as T-021 — no checklist file is read anywhere in the code.)
+- [ ] T-023 (partial, 2026-12-27 audit: the fixed demo accounts ship in `UsageDemo` (T-035) with the fixed local password of FR-023; the generated-password path of FR-013/AC-013.1 (print once, absent from logs) is not part of the current design and stays unproven.)
+- [x] T-024 (2026-12-27 audit: `UsageDemo` seeds the operator and the twelve customers through the application use cases on real Postgres in `usage-demo.test.ts` and the e2e of T-032/T-034; the production refusal and the second-run no-op are proven in `seed-cli.test.ts`.)
+- [ ] T-025 (2026-12-27 audit: atomicity on an injected mid-run failure (NFR-001) and the printed duration (NFR-002) are not proven; the stages apply one store at a time and only the food stage is documented as re-runnable after a compound-stage commit. Remaining work before this box can close.)
+- [ ] T-026 (partial, 2026-12-27 audit: the import-run recorder ships — `catalog_import_runs` records started_at, finished_at, status, and the counts for every apply (`postgres-catalog-snapshot-store.ts`, test 'records an import run'); the duration is recorded in the table but not printed in the report, the NFR-002 residual.)
+- [x] T-027 (2026-12-27 audit: `bun run secrets` runs in CI (`.github/workflows/ci.yml`) over `packages/adapters/src/secret-scan.ts`; the generated-password log scan is not applicable — the current design has no generated passwords, FR-023 fixes the local password.)
+- [ ] T-028 (2026-12-27 audit: the live x-synth run this box describes is superseded by the committed snapshots and the lake export, same reversal as T-007/T-008; the checklist comparison no longer applies (T-021/T-022). The seed is exercised on real Postgres by `seed-cli.test.ts`, `usage-demo.test.ts`, and the CI e2e-guide-seed suite instead.)
+- [ ] T-029 (partial, 2026-12-27 audit: the file preflight ships inside `seed-cli.ts` — missing, unreadable, non-JSON, and non-list snapshot files are refused before the database opens, exit 2, 'nothing written' (`seed-cli.test.ts` 'refuses to open the database when a snapshot is missing or not JSON' and 'exits before opening a database when DATABASE_URL is absent'). Remaining: pending-migration and invalid-environment detection.)
+- [ ] T-030 (2026-12-27 audit: no `seed --check` subcommand exists; the preflight behavior of T-029 runs on every seed invocation.)
+- [x] T-031 (2026-12-27 audit: `ImportFoodsFromFile` is wired after the catalog stage in `seed-cli.ts` (with the keto batch), and its module graph is proven network- and model-free by `import-foods-from-file.test.ts` ('AC-018.1: the whole module graph has no network client and no model SDK'); a second run changes nothing (`seed-cli.test.ts`). The stages commit separately, which FR-021 already allows — recovery is a re-run.)
+- [x] T-032 (2026-12-27 audit: CI migrates its Postgres service and the `e2e-guide-seed` suite runs the real seed command against it — `tools/e2e/guide-seed.mjs` invokes `tools/seed/src/seed-cli.ts` and fails the job on a non-zero exit; the seeded result is proven through real screens in `e2e/guide-seed/*.spec.ts`, `e2e/catalog-seed.spec.ts`, and `e2e/stacks.spec.ts`.)
+- [ ] T-033 (2026-12-27 audit: `e2e/seed.spec.ts` with the four titled tests was never written; the acceptance coverage is scattered — demo accounts and the production refusal in `seed-cli.test.ts` on real Postgres, the published/draft product split in `e2e/catalog-seed.spec.ts` and `e2e/catalog-publish.spec.ts`, the mandatory second-factor enrollment for operators in `e2e/operators.spec.ts`, and the imported food search in `e2e/catalog-seed.spec.ts` and the nutrition suites. Close this box by writing the titled spec or by re-deriving the acceptance map in the spec.)
 - [x] T-034
 - [x] T-035
 - [x] T-036 (XNU-72 fatia 2: `e2e/stacks.spec.ts` prova AC-024.1 na suíte principal do CI e2e contra Postgres real)
