@@ -48,6 +48,10 @@ snapshot() {
     done'
 }
 
+started() {
+  server bash -c 'until systemctl is-system-running 2>/dev/null | grep -qE "running|degraded"; do sleep 0.5; done'
+}
+
 docker build -q -t "$image" "$root/infra/server/test" >/dev/null
 docker network create --ipv6 --subnet "$subnet6/64" "$name" >/dev/null
 # systemd needs a cgroup it can write, and mounts. The network rules stay in the container's own
@@ -64,7 +68,7 @@ pass "shellcheck"
 client ssh-keygen -q -t ed25519 -N '' -C owner -f /root/key
 client cat /root/key.pub | docker exec -i "$name-server" bash -c 'mkdir -p -m 700 /root/.ssh
   { printf "no-pty,command=\"echo use admin\" "; cat; } > /root/.ssh/authorized_keys'
-server bash -c 'until systemctl is-system-running 2>/dev/null | grep -qE "running|degraded"; do sleep 0.5; done'
+started
 
 echo "== first run, and the return of the rules"
 out="$(setup 15)" || { printf '%s\n' "$out" >&2; fail "first run"; }
@@ -102,17 +106,18 @@ expect "(publickey)" "$(clear_count; client ssh -o StrictHostKeyChecking=no -o U
 expect "uid=0" "$(sign_in admin 'sudo id')" "admin has sudo"
 
 echo "== ports (AC-003.1, inside the network of the drill)"
-server bash -c 'for port in 443 5432 8788; do (nc -6 -lk "$port" >/dev/null 2>&1 &) ; (nc -4 -lk "$port" >/dev/null 2>&1 &) ; done'
+server bash -c 'for port in 80 443 5432 8788; do (nc -6 -lk "$port" >/dev/null 2>&1 &) ; (nc -4 -lk "$port" >/dev/null 2>&1 &) ; done'
 address4="$(docker inspect -f "{{(index .NetworkSettings.Networks \"$name\").IPAddress}}" "$name-server")"
 address6="$(docker inspect -f "{{(index .NetworkSettings.Networks \"$name\").GlobalIPv6Address}}" "$name-server")"
 for address in "$address4" "$address6"; do
   clear_count
   reaches "$address" 22 || fail "22 answers on $address"
+  reaches "$address" 80 || fail "80 answers on $address"
   reaches "$address" 443 || fail "443 answers on $address"
   if reaches "$address" 8788; then fail "8788 is closed on $address"; fi
   if reaches "$address" 5432; then fail "5432 is closed on $address"; fi
 done
-pass "22 and 443 answer; 5432 and 8788 do not, on IPv4 and IPv6"
+pass "22, 80 and 443 answer; 5432 and 8788 do not, on IPv4 and IPv6"
 for address in "$address4" "$address6"; do
   clear_count
   open="$(client bash -c 'open=0
@@ -148,4 +153,59 @@ expect "sshd refuses" "$(server bash /tmp/broken/infra/server/setup.sh 2>&1 || t
 server sshd -t && server cmp /repo/infra/server/files/sshd.conf /etc/ssh/sshd_config.d/10-xnurse.conf
 pass "the former sshd setting stays"
 expect "setup: 0 changes" "$(setup)" "the setup is complete again"
+
+# failing NAME PATTERN: the program NAME fails when its arguments match PATTERN.
+failing() {
+  server bash -c 'mkdir -p /opt/stub; real="$(command -v "$1")"
+    printf "#!/bin/bash\n[[ \"\$*\" == %s ]] && exit 1\nexec %s \"\$@\"\n" "$2" "$real" > "/opt/stub/$1"
+    chmod +x "/opt/stub/$1"' _ "$1" "$2"
+}
+stubbed="PATH=/opt/stub:/usr/sbin:/usr/bin:/sbin:/bin"
+heal() { server rm -rf /opt/stub; }
+variant=/opt/variant/infra/server
+new_rules() { server sed -i -E "s/ct count over [0-9]+/ct count over $1/" $variant/files/nftables.conf; }
+live() { server nft list table inet xnurse; }
+server bash -c 'mkdir /opt/variant && cp -r /repo/. /opt/variant'
+
+echo "== a service that does not take its settings (XNU-370)"
+server sed -i 's/^bantime = 1d/bantime = 2d/' $variant/files/fail2ban.local
+failing systemctl '*restart*fail2ban*'
+expect "fail2ban did not take" "$(server env "$stubbed" $variant/setup.sh 2>&1 || true)" "a failed restart stops the setup"
+heal
+expect "fail2ban uses its settings" "$(server $variant/setup.sh 2>&1)" "the next run repeats the restart"
+expect "172800" "$(server fail2ban-client get sshd bantime)" "the service has the new setting"
+
+echo "== rules that are not in use are never confirmed"
+new_rules 90
+failing systemd-run '*firewall-return*'
+expect "could not be armed" "$(server env "$stubbed" $variant/setup.sh 2>&1 || true)" "without a return the rules are not loaded"
+heal
+failing nft '-f\ */nftables.conf'
+expect "were not loaded" "$(server env "$stubbed" $variant/setup.sh 2>&1 || true)" "a failed load ends the setup"
+heal
+expect "nothing to do" "$(sign_in admin "sudo $variant/setup.sh confirm" || true)" "nothing waits after both failures"
+expect "ct count over 100" "$(live)" "the former rules stay in use"
+
+expect "until confirm" "$(server env FIREWALL_RETURN_SECONDS=4 $variant/setup.sh 2>&1)" "new rules load"
+sleep 6
+expect "ct count over 100" "$(live)" "they return to the confirmed ones"
+expect "former ones are back" "$(sign_in admin "sudo $variant/setup.sh confirm" || true)" "a late confirm fails"
+
+expect "until confirm" "$(server $variant/setup.sh 2>&1)" "new rules load again"
+sleep 1
+expect "exit 1" "$(failing systemctl '*enable\ nftables*'; server systemctl disable nftables 2>/dev/null
+  sign_in admin "sudo env $stubbed $variant/setup.sh confirm || echo exit 1")" "confirm fails when the rules cannot load at the next start"
+heal
+expect "at every start" "$(server $variant/setup.sh 2>&1)" "the next run enables them"
+expect "enabled" "$(server systemctl is-enabled nftables)" "the rules load at the next start"
+
+new_rules 80
+expect "until confirm" "$(server $variant/setup.sh 2>&1)" "a third set of rules waits"
+docker restart -t 20 "$name-server" >/dev/null
+started
+expect "ct count over 90" "$(live)" "after a restart the confirmed rules are in use"
+expect "not the ones that wait" "$(sign_in admin "sudo $variant/setup.sh confirm" || true)" "confirm refuses the rules that a restart removed"
+expect "until confirm" "$(server $variant/setup.sh 2>&1)" "the setup loads them again"
+sleep 1
+expect "rules stay" "$(sign_in admin "sudo $variant/setup.sh confirm")" "and they can be confirmed"
 echo "setup drill: every check passed"

@@ -23,6 +23,8 @@ export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 files="$here/files"
 state=/var/lib/xnurse-setup
+pending="$state/nftables.pending"
+returned="$state/nftables.returned"
 return_seconds="${FIREWALL_RETURN_SECONDS:-300}"
 packages=(
   age ca-certificates certbot curl fail2ban jq nftables nginx openssh-server postfix postgresql-16
@@ -33,16 +35,24 @@ changes=0
 fail() { echo "setup.sh: $1" >&2; exit "${2:-1}"; }
 changed() { changes=$((changes + 1)); echo "changed: $1"; }
 
-# Writes a file only when its content, mode, or owner differ. Succeeds when it wrote. The callers
-# read its result, which turns `set -e` off in here, so a failed write ends the script by itself.
+# Writes a file only when its content, mode, or owner differ.
 put() {
   local source="$1" target="$2" mode="${3:-644}" owner="${4:-root:root}"
-  if cmp -s "$source" "$target" && [ "$(stat -c '%a %U:%G' "$target")" = "$mode $owner" ]; then
-    return 1
-  fi
-  install -D -m "$mode" -o "${owner%:*}" -g "${owner#*:}" "$source" "$target" \
-    || fail "$target was not written"
+  if cmp -s "$source" "$target" && [ "$(stat -c '%a %U:%G' "$target")" = "$mode $owner" ]; then return; fi
+  install -D -m "$mode" -o "${owner%:*}" -g "${owner#*:}" "$source" "$target"
   changed "$target"
+}
+
+# activate NAME FILE COMMAND...: runs the command that makes a service read FILE. The content is
+# recorded only after the command succeeds, so a run that failed there is repeated by the next one.
+activate() {
+  local name="$1" file="$2" sum
+  shift 2
+  sum="$(sha256sum < "$file")"
+  if [ "$(cat "$state/active-$name" 2>/dev/null)" = "$sum" ]; then return; fi
+  "$@" || fail "$name did not take its new settings: run setup.sh again"
+  echo "$sum" > "$state/active-$name"
+  changed "$name uses its settings"
 }
 
 directory() {
@@ -96,12 +106,12 @@ create_users() {
     # Images that refuse root put a forced command before the key. Only the key itself passes.
     grep -oE '(ssh-(rsa|ed25519)|ecdsa-sha2-[a-z0-9-]+|sk-[a-z0-9@.-]+) [A-Za-z0-9+/=]+.*$' \
       /root/.ssh/authorized_keys > "$work/keys" || fail "root has no key that can be read"
-    put "$work/keys" /home/admin/.ssh/authorized_keys 600 "admin:$(id -gn admin)" || true
+    put "$work/keys" /home/admin/.ssh/authorized_keys 600 "admin:$(id -gn admin)"
   fi
   # The account has no password, so sudo cannot ask for one: the key is the credential.
   echo 'admin ALL=(ALL:ALL) NOPASSWD: ALL' > "$work/sudoers"
   visudo -cqf "$work/sudoers" || fail "invalid sudo rule"
-  put "$work/sudoers" /etc/sudoers.d/90-xnurse-admin 440 || true
+  put "$work/sudoers" /etc/sudoers.d/90-xnurse-admin 440
 }
 
 create_directories() {
@@ -134,7 +144,7 @@ install_bun() {
   echo "$sum  $work/bun.zip" | sha256sum --check --status || fail "the checksum of Bun does not match"
   unzip -q "$work/bun.zip" -d "$work"
   directory "/opt/xnurse/bun/$version" 755 root:root
-  put "$work/$name/bun" "$target" 755 || true
+  put "$work/$name/bun" "$target" 755
   [ "$("$target" --version)" = "$version" ] || fail "Bun does not start"
 }
 
@@ -143,11 +153,11 @@ set_system() {
     timedatectl set-timezone Etc/UTC
     changed "clock in UTC"
   fi
-  if put "$files/sysctl.conf" /etc/sysctl.d/60-xnurse.conf; then systemctl restart systemd-sysctl; fi
-  if put "$files/journald.conf" /etc/systemd/journald.conf.d/xnurse.conf; then
-    systemctl restart systemd-journald
-  fi
-  put "$files/apt-upgrades.conf" /etc/apt/apt.conf.d/60xnurse-upgrades || true
+  put "$files/sysctl.conf" /etc/sysctl.d/60-xnurse.conf
+  activate sysctl "$files/sysctl.conf" systemctl restart systemd-sysctl
+  put "$files/journald.conf" /etc/systemd/journald.conf.d/xnurse.conf
+  activate journald "$files/journald.conf" systemctl restart systemd-journald
+  put "$files/apt-upgrades.conf" /etc/apt/apt.conf.d/60xnurse-upgrades
   # A container shares the swap of its host, so the test of this script makes none.
   if ! systemd-detect-virt --quiet --container; then set_swap; fi
 }
@@ -168,55 +178,86 @@ set_swap() {
 }
 
 set_services() {
-  if put "$files/postgresql.conf" /etc/postgresql/16/main/conf.d/xnurse.conf; then
-    systemctl restart postgresql@16-main
-  fi
+  put "$files/postgresql.conf" /etc/postgresql/16/main/conf.d/xnurse.conf
+  activate postgresql "$files/postgresql.conf" systemctl restart postgresql@16-main
   # The welcome page of nginx is not part of the product. The product pages come with T-015.
   if [ -L /etc/nginx/sites-enabled/default ]; then
-    rm /etc/nginx/sites-enabled/default
-    nginx -tq
-    systemctl reload-or-restart nginx
+    rm -f "$state/active-nginx" /etc/nginx/sites-enabled/default
     changed "nginx without its welcome page"
   fi
-  if put "$files/fail2ban.local" /etc/fail2ban/jail.d/xnurse.local; then systemctl restart fail2ban; fi
+  nginx -tq
+  activate nginx /etc/nginx/nginx.conf systemctl reload-or-restart nginx
+  put "$files/fail2ban.local" /etc/fail2ban/jail.d/xnurse.local
+  activate fail2ban "$files/fail2ban.local" systemctl restart fail2ban
 }
 
 # A setting that sshd refuses would close the server at its next start, so it goes back.
-put_sshd() {
-  local target="$2"
+put_sshd() { # put_sshd NAME SOURCE TARGET
+  local target="$3"
+  rm -f "$work/former"
   [ ! -e "$target" ] || cp -p "$target" "$work/former"
-  if put "$1" "$target"; then
-    if ! sshd -t; then
-      if [ -e "$work/former" ]; then cp -p "$work/former" "$target"; else rm "$target"; fi
-      fail "sshd refuses $1"
-    fi
-    systemctl try-reload-or-restart ssh
+  put "$2" "$target"
+  if ! sshd -t; then
+    if [ -e "$work/former" ]; then cp -p "$work/former" "$target"; else rm "$target"; fi
+    fail "sshd refuses $2"
   fi
+  activate "$1" "$2" systemctl try-reload-or-restart ssh
 }
 
-firewall_loaded() { nft list table inet xnurse >/dev/null 2>&1; }
+live_rules() { nft --stateless --terse list table inet xnurse 2>/dev/null; }
+
+# Whether the rules in use are the ones of a file. The file is loaded in an empty network, so that
+# both sides are written by nft itself.
+rules_are_live() {
+  local expected
+  expected="$(unshare --net sh -c 'nft -f "$1" && nft --stateless --terse list table inet xnurse' _ "$1" 2>/dev/null)" \
+    || return 1
+  [ -n "$expected" ] && [ "$expected" = "$(live_rules)" ]
+}
+
+confirmed() { grep -qx 'table inet xnurse' /etc/nftables.conf; }
+
+keep_firewall_at_start() {
+  if systemctl --quiet is-enabled nftables; then return; fi
+  systemctl --quiet enable nftables
+  changed "firewall rules load at every start"
+}
+
+forget_pending() {
+  systemctl stop xnurse-firewall-return.timer 2>/dev/null || true
+  rm -f "$pending"
+}
 
 set_firewall() {
   local desired="$files/nftables.conf"
   if systemctl --quiet is-active xnurse-firewall-return.timer; then
-    if cmp -s "$desired" "$state/nftables.pending"; then return; fi
+    if cmp -s "$desired" "$pending" && rules_are_live "$pending"; then return; fi
     fail "other firewall rules wait for confirm, or for their return"
   fi
   if cmp -s "$desired" /etc/nftables.conf; then
-    rm -f "$state/nftables.pending"
-    if ! firewall_loaded; then nft -f /etc/nftables.conf; changed "firewall loaded"; fi
+    keep_firewall_at_start
+    if ! rules_are_live /etc/nftables.conf; then nft -f /etc/nftables.conf; changed "firewall loaded"; fi
+    rm -f "$pending" "$returned"
     return
   fi
   nft --check -f "$desired" || fail "nftables refuses the rules"
-  install -m 600 "$desired" "$state/nftables.pending"
+  rm -f "$returned"
+  install -m 600 "$desired" "$pending"
   # The return is armed first. It loads the confirmed rules, or removes the table when none was.
   systemctl reset-failed xnurse-firewall-return.service 2>/dev/null || true
-  systemd-run --quiet --unit=xnurse-firewall-return --on-active="${return_seconds}s" \
+  if ! systemd-run --quiet --unit=xnurse-firewall-return --on-active="${return_seconds}s" \
     --timer-property=AccuracySec=1s /bin/sh -c "
-      rm -f $state/nftables.pending
+      mv $pending $returned
       if grep -qx 'table inet xnurse' /etc/nftables.conf; then exec nft -f /etc/nftables.conf; fi
-      exec nft delete table inet xnurse"
-  nft -f "$desired"
+      exec nft delete table inet xnurse"; then
+    forget_pending
+    fail "the return of the rules could not be armed, so they were not loaded"
+  fi
+  # nft loads a file whole or not at all, so the former rules are still in use after a failure.
+  if ! nft -f "$desired"; then
+    forget_pending
+    fail "the firewall rules were not loaded"
+  fi
   changed "firewall rules, until confirm"
 }
 
@@ -243,10 +284,10 @@ cmd_apply() {
   install_bun
   set_system
   set_services
-  put_sshd "$files/sshd.conf" /etc/ssh/sshd_config.d/10-xnurse.conf
+  put_sshd sshd "$files/sshd.conf" /etc/ssh/sshd_config.d/10-xnurse.conf
   set_firewall
   echo "setup: $changes changes"
-  if [ -e "$state/nftables.pending" ]; then
+  if [ -e "$pending" ]; then
     echo "next: in a NEW session of admin, run 'sudo $here/setup.sh confirm' within $return_seconds seconds"
   elif [ ! -e /etc/ssh/sshd_config.d/05-xnurse-close-root.conf ]; then
     echo "next: in a session of admin, run 'sudo $here/setup.sh close-root'"
@@ -254,20 +295,24 @@ cmd_apply() {
 }
 
 cmd_confirm() {
-  local pending="$state/nftables.pending" age waited
+  local age waited
   admin_session
   if [ ! -e "$pending" ]; then
-    grep -qx 'table inet xnurse' /etc/nftables.conf || fail "no rules wait for confirm: run setup.sh again"
+    [ ! -e "$returned" ] || fail "the new rules were not confirmed in time and the former ones are back: run setup.sh again"
+    if ! confirmed || ! rules_are_live /etc/nftables.conf; then fail "no rules wait for confirm: run setup.sh again"; fi
+    keep_firewall_at_start
     echo "confirm: nothing to do"
     return
   fi
   # A session older than the rules proves nothing: they accept every open connection.
   waited=$(( $(date +%s) - $(stat -c %Y "$pending") ))
   [ "$age" -lt "$waited" ] || fail "this session is older than the rules: open a new one"
+  rules_are_live "$pending" || fail "the rules in use are not the ones that wait for confirm: run setup.sh again"
   systemctl stop xnurse-firewall-return.timer 2>/dev/null || true
-  if [ ! -e "$pending" ] || ! firewall_loaded; then fail "the former rules came back: run setup.sh again"; fi
-  put "$pending" /etc/nftables.conf 755 || true
-  systemctl --quiet enable nftables
+  # The return may have run between the check and the stop.
+  if [ ! -e "$pending" ] || ! rules_are_live "$pending"; then fail "the former rules came back: run setup.sh again"; fi
+  put "$pending" /etc/nftables.conf 755
+  keep_firewall_at_start
   rm "$pending"
   echo "confirm: the firewall rules stay"
 }
@@ -275,7 +320,7 @@ cmd_confirm() {
 cmd_close_root() {
   local age
   admin_session
-  put_sshd "$files/sshd-close-root.conf" /etc/ssh/sshd_config.d/05-xnurse-close-root.conf
+  put_sshd close-root "$files/sshd-close-root.conf" /etc/ssh/sshd_config.d/05-xnurse-close-root.conf
   echo "close-root: only admin signs in"
 }
 
