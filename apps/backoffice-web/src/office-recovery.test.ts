@@ -310,6 +310,8 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
         await press(control(host, dialog), 'Publicar no site');
         await waitText(host, /publicação da recomendação/u);
         expect(host.querySelector(id('site-refresh-pending'))).toBeNull();
+        expect(host.querySelector('[aria-label="Remover recomendação"]')).not.toBeNull();
+        expect(host.textContent).toContain('Recomendações clínicas');
       });
     } finally {
       await client.adminDeleteProductRecommendation(token, supply, saved.id);

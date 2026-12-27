@@ -89,6 +89,9 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     expect((await publicEntries(request)).map((product) => product.name)).not.toContain(formula);
 
     // 3. The editor completes the required summaries and publishes, like any other product.
+    // The approved formula is stored as a supplement, so it is listed on that desk.
+    await page.getByRole('link', { name: 'Suplementos' }).first().click();
+    await expect(page).toHaveURL(/\/farmacologia\/suplementos$/u);
     await page.getByLabel('Buscar neste catálogo').fill(formula);
     await page.getByRole('link', { name: formula }).click();
     await openSheetTab(page, 'Textos');

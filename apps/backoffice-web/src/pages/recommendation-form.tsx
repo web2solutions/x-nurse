@@ -110,7 +110,7 @@ export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revi
   };
 
   return (
-    <Card>
+    <Card data-testid="clinical-recommendations">
       {writeDialog}
       <CardHeader>
         <CardTitle>{t('Recomendações clínicas', 'Clinical recommendations')}</CardTitle>
@@ -142,7 +142,12 @@ export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revi
               <p lang="en">{row.evidenceKindEn}</p>
               <p>
                 {row.citation
-                  ? row.citation.title
+                  ? [
+                    row.citation.title,
+                    row.citation.journal,
+                    row.citation.year,
+                    row.citation.publicId,
+                  ].filter((part) => part !== null && part !== '').join(' · ')
                   : t('Sem publicação ligada', 'No linked publication')}
               </p>
             </div>

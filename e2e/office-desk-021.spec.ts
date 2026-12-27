@@ -1,5 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import { origins } from './origins';
@@ -30,12 +33,21 @@ async function ensureCatalog() {
       { env: process.env, encoding: 'utf8' },
     );
     expect(seeded.status, `${seeded.stdout}\n${seeded.stderr}`).toBe(0);
-    const guides = spawnSync(
+    const guides = JSON.parse(readFileSync('seed/peptide-guide.json', 'utf8')) as {
+      guides: { slug: string }[];
+    };
+    const wanted = ['bpc-157', 'acetic-acid-water'];
+    const rows = guides.guides.filter((row) => wanted.includes(row.slug));
+    expect(rows).toHaveLength(wanted.length);
+    const dir = mkdtempSync(join(tmpdir(), 'desk-guide-'));
+    const file = join(dir, 'guide.json');
+    writeFileSync(file, JSON.stringify({ guides: rows }));
+    const imported = spawnSync(
       process.execPath,
-      new EngineeringProcess().cliArguments('packages/adapters/src/import-guides-cli.ts'),
+      new EngineeringProcess().cliArguments('packages/adapters/src/import-guides-cli.ts', [file]),
       { env: process.env, encoding: 'utf8' },
     );
-    expect(guides.status, `${guides.stdout}\n${guides.stderr}`).toBe(0);
+    expect(imported.status, `${imported.stdout}\n${imported.stderr}`).toBe(0);
   } finally {
     await client.query('SELECT pg_advisory_unlock($1::bigint)', [SEED_LOCK]);
     await client.end();

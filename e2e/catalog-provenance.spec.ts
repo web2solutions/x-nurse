@@ -35,9 +35,11 @@ async function openFact(page: Page, field: string, label: string) {
 
 async function openProduct(page: Page, slug: string, name: string, tab?: string) {
   const search = page.getByLabel('Buscar neste catálogo');
-  if (!await search.isVisible()) {
-    await page.getByRole('tab', { name: 'Lista', exact: true }).click();
+  const listTab = page.getByRole('tab', { name: 'Lista', exact: true });
+  if (!await search.isVisible() && await listTab.isVisible()) {
+    await listTab.click();
   }
+  await expect(search).toBeVisible();
   await search.fill(slug);
   await page.getByTestId('catalog-table').getByRole('link', { name, exact: true }).click();
   await expect(page).toHaveURL(/\/catalogo\/[\w-]+$/u);

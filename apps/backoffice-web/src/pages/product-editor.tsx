@@ -694,11 +694,12 @@ export function ProductEditorPage() {
       return;
     }
     let tab = 'dados-de-uso';
-    if (field === 'name' || field === 'slug' || field === 'type' || field === 'categoryId') {
+    if (field === 'name' || field === 'slug' || field === 'type' || field === 'categoryId'
+      || field === 'recommendation.publication') {
       tab = 'identidade';
     } else if (field.startsWith('summary.') || field.startsWith('description.')) {
       tab = 'textos';
-    } else if (!['halfLife', 'primaryRoute', 'vialSize', 'commonDose', 'storageTemperature', 'regulatoryStatus', 'sealedShelfDays', 'reconstitutedShelfDays', 'doseFrequency', 'evidenceGrade', 'safetyGrade'].includes(field) && field.includes('.')) {
+    } else if (guideSections.some(([section]) => field === section || field.startsWith(`${section}.`))) {
       tab = 'guia';
     }
     if (location.hash !== `#${tab}`) {
