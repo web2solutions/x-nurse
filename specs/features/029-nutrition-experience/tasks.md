@@ -35,7 +35,7 @@ test passes through the real screen, the API, and Postgres.
 | T-028 | The diet text as a game | FR-046 / AC-046.1 | T-025 | Seed test: one statement for each paragraph. e2e by keyboard |
 | T-029 | The dish in 3D, over its drawing | FR-004, NFR-001, decision 0050 | T-030 | Scene test for every food, and e2e with and without reduced motion |
 | **D4** | **Agora and Semana (XNU-343, after XNU-330)** | | | |
-| T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1 | T-001 | Unit for size and fallback, and e2e for the text |
+| T-030 | Plate and food drawings, with the category as fallback | FR-004 / AC-004.1, AC-004.2 | T-001 | Unit for size and fallback, and e2e for the text and the fig |
 | T-031 | Size control that keeps its drag | FR-007, NFR-002 / AC-007.1 | T-030 | e2e: mouse from end to end, keyboard, and 2 seconds of network delay |
 | T-032 | Migration, store, export, and deletion of the planned dish | FR-021, FR-022 | T-001 | Isolation, export, and deletion tests |
 | T-033 | `NextMeal` rule and endpoint | FR-010 / AC-010.1, AC-010.2, AC-010.3 | T-032 | Unit and e2e |

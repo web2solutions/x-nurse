@@ -17,7 +17,7 @@ describe('029/FR-004 a dish drawn from its foods and grams', () => {
     expect(drawingOf(food('Suco de Maçã', 'Bebidas'))).toBe('drink');
     expect(drawingOf(food('Tainha', 'Frutos do Mar'))).toBe('fish');
     expect(drawingOf(food('Maracujá', 'Frutas'))).toBe('apple');
-    // A food of the catalog never borrows the drawing of another one the member can tell apart.
+    // 029/AC-004.2: a food never borrows the drawing of another the member can tell apart.
     expect([
       ['Atum', 'Carnes'], ['Laranja', 'Frutas'], ['Limão', 'Frutas'], ['Alho', 'Vegetais'],
       ['Cebolinha', 'Vegetais'], ['Pimentão vermelho', 'Vegetais'], ['Pimentão verde', 'Vegetais'],

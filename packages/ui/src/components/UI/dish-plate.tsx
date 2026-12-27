@@ -825,7 +825,14 @@ export const DishPlate = memo(({
         {placed.map(({
           key, drawing, x, y, size,
         }) => (
-          <g key={key} data-testid="dish-food" transform={`${'translate('}${x.toFixed(1)} ${y.toFixed(1)})`}>{drawings[drawing](size)}</g>
+          <g
+            key={key}
+            data-testid="dish-food"
+            data-drawing={drawing}
+            transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}
+          >
+            {drawings[drawing](size)}
+          </g>
         ))}
       </g>
       <path d="M-82-47A94 94 0 0 1-31-89" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap={'round'} opacity="0.75" />

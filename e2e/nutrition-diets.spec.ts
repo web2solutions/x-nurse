@@ -961,6 +961,20 @@ test('029/AC-004.1 the drawn food grows with the portion, and its name and grams
   await expect(page.getByTestId('recipe-portions')).toHaveText('0,5 porção');
 });
 
+test('029/AC-004.2 a fig keeps its own drawing and does not borrow the grape', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const a = await member(request, 'diet-fig');
+  const recipe = (await listRecipes(request, a.token, 'q=Figo')).recipes
+    .find(({ name }) => name === 'Figo com ricota e mel');
+  expect(recipe).toBeDefined();
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto(`/nutricao/receitas/${recipe!.id}`);
+  await expect(page.getByTestId('catalog-recipe-items')).toContainText('Figo');
+  await expect(page.locator('[data-testid="dish-food"][data-drawing="fig"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="dish-food"][data-drawing="grape"]')).toHaveCount(0);
+});
+
 test('029/AC-035.1 a diet tag that is not saved returns to its previous state and says so', async ({ page, request }) => {
   test.setTimeout(180_000);
   const a = await member(request, 'diet-tag-fail');
