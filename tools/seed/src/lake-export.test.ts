@@ -89,7 +89,7 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
       version: number; jsonl: Record<string, string>; seeds: Record<string, string>;
       tables: string[]; demos: number; customers: number; counts: Record<string, number>;
     };
-    expect(manifest.tables).toHaveLength(46);
+    expect(manifest.tables).toHaveLength(47);
     expect(manifest.counts.glossary_terms).toBe(1);
     expect(manifest.counts.guide_articles).toBe(1);
     expect(manifest.counts.nutrient_estimates).toBe(0);
@@ -100,7 +100,7 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
     expect(manifest.customers).toBe(0);
     expect(manifest.version).toBe(1);
     expect(Object.keys(manifest.seeds)).toHaveLength(33);
-    expect(Object.keys(manifest.jsonl)).toHaveLength(46);
+    expect(Object.keys(manifest.jsonl)).toHaveLength(47);
     const products = await readFile(join(dir, 'products.jsonl'), 'utf8');
     expect(products).toContain('Hidden');
     expect(products).toContain('"lifecycle": "draft"');
@@ -118,6 +118,9 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
     const terms = await readFile(join(dir, 'glossary_terms.jsonl'), 'utf8');
     expect(terms).toContain('private-edit');
     expect(terms).toContain('"state": "published"');
+    const publications = await readFile(join(dir, 'publications.jsonl'), 'utf8');
+    expect(publications).toContain('visible-text');
+    expect(publications).not.toContain('published_by');
     const recommendations = await readFile(join(dir, 'guide_recommendations.jsonl'), 'utf8');
     expect(recommendations).toContain('private-recommendation');
     expect(manifest.counts.guide_recommendation_publications).toBe(5);
@@ -128,6 +131,41 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
       .not.toContain('version-2');
     expect(open(key, await readFile(join(dir, 'demo.sealed')))).toBe('[]');
     expect(open(customerKey, await readFile(join(dir, 'customer.sealed')))).toBe('[]');
+  } finally {
+    await db.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}, 120_000);
+
+test('034/T-002 AC-025.3 group formula rows stay out of catalog JSONL', async () => {
+  const db = await dryRunDatabase();
+  const root = await mkdtemp(join(tmpdir(), 'lake-group-'));
+  const key = randomBytes(32);
+  const customerKey = randomBytes(32);
+  try {
+    await migrateUp(db, migrationsDirectory);
+    await db.query(`INSERT INTO groups (id, group_id)
+      VALUES ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000021');
+      INSERT INTO products (id, slug, name, type, category_id, lifecycle, visibility,
+        creator_group_id, compounded)
+        SELECT '00000000-0000-4000-8000-000000000022', 'group-formula', 'GroupFormulaSecret',
+          'peptide', id, 'draft', 'group', '00000000-0000-4000-8000-000000000021', true
+        FROM product_categories WHERE slug = 'compounded';
+      INSERT INTO product_formula_components (product_id, position, name, quantity, unit)
+        VALUES ('00000000-0000-4000-8000-000000000022', 0, 'SecretPeptide', 12.5, 'mg');`);
+    const dir = await LocalCatalog.snapshot(root, key, async (statement) => {
+      const [rows] = await db.query(statement);
+      return rows.map((row) => {
+        if (typeof row !== 'object' || row === null) throw new Error('Expected a database row');
+        return row;
+      });
+    }, customerKey);
+    const products = await readFile(join(dir, 'products.jsonl'), 'utf8');
+    const formulas = await readFile(join(dir, 'product_formula_components.jsonl'), 'utf8');
+    expect(products).not.toContain('GroupFormulaSecret');
+    expect(products).not.toContain('group-formula');
+    expect(formulas).not.toContain('SecretPeptide');
+    expect(formulas).not.toContain('12.5');
   } finally {
     await db.close();
     await rm(root, { recursive: true, force: true });
