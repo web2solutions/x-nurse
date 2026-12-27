@@ -39,7 +39,9 @@ into the committed recipe file. Four things follow from that:
 
 - Editing the name, the diets, the portions, or the foods of a recipe in the backoffice. Such a correction is asked for in a note and arrives with the recipe file.
 - Creating a recipe, and reviewing recipes that a member wrote. Those are private to the member.
-- Changing the review rules of 029/FR-033, FR-034, and FR-042, or the limits of a diet.
+- Changing the review rules of 029/FR-033, FR-034, and FR-042, or the limits of a diet. The minimums
+  stay the same. What changes is only what members see while a new version breaks a rule: the
+  version they had (section 10).
 - An API or a service of its own. The area is part of the backoffice: its routes are routes of the backoffice API (`/v1/admin`), with the operator session, the role matrix, and the audit of 003.
 - Any change to the hosted database. It is written only when the owner turns that on (019/FR-011).
 
@@ -263,5 +265,5 @@ them.
 | 2026-12-26 | Amended by order of the owner: the preparation is edited in the backoffice (FR-025 to FR-028). Salt was considered and left out by the owner | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner states that the reviewer has no API of its own, because it is part of the backoffice (section 3) | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-009 states the bound of the undo on the server, which the plan already had. The six seconds on the screen do not change | Claude Code for Eduardo Almeida |
-| 2026-12-27 | A new version of a published recipe that breaks a rule waits, and members keep the one they had (AC-002.2, section 10, and 029/FR-034). The owner was asked to choose between this and hiding the recipe, with this one recommended, and answered "arrume tudo e termine" | Claude Code for Eduardo Almeida |
-| 2026-12-27 | Done, by the same answer of the owner, who was asked about closing the spec together with that rule. Pull request 340 is merged only with green CI | Claude Code for Eduardo Almeida |
+| 2026-12-27 | A new version of a published recipe that breaks a rule waits, and members keep the one they had (section 3, AC-002.2, section 10, and 029/FR-034). The owner was asked: "Se a versão nova de uma receita publicada quebra o mínimo, os membros ficam com a antiga?". The three answers offered were "Aprovo, 037 Done" (record the approval of the rule and of 037 as Done), "Aprovo só a regra" (037 returns to Implementing), and "Esconder a receita" (hide it from members). Claude Code recommended keeping the earlier version. The owner answered in free text: "arrume tudo e termine". It was read as the first answer | Claude Code for Eduardo Almeida |
+| 2026-12-27 | Done, by that same answer. Pull request 340 is merged only with green CI | Claude Code for Eduardo Almeida |
