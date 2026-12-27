@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Approved by Eduardo Almeida on 2026-12-24)
 - **Status:** Approved
 - **Author:** Grok Build for Eduardo Almeida
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
 
 ## 1. Constitution check
 
@@ -51,7 +51,9 @@ inventory. `e2e-main` keeps its first-run split because parallelism 4 already
 assigns a subset. The test step
 stores its exit status and returns success so the slice guard and `save_cache` can
 run. `save_cache` has no `when: always`. A later step restores the stored status.
-The isolated job requires every isolated suite slice file before that save.
+The isolated job requires every isolated suite slice file before that save. For that reason
+CircleCI still runs the later isolated suites after a failure. On GitHub Actions, which has no such
+rerun, `keep-e2e-status.sh` exits with the suite status and the job stops there (AC-010.5).
 The runner command does not pass `--retries`. Development keeps `retries: 0`. Other
 suites keep the retry count already set in their Playwright config.
 
@@ -74,7 +76,7 @@ Credit-charged options stay unset.
 | FR-007 | Unit suite uploads; browser jobs keep one store path | Parity of upload steps |
 | FR-008 | No credit-charged keys in `test-suites.yml` | Parity reads the suite file |
 | FR-009 | Workflow names and local scripts unchanged | Existing parity and package scripts |
-| FR-010 | Saved full slice on browser rerun; restored cache miss and CircleCI rerun miss fail closed; single-node first run requires the full inventory; slice cache saved only after every required file exists; runner argv without retry override | `smarter-browser`, `browser-gate`, and CircleCI parity tests |
+| FR-010 | Saved full slice on browser rerun; restored cache miss and CircleCI rerun miss fail closed; single-node first run requires the full inventory; slice cache saved only after every required file exists; runner argv without retry override; `keep-e2e-status.sh` ends the job on GitHub Actions (AC-010.5) | `smarter-browser`, `browser-gate`, and CircleCI parity tests |
 | FR-011 | Coverage identity uses the CircleCI workspace id; a verification rerun replaces a leftover shard receipt and writes a new one | Coverage-parts tests |
 | NFR-001–003 | Same gates and local commands | Existing suites plus doctor |
 

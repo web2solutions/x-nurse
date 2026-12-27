@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (Implementing)
 - **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-24
+- **Last updated:** 2026-12-27
 
 ## 1. Constitution check
 
@@ -42,6 +42,14 @@ a reason that ends in `no-credits-available` moves the variable and starts the v
 rule both call it through `bun run ci:gate`. The deploy adds `--hosted`, which also asks for
 `hosted-catalog-seed` from the same provider (019/FR-009).
 
+A verification stops at its first failure (FR-011) at three levels. The suite: the browser runner
+passes `--max-failures=1` and a coverage shard passes `--bail=1`. Playwright counts a failure only
+after the last retry, so an unstable test stops nothing. The job: `fail-fast` stops the other slices.
+On GitHub Actions, `keep-e2e-status.sh` also ends the isolated job at the first failed suite. The
+run: one `stop-after-*` job for each verification job calls `gh run cancel` when that job, or a job
+that it needs, failed. Those jobs check out nothing and hold only `actions: write`. The full local
+commands do not pass these options. CircleCI stops only the suite (027/AC-010.5).
+
 The README board is drawn as SVG from Linear. A script builds a commit that contains only the
 image and pushes it to `readme-status`, without a checkout.
 
@@ -55,6 +63,7 @@ image and pushes it to `readme-status`, without a checkout.
 | FR-006 | `RequiredGate`, `deploy-vercel.yml`, `AGENTS.md` | `cli.test.ts`, `deploy-provider-gate.test.ts` |
 | FR-008 | `README.md` | `readme.test.ts` |
 | FR-009, FR-010 | `LinearStatus`, `StatusBoard`, `publish-status.sh`, `readme-status.yml` | `board.test.ts` |
+| FR-011 | `SmarterBrowser`, `TestCommand`, `keep-e2e-status.sh`, `fail-fast` and the `stop-after-*` jobs of `ci.yml` | `smarter-browser.test.ts` with real Playwright, `selection.test.ts`, `provider-parity.test.ts`, `circleci-parity.test.ts`; runs with a failure made on purpose |
 | NFR-001 | Keys go through the environment and standard input | Sentinel credentials in the tests above; `bun run secrets` |
 | NFR-002 | Pinned actions, `permissions` per job | `provider-parity.test.ts` |
 | NFR-003 | 16 looks, 15 seconds apart | `cli.test.ts` |
@@ -102,6 +111,7 @@ The token is limited to this repository, with Actions read and Variables write o
 | The two files drift apart | The parity test removes and changes every command on each side and must fail |
 | A repeated refusal loops | One verification per commit; a refused run counts as one |
 | A branch reads a credential through a changed workflow | Credentials live in GitHub environments and a CircleCI context that only `main` can use; each token has the least access it can have |
+| A stopped run is taken for a verified commit | `RequiredGate` counts only the conclusion `success` |
 | The cost on GitHub Actions is unknown | The README says so; the first run replaces the sentence |
 
 ## 8. Decisions
