@@ -24,7 +24,7 @@ test('AC-015.1 footer opens real noindex catalogs and their details before launc
     }
     const normalized = exerciseName.toLowerCase();
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Exercícios' }).click();
     await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
     expect(await page.content()).toContain('noindex');
@@ -37,7 +37,7 @@ test('AC-015.1 footer opens real noindex catalogs and their details before launc
     }).toPass({ timeout: 60_000 });
     await expect(page.getByRole('heading', { level: 1, name: exerciseName })).toBeVisible();
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
     await expect(page).toHaveURL(/\/programas$/u, { timeout: 30_000 });
     expect(await page.content()).toContain('noindex');
@@ -71,9 +71,9 @@ test('AC-015.2 retired records have no catalog link', async ({ page }) => {
     await client.end();
   }
 
-  await page.goto(`${site}/exercicios`);
+  await page.goto(`${ptSite(site, '/exercicios')}`);
   await expect(page.getByText(exerciseName)).toHaveCount(0);
-  await page.goto(`${site}/programas`);
+  await page.goto(`${ptSite(site, '/programas')}`);
   await expect(page.getByText(programTitle)).toHaveCount(0);
 });
 
@@ -98,11 +98,11 @@ test('AC-015.3 launched catalogs and sitemap include only eligible details', asy
       await client.end();
     }
 
-    await page.goto(`${site}/exercicios`);
+    await page.goto(`${ptSite(site, '/exercicios')}`);
     expect(await page.content()).not.toContain('noindex');
     await expect(page.getByText(visibleExercise)).toBeVisible();
     await expect(page.getByText(additionalExercise)).toBeVisible();
-    await page.goto(`${site}/programas`);
+    await page.goto(`${ptSite(site, '/programas')}`);
     await expect(page.getByText(visibleProgram)).toBeVisible();
     await expect(page.getByText(hiddenProgram)).toHaveCount(0);
 
@@ -199,7 +199,7 @@ test('AC-015.4 public catalog responses and pages expose only navigation fields'
   expect(raw).not.toContain('memberId');
   expect(raw).not.toContain('http');
 
-  await page.goto(`${site}/programas`);
+  await page.goto(`${ptSite(site, '/programas')}`);
   const body = await page.content();
   expect(body).not.toContain(sourceKey);
   expect(body).not.toContain(externalId);

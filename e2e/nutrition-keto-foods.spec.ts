@@ -224,7 +224,7 @@ test('008/T-123 a later keto import collapses an existing twin, keeping its sour
           [[alternate, rowOf('Truta').sourceId]],
         );
         expect(mapped.rows).toEqual([{ food_id: oldId }, { food_id: oldId }]);
-        await page.goto(`${site}/alimentos?q=Truta`);
+        await page.goto(`${ptSite(site, '/alimentos')}?q=Truta`);
         await expect(page.locator(`[href="/alimentos/${oldId}"]`).first()).toBeVisible();
         await expect(page.locator(`[href="/alimentos/${duplicate}"]`)).toHaveCount(0);
       } finally {
@@ -274,7 +274,7 @@ test('008/T-123 a later keto import collapses an existing twin, keeping its sour
           importFoods(foodSnapshotFile([...pair].reverse()));
           expect(await read()).toEqual(merged);
           const cards = page.locator('[data-design="food-card"]').filter({ hasText: namePt });
-          await page.goto(`${site}/alimentos?q=${tag}`);
+          await page.goto(`${ptSite(site, '/alimentos')}?q=${tag}`);
           await expect(cards).toHaveCount(1);
           importFoods(foodSnapshotFile(changed));
           const split = await read();
@@ -355,9 +355,9 @@ async function verifyPartialSplit(page: Page, confirmFiber: boolean): Promise<vo
         const retained = confirmFiber ? 3 : 2;
         expect(split[1]).toMatchObject({ snapshot: 2, working: retained });
         const chart = page.getByTestId('nutrient-compare').getByTestId('compare-fiber');
-        await page.goto(`${site}/alimentos/${split[0]!.food_id}`);
+        await page.goto(`${ptSite(site, '/alimentos')}/${split[0]!.food_id}`);
         await expect(chart).toContainText('2 g');
-        await page.goto(`${site}/alimentos/${split[1]!.food_id}`);
+        await page.goto(`${ptSite(site, '/alimentos')}/${split[1]!.food_id}`);
         await expect(chart).toContainText(`${retained} g`);
       } finally {
         await client.query('DELETE FROM published_nutrients WHERE source_id = $1', [a.sourceId]);

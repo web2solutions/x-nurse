@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import {
   db, memberPassword, newEmail, signUpMember,
@@ -135,7 +135,7 @@ test('005/AC-035.1 the header is one row on every width, with a session and with
   test.setTimeout(240_000);
   await withEveryCatalog(request, async () => {
     await page.setViewportSize(wide);
-    await page.goto(`${site}/calculadoras`);
+    await page.goto(`${ptSite(site, '/calculadoras')}`);
     await page.evaluate(() => document.fonts.ready);
     await expect(banner(page).getByRole('link', { name: 'Entrar' })).toBeVisible();
     // Every catalog reached the header, shown or inside a closed panel.
@@ -150,7 +150,7 @@ test('005/AC-035.1 the header is one row on every width, with a session and with
     await page.getByLabel('Senha', { exact: true }).fill(memberPassword);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(/\/hoje$/u);
-    await page.goto(`${site}/calculadoras`);
+    await page.goto(`${ptSite(site, '/calculadoras')}`);
     await page.evaluate(() => document.fonts.ready);
     const avatar = page.getByRole('button', { name: `Conta de ${email}` });
     await expect(avatar).toBeVisible();
@@ -176,7 +176,7 @@ test('005/AC-035.2 AC-035.3 AC-035.5 Catálogos works by pointer and keyboard an
   test.setTimeout(240_000);
   await withEveryCatalog(request, async () => {
     await page.setViewportSize(wide);
-    await page.goto(`${site}/calculadoras`);
+    await page.goto(`${ptSite(site, '/calculadoras')}`);
     const nav = banner(page).getByRole('navigation', { name: 'Principal', exact: true });
     const control = catalogs(page);
     await expect(control).toHaveAttribute('aria-expanded', 'false');
@@ -213,7 +213,7 @@ test('005/AC-035.4 a phone opens the menu and the search over the page', async (
   test.setTimeout(240_000);
   await withEveryCatalog(request, async () => {
     await page.setViewportSize(phone);
-    await page.goto(`${site}/calculadoras`);
+    await page.goto(`${ptSite(site, '/calculadoras')}`);
     const heading = page.locator('h1');
     const before = await heading.boundingBox();
     await page.getByRole('button', { name: 'Abrir menu' }).click();
@@ -254,7 +254,7 @@ test('005/AC-035.4 a phone opens the menu and the search over the page', async (
 test('005/AC-035.6 enlarged text wraps and is not cut', async ({ page, request }) => {
   test.setTimeout(240_000);
   await withEveryCatalog(request, async () => {
-    await page.goto(`${site}/calculadoras`);
+    await page.goto(`${ptSite(site, '/calculadoras')}`);
     await expect(banner(page).getByRole('link', { name: 'Criar conta grátis' })).toBeVisible();
     await page.addStyleTag({ content: ':root { font-size: 200%; }' });
     await [390, 1024, 1440].reduce(async (previous, width) => {

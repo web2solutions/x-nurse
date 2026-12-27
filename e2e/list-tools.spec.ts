@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { seedFood } from './nutrition-support';
 import { db, seedProgram, withLaunchState } from './training-support';
@@ -33,7 +33,7 @@ test('AC-029.4, AC-029.5, AC-030.3 a band narrows the scene and the cards, and t
   const short = await steroid(request, '9HR');
   const long = await steroid(request, '10D');
   try {
-    await page.goto(`${site}/esteroides?q=E2E&via=Oral`);
+    await page.goto(`${ptSite(site, '/esteroides')}?q=E2E&via=Oral`);
     await expect(card(page, short.name)).toBeVisible();
     const bands = page.getByRole('navigation', { name: 'Duração' });
     await bands.getByRole('link', { name: /^Mais de 7 dias/u }).click();
@@ -44,7 +44,7 @@ test('AC-029.4, AC-029.5, AC-030.3 a band narrows the scene and the cards, and t
     await expect(card(page, short.name)).toHaveCount(0);
     await expect(bands.getByRole('link', { name: /^Mais de 7 dias/u })).toHaveAttribute('aria-current', 'true');
 
-    await page.goto(`${site}/esteroides?q=${encodeURIComponent(long.name)}`);
+    await page.goto(`${ptSite(site, '/esteroides')}?q=${encodeURIComponent(long.name)}`);
     await expect(page.getByRole('navigation', { name: 'Duração' })).toHaveCount(0);
     const panel = page.getByTestId('item-panel');
     await expect(async () => {
@@ -79,7 +79,7 @@ test('AC-029.6, AC-030.3 food cards read the published 100 g, and the opening ra
     ids.push(await seedFood(client, { namePt: `Meio ${tag}`, category: 'Carnes', nutrients: nutrients(30, 0, 5, 165) }));
     ids.push(await seedFood(client, { namePt: `Incompleto ${tag}`, category: 'Carnes', nutrients: { calories: 5 } }));
     await withLaunchState(false, async () => {
-      await page.goto(`${site}/alimentos?q=${tag}`);
+      await page.goto(`${ptSite(site, '/alimentos')}?q=${tag}`);
       const cards = page.locator('[data-design="food-card"]');
       const lean = cards.filter({ hasText: `Magro ${tag}` });
       await expect(lean.locator('[data-macro="protein"]')).toHaveText('25 g');
@@ -153,7 +153,7 @@ test('AC-029.4, AC-029.5 the stack list filters by its published weeks and keeps
   try {
     await seed('Curto', 6);
     await seed('Longo', 24);
-    await page.goto(`${site}/stacks?q=${tag}`);
+    await page.goto(`${ptSite(site, '/stacks')}?q=${tag}`);
     await expect(page.getByTestId('figure-list')).toHaveAttribute('data-figures', '2');
     await page.getByRole('navigation', { name: 'Duração' }).getByRole('link', { name: /^Mais de 16/u }).click();
     await expect(page).toHaveURL(/faixa=mais-de-16-semanas/u);
@@ -191,7 +191,7 @@ test('AC-029.4, AC-029.5 the program list filters by its published training days
     }));
     ids.push(await seedProgram(client, { title: `Um dia ${tag}`, days: [day('Único', 4)] }));
     await withLaunchState(false, async () => {
-      await page.goto(`${site}/programas`);
+      await page.goto(`${ptSite(site, '/programas')}`);
       await page.getByRole('navigation', { name: 'Dias de treino' }).getByRole('link', { name: /^7 dias/u }).click();
       await expect(page).toHaveURL(/faixa=7-dias/u);
       const cards = page.locator('main ul');

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { origins } from '../origins';
+import { origins, ptSite } from '../origins';
 import { createOperator, operatorPassword } from '../support';
 
 // XNU-72 (005/T-008, T-009): the home and catalog acceptance criteria proven on a database no
@@ -134,7 +134,7 @@ test('005/AC-002.1 three published peptides and one draft list three items with 
     // Same isolation on the page: the search term keeps only this test's items, so the
     // result count and the links are deterministic. The hero heading counts every
     // published peptide and is global by design; only its shape is asserted here.
-    await page.goto(`${site}/peptideos?q=${encodeURIComponent(`Contagem ${tag}`)}`);
+    await page.goto(`${ptSite(site, '/peptideos')}?q=${encodeURIComponent(`Contagem ${tag}`)}`);
     await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos/u })).toBeVisible();
     const results = page.getByRole('region', { name: 'Resultados' });
     await expect(results.getByText('3 itens', { exact: true })).toBeVisible();
@@ -170,7 +170,7 @@ test('005/AC-002.3 the category filter lists only its products and the address c
   });
 
   try {
-    await page.goto(`${site}/peptideos`);
+    await page.goto(`${ptSite(site, '/peptideos')}`);
     await page.locator('aside[aria-label="Filtros"]').getByRole('link', { name: /Categoria cat-filtro-a/u }).click();
     await expect(page).toHaveURL(new RegExp(`[?&]categoria=${first.slug}`, 'u'));
     await expect(page.locator('section[aria-label="Resultados"]')).toContainText('2 itens');
@@ -198,10 +198,10 @@ test('005/AC-001.1 current behavior pinned: the home search opens the match or t
   // Compile the search route while the API seeds run: a cold `next dev` compile under a
   // loaded machine takes longer than the default expect timeout, and the URL only
   // changes after the RSC response commits (measured at ~15.2s on this machine).
-  await request.get(`${site}/busca?q=aquecimento`);
+  await request.get(`${ptSite(site, '/busca')}?q=aquecimento`);
 
   try {
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     const search = page.locator('main').getByRole('search');
     const field = search.getByRole('combobox');
     await field.fill('bpc');
@@ -212,7 +212,7 @@ test('005/AC-001.1 current behavior pinned: the home search opens the match or t
     // still be compiling cold here, so the URL assertion gets the navigation budget.
     await expect(page).toHaveURL(new RegExp(`/peptideos/bpc-e2e-${tag}`, 'u'), { timeout: 90_000 });
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     const again = page.locator('main').getByRole('search');
     const secondField = again.getByRole('combobox');
     await secondField.fill(miss);

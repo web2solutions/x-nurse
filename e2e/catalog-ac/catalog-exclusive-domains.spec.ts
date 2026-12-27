@@ -6,7 +6,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import EngineeringProcess from '../../tools/tooling/engineering-process.mjs';
-import { origins } from '../origins';
+import { origins, ptSite } from '../origins';
 import {
   accountId, api, bearer, db, foodSnapshotFile, importFoods, logInto, logMeal, member,
   readDay, seedFood, shiftDay,
@@ -99,7 +99,7 @@ async function publicFoods(request: APIRequestContext, query = ''): Promise<Publ
 async function expectPublicFoodHeading(page: Page, request: APIRequestContext): Promise<void> {
   await expect.poll(async () => {
     const count = (await publicFoods(request)).length;
-    await page.goto(`${site}/alimentos`);
+    await page.goto(`${ptSite(site, '/alimentos')}`);
     const heading = await page.getByRole('heading', { level: 1 }).innerText();
     return heading === `${count} alimentos`;
   }, { timeout: 20_000 }).toBe(true);
@@ -111,7 +111,7 @@ async function expectHomeFoodCount(
 ): Promise<void> {
   await expect.poll(async () => {
     const count = (await publicFoods(request)).length;
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     const label = count === 1 ? 'alimento' : 'alimentos';
     const shown = await page.locator('[data-live-count="food"]').innerText();
     return shown === `${count.toLocaleString('pt-BR')} ${label}`;
@@ -288,16 +288,16 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     (food.namePt ?? '').includes('Serenoa') || (food.nameEn ?? '').includes('Serenoa')
   ))).toBe(false);
 
-  await page.goto(`${site}/alimentos?q=${encodeURIComponent(leftoverName)}`);
+  await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(leftoverName)}`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('0 alimentos');
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: leftoverName })).toHaveCount(0);
-  await page.goto(`${site}/alimentos?q=${encodeURIComponent(ordinaryName)}`);
+  await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(ordinaryName)}`);
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: ordinaryName })).toBeVisible();
-  await page.goto(`${site}/alimentos?q=${encodeURIComponent(item.scientificName)}`);
+  await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(item.scientificName)}`);
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: item.scientificName })).toHaveCount(0);
-  await page.goto(`${site}/alimentos?q=Serenoa`);
+  await page.goto(`${ptSite(site, '/alimentos')}?q=Serenoa`);
   await expect(page.locator('[data-design="food-card"]').filter({ hasText: 'Serenoa' })).toHaveCount(0);
-  await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Suplementos')}`);
+  await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Suplementos')}`);
   await page.getByRole('button', { name: proteinRanking }).click();
   await expect(page.getByRole('list', { name: proteinRanking })).toContainText(ordinaryName);
   await expect(page.getByRole('list', { name: proteinRanking })).not.toContainText(leftoverName);
@@ -325,18 +325,18 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
 
   await expectHomeFoodCount(page, request);
 
-  await page.goto(`${site}/suplementos?q=${encodeURIComponent(item.scientificName)}`);
+  await page.goto(`${ptSite(site, '/suplementos')}?q=${encodeURIComponent(item.scientificName)}`);
   await expect(page.getByRole('link', { name: item.scientificName })).toBeVisible();
-  await page.goto(`${site}/suplementos/serenoa`);
+  await page.goto(`${ptSite(site, '/suplementos')}/serenoa`);
   await expect(page.getByText('Serenoa repens', { exact: true })).toBeVisible();
 
-  const leftoverPage = await request.get(`${site}/alimentos/${leftoverId}`);
+  const leftoverPage = await request.get(`${ptSite(site, '/alimentos')}/${leftoverId}`);
   expect(leftoverPage.status()).toBe(404);
   const leftoverApi = await request.get(`${api}/v1/public/alimentos/${leftoverId}`);
   expect(leftoverApi.status()).toBe(404);
 
   await withLaunchState(true, async () => {
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent(leftoverName)}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(leftoverName)}`);
     await expect(page.locator('[data-design="food-card"]').filter({ hasText: leftoverName })).toHaveCount(0);
     const launched = await publicFoods(request);
     expect(launched.map((food) => food.id)).not.toContain(leftoverId);
@@ -363,7 +363,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     expect(flaxText).not.toContain('fdcId');
     expect(Object.keys(flaxBody)).not.toContain('sourceId');
 
-    await page.goto(`${site}/alimentos/${flaxId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${flaxId}`);
     await expect(page.getByTestId('food-reading')).toContainText('Vitamina K');
     await expect(page.getByTestId('food-reading')).toContainText('4,3');
     await expect(page.getByText('Colágeno', { exact: true })).toHaveCount(0);
@@ -388,7 +388,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     expect(salamiText).not.toContain('fdcId');
     expect(Object.keys(salamiBody)).not.toContain('sourceId');
 
-    await page.goto(`${site}/alimentos/${salamiId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${salamiId}`);
     await expect(page.getByTestId('food-reading')).toContainText('Vitamina E');
     await expect(page.getByTestId('food-reading')).toContainText('0,22');
     const salamiHtml = await page.content();
@@ -399,26 +399,26 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
     expect(salamiHtml).not.toContain('sourceId');
   });
 
-  await page.goto(`${site}/controle-de-danos`);
+  await page.goto(`${ptSite(site, '/controle-de-danos')}`);
   await expect(page.getByRole('link', { name: 'Anastrozole' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'Proviron' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'AC-262536' })).toHaveCount(0);
   await expect(page.getByText(steroidCollateral)).toHaveCount(0);
   // XNU-329: the grid holds every item of the domain; a steroid or a SARM is never one of them.
-  await page.goto(`${site}/controle-de-danos?vista=grade`);
+  await page.goto(`${ptSite(site, '/controle-de-danos')}?vista=grade`);
   const cards = page.locator('[data-design="product-card"]');
   await expect(cards.filter({ hasText: 'Anastrozole' }).first()).toBeVisible();
   await expect(cards.filter({ hasText: 'Proviron' })).toHaveCount(0);
   await expect(cards.filter({ hasText: 'AC-262536' })).toHaveCount(0);
-  await page.goto(`${site}/esteroides`);
+  await page.goto(`${ptSite(site, '/esteroides')}`);
   await expect(page.getByRole('link', { name: 'Proviron' })).toBeVisible();
-  await page.goto(`${site}/esteroides/proviron`);
+  await page.goto(`${ptSite(site, '/esteroides')}/proviron`);
   await expect(page.getByText(steroidCollateral)).toBeVisible();
   await page.goto(`${site}/sarms`);
   await expect(page.getByRole('link', { name: 'AC-262536' })).toBeVisible();
-  await page.goto(`${site}/peptideos`);
+  await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('link', { name: 'BPC-157' })).toBeVisible();
-  await page.goto(`${site}/controle-de-danos`);
+  await page.goto(`${ptSite(site, '/controle-de-danos')}`);
   await expect(page.getByRole('link', { name: 'BPC-157' })).toHaveCount(0);
 
   const account = await member(request, 'leftover');
@@ -595,7 +595,7 @@ test('019/T-010 AC-006.2 exact twins merge and namesakes remain distinct', async
     expect(matches.map((food) => food.id).sort()).toEqual([...new Set(ids)].sort());
     expect(JSON.stringify(matches)).not.toContain(`harvest-${tag}`);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${site}/alimentos?q=${tag}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${tag}`);
     const cards = page.locator('[data-design="food-card"]').filter({ hasText: namePt });
     await expect(cards).toHaveCount(2);
     const amounts = await cards.locator('[data-macro="calories"]').allTextContents();
@@ -697,7 +697,7 @@ test('019/T-010 AC-006.3 confirmations and conflicts survive repeated imports', 
       const matches = await publicFoods(request, tag);
       expect(matches).toHaveLength(cases.length);
       expect(JSON.stringify(matches)).not.toContain(`internal-${tag}`);
-      await page.goto(`${site}/alimentos?q=${tag}`);
+      await page.goto(`${ptSite(site, '/alimentos')}?q=${tag}`);
       const cards = page.locator('[data-design="food-card"]');
       await expect(cards).toHaveCount(cases.length);
       await Promise.all(cases.map(async ({ winner }, index) => {

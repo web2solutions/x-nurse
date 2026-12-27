@@ -87,7 +87,9 @@ it('026/FR-001, 027/FR-004 runs every main browser file exactly once on GitHub A
     rmSync(saved);
     return share.split(' ');
   });
-  const expected = readdirSync('e2e').filter((file) => file.endsWith('.spec.ts') && file !== 'legal-acceptance.spec.ts');
+  const expected = readdirSync('e2e').filter((file) => (
+    file.endsWith('.spec.ts') && file !== 'legal-acceptance.spec.ts' && file !== 'clinic-proof-capture.spec.ts'
+  ));
   expect(files.sort()).toEqual(expected.map((file) => `e2e/${file}`).sort());
   ['', '4', '-1', 'x'].forEach((index) => {
     const result = suiteRun(directory, 'e2e-main', { XNU_CI_NODE_INDEX: index, XNU_CI_NODE_TOTAL: '4' });

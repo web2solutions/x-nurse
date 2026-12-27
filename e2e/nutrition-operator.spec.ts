@@ -395,7 +395,7 @@ test('XNU-127 a non-conflicted value confirms and publishes', async ({ page, req
   // the still unconfirmed calorie is omitted. The switch is shared across parallel workers,
   // so the read holds it through withLaunchState.
   await withLaunchState(true, async () => {
-    const res = await request.get(`${site}/alimentos/${foodId}`);
+    const res = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(res.status()).toBe(200);
     const html = await res.text();
     expect(html).toContain('Proteína');

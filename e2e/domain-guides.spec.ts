@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import {
   expect, test as base, type APIRequestContext, type Page,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -148,7 +148,7 @@ test('AC-029.2 a card draws the published structure, and the sequence when there
 });
 
 test('AC-030.1 the sheet opens with its sequence and the page starts at the top', async ({ page, long }) => {
-  await page.goto(`${site}/peptideos/${long.slug}`);
+  await page.goto(`${ptSite(site, '/peptideos')}/${long.slug}`);
   const opening = page.locator('[data-sheet-opening="peptide"]');
   await expect(opening.locator('[data-chain-viewer="9"]')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: long.name })).toBeVisible();

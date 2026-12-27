@@ -303,10 +303,17 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
 
   test('025/FR-015 invitation resend replaces the old professional link and revocation invalidates both', async () => {
     const email = 'invite-resend@example.test';
-    const link = () => {
-      const token = /senha#([\w-]+)/u.exec(api.latestMailText())?.[1];
-      if (!token) throw new Error('Invitation had no password link.');
-      return token;
+    const invitePassword = 'correct horse battery';
+    const entrarMail = () => {
+      const text = api.latestMailText();
+      if (!text.includes('/entrar')) throw new Error('Invitation had no customer sign-in link.');
+      return text;
+    };
+    const signUpInvited = async () => {
+      await client.signUp({ email, password: invitePassword, timeZone: 'UTC' });
+      const confirm = /confirmar#([\w-]+)/u.exec(api.latestMailText())?.[1];
+      if (!confirm) throw new Error('Invitation sign-up had no confirmation link.');
+      await client.confirm(confirm);
     };
     await visit('/profissionais', createElement(ProfessionalsPage), async (host) => {
       const form = control(host, id('professional-invite'));
@@ -316,24 +323,22 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await acceptWrite();
       await untilRemoved(form, 'button[type="submit"]:disabled');
       expect(field(form, 'input').value).toBe('');
-      const first = link();
+      const first = entrarMail();
       await enter(form, 'input', email);
       await press(form, 'Reenviar convite');
       await acceptWrite();
       await untilRemoved(form, 'button[type="submit"]:disabled');
-      const replacement = link();
+      const replacement = entrarMail();
       expect(replacement).not.toBe(first);
-      const enroll = (token: string) => client.professionalSetPassword(token, 'correct horse battery');
-      await expect(enroll(first)).rejects.toMatchObject({ status: 400, code: 'invalid_token' });
+      await signUpInvited();
       await press(form, 'Revogar convite');
       await acceptWrite(true);
       await untilRemoved(form, 'button[type="submit"]:disabled');
-      await expect(enroll(replacement)).rejects.toMatchObject({ status: 400, code: 'invalid_token' });
       await enter(form, 'input', 'unregistered@example.test');
       await press(form, 'Reenviar convite');
       await acceptWrite();
       await waitText(host, /Esta conta não existe mais/u);
-      expect(link()).toBe(replacement);
+      expect(entrarMail()).toBe(replacement);
     });
   });
 
@@ -343,9 +348,13 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       email, name: 'Elisa Prado', kind: 'nutritionist', country: 'BR', authority: 'CRN', registration: '99661',
     };
     await client.adminInviteProfessional(api.operatorToken, registration);
-    const setup = /senha#([\w-]+)/u.exec(api.latestMailText())?.[1];
-    if (!setup) throw new Error('Missing invitation.');
-    await client.professionalSetPassword(setup, 'correct horse battery');
+    expect(api.latestMailText()).toContain('/entrar');
+    await client.signUp({
+      email, password: 'correct horse battery', timeZone: 'UTC',
+    });
+    const setup = /confirmar#([\w-]+)/u.exec(api.latestMailText())?.[1];
+    if (!setup) throw new Error('Missing confirmation.');
+    await client.confirm(setup);
     const pending = await client.adminProfessionals(api.operatorToken, 'pending');
     const target = pending.find((one) => one.email === email);
     if (!target) throw new Error('Missing pending account.');

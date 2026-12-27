@@ -77,12 +77,21 @@ async function mount(path: string) {
 
 const password = 'correct horse battery';
 
+async function onboardInvitedProfessional(email: string) {
+  await client.signUp({ email, password, timeZone: 'UTC' });
+  const confirm = /confirmar#([\w-]+)/u.exec(server.latestMailText())?.[1];
+  if (!confirm) throw new Error('Missing customer confirmation link.');
+  await client.confirm(confirm);
+}
+
 async function openProfessional(email: string) {
-  const page = await mount('/profissional/entrar');
+  const { LocaleChoice } = await import('@x-nurse/i18n');
+  localStorage.setItem(LocaleChoice.storageKey, 'en');
+  const page = await mount('/entrar');
   try {
     await page.fill('input[name="email"]', email);
     await page.fill('input[name="password"]', password);
-    await page.button('Continue');
+    await page.button('Entrar');
     await page.find('input[name="code"]');
     return page;
   } catch (error) {
@@ -155,9 +164,8 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
     await client.adminInviteProfessional(server.operatorToken, {
       email, name: 'Ana Lopes', registration: '54321', kind: 'nutritionist', country: 'BR', authority: 'CRN',
     });
-    const token = /senha#([\w-]+)/u.exec(server.latestMailText())?.[1];
-    if (!token) throw new Error('Missing professional registration link.');
-    await client.professionalSetPassword(token, password);
+    expect(server.latestMailText()).toContain('/entrar');
+    await onboardInvitedProfessional(email);
     const page = await openProfessional(email);
     try {
       const secret = (await page.find('[data-testid="totp-secret"]')).textContent;

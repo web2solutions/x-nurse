@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext, type Browser, type Page,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import {
   accountId, api, bearer, db, holdRecipeCatalog, inviteProfessional, member, newEmail,
   recipeCatalogLockTimeout,
@@ -119,7 +119,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
   }
   try {
     await page.setViewportSize(glance);
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('[data-food-control="Grupo"]')).toBeVisible();
     const strip = page.locator('[data-food-control="Grupo"]');
@@ -147,7 +147,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(
       page.locator('[data-food-control="Dieta"]').getByRole('link', { name: /Cetogênica/ }),
     ).toBeVisible();
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Carnes')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Carnes')}`);
     const meatOnList = await page.locator('[data-design="food-card"] h3').first().textContent();
     expect(meatOnList).toBeTruthy();
     const items = page.locator('[data-food-strip="itens"]');
@@ -196,7 +196,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(shownLinks.first()).toHaveText(firstShown ?? '');
     await assertShownReadable();
     await page.setViewportSize(glance);
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await page.getByRole('link', { name: 'Mais proteína' }).click();
     const cards = page.locator('[data-design="food-card"]');
     await expect(cards.first()).toBeVisible();
@@ -211,16 +211,16 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
         .filter({ hasText: grainName })
         .getByTestId('food-glycemic'),
     ).toHaveCount(0);
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent(grainName)}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(grainName)}`);
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
-    await page.goto(`${site}/alimentos?dieta=cetogenica`);
+    await page.goto(`${ptSite(site, '/alimentos')}?dieta=cetogenica`);
     await expect(
       page.locator('[data-design="food-card"]').getByText(meatName),
     ).toBeVisible();
     await expect(
       page.locator('[data-design="food-card"]').getByText(grainName),
     ).toHaveCount(0);
-    await page.goto(`${site}/alimentos?categoria=${encodeURIComponent('Grãos')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?categoria=${encodeURIComponent('Grãos')}`);
     await page.evaluate(() => window.scrollTo(0, 0));
     const opening = page.locator('[data-list-opening="food"]');
     const openingBox = await opening.boundingBox();
@@ -231,7 +231,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     expect(openingBox!.y).toBeGreaterThanOrEqual((headerAfter!.y + headerAfter!.height) - 1);
     expect(openingBox!.y + openingBox!.height).toBeLessThanOrEqual(glance.height + 1);
 
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await expect(page.getByRole('navigation', { name: 'Principal' })).not.toContainText('Insumos');
     await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
 
@@ -239,12 +239,12 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     supply = await publishProduct(request, {
       sealedShelfDays: null, reconstitutedShelfDays: null,
     }, 'supply');
-    const redirected = await page.goto(`${site}/insumos`);
+    const redirected = await page.goto(`${ptSite(site, '/insumos')}`);
     expect(redirected?.url()).toContain('/controle-de-danos');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/controle de danos$/iu);
     const compared = await page.goto(`${site}/insumos/comparar/a-vs-b`);
     expect(compared?.url()).toContain('/controle-de-danos/comparar/a-vs-b');
-    await page.goto(`${site}/controle-de-danos`);
+    await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     await expect(page.getByRole('link', { name: 'Atendimento' })).toHaveCount(0);
 
     steroid = await publishProduct(request, {
@@ -261,11 +261,11 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     } finally {
       await marks.end();
     }
-    await page.goto(`${site}/controle-de-danos`);
+    await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     // 023/AC-007.1 (XNU-312): a marked steroid stays on its own list.
     await expect(page.locator('[data-list-opening="supply"]')).toBeVisible();
     await expect(page.getByRole('link', { name: steroid.name })).toHaveCount(0);
-    await page.goto(`${site}/esteroides`);
+    await page.goto(`${ptSite(site, '/esteroides')}`);
     await expect(page.getByRole('link', { name: steroid.name })).toBeVisible();
 
     const professional = await member(request, 'prof');

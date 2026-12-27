@@ -90,7 +90,7 @@ test('AC-028.7, AC-030.1 the week moves the compounds of a stack in and out of i
     await expect(page).toHaveURL(new RegExp(`/stacks/${slug}$`, 'u'));
 
     // The list draws only the towers of its result.
-    await page.goto(`${site}/stacks?q=${encodeURIComponent(name)}`);
+    await page.goto(`${ptSite(site, '/stacks')}?q=${encodeURIComponent(name)}`);
     await expect(page.getByTestId('figure-list')).toHaveAttribute('data-figures', '1');
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   } finally {
@@ -145,11 +145,11 @@ test('AC-028.8, AC-029.1, AC-030.1 the plate adds the published 100 g, by touch 
       await onPlate.getByRole('link', { name: `Prato A ${tag}` }).click();
       await expect(page).toHaveURL(new RegExp(`/alimentos/${ids[0]}$`, 'u'));
       await expect(page.locator('[data-sheet-hero="food"] [data-macro="protein"]')).toHaveText('31 g');
-      await page.goto(`${site}/alimentos/${ids[2]}`);
+      await page.goto(`${ptSite(site, '/alimentos')}/${ids[2]}`);
       await expect(page.locator('[data-sheet-opening]')).toHaveCount(0);
 
       // The group control keeps the search when it narrows the result.
-      await page.goto(`${site}/alimentos?q=${encodeURIComponent(tag)}`);
+      await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(tag)}`);
       const group = page.locator('[data-food-control="Grupo"]');
       await group.getByRole('textbox', { name: 'Grupo' }).fill('Carnes');
       await group.getByRole('link', { name: 'Carnes' }).click();
@@ -192,7 +192,7 @@ test('AC-028.1, AC-028.9, AC-030.1 the body lights the published muscle until th
     });
     await withLaunchState(true, async () => {
       // Nobody confirmed the muscle: the exercise stays in the list, without it.
-      await page.goto(`${site}/exercicios`);
+      await page.goto(`${ptSite(site, '/exercicios')}`);
       const other = page.locator('#musculo-outros').getByRole('link', { name });
       await expect(other).toBeVisible();
       await expect(other).not.toContainText('Barra');
@@ -230,7 +230,7 @@ test('AC-028.1, AC-029.1, AC-030.1 the bar takes one plate for each published se
       await expect(page).toHaveURL(new RegExp(`/programas/${id}$`, 'u'));
       await expect(page.locator('[data-sheet-opening="program"] [data-testid="bar-stage"]'))
         .toHaveAttribute('data-sets', '30');
-      await page.goto(`${site}/programas`);
+      await page.goto(`${ptSite(site, '/programas')}`);
       await expect(page.locator(`main ul a[href="/programas/${id}"]`)).toContainText('2 dias · 39 séries');
     });
   } finally {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from '../origins';
+import { origins, ptSite } from '../origins';
 
 // 023/FR-008, FR-017, AC-008.2: /controle-de-danos is read by collateral, from the committed
 // records and sources. What a sheet publishes as its own side effect stays on that sheet.
@@ -16,17 +16,17 @@ test('023/FR-008, FR-017 the committed catalog is read by collateral, and side e
   };
   expect(body.guide?.insights?.sideEffects.some((effect) => effect.name === 'Náusea')).toBe(true);
 
-  await page.goto(`${origins.site}/peptideos/retatrutide`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/retatrutide`);
   await expect(page.getByTestId('safety-board').getByText('Náusea')).toBeVisible();
 
-  await page.goto(`${origins.site}/controle-de-danos`);
+  await page.goto(`${ptSite(origins.site, '/controle-de-danos')}`);
   const liver = page.locator('[data-collateral="figado"]');
   await expect(liver.getByRole('link', { name: 'TUDCA' })).toHaveAttribute('href', '/suplementos/tudca');
   await expect(liver).toContainText('Causado por');
-  await page.goto(`${origins.site}/controle-de-danos?faixa=figado`);
+  await page.goto(`${ptSite(origins.site, '/controle-de-danos')}?faixa=figado`);
   await expect(liver.getByRole('link', { name: 'RAD-140' })).toBeVisible();
   await expect(liver.getByTestId('evidence').first()).toBeVisible();
-  await page.goto(`${origins.site}/controle-de-danos?faixa=eixo-hormonal`);
+  await page.goto(`${ptSite(origins.site, '/controle-de-danos')}?faixa=eixo-hormonal`);
   await expect(page.locator('[data-collateral="eixo-hormonal"]').getByRole('link', { name: 'Triptorelin Peptídeo' }))
     .toHaveAttribute('href', '/peptideos/triptorelin');
   // 023/AC-008.2: an item of the domain also publishes side effects of its own.
@@ -45,7 +45,7 @@ test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the 
   const items = page.getByTestId('signal-items');
   const board = page.getByTestId('signal-stage');
   const block = (key: string) => page.locator(`[data-collateral="${key}"]`);
-  const at = (path: string) => page.goto(`${origins.site}/controle-de-danos?${path}`);
+  const at = (path: string) => page.goto(`${ptSite(origins.site, '/controle-de-danos')}?${path}`);
   // What lowers DHT acts on virilization through it, and the plant leads to its own sheet.
   await at('faixa=virilizacao');
   await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toHaveAttribute('href', '/suplementos/serenoa');
@@ -83,7 +83,7 @@ test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the 
   await expect(items).toContainText('Metformin');
   await expect(items).toContainText('Berberine');
   // The sheet gathers the sourced facts.
-  await page.goto(`${origins.site}/suplementos/serenoa`);
+  await page.goto(`${ptSite(origins.site, '/suplementos')}/serenoa`);
   await expect(page.getByRole('heading', { name: 'Dados com fonte' })).toBeVisible();
 });
 
@@ -92,7 +92,7 @@ test('005/AC-037.1 a laptop shows every collateral name whole, above the foot of
   /** The names that the foot or the header of the scene cuts, in a window this high. */
   const cut = async (height: number) => {
     await page.setViewportSize({ width: 1280, height });
-    await page.goto(`${origins.site}/controle-de-danos`);
+    await page.goto(`${ptSite(origins.site, '/controle-de-danos')}`);
     await expect(names.first()).toBeVisible();
     const stage = (await page.getByTestId('signal-stage').locator('[data-stage="signals"]').boundingBox())!;
     const boxes = await names.evaluateAll((links) => links.map((link) => {

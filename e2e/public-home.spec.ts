@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { seedFood } from './nutrition-support';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db, seedExercise, seedProgram } from './training-support';
 
@@ -46,7 +46,7 @@ test.beforeAll(async () => {
 });
 
 async function shelfCount(page: Page, kind: string): Promise<number> {
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   const card = page.locator(`a[data-domain="${kind}"]`);
   if (await card.count() === 0) return 0;
   const text = await card.innerText();
@@ -57,7 +57,7 @@ test('005/AC-027.1 catalogs, pages, and apps are illustrated and every link work
   test.setTimeout(420_000);
   const product = await publishProduct(request, noShelf);
   try {
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Compostos, treino e nutrição');
     const map = page.getByRole('navigation', { name: 'Mapa dos catálogos' });
     await expect(map.getByRole('link', { name: /^Peptídeos: [\d.]+ fichas?$/u })).toBeVisible();
@@ -129,7 +129,7 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
     // Read the listed official category before the page load. A later seed
     // must not make this case require a chip the already rendered page lacks.
     const officialCategory = await officialCategoryListed();
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     const main = page.locator('main');
     await expect(main.getByText('Área do cliente para maiores de 21 anos.').first()).toBeVisible();
     // XNU-310, XNU-318, 005/FR-027: the official title must appear on the map
@@ -172,7 +172,7 @@ test('005/AC-027.3 the copy is affirmative, states the age rule, and promises no
 test('005/AC-027.4 the home fits a phone and shows finished art under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   const width = await page.evaluate(() => ({
     content: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth,
   }));

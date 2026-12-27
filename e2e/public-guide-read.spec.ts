@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Product } from '@x-nurse/contracts';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -59,7 +59,7 @@ test('005/AC-003.1, 005/AC-003.2, 005/FR-025: optional imported guide reads real
       privateProvenance: 'private',
     };
     await client.query('UPDATE products SET guide = $1::jsonb WHERE slug = $2', [JSON.stringify(guide), scenario.slug]);
-    await page.goto(`${origins.site}/peptideos/${scenario.slug}`);
+    await page.goto(`${ptSite(origins.site, '/peptideos')}/${scenario.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.name);
     // 009/AC-018.1: transported text is not falsely presented as usable molecular geometry.
     const explorer = page.getByTestId('molecular-explorer');

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
@@ -17,7 +17,7 @@ test('005/FR-002, 009/FR-009: catalog context exposes real result counts and cat
     sealedShelfDays: null, reconstitutedShelfDays: null,
   });
   try {
-    const response = await page.goto(`${site}/peptideos`);
+    const response = await page.goto(`${ptSite(site, '/peptideos')}`);
     expect(response?.status()).toBe(200);
     await expect(page.locator('[data-design="public-catalog"]')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: /\d+ peptídeos/u })).toBeVisible();
@@ -36,7 +36,7 @@ test('009/AC-012.1: public utility routes retain recovery and legal hierarchy', 
   await page.goto(`${site}/pagina-que-nao-existe`);
   await expect(page.locator('[data-design="public-empty"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voltar ao início' })).toBeVisible();
-  await page.goto(`${site}/termos`);
+  await page.goto(`${ptSite(site, '/termos')}`);
   await expect(page.locator('[data-design="public-legal"]')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Seções do documento' })).toBeVisible();
 });

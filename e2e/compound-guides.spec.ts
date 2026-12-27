@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test as base, type APIRequestContext, type Page,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db } from './training-support';
 
@@ -160,7 +160,7 @@ test('AC-029.3 a jar of the shelf filters the list and keeps the search', async 
   const card = (item: Item) => page.locator('[data-design="product-card"]').filter({ hasText: item.name });
   await expect(card(strong)).toBeVisible();
   await expect(card(weak)).toHaveCount(0);
-  await page.goto(`${site}/suplementos/${strong.slug}`);
+  await page.goto(`${ptSite(site, '/suplementos')}/${strong.slug}`);
   const opening = page.locator('[data-sheet-opening="supplement"]');
   await expect(opening).toContainText('Creatine');
   await expect(opening).toContainText('Duas vezes ao dia');

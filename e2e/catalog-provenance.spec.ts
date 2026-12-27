@@ -11,7 +11,7 @@ import {
   createOperator, operatorPassword, publishProduct, signUpCustomer,
 } from './support';
 import choose from './choice';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 // 003/FR-030, FR-031, AC-006.2, AC-030.1, AC-031.1, AC-031.2: origin, provenance, import runs,
 // and the shelf-life publish refusal. Real screens, real API, real Postgres.
@@ -644,7 +644,7 @@ test('AC-031.1 a later overlong guide summary stays off the public page', async 
     referenceUnitPriceUsd: null,
     secondReferenceUnitPriceUsd: null,
   });
-  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/${slug}`);
   await expect(page.getByTestId('product-summary')).toContainText(kept);
   await expect(page.getByTestId('product-summary')).not.toContainText('a'.repeat(40));
   await expect(page.locator('body')).not.toContainText('a'.repeat(80));
@@ -716,7 +716,7 @@ test('AC-031.1 a later omitted guide summary stays on the public page', async ({
       },
     },
   });
-  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/${slug}`);
   await expect(page.getByTestId('product-summary')).toContainText(kept);
 });
 
@@ -795,7 +795,7 @@ test('AC-031.1 a disputed summary stays off the public page until it is confirme
     referenceUnitPriceUsd: null,
     secondReferenceUnitPriceUsd: null,
   });
-  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/${slug}`);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByTestId('product-summary')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('Resumo A.');
@@ -877,7 +877,7 @@ test('AC-031.1 a later omitted guide half-life keeps the distinct working value'
     .toContainText('Fatos distintos');
   await expect(page.getByTestId('provenance-field').filter({ hasText: 'halfLife' }))
     .toContainText(combined);
-  await page.goto(`${origins.site}/peptideos/${slug}`);
+  await page.goto(`${ptSite(origins.site, '/peptideos')}/${slug}`);
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.locator('body')).toContainText(combined);
 });
@@ -993,7 +993,7 @@ test('003/AC-006.2 seed keeps its published half-life until an audited retry', a
     const response = await request.get(`${api}/v1/public/catalog/products/${seed.slug}`);
     expect(response.status()).toBe(200);
     expect(await response.json()).toMatchObject({ facts: { halfLife } });
-    await visitor.goto(`${origins.site}/peptideos/${seed.slug}`);
+    await visitor.goto(`${ptSite(origins.site, '/peptideos')}/${seed.slug}`);
     await expect(visitor.getByText(halfLife, { exact: true }).first()).toBeVisible();
   };
   const versions = async () => (await client.query("SELECT version FROM publications WHERE entry_id = $1 AND kind = 'product'", [id])).rows;
@@ -1109,7 +1109,7 @@ test('003/AC-006.2 clearing an imported half-life removes the old chart only aft
         protocolTiers: [{ name: 'Registro', frequency: 'uma vez ao dia' }],
       },
     });
-    await visitor.goto(`${origins.site}/peptideos/${slug}`);
+    await visitor.goto(`${ptSite(origins.site, '/peptideos')}/${slug}`);
     await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(name);
     const chart = visitor.getByTestId('levels-chart');
     if (halfLife === null) {

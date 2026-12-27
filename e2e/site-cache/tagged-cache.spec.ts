@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import confirmOfficeWrite from '../office-write';
-import { origins } from '../origins';
+import { origins, ptSite } from '../origins';
 import { createOperator, operatorPassword } from '../support';
 import { db } from '../training-support';
 
@@ -59,7 +59,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
     .toHaveText('Publicado como versão 1. O site já mostra esta versão.');
 
   const first = await browser.newPage();
-  await first.goto(`${site}/peptideos/${slug}`);
+  await first.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(first.getByTestId('product-summary')).toHaveText('Primeiro resumo publicado.');
   await first.close();
 
@@ -76,7 +76,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
     .toHaveText('Publicado como versão 2. O site já mostra esta versão.');
 
   const second = await browser.newPage();
-  await second.goto(`${site}/peptideos/${slug}`);
+  await second.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(second.getByTestId('product-summary')).toHaveText('Segundo resumo publicado.');
   await second.close();
 
@@ -97,7 +97,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   }
 
   const still = await browser.newPage();
-  await still.goto(`${site}/peptideos/${slug}`);
+  await still.goto(`${ptSite(site, '/peptideos')}/${slug}`);
   await expect(still.getByTestId('product-summary')).toHaveText('Segundo resumo publicado.');
   await still.close();
 
@@ -111,7 +111,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   const deadline = Date.now() + 30_000;
   /** Reloads until the missed write shows or the revalidation window runs out. */
   const loadUntilRecovered = async (): Promise<string> => {
-    await recovered.goto(`${site}/peptideos/${slug}`);
+    await recovered.goto(`${ptSite(site, '/peptideos')}/${slug}`);
     const seen = (await recovered.getByTestId('product-summary').textContent()) ?? '';
     if (seen === 'Terceiro resumo gravado direto.' || Date.now() >= deadline) return seen;
     await recovered.waitForTimeout(2_000);

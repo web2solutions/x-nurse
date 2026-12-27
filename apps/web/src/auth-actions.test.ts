@@ -247,18 +247,11 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       region: 'BR',
     };
     await client.adminInviteProfessional(server.operatorToken, { email, ...registration });
-    const setup = await openLink('/profissional/senha');
-    try {
-      await setup.fill('input[name="password"]', 'qwerty123456');
-      await setup.button('Save password');
-      await setup.text(/This password is very common/u);
-      await setup.fill('input[name="password"]', credentials.password);
-      await setup.button('Save password');
-      await setup.text(/Password saved/u);
-      expect(window.location.hash).toBe('');
-    } finally {
-      await setup.close();
-    }
+    expect(server.latestMailText()).toContain('/entrar');
+    await client.signUp({ email, password: credentials.password, timeZone: 'UTC' });
+    const confirm = /confirmar#([\w-]+)/u.exec(server.latestMailText())?.[1];
+    if (!confirm) throw new Error('Missing confirmation link.');
+    await client.confirm(confirm);
     const patient = await mount('/nutricao/acessos');
     const path = '/profissional/convite';
     try {
@@ -279,7 +272,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       await professional.text(/Sign in to accept the invitation/u);
       await professional.fill('input[name="email"]', email);
       await professional.fill('input[name="password"]', credentials.password);
-      await professional.button('Continue');
+      await professional.button('Entrar');
       const secret = await professional.find('[data-testid="totp-secret"]');
       await professional.button('Copy');
       await professional.text(/Copied/u);

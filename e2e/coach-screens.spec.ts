@@ -105,7 +105,7 @@ test('the public exercise page shows the empty video, not an invented file (XNU-
   if (!guest) {
     throw new Error('expected a browser');
   }
-  const response = await guest.goto(`${site}/exercicios/${encodeURIComponent(name.toLowerCase())}`);
+  const response = await guest.goto(`${ptSite(site, '/exercicios')}/${encodeURIComponent(name.toLowerCase())}`);
   expect(response?.status()).toBe(200);
   await expect(guest.getByTestId('exercise-video-empty')).toBeVisible();
   await expect(guest.getByText('não tem um arquivo com direitos liberados')).toBeVisible();

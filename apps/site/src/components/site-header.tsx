@@ -96,7 +96,7 @@ export function SiteHeader({
           <SiteSearch records={records} />
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <SiteLanguage />
+          <SiteLanguage locale={locale} internalPath={path} />
           <AccountNav />
           <Button
             variant="ghost"

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
@@ -16,7 +16,7 @@ test('the compare tray collects published products and opens the side-by-side pa
     sealedShelfDays: null, reconstitutedShelfDays: 14, halfLife: '30 min', evidenceGrade: 'C',
   });
   try {
-    await page.goto(`${site}/peptideos?q=E2E+Vial`);
+    await page.goto(`${ptSite(site, '/peptideos')}?q=E2E+Vial`);
     await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
     await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
     const tray = page.getByRole('complementary', { name: 'Comparação' });
@@ -31,7 +31,7 @@ test('the compare tray collects published products and opens the side-by-side pa
     await page.goBack();
     await page.getByRole('complementary', { name: 'Comparação' }).getByRole('button', { name: 'Limpar' }).click();
     await expect(page.getByRole('complementary', { name: 'Comparação' })).toHaveCount(0);
-    const missing = await page.goto(`${site}/peptideos/comparar/${first.slug}-vs-nao-existe`);
+    const missing = await page.goto(`${ptSite(site, '/peptideos')}/comparar/${first.slug}-vs-nao-existe`);
     expect(missing?.status()).toBe(404);
   } finally {
     await first.archive();
@@ -43,13 +43,13 @@ test('guide pages and the glossary replace their coming-soon links', async ({ pa
   test.setTimeout(90_000);
   // XNU-154: the glossary reads the editorial API. The guide address follows the published
   // domains and articles (005/FR-009); the empty-catalog and domain-guides suites prove it.
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   const footer = page.locator('footer');
   await expect(footer.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', '/glossario');
-  await page.goto(`${site}/guia/reconstituicao`);
+  await page.goto(`${ptSite(site, '/guia')}/reconstituicao`);
   await page.getByRole('button', { name: 'Iniciar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
-  await page.goto(`${site}/glossario`);
+  await page.goto(`${ptSite(site, '/glossario')}`);
   await page.getByLabel('Buscar termo').fill('zzz');
   await expect(page.getByText(/Nenhum termo/u)).toBeVisible();
   const sitemap = await request.get(`${site}/sitemap.xml`);

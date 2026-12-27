@@ -62,11 +62,12 @@ export function formatNutrient(value: number): string {
 }
 
 const day = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+const englishTag = LocaleChoice.intl('en');
 
-/** Date formatting that follows the active locale. Kept as EnglishFormat for existing screens. */
+/** English-only formatting for professional views (decision 0027). */
 export class EnglishFormat {
   static number(value: number, fractionDigits = 1): string {
-    return value.toLocaleString(FormatLocale.tag(), {
+    return value.toLocaleString(englishTag, {
       minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits,
     });
   }
@@ -76,16 +77,16 @@ export class EnglishFormat {
   }
 
   static hours(value: number): string {
-    return value.toLocaleString(FormatLocale.tag());
+    return value.toLocaleString(englishTag);
   }
 
   static date(moment: Date): string {
-    return moment.toLocaleDateString(FormatLocale.tag(), day);
+    return moment.toLocaleDateString(englishTag, day);
   }
 
   static day(isoDay: string): string {
     return new Date(`${isoDay}T00:00:00Z`)
-      .toLocaleDateString(FormatLocale.tag(), { ...day, timeZone: 'UTC' });
+      .toLocaleDateString(englishTag, { ...day, timeZone: 'UTC' });
   }
 
   static moment(moment: Date): string {

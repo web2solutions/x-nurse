@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   expect, test, type APIRequestContext,
 } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { operatorSession, signUpCustomer } from './support';
 
 // 001/FR-036 + AC-036.1 (T-023, T-123): a published news item has a title, date, source,
@@ -73,7 +73,7 @@ test('AC-036.1 a visitor sees title, date, source, and summary on the public new
   });
   try {
     // The public API carries the item, and the site renders the four visitor fields.
-    await page.goto(`${site}/noticias`);
+    await page.goto(`${ptSite(site, '/noticias')}`);
     const item = page.locator('main li', { hasText: `Referência retirada ${suffix}` });
     await expect(item).toBeVisible();
     await expect(item).toContainText('10/12/2026');

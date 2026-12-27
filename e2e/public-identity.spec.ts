@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 // XNU-45; 009/AC-001.1, 009/AC-003.1, 009/NFR-001. No mocked API or catalog.
 test('official identity keeps readable action, text and keyboard-focus colors', async ({ page, request }) => {
   const health = await request.get(`${origins.api}/v1/health`);
   expect(await health.json()).toMatchObject({ database: 'ok' });
-  await page.goto(`${origins.site}/calculadoras`);
+  await page.goto(`${ptSite(origins.site, '/calculadoras')}`);
   const action = page.getByRole('banner').getByRole('link', { name: 'Criar conta grátis' });
   await expect(action).toHaveCSS('background-color', 'rgb(66, 101, 249)');
   await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
@@ -45,7 +45,7 @@ test('official identity keeps readable action, text and keyboard-focus colors', 
 
 // 009/NFR-001: the intended faces must be loaded, not merely listed as fallbacks.
 test('public display uses Orbitron while accented reading and controls use Inter', async ({ page }) => {
-  await page.goto(`${origins.site}/calculadoras`);
+  await page.goto(`${ptSite(origins.site, '/calculadoras')}`);
   await page.evaluate(() => document.fonts.ready);
   const fonts = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
@@ -77,7 +77,7 @@ test('public display uses Orbitron while accented reading and controls use Inter
   expect(fonts.readingLoaded).toBe(true);
   expect(fonts.loadedDisplayFace).toBe(true);
   expect(fonts.loadedReadingFace).toBe(true);
-  await page.goto(`${origins.site}/privacidade`);
+  await page.goto(`${ptSite(origins.site, '/privacidade')}`);
   const editorial = await page.locator('article h2').first().evaluate((heading) => ({
     family: getComputedStyle(heading).fontFamily,
     reading: getComputedStyle(document.body).getPropertyValue('--font-inter').trim(),

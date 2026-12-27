@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { origins } from '../origins';
+import { origins, ptSite } from '../origins';
 import { publishProduct, signUpCustomer } from '../support';
 
 // XNU-112: the empty-catalog states, proven on the isolated database of
@@ -24,7 +24,7 @@ async function sitemapPaths(page: Page): Promise<string[]> {
 }
 
 async function expectHidden(page: Page, path: '/peptideos' | '/suplementos' | '/controle-de-danos') {
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   expect(await catalogLinks(page)).not.toContain(path);
   expect(await sitemapPaths(page)).not.toContain(path);
   const response = await page.goto(`${site}${path}`);
@@ -36,7 +36,7 @@ async function expectHidden(page: Page, path: '/peptideos' | '/suplementos' | '/
 
 /** 005/AC-028.2: no published item, no guide address, no link, and no sitemap entry. */
 async function expectNoGuide(page: Page, path: '/guia' | '/guia/peptideos') {
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   expect(await catalogLinks(page)).not.toContain(path);
   expect(await sitemapPaths(page)).not.toContain(path);
   expect((await page.goto(`${site}${path}`))?.status()).toBe(404);
@@ -58,10 +58,10 @@ test.beforeEach(async ({ request }) => {
 });
 
 test('007/AC-015.2 empty training catalogs explain the absence and stay out of the sitemap', async ({ page }) => {
-  await page.goto(`${site}/exercicios`);
+  await page.goto(`${ptSite(site, '/exercicios')}`);
   await expect(page.getByTestId('empty-exercises')).toContainText('Nenhum exercício público disponível');
   expect(await page.content()).toContain('noindex');
-  await page.goto(`${site}/programas`);
+  await page.goto(`${ptSite(site, '/programas')}`);
   await expect(page.getByTestId('empty-programs')).toContainText('Nenhum programa público disponível');
   expect(await page.content()).toContain('noindex');
   expect(await sitemapPaths(page)).not.toContain('/exercicios');
@@ -87,7 +87,7 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
   test.setTimeout(180_000);
   await expectNoCatalog(page);
   // The home offers no catalog search and no published section while nothing is published.
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   const main = page.locator('main');
   await expect(main.getByRole('search')).toHaveCount(0);
   await expect(main.getByRole('heading', { name: 'Escolha um composto. Veja tudo sobre ele.' })).toHaveCount(0);
@@ -95,7 +95,7 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
 
   const supplement = await publishProduct(request, noShelf, 'supplement');
   try {
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await page.locator('header').getByRole('button', { name: 'Catálogos' }).click();
     await expect(page.locator('header nav').getByRole('link', { name: 'Suplementos' })).toBeVisible();
     expect(await catalogLinks(page)).toContain('/suplementos');
@@ -105,16 +105,16 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
     await expect(mapLink).toBeVisible();
     await expect(mapLink).toHaveAttribute('aria-label', /Suplementos: 1 ficha/u);
     await expect(page.locator('[data-live-section="supplement"]').nth(1)).toBeVisible();
-    const listed = await page.goto(`${site}/suplementos`);
+    const listed = await page.goto(`${ptSite(site, '/suplementos')}`);
     expect(listed?.status()).toBe(200);
     await expect(page.getByRole('link', { name: new RegExp(supplement.name, 'u') })).toBeVisible();
     // A catalog stays hidden until an item of its own type is published.
     await expectHidden(page, '/peptideos');
     // The guide opens with the one published domain and names no other.
     await expectNoGuide(page, '/guia/peptideos');
-    expect((await page.goto(`${site}/guia`))?.status()).toBe(200);
+    expect((await page.goto(`${ptSite(site, '/guia')}`))?.status()).toBe(200);
     await expect(page.getByTestId('domain-wheel').getByRole('button', { name: 'Peptídeos' })).toHaveCount(0);
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     await expect(page.locator('svg a[data-live-section="supplement"]')).toBeVisible();
     await supplement.archive();
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));

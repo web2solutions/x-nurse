@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 // 006/AC-024.1 (FR-024): the seed publishes SARMs and supplies, and the public stack read
 // keeps a dose range a range, links a member only when its product is published, and a
@@ -152,11 +152,11 @@ test('AC-024.1 the seed publishes SARMs and supplies, and the public stack keeps
     // A SARM is a published product of type SARM and a supply of type supply.
     await page.goto(`${site}/sarms?q=${encodeURIComponent(sarmName)}`);
     await expect(page.getByRole('link', { name: new RegExp(sarmName, 'u') }).first()).toBeVisible();
-    await page.goto(`${site}/controle-de-danos/${supplySlug}`);
+    await page.goto(`${ptSite(site, '/controle-de-danos')}/${supplySlug}`);
     await expect(page.getByRole('heading', { name: supplyName })).toBeVisible();
 
     // The public stack index lists the seeded stack.
-    await page.goto(`${site}/stacks?q=${encodeURIComponent(stackName)}`);
+    await page.goto(`${ptSite(site, '/stacks')}?q=${encodeURIComponent(stackName)}`);
     await page.getByRole('link', { name: new RegExp(stackName, 'u') }).click();
 
     // A stated dose range stays a minimum and a maximum; a single dose stays single.

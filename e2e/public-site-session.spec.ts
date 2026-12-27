@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { confirmationLink, publishProduct } from './support';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import {
   db, memberPassword, newEmail, signUpMember,
 } from './training-support';
@@ -33,7 +33,7 @@ test('005/AC-006.3 a signed-in customer opens inventory with the product selecte
     await page.goto(`${web}/entrar`);
     await signInFromReturn(page, email);
     await expect(page).toHaveURL(/\/hoje$/u);
-    await page.goto(`${site}/peptideos/${product.slug}`);
+    await page.goto(`${ptSite(site, '/peptideos')}/${product.slug}`);
     await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).click();
     await expect(page).toHaveURL(new RegExp(`/estoque\\?adicionar=${product.slug}$`, 'u'));
     await expectProductSelected(page, product.name);
@@ -49,7 +49,7 @@ test('005/AC-006.2 a signed-out customer signs in and keeps the product selected
   const email = newEmail('handoff-login');
   try {
     await signUpMember(request, email);
-    await page.goto(`${site}/peptideos/${product.slug}`);
+    await page.goto(`${ptSite(site, '/peptideos')}/${product.slug}`);
     await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).click();
     await expect(page).toHaveURL(/\/entrar\?retorno=/u);
     await signInFromReturn(page, email);
@@ -65,7 +65,7 @@ test('005/AC-006.1 a visitor signs up and the product stays selected', async ({ 
   const product = await publishProduct(request, noShelf);
   const email = `e2e-${randomUUID()}@example.test`;
   try {
-    await page.goto(`${site}/peptideos/${product.slug}`);
+    await page.goto(`${ptSite(site, '/peptideos')}/${product.slug}`);
     await page.getByRole('link', { name: 'Adicionar ao meu estoque' }).click();
     await expect(page).toHaveURL(/\/entrar\?retorno=/u);
     await page.getByRole('link', { name: 'Criar conta grátis' }).click();
@@ -119,7 +119,7 @@ test('005/FR-006 a home tile keeps its destination through sign-in', async ({ pa
   test.setTimeout(180_000);
   const email = newEmail('handoff-tile');
   await signUpMember(request, email);
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   await page.locator('#apps').getByRole('link', { name: /Estoque/u }).first().click();
   await expect(page).toHaveURL(/\/entrar\?retorno=/u);
   await signInFromReturn(page, email);
@@ -131,7 +131,7 @@ test('005/AC-007.1 two steroids compare on their own address', async ({ page, re
   const first = await publishProduct(request, noShelf, 'steroid');
   const second = await publishProduct(request, noShelf, 'steroid');
   try {
-    await page.goto(`${site}/esteroides?q=E2E+Vial`);
+    await page.goto(`${ptSite(site, '/esteroides')}?q=E2E+Vial`);
     await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
     await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
     const tray = page.getByRole('complementary', { name: 'Comparação' });
@@ -150,7 +150,7 @@ test('005/AC-024.1 the comparison tray writes no browser storage', async ({ page
   const first = await publishProduct(request, noShelf);
   const second = await publishProduct(request, noShelf);
   try {
-    await page.goto(`${site}/peptideos?q=E2E+Vial`);
+    await page.goto(`${ptSite(site, '/peptideos')}?q=E2E+Vial`);
     await page.getByRole('button', { name: `Comparar ${first.name}` }).click();
     await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
     await expect(page.getByRole('complementary', { name: 'Comparação' })).toBeVisible();
@@ -164,7 +164,7 @@ test('005/AC-024.1 the comparison tray writes no browser storage', async ({ page
 });
 
 test('005/AC-033.1 an anonymous visitor sees sign-in and account creation', async ({ page }) => {
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Criar conta grátis' }).first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -184,7 +184,7 @@ test('005/AC-033.2 AC-033.3 AC-033.4 a signed-in customer sees the avatar menu a
   const renewal = (await page.context().cookies()).find((cookie) => cookie.name === '__Host-xn_renew');
   expect(renewal).toMatchObject({ httpOnly: true, secure: true, sameSite: 'None' });
 
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Criar conta grátis' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ir para Hoje' }).first()).toBeVisible();
@@ -213,7 +213,7 @@ test('005/AC-033.3 XNU-239 catalog sign-out still ends the session after another
   await expect(page).toHaveURL(/\/hoje$/u);
   await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
 
-  await page.goto(`${site}/peptideos`);
+  await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
 
   const other = await context.newPage();
@@ -244,7 +244,7 @@ test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and show
   await signInFromReturn(page, email);
   await expect(page).toHaveURL(/\/hoje$/u);
 
-  await page.goto(`${site}/peptideos`);
+  await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
   await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
   await page.route(`${api}/v1/app/auth/sign-out`, (route) => route.fulfill({
@@ -263,7 +263,7 @@ test('005/AC-033.3 XNU-261 a refused catalog sign-out keeps the session and show
   await page.goto(`${web}/hoje`);
   await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
 
-  await page.goto(`${site}/peptideos`);
+  await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('button', { name: `Conta de ${email}` })).toBeVisible();
   await expect(page.getByRole('heading', { name: /peptídeos/iu })).toBeVisible();
   await page.unroute(`${api}/v1/app/auth/sign-out`);
@@ -281,7 +281,7 @@ test('005/AC-033.2 XNU-239 the catalog header follows a sign-in in another tab',
   test.setTimeout(180_000);
   const email = newEmail('header-sync');
   await signUpMember(request, email);
-  await page.goto(`${site}/peptideos`);
+  await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
 
   const other = await context.newPage();
@@ -306,7 +306,7 @@ test('005/AC-034.1 the home food count updates after a food is published', async
       nutrients: { calories: 100 },
       confirmedFields: ['calories'],
     });
-    await page.goto(`${site}/`);
+    await page.goto(ptSite(site, '/'));
     const food = page.locator('[data-live-count="food"]').first();
     await expect(food).toBeVisible();
     const before = Number((await food.innerText()).replace(/\D/gu, ''));
@@ -325,7 +325,7 @@ test('005/AC-034.1 the home food count updates after a food is published', async
 
 test('005/AC-034.2 a failed live read keeps the first-paint counts', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto(`${site}/`);
+  await page.goto(ptSite(site, '/'));
   const food = page.locator('[data-live-count="food"]').first();
   await expect(food).toBeVisible();
   const before = await food.innerText();

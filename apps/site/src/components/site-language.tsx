@@ -1,17 +1,17 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import { CopyBook, type Locale } from '@x-nurse/i18n';
 import SiteLocale from '../lib/site-locale';
 
-function localeOf(pathname: string): Locale {
-  return SiteLocale.localeOf(pathname) ?? 'pt';
-}
-
 /** Language selector of the public site header (032/FR-004, NFR-002). */
-export function SiteLanguage() {
-  const pathname = usePathname();
-  const locale = localeOf(pathname);
+export function SiteLanguage({
+  locale,
+  internalPath,
+}: {
+  locale: Locale;
+  internalPath: string;
+}) {
+  const publicPath = SiteLocale.publicPath(locale, internalPath);
   return (
     <div
       role="group"
@@ -22,7 +22,7 @@ export function SiteLanguage() {
       {(['pt', 'en'] as const).map((code) => (
         <a
           key={code}
-          href={SiteLocale.switchPath(pathname, code)}
+          href={SiteLocale.switchPath(publicPath, code)}
           hrefLang={code === 'pt' ? 'pt-BR' : 'en'}
           aria-current={locale === code ? 'page' : undefined}
           className={

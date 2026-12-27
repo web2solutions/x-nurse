@@ -4,7 +4,7 @@ import {
 } from '@playwright/test';
 import type { ProductInput } from '@x-nurse/contracts';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { createOperator, operatorPassword, operatorSession } from './support';
 import { db, jobSecret, resetAttempts } from './training-support';
 
@@ -130,7 +130,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
     headers: auth, data: {},
   })).status()).toBe(200);
 
-  await page.goto(`${site}/calculadoras`);
+  await page.goto(`${ptSite(site, '/calculadoras')}`);
   const vial = await page.getByLabel('Frasco (mg)').inputValue();
   const water = await page.getByLabel('Água (ml)').inputValue();
   const dose = await page.getByLabel('Dose (mcg)').inputValue();
@@ -214,7 +214,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
     headers: auth, data: {},
   })).status()).toBe(200);
 
-  await page.goto(`${site}/peptideos/recomendacao-ligada-${suffix}`);
+  await page.goto(`${ptSite(site, '/peptideos')}/recomendacao-ligada-${suffix}`);
   const section = page.getByTestId('guide-recommendations');
   await expect(section).toContainText('The study reports a shorter time to sleep.');
   await expect(section).toContainText('Adults in one trial.');
@@ -281,7 +281,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
     headers: auth, data: {},
   })).status()).toBe(200);
 
-  await page.goto(`${site}/guia/artigo-ligado-${suffix}`);
+  await page.goto(`${ptSite(site, '/guia')}/artigo-ligado-${suffix}`);
   const articleSection = page.getByTestId('guide-recommendations');
   await expect(articleSection).toContainText(paperTitle);
   await expect(articleSection).toContainText('Adults in one trial.');
@@ -290,7 +290,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   await expect(articleSection).not.toContainText('Comunidade');
   await expect(page.getByText(FR021_NOTICE)).toHaveCount(0);
 
-  await page.goto(`${site}/calculadoras`);
+  await page.goto(`${ptSite(site, '/calculadoras')}`);
   await expect(page.getByLabel('Frasco (mg)')).toHaveValue(vial);
   await expect(page.getByLabel('Água (ml)')).toHaveValue(water);
   await expect(page.getByLabel('Dose (mcg)')).toHaveValue(dose);
@@ -430,7 +430,7 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await expect(page.getByText('A later draft stays unpublished.')).toBeVisible();
   await expect(page.getByText('Um rascunho posterior fica sem publicar.')).toHaveCount(0);
 
-  await page.goto(`${site}/peptideos/recomendacao-form-${suffix}`);
+  await page.goto(`${ptSite(site, '/peptideos')}/recomendacao-form-${suffix}`);
   const section = page.getByTestId('guide-recommendations');
   await expect(section).toContainText('The study reports a shorter time to sleep.');
   await expect(section).not.toContainText('A later draft stays unpublished.');
@@ -758,7 +758,7 @@ test('XNU-263 a draft article slug keeps recommendations on the published URL', 
   expect(draft.status()).toBe(200);
   expect(((await draft.json()) as { recommendations: unknown[] }).recommendations).toEqual([]);
 
-  await page.goto(`${site}/guia/${publishedSlug}`);
+  await page.goto(`${ptSite(site, '/guia')}/${publishedSlug}`);
   await expect(page.getByRole('heading', { name: `Artigo publicado ${suffix}` })).toBeVisible();
   await expect(page.getByTestId('guide-recommendations')).toContainText(
     'The study reports a shorter time to sleep.',
@@ -767,7 +767,7 @@ test('XNU-263 a draft article slug keeps recommendations on the published URL', 
   expect((await request.post(`${api}/v1/admin/editorial/article/${articleId}/publish`, {
     headers: auth, data: {},
   })).status()).toBe(200);
-  await page.goto(`${site}/guia/${draftSlug}`);
+  await page.goto(`${ptSite(site, '/guia')}/${draftSlug}`);
   await expect(page.getByTestId('guide-recommendations')).toContainText(
     'The study reports a shorter time to sleep.',
   );
@@ -907,7 +907,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
   await saveNamedRecommendation(page, secondPt, secondEn, paperTitle);
   await publishProductFromScreen(page, request, 2);
 
-  await page.goto(`${site}/peptideos/${productSlug}`);
+  await page.goto(`${ptSite(site, '/peptideos')}/${productSlug}`);
   await expect(page.getByTestId('guide-recommendations')).toContainText(secondEn);
   await expect(page.getByTestId('guide-recommendations')).not.toContainText(firstEn);
 
@@ -919,7 +919,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
   await expect(page.getByTestId('product-status')).toHaveText('Rascunho');
   await expect(page.getByText(firstPt)).toBeVisible();
   await expect(page.getByText(secondPt)).toHaveCount(0);
-  const unpublished = await page.goto(`${site}/peptideos/${productSlug}`);
+  const unpublished = await page.goto(`${ptSite(site, '/peptideos')}/${productSlug}`);
   expect(unpublished?.status()).toBe(404);
   const draftPublic = await request.get(`${api}/v1/public/products/${productId}/recommendations`);
   expect(draftPublic.status()).toBe(200);
@@ -929,7 +929,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
   await openOffice();
   await openProduct();
   await publishProductFromScreen(page, request, 3);
-  await page.goto(`${site}/peptideos/${productSlug}`);
+  await page.goto(`${ptSite(site, '/peptideos')}/${productSlug}`);
   await expect(page.getByTestId('guide-recommendations')).toContainText(firstEn);
   await expect(page.getByTestId('guide-recommendations')).not.toContainText(secondEn);
   await expect(page.getByTestId('guide-recommendations')).toContainText(paperTitle);
@@ -990,7 +990,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
     .getByRole('button', { name: 'Publicar' }).click();
   await expect(editor.getByTestId('editorial-history-list').getByRole('listitem')).toHaveCount(2);
 
-  await page.goto(`${site}/guia/${articleSlug}`);
+  await page.goto(`${ptSite(site, '/guia')}/${articleSlug}`);
   await expect(page.getByTestId('guide-recommendations')).toContainText(secondEn);
   await expect(page.getByTestId('guide-recommendations')).not.toContainText(firstEn);
 
@@ -1001,7 +1001,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
     .getByRole('button', { name: 'Restaurar' }).click();
   await expect(page.getByText(firstPt)).toBeVisible();
   await expect(page.getByText(secondPt)).toHaveCount(0);
-  await page.goto(`${site}/guia/${articleSlug}`);
+  await page.goto(`${ptSite(site, '/guia')}/${articleSlug}`);
   await expect(page.getByTestId('guide-recommendations')).toContainText(secondEn);
   await expect(page.getByTestId('guide-recommendations')).not.toContainText(firstEn);
   const stillPublished = await request.get(
@@ -1017,7 +1017,7 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
   await page.getByRole('dialog', { name: 'Publicar no site?' })
     .getByRole('button', { name: 'Publicar' }).click();
   await expect(editor.getByTestId('editorial-history-list').getByRole('listitem')).toHaveCount(3);
-  await page.goto(`${site}/guia/${articleSlug}`);
+  await page.goto(`${ptSite(site, '/guia')}/${articleSlug}`);
   await expect(page.getByTestId('guide-recommendations')).toContainText(firstEn);
   await expect(page.getByTestId('guide-recommendations')).not.toContainText(secondEn);
 

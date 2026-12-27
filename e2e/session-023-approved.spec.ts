@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import confirmOfficeWrite from './office-write';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import {
   accountId, api, bearer, db, inviteProfessional, member, newEmail, signInMemberUi, site,
 } from './nutrition-support';
@@ -155,7 +155,7 @@ test('023 prepared food shows no invented dish name', async ({ page, request }) 
       scientificName: null,
       ingredientScientificNames: ['Triticum aestivum L.'],
     });
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Pão da sessão');
     await expect(page.getByTestId('food-ingredient-names')).toContainText('Triticum aestivum L.');
     await expect(page.locator('p.italic')).toHaveCount(0);
@@ -222,7 +222,7 @@ test('023 supplement seed leaves an operator-edited product unchanged', async ({
   runCommittedSeed();
   try {
     await withLaunchState(true, async () => {
-      await page.goto(`${site}/suplementos/vitamin-c`);
+      await page.goto(`${ptSite(site, '/suplementos')}/vitamin-c`);
       await expect(page.getByText('Edited vitamin C', { exact: true })).toBeVisible();
     });
   } finally {

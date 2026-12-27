@@ -38,7 +38,7 @@ test('AC-014.1 launch off: the page is noindex, the sitemap omits it, the portio
       await client.end();
     }
 
-    const page = await request.get(`${site}/alimentos/${foodId}`);
+    const page = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(page.status()).toBe(200);
     const html = await page.text();
     expect(html.toLowerCase()).toContain('noindex');
@@ -65,7 +65,7 @@ test('AC-014.2 launch on: an unconfirmed calorie is absent from the page', async
       await client.end();
     }
 
-    const page = await request.get(`${site}/alimentos/${foodId}`);
+    const page = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(page.status()).toBe(200);
     const html = await page.text();
     // The number alone, never inside an id or an asset hash: a random UUID such as
@@ -91,13 +91,13 @@ test('AC-014.3 a Suplementos food page links to no catalog product or compound',
       await client.end();
     }
 
-    const response = await request.get(`${site}/alimentos/${foodId}`);
+    const response = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     const hrefs = [...html.matchAll(/href="([^"]+)"/gu)].map((match) => match[1]!);
     expect(hrefs.filter((href) => /\/(suplementos|peptideos)\//u.test(href))).toHaveLength(0);
     // 023/AC-012.1 also covers links added on the client after the server response.
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Suplemento e2e');
     await expect(page.locator('main a[href*="/suplementos/"], main a[href*="/peptideos/"]'))
       .toHaveCount(0);
@@ -120,7 +120,7 @@ test('AC-014.4 launch off with a conflict: shown, both values labeled, noindex',
       await client.end();
     }
 
-    const page = await request.get(`${site}/alimentos/${foodId}`);
+    const page = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(page.status()).toBe(200);
     const html = await page.text();
     expect(html).toContain('valor de trabalho');
@@ -147,7 +147,7 @@ test('AC-014.5 the page and its headers carry no source key, host, or raw page',
       await client.end();
     }
 
-    const response = await request.get(`${site}/alimentos/${foodId}`);
+    const response = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).not.toContain(sourceId);
@@ -190,7 +190,7 @@ test('AC-014.7 launch off: the sheet reads 100 g against the daily reference', a
       await client.end();
     }
 
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByTestId('food-reading')).toBeVisible();
     const charts = page.getByTestId('nutrient-compare');
     await expect(charts).toBeVisible();
@@ -228,7 +228,7 @@ test('after launch a food with no confirmed nutrient opens, stays unlisted, and 
       await client.end();
     }
 
-    const sheet = await request.get(`${site}/alimentos/${foodId}`);
+    const sheet = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(sheet.status()).toBe(200);
     const html = await sheet.text();
     expect(html).toContain('Sem confirmado e2e');
@@ -236,7 +236,7 @@ test('after launch a food with no confirmed nutrient opens, stays unlisted, and 
     expect(html).not.toMatch(/(?<![0-9A-Za-z-])4\.?321(?![0-9A-Za-z-])/u);
     expect(html).not.toContain('Calorias');
 
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent('Sem confirmado e2e')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Sem confirmado e2e')}`);
     await expect(page.locator('[data-design="food-card"]')).toHaveCount(0);
 
     const sitemap = await request.get(`${site}/sitemap.xml`);
@@ -346,7 +346,7 @@ test('AC-014.6 the public list returns the four macros, or none when one is miss
     expect(byId[missingId]?.macros).toBeNull();
     expect(byId[splitId]?.macros).toBeNull();
 
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent(tag)}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(tag)}`);
     const cards = page.locator('[data-design="food-card"]');
     const full = cards.filter({ hasText: `Completo ${tag}` });
     await expect(full.locator('[data-macro="calories"]')).toHaveText('120');
@@ -364,7 +364,7 @@ test('AC-014.6 the public list returns the four macros, or none when one is miss
     const row = body.foods.find((food) => food.id === unconfirmedId);
     expect(row?.macros).toBeNull();
 
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent(`Gordura aberta ${tag}`)}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(`Gordura aberta ${tag}`)}`);
     const card = page.locator('[data-design="food-card"]').filter({ hasText: `Gordura aberta ${tag}` });
     await expect(card).toBeVisible();
     await expect(card.locator('[data-macro]')).toHaveCount(0);
@@ -389,7 +389,7 @@ test('AC-014.8 the public 19-to-30 table matches NutrientReference for every ref
   }
 
   await withLaunchState(false, async () => {
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     const charts = page.getByTestId('nutrient-compare');
     await expect(charts).toBeVisible();
     await referencedNutrients.reduce(async (previous, key) => {

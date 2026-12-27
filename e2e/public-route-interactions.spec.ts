@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
@@ -28,7 +28,7 @@ test('home explorer supports keyboard navigation and real destinations', async (
 });
 
 test('calculator diagram follows inputs and invalid values suppress results', async ({ page }) => {
-  await page.goto(`${site}/calculadoras`);
+  await page.goto(`${ptSite(site, '/calculadoras')}`);
   await page.getByLabel('Frasco (mg)').fill('10');
   await page.getByLabel('Água (ml)').fill('2');
   await page.getByLabel('Dose (mcg)').fill('100');
@@ -56,7 +56,7 @@ test('calculator diagram follows inputs and invalid values suppress results', as
   label, vial, water, dose,
 }) => {
   test(`009/FR-008 calculator suppresses ${label} from finite inputs`, async ({ page }) => {
-    await page.goto(`${site}/calculadoras`);
+    await page.goto(`${ptSite(site, '/calculadoras')}`);
     await page.getByLabel('Frasco (mg)').fill(vial);
     await page.getByLabel('Água (ml)').fill(water);
     await page.getByLabel('Dose (mcg)').fill(dose);
@@ -88,7 +88,7 @@ test('009/NFR-001 mobile menu exposes its expanded state and controlled navigati
 });
 
 test('legal section index reaches the complete text', async ({ page }) => {
-  await page.goto(`${site}/privacidade`);
+  await page.goto(`${ptSite(site, '/privacidade')}`);
   await page.getByRole('navigation', { name: 'Seções do documento' }).getByRole('link', { name: '4. Seus direitos' }).click();
   await expect(page).toHaveURL(/#secao-4$/u);
   await expect(page.locator('#secao-4')).toContainText('remoção de uma conta começa no suporte');

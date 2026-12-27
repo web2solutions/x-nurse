@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 // XNU-53 (005/FR-013, FR-014, FR-015, FR-018): the site serves the about page, the affiliate
 // landing, and keeps protocol links and affiliate landings out of the page list and of the
@@ -8,7 +8,7 @@ import { origins } from './origins';
 const { site } = origins;
 
 test('FR-015 the about page renders what the site and the app offer', async ({ page }) => {
-  await page.goto(`${site}/sobre`);
+  await page.goto(`${ptSite(site, '/sobre')}`);
   await expect(page.getByRole('heading', { name: 'O que é o X-Coach' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Catálogos abertos' })).toBeVisible();
   await expect(page.locator('#conteudo').getByRole('link', { name: 'Criar conta grátis' })).toBeVisible();

@@ -63,9 +63,9 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
   expect(await withFoodCatalogWrite(() => importFoods(foodSnapshotFile([banana])))).toContain('"upserts":1');
   await withFoodCatalogWrite(runCommittedFoodSeed);
   // 023/AC-011.3, AC-012.2. This Chinese entry has a GCMTI identifier.
-  await page.goto(`${site}/suplementos?q=Ginseng`);
+  await page.goto(`${ptSite(site, '/suplementos')}?q=Ginseng`);
   await expect(page.locator('a[href*="/suplementos/panax-ginseng"]').first()).toBeVisible();
-  await page.goto(`${site}/suplementos/espinheira-santa`);
+  await page.goto(`${ptSite(site, '/suplementos')}/espinheira-santa`);
   await expect(page.getByText('Maytenus ilicifolia', { exact: true })).toBeVisible();
   await expect(page.getByTestId('product-summary')).toContainText('Comunidade');
   await expect(page.locator('main')).not.toContainText('Farmacopeia Brasileira');
@@ -73,7 +73,7 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     const search = await request.get(`${api}/v1/public/alimentos?q=Ginseng`);
     expect(search.status()).toBe(200);
     expect(await search.text()).not.toContain('Ginseng (raiz)');
-    await page.goto(`${site}/alimentos?q=Ginseng`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=Ginseng`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const cards = page.locator('[data-design="food-card"]');
     await expect(cards.filter({ hasText: 'Ginseng (raiz)' })).toHaveCount(0);
@@ -101,7 +101,7 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
   expect(foodId).not.toBe('');
 
   await withLaunchState(true, async () => {
-    const response = await request.get(`${site}/alimentos/${foodId}`);
+    const response = await request.get(`${ptSite(site, '/alimentos')}/${foodId}`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain('data-testid="food-glycemic"');
@@ -111,10 +111,10 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
     expect(html).not.toContain('PMC2584181');
     expect(html).not.toContain('Atkinson');
 
-    await page.goto(`${site}/alimentos/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
     await expect(page.getByTestId('food-glycemic')).toHaveText('Índice glicêmico 51');
 
-    await page.goto(`${site}/alimentos?q=${encodeURIComponent('Banana')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Banana')}`);
     await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toBeVisible();
     await expect(page.getByTestId('food-glycemic').first()).toContainText('51');
   });
@@ -133,7 +133,7 @@ test('023/AC-003.1 the glycemic filters stay absent without a published value', 
       );
       await client.query('UPDATE foods SET glycemic_index = NULL, glycemic_source = NULL');
       try {
-        await page.goto(`${site}/alimentos`);
+        await page.goto(`${ptSite(site, '/alimentos')}`);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Baixo índice glicêmico' })).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Alto índice glicêmico' })).toHaveCount(0);
@@ -183,7 +183,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
           [id],
         );
         await importIndices(reports);
-        await page.goto(`${site}/alimentos/${id}`);
+        await page.goto(`${ptSite(site, '/alimentos')}/${id}`);
         await expect(page.getByTestId('food-glycemic')).toHaveCount(0);
         await importIndices([{ val: 88, rank: 'table', source: 'test-source-D' }]);
         await signInCatalogEditorUi(page, createOperator('catalog editor'));
@@ -235,7 +235,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
         ).toContainText(reports[index]!.source)));
         const persisted = await client.query<{ glycemic_source: string }>('SELECT glycemic_source FROM foods WHERE id = $1', [id]);
         expect(persisted.rows[0]?.glycemic_source).toBe('test-source-B');
-        await page.goto(`${site}/alimentos/${id}`);
+        await page.goto(`${ptSite(site, '/alimentos')}/${id}`);
         await expect(page.getByTestId('food-glycemic')).toContainText('47');
         await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
         const detail = await request.get(`${api}/v1/public/alimentos/${id}`);
@@ -243,7 +243,7 @@ test('003/FR-031, 008/T-124, 023/T-021 an editor chooses one of two identical va
         const listing = await request.get(`${api}/v1/public/alimentos?q=${encodeURIComponent(name)}`);
         expect(listing.ok()).toBe(true);
         const html = await page.content();
-        await page.goto(`${site}/alimentos?q=${encodeURIComponent(name)}`);
+        await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(name)}`);
         await expect(page.getByTestId('food-glycemic')).toContainText('Comunidade');
         [html, await page.content(), await detail.text(), await listing.text()].forEach((body) => {
           expect(body).not.toContain('test-source-');
@@ -288,7 +288,7 @@ test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirm
             [id, variant.value, variant.rank, 'private-gi-source'],
           );
         }, Promise.resolve());
-        const url = `${site}/alimentos?q=${query}`;
+        const url = `${ptSite(site, '/alimentos')}?q=${query}`;
         const cards = page.locator('[data-design="food-card"]');
         await page.goto(url);
         await expect(cards).toHaveCount(6);
@@ -304,7 +304,7 @@ test('008/T-124 and 023/AC-003.10, AC-003.13 filters and sheets use only confirm
         expect(await response.text()).not.toContain('private-gi-source');
         await variants.reduce(async (previous, variant) => {
           await previous;
-          await page.goto(`${site}/alimentos/${ids.get(variant.name)}`);
+          await page.goto(`${ptSite(site, '/alimentos')}/${ids.get(variant.name)}`);
           await expect(page.getByRole('heading', { level: 1 })).toContainText(variant.name);
           const fact = page.getByTestId('food-glycemic');
           if (!variant.confirmed) {

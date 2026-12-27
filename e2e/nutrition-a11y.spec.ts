@@ -114,5 +114,5 @@ test('WCAG automated check of the nutrition screens', async ({ page, request }) 
   await assertChrome(page);
 
   // The public food page on the site.
-  await checkChrome(page, `${site}/alimentos/${foodId}`);
+  await checkChrome(page, `${ptSite(site, '/alimentos')}/${foodId}`);
 });
