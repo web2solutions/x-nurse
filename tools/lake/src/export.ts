@@ -16,8 +16,11 @@ const sources = [
   'published_nutrients', 'stack_members', 'stack_phases', 'stacks',
   'nutrient_estimates', 'food_index_sources', 'body_places', 'body_place_points',
   'product_classes', 'collaterals', 'collateral_evidence', 'collateral_paths',
-  'collateral_effects', 'product_facts', 'harm_control_contexts',
+  'collateral_effects', 'product_facts', 'harm_control_contexts', 'publications',
 ];
+
+const catalogProduct = 'visibility = \'public\' AND creator_group_id IS NULL';
+const slugOwned = ['collateral_evidence', 'product_facts', 'harm_control_contexts'];
 
 const productColumns = new Map([
   ['products', `id, name, scientific_name, slug, type, category_id,
@@ -102,10 +105,21 @@ export default class LocalCatalog {
   }
 
   private static sourceQuery(table: string) {
+    if (slugOwned.includes(table)) {
+      return `SELECT to_jsonb(t)::text AS body FROM public."${table}" t
+        WHERE product_slug IN (SELECT slug FROM public.products WHERE ${catalogProduct})
+        ORDER BY body`;
+    }
     const columns = productColumns.get(table);
     if (columns) {
+      const filter = table === 'products' ? catalogProduct
+        : `product_id IN (SELECT id FROM public.products WHERE ${catalogProduct})`;
       return `SELECT to_jsonb(t)::text AS body FROM (
-        SELECT ${columns} FROM public."${table}") t ORDER BY body`;
+        SELECT ${columns} FROM public."${table}" WHERE ${filter}) t ORDER BY body`;
+    }
+    if (table === 'publications') {
+      return `SELECT (to_jsonb(t) - 'published_by')::text AS body
+        FROM public.publications AS t ORDER BY body`;
     }
     return `SELECT (to_jsonb(t) - 'reviewed_by' - 'updated_by' - 'confirmed_by')::text AS body
       FROM public."${table}" AS t ORDER BY body`;
