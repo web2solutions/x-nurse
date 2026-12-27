@@ -201,7 +201,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | ID | Requirement | Measure |
 | --- | --- | --- |
 | NFR-001 | The product fits the server. The server has 4 GB of memory, and use stays under 80%. | Load test recorded before the cutover |
-| NFR-002 | A release interrupts no request (AC-016.1). A return to the previous version takes at most 30 seconds. | Measured during a release |
+| NFR-002 | A release interrupts no request (AC-016.1). A return to the previous version takes at most 30 seconds. If its first try fails, a second one follows, which can pass them (plan 2.8). | Measured during a release |
 | NFR-003 | At most 24 hours of data can be lost, and the product returns in at most 4 hours. | Restore drill |
 | NFR-004 | No secret, server address, or key is stored in the repository or printed in a log. | Repository check and log review |
 | NFR-005 | Security updates of the operating system install by themselves. | Setup check |

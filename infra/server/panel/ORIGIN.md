@@ -5,7 +5,7 @@ The measures of the server and of the processes (`metrics.ts`), the shared strea
 `apps/service-management` in the jumentix repository, commit `1cd758be`, by the same owner.
 
 They were rewritten in TypeScript and reduced to what this server needs. What changed on purpose is in
-decision 0061: a session before anything, one origin, one reading for every open page, and restarts that
+decision 0062: a session before anything, one origin, one reading for every open page, and restarts that
 cut no connection.
 
 MIT License. Copyright (c) 2024 Eduardo Almeida.

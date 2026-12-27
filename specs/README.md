@@ -179,7 +179,7 @@ new image-approval round and instructed implementation of the approved public ex
 | 0058 | Server protection without a company in front | Accepted (spec 035) |
 | 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
-| 0061 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
+| 0062 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
 
 ## Security
 

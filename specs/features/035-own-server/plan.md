@@ -637,7 +637,7 @@ and needs a larger server. The load test of phase E measures it.
 ### 2.13 The panel (XNU-485)
 
 `infra/server/panel/` has two programs, which `setup.sh` builds with Bun and runs under systemd, outside PM2 and outside
-the releases (decision 0061).
+the releases (decision 0062).
 
 | Part | Work |
 | --- | --- |

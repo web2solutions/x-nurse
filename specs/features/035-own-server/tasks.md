@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 
 > The owner approved the spec on 2026-12-26. **Owner** marks a step that waits for the
 > owner's action or explicit yes. The Linear issue is claimed and updated before the step runs.

@@ -150,7 +150,7 @@ install_gh() {
   read -r sum name < <(grep "_linux_$(dpkg --print-architecture).tar.gz$" "$here/gh.sha256") || fail "no gh for this machine"
   target="/opt/xnurse/gh/${name%.tar.gz}"
   if [ ! -x "$target/gh" ]; then
-    curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+    curl --fail --silent --show-error --location --retry 3 --proto '=https' --max-time 300 \
       "https://github.com/cli/cli/releases/download/v$(cut -d _ -f 2 <<< "$name")/$name" -o "$work/gh.tar.gz"
     echo "$sum  $work/gh.tar.gz" | sha256sum --check --status || fail "the checksum of gh does not match"
     tar -C "$work" --no-same-owner -xzf "$work/gh.tar.gz"

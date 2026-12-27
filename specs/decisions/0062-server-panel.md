@@ -1,4 +1,4 @@
-# 0061: The panel of the server reuses the monitoring screen of jumentix
+# 0062: The panel of the server reuses the monitoring screen of jumentix
 
 - **Status:** Accepted
 - **Date:** 2026-12-27

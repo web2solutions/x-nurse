@@ -196,7 +196,7 @@ describe('a failure stops the run (026/FR-011, XNU-446)', () => {
 
 describe('workflow supply chain (026/NFR-002)', () => {
   const directory = '.github/workflows';
-  const workflows = readdirSync(directory).filter((file) => file.endsWith('.yml'));
+  const workflows = readdirSync(directory).filter((file) => file.endsWith('.yml')).sort();
 
   it('pins every action to a commit and limits the default permissions', () => {
     expect(workflows).toContain('ci.yml');
