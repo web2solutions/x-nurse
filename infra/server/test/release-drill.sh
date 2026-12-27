@@ -147,7 +147,7 @@ expect "every instance runs $second" "$(server /usr/local/lib/xnurse/instances.s
 back_in_time
 
 echo "== another Bun"
-release 1 "run it again with --stop" "another Bun needs the word of the administrator" "$other_bun"
+release 76 "run it again with --stop" "another Bun needs the word of the administrator" "$other_bun"
 release 0 "$other_bun is in use" "with --stop it is in use" "$other_bun" --stop
 expect "$other_version" "$(server /opt/xnurse/bun/current/bun --version)" "its Bun is in use too"
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
@@ -163,7 +163,7 @@ release 1 "backup failed" "a release of the former version that stops" "$second"
 server mv /etc/xnurse/backup.off /etc/xnurse/backup.env
 [ "$tree" = "$(server stat -c %i "$(server readlink -e /opt/xnurse/former)")" ] || fail "the former version was replaced"
 pass "the former version is still there"
-release 1 "run it again with --stop" "the return to another Bun needs the same word" return
+release 76 "run it again with --stop" "the return to another Bun needs the same word" return
 server /opt/xnurse/bun/current/bun /repo/infra/server/test/slow-post.mjs 300 > /tmp/"$name".hung &
 hung=$!
 sleep 1

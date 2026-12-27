@@ -27,7 +27,7 @@ pending="$state/nftables.pending"
 returned="$state/nftables.returned"
 return_seconds="${FIREWALL_RETURN_SECONDS:-300}"
 packages=(
-  age ca-certificates certbot curl fail2ban jq nftables nginx openssh-server postfix postgresql-16
+  age ca-certificates certbot curl fail2ban git jq nftables nginx openssh-server postfix postgresql-16
   python3-systemd rclone sudo unattended-upgrades unzip zstd
 )
 changes=0
@@ -78,7 +78,7 @@ install_packages() {
     [ "$(dpkg-query -W -f '${db:Status-Status}' "$name" 2>/dev/null)" = installed ] || missing+=("$name")
   done
   [ "${#missing[@]}" -gt 0 ] || return 0
-  # Postfix must not listen on the public address, not even until its own setup (T-010).
+  # Postfix must not listen on the public address, not even until its own setup.
   echo "postfix postfix/main_mailer_type select Local only" | debconf-set-selections
   apt-get -qq update
   apt-get -qq install -y --no-install-recommends "${missing[@]}" >/dev/null
@@ -123,7 +123,9 @@ create_directories() {
   directory /opt/xnurse/bun 755 root:root
   directory /opt/xnurse/pm2 755 root:root
   directory /opt/xnurse/releases 755 root:root
+  directory /opt/xnurse/public 755 root:root
   directory /var/lib/xnurse 755 root:root
+  directory /var/lib/xnurse/acme 755 root:root
   directory /var/lib/xnurse/backups 700 xnurse-backup:xnurse-backup
   directory /var/lib/xnurse/downloads 700 root:root
   directory "$state" 700 root:root
@@ -161,8 +163,12 @@ install_gh() {
 # that a package cannot change how it is checked.
 install_commands() {
   local name
-  for name in release instances backup bun; do put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755; done
-  link /usr/local/lib/xnurse/release.sh /usr/local/sbin/xnurse-release
+  for name in release instances backup bun settings secret certificate update; do
+    put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755
+  done
+  for name in release settings secret certificate update; do
+    link "/usr/local/lib/xnurse/$name.sh" "/usr/local/sbin/xnurse-$name"
+  done
 }
 
 link() {
@@ -226,19 +232,70 @@ set_swap() {
 set_services() {
   put "$files/postgresql.conf" /etc/postgresql/16/main/conf.d/xnurse.conf
   activate postgresql /etc/postgresql/16/main/conf.d/xnurse.conf -- systemctl restart postgresql@16-main
-  # The welcome page of nginx is not part of the product. The product pages come with T-015.
+  # The welcome page of nginx is not part of the product.
   if [ -L /etc/nginx/sites-enabled/default ]; then
     rm -f "$state/active-nginx" /etc/nginx/sites-enabled/default
     changed "nginx without its welcome page"
   fi
-  put "$files/nginx/xnurse-proxy.conf" /etc/nginx/snippets/xnurse-proxy.conf
-  put "$files/nginx/xnurse-upstreams.conf" /etc/nginx/conf.d/xnurse-upstreams.conf
-  nginx -tq
-  activate nginx /etc/nginx/nginx.conf /etc/nginx/snippets/xnurse-proxy.conf \
-    /etc/nginx/conf.d/xnurse-upstreams.conf -- systemctl reload-or-restart nginx
+  set_nginx
+  put "$files/fail2ban-limits.conf" /etc/fail2ban/filter.d/xnurse-limits.conf
   put "$files/fail2ban.local" /etc/fail2ban/jail.d/xnurse.local
-  activate fail2ban /etc/fail2ban/jail.d/xnurse.local -- systemctl restart fail2ban
+  activate fail2ban /etc/fail2ban/filter.d/xnurse-limits.conf /etc/fail2ban/jail.d/xnurse.local \
+    -- systemctl restart fail2ban
+  set_mail
   set_product_units
+  set_jobs
+}
+
+# A public name gets its pages once its certificate exists: nginx refuses a file that names none.
+set_nginx() {
+  local name targets=(/etc/nginx/nginx.conf)
+  for name in proxy server; do
+    put "$files/nginx/xnurse-$name.conf" "/etc/nginx/snippets/xnurse-$name.conf"
+    targets+=("/etc/nginx/snippets/xnurse-$name.conf")
+  done
+  for name in upstreams limits; do
+    put "$files/nginx/xnurse-$name.conf" "/etc/nginx/conf.d/xnurse-$name.conf"
+    targets+=("/etc/nginx/conf.d/xnurse-$name.conf")
+  done
+  for name in x-coach.app api.x-coach.app office.x-coach.app; do
+    if [ -e "/etc/letsencrypt/live/$name/fullchain.pem" ]; then
+      put "$files/nginx/$name.conf" "/etc/nginx/sites-enabled/$name.conf"
+      targets+=("/etc/nginx/sites-enabled/$name.conf")
+    fi
+  done
+  link /opt/xnurse/current/apps/web/dist /opt/xnurse/public/app
+  # fail2ban does not start without the file that it reads.
+  [ -e /var/log/nginx/xnurse.log ] || install -m 640 -o www-data -g adm /dev/null /var/log/nginx/xnurse.log
+  nginx -tq
+  activate nginx "${targets[@]}" -- systemctl reload-or-restart nginx
+}
+
+# Without the password of the relay (secret.sh) a message waits in the queue, and then comes back.
+set_mail() {
+  if [ ! -e /etc/postfix/sasl_passwd ]; then
+    install -m 600 /dev/null /etc/postfix/sasl_passwd
+    postmap /etc/postfix/sasl_passwd
+    changed /etc/postfix/sasl_passwd
+  fi
+  put "$files/postfix.cf" /etc/postfix/main.cf
+  activate postfix /etc/postfix/main.cf -- systemctl restart postfix
+}
+
+set_jobs() {
+  local unit timers=() targets=()
+  for unit in "$files"/jobs/* "$files"/xnurse-update.*; do
+    put "$unit" "/etc/systemd/system/${unit##*/}"
+    targets+=("/etc/systemd/system/${unit##*/}")
+    case "$unit" in *.timer) timers+=("${unit##*/}") ;; esac
+  done
+  activate jobs "${targets[@]}" -- systemctl daemon-reload
+  for unit in "${timers[@]}"; do
+    if ! systemctl --quiet is-enabled "$unit" || ! systemctl --quiet is-active "$unit"; then
+      systemctl --quiet enable --now "$unit"
+      changed "$unit"
+    fi
+  done
 }
 
 # The units start with the first release (T-018). A change of a unit does not restart the product:

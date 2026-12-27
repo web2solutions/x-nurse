@@ -94,6 +94,10 @@ describe('demo accounts (006/FR-023)', () => {
       await expect(demo.apply(database, null, { APP_ENV: 'production' })).resolves.toMatchObject({
         skipped: 'production', accounts: 0,
       });
+      const short = { APP_ENV: 'production', DEMO_PASSWORD: 'short' };
+      await expect(demo.apply(database, null, short)).rejects.toThrow('DEMO_PASSWORD');
+      const published = { APP_ENV: 'production', DEMO_PASSWORD: UsageDemo.password };
+      await expect(demo.apply(database, null, published)).rejects.toThrow('DEMO_PASSWORD');
       const blocked = new UsageDemo({ isBreached: () => true });
       await expect(blocked.apply(database, null, {})).rejects.toThrow('breached list');
     } finally {
@@ -173,6 +177,28 @@ describe('demo accounts (006/FR-023)', () => {
           .findAccountByEmail(UsageDemo.customerEmail);
         expect(account?.emailConfirmedAt).toBeTruthy();
         expect(await new ArgonHasher().verify(account?.passwordHash ?? '', UsageDemo.password)).toBe(true);
+        const [members] = await stocked.query(
+          `SELECT m.role, a.email FROM accounts a JOIN members m ON m.account_id = a.id
+            WHERE a.group_id = (SELECT group_id FROM accounts WHERE email = 'cliente-4@x-nurse.test')
+            ORDER BY m.role`,
+        );
+        expect(members).toEqual([
+          { role: 'child', email: 'filho@x-nurse.test' },
+          { role: 'dependent', email: 'dependente@x-nurse.test' },
+          { role: 'owner', email: 'cliente-4@x-nurse.test' },
+          { role: 'partner', email: 'parceiro@x-nurse.test' },
+        ]);
+        const [professionals] = await stocked.query(
+          `SELECT kind, status FROM professional_accounts WHERE password_hash IS NOT NULL
+            ORDER BY status, kind`,
+        );
+        expect(professionals).toEqual([
+          { kind: 'nutritionist', status: 'approved' },
+          { kind: 'nutrologist', status: 'approved' },
+          { kind: 'personal-trainer', status: 'approved' },
+          { kind: 'physician', status: 'approved' },
+          { kind: 'nutritionist', status: 'pending' },
+        ]);
         const [counts] = await stocked.query(
           `SELECT
              (SELECT count(*)::int FROM accounts) AS accounts,
@@ -187,7 +213,7 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM operators) AS operators`,
         );
         expect(counts).toEqual([{
-          accounts: 12,
+          accounts: 15,
           items: 96,
           protocols: 96,
           scheduled: 96,
@@ -272,7 +298,7 @@ describe('demo accounts (006/FR-023)', () => {
           reactions: 48,
           comments: 12,
           writings: 24,
-          members: 24,
+          members: 27,
           namedgroups: 12,
         }]);
         const { sessions: total } = (rich as { sessions: number }[])[0]!;

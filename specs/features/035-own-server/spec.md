@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 - **Related:** 002 (platform backend), 003 (backoffice), 005 (public site), 010 (toolchain), 019 (hosted catalog seed), 026 (verification providers), decisions 0055, 0057 and 0058, XNU-366, XNU-364, XNU-346
 
 > The owner decided on 2026-12-26 that the product leaves its hosting provider and its
@@ -81,8 +81,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-001 | The four parts of the product answer from the owner's server over HTTPS on the product domain. | Must |
 | FR-002 | The server is set up by a repeatable procedure kept in the repository. | Must |
 | FR-003 | Only web traffic and key-based administration reach the server from the internet. | Must |
-| FR-004 | The database starts from the committed migrations and the committed catalog, with no test account and no demo health record. | Must |
-| FR-005 | A release runs only on the owner's request, for a commit of `main` whose gates passed. | Must |
+| FR-004 | The product uses its own PostgreSQL on this server. The first release starts it from the committed migrations, the committed catalog, the demo data, and one demo account of every user type. | Must |
+| FR-005 | Each promotion to `main` whose gates passed reaches the server by itself: the server takes the new version, installs only what it lacks, and restarts each service when its open requests have ended. | Must |
 | FR-006 | A failed release restores the previous version without manual repair. | Must |
 | FR-007 | The database is copied every day to a place outside the server, and the copy can be restored. | Must |
 | FR-008 | Scheduled work runs on time and a failed run is visible. | Must |
@@ -115,13 +115,16 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-004.1** — Given an empty database, when the catalog is loaded, then every catalog
   table has the same number of rows as a clean local load of the same commit.
 - **AC-004.2** — Given the loaded database, when the accounts are counted, then there is
-  none until the owner creates the first operator.
+  a demo account of every type (customer, partner, dependent, child, each professional kind,
+  affiliate, and each operator role). Their password is made on the server, is not the one of the
+  repository, and is shown only to the administrator. No message leaves for a demo address.
 - **AC-004.3** — Given a mismatch in either check, when the cutover is requested, then it
   does not happen.
 - **AC-005.1** — Given a commit that is not on `main`, or whose gates did not all pass,
   when a release is requested, then it is refused.
-- **AC-005.2** — Given a merge into `main`, when nobody asks for a release, then the server
-  and its database do not change.
+- **AC-005.2** — Given a merge into `main`, when its gates pass, then the server uses that
+  version without a command, and no open request is cut. When a gate fails, the server and its
+  database do not change. A version that failed on the server is not tried again by itself.
 - **AC-006.1** — Given a new version that fails its health check, when the release runs,
   then the previous version answers and the release is reported as failed.
 - **AC-007.1** — Given a daily backup, when it is restored into an empty database, then a
@@ -237,3 +240,4 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | Approved by the owner. The defaults of section 11 apply. The new server, the cutover, and the removal of the old server still wait for one yes each | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-016 (Proposed): nginx, PM2 with Bun in cluster mode, more than one instance, and a backend on Elysia with the classes `Application` and `Server`, as the owner asked. Decision 0059 waits for approval | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-016 and decision 0059 approved by the owner, with Elysia, one step for each pull request | Claude Code for Eduardo Almeida |
+| 2026-12-27 | The owner decided: the first release already has the demo data and an account of every user type (FR-004, AC-004.2), and each green promotion of `main` reaches the server by itself, without cutting connections (FR-005, AC-005.2) | Claude Code for Eduardo Almeida |

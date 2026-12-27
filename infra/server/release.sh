@@ -8,7 +8,9 @@
 # A version that needs another Bun cannot be reloaded without a stop of some seconds. The command
 # refuses it without --stop, so that the administrator chooses the hour.
 #
-# Exit codes: 1, nothing in use changed. 3, the new version failed and the former one is back. 4, the
+# xnurse-update.timer runs it for each new promotion of main (update.sh).
+#
+# Exit codes: 1, nothing in use changed. 75, another release is running. 76, it needs --stop. 3, the new version failed and the former one is back. 4, the
 # former one did not come back: look at `journalctl -u xnurse-api -u xnurse-site`.
 #
 # A return does not undo a migration, because migrations are additive (decision 0041). A failed migration
@@ -139,7 +141,7 @@ switch_to() {
 
 require_hour() {
   if [ -z "$(readlink -e "$current" || true)" ] || same_bun "$1" || [ -n "$allow_stop" ]; then return; fi
-  fail "it needs another Bun, so the product stops for some seconds: run it again with --stop"
+  fail "it needs another Bun, so the product stops for some seconds: run it again with --stop" 76
 }
 
 # A file that is already there is used, because every one is verified below.
@@ -268,10 +270,13 @@ cmd_release() {
 }
 
 cmd_return() {
-  local target
+  local target left
   target="$(readlink -e "$former")" || fail "there is no former version"
   require_hour "$target"
+  # The version that the administrator leaves does not come back by itself (update.sh).
+  left="$(basename "$(readlink -e "$current" || true)")"
   switch_to "$target" "$return_grace"
+  printf '%s\n' "$left" "$left" "$left" >> /var/lib/xnurse/refused
   say "$(basename "$target") is in use again"
 }
 

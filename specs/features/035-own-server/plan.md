@@ -312,7 +312,25 @@ The site needs `/app` in its own setting, because its links to pages such as `/h
 redirect. `VITE_PREVIEW_LOGIN` is never set. The owner keeps a copy of `HEALTH_FIELD_KEYS` and
 `OPERATOR_SECRET_KEY` outside the server: without them a restored backup cannot be read.
 
-**Package.** `.github/workflows/release-package.yml`, started by hand, replaces
+**Commands.** `xnurse-settings` (`settings.sh`) makes the database, its roles, and every secret of the table. It
+prints none, and never replaces one that exists. `xnurse-secret` (`secret.sh`) keeps a secret of another company,
+which arrives by its input. `xnurse-certificate` (`certificate.sh`) asks for the certificate of a name.
+
+**Demo data (FR-004, AC-004.2).** `DEMO=yes xnurse-settings` puts `DEMO_PASSWORD`, made on the server, in
+`migrate.env`. Without it the seed creates no demo account in production, and it refuses the password that this public
+repository holds. `xnurse-settings demo-password` shows it to the administrator, and `demo-off` stops the seed from
+creating the accounts again. Operators and professionals still enroll a second factor at their first sign-in, so the owner makes that first
+sign-in before the cutover. Postfix discards every message to `x-nurse.test`.
+
+**Automatic release (FR-005, AC-005.2).** After a green CI of a push to `main`, `release-package.yml` builds and attests the
+package. On the server, `xnurse-update.timer` compares each minute the head of `main` with the version in use
+(`update.sh`), and calls `xnurse-release` once the attestation is published. The server keeps no key and opens no port
+for it. Nothing is built there, because a build could take the memory of the product (decision 0055): it unpacks the new version, and
+installs Bun only when its version changed. PM2 changes one instance at a time, and each one ends after its open
+requests. Another version of Bun needs a stop of some seconds, so it waits for 04:00 in Brasília. A version that failed in use, or that
+`xnurse-release return` left, is not tried again. A download is tried three times. `xnurse-update off` stops all of it.
+
+**Package.** `.github/workflows/release-package.yml`, started by a green `main` or by hand, replaces
 `deploy-vercel.yml` in phase H. It refuses a commit that is not on `main` or without its gates
 (`bun run ci:gate`), builds on `ubuntu-24.04` x86_64, because `argon2` is native, and publishes
 `xnurse-<commit>.tar.zst` with its SHA-256 and a build attestation. The package has the source,
@@ -341,7 +359,7 @@ releases, so that a package cannot change how it is checked):
    of `release-package.yml`, on `main`, from a machine of GitHub. It needs no token, so the server holds none.
 3. Unpack in a new directory. The content, which the attestation covers, must name the commit.
    The former version is the way back, so its directory is never replaced. Install the Bun of the package, with the installed `bun.sh`.
-4. Back up the database, with `backup.env`. Without a backup the release stops. Only a database
+4. Back up the database, with `backup.env`. Without a backup the release stops. Until T-022 gives a key and a storage of the owner, the encrypted copy stays on the server with its key (`RCLONE_TARGET=none`): it covers a failed migration, not the loss of the server. Only a database
    that no migration touched has nothing to copy: a first release that failed leaves its data, so the next one makes a copy.
 5. Migrate, then seed, with `migrate.env`, as a user that exists only during that job.
 6. Steps 1 to 5 of the release in section 2.12.

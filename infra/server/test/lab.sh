@@ -56,6 +56,8 @@ build_package() {
 
 # The secrets are made in the container and never printed.
 make_settings() {
+# The automatic release would bring the version of main into the drill.
+server xnurse-update off > /dev/null
 server bash -c 'set -e
   owner="$(openssl rand -hex 24)"; api="$(openssl rand -hex 24)"
   cd / && sudo -u postgres psql -qv ON_ERROR_STOP=1 >/dev/null <<< "

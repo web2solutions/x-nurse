@@ -1,0 +1,17 @@
+# 035/FR-008 (plan 2.9, T-021), written by infra/server/setup.sh. The name after the @ is the job.
+[Unit]
+Description=X-Nurse job %i
+ConditionPathExists=/opt/xnurse/current
+ConditionPathExists=/etc/xnurse/jobs.curl
+
+[Service]
+Type=oneshot
+User=xnurse-jobs
+# The secret comes from the file: other users can read the command line of a process.
+ExecStart=/usr/bin/curl --silent --show-error --fail --max-time 55 --output /dev/null --request POST --config /etc/xnurse/jobs.curl http://127.0.0.1:8788/v1/jobs/%i
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
