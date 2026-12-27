@@ -35,6 +35,7 @@ const areas: Area[] = [
   ['auditoria', 'audit', 'Auditoria', 'Audit trail', roles, ['Exportar', 'Export']],
   ['rotinas', 'jobs', 'Rotinas', 'Scheduled work', admin, ['Trabalho agendado, com a última execução e as falhas.', 'Scheduled work, with the last run and its failures.']],
   ['cambio', 'exchange-rates', 'Câmbio', 'Exchange rate', admin, ['Cotação em uso', 'Rate in use']],
+  ['site', 'site-pages', 'Site', 'Site', editors, ['Cache das leituras', 'Cache of the reads']],
   ['operadores', 'operators', 'Operadores', 'Operators', admin, ['Convidar operador', 'Invite operator']],
 ];
 

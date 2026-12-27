@@ -128,7 +128,7 @@ test('sign-in brand, honest nav, coming soon vs 404, session chip, and dead cont
     'Painel', 'Contas', 'Exclusões', 'Feedback', 'Profissionais', 'Afiliados',
     'Catálogo', 'Controle de danos', 'Treinos', 'Alimentos', 'Receitas', 'Categorias',
     'Glossário', 'Artigos', 'Notícias', 'Termos', 'Auditoria', 'Rotinas',
-    'Câmbio', 'Operadores',
+    'Câmbio', 'Site', 'Operadores',
   ]);
 
   // A former placeholder and a typo URL both land on the real 404 (in-app navigation: a reload
