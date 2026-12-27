@@ -672,12 +672,13 @@ test.describe('with dishes in the catalog', () => {
 
   // Playwright requires fixture destructuring; this hook uses no fixtures.
   // eslint-disable-next-line no-empty-pattern
-  test.beforeAll(async ({}, testInfo) => {
+  test.beforeAll(async ({}) => {
     // The suite of the diets may hold the catalog for some minutes.
     test.setTimeout(600_000);
-    const lockWait = recipeCatalogLockTimeout(testInfo);
+    const lockWait = recipeCatalogLockTimeout(600_000);
     try {
       release = await holdRecipeCatalog(lockWait.signal);
+      lockWait.cancel();
       const dishes = ways.flatMap(([occasion, count]) => (
         Array.from({ length: count }, (_, index) => ({ occasion, index, id: randomUUID() }))
       ));

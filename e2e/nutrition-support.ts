@@ -302,17 +302,28 @@ type CatalogLockPlaywrightTimeout = {
   _deadline?: () => { deadline: number };
 };
 
-/** Arms abort for `holdRecipeCatalog` from the remaining Playwright hook or test time. */
-export function recipeCatalogLockTimeout(testInfo: CatalogLockPlaywrightTimeout): {
-  signal: AbortSignal;
-  cancel: () => void;
-} {
-  // Playwright 1.65: internal deadline = remaining hook/test time (monotonic).
-  // eslint-disable-next-line no-underscore-dangle
-  const playwrightDeadline = testInfo._deadline?.().deadline;
-  const remainingMs = playwrightDeadline !== undefined
-    ? Math.floor(playwrightDeadline - performance.now())
-    : testInfo.timeout;
+/**
+ * Arms abort for `holdRecipeCatalog`. In `beforeAll`, pass the same milliseconds as
+ * `test.setTimeout` — Playwright 1.65 does not refresh `testInfo.timeout` or `_deadline`
+ * there. In a test body, pass `test.info()` so the timer tracks the remaining test time.
+ */
+export function recipeCatalogLockTimeout(
+  waitBudget: number | CatalogLockPlaywrightTimeout,
+): {
+    signal: AbortSignal;
+    cancel: () => void;
+  } {
+  let remainingMs: number;
+  if (typeof waitBudget === 'number') {
+    remainingMs = waitBudget;
+  } else {
+    // Playwright 1.65: internal deadline = remaining test time (monotonic).
+    // eslint-disable-next-line no-underscore-dangle
+    const playwrightDeadline = waitBudget._deadline?.().deadline;
+    remainingMs = playwrightDeadline !== undefined
+      ? Math.floor(playwrightDeadline - performance.now())
+      : waitBudget.timeout;
+  }
   if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
     throw new Error('Playwright left no time to wait for the recipe catalog lock.');
   }
@@ -346,9 +357,13 @@ export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Pro
     severPgClient(client);
     throw abortError();
   }
+  let lockHeld = false;
   let onAbort: (() => void) | undefined;
   const aborted = signal ? new Promise<never>((_, reject) => {
     const finish = () => {
+      if (lockHeld) {
+        return;
+      }
       abandoned = true;
       severPgClient(client);
       reject(abortError());
@@ -360,6 +375,8 @@ export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Pro
     await (aborted
       ? Promise.race([client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]), aborted])
       : client.query('SELECT pg_advisory_lock($1::bigint)', [700_029]));
+    lockHeld = true;
+    if (onAbort) signal?.removeEventListener('abort', onAbort);
     if (abandoned) {
       severPgClient(client);
       throw abortError();
@@ -373,7 +390,6 @@ export async function holdRecipeCatalog(signal?: AbortSignal): Promise<() => Pro
   return async () => {
     if (released) return;
     released = true;
-    if (onAbort) signal?.removeEventListener('abort', onAbort);
     await dropSession();
   };
 }

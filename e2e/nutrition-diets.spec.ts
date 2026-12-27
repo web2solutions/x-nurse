@@ -128,12 +128,13 @@ let releaseCatalog: (() => Promise<void>) | null = null;
 
 // Playwright requires fixture destructuring; this hook uses no fixtures.
 // eslint-disable-next-line no-empty-pattern
-test.beforeAll(async ({}, testInfo) => {
+test.beforeAll(async ({}) => {
   // Another suite may still have its own recipes in the catalog.
   test.setTimeout(300_000);
-  const lockWait = recipeCatalogLockTimeout(testInfo);
+  const lockWait = recipeCatalogLockTimeout(300_000);
   try {
     releaseCatalog = await holdRecipeCatalog(lockWait.signal);
+    lockWait.cancel();
     const names = new Set(recipes.flatMap((recipe) => (
       recipe.items.map((item) => item.namePt)
     )));
