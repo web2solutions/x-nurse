@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-25
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 - **Related:** [constitution](../../constitution.md) VI, VII, IX, XIII; [decision 0007](../../decisions/0007-x-coach-domain-extension.md); [decision 0053](../../decisions/0053-catalog-data-lake.md); [006 Seed](../006-seed-and-catalog-import/spec.md); [008 Nutrition](../008-nutrition/spec.md); [019 Hosted catalog seed](../019-hosted-catalog-seed/spec.md); [003 Backoffice](../003-backoffice/spec.md); [XNU-352](https://linear.app/jumentix/issue/XNU-352)
 
 > Owner answers of 2026-12-25 closed every `[NEEDS CLARIFICATION]` and `[PROPOSAL]`.
@@ -111,7 +111,7 @@ The owner wants a data lake of the data the domains already produced, running on
 | FR-021 | A later manipulation job may use another language only when the plan names that job and the reason. Extraction, the span gate, and the resolver of this spec are not those jobs. | Must |
 | FR-022 | A quality agent may improve a lake record and may resolve a conflict in the lake only when the resolution quotes a span that is present in the evidence. The resolution keeps every citation, records the agent and the span, and does not invent a number. The agent does not write the product database. An operator-confirmed value stays. | Must |
 | FR-024 | All catalog data enters the lake and `dev`, validated or not. Validation comes later, by an operator in the backoffice. A seed input without a promoted release is listed and does not stop the local seed or continuous integration. The hosted database takes only the promoted release (FR-018). Customer data still enters only under FR-012. | Must |
-| FR-025 | The lake export takes every catalog row of the local product database, including draft, published, and archived rows of the public catalog. Each exported row keeps the lifecycle or publication state the product already stores. Working copies of glossary terms and guide articles enter with that state, and every publication snapshot enters as its own catalog family. A group-visibility product and its formula rows are customer composition, not catalog, and stay out of the catalog export. Public pages still show only operator-confirmed values (FR-011). Customer data still enters only under FR-012. The hosted seed still applies only a promoted artifact (FR-018). | Must |
+| FR-025 | The lake export takes every catalog row of the local product database, including draft, published, and archived rows of the public catalog. Each exported row keeps every catalog field and the lifecycle or publication state the product already stores. Working copies of glossary terms, guide articles, and news enter with that state, and every publication snapshot enters as its own catalog family. Blend components, half-life drafts, and comparison pairs of public catalog products also enter. A group-visibility product and its formula rows, publication snapshots, and recommendations are customer composition, not catalog, and stay out of the catalog export. Public pages still show only operator-confirmed values (FR-011). Customer data still enters only under FR-012. The hosted seed still applies only a promoted artifact (FR-018). | Must |
 
 ### Acceptance criteria
 
@@ -146,7 +146,8 @@ The owner wants a data lake of the data the domains already produced, running on
 - **AC-022.2** — Given a quality agent resolution with a present span, when the resolver runs, then every citation stays, the lake value is labeled agent-resolved, and the product database is unchanged.
 - **AC-025.1** — Given a draft product and a published product in the local database, when the lake export runs, then both rows are present and the draft row keeps lifecycle `draft`.
 - **AC-025.2** — Given a glossary term whose working copy differs from its publication, when the lake export runs, then the working copy and its state are present, and the publication snapshot is present in the publications family.
-- **AC-025.3** — Given a group-visibility product with a formula quantity, when the lake export runs, then that product and its formula rows are absent from the catalog JSONL.
+- **AC-025.3** — Given a group-visibility product with a formula quantity, a publication snapshot, and a recommendation, when the lake export runs, then that product and those rows are absent from the catalog JSONL.
+- **AC-025.4** — Given a public catalog product with a half-life, a blend component, a half-life draft, a news item, and a comparison pair, when the lake export runs, then each of those rows is present, and `products.jsonl` includes the stored half-life.
 
 ## 7. Non-functional requirements
 
@@ -229,7 +230,8 @@ No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the 
 | Continuous integration cannot open a live directory on the Mac | FR-018: CI and the hosted seed apply a promoted artifact |
 | Spec 031 exists on another worktree and is missing from this checkout | This spec keeps number 034. The index lists 031 from that worktree. A later rebase on `origin/dev` confirms the number |
 | Silver resolved only four families, Go skipped chemistry identity, collect did not follow a link, gold copied seed JSON, consented rows never left the product, export kept published rows only, empty families were unexplained, and the plan stayed Draft | XNU-443 closes those gaps against FR-002, FR-005, FR-007, FR-008, FR-012, FR-018, and FR-025. FR-024 already lists an unpromoted seed input and continues outside the hosted seed |
-| Exporting every products row would put group formula quantities in plaintext catalog JSONL, and dropping the publication snapshot would hide the published editorial text when the working copy differs | FR-025 and AC-025.2–3: group-visibility products stay out of the catalog export; working copies and publication snapshots both enter |
+| Exporting every products row would put group formula quantities in plaintext catalog JSONL, and dropping the publication snapshot would hide the published editorial text when the working copy differs | FR-025 and AC-025.2–3: group-visibility products, their snapshots, and their recommendations stay out of the catalog export; working copies and publication snapshots both enter |
+| A column subset of `products` and omitted catalog tables would drop half-life, news, blend links, half-life drafts, and comparison pairs | FR-025 and AC-025.4: dump the full public catalog product row and those families. `food_catalog_links` stays out because it is member data |
 
 ## 13. Changelog
 
@@ -241,6 +243,7 @@ No `[NEEDS CLARIFICATION]` or `[PROPOSAL]` remains. Approval was granted in the 
 | 2026-12-26 | FR-024 and AC-024.1. The owner decided that all data enters `dev` and the lake without validation, which happens later in the backoffice (XNU-427) | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-025 and AC-025.1–2. Owner asked to close the XNU-442 findings. All catalog rows enter the lake with state. Public pages stay on confirmed values. | Cursor for Eduardo Almeida |
 | 2026-12-27 | FR-025 and AC-025.2–3. Group formula rows stay out of the catalog export. Publication snapshots stay beside working copies. | Cursor for Eduardo Almeida |
+| 2026-12-27 | FR-025 and AC-025.4. Full public product rows enter, with news, blend components, half-life drafts, and comparison pairs. | Cursor for Eduardo Almeida |
 
 ## Local catalog retrieval (owner request, 2026-12-25)
 
