@@ -273,6 +273,35 @@ describe('StaticPages (039/FR-001, FR-002, FR-004, T-004)', () => {
     await idle(pages);
   });
 
+  it('035/NFR-002 — a stop leaves the run, ends what somebody waits for, and the next start makes all', async () => {
+    const pages = generator({ workers: 1 });
+    await pages.start();
+    await idle(pages);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    site.asked = [];
+    site.during = () => held;
+    // The state on disk is written at most twice a second.
+    await Bun.sleep(520);
+    expect(await pages.all()).toBe(true);
+    const one = pages.one('/peptideos/tb-500');
+    await Bun.sleep(20);
+    pages.stop();
+    release();
+    expect(await one).toBeNull();
+    await Bun.sleep(20);
+    expect(site.asked).toHaveLength(2);
+    expect(site.asked[1]).toBe('/peptideos/tb-500');
+
+    site.asked = [];
+    site.during = () => {};
+    const next = generator();
+    await next.start();
+    await idle(next);
+    expect(site.asked).toHaveLength(site.pages.size + extra.length);
+    expect(next.state().last?.reason).toBe('release');
+  });
+
   it('AC-001.2 — keeps a comparison that a visitor opened, up to a limit', async () => {
     const pages = await started({ comparisons: 1 });
     site.ask = async (address) => new Response(address);

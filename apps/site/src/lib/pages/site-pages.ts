@@ -31,6 +31,8 @@ export async function startSitePages(directory: string, port: string): Promise<v
     }),
   });
   shared[key] = pages;
+  // Next has its own answer to these signals and ends the process; this one only stops the work.
+  ['SIGINT', 'SIGTERM'].forEach((signal) => process.once(signal, () => pages.stop()));
   await listening(origin);
   try {
     await pages.start();

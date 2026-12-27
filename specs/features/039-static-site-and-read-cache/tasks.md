@@ -20,6 +20,7 @@
 | Finding | Mitigation |
 | --- | --- |
 | A page made inside the call that forgets the tags showed the former content (AC-002.1) | Two calls, `{ tags }` and then `{ changed }`; `e2e/site-cache/static-pages.spec.ts` publishes and reads the page |
+| A site that was told to stop went on with its run over every page, so a return took 37 s and not 30 (035/NFR-002) | A stop leaves the run and ends only the pages that somebody waits for; the next start makes every page |
 
 ## Done when
 

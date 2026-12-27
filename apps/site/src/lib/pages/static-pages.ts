@@ -110,6 +110,8 @@ export default class StaticPages {
 
   #savedAt = 0;
 
+  #stopped = false;
+
   /** One change is planned at a time: the list of pages must not be read twice at once. */
   #planning: Promise<unknown> = Promise.resolve();
 
@@ -130,7 +132,13 @@ export default class StaticPages {
     const [state, list] = await Promise.all([
       this.#store.read<PagesState>('state'), this.#store.read<PageList>('list'),
     ]);
-    if (state) this.#state = { ...nothing, ...state, running: null };
+    if (state) {
+      // A process that ended in the middle of a run left pages behind, so all of them are made.
+      const lastFullAt = state.running ? null : state.lastFullAt;
+      this.#state = {
+        ...nothing, ...state, running: null, lastFullAt,
+      };
+    }
     state?.failures.forEach(({ path, reason }) => this.#failures.set(path, reason));
     if (list) this.#learn(list);
     (await this.#store.addresses()).filter(isComparison).forEach((path) => this.#kept.add(path));
@@ -140,8 +148,15 @@ export default class StaticPages {
     await this.#tick();
   }
 
+  /**
+   * The process ends. Only the pages that somebody waits for are still made: Next ends when its
+   * requests end, and a whole run would hold the process, and with it the return to the former
+   * version (035/NFR-002). The state on disk keeps the run, so the next process makes the rest.
+   */
   stop(): void {
+    this.#stopped = true;
     clearInterval(this.#timer);
+    this.#later.clear();
   }
 
   state(): PagesState {
@@ -278,6 +293,7 @@ export default class StaticPages {
   }
 
   #put(line: Set<string>, paths: readonly string[]): void {
+    if (this.#stopped && line === this.#later) return;
     paths.forEach((path) => {
       if (this.#first.has(path)) return;
       if (line === this.#first) this.#later.delete(path);
@@ -306,7 +322,7 @@ export default class StaticPages {
       });
       this.#making.set(path, making);
     }
-    if (this.#run) {
+    if (this.#run && !this.#stopped) {
       this.#run.total = this.#run.done + this.#active + this.#first.size + this.#later.size;
       if (this.#run.total === this.#run.done) this.#end();
       else this.#save(false);
