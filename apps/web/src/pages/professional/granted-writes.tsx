@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AssessmentInput, DayCheckIn, MealSlot } from '@x-nurse/contracts';
 import { ApiFailure } from '@x-nurse/contracts';
 import {
@@ -281,6 +281,9 @@ export function GrantedRecordWrite({
   const [record, setRecord] = useState(() => checkInFrom(localDay, initial));
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setRecord(checkInFrom(localDay, initial));
+  }, [localDay, initial]);
   const setScale = (key: 'hunger' | 'energy' | 'digestion', value: number) => {
     setRecord((prev) => ({ ...prev, [key]: value }));
   };

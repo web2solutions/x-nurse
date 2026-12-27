@@ -45,6 +45,23 @@ export function ProfessionalPersonPage() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const memberToday = view.data?.today;
+  const todayRecord = useQuery({
+    queryKey: ['professional', 'record-today', token, id, memberToday],
+    queryFn: async () => {
+      const opened = await api.grantedSection(token, id, 'record', shiftDay(memberToday!, -6));
+      if (opened.content.section !== 'record') {
+        return null;
+      }
+      return opened.content.checkIns.find((one) => one.localDay === opened.today) ?? null;
+    },
+    enabled: section === 'record' && memberToday !== undefined
+      && person?.sections.includes('record') === true,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
   const gone = (people.isSuccess && person === undefined) || codeOf(view.error) === 'not_found';
   const failed = people.isError || view.isError;
   const open = (next: GrantSectionValue) => {
@@ -87,9 +104,13 @@ export function ProfessionalPersonPage() {
           personId={id}
           token={token}
           today={today}
+          todayCheckIn={section === 'record' ? todayRecord.data ?? null : undefined}
+          recordWriteReady={section !== 'record' || todayRecord.isSuccess}
           writable={person?.sections.includes(section) === true}
           onWritten={() => {
             client.invalidateQueries({ queryKey: ['professional', 'section', token, id, section] })
+              .catch(() => undefined);
+            client.invalidateQueries({ queryKey: ['professional', 'record-today', token, id] })
               .catch(() => undefined);
           }}
         />

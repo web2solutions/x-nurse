@@ -1,10 +1,47 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import {
   api, bearer, db, logInto, member, newEmail, readDay, readyProfessional, resetAttempts,
   seedFoods, setProfile, shiftDay, signInMemberUi, signInProfessionalUi, type DayBody,
 } from './nutrition-support';
 
 // Spec 033: professional clinic visuals and granted writes.
+
+type RecordCheckIn = {
+  localDay: string; hunger: number; sleepHours: number; note: string;
+};
+
+type AssessmentSnapshot = {
+  allergies: string; reason: string; history: string;
+};
+
+const recordTodayCheckIn = async (
+  request: APIRequestContext,
+  token: string,
+  grantId: string,
+  localDay: string,
+) => {
+  const view = await (await request.get(
+    `${api}/v1/professional/people/${grantId}/record`,
+    { headers: bearer(token) },
+  )).json() as {
+    content: { section: 'record'; checkIns: RecordCheckIn[] };
+  };
+  return view.content.checkIns.find((one) => one.localDay === localDay);
+};
+
+const assessmentAnswers = async (
+  request: APIRequestContext,
+  token: string,
+  grantId: string,
+) => {
+  const view = await (await request.get(
+    `${api}/v1/professional/people/${grantId}/assessment`,
+    { headers: bearer(token) },
+  )).json() as {
+    content: { section: 'assessment'; assessment: AssessmentSnapshot | null };
+  };
+  return view.content.assessment;
+};
 
 test.beforeEach(async () => {
   const client = await db();
@@ -233,12 +270,66 @@ test('033 granted record write keeps existing sleep and note when only hunger ch
   await page.getByTestId('professional-record-save').click();
   expect((await save).status()).toBe(204);
 
-  const record = await (await request.get(
-    `${api}/v1/professional/people/${invited.grant.id}/record`,
-    { headers: bearer(proToken) },
-  )).json() as { checkIns: { localDay: string; hunger: number; sleepHours: number; note: string }[] };
-  const day = record.checkIns.find((one) => one.localDay === today);
-  expect(day).toMatchObject({ hunger: 4, sleepHours: 8, note });
+  expect(await recordTodayCheckIn(request, proToken, invited.grant.id, today))
+    .toMatchObject({ hunger: 4, sleepHours: 8, note });
+});
+
+test('033 record write remounts on a past week without wiping today', async ({ browser, request }) => {
+  const owner = await member(request, 'clinic-record-week');
+  const proEmail = newEmail('clinic-record-week-pro');
+  const proToken = await readyProfessional(request, proEmail, 'Record Week Pro');
+  const { today } = await readDay(request, owner.token);
+  const note = 'Note survives past week';
+  const pastFrom = shiftDay(today, -13);
+  expect((await request.put(`${api}/v1/app/nutrition/check-ins`, {
+    headers: bearer(owner.token),
+    data: {
+      localDay: today, hunger: 2, energy: 3, digestion: 3, sleepHours: 7.5, note,
+    },
+  })).ok()).toBe(true);
+
+  const grantsPath = `${api}/v1/app/nutrition/professionals`;
+  const invited = await (await request.post(grantsPath, {
+    headers: bearer(owner.token),
+    data: { sections: ['record'], periodDays: 90 },
+  })).json() as { token: string; grant: { id: string } };
+  await request.post(`${api}/v1/professional/invitations`, {
+    headers: bearer(proToken), data: { token: invited.token },
+  });
+  await request.put(`${grantsPath}/${invited.grant.id}/confirmation`, {
+    headers: bearer(owner.token), data: {},
+  });
+
+  const page = await (await browser.newContext()).newPage();
+  let failPastWeekRead = true;
+  await page.route(`**/v1/professional/people/**/record?from=${pastFrom}`, async (route) => {
+    if (failPastWeekRead && route.request().method() === 'GET') {
+      failPastWeekRead = false;
+      await route.abort('failed');
+      return;
+    }
+    await route.continue();
+  });
+  await signInProfessionalUi(page, proEmail);
+  await page.goto(`/pacientes/${invited.grant.id}`);
+  await page.getByRole('tab', { name: 'Daily check-in' }).click();
+  await expect(page.getByTestId('granted-record-write')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Previous week' }).click();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByTestId('granted-record-write')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('professional-record-sleep')).toHaveValue('7.5');
+  await expect(page.getByTestId('professional-record-note')).toHaveValue(note);
+  await page.getByTestId('professional-record-hunger').fill('5');
+  const save = page.waitForResponse(
+    (res) => res.request().method() === 'PUT'
+      && res.url().includes(`/v1/professional/people/${invited.grant.id}/record`),
+  );
+  await page.getByTestId('professional-record-save').click();
+  expect((await save).status()).toBe(204);
+
+  expect(await recordTodayCheckIn(request, proToken, invited.grant.id, today))
+    .toMatchObject({ hunger: 5, sleepHours: 7.5, note });
 });
 
 test('033 granted assessment write keeps existing allergies when only reason changes', async ({ browser, request }) => {
@@ -279,9 +370,6 @@ test('033 granted assessment write keeps existing allergies when only reason cha
   await page.getByTestId('professional-assessment-save').click();
   expect((await save).status()).toBe(204);
 
-  const assessment = await (await request.get(
-    `${api}/v1/professional/people/${invited.grant.id}/assessment`,
-    { headers: bearer(proToken) },
-  )).json() as { allergies: string; reason: string; history: string };
-  expect(assessment).toMatchObject({ allergies, reason: 'New reason only', history: 'Prior history' });
+  expect(await assessmentAnswers(request, proToken, invited.grant.id))
+    .toMatchObject({ allergies, reason: 'New reason only', history: 'Prior history' });
 });

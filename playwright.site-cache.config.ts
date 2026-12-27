@@ -80,6 +80,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
     },
+<<<<<<< HEAD
     ...sites.map((port) => ({
       ...tooling.site(production ? { ...env, NODE_ENV: 'production' } : env, siteMode, port),
       url: `http://127.0.0.1:${port}/calculadoras`,
@@ -87,5 +88,15 @@ export default defineConfig({
       // A cold Next compile on a busy machine can take more than two minutes.
       timeout: 180_000,
     })),
+=======
+    {
+      ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, siteMode, ports.site),
+      url: `${origins.site}/v1/health`,
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 120_000,
+    },
+>>>>>>> f3a4ab66 (fix(033): load today check-in outside visible record week)
   ],
 });

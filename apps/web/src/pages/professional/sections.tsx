@@ -1,4 +1,4 @@
-import type { GrantedSectionResponse } from '@x-nurse/contracts';
+import type { DayCheckIn, GrantedSectionResponse } from '@x-nurse/contracts';
 import { Nothing } from '../nutrition/evolution-parts';
 import { say } from '../../say';
 import {
@@ -52,12 +52,15 @@ function Diary({
 
 /** One granted section with the member instruments (033/FR-004 to FR-008). */
 export function GrantedContent({
-  content, personId, token, today, writable, onWritten,
+  content, personId, token, today, todayCheckIn, recordWriteReady, writable, onWritten,
 }: {
   content: Content;
   personId: string;
   token: string;
   today: string;
+  /** Today's check-in for writes; loaded outside the visible week (033). */
+  todayCheckIn?: DayCheckIn | null;
+  recordWriteReady?: boolean;
   writable: boolean;
   onWritten: () => void;
 }) {
@@ -99,20 +102,24 @@ export function GrantedContent({
       </div>
     );
     case 'record': {
-      const checkIn = content.checkIns.find((one) => one.localDay === today) ?? null;
+      let write = null;
+      if (writable && recordWriteReady !== false) {
+        write = (
+          <GrantedRecordWrite
+            personId={personId}
+            token={token}
+            localDay={today}
+            initial={todayCheckIn ?? null}
+            onSaved={onWritten}
+          />
+        );
+      } else if (writable) {
+        write = <p role="status" className="text-sm text-muted">{say('Opening…')}</p>;
+      }
       return (
         <div className="space-y-4">
           <GrantedRecord {...content} />
-          {writable ? (
-            <GrantedRecordWrite
-              key={today}
-              personId={personId}
-              token={token}
-              localDay={today}
-              initial={checkIn}
-              onSaved={onWritten}
-            />
-          ) : null}
+          {write}
         </div>
       );
     }
