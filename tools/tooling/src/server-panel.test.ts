@@ -20,6 +20,7 @@ import {
 } from '../../../infra/server/panel/actions.ts';
 import { translate } from '../../../infra/server/panel/client/deploy.ts';
 import { appsOf, servicesOf } from '../../../infra/server/panel/client/overview.ts';
+import { cacheView, pagesView } from '../../../infra/server/panel/site.ts';
 import {
   databaseView, query, readBackups, type Reading,
 } from '../../../infra/server/panel/database.ts';
@@ -528,7 +529,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       });
     });
     expect(render(siteNames.api, file(siteNames.api), { 'api.burst': 90 }).match(/burst=90 /gu))
-      .toHaveLength(3);
+      .toHaveLength(4);
   });
 
   it('closes one name for maintenance, and never the panel', () => {
@@ -678,7 +679,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
         cpuPercent: 3, perCore: [3], load: [0, 0, 0], memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 }, disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
       },
       processes: ['api', 'api', 'site'].map((service) => ({ service, status: 'online' })),
-      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'mail', 'guard', 'firewall']
+      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'cache', 'mail', 'guard', 'firewall']
         .map((name) => [name, 'active'])),
       release: {
         current: 'a'.repeat(40), automatic: true, newest: { at: now, commit: null, state: 'current' }, running: null,
@@ -703,6 +704,12 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
           key, name, published, certificateEnds: published ? now + minute : null, traffic: quiet,
         })),
       },
+      cache: {
+        usedBytes: 1, mostBytes: 128, entries: 3, hitPercent: 90, dropped: 0,
+      },
+      pages: {
+        complete: true, count: 560, running: null, endedAt: now, failures: [],
+      },
       jobs: { active: 9, failed: [] },
       mailWaiting: 0,
       ...change,
@@ -724,6 +731,37 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(tones(world({ database: null, backup: null, jobs: { active: 8, failed: ['device-alerts'] } })))
       .toEqual(['PostgreSQL: Não responde', 'Cópia do banco: Sem cópia recente',
         'Tarefas agendadas: 1 com falha']);
+    const failed = { ...world().pages, failures: [{ path: '/peptideos', reason: 'the page is empty' }] };
+    expect(tones(world({ cache: null, pages: failed })))
+      .toEqual(['Páginas do site: 1 com falha', 'Redis: Não responde']);
+    // A version from before the pages works as it did.
+    expect(tones(world({ pages: null }))).toEqual(['Páginas do site: Ainda não usadas']);
+  });
+
+  it('039/FR-001, FR-006 — reads the state of the pages and the counters of the cache', () => {
+    expect(cacheView('')).toBeNull();
+    expect(cacheView('# Server\r\nredis_version:7.0.15\r\nused_memory:1000\r\nmaxmemory:4000\r\n'
+      + 'keyspace_hits:3\r\nkeyspace_misses:1\r\nevicted_keys:2\r\ndb0:keys=7,expires=7,avg_ttl=1\r\n')).toEqual({
+      usedBytes: 1000, mostBytes: 4000, entries: 7, hitPercent: 75, dropped: 2,
+    });
+    expect(cacheView('redis_version:7.0.15\r\n')).toMatchObject({ entries: 0, hitPercent: null });
+    expect(pagesView('not json')).toBeNull();
+    expect(pagesView(JSON.stringify({
+      complete: true,
+      pages: 560,
+      running: { done: 1, total: 9, reason: 'daily' },
+      last: { finishedAt: '2026-12-27T11:00:00.000Z' },
+      failures: [{ path: '/a', reason: 'b' }],
+    }))).toEqual({
+      complete: true,
+      count: 560,
+      running: { done: 1, total: 9 },
+      endedAt: Date.parse('2026-12-27T11:00:00Z'),
+      failures: [{ path: '/a', reason: 'b' }],
+    });
+    expect(pagesView('{}')).toEqual({
+      complete: false, count: 0, running: null, endedAt: null, failures: [],
+    });
   });
 });
 
@@ -831,7 +869,13 @@ describe('slow statements and fields that explain themselves (035/AC-017.11, AC-
     const now = Date.parse('2026-12-27T11:00:00Z');
     const world = {
       at: now,
-      services: { nginx: 'active', database: 'active' },
+      services: { nginx: 'active', database: 'active', cache: 'active' },
+      cache: {
+        usedBytes: 1, mostBytes: 128, entries: 3, hitPercent: 90, dropped: 0,
+      },
+      pages: {
+        complete: true, count: 560, running: null, endedAt: now, failures: [],
+      },
       host: {
         cpuPercent: 1, perCore: [1, 1], load: [0, 0, 0], memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 }, disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
       },
@@ -871,7 +915,17 @@ describe('slow statements and fields that explain themselves (035/AC-017.11, AC-
       ...world,
       nginx: { ...nginxWith({ failed: 9 }), settings: { 'site.maintenance': true } },
     })).toEqual(['x-coach.app mostra a página de manutenção.']);
-    expect(all({ ...world, database: null, services: {} })).toHaveLength(2);
+    expect(all({ ...world, database: null, services: { cache: 'active' } })).toHaveLength(2);
+    expect(all({
+      ...world,
+      cache: null,
+      pages: { ...world.pages!, endedAt: now - 3 * 86_400_000, failures: [{ path: '/a', reason: 'b' }] },
+    })).toEqual([
+      'O Redis não responde.', '1 página do site não foi gerada: /a, b.',
+      'As páginas do site não são geradas há mais de dois dias.',
+    ]);
+    expect(all({ ...world, cache: { ...world.cache!, usedBytes: 127, dropped: 5 } }))
+      .toEqual(['O Redis está cheio e solta respostas antes da hora.']);
   });
 
   it('keeps the question about a session out of the narrow limit of the sign-in', () => {

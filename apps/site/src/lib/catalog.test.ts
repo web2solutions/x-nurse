@@ -1,6 +1,7 @@
 import {
   afterEach, beforeEach, describe, expect, it,
 } from 'bun:test';
+import { harmControlPaths, nutritionPaths, trainingPaths } from '@x-nurse/contracts';
 import {
   cacheTagsFor, catalog, SELF_REVALIDATE_SECONDS,
 } from './catalog';
@@ -14,9 +15,15 @@ describe('cacheTagsFor', () => {
     expect(cacheTagsFor('http://api.test/v1/public/catalog/products?type=peptide')).toEqual(['catalog']);
     expect(cacheTagsFor('http://api.test/v1/public/catalog/products/algum-peptideo')).toEqual(['catalog']);
     expect(cacheTagsFor('http://api.test/v1/public/catalog/categories')).toEqual(['catalog']);
-    expect(cacheTagsFor('http://api.test/v1/public/stacks')).toEqual(['catalog']);
-    expect(cacheTagsFor('http://api.test/v1/public/programas')).toEqual(['catalog']);
-    expect(cacheTagsFor('http://api.test/v1/public/alimentos')).toEqual(['catalog']);
+  });
+
+  it('AC-008.1 — tags each other kind of content with its own group, and no other read', () => {
+    expect(cacheTagsFor('http://api.test/v1/public/stacks')).toEqual(['stacks', 'catalog']);
+    expect(cacheTagsFor(`http://api.test${trainingPaths.publicPrograms}`)).toEqual(['training']);
+    expect(cacheTagsFor(`http://api.test${nutritionPaths.publicFoods}`))
+      .toEqual(['nutrition', 'catalog']);
+    expect(cacheTagsFor(`http://api.test${harmControlPaths.publicContexts}`))
+      .toEqual(['harm', 'catalog']);
   });
 
   it('tags editorial reads with the kind scope an editorial publish confirms', () => {
@@ -26,7 +33,7 @@ describe('cacheTagsFor', () => {
   });
 
   it('tags legal reads with both kind scopes a legal publish confirms', () => {
-    expect(cacheTagsFor('http://api.test/v1/public/legal')).toEqual(['legal:privacy', 'legal:terms']);
+    expect(cacheTagsFor('http://api.test/v1/public/legal')).toEqual(['legal:terms', 'legal:privacy']);
   });
 
   it('keeps the self-refresh bound at the 60 seconds FR-019 allows', () => {

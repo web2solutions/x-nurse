@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   ArrowLeft, ChevronDown, Dumbbell, ListChecks,
 } from 'lucide-react';
 import { Badge } from '@x-nurse/ui';
 import type { ProgramPage } from '@x-nurse/contracts';
+import Link from './page-link';
 import { catalog } from '../lib/catalog';
 import { domainGuides } from '../lib/domain-guides';
 import { equipmentLabel, muscleLabel, muscleOf } from '../lib/training-scenes';

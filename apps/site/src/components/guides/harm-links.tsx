@@ -1,10 +1,11 @@
 import type { CSSProperties } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import Link from '../page-link';
 import type { Product } from '../../lib/catalog';
 import { harmSignals, type Signal } from '../../lib/compound-scenes';
 import { accentOf, domainGuides } from '../../lib/domain-guides';
-import { harmCatalog, harmOf, noHarm } from '../../lib/harm-control';
+import { harmCatalog, noHarm } from '../../lib/harm-control';
+import { harmOf } from '../../lib/harm-use';
 import { EvidenceList } from './evidence-list';
 
 /** The most items one collateral names on a sheet; the list holds them all. */

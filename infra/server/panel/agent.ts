@@ -23,6 +23,7 @@ import { queriesView, statements, type QueriesReading } from './queries.ts';
 import {
   readLines, readSteps, type ReleaseEvent, type ReleaseView,
 } from './release.ts';
+import { cacheView, pagesView } from './site.ts';
 import type { DatabaseView, JobsView } from './views.ts';
 
 const services = ['api', 'site'] as const;
@@ -82,10 +83,15 @@ export default class Agent {
 
   async snapshot(): Promise<Snapshot> {
     const processes = (await Promise.all(services.map((name) => Agent.#processes(name)))).flat();
-    const [host, release, states, database, backups, nginx, jobs, mailWaiting] = await Promise.all([
+    const [
+      host, release, states, database, backups, nginx, jobs, mailWaiting, cache, pages,
+    ] = await Promise.all([
       this.#host(processes), Agent.#release(), Agent.#services(), this.#readDatabase(),
       readBackups(`${state}/backups`), this.#nginx.view(),
       Agent.#jobs(), Agent.#mailWaiting(),
+      run(['/usr/bin/redis-cli', '-s', '/run/redis/redis-server.sock', 'info'], 20_000)
+        .then(({ text }) => cacheView(text)),
+      readFile(`${root}/current/pages/.state.json`, 'utf8').then(pagesView, () => null),
     ]);
     return {
       at: Date.now(),
@@ -98,6 +104,8 @@ export default class Agent {
       backups,
       nginx,
       load: this.#load.view(),
+      cache,
+      pages,
       jobs,
       mailWaiting,
     };
@@ -275,6 +283,7 @@ export default class Agent {
       site: 'xnurse-site',
       database: 'postgresql@16-main',
       nginx: 'nginx',
+      cache: 'redis-server',
       mail: 'postfix@-',
       guard: 'fail2ban',
       firewall: 'nftables',

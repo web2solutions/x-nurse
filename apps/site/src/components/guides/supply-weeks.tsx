@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import { catalog, type Product } from '../../lib/catalog';
 import { entryPlans, type EntryPlan } from '../../lib/stack-scenes';
 import { barBox } from '../../lib/stack-timeline';

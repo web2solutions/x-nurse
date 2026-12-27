@@ -105,8 +105,8 @@ describe('public search', () => {
 
   it('lists only catalogs that have a published row, in catalog order', () => {
     expect(catalogsFromRecords(records)).toEqual([
-      { href: '/peptideos', label: 'Peptídeos' },
-      { href: '/stacks', label: 'Stacks' },
+      { href: '/peptideos', label: 'Peptídeos', count: '3 fichas' },
+      { href: '/stacks', label: 'Stacks', count: '1 combinação' },
     ]);
     const withFood = buildSearchIndex({
       products: [],
@@ -125,7 +125,7 @@ describe('public search', () => {
       }],
     });
     expect(catalogsFromRecords(withFood)).toEqual([
-      { href: '/alimentos', label: 'Alimentos' },
+      { href: '/alimentos', label: 'Alimentos', count: '1 ficha' },
     ]);
     expect(matchSearch(withFood, 'arroz')[0]?.href).toBe('/alimentos/f1');
     const bpc = records.find((row) => row.title === 'BPC-157');

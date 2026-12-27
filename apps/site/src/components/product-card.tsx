@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   ArrowUpRight, Atom, CalendarRange, Clock, Repeat, Scale, Syringe,
 } from 'lucide-react';
@@ -6,6 +5,7 @@ import { Badge, PublishedText } from '@x-nurse/ui';
 import {
   ChainArt, MoleculeThumb, PropArt, readableChain,
 } from '@x-nurse/ui/scenes';
+import Link from './page-link';
 import type { HarmDomain } from '../lib/harm-items';
 import { cardProp } from '../lib/card-prop';
 import { cardLead } from '../lib/card-copy';

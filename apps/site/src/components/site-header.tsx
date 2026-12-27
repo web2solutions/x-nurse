@@ -1,20 +1,19 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ChevronDown, Menu, Search, X,
 } from 'lucide-react';
 import { cn, Logo } from '@x-nurse/ui';
+import Link from './page-link';
 import { APP_URL } from '../lib/urls';
-import type { SearchRecord } from '../lib/search';
 import { AccountNav } from './account-nav';
 import { HeaderDisclosure } from './header-disclosure';
 import { SiteSearch } from './site-search';
 import { useSiteSession } from './use-session';
 
 type NavLink = { href: string; label: string };
-type CatalogLink = NavLink & { count: string };
+export type CatalogLink = NavLink & { count: string };
 
 /** Foods stay a direct link; every other catalog opens from Catálogos (005/FR-035). */
 const DIRECT_CATALOG = '/alimentos';
@@ -22,12 +21,6 @@ const DIRECT_CATALOG = '/alimentos';
 const within = (path: string, href: string): boolean => (
   path === href || path.startsWith(`${href}/`)
 );
-
-const countLabel = (href: string, records: SearchRecord[]): string => {
-  const total = records.filter((record) => record.href.startsWith(`${href}/`)).length;
-  if (href === '/stacks') return total === 1 ? '1 combinação' : `${total} combinações`;
-  return total === 1 ? '1 ficha' : `${total} fichas`;
-};
 
 /** `page` names the current page itself, and `true` the section that holds it. */
 const currentMark = (path: string, href: string): 'page' | 'true' | undefined => {
@@ -163,7 +156,7 @@ function NarrowMenu({
   );
 }
 
-function NarrowSearch({ records, path }: { records: SearchRecord[]; path: string }) {
+function NarrowSearch({ path }: { path: string }) {
   return (
     <HeaderDisclosure
       key={path}
@@ -172,7 +165,7 @@ function NarrowSearch({ records, path }: { records: SearchRecord[]; path: string
       label={(open) => (open ? 'Fechar busca' : 'Abrir busca')}
       panel={({ id, open, close }) => (
         <div id={id} hidden={!open} className="absolute inset-x-0 top-full border-y border-border bg-background px-4 py-3 shadow-xl">
-          {open ? <SiteSearch records={records} focusOnOpen onNavigate={close} /> : null}
+          {open ? <SiteSearch focusOnOpen onNavigate={close} /> : null}
         </div>
       )}
     >
@@ -187,19 +180,17 @@ function NarrowSearch({ records, path }: { records: SearchRecord[]; path: string
  * until it exists. The guide link follows the same rule: no published article, no link.
  */
 export function SiteHeader({
-  catalogs, records, guide,
+  catalogs, guide,
 }: {
-  catalogs: NavLink[];
-  records: SearchRecord[];
+  catalogs: CatalogLink[];
   guide: boolean;
 }) {
   const path = usePathname();
   const account = useSiteSession();
-  const grouped = catalogs
-    .filter((catalog) => catalog.href !== DIRECT_CATALOG)
-    .map((catalog) => ({ ...catalog, count: countLabel(catalog.href, records) }));
+  const grouped = catalogs.filter((catalog) => catalog.href !== DIRECT_CATALOG);
   const links = [
-    ...catalogs.filter((catalog) => catalog.href === DIRECT_CATALOG),
+    ...catalogs.filter((catalog) => catalog.href === DIRECT_CATALOG)
+      .map(({ href, label }) => ({ href, label })),
     { href: '/calculadoras', label: 'Calculadoras' },
     ...(guide ? [{ href: '/guia', label: 'Guia' }] : []),
   ];
@@ -213,9 +204,9 @@ export function SiteHeader({
         <Link href="/" aria-label="X-Coach, início" className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"><Logo className="text-base max-[22.4rem]:[&>.font-display]:sr-only" /></Link>
         <WideNav catalogs={grouped} links={links} path={path} />
         <div className="ml-auto hidden max-w-md flex-[1_1_14rem] md:block">
-          <SiteSearch records={records} />
+          <SiteSearch />
         </div>
-        <NarrowSearch records={records} path={path} />
+        <NarrowSearch path={path} />
         <AccountNav account={account} />
         <NarrowMenu
           catalogs={grouped}

@@ -1,6 +1,6 @@
 # 0063: Errors use the jumentix classes and the journal of the server
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Deciders:** Eduardo Almeida
 - **Related specs:** 038-error-management, 035-own-server

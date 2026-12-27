@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import type { FoodRanking } from '../../lib/food-reading';
 import { plateFull, plateProp } from '../../lib/food-scenes';
 import { MacroFacts } from './macro-facts';

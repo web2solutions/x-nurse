@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Check, X } from 'lucide-react';
+import Link from '../../../components/page-link';
 import { GuideArticle, Term, type ArticleSection } from '../../../components/guide-article';
 import { SettleTimer } from '../../../components/settle-timer';
 

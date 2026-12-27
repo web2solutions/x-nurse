@@ -147,10 +147,19 @@ const inDiet = (food: PublicFoodSummary, diet: string): boolean => {
   return food.diets.includes(diet);
 };
 
-/**
- * Category and order only. Text search stays on the API so an alias match is not dropped
- * when the public names do not contain the query.
- */
+/** The foods whose names or published aliases contain the text, without accents. */
+export function searchFoods(
+  foods: readonly PublicFoodSummary[],
+  text: string,
+): readonly PublicFoodSummary[] {
+  const needle = foldFoodChoice(text);
+  return needle ? foods.filter((food) => (
+    [food.namePt, food.nameEn, ...food.aliases].some((name) => (
+      foldFoodChoice(name ?? '').includes(needle)))
+  )) : foods;
+}
+
+/** Category, diet, glycemic band, and order. */
 export function narrowFoods(
   foods: readonly PublicFoodSummary[],
   query: Pick<FoodQuery, 'categoria' | 'ordem'> & Partial<Pick<FoodQuery, 'dieta' | 'glicemia'>>,

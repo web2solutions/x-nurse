@@ -86,6 +86,9 @@ export default class LiveCoverageApi {
 
   private refreshUrl: URL | undefined;
 
+  /** What the generated `/busca.json` of the site holds (039/FR-005). */
+  searchIndex: unknown[] = [];
+
   labelReader: ((image: unknown) => Response) | undefined;
 
   /** Ephemeral browser keys, with no running delivery job or external photo requests. */
@@ -186,6 +189,7 @@ export default class LiveCoverageApi {
       const url = new URL(original?.url ?? String(input), this.origin);
       const method = init?.method ?? original?.method ?? 'GET';
       const { pathname, search } = url;
+      if (pathname === '/busca.json') return Response.json(this.searchIndex);
       if (mode === 'refuse-reads' && method === 'GET' && !pathname.includes('/auth/')
         && pathname !== '/v1/app/legal/pending') {
         return Response.json({ code: 'unexpected', fields: [] }, { status: 500 });

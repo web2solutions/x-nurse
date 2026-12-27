@@ -193,7 +193,9 @@ export function databaseProblems({
   ];
 }
 
-export function serverProblems({ host, processes }: Snapshot): Problem[] {
+export function serverProblems({
+  host, processes, services, cache, pages, at: now,
+}: Snapshot): Problem[] {
   const share = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100);
   const [disk] = host.disks;
   const memory = share(host.memory.usedBytes, host.memory.totalBytes);
@@ -207,6 +209,19 @@ export function serverProblems({ host, processes }: Snapshot): Problem[] {
     }] : []),
     ...(full >= 80 ? [{
       text: `O disco está em ${whole(full)}%.`, fix: 'Com o disco cheio o banco para de gravar. Aumente o disco.',
+    }] : []),
+    ...(services.cache !== 'active' || cache === null ? [{
+      text: 'O Redis não responde.', fix: 'O produto continua, mais lento: a API lê do banco. Ele volta sozinho; se não voltar, rode o setup de novo.',
+    }] : []),
+    ...(cache !== null && cache.dropped > 0 && cache.usedBytes >= cache.mostBytes * 0.9 ? [{
+      text: 'O Redis está cheio e solta respostas antes da hora.', fix: 'Aumente maxmemory em infra/server/files/redis.conf.',
+    }] : []),
+    ...(pages !== null && pages.failures.length > 0 ? [{
+      text: `${many(pages.failures.length, 'página do site não foi gerada', 'páginas do site não foram geradas')}: ${pages.failures[0]!.path}, ${pages.failures[0]!.reason}.`,
+      fix: 'A versão anterior de cada uma continua no ar. O site tenta de novo a cada minuto.',
+    }] : []),
+    ...(pages !== null && pages.running === null && now - (pages.endedAt ?? 0) > 2 * day ? [{
+      text: 'As páginas do site não são geradas há mais de dois dias.', fix: 'Abra Site no backoffice e use Gerar tudo.',
     }] : []),
     ...processes.filter(({ status }) => status !== 'online').map(({ name, id }) => ({
       text: `O processo ${name} ${id} não está no ar.`, fix: 'Use Iniciar ou Reiniciar no serviço dele.',
@@ -245,7 +260,7 @@ export function loadProblems({ load }: Snapshot): Problem[] {
     return [{
       text,
       fix: site >= api
-        ? 'O limite é o processador, e o site é o mais lento: guardar as páginas prontas no nginx alivia antes de aumentar o servidor.'
+        ? 'O limite é o processador, e o site é o mais lento: veja em Site, no backoffice, se as páginas estão prontas antes de aumentar o servidor.'
         : 'O limite é o processador, e a API é a mais lenta: veja as consultas lentas em PostgreSQL antes de aumentar o servidor.',
     }];
   }

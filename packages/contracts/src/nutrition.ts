@@ -1036,6 +1036,8 @@ export const publicFoodSummarySchema = z.object({
   glycemicIndex: z.number().nullable().default(null),
   glycemicCommunity: z.boolean().optional(),
   duplicateName: z.boolean().optional(),
+  /** Other names a search finds the food by. */
+  aliases: z.array(z.string()).default([]),
   /** Diet slugs whose published recipes include this food. Empty when none do. */
   diets: z.array(z.string()).default([]),
 });

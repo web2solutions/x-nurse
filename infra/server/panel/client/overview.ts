@@ -79,7 +79,7 @@ export function appsOf({
 }
 
 export function servicesOf({
-  host, services, database, nginx, release, backup, jobs, mailWaiting, at: now,
+  host, services, database, nginx, release, backup, jobs, mailWaiting, cache, pages, at: now,
 }: Snapshot): Card[] {
   const stateOf = (name: string): State => (
     services[name] === 'active' ? good() : ['Parado', 'bad']);
@@ -113,6 +113,26 @@ export function servicesOf({
     }
     return release.automatic ? good('Ligado') : ['Pausado', 'warn'];
   };
+  const pagesState = (): State => {
+    if (pages === null) {
+      return ['Ainda não usadas', 'warn'];
+    }
+    if (pages.failures.length > 0) {
+      return [`${pages.failures.length} com falha`, 'warn'];
+    }
+    return pages.running ? ['Gerando', 'good'] : good('Em dia');
+  };
+  const pagesLines = (): string[] => {
+    if (pages === null) {
+      return ['A versão em uso monta cada página na hora'];
+    }
+    const [failed] = pages.failures;
+    return [
+      pages.running ? `${whole(pages.running.done)} de ${whole(pages.running.total)} feitas`
+        : `${whole(pages.count)} páginas prontas${pages.endedAt === null ? '' : `, há ${formatTime(now - pages.endedAt)}`}`,
+      failed ? `${failed.path}: gere de novo em Site, no backoffice` : 'Abrem sem usar o site nem o banco',
+    ];
+  };
   const recent = backup !== null && now - backup.at < 2 * day;
   return [
     {
@@ -140,6 +160,21 @@ export function servicesOf({
       lines: database === null ? ['Sem leitura'] : [
         `${database.connections.active + database.connections.idle + database.connections.held} de ${database.connections.most} conexões`,
         `${formatBytes(database.sizeBytes)}, no ar há ${formatTime(now - database.startedAt)}`,
+      ],
+    },
+    {
+      name: 'Páginas do site',
+      screen: 'servidor',
+      state: pagesState(),
+      lines: pagesLines(),
+    },
+    {
+      name: 'Redis',
+      screen: 'servidor',
+      state: services.cache === 'active' && cache === null ? ['Não responde', 'bad'] : stateOf('cache'),
+      lines: cache === null ? ['Sem ele a API lê direto do banco'] : [
+        `${formatBytes(cache.usedBytes)} de ${formatBytes(cache.mostBytes)}, ${whole(cache.entries)} respostas`,
+        cache.hitPercent === null ? 'Nenhuma leitura ainda' : `${whole(cache.hitPercent)}% das leituras sem ir ao banco`,
       ],
     },
     {

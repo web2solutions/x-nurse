@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
+import Link from '../page-link';
 import { catalog, type Product } from '../../lib/catalog';
 import {
   harmSignals, spreadForms, timedForms, type TimedForm,

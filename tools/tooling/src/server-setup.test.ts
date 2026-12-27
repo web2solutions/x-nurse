@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
+// eslint-disable-next-line import/no-relative-packages
+import PageStore from '../../../apps/site/src/lib/pages/page-store.ts';
 
 // 035/T-004: what the repository can check without Docker. The setup itself runs twice in a
 // disposable Ubuntu by infra/server/test/setup-drill.sh (.github/workflows/server-setup.yml).
@@ -61,6 +63,37 @@ describe('server setup (035/FR-002)', () => {
     expect([...rules.matchAll(/dport (\{[^}]+\}|\S+)/gu)].map(([, ports]) => ports)).toEqual(['22', '{ 80, 443 }']);
     // `flush ruleset` would also open the addresses that fail2ban closed.
     expect(rules.replace(/^\s*#.*$/gmu, '')).not.toContain('flush ruleset');
+  });
+
+  it('039/FR-006 keeps the cache on a local socket, with a limit, and nothing of it on disk', () => {
+    const cache = read('files/redis.conf');
+    expect(cache).toMatch(/^port 0$/mu);
+    expect(cache).toMatch(/^unixsocketperm 770$/mu);
+    expect(cache).toMatch(/^maxmemory 128mb$/mu);
+    expect(cache).toMatch(/^save ""$/mu);
+    expect(cache).toMatch(/^appendonly no$/mu);
+    const socket = /^unixsocket (\S+)$/mu.exec(cache)![1]!;
+    ['settings.sh', 'release.sh', 'panel/agent.ts', 'files/redis-server.conf']
+      .forEach((name) => expect(read(name), name).toContain(socket));
+  });
+
+  it('039/FR-001 serves the pages by the names that the site gives to their files', () => {
+    const limits = read('files/nginx/xnurse-limits.conf');
+    const [, rules] = /map \$uri \$page_file \{([^}]*)\}/u.exec(limits)!;
+    const cases = [...rules!.matchAll(/^\s*(default|"[^"]+") "([^"]+)";$/gmu)].map(([, from, to]) => ({
+      fits: (uri: string) => {
+        const name = from!.replaceAll('"', '');
+        if (name === 'default') return false;
+        return name.startsWith('~') ? new RegExp(name.slice(1), 'u').test(uri) : name === uri;
+      },
+      to: to!,
+      other: from === 'default',
+    }));
+    const fileOf = (uri: string) => (cases.find(({ fits }) => fits(uri))
+      ?? cases.find(({ other }) => other)!).to.replace('$uri', uri);
+    ['/', '/peptideos', '/peptideos/bpc-157', '/busca.json', '/sitemap.xml', '/robots.txt',
+      '/molecula/bpc-157', '/peptideos/comparar/a-vs-b', '/exercicios/supino%20reto']
+      .forEach((uri) => expect(fileOf(decodeURI(uri)), uri).toBe(`/${PageStore.fileOf(uri)}`));
   });
 
   it('035/AC-003.2 accepts a key only', () => {

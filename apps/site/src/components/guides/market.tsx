@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { cn } from '@x-nurse/ui';
 import { PropArt } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
 import type { Stall } from '../../lib/food-scenes';
 import { foodPhoto } from '../catalog-art';
 
@@ -21,7 +21,7 @@ export function Market({
           const active = category === chosen;
           return (
             <li key={category} className={compact ? 'w-36 shrink-0' : undefined}>
-              <Link href={to(active ? '' : category)} scroll={!compact} aria-current={active ? 'true' : undefined} className={cn('group block overflow-hidden rounded-b-2xl rounded-t-lg border-2 bg-card', active ? 'border-[var(--domain)]' : 'border-border hover:border-[var(--domain)]')}>
+              <Link href={to(active ? '' : category)} aria-current={active ? 'true' : undefined} className={cn('group block overflow-hidden rounded-b-2xl rounded-t-lg border-2 bg-card', active ? 'border-[var(--domain)]' : 'border-border hover:border-[var(--domain)]')}>
                 <span className="block h-5 bg-[repeating-linear-gradient(90deg,var(--domain)_0_20px,#f4f8ff_20px_40px)] shadow-[0_6px_10px_rgb(0_0_0/0.35)]" aria-hidden />
                 <span className={cn('relative block overflow-hidden', compact ? 'h-20' : 'h-28 sm:h-36')}>
                   {photo

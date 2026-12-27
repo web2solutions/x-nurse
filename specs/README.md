@@ -106,7 +106,9 @@ Only `Approved` (or later) specs may be implemented.
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
 | 037 | Recipe review in the backoffice | Done (XNU-405) | Eduardo Almeida |
-| 038 | Errors, logs, and traces of the backend | In Review (XNU-494) | Eduardo Almeida |
+| 038 | Errors, logs, and traces of the backend | Implementing (XNU-494) | Eduardo Almeida |
+| 039 | [Static public site and read cache](features/039-static-site-and-read-cache/spec.md) | Implementing (XNU-497) | Eduardo Almeida |
+| 040 | [Server panel, second version](features/040-server-panel/spec.md) | Implementing (XNU-500) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
@@ -181,9 +183,13 @@ new image-approval round and instructed implementation of the approved public ex
 | 0059 | The API runs on Elysia, in several Bun processes kept by PM2 | Accepted (spec 035) |
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
 | 0062 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
-| 0063 | Errors use the jumentix classes and the journal of the server | Proposed (spec 038) |
+| 0063 | Errors use the jumentix classes and the journal of the server | Accepted (spec 038) |
 | 0064 | The panel explores the database, as a visitor of the product | Accepted (spec 035) |
 | 0065 | The CI orders the stress test, and the load is born inside the server | Accepted (spec 035) |
+| 0066 | The public pages are files, and Next only makes them | Accepted (spec 039) |
+| 0067 | The public reads of the API are cached on Redis | Accepted (spec 039) |
+| 0068 | pg-view is the data screen of the panel, isolated | Accepted (spec 040) |
+| 0069 | The panel is a React page over one live connection, with a history in SQLite | Accepted (spec 040) |
 
 ## Security
 

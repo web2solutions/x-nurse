@@ -236,13 +236,19 @@ export function buildSearchIndex(source: {
   ];
 }
 
-/** Nav entries for kinds that actually have a published row, in catalog order. */
+const countLabel = (href: string, records: SearchRecord[]): string => {
+  const total = records.filter((record) => record.href.startsWith(`${href}/`)).length;
+  if (href === '/stacks') return total === 1 ? '1 combinação' : `${total} combinações`;
+  return total === 1 ? '1 ficha' : `${total} fichas`;
+};
+
+/** Nav entries for kinds that actually have a published row, in catalog order, with their count. */
 export function catalogsFromRecords(
   records: SearchRecord[],
-): Array<{ href: string; label: string }> {
+): Array<{ href: string; label: string; count: string }> {
   return kindOrder
     .filter((item) => records.some((record) => record.kind === item.kind))
-    .map(({ href, label }) => ({ href, label }));
+    .map(({ href, label }) => ({ href, label, count: countLabel(href, records) }));
 }
 
 const haystackOf = (record: SearchRecord): string => (

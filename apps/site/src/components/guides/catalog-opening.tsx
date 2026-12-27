@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { ProductClass, StackSummary } from '@x-nurse/contracts';
-import Link from 'next/link';
 import { cn } from '@x-nurse/ui';
+import Link from '../page-link';
 import type { Product } from '../../lib/catalog';
 import {
   durationProp, timedForms, timedProp, type Signal,

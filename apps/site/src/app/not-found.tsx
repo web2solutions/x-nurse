@@ -1,14 +1,13 @@
-import Link from 'next/link';
 import { buttonVariants } from '@x-nurse/ui';
+import Link from '../components/page-link';
 import { ArtPanel, NotFoundArt } from '../components/illustrations';
 import { SiteSearch } from '../components/site-search';
 import { publishedSections } from '../lib/catalog';
-import { loadSearchRecords } from '../lib/search-data';
 
 /** Real 404 (005/FR-022): not-found copy, catalog search, and catalog links. */
 export default async function NotFound() {
   // Only catalogs with a published item are offered (005/FR-002): an empty one is itself a 404.
-  const [sections, records] = await Promise.all([publishedSections(), loadSearchRecords()]);
+  const sections = await publishedSections();
   const search = sections[0]?.href;
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:py-24" data-design="public-empty">
@@ -21,7 +20,7 @@ export default async function NotFound() {
       </p>
       {search ? (
         <div className="mt-6 w-full max-w-md text-left">
-          <SiteSearch records={records} variant="hero" />
+          <SiteSearch variant="hero" />
         </div>
       ) : null}
       <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm">

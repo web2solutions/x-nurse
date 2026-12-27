@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { residueInfo, residueLegend, sequenceTokens } from '@x-nurse/ui/guide';
+import Link from './page-link';
 import { productHref, type Product } from '../lib/catalog';
 import { routeLabel } from '../lib/catalog-query';
 import type { HomeDomain, HomeStack } from '../lib/home-domains';

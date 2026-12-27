@@ -94,7 +94,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
 | FR-014 | A flood against the network is stopped before the server, and requests and connections are limited for each visitor. | Must |
 | FR-015 | Account mail survives a temporary failure of the outside mail service. | Must |
 | FR-016 | The API and the site run in more than one instance when needed, and a release or the failure of one instance does not stop the product. | Must |
-| FR-017 | The owner watches the server and controls its services from a public address, with an account of their own. | Must |
+| FR-017 | The owner watches the server and controls its services from a public address, with an account of their own. Spec 040 replaces its screens. | Must |
 
 ### Acceptance criteria
 

@@ -10,7 +10,6 @@ import { OpenPages } from '../components/home-pages';
 import { catalog, sectionOf, type Category } from '../lib/catalog';
 import HomeDomains from '../lib/home-domains';
 import HomeShowcase from '../lib/home-showcase';
-import { loadSearchRecords } from '../lib/search-data';
 import { APP_URL } from '../lib/urls';
 import { SITE_NAME } from '../lib/seo';
 import { AccountOffer } from '../components/account-nav';
@@ -28,10 +27,9 @@ const homeDomains = new HomeDomains(catalog);
 
 /** The compound catalogs first, then every public page and every app (005/FR-001, FR-027). */
 export default async function Home() {
-  const [{ products, stacks, domains }, categories, records] = await Promise.all([
+  const [{ products, stacks, domains }, categories] = await Promise.all([
     homeDomains.load(),
     catalog.publicCategories().catch(() => [] as Category[]),
-    loadSearchRecords(),
   ]);
   const showcase = new HomeShowcase(products);
   const goals = categories.flatMap((category) => {
@@ -70,7 +68,7 @@ export default async function Home() {
             </div>
             <p className="mt-3 text-sm text-muted">Área do cliente para maiores de 21 anos.</p>
             {domains.length ? (
-              <div className="mt-8 max-w-xl"><SiteSearch records={records} variant="hero" /></div>
+              <div className="mt-8 max-w-xl"><SiteSearch variant="hero" /></div>
             ) : null}
             <p className="mt-3 text-xs text-muted">Conteúdo público, informativo e versionado</p>
           </div>

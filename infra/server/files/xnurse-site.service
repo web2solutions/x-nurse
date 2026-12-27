@@ -10,7 +10,8 @@ ConditionPathExists=/opt/xnurse/current
 User=xnurse-site
 Group=xnurse-site
 StateDirectory=xnurse-site
-StateDirectoryMode=0700
+# nginx reads the generated pages below it (039/FR-001).
+StateDirectoryMode=0711
 Environment=HOME=/var/lib/xnurse-site PM2_HOME=/var/lib/xnurse-site/pm2 PM2_DISCRETE_MODE=true NO_COLOR=1
 WorkingDirectory=/opt/xnurse/current
 ExecStart=/opt/xnurse/bun/current/bun /opt/xnurse/pm2/current/node_modules/pm2/bin/pm2 start /opt/xnurse/current/infra/server/pm2/site.config.cjs --no-daemon

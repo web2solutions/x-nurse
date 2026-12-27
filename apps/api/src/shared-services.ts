@@ -3,12 +3,14 @@ import {
   HealthFieldVault, HmacAccessIssuer, HttpGoogleIdTokenVerifier, HttpSiteCaller, MailpitMailer,
   nodeHmacSha1, PostgresAlertsStore, PostgresAttemptStore, PostgresAuditStore, PostgresAuthStore,
   PostgresCatalogStore, PostgresFileStore, PostgresOperatorStore, PostgresRecommendationStore,
-  PostgresReminderStore, PostgresSiteRefreshQueue, RandomTokens, SmtpMailer, SystemClock,
+  PostgresReminderStore, PostgresScheduledNews, PostgresSiteRefreshQueue,
+  RandomTokens, RedisCacheStore, SmtpMailer, SystemClock,
   UuidSource, WebPushSender,
 } from '@x-nurse/adapters';
 import {
-  AttemptLimits, CustomerSessions, CustomerSignUp, DeviceAlerts, DeviceAlertTick, DevicePush,
-  GuideRecommendations, NutritionReminderRun, OperatorSignIn, SiteRefresh, type AuthPorts,
+  AttemptLimits, ContentEvents, CustomerSessions, CustomerSignUp, DeviceAlerts, DeviceAlertTick,
+  DevicePush, GuideRecommendations, NutritionReminderRun, OperatorSignIn, ReadCache, SiteRefresh,
+  type AuthPorts,
 } from '@x-nurse/application';
 import type { Sequelize } from 'sequelize';
 import type ApiConfig from './api-config';
@@ -57,6 +59,13 @@ export default class SharedServices {
   readonly catalogStore: PostgresCatalogStore;
 
   readonly siteRefresh: SiteRefresh;
+
+  /** The cache of the public reads, or null when this host has none (039/FR-008). */
+  readonly readCache: ReadCache | null;
+
+  readonly siteCaller: HttpSiteCaller;
+
+  readonly #cacheStore: RedisCacheStore | null;
 
   readonly recommendations: GuideRecommendations;
 
@@ -136,16 +145,25 @@ export default class SharedServices {
     this.auditStore = new PostgresAuditStore(database);
     this.saveAudit = (row) => this.auditStore.audit(row);
     this.catalogStore = new PostgresCatalogStore(database);
+    this.#cacheStore = config.readCache ? RedisCacheStore.open(config.readCache.url) : null;
+    this.readCache = this.#cacheStore && config.readCache
+      ? new ReadCache(this.#cacheStore, config.readCache) : null;
+    this.siteCaller = new HttpSiteCaller(
+      fetchImpl,
+      config.siteInternalOrigins,
+      config.siteRefreshSecrets,
+    );
     // The signed site refresh between a public-content write and its confirmation (002/FR-024):
     // one call to each instance of the site, and a retry queue the sweep drains as app_job.
     this.siteRefresh = new SiteRefresh(
       new PostgresSiteRefreshQueue(database, 'app_operator', ports.ids),
-      new HttpSiteCaller(
-        fetchImpl,
-        config.siteInternalOrigins,
-        config.siteRefreshSecrets,
-      ),
+      // The cache of the reads first: the site makes its pages from them (039/FR-007).
+      new ContentEvents([
+        { contentChanged: async (scope) => { await this.readCache?.clear([scope]); } },
+        { contentChanged: (scope) => this.siteCaller.call(scope) },
+      ]),
       clock,
+      new PostgresScheduledNews(database),
     );
     this.recommendations = new GuideRecommendations(
       new PostgresRecommendationStore(database),
@@ -176,6 +194,11 @@ export default class SharedServices {
         },
       }),
     ]);
+  }
+
+  /** Closes what is not the database. */
+  close(): void {
+    this.#cacheStore?.close();
   }
 
   /** The SMTP queue or Mailpit. Never both. */

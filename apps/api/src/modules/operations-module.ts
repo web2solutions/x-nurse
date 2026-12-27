@@ -2,11 +2,14 @@ import {
   DatabaseHealth, HttpPtaxSource, PostgresJobRuns, PostgresLabProposalStore,
   PostgresOperationsStore, PostgresSessionStore,
 } from '@x-nurse/adapters';
-import { HourlyRateRefresh, OperationsDesk, TrainingSessions } from '@x-nurse/application';
-import { operationsPaths } from '@x-nurse/contracts';
+import {
+  HourlyRateRefresh, OperationsDesk, SitePagesDesk, TrainingSessions,
+} from '@x-nurse/application';
+import { contentGroups, operationsPaths, sitePagesSchema } from '@x-nurse/contracts';
 import HealthController from '../health-controller';
 import OperationsController from '../operations-controller';
 import Router, { type Route } from '../router';
+import SitePagesController from '../site-pages-controller';
 import type SharedServices from '../shared-services';
 import type Module from './module';
 
@@ -16,10 +19,12 @@ export default class OperationsModule implements Module {
 
   readonly #operations: OperationsController;
 
+  readonly #sitePages: SitePagesController;
+
   constructor(shared: SharedServices) {
     const {
-      clock, config, database, deviceAlertTick, fetchImpl, operators, ports, saveAudit,
-      siteRefresh, vault,
+      clock, config, database, deviceAlertTick, fetchImpl, operators, ports, readCache,
+      saveAudit, siteCaller, siteRefresh, vault,
     } = shared;
     this.#health = new HealthController(new DatabaseHealth(database));
     // The jobs a super admin may run again (003/FR-019): the same work the scheduler runs.
@@ -79,6 +84,15 @@ export default class OperationsModule implements Module {
       clock,
       ids: ports.ids,
     }, hourlyRateRefresh);
+    this.#sitePages = new SitePagesController(new SitePagesDesk({
+      generator: {
+        state: async () => sitePagesSchema.parse(await siteCaller.state()),
+        generate: (target: string) => siteCaller.generate(target),
+      },
+      clearCache: async () => { await readCache?.clear(contentGroups); },
+      clock,
+      saveAudit,
+    }), operators);
   }
 
   routes(): Route[] {
@@ -89,6 +103,8 @@ export default class OperationsModule implements Module {
       .add('GET', operationsPaths.adminSiteRefresh, (request) => (
         this.#operations.siteRefreshStatus(request)
       ))
+      .add('GET', operationsPaths.adminSitePages, (request) => this.#sitePages.state(request))
+      .add('POST', operationsPaths.adminSitePages, (request) => this.#sitePages.act(request))
       .add('POST', operationsPaths.jobSiteRefresh, (request) => (
         this.#operations.sweepSiteRefresh(request)
       ))

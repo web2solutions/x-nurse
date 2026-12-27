@@ -2,6 +2,7 @@ import { ApiLogin, createSequelize, type SequelizePool } from '@x-nurse/adapters
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ClientAddress from './client-address';
+import ContentRoutes from './content-routes';
 import ElysiaServer from './elysia-server';
 import AccountModule from './modules/account-module';
 import AffiliateModule from './modules/affiliate-module';
@@ -18,7 +19,7 @@ import type Module from './modules/module';
 import PublicNameGuard from './public-name-guard';
 import RequestLog from './request-log';
 import RequestPipeline from './request-pipeline';
-import Router from './router';
+import Router, { type Route } from './router';
 import SecurityEvents from './security-events';
 import type Server from './server';
 import type { Address } from './server';
@@ -41,6 +42,11 @@ export default class Application {
   /** The web server with every route. `start` also checks the database role before it listens. */
   readonly server: Server;
 
+  /** Every route, for the checks that read them all (039/AC-007.3). */
+  readonly routes: readonly Route[];
+
+  readonly #shared: SharedServices;
+
   readonly #database: Sequelize;
 
   /** The role check, from the call of `start`. */
@@ -61,7 +67,10 @@ export default class Application {
       nameGuard: PublicNameGuard.load(env, env.HOME),
     });
     this.server = Application.#webServer(shared);
-    Application.#modules(shared).forEach((module) => this.server.register(module.routes()));
+    this.#shared = shared;
+    const content = new ContentRoutes(shared.readCache, shared.siteRefresh);
+    this.routes = Application.#modules(shared).flatMap((module) => content.wrap(module.routes()));
+    this.server.register(this.routes);
   }
 
   /** Fails when the database role could bypass row-level security (035/NFR-006). */
@@ -105,6 +114,7 @@ export default class Application {
       try {
         await this.server.stop();
       } finally {
+        this.#shared.close();
         await this.#database.close();
       }
     }

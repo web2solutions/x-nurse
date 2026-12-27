@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test,
+  afterAll, beforeAll, describe, expect, mock, spyOn, test,
 } from 'bun:test';
 import {
   ApiClient, collateralKnowledgeSchema, type Product, type StackSummary,
@@ -11,9 +11,10 @@ import { catalog } from './lib/catalog';
 import { harmSignals } from './lib/compound-scenes';
 import { harmCompounds, harmItems } from './lib/harm-items';
 
-const pushed: string[] = [];
+/** What the address holds: a choice of the list changes it, without another page (039/FR-005). */
+const chosenIn = () => `${window.location.pathname}${window.location.search}`;
 mock.module('next/navigation', () => ({
-  useRouter: () => ({ push: (href: string) => { pushed.push(href); }, prefetch: () => undefined }),
+  useRouter: () => ({ prefetch: () => undefined }),
   usePathname: () => '/controle-de-danos',
   useSearchParams: () => new URLSearchParams(),
   notFound: () => { throw new Error('notFound'); },
@@ -143,7 +144,6 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
   ];
   const facts = spyOn(catalog, 'publicProductFacts');
   beforeAll(() => { FrontEndCoverage.ensureDom(); });
-  beforeEach(() => { pushed.length = 0; });
   afterAll(() => { [...reads, facts].forEach((read) => read.mockRestore()); });
 
   test('a collateral lists where it acts, who causes it, what is used, and every source', async () => {
@@ -351,25 +351,34 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
       guide: '/guia/controle-de-danos',
       color: '#2dd4bf',
     });
+    FrontEndCoverage.visit('/controle-de-danos');
     const rest = await mount(list(''));
     const name = rest.find('nav[aria-label="Colateral"] a', 'Queda de cabelo');
-    await rest.fire(name, click({ metaKey: true }));
-    expect(pushed).toEqual([]);
+    const newTab = click({ metaKey: true });
+    const left: boolean[] = [];
+    // What this test page would do with the click is not what a browser does with a new tab.
+    window.addEventListener('click', (event) => {
+      left.push(!event.defaultPrevented);
+      event.preventDefault();
+    }, { once: true });
+    await rest.fire(name, newTab);
+    expect(left).toEqual([true]);
+    expect(chosenIn()).toBe('/controle-de-danos');
     await rest.fire(name, click());
-    expect(pushed).toEqual(['/controle-de-danos?faixa=queda']);
+    expect(chosenIn()).toBe('/controle-de-danos?faixa=queda');
     const use = rest.find<HTMLSelectElement>('select[aria-label="O que está em uso?"]');
     use.value = 'trembolona';
     await rest.fire(use, new Event('change', { bubbles: true }));
-    expect(pushed.at(-1)).toBe('/controle-de-danos?uso=trembolona');
+    expect(chosenIn()).toBe('/controle-de-danos?uso=trembolona');
     await rest.close();
 
     const chosen = await mount(list('queda'));
     // DHT is the driver: its name stands on the body and leads to its own case (005/AC-037.3).
     await chosen.fire(chosen.find('[data-pin]', 'DHT'), click());
-    expect(pushed.at(-1)).toBe('/controle-de-danos?faixa=dht');
+    expect(chosenIn()).toBe('/controle-de-danos?faixa=dht');
     expect(chosen.host.textContent).toContain('1 stack usa estes itens');
     await chosen.fire(chosen.find('[data-back]'), click());
-    expect(pushed.at(-1)).toBe('/controle-de-danos?faixa=');
+    expect(chosenIn()).toBe('/controle-de-danos?faixa=');
     await chosen.close();
     expect(at('queda')).toBeGreaterThan(at('dht'));
   });

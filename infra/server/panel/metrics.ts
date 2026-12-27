@@ -1,6 +1,6 @@
 import type { ReleaseView } from './release.ts';
 import type {
-  BackupView, DatabaseView, JobsView, LoadView, NginxView,
+  BackupView, CacheView, DatabaseView, JobsView, LoadView, NginxView, PagesView,
 } from './views.ts';
 
 /** What the panel shows (035/FR-017). Nothing of the environment of a process is here. */
@@ -40,6 +40,10 @@ export type Snapshot = {
   backups: BackupView[];
   nginx: NginxView;
   load: LoadView;
+  /** Null while Redis does not answer: the API then reads from the database. */
+  cache: CacheView | null;
+  /** Null while the version in use makes no page. */
+  pages: PagesView | null;
   jobs: JobsView;
   /** Messages of the server that wait for the relay. */
   mailWaiting: number;

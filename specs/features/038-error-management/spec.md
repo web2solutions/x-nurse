@@ -1,6 +1,6 @@
 # Spec 038: Errors, logs, and traces of the backend
 
-- **Status:** In Review
+- **Status:** Approved
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-27
 - **Last updated:** 2026-12-27

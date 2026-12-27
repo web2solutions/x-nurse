@@ -19,7 +19,7 @@ const call = (body: string, signature: string, timestamp: string, revalidated: s
       'x-signature': signature,
     },
     body,
-  }), (tag) => revalidated.push(tag))
+  }), { revalidate: (tag) => { revalidated.push(tag); }, pages: null })
 );
 
 const now = () => Math.floor(Date.now() / 1000).toString();

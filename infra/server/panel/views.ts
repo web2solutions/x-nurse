@@ -53,6 +53,17 @@ export type StructureView = TableEntry & {
 };
 export type RowsView = { columns: string[]; rows: (string | null)[][]; more: boolean };
 
+/** The cache of the public reads (039/FR-006). `dropped` counts the answers that had no room. */
+export type CacheView = {
+  usedBytes: number; mostBytes: number; entries: number; hitPercent: number | null; dropped: number;
+};
+
+/** The generated pages of the site (039/FR-001). */
+export type PagesView = {
+  complete: boolean; count: number; running: { done: number; total: number } | null;
+  endedAt: number | null; failures: { path: string; reason: string }[];
+};
+
 export type BackupView = { at: number; bytes: number };
 
 export type Traffic = {

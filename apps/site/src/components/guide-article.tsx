@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@x-nurse/ui';
+import Link from './page-link';
 
 export type ArticleSection = { id: string; title: string; body: ReactNode };
 

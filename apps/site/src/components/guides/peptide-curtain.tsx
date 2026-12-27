@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   CurtainArt, DomainStage, chainColors, type SceneSpec,
 } from '@x-nurse/ui/scenes';
+import { openPage } from '../../lib/address';
 import { lampOrder } from '../../lib/lamp-order';
 import type { DrawnChain } from '../../lib/domain-guides';
 import { ItemPanel, type PanelItem } from './item-panel';
@@ -15,7 +15,6 @@ export function PeptideCurtain({ chains: byLength, details }: {
   chains: DrawnChain[]; details: Record<string, Pick<PanelItem, 'facts' | 'grade'>>;
 }) {
   const chains = lampOrder(byLength);
-  const router = useRouter();
   const [slug, setSlug] = useState<string | null>(null);
   const found = chains.findIndex((chain) => chain.slug === slug);
   const at = found < 0 ? null : found;
@@ -30,7 +29,7 @@ export function PeptideCurtain({ chains: byLength, details }: {
         spec={spec}
         label={`${chains.length} peptídeos em 3D`}
         nameOf={(index) => chains[index]?.name}
-        onOpen={(index) => { const chain = chains[index]; if (chain) router.push(chain.href); }}
+        onOpen={(index) => { const chain = chains[index]; if (chain) openPage(chain.href); }}
         selected={at}
         onPick={(index) => setSlug(index === null ? null : chains[index]?.slug ?? null)}
         className="h-[min(68svh,42rem)] min-h-96"

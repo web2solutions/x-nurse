@@ -1,5 +1,5 @@
 import { Logo } from '@x-nurse/ui';
-import Link from 'next/link';
+import Link from './page-link';
 
 type FooterLink = { label: string; href: string; soon?: boolean };
 

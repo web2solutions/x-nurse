@@ -1,18 +1,17 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
 import { DomainStage, PropArt, type SceneSpec } from '@x-nurse/ui/scenes';
+import { openPage } from '../../lib/address';
+import Link from '../page-link';
 import type { Objective } from '../../lib/objectives';
 import { guideStage } from './guide-frame';
 import { StageStep } from './stage-step';
 
 /** Choose an objective: its supplements fall into the jar, bigger by score (005/FR-028). */
 export function JarStage({ objectives }: { objectives: Objective[] }) {
-  const router = useRouter();
   // It opens on the fullest jar: the one with the most to see.
   const [chosen, setChosen] = useState(() => (
     [...objectives].sort((a, b) => b.items.length - a.items.length)[0]?.key
@@ -48,7 +47,7 @@ export function JarStage({ objectives }: { objectives: Objective[] }) {
         label={`Pote de ${shown.label.toLocaleLowerCase('pt-BR')} com ${shown.items.length} suplementos em 3D`}
         selected={at}
         onPick={setAt}
-        onOpen={(index) => { const open = shown.items[index]; if (open) router.push(open.href); }}
+        onOpen={(index) => { const open = shown.items[index]; if (open) openPage(open.href); }}
         nameOf={(index) => shown.items[index]?.name}
         className={guideStage}
         poster={<PropArt prop={{ kind: 'jar', color: shown.color, pills: shown.items.length }} className="h-[80%]" />}

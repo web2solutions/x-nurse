@@ -3,9 +3,9 @@
 import {
   useEffect, useMemo, useRef, useState,
 } from 'react';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { DomainStage, PropRow, type SceneSpec } from '@x-nurse/ui/scenes';
+import Link from '../page-link';
 import {
   horizonOf, timedProp, type TimedForm,
 } from '../../lib/compound-scenes';

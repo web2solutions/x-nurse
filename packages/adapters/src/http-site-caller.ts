@@ -1,5 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { SiteCaller } from '@x-nurse/application';
+import type { SiteCaller, SitePagesGenerator, SitePagesOutcome } from '@x-nurse/application';
+
+/** One of the bodies that `siteCallSchema` of the contracts accepts. */
+type SiteCall = { tags: string[] } | { generate: string } | { state: true };
 
 export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -14,7 +17,7 @@ export type HttpFetch = (url: string, init: RequestInit) => Promise<Response>;
  * at the same time. One that fails does not keep the change from the others, and the call still
  * throws: a retry repeats it on all, which changes nothing where it already worked.
  */
-export default class HttpSiteCaller implements SiteCaller {
+export default class HttpSiteCaller implements SiteCaller, SitePagesGenerator<unknown> {
   readonly #fetchImpl: HttpFetch;
 
   readonly #origins: readonly string[];
@@ -46,19 +49,12 @@ export default class HttpSiteCaller implements SiteCaller {
     this.#timeoutMs = timeoutMs;
   }
 
+  /** Every instance forgets the reads of the scope; the one that keeps the pages makes them. */
   async call(scope: string): Promise<void> {
-    const body = JSON.stringify({ tags: [scope] });
-    const timestamp = Math.floor(Date.now() / 1000).toString();
-    const signature = HttpSiteCaller.#sign(this.#signSecret, timestamp, body);
-    const headers = {
-      'content-type': 'application/json',
-      'x-timestamp': timestamp,
-      'x-signature': signature,
-    };
     const failures = await Promise.all(this.#origins.map(async (origin) => {
       try {
-        await this.#refresh(origin, { method: 'POST', headers, body });
-        return [];
+        const answer = await this.#send(origin, { tags: [scope] });
+        return answer.status === 204 ? [] : [`${origin}: site refresh answered ${answer.status}`];
       } catch (error) {
         return [`${origin}: ${error instanceof Error ? error.message : 'unknown error'}`];
       }
@@ -68,13 +64,36 @@ export default class HttpSiteCaller implements SiteCaller {
     }
   }
 
-  async #refresh(origin: string, init: RequestInit): Promise<void> {
-    const answer = await this.#fetchImpl(`${origin}/internal/refresh`, {
-      ...init, signal: AbortSignal.timeout(this.#timeoutMs),
+  /** The state of the generated pages, which the API checks. The first instance keeps them. */
+  async state(): Promise<unknown> {
+    const answer = await this.#send(this.#origins[0]!, { state: true });
+    if (answer.status !== 200) throw new Error(`site pages answered ${answer.status}`);
+    return answer.json();
+  }
+
+  /** Makes `all` pages, or one (039/FR-003). */
+  async generate(target: string): Promise<SitePagesOutcome> {
+    const answer = await this.#send(this.#origins[0]!, { generate: target }, 60_000);
+    if (answer.status === 202 || answer.status === 204) return { status: 'ok' };
+    if (answer.status === 404) return { status: 'not_found' };
+    const { code } = await answer.json().catch(() => ({})) as { code?: string };
+    const known = ['running', 'pages_off', 'page_failed'] as const;
+    return { status: 'conflict', code: known.find((one) => one === code) ?? 'site_unavailable' };
+  }
+
+  #send(origin: string, call: SiteCall, timeoutMs = this.#timeoutMs): Promise<Response> {
+    const body = JSON.stringify(call);
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    return this.#fetchImpl(`${origin}/internal/refresh`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-timestamp': timestamp,
+        'x-signature': HttpSiteCaller.#sign(this.#signSecret, timestamp, body),
+      },
+      body,
+      signal: AbortSignal.timeout(timeoutMs),
     });
-    if (answer.status !== 204) {
-      throw new Error(`site refresh answered ${answer.status}`);
-    }
   }
 
   /** The exact signature the site recomputes; exported for the route handler and tests. */

@@ -11,7 +11,11 @@ done
 docker run --detach --name xnu-mailpit --publish 127.0.0.1:8025:8025 \
   --health-cmd '/mailpit readyz' --health-interval 2s --health-timeout 3s --health-retries 30 \
   axllent/mailpit:v1.34.1 > /dev/null
-for name in xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-postgres-ac xnu-mailpit; do
+# 039/FR-006: the cache of the public reads, for the site-cache suite.
+docker run --detach --name xnu-redis --publish 127.0.0.1:6399:6379 \
+  --health-cmd 'redis-cli ping' --health-interval 2s --health-timeout 3s --health-retries 30 \
+  redis:7-alpine > /dev/null
+for name in xnu-postgres xnu-postgres-empty xnu-postgres-guide xnu-postgres-cache xnu-postgres-ac xnu-mailpit xnu-redis; do
   deadline=$((SECONDS + 90))
   until [ "$(docker inspect --format '{{.State.Health.Status}}' "$name")" = healthy ]; do
     if [ "$SECONDS" -ge "$deadline" ]; then

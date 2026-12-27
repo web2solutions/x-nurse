@@ -28,7 +28,7 @@ returned="$state/nftables.returned"
 return_seconds="${FIREWALL_RETURN_SECONDS:-300}"
 packages=(
   age ca-certificates certbot curl fail2ban git jq nftables nginx openssh-server postfix postgresql-16
-  python3-systemd qrencode rclone sudo unattended-upgrades unzip zstd
+  python3-systemd qrencode rclone redis-server sudo unattended-upgrades unzip zstd
 )
 changes=0
 
@@ -128,6 +128,8 @@ create_directories() {
   directory /var/lib/xnurse/acme 755 root:root
   directory /var/lib/xnurse/backups 700 xnurse-backup:xnurse-backup
   directory /var/lib/xnurse/downloads 700 root:root
+  # nginx passes through to the generated pages (039/FR-001). It cannot list what is there.
+  directory /var/lib/xnurse-site 711 xnurse-site:xnurse-site
   directory "$state" 700 root:root
 }
 
@@ -239,6 +241,7 @@ set_services() {
       -c 'CREATE EXTENSION pg_stat_statements')
     changed "PostgreSQL counts its statements"
   fi
+  set_cache
   # The welcome page of nginx is not part of the product.
   if [ -L /etc/nginx/sites-enabled/default ]; then
     rm -f "$state/active-nginx" /etc/nginx/sites-enabled/default
@@ -254,6 +257,14 @@ set_services() {
   set_product_units
   set_jobs
   set_panel
+}
+
+# 039/FR-006: the cache of the public reads. The API answers without it (FR-008), so a restart loses nothing.
+set_cache() {
+  put "$files/redis.conf" /etc/redis/xnurse.conf
+  put "$files/redis-server.conf" /etc/systemd/system/redis-server.service.d/xnurse.conf
+  activate redis /etc/redis/xnurse.conf /etc/systemd/system/redis-server.service.d/xnurse.conf \
+    -- sh -c 'systemctl daemon-reload && systemctl restart redis-server'
 }
 
 # The panel (T-038) stays outside PM2 and outside the releases: it answers while the product is down, and

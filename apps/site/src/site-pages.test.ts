@@ -204,8 +204,9 @@ describe('024/FR-006 public site pages against the live API', () => {
     const root = createRoot(host);
     // Exercise the plain layout independently of which domains currently ship artwork.
     const illustrated = spyOn(guides, 'hasWorld').mockReturnValue(false);
+    FrontEndCoverage.visit('/peptideos?categoria=peptideos');
     try {
-      const view = await CatalogPage({ type: 'peptide', params: { categoria: 'peptideos' } });
+      const view = await CatalogPage({ type: 'peptide' });
       await act(async () => { root.render(view); });
       const comparison = host.querySelector('[data-testid="suggested-pairs"] a');
       expect(comparison?.textContent).toMatch(/BPC-157 vs TB-500/u);
@@ -214,7 +215,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       expect(host.querySelectorAll('dl[aria-label="Números do catálogo"] dt').length).toBe(4);
       expect(host.textContent).toContain('2 publicados');
       await operator.adminRemovePair(api.operatorToken, category, pair.id);
-      const refreshed = await CatalogPage({ type: 'peptide', params: { categoria: 'peptideos' } });
+      const refreshed = await CatalogPage({ type: 'peptide' });
       await act(async () => { root.render(refreshed); });
       expect(host.querySelectorAll('[data-testid="suggested-pairs"]').length).toBe(0);
     } finally {
@@ -230,17 +231,14 @@ describe('024/FR-006 public site pages against the live API', () => {
     const { CatalogPage } = await import('./components/catalog-page');
     const { PeptideGuideView } = await import('./components/peptide-guide');
     const { catalog } = await import('./lib/catalog');
+    const none = 'q=zzzz-sem-resultado';
     const queries = [
-      {},
-      { q: 'bpc' },
-      { q: 'zzzz-sem-resultado' },
-      { vista: 'tabela', ordem: 'nome' },
-      { objetivo: 'recuperacao' },
-      { sequencia: '1' },
+      '', 'q=bpc', none, 'vista=tabela&ordem=nome', 'objetivo=recuperacao', 'sequencia=1',
     ];
-    await each(queries, async (params) => {
+    await each(queries, async (query) => {
+      FrontEndCoverage.visit(`/peptideos?${query}`);
       const view = await FrontEndCoverage.resolveServerTree(
-        await CatalogPage({ type: 'peptide', params }),
+        await CatalogPage({ type: 'peptide' }),
       );
       const host = document.createElement('div');
       document.body.append(host);
@@ -250,7 +248,7 @@ describe('024/FR-006 public site pages against the live API', () => {
       });
       await FrontEndCoverage.waitUntilSettled(host, act);
       expect(host.querySelector('h1')?.textContent).toMatch(/Peptídeos/iu);
-      if (params.q === 'zzzz-sem-resultado') {
+      if (query === none) {
         expect(host.querySelector('a[href="/peptideos/bpc-157"]')).toBeNull();
       }
       await FrontEndCoverage.interact(host, act, 16);
@@ -329,13 +327,16 @@ describe('024/FR-006 public site pages against the live API', () => {
     const { CatalogPage } = await import('./components/catalog-page');
     const { ProductPage } = await import('./components/product-page');
     const catalogs = [
-      { type: 'steroid' as const, params: { vista: 'tabela' } },
-      { type: 'SARM' as const, params: {} },
-      { type: 'supplement' as const, params: { objetivo: 'recuperacao' } },
-      { type: 'supply' as const, params: {} },
+      { type: 'steroid' as const, address: '/esteroides?vista=tabela' },
+      { type: 'SARM' as const, address: '/sarms' },
+      { type: 'supplement' as const, address: '/suplementos?objetivo=recuperacao' },
+      { type: 'supply' as const, address: '/controle-de-danos' },
     ];
     await each(catalogs, async (catalog) => {
-      const view = await FrontEndCoverage.resolveServerTree(await CatalogPage(catalog));
+      FrontEndCoverage.visit(catalog.address);
+      const view = await FrontEndCoverage.resolveServerTree(
+        await CatalogPage({ type: catalog.type }),
+      );
       const host = document.createElement('div');
       document.body.append(host);
       const root = createRoot(host);
