@@ -1,0 +1,11 @@
+# 035/FR-003 (plan 2.4), written by infra/server/setup.sh.
+[DEFAULT]
+backend = systemd
+banaction = nftables
+banaction_allports = nftables[type=allports]
+
+[sshd]
+enabled = true
+maxretry = 3
+findtime = 10m
+bantime = 1d

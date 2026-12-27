@@ -49,11 +49,12 @@ export default class ElysiaServer extends Server {
     const app = new Elysia().all('*', ({ request }) => (
       this.#pipeline.respond(request, this.#listening?.requestIP(request)?.address)
     ), { parse: 'none' });
-    // Not `app.listen`: it shares a port in use without a word (`reusePort`).
+    // Not `app.listen`: it shares a port in use without a word (`reusePort`). Here a port in use
+    // is an error, unless the instances of PM2 ask to share it.
     this.#listening = Bun.serve({
       hostname: address.host,
       port: address.port,
-      reusePort: false,
+      reusePort: address.shared ?? false,
       idleTimeout: ElysiaServer.idleTimeoutSeconds,
       // The pipeline answers a large body with its own 413, headers, and log.
       maxRequestBodySize: Number.MAX_SAFE_INTEGER,

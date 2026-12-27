@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "include": [
+    "infra/**/*.mjs",
     "apps/*/src/**/*.ts",
     "apps/backoffice-web/middleware.js",
     "packages/*/src/**/*.ts",

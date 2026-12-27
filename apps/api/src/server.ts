@@ -1,6 +1,11 @@
 import type { Route } from './router';
 
-export type Address = { readonly host: string; readonly port: number };
+export type Address = {
+  readonly host: string;
+  readonly port: number;
+  /** Whether other instances of this server listen on the same port (035/FR-016). */
+  readonly shared?: boolean;
+};
 
 /**
  * The web server port. It receives routes and orchestrates connections; it knows no controller,
