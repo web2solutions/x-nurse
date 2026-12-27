@@ -4,7 +4,15 @@ export type TableView = {
   name: string; bytes: number; rows: number; dead: number; cleanedAt: number | null;
 };
 
-/** What the panel shows of PostgreSQL (035/AC-017.7): measures, and never a query or a row. */
+/** One statement of the product that is slow (035/AC-017.11): its shape, without any value. */
+export type QueryView = {
+  id: string; text: string; verb: string; tables: string[]; calls: number;
+  meanMs: number; maxMs: number; totalMs: number; sharePercent: number | null;
+  rowsEach: number; blocksEach: number; diskPercent: number | null; spills: boolean;
+};
+export type QueriesView = { since: number; seen: number; slow: QueryView[] };
+
+/** What the panel shows of PostgreSQL (035/AC-017.7): measures, and never a value or a row. */
 export type DatabaseView = {
   version: string;
   startedAt: number;
@@ -18,12 +26,39 @@ export type DatabaseView = {
   sizeBytes: number;
   walBytes: number;
   tables: TableView[];
+  /** Null while PostgreSQL does not count its statements. */
+  queries: QueriesView | null;
 };
+
+/** What the page may ask of the database (035/AC-017.15). */
+export type Ask =
+  | { kind: 'tables' }
+  | { kind: 'structure'; table: string }
+  | {
+    kind: 'rows'; table: string; page: number; sort: string | null; down: boolean; find: string;
+  }
+  | { kind: 'sql'; text: string };
+export type Told = { ok: true; value: unknown } | { ok: false; message: string };
+
+/** 035/AC-017.15. `open` says whether a visitor of the product may read it. */
+export type TableEntry = { name: string; rows: number; open: boolean };
+export type StructureView = TableEntry & {
+  bytes: number;
+  columns: {
+    name: string; type: string; empty: boolean; byDefault: string | null;
+    key: boolean; open: boolean;
+  }[];
+  indexes: { name: string; rule: string; uses: number; bytes: number }[];
+  constraints: { name: string; rule: string }[];
+};
+export type RowsView = { columns: string[]; rows: (string | null)[][]; more: boolean };
 
 export type BackupView = { at: number; bytes: number };
 
 export type Traffic = {
   requests: number; refused: number; limited: number; failed: number;
+  /** Of the limited ones, those that tried to enter. Of the others, too large and out of time. */
+  entryLimited: number; tooLarge: number; late: number;
   bytes: number; averageMs: number; slowestMs: number;
 };
 export type SiteView = {

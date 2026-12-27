@@ -145,8 +145,93 @@ try {
   await expect(page.locator('#database-connections')).toContainText('de 40 conexões');
   await expect(page.locator('#database-commits')).toContainText('por s', patient);
   await expect(page.locator('#database-backup')).toHaveText('Nenhuma cópia neste servidor');
+  await expect(page.locator('#database-verdict')).toContainText('Ainda não há cópia do banco');
+  // As the role of the product: the panel must find it, and must not show the value.
+  server('bash', '-c', `cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_STOP=1 -c "
+    SET ROLE lab_product; SELECT pg_sleep(1.2), 'ana@example.test' AS mail FROM lab_people"`);
+  await expect(page.locator('#queries-state')).toHaveText('1', patient);
+  await page.getByText('Ver a consulta').click();
+  await expect(page.locator('#queries')).toContainText('Lê lab_people');
+  await expect(page.locator('#queries')).toContainText('O que fazer');
+  await expect(page.locator('#queries pre')).toContainText('FROM lab_people');
+  await expect(page.locator('#queries')).not.toContainText('ana@example.test');
   await shot(page, 'database');
+  await page.getByText('Ver a consulta').click();
+  await button('backup').click();
+  await expect(notice).toHaveText('Cópia do banco feita.', patient);
+  await expect(page.locator('#database-backup-state')).toHaveText('Em dia', patient);
+  await page.getByText('Ver as cópias').click();
+  await expect(page.locator('#database-backups tr')).toHaveCount(1);
+  await button('backup').click();
+  await expect(page.locator('#database-backups tr')).toHaveCount(2, patient);
+  await shot(page, 'copies');
+  pass('the owner makes a copy of the database, and sees every copy');
+  await button('queries-reset').click();
+  await expect(notice).toHaveText('A medição das consultas começou de novo.', patient);
+  await expect(page.locator('#queries-state')).toHaveText('Nenhuma', patient);
+  pass('a slow statement is found, explained without its value, and measured again');
   pass('PostgreSQL shows its state, connections, and transactions');
+
+  await view('Dados');
+  const table = (name: string) => page.locator('#data-tables').getByRole('button', { name });
+  const note = page.locator('#data-note');
+  await page.getByLabel('Procurar tabela').fill('lab_');
+  await expect(page.locator('#data-tables li')).toHaveCount(3, patient);
+  await table('lab_foods').click();
+  await expect(page.locator('#rows-body tr')).toHaveCount(50, patient);
+  await page.getByRole('button', { name: 'Próxima' }).click();
+  await expect(page.locator('#rows-body tr')).toHaveCount(9);
+  await expect(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
+  await page.getByLabel('Procurar nas linhas').fill('food, 7');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#rows-body tr')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Ver a linha 1 inteira' }).click();
+  await expect(page.locator('#row-values')).toContainText('Food, 7');
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await page.locator('#rows-head').getByRole('button', { name: 'name' }).click();
+  await expect(page.locator('#rows-head th[aria-sort="ascending"]')).toHaveText('name');
+  await shot(page, 'data');
+  pass('the owner finds, sorts, filters, and opens the rows that a visitor may read');
+  await table('lab_profiles').click();
+  await expect(page.locator('#structure-columns')).toContainText('mail', patient);
+  await expect(page.locator('#structure-words')).toContainText('As linhas são fechadas');
+  await page.getByRole('button', { name: 'Linhas', exact: true }).click();
+  await expect(note).toContainText('Fechado', patient);
+  await expect(page.locator('#tela-dados')).not.toContainText('ana@example.test');
+  await page.getByRole('button', { name: 'SQL', exact: true }).click();
+  const ask = async (text: string) => {
+    await page.getByLabel('Consulta', { exact: true }).fill(text);
+    await page.getByRole('button', { name: 'Executar' }).click();
+  };
+  await ask('SELECT count(*) AS total FROM lab_foods;');
+  await expect(page.locator('#sql-body tr')).toContainText('59', patient);
+  await page.getByRole('button', { name: 'Guardar ou tirar das favoritas' }).click();
+  await expect(page.locator('#sql-favorites li')).toHaveCount(1);
+  await shot(page, 'sql');
+  // eslint-disable-next-line no-restricted-syntax
+  for (const [text, words] of [
+    ['SELECT * FROM lab_profiles', 'Fechado'],
+    ['DELETE FROM lab_foods', 'O PostgreSQL recusou|só dá para ler|Fechado'],
+    ['SELECT 1; SELECT 2', 'só dá para ler'],
+    ['COMMIT; DROP TABLE lab_foods', 'só dá para ler'],
+    ["SELECT set_config('transaction_read_only', 'off', true)", 'O PostgreSQL recusou'],
+    ["SELECT pg_read_file('/etc/passwd')", 'Fechado'],
+    ["COPY lab_foods TO PROGRAM 'id'", 'O PostgreSQL recusou|só dá para ler|Fechado'],
+    ['\\! id', 'O PostgreSQL recusou'],
+    ['SELECT pg_sleep(20)', 'Passou de 5 segundos'],
+  ] as const) {
+    /* eslint-disable no-await-in-loop */
+    await ask(text);
+    await expect(note).toHaveText(new RegExp(words, 'u'), patient);
+    await expect(page.locator('#sql-body tr')).toHaveCount(0);
+    /* eslint-enable no-await-in-loop */
+  }
+  expect(server('bash', '-c', 'cd / && runuser -u postgres -- psql -qtAX -d xnurse -c "SELECT count(*) FROM lab_foods"')
+    .trim()).toBe('60');
+  await page.reload();
+  await expect(page.getByLabel('Consulta', { exact: true })).toHaveValue('SELECT pg_sleep(20)');
+  await expect(page.locator('#sql-favorites li')).toHaveCount(1);
+  pass('SQL only reads, only what is open, and the draft and the favorites stay');
 
   const visit = (name: string) => server(
     'bash',
@@ -160,15 +245,19 @@ try {
   expect(visit('x-coach.app')).toBe('200');
   await expect(page.locator('#nginx-traffic tr').first()).toContainText('Publicado');
   await expect(page.locator('#nginx-traffic tr').last().locator('td').nth(2)).not.toHaveText('0');
+  await expect(page.getByRole('button', { name: 'Nada mudou' })).toBeDisabled();
   await page.getByLabel('Conexão parada (s)').fill('45');
   await page.getByRole('group', { name: 'x-coach.app', exact: true })
     .getByLabel('Mostrar página de manutenção').check();
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('button', { name: 'Salvar 2 mudanças' }).click();
+  await expect(page.locator('#confirm-changes')).toContainText('Conexão parada (s): de 30 para 45');
+  await expect(page.locator('#confirm-changes')).toContainText('x-coach.app: mostrar a página de manutenção');
   await page.getByLabel('Código novo do celular').fill(await code());
   await page.keyboard.press('Enter');
   await expect(notice).toHaveText('Valores do nginx salvos e em uso.', patient);
   expect(visit('x-coach.app')).toBe('503');
   expect(visit('api.x-coach.app')).toBe('404');
+  await expect(page.locator('#nginx-verdict')).toContainText('x-coach.app mostra a página de manutenção');
   await expect(page.locator('#nginx-traffic tr').first()).toContainText('Manutenção');
   await shot(page, 'nginx');
   pass('one name shows the maintenance page, and the others go on');
@@ -219,7 +308,7 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   // eslint-disable-next-line no-restricted-syntax
-  for (const name of ['Visão geral', 'Deploy', 'PostgreSQL', 'nginx', 'Servidor']) {
+  for (const name of ['Visão geral', 'Deploy', 'PostgreSQL', 'Dados', 'nginx', 'Servidor']) {
     /* eslint-disable no-await-in-loop */
     await view(name);
     expect(await page.evaluate(

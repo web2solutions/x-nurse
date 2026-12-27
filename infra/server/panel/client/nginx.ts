@@ -1,11 +1,12 @@
+import { adviceOf, nginxProblems } from '../advice.ts';
 import type { Snapshot } from '../metrics.ts';
 import {
-  fields, pausable, problemOf, type NginxSettings, type SiteKey,
+  fields, pausable, problemOf, topics, type NginxSettings, type SiteKey,
 } from '../nginx-settings.ts';
-import type { SiteView } from '../views.ts';
+import type { NginxView, SiteView } from '../views.ts';
 import { formatBytes } from './charts.ts';
 import {
-  at, decimal, newChip, newRow, setChip, setRows, setText, whole,
+  at, decimal, newChip, newRow, setChip, setRows, setText, showVerdict, whole,
 } from './screen.ts';
 
 const day = 24 * 60 * 60_000;
@@ -16,23 +17,43 @@ const routes: Readonly<Record<SiteKey, string>> = {
   panel: 'Este painel (127.0.0.1:8090), fora do PM2.',
 };
 
-function newField(key: string, defaults: NginxSettings): HTMLElement {
-  const {
-    label, unit, least, most,
-  } = fields.find((each) => each.key === key)!;
+const titleOf = ({ label, unit }: { label: string; unit: string }) => (
+  unit === '' ? label : `${label} (${unit})`);
+
+/** A field that says what it does, what this server measured, and the value to use. */
+function newField(key: string, defaults: NginxSettings, use: () => void): HTMLElement {
+  const field = fields.find((each) => each.key === key)!;
   const line = document.createElement('div');
-  const name = document.createElement('label');
-  const input = document.createElement('input');
-  const note = document.createElement('p');
-  Object.assign(name, { htmlFor: key, textContent: unit === '' ? label : `${label} (${unit})` });
-  Object.assign(input, {
-    id: key, type: 'number', min: String(least), max: String(most), step: '1', required: true,
+  const paragraph = (id: string, textContent = '') => Object.assign(
+    document.createElement('p'),
+    { id: `${key}-${id}`, className: 'subtle', textContent },
+  );
+  const name = Object.assign(document.createElement('label'), {
+    htmlFor: key, textContent: titleOf(field),
   });
-  Object.assign(note, {
-    id: `${key}-note`, className: 'subtle', textContent: `De ${least} a ${most}. Padrão: ${defaults[key]}.`,
+  const input = Object.assign(document.createElement('input'), {
+    id: key,
+    type: 'number',
+    min: String(field.least),
+    max: String(field.most),
+    step: '1',
+    required: true,
   });
-  input.setAttribute('aria-describedby', note.id);
-  line.append(name, input, note);
+  const does = paragraph('does', field.does);
+  const measured = paragraph('use');
+  const range = paragraph('note', `De ${field.least} a ${field.most}. Padrão: ${defaults[key]}.`);
+  const button = Object.assign(document.createElement('button'), {
+    id: `${key}-suggest`, type: 'button', hidden: true,
+  });
+  button.addEventListener('click', () => {
+    input.value = button.value;
+    use();
+    input.focus();
+  });
+  measured.classList.add('measured');
+  input.setAttribute('aria-describedby', [does, measured, range].map(({ id }) => id).join(' '));
+  line.className = 'field';
+  line.append(name, does, input, measured, button, range);
   return line;
 }
 
@@ -44,7 +65,21 @@ export default class NginxScreen {
 
   #defaults: NginxSettings = {};
 
-  show({ nginx, services, at: now }: Snapshot): void {
+  #inUse: NginxSettings = {};
+
+  readonly #onChange: () => void;
+
+  constructor(onChange: () => void) {
+    this.#onChange = onChange;
+  }
+
+  show(snapshot: Snapshot): void {
+    const { nginx, services, at: now } = snapshot;
+    showVerdict(
+      'nginx-verdict',
+      nginxProblems(snapshot),
+      'Em 15 minutos nenhum serviço falhou e nenhum limite atrapalhou um visitante. Os valores abaixo estão bons.',
+    );
     const up = services.nginx === 'active';
     const wrong = up && nginx.status === null;
     setChip(at('nginx-state'), wrong ? 'Não responde' : (up && 'No ar') || 'Parado', up && !wrong ? 'good' : 'bad');
@@ -65,12 +100,34 @@ export default class NginxScreen {
       ]);
     }));
     this.#defaults = nginx.defaults;
+    this.#inUse = { ...nginx.defaults, ...nginx.settings };
     if (!this.#built) {
       this.#build(nginx.sites);
     }
     if (!this.#touched) {
-      NginxScreen.#fill({ ...nginx.defaults, ...nginx.settings });
+      NginxScreen.#fill(this.#inUse);
     }
+    NginxScreen.#advise(nginx);
+    this.#mark();
+  }
+
+  /** What is changed and not saved, in words: the field, the value in use, and the new one. */
+  changes(): string[] {
+    if (!this.#built) {
+      return [];
+    }
+    return [
+      ...fields.filter(({ key }) => (
+        at<HTMLInputElement>(key).valueAsNumber !== this.#inUse[key])).map((field) => {
+        const site = topics.some(([, keys]) => keys.includes(field.key)) ? ''
+          : `${at(field.key).closest('fieldset')!.querySelector('legend')!.textContent}, `;
+        return `${site}${titleOf(field)}: de ${this.#inUse[field.key]} para ${at<HTMLInputElement>(field.key).value || 'vazio'}`;
+      }),
+      ...pausable.filter((name) => (
+        at<HTMLInputElement>(`${name}.maintenance`).checked !== this.#inUse[`${name}.maintenance`]))
+        .map((name) => `${at(`${name}.maintenance`).closest('fieldset')!.querySelector('legend')!.textContent}: ${
+          this.#inUse[`${name}.maintenance`] === true ? 'voltar a atender' : 'mostrar a página de manutenção'}`),
+    ];
   }
 
   /** The values that differ from the ones of the repository, or null when one is wrong. */
@@ -91,7 +148,36 @@ export default class NginxScreen {
 
   reset(): void {
     NginxScreen.#fill(this.#defaults);
+    this.#change();
+  }
+
+  #change(): void {
     this.#touched = true;
+    this.#mark();
+    this.#onChange();
+  }
+
+  /** A changed field stands out, and the button says how many there are. */
+  #mark(): void {
+    fields.forEach(({ key }) => {
+      const input = at<HTMLInputElement>(key);
+      input.toggleAttribute('data-changed', input.valueAsNumber !== this.#inUse[key]);
+    });
+    const count = this.changes().length;
+    setText('nginx-save', (count === 0 && 'Nada mudou')
+      || (count === 1 ? 'Salvar 1 mudança' : `Salvar ${count} mudanças`));
+  }
+
+  static #advise(nginx: NginxView): void {
+    const inUse = { ...nginx.defaults, ...nginx.settings };
+    fields.forEach(({ key }) => {
+      const { use, suggest, why } = adviceOf(key, Number(inUse[key]), nginx);
+      setText(`${key}-use`, [use, why].filter(Boolean).join(' '));
+      const button = at<HTMLButtonElement>(`${key}-suggest`);
+      button.hidden = suggest === null || at<HTMLInputElement>(key).value === String(suggest);
+      button.value = String(suggest);
+      setText(button.id, `Usar ${suggest}`);
+    });
   }
 
   /** After a save the form follows the server again. */
@@ -108,13 +194,9 @@ export default class NginxScreen {
       const group = document.createElement('fieldset');
       const legend = document.createElement('legend');
       const note = document.createElement('p');
-      const grid = document.createElement('div');
       group.className = 'card';
       legend.textContent = title;
       Object.assign(note, { className: 'subtle', textContent: words });
-      grid.className = 'fields';
-      grid.append(...fields.filter((each) => each.key.startsWith(`${key}.`))
-        .map((each) => newField(each.key, this.#defaults)));
       group.append(legend, note);
       if ((pausable as readonly string[]).includes(key)) {
         const label = document.createElement('label');
@@ -123,12 +205,25 @@ export default class NginxScreen {
         });
         label.className = 'check';
         label.append(box, 'Mostrar página de manutenção');
-        group.append(label);
+        group.append(label, Object.assign(document.createElement('p'), {
+          className: 'subtle',
+          textContent: 'O visitante lê "Voltamos em instantes". Nada é apagado, e este painel continua aberto.',
+        }));
       }
-      group.append(grid);
+      const parts = key === 'general' ? topics
+        : [['', fields.filter((each) => each.key.startsWith(`${key}.`)).map((each) => each.key)] as const];
+      parts.forEach(([topic, keys]) => {
+        const grid = document.createElement('div');
+        grid.className = 'fields';
+        grid.append(...keys.map((each) => newField(each, this.#defaults, () => this.#change())));
+        if (topic !== '') {
+          group.append(Object.assign(document.createElement('h3'), { textContent: topic }));
+        }
+        group.append(grid);
+      });
       return group;
     }));
-    at('nginx-form').addEventListener('input', () => { this.#touched = true; });
+    at('nginx-form').addEventListener('input', () => this.#change());
   }
 
   static #fill(values: NginxSettings): void {

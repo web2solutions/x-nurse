@@ -1,3 +1,4 @@
+import { suggestionsOf } from '../advice.ts';
 import type { Snapshot } from '../metrics.ts';
 import type { SiteKey } from '../nginx-settings.ts';
 import type { Traffic } from '../views.ts';
@@ -88,6 +89,21 @@ export function servicesOf({
   const full = share(disk?.usedBytes ?? 0, disk?.totalBytes ?? 0);
   const tight = Math.max(memory, full) >= 90;
   const newest = release.newest?.state;
+  const slow = database?.queries?.slow.length ?? 0;
+  const databaseState = (): State => {
+    if (services.database === 'active' && database === null) {
+      return ['Não responde', 'bad'];
+    }
+    return services.database === 'active' && slow > 0
+      ? [`${slow} ${slow === 1 ? 'consulta lenta' : 'consultas lentas'}`, 'warn'] : stateOf('database');
+  };
+  const nginxState = (): State => {
+    if (services.nginx === 'active' && nginx.status === null) {
+      return ['Não responde', 'bad'];
+    }
+    return services.nginx === 'active' && suggestionsOf(nginx).length > 0
+      ? ['Limite a ajustar', 'warn'] : stateOf('nginx');
+  };
   const deploy = (): State => {
     if (release.running) {
       return ['Em andamento', 'warn'];
@@ -111,7 +127,7 @@ export function servicesOf({
     {
       name: 'nginx',
       screen: 'nginx',
-      state: services.nginx === 'active' && nginx.status === null ? ['Não responde', 'bad'] : stateOf('nginx'),
+      state: nginxState(),
       lines: [
         `${nginx.status === null ? '—' : whole(nginx.status.active)} conexões`,
         nginx.requestsPerSecond === null ? 'Medindo' : `${decimal(nginx.requestsPerSecond)} pedidos por s`,
@@ -120,7 +136,7 @@ export function servicesOf({
     {
       name: 'PostgreSQL',
       screen: 'postgresql',
-      state: services.database === 'active' && database === null ? ['Não responde', 'bad'] : stateOf('database'),
+      state: databaseState(),
       lines: database === null ? ['Sem leitura'] : [
         `${database.connections.active + database.connections.idle + database.connections.held} de ${database.connections.most} conexões`,
         `${formatBytes(database.sizeBytes)}, no ar há ${formatTime(now - database.startedAt)}`,

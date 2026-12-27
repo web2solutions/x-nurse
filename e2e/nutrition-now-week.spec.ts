@@ -508,6 +508,8 @@ test('029/FR-023 a week on its way changes nothing until it is on the screen', a
 });
 
 test('029/FR-005 a deleted meal comes back once, even when the answer of the first try is lost', async ({ page, request }) => {
+  // It takes half of the usual limit alone, and passed it twice on a busy runner.
+  test.slow();
   const [rice] = await seedFoods([{ namePt: unique('Arroz'), nutrients: { calories: 130 } }]);
   const a = await member(request, 'meal-back');
   const created = await request.post(`${root}/saved-meals`, {

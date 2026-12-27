@@ -174,7 +174,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-017.3** — Given an open session, when the owner restarts the API or the site, then no open request
   is cut. The owner also stops and starts each one, returns to the former version, and pauses the
   automatic release. What leaves visitors without a service, changes the version, or changes nginx asks
-  for a new code. The panel asks only for a closed list of actions, and no free text reaches the server.
+  for a new code. The panel asks only for a closed list of actions, and no free text reaches the server but the
+  query of AC-017.15.
 - **AC-017.4** — Given the panel, when it shows a process, then no secret of its environment is shown,
   and no data of a customer.
 - **AC-017.5** — Given that the API is stopped, or that a release is running, when the panel is open, then
@@ -184,7 +185,7 @@ mail records, and its present policy sends unsigned mail to quarantine.
   releases with their result. The owner can install the newest one at once.
 - **AC-017.7** — Given the screen of PostgreSQL, when the owner opens it, then it shows whether it answers,
   its connections, the longest query, blocked sessions, transactions, cache, sizes, the largest tables,
-  and the newest backup. It shows no query and no row, and it only reads.
+  and the newest backup. It shows no value and no row, and it only reads.
 - **AC-017.8** — Given the screen of nginx, when the owner opens it, then it shows its connections, and for
   each public name the requests, errors, limited visitors, times, and the end of the certificate. No
   address of a visitor is shown.
@@ -195,6 +196,35 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-017.10** — Given an open session, when the panel opens, then the first screen shows each app with
   its public address, its state, and its traffic, and each service of the server with its state. An app
   whose address is not served by this server yet says so, and what needs attention comes first.
+- **AC-017.11** — Given that the product asked the database for something slow, when the owner opens the
+  screen of PostgreSQL, then each slow statement shows what it does, on which tables, how long it takes,
+  the likely cause, and what repairs it. A statement is slow at 100 ms on average, at one second once, or
+  when it takes a quarter of the time of the database. Its shape is shown and no value of it is. The owner
+  can start the measure again after a repair.
+- **AC-017.12** — Given any screen of the panel, when the owner opens it, then it says first what needs an
+  action and which one, or that nothing does. Each field says what it does for a visitor and what this
+  server measured, and a value is suggested only when a measure supports it. Nothing is saved without the
+  list of what changes, with the value in use and the new one.
+- **AC-017.13** — Given a robot that asks the site for the files of other products, then nginx refuses it
+  without the site, and a visitor that only opens pages never meets the narrow limit of the sign-in.
+- **AC-017.14** — Given the screen of PostgreSQL, when the owner asks for a copy of the database, then it is made at
+  once, encrypted, beside the daily one, and the screen lists the copies with their date and size.
+- **AC-017.15** — Given the screen of the data, when the owner opens it, then it lists the tables, and for each one
+  its columns, keys, indexes, and rules, and its rows with a search, an order, and pages. The owner also writes a
+  query, with a history, favorites, and a draft that stays. Only what a visitor of the product may read is
+  shown: a table with data of a person or a secret shows its structure and not a row. Nothing can be written,
+  a query ends after five seconds, and what the owner typed is not in the journal.
+- **AC-017.16** — Given the job of the stress test, when a person starts it, then the load is born inside the server,
+  through nginx and the public names, and the job only sends the order and follows the result. The protections
+  refuse no request of the load, and stay the same for everybody else.
+- **AC-017.17** — Given an order that GitHub did not sign for this repository, for this workflow on `main`, started by
+  a person, or an order that was already used, then the server refuses it and starts nothing.
+- **AC-017.18** — Given a running test, then the number of visitors rises in steps, every request only reads, and the
+  test stops by itself when the pages become slow or fail. It never runs together with a release, a copy of the
+  database, or another test. The owner can stop it in the panel.
+- **AC-017.19** — Given the screen of the load, when the owner opens it, then it shows the test that runs and the last
+  ten, with the requests, times, failures, processor, and memory of each step, how many visitors at once the
+  server holds, and what limits it. The requests of the load are not counted as visitors in the other screens.
 
 ## 7. Non-functional requirements
 
@@ -275,3 +305,5 @@ mail service, and 4 GB of memory.
 | 2026-12-27 | The owner decided: the first release already has the demo data and an account of every user type (FR-004, AC-004.2), and each green promotion of `main` reaches the server by itself, without cutting connections (FR-005, AC-005.2) | Claude Code for Eduardo Almeida |
 | 2026-12-27 | FR-017: a public panel for the processes, from the monitoring screen of the jumentix repository, with the e-mail of the owner as the user. Plan approved by the owner | Claude Code for Eduardo Almeida |
 | 2026-12-27 | AC-017.6 to AC-017.10: the owner asked for an overview of every app and service with the public addresses, a screen of the releases, and PostgreSQL and nginx in the panel | Claude Code for Eduardo Almeida |
+| 2026-12-27 | AC-017.11 to AC-017.15: the owner asked the panel to explore the database, to make a copy of it, and to find slow queries, and screens, forms, and fields that explain themselves; what the first minutes of the public names showed | Claude Code for Eduardo Almeida |
+| 2026-12-27 | AC-017.16 to AC-017.19: the owner asked for an area of stress tests, started by a job of the CI only for it, without a block by the server or by GitHub | Claude Code for Eduardo Almeida |

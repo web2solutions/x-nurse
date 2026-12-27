@@ -22,7 +22,7 @@
 #                        from the RCLONE_CONFIG_* variables. The bucket applies the 30 days.
 #                        "none" keeps the copy on the server only, for the copy before a migration
 #                        while the storage does not exist. It never counts as a success of `status`.
-#   KEEP_LOCAL           local copies to keep (default 2)
+#   KEEP_LOCAL           local copies to keep (default 7)
 #   MAX_AGE_HOURS        limit of `status` (default 26)
 
 set -euo pipefail
@@ -135,7 +135,7 @@ cmd_backup() {
   flock -n 9 || fail "another backup is running" 75
   recording=yes
   need AGE_RECIPIENT RCLONE_TARGET PGDATABASE
-  local keep="${KEEP_LOCAL:-2}" stamp name found kept=0 file
+  local keep="${KEEP_LOCAL:-7}" stamp name found kept=0 file
   positive KEEP_LOCAL "$keep"
 
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"

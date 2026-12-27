@@ -24,6 +24,30 @@ server /repo/infra/server/setup.sh > /dev/null 2>&1 || fail "the setup with the 
 expect "setup: 0 changes" "$(server /repo/infra/server/setup.sh 2>&1)" "the next setup changes nothing"
 make_settings
 
+# A role and a table that stand for the product, for the slow statements (AC-017.11).
+server bash -c 'cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_STOP=1 -c "
+  CREATE ROLE lab_product; CREATE TABLE lab_people AS SELECT 1 AS id; GRANT SELECT ON lab_people TO lab_product"'
+
+# What a copy needs (FR-007). The table of the migrations stands for the ones of the product.
+server bash -c 'cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_STOP=1 -c "
+  CREATE TABLE \"SequelizeMeta\" AS SELECT 1 AS name; CREATE TABLE products AS SELECT 1 AS id"'
+server bash -c 'set -e
+  password="$(openssl rand -hex 24)"
+  cd / && runuser -u postgres -- psql -qX -v ON_ERROR_STOP=1 <<< "CREATE ROLE xnurse_backup LOGIN BYPASSRLS PASSWORD '"'"'$password'"'"'; GRANT pg_read_all_data TO xnurse_backup;"
+  key="$(age-keygen 2>/dev/null | age-keygen -y)"
+  (umask 077; printf "%s\n" PGHOST=127.0.0.1 PGUSER=xnurse_backup "PGPASSWORD=$password" PGDATABASE=xnurse \
+    BACKUP_DIR=/var/lib/xnurse/backups "AGE_RECIPIENT=$key" RCLONE_TARGET=none > /etc/xnurse/backup.env)'
+
+# What a visitor of the product may read, and what nobody may see here (AC-017.15).
+server bash -c 'cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_STOP=1 -c "
+  CREATE ROLE app_public;
+  CREATE TABLE lab_foods (id int PRIMARY KEY, name text, notes jsonb, retired boolean DEFAULT false);
+  INSERT INTO lab_foods SELECT n, \$\$Food, \$\$ || n, NULL, n = 60 FROM generate_series(1, 60) n;
+  ALTER TABLE lab_foods ENABLE ROW LEVEL SECURITY;
+  CREATE POLICY lab_read ON lab_foods FOR SELECT TO app_public USING (NOT retired);
+  GRANT SELECT ON lab_foods TO app_public;
+  CREATE TABLE lab_profiles AS SELECT 1 AS id, \$\$ana@example.test\$\$ AS mail"'
+
 # Two versions of the stand-in, with the PM2 files of the product.
 server bash -c 'set -e
   for version in first second; do
@@ -72,4 +96,10 @@ expect '"general.keepalive": 45' "$(server cat /etc/xnurse/nginx.json)" "the val
 server /repo/infra/server/setup.sh > /dev/null 2>&1 || fail "the setup after the panel"
 expect "keepalive_timeout 45s;" "$(server cat /etc/nginx/conf.d/xnurse-limits.conf)" "the next setup keeps them"
 expect "setup: 0 changes" "$(server /repo/infra/server/setup.sh 2>&1)" "and then it changes nothing"
+server systemctl start xnurse-backup || fail "the daily copy"
+expect ".dump.age" "$(server ls /var/lib/xnurse/backups)" "the daily copy is made"
+expect "active" "$(server systemctl is-active xnurse-backup.timer)" "it repeats every day"
+probe="$(server curl -s -o /dev/null -w '%{http_code} %{size_download}' --cacert /etc/letsencrypt/live/x-coach.app/fullchain.pem \
+  --resolve x-coach.app:443:127.0.0.1 https://x-coach.app/.env)"
+case "$probe" in "404 "???) pass "nginx refuses the names that robots ask for" ;; *) fail "robots: $probe" ;; esac
 echo "panel drill: every check passed"

@@ -87,7 +87,7 @@ install_packages() {
 
 create_users() {
   local name
-  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup xnurse-panel; do
+  for name in xnurse-api xnurse-site xnurse-jobs xnurse-backup xnurse-panel xnurse-viewer; do
     if ! id "$name" >/dev/null 2>&1; then
       useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$name"
       changed "user $name"
@@ -232,6 +232,13 @@ set_swap() {
 set_services() {
   put "$files/postgresql.conf" /etc/postgresql/16/main/conf.d/xnurse.conf
   activate postgresql /etc/postgresql/16/main/conf.d/xnurse.conf -- systemctl restart postgresql@16-main
+  # The counts of the statements stay outside the database of the product, so its copies do not need them.
+  if [ "$(cd / && runuser -u postgres -- psql --no-psqlrc -qtAX -d postgres \
+    -c "SELECT count(*) FROM pg_extension WHERE extname = 'pg_stat_statements'")" = 0 ]; then
+    (cd / && runuser -u postgres -- psql --no-psqlrc -qX -v ON_ERROR_STOP=1 -d postgres \
+      -c 'CREATE EXTENSION pg_stat_statements')
+    changed "PostgreSQL counts its statements"
+  fi
   # The welcome page of nginx is not part of the product.
   if [ -L /etc/nginx/sites-enabled/default ]; then
     rm -f "$state/active-nginx" /etc/nginx/sites-enabled/default
@@ -325,7 +332,7 @@ set_mail() {
 
 set_jobs() {
   local unit timers=() targets=()
-  for unit in "$files"/jobs/* "$files"/xnurse-update.*; do
+  for unit in "$files"/jobs/* "$files"/xnurse-update.* "$files"/xnurse-backup.*; do
     put "$unit" "/etc/systemd/system/${unit##*/}"
     targets+=("/etc/systemd/system/${unit##*/}")
     case "$unit" in *.timer) timers+=("${unit##*/}") ;; esac

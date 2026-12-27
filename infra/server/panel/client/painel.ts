@@ -1,20 +1,24 @@
 import type { ActionName } from '../actions.ts';
+import { serverProblems } from '../advice.ts';
 import type { ProcessView, Snapshot } from '../metrics.ts';
+import type { Ask, Told } from '../views.ts';
 import {
   drawCores, drawLine, drawRing, formatBytes, formatTime,
 } from './charts.ts';
 import showDatabase from './database.ts';
 import { showDeploy } from './deploy.ts';
+import ExplorerScreen from './explorer.ts';
 import NginxScreen from './nginx.ts';
 import { showOverview } from './overview.ts';
 import {
-  at, newChip, newRow, setChip, setRows, type Asked,
+  at, newChip, newRow, setChip, setRows, showVerdict, type Asked,
 } from './screen.ts';
 
 type Message =
   | { type: 'snapshot'; snapshot: Snapshot }
   | { type: 'unavailable' }
   | { type: 'configuration'; files: { name: string; text: string }[] }
+  | { type: 'explored'; id: number; told: Told }
   | { type: 'result'; action: ActionName; ok: boolean; message: string };
 
 const kept = 90;
@@ -43,6 +47,8 @@ const done: Readonly<Record<ActionName, string>> = {
   'update-off': 'Deploy automático pausado.',
   'nginx-reload': 'nginx recarregado, sem derrubar conexões.',
   'nginx-settings': 'Valores do nginx salvos e em uso.',
+  backup: 'Cópia do banco feita.',
+  'queries-reset': 'A medição das consultas começou de novo.',
 };
 const guarded: Partial<Record<ActionName, readonly [string, string, string]>> = {
   'stop-api': [
@@ -78,7 +84,7 @@ const guarded: Partial<Record<ActionName, readonly [string, string, string]>> = 
 };
 
 const percentOf = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100);
-const views = ['geral', 'servidor', 'deploy', 'postgresql', 'nginx'];
+const views = ['geral', 'servidor', 'deploy', 'postgresql', 'dados', 'nginx'];
 
 /** The screen of the panel (035/FR-017). It shows what arrives, and sends action names. */
 class Screen {
@@ -94,7 +100,26 @@ class Screen {
 
   #active = false;
 
-  readonly #nginx = new NginxScreen();
+  readonly #nginx = new NginxScreen(() => { this.#refresh(); });
+
+  readonly #questions: Map<number, (told: Told) => void> = new Map();
+
+  #question = 0;
+
+  readonly #explorer = new ExplorerScreen((ask) => this.#explore(ask));
+
+  /** One question about the data, and its answer. */
+  #explore(ask: Ask): Promise<Told> {
+    this.#question += 1;
+    const id = this.#question;
+    return new Promise((resolve) => {
+      if (this.#send({ type: 'explore', id, ask })) {
+        this.#questions.set(id, resolve);
+      } else {
+        resolve({ ok: false, message: 'Sem conexão. Espere o painel voltar e tente de novo.' });
+      }
+    });
+  }
 
   start(): void {
     window.addEventListener('hashchange', () => { this.#turn(); });
@@ -132,7 +157,7 @@ class Screen {
     this.#connect();
   }
 
-  /** One page with five screens, so that all follow the same stream. */
+  /** One page with six screens, so that all follow the same stream. */
   #turn(): void {
     const found = window.location.hash.slice(1);
     const view = views.includes(found) ? found : views[0]!;
@@ -144,6 +169,9 @@ class Screen {
         link.removeAttribute('aria-current');
       }
     });
+    if (view === 'dados') {
+      this.#explorer.open();
+    }
     // A drawing has no size while its screen is hidden.
     if (this.#snapshot) {
       this.#show(this.#snapshot);
@@ -153,10 +181,19 @@ class Screen {
   #connect(): void {
     const socket = new WebSocket(`${window.location.origin.replace('http', 'ws')}/vivo`);
     this.#socket = socket;
-    socket.addEventListener('open', () => setChip(at('stream'), 'Ao vivo', 'good'));
+    socket.addEventListener('open', () => {
+      setChip(at('stream'), 'Ao vivo', 'good');
+      if (!at('tela-dados').hidden) {
+        this.#explorer.open();
+      }
+    });
     socket.addEventListener('message', ({ data }) => this.#receive(JSON.parse(String(data)) as Message));
     socket.addEventListener('close', ({ code }) => {
       setChip(at('stream'), 'Sem conexão', 'bad');
+      this.#questions.forEach((tell) => tell({
+        ok: false, message: 'A conexão caiu antes da resposta. Tente de novo.',
+      }));
+      this.#questions.clear();
       if (this.#waiting) {
         this.#waiting = false;
         Screen.#notice('A conexão caiu antes da resposta. Confira o estado antes de repetir.', 'bad');
@@ -197,6 +234,9 @@ class Screen {
       setChip(at('stream'), 'Servidor não responde', 'bad');
     } else if (message.type === 'configuration') {
       Screen.#files(message.files);
+    } else if (message.type === 'explored') {
+      this.#questions.get(message.id)?.(message.told);
+      this.#questions.delete(message.id);
     } else {
       this.#waiting = false;
       if (message.action === 'nginx-settings' && message.ok) {
@@ -217,6 +257,11 @@ class Screen {
     const code = at<HTMLInputElement>('confirm-code');
     [at('confirm-title').textContent, at('confirm-text').textContent] = words;
     [, , at('confirm-go').textContent] = words;
+    // The owner confirms the values themselves, and not a general question.
+    at('confirm-changes').replaceChildren(...(asked.action === 'nginx-settings'
+      ? this.#nginx.changes() : []).map((text) => Object.assign(document.createElement('li'), {
+      textContent: text,
+    })));
     code.value = '';
     dialog.returnValue = 'cancel';
     dialog.onclose = () => {
@@ -245,6 +290,7 @@ class Screen {
       const up = services[name] === 'active';
       const useless = ((verb === 'reload' || verb === 'stop') && !up)
         || (verb === 'start' && (up || release?.current === null))
+        || (button.dataset.action === 'nginx-settings' && this.#nginx.changes().length === 0)
         || (button.dataset.action === 'return' && release?.former === null)
         || (button.dataset.action === 'release'
           && (release?.running !== null || release.newest?.state === 'current'));
@@ -257,6 +303,11 @@ class Screen {
     showDeploy(snapshot);
     showDatabase(snapshot);
     this.#nginx.show(snapshot);
+    showVerdict(
+      'server-verdict',
+      serverProblems(snapshot),
+      'Há folga de processador, memória e disco, e todos os processos estão no ar.',
+    );
     const {
       host, processes, services, at: now,
     } = snapshot;

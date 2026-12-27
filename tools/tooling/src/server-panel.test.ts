@@ -9,6 +9,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 // eslint-disable-next-line import/no-relative-packages
 import TotpVerifier from '../../../packages/domain/src/totp.ts';
+import {
+  adviceOf, databaseProblems, nginxProblems, reasonOf, serverProblems, suggestionsOf,
+} from '../../../infra/server/panel/advice.ts';
 import Access, {
   codes, visitor, type Account, type Invite,
 } from '../../../infra/server/panel/access.ts';
@@ -17,19 +20,30 @@ import {
 } from '../../../infra/server/panel/actions.ts';
 import { translate } from '../../../infra/server/panel/client/deploy.ts';
 import { appsOf, servicesOf } from '../../../infra/server/panel/client/overview.ts';
-import { databaseView, query, type Reading } from '../../../infra/server/panel/database.ts';
+import {
+  databaseView, query, readBackups, type Reading,
+} from '../../../infra/server/panel/database.ts';
+import Explorer, {
+  askOf, readCsv, reading as readOnly, rowsQuery, wordsOf,
+} from '../../../infra/server/panel/explorer.ts';
 import Hub from '../../../infra/server/panel/hub.ts';
 import {
   coreUse, diskUse, memoryUse, processView, type Snapshot,
 } from '../../../infra/server/panel/metrics.ts';
 import { readStatus } from '../../../infra/server/panel/nginx.ts';
 import {
-  defaultsOf, fields as values, onlyValid, problemOf, render, siteNames,
+  defaultsOf, fields as values, onlyValid, problemOf, render, siteNames, topics,
 } from '../../../infra/server/panel/nginx-settings.ts';
 import Panel from '../../../infra/server/panel/panel.ts';
+import {
+  queriesView, shapeOf, statements, subjectOf,
+} from '../../../infra/server/panel/queries.ts';
 import { readLines, readSteps } from '../../../infra/server/panel/release.ts';
 import FileStore from '../../../infra/server/panel/store.ts';
-import TrafficLog from '../../../infra/server/panel/traffic.ts';
+import TrafficLog, { readRequest } from '../../../infra/server/panel/traffic.ts';
+import type {
+  NginxView, QueryView, RowsView, StructureView, Traffic,
+} from '../../../infra/server/panel/views.ts';
 
 const origin = 'https://painel.x-coach.app';
 const minute = 60_000;
@@ -256,6 +270,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       drawing: (text) => `<svg>${text.length}</svg>`,
       snapshot: async () => ({}) as Snapshot,
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
+      explore: async (ask) => ({ ok: true, value: ask.kind }),
       configuration: async () => [{ name: 'nginx.conf', text: 'worker' }],
       file: (name) => `${name} {{mensagem}}|{{link}}{{email}}{{passo}}{{desenho}}`,
       log: (text) => { logs.push(text); },
@@ -356,6 +371,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
 
   it('runs a named action, asks a new code to stop, and closes an ended session', async () => {
     const {
+      logs,
       world, code, enter, panel, asked,
     } = setup();
     const entry = await enter();
@@ -378,6 +394,13 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
     expect(asked).toEqual(['reload-api', 'stop-api']);
     const results = sent.map((text) => (JSON.parse(text) as { ok: boolean }).ok);
     expect(results).toEqual([true, false, true]);
+    await send({ type: 'explore', id: 7, ask: { kind: 'sql', text: "SELECT 'Ana'" } });
+    await send({ type: 'explore', id: 8, ask: { kind: 'drop' } });
+    expect(sent.slice(-2).map((text) => JSON.parse(text) as unknown)).toEqual([
+      { type: 'explored', id: 7, told: { ok: true, value: 'sql' } },
+      { type: 'explored', id: 8, told: { ok: false, message: 'O pedido não é válido.' } },
+    ]);
+    expect(logs.join()).not.toContain('Ana');
     world.now += 31 * minute;
     await send({ type: 'alive' });
     expect(closed).toEqual([4401]);
@@ -480,7 +503,7 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
       });
     });
     expect(render(siteNames.api, file(siteNames.api), { 'api.burst': 90 }).match(/burst=90 /gu))
-      .toHaveLength(2);
+      .toHaveLength(3);
   });
 
   it('closes one name for maintenance, and never the panel', () => {
@@ -514,7 +537,16 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     log.add(text.slice(0, 90));
     log.add(`${text.slice(90)}not a line\n`);
     expect(log.of('x-coach.app', at)).toEqual({
-      requests: 4, limited: 1, refused: 1, failed: 1, bytes: 400, averageMs: 600, slowestMs: 2200,
+      requests: 4,
+      limited: 1,
+      entryLimited: 0,
+      tooLarge: 0,
+      late: 0,
+      refused: 1,
+      failed: 1,
+      bytes: 400,
+      averageMs: 600,
+      slowestMs: 2200,
     });
     expect(log.of('painel.x-coach.app', at)).toMatchObject({ requests: 1, slowestMs: 0 });
     expect(JSON.stringify([...Object.values(siteNames)].map((name) => log.of(name, at))))
@@ -581,6 +613,17 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(query).not.toMatch(/\bquery\b/u);
   });
 
+  it('lists the copies of the database, the newest first, and nothing else of the directory', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'xn-copies-'));
+    expect(await readBackups(path.join(directory, 'none'))).toEqual([]);
+    [['xnurse-20260101T000000Z.dump.age', 'a'], ['xnurse-20260102T000000Z.dump.age', 'bb'],
+      ['xnurse-20260102T000000Z.meta.age', 'ccc'], ['last-failure', '1']].forEach(([name, text]) => (
+      writeFileSync(path.join(directory, name!), text!)));
+    expect((await readBackups(directory)).map(({ bytes }) => bytes)).toEqual([2, 1]);
+    rmSync(directory, { recursive: true });
+    expect(commands.backup.at(-1)!.slice(-2)).toEqual(['start', 'xnurse-backup.service']);
+  });
+
   it('reads the results and the steps of a release, and puts them in Portuguese', () => {
     expect(readLines<{ a: number }>('{"a":1}\n{"a":\nnull\n7\n{"a":2}')).toEqual([{ a: 1 }, { a: 2 }]);
     expect(readSteps('{"MESSAGE":"the database is ready","__REALTIME_TIMESTAMP":"5000000"}\n{}'))
@@ -592,7 +635,16 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
 
   it('says of each app and service what the owner has to know', () => {
     const quiet = {
-      requests: 0, refused: 0, limited: 0, failed: 0, bytes: 0, averageMs: 0, slowestMs: 0,
+      requests: 0,
+      refused: 0,
+      limited: 0,
+      entryLimited: 0,
+      tooLarge: 0,
+      late: 0,
+      failed: 0,
+      bytes: 0,
+      averageMs: 0,
+      slowestMs: 0,
     };
     const now = Date.parse('2026-12-27T11:00:00Z');
     const world = (change: object = {}, published = true) => ({
@@ -614,10 +666,12 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
         startedAt: now,
       },
       backup: { at: now, bytes: 1 },
+      backups: [{ at: now, bytes: 1 }],
       nginx: {
         status: { active: 1 },
         requestsPerSecond: 1,
         settings: {},
+        defaults: defaultsOf(file),
         pages: quiet,
         app: quiet,
         sites: Object.entries(siteNames).map(([key, name]) => ({
@@ -645,5 +699,257 @@ describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
     expect(tones(world({ database: null, backup: null, jobs: { active: 8, failed: ['device-alerts'] } })))
       .toEqual(['PostgreSQL: Não responde', 'Cópia do banco: Sem cópia recente',
         'Tarefas agendadas: 1 com falha']);
+  });
+});
+
+describe('slow statements and fields that explain themselves (035/AC-017.11, AC-017.12)', () => {
+  const measured: QueryView = {
+    id: '1', text: '', verb: 'Lê', tables: ['products'], calls: 10, meanMs: 300, maxMs: 900, totalMs: 3000, sharePercent: 10, rowsEach: 3, blocksEach: 10, diskPercent: 0, spills: false,
+  };
+
+  it('shows the shape of a statement, and never a value', () => {
+    const text = shapeOf("SELECT a1, 'it''s ana@example.test' -- Ana\n FROM \"exam2\" /* 77 */ WHERE x = $1 AND y > 12.5 AND z = 'cut");
+    expect(text).toBe('SELECT a1, ? FROM "exam2" WHERE x = $1 AND y > ? AND z = ?');
+    expect(shapeOf('x '.repeat(900)).length).toBeLessThanOrEqual(700);
+  });
+
+  it('says in words what a statement does and on which tables', () => {
+    expect(subjectOf('SELECT * FROM "public"."products" AS p LEFT JOIN "texts" ON ? WHERE EXTRACT(DAY FROM at) FOR UPDATE'))
+      .toEqual({ verb: 'Lê', tables: ['products', 'texts'] });
+    expect(subjectOf('WITH due AS (SELECT id FROM doses) SELECT * FROM due').tables).toEqual(['doses']);
+    expect(subjectOf('INSERT INTO "logs" (a) VALUES ($1) ON CONFLICT (a) DO UPDATE SET a = $1'))
+      .toEqual({ verb: 'Grava em', tables: ['logs'] });
+    expect(subjectOf('UPDATE "doses" SET a = $1')).toEqual({ verb: 'Altera', tables: ['doses'] });
+    expect(subjectOf('DELETE FROM doses')).toEqual({ verb: 'Apaga de', tables: ['doses'] });
+    expect(subjectOf('SELECT $1').tables).toEqual([]);
+  });
+
+  it('gives a cause and a repair for each way of being slow', () => {
+    const reason = (change: Partial<QueryView>) => reasonOf({ ...measured, ...change });
+    expect(reason({ spills: true }).text).toContain('usa o disco');
+    expect(reason({ blocksEach: 5000 })).toEqual({
+      text: 'Percorre 39 MB para usar 3 linhas.',
+      fix: 'Falta um índice em products nas colunas do filtro.',
+    });
+    expect(reason({ rowsEach: 5000, blocksEach: 1200 }).text).toContain('5.000 linhas');
+    expect(reason({ diskPercent: 40 }).text).toContain('vieram do disco');
+    expect(reason({}).text).toContain('Lê pouco');
+    expect(reason({ meanMs: 5, maxMs: 2000 }).text).toContain('uma vez levou 2,0 s');
+    expect(reason({ meanMs: 5, maxMs: 90, calls: 90_000 }).text).toContain('90.000 vezes');
+  });
+
+  it('counts only the statements of the product, and keeps every value out of the view', () => {
+    ['postgres', 'xnurse_owner', 'xnurse_backup'].forEach((role) => expect(statements).toContain(`'${role}'`));
+    const { slow } = queriesView({ since: 1, seen: 4, slow: [{ ...measured, text: "SELECT 'Ana' FROM people" }] });
+    expect(JSON.stringify(slow)).not.toContain('Ana');
+    expect(slow[0]).toMatchObject({ verb: 'Lê', tables: ['people'] });
+  });
+
+  const file = (name: string) => (
+    readFileSync(path.join(import.meta.dir, `../../../infra/server/files/nginx/${name}.conf`), 'utf8'));
+  const nginxWith = (change: Partial<Traffic>, key = 'site', active = 1) => {
+    const quiet = {
+      requests: 1000,
+      refused: 0,
+      limited: 0,
+      entryLimited: 0,
+      tooLarge: 0,
+      late: 0,
+      failed: 0,
+      bytes: 0,
+      averageMs: 1,
+      slowestMs: 5,
+    };
+    return {
+      status: {
+        active, reading: 0, writing: 0, waiting: 0,
+      },
+      requestsPerSecond: 1,
+      pages: quiet,
+      app: quiet,
+      settings: {},
+      defaults: defaultsOf(file),
+      sites: Object.entries(siteNames).map(([each, name]) => ({
+        key: each,
+        name,
+        published: true,
+        certificateEnds: null,
+        traffic: each === key ? { ...quiet, ...change } : quiet,
+      })),
+    } as NginxView;
+  };
+
+  it('explains every field, in a group, and suggests nothing without a measure', () => {
+    values.forEach(({ does }) => expect(does.length).toBeGreaterThan(30));
+    expect(topics.flatMap(([, keys]) => keys).sort()).toEqual(
+      values.map(({ key }) => key).filter((key) => key.startsWith('general.')).sort(),
+    );
+    expect(suggestionsOf(nginxWith({}))).toEqual([]);
+  });
+
+  it('suggests a value that the form accepts, and only for people', () => {
+    const suggested = (nginx: NginxView) => suggestionsOf(nginx)
+      .map(({ key, advice }) => [key, advice.suggest]);
+    expect(suggested(nginxWith({ limited: 5 }))).toEqual([['site.burst', 120]]);
+    expect(suggested(nginxWith({ limited: 900 }))).toEqual([]);
+    expect(adviceOf('site.burst', 60, nginxWith({ limited: 900 })).why).toContain('robô');
+    expect(suggested(nginxWith({ limited: 5, entryLimited: 5 }, 'api'))).toEqual([]);
+    expect(adviceOf('api.entry', 10, nginxWith({ limited: 5, entryLimited: 5 }, 'api')).use)
+      .toBe('5 tentativas barradas em 15 min.');
+    expect(suggested(nginxWith({ late: 2 }, 'api'))).toEqual([['general.answer', 90]]);
+    expect(suggested(nginxWith({}, 'site', 900))).toEqual([['general.server', 2000]]);
+    expect(adviceOf('site.burst', 1000, nginxWith({ limited: 5 })).suggest).toBeNull();
+    expect(adviceOf('site.burst', 700, nginxWith({ limited: 5 })).suggest).toBe(1000);
+  });
+
+  it('says first what needs the owner, and nothing when all is well', () => {
+    const now = Date.parse('2026-12-27T11:00:00Z');
+    const world = {
+      at: now,
+      services: { nginx: 'active', database: 'active' },
+      host: {
+        cpuPercent: 1, perCore: [1, 1], load: [0, 0, 0], memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 }, disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
+      },
+      processes: [{ name: 'api', id: 0, status: 'online' }],
+      backup: { at: now, bytes: 1 },
+      nginx: nginxWith({}),
+      database: {
+        connections: {
+          active: 1, idle: 1, held: 0, most: 40,
+        },
+        blocked: 0,
+        longestSeconds: 0,
+        queries: { since: 0, seen: 1, slow: [] },
+      },
+    } as unknown as Snapshot;
+    const all = (view: Snapshot) => [
+      ...serverProblems(view), ...databaseProblems(view), ...nginxProblems(view),
+    ].map(({ text }) => text);
+    expect(all(world)).toEqual([]);
+    expect(all({
+      ...world,
+      backup: null,
+      nginx: nginxWith({ failed: 1 }, 'api'),
+      processes: world.processes.map((each) => ({ ...each, status: 'errored' })),
+      database: {
+        ...world.database!,
+        blocked: 1,
+        longestSeconds: 40,
+        queries: { since: 0, seen: 1, slow: [measured] },
+      },
+    })).toEqual([
+      'O processo api 0 não está no ar.', '1 sessão espera por outra gravação.', 'Uma consulta roda há 40 s.',
+      '1 consulta lenta', 'Ainda não há cópia do banco.',
+      'api.x-coach.app: 1 pedido falhou no serviço em 15 min.',
+    ]);
+    expect(all({
+      ...world,
+      nginx: { ...nginxWith({ failed: 9 }), settings: { 'site.maintenance': true } },
+    })).toEqual(['x-coach.app mostra a página de manutenção.']);
+    expect(all({ ...world, database: null, services: {} })).toHaveLength(2);
+  });
+
+  it('keeps the question about a session out of the narrow limit of the sign-in', () => {
+    const entry = (asked: string) => readRequest(
+      `203.0.113.9 [27/Dec/2026:11:02:00 +0000] api.x-coach.app "${asked}" 429 1 0.1`,
+    )?.entry;
+    expect(entry('GET /v1/app/auth/session')).toBe(false);
+    expect(entry('POST /v1/app/auth/sign-in')).toBe(true);
+    expect(entry('GET /v1/app/foods')).toBe(false);
+    expect(file(siteNames.api)).toContain('location = /v1/app/auth/session {');
+  });
+
+  it('refuses the names that only robots ask for, and none of the site', () => {
+    const [, source] = /location ~\* (\S+) \{/u.exec(file(siteNames.site))!;
+    const refused = new RegExp(source!, 'iu');
+    ['/.env', '/.git/HEAD', '/wp-admin/setup-config.php', '/dump.sql', '/backup.tar.gz', '/a/.ssh/id_rsa',
+      '/terraform.tfstate', '/docker-compose.yml'].forEach((name) => expect(refused.test(name)).toBe(true));
+    ['/', '/peptideos', '/_next/static/chunks/a.b.js', '/icon.svg', '/sitemap.xml', '/robots.txt',
+      '/manifest.webmanifest', '/guia/log', '/catalog-art/a.png'].forEach((name) => (
+      expect(refused.test(name)).toBe(false)));
+  });
+});
+
+describe('the data of the product, only to read (035/AC-017.15)', () => {
+  const shape = (...open: boolean[]): StructureView => ({
+    name: 'foods',
+    rows: 2,
+    bytes: 1,
+    open: true,
+    indexes: [],
+    constraints: [],
+    columns: open.map((each, index) => ({
+      name: `c${index}`, type: 'text', empty: true, byDefault: null, key: index === 1, open: each,
+    })),
+  });
+  const rows = {
+    kind: 'rows', table: 'foods', page: 0, sort: null, down: false, find: '',
+  } as const;
+
+  it('takes only known questions', () => {
+    expect(askOf({ ...rows, other: 1 })).toEqual(rows);
+    expect(askOf({ kind: 'sql', text: 'SELECT 1' })).toEqual({ kind: 'sql', text: 'SELECT 1' });
+    [null, 'rows', { kind: 'drop' }, { kind: 'structure', table: 'a"; DROP' }, { ...rows, page: -1 },
+      { ...rows, page: 1.5 }, { ...rows, sort: 'a b' }, { ...rows, down: 'yes' }, { ...rows, find: 'x'.repeat(201) },
+      { kind: 'sql', text: ' ' }, { kind: 'sql', text: 'x'.repeat(8001) }].forEach((wrong) => (
+      expect(askOf(wrong)).toBeNull()));
+  });
+
+  it('asks only the open columns, by the key, one page at a time', () => {
+    const sql = rowsQuery({ ...rows, page: 2 }, shape(true, true, false))!;
+    expect(sql).toContain('ORDER BY "foods"."c1" LIMIT 51 OFFSET 100');
+    expect(sql).not.toContain('c2');
+    expect(rowsQuery({ ...rows, sort: 'c0', down: true }, shape(true))!).toContain('"foods"."c0" DESC');
+    expect(rowsQuery({ ...rows, sort: 'c1' }, shape(true, false))).toBeNull();
+    expect(rowsQuery(rows, shape(false, false))).toBeNull();
+  });
+
+  it('puts what the owner types in the statement without a character that could end it', () => {
+    const typed = "'; DROP TABLE foods; --$do$";
+    expect(rowsQuery({ ...rows, find: typed }, shape(true))).not.toContain('DROP');
+    const sql = readOnly(typed, 10);
+    expect(sql).not.toContain('DROP');
+    expect(sql).toContain(Buffer.from(typed).toString('base64'));
+    expect(sql).toStartWith('BEGIN READ ONLY;');
+  });
+
+  it('reads the rows of psql, with commas, quotes, new lines, and what is missing', () => {
+    expect(readCsv('a,b\n"x, ""y""\nz",\u0002\n,1\n')).toEqual([
+      ['a', 'b'], ['x, "y"\nz', null], ['', '1'],
+    ]);
+  });
+
+  it('says in words why the database refused', () => {
+    expect(wordsOf('ERROR:  permission denied for table profiles')).toContain('dados de pessoas');
+    expect(wordsOf('ERROR:  canceling statement due to statement timeout')).toContain('5 segundos');
+    expect(wordsOf('ERROR:  cannot open multi-query plan as cursor')).toContain('só dá para ler');
+    expect(wordsOf('ERROR:  column "x" does not exist\nLINE 1')).toBe('O PostgreSQL recusou: column "x" does not exist');
+    expect(wordsOf('')).toBe('O banco não respondeu.');
+  });
+
+  it('reads rows as the visitor, one question at a time, and never as the administrator', async () => {
+    const asked: string[][] = [];
+    let running = 0;
+    const run = async (command: readonly string[]) => {
+      running += 1;
+      expect(running).toBe(1);
+      asked.push([...command]);
+      await Bun.sleep(1);
+      running -= 1;
+      return command[0] === 'admin' ? { code: 0, text: JSON.stringify(shape(true)) }
+        : { code: 0, text: `c0\n${'x\n'.repeat(51)}` };
+    };
+    const explorer = new Explorer(run, (sql) => ['admin', sql]);
+    const [told, free] = await Promise.all([
+      explorer.tell(rows), explorer.tell({ kind: 'sql', text: 'SELECT 1' })]);
+    expect(told).toMatchObject({ ok: true, value: { columns: ['c0'], more: true } });
+    expect(((told as { value: RowsView }).value).rows).toHaveLength(50);
+    expect(free).toMatchObject({ ok: true, value: { more: false } });
+    expect(asked.filter(([name]) => name === 'admin')).toHaveLength(1);
+    asked.filter(([name]) => name !== 'admin').forEach((command) => (
+      expect(command).toContain('--reuid=xnurse-viewer')));
+    const broken = new Explorer(async () => ({ code: 1, text: '' }), (sql) => [sql]);
+    expect(await broken.tell({ kind: 'tables' })).toEqual({ ok: false, message: 'O banco não respondeu.' });
+    expect((await broken.tell(rows)).ok).toBe(false);
   });
 });

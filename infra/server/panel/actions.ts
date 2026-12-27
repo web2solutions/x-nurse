@@ -2,6 +2,7 @@
 export const actionNames = [
   'reload-api', 'reload-site', 'stop-api', 'stop-site', 'start-api', 'start-site',
   'release', 'return', 'update-on', 'update-off', 'nginx-reload', 'nginx-settings',
+  'queries-reset', 'backup',
 ] as const;
 
 export type ActionName = (typeof actionNames)[number];
@@ -18,6 +19,12 @@ export const isAction = (value: unknown): value is ActionName => (
 const lib = '/usr/local/lib/xnurse';
 // A release and an action never run together: both hold this lock.
 const alone = ['/usr/bin/flock', '-n', '-E', '75', '/run/xnurse-release.lock'];
+
+/** One statement, as the administrator of the database, by the local socket. */
+export const administer = (sql: string, database = 'postgres') => [
+  '/usr/bin/setpriv', '--reuid=postgres', '--regid=postgres', '--init-groups',
+  '/usr/bin/psql', '--no-psqlrc', '-qtAX', '-d', database, '-c', sql,
+];
 
 const service = (name: 'api' | 'site') => ({
   reload: [
@@ -48,6 +55,12 @@ export const commands: Readonly<Record<ActionName, readonly (readonly string[])[
   return: [[`${lib}/release.sh`, 'return', '--stop']],
   'update-on': [[`${lib}/update.sh`, 'on']],
   'update-off': [[`${lib}/update.sh`, 'off']],
+  // systemd skips the unit without its settings and says nothing, so they are looked for first.
+  backup: [
+    ['/usr/bin/test', '-e', '/etc/xnurse/backup.env'],
+    [...alone, '/usr/bin/systemctl', 'start', 'xnurse-backup.service'],
+  ],
+  'queries-reset': [administer('SELECT pg_stat_statements_reset()')],
   'nginx-reload': [['/usr/sbin/nginx', '-tq'], ['/usr/bin/systemctl', 'reload', 'nginx']],
   // The values come after it, once they were checked. The lock is the one of setup.sh.
   'nginx-settings': [[

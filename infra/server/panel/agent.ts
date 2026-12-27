@@ -6,15 +6,19 @@ import {
 import { createRequire } from 'node:module';
 import { cpus, loadavg } from 'node:os';
 import path from 'node:path';
-import { commands, isAction, type ActionName } from './actions.ts';
 import {
-  databaseView, newestBackup, query, type Reading,
+  administer, commands, isAction, type ActionName,
+} from './actions.ts';
+import {
+  databaseView, readBackups, query, type Reading,
 } from './database.ts';
+import Explorer, { askOf } from './explorer.ts';
 import {
   coreUse, diskUse, memoryUse, processView, type HostView, type ProcessView, type Snapshot,
 } from './metrics.ts';
 import Nginx from './nginx.ts';
 import { problemOf } from './nginx-settings.ts';
+import { queriesView, statements, type QueriesReading } from './queries.ts';
 import {
   readLines, readSteps, type ReleaseEvent, type ReleaseView,
 } from './release.ts';
@@ -71,9 +75,9 @@ export default class Agent {
 
   async snapshot(): Promise<Snapshot> {
     const processes = (await Promise.all(services.map((name) => Agent.#processes(name)))).flat();
-    const [host, release, states, database, backup, nginx, jobs, mailWaiting] = await Promise.all([
+    const [host, release, states, database, backups, nginx, jobs, mailWaiting] = await Promise.all([
       this.#host(processes), Agent.#release(), Agent.#services(), this.#readDatabase(),
-      newestBackup(`${state}/backups`), this.#nginx.view(),
+      readBackups(`${state}/backups`), this.#nginx.view(),
       Agent.#jobs(), Agent.#mailWaiting(),
     ]);
     return {
@@ -83,7 +87,8 @@ export default class Agent {
       services: states,
       release,
       database,
-      backup,
+      backup: backups[0] ?? null,
+      backups,
       nginx,
       jobs,
       mailWaiting,
@@ -210,32 +215,42 @@ export default class Agent {
     if (Date.now() - this.#database.at < databaseMs) {
       return this.#database.view;
     }
-    const { code, text } = await run([
-      // Unlike `runuser`, it writes no session in the journal each time.
-      '/usr/bin/setpriv', '--reuid=postgres', '--regid=postgres', '--init-groups', '/usr/bin/env',
-      'PGOPTIONS=-c statement_timeout=2000 -c default_transaction_read_only=on',
-      'PGCONNECT_TIMEOUT=3', 'PGAPPNAME=xnurse-panel',
-      '/usr/bin/psql', '--no-psqlrc', '-qtAX', '-d', 'xnurse', '-c', query,
-    ], 20_000);
-    const reading = code === 0 ? readLines<Reading>(text)[0] ?? null : null;
+    const ask = async <Answer extends object>(name: string, sql: string) => {
+      const { code, text } = await run([
+        // Unlike `runuser`, it writes no session in the journal each time.
+        '/usr/bin/setpriv', '--reuid=postgres', '--regid=postgres', '--init-groups', '/usr/bin/env',
+        'PGOPTIONS=-c statement_timeout=2000 -c default_transaction_read_only=on',
+        'PGCONNECT_TIMEOUT=3', 'PGAPPNAME=xnurse-panel',
+        '/usr/bin/psql', '--no-psqlrc', '-qtAX', '-d', name, '-c', sql,
+      ], 200_000);
+      return code === 0 ? readLines<Answer>(text)[0] ?? null : null;
+    };
+    // The counts of the statements live outside the database of the product, and out of its copies.
+    const [reading, counted] = await Promise.all([
+      ask<Reading>('xnurse', query), ask<QueriesReading>('postgres', statements),
+    ]);
     this.#database = {
       at: Date.now(),
       reading,
-      view: reading && databaseView(reading, this.#database.reading),
+      view: reading && {
+        ...databaseView(reading, this.#database.reading),
+        queries: counted && queriesView(counted),
+      },
     };
     return this.#database.view;
   }
 
   static async #jobs(): Promise<JobsView> {
     const { text } = await run([
-      '/usr/bin/systemctl', 'list-units', '--all', '--plain', '--no-legend', '--no-pager', 'xnurse-job@*',
+      '/usr/bin/systemctl', 'list-units', '--all', '--plain', '--no-legend', '--no-pager',
+      'xnurse-job@*', 'xnurse-backup.*',
     ], 20_000);
     const units = text.trim().split('\n').map((line) => line.replace(/^\W+/u, '').split(/\s+/u));
     return {
       active: units.filter(([name = '', , active]) => (
         name.endsWith('.timer') && active === 'active')).length,
       failed: units.filter(([, , active]) => active === 'failed')
-        .map(([name = '']) => name.replace(/^xnurse-job@|\.\w+$/gu, '')),
+        .map(([name = '']) => name.replace(/^xnurse-(job@)?|\.\w+$/gu, '')),
     };
   }
 
@@ -265,6 +280,7 @@ export default class Agent {
 
 if (import.meta.main) {
   const agent = new Agent();
+  const explorer = new Explorer(run, (sql) => administer(sql, 'xnurse'));
   Bun.serve({
     unix: '/run/xnurse-panel/agent.sock',
     // Bun cuts an answer after ten seconds, and a stop waits longer for the open requests. It takes
@@ -277,6 +293,10 @@ if (import.meta.main) {
       }
       if (request.method === 'GET' && pathname === '/nginx') {
         return Response.json(await Nginx.files());
+      }
+      if (request.method === 'POST' && pathname === '/explore') {
+        const ask = askOf(await request.json().catch(() => null));
+        return ask ? Response.json(await explorer.tell(ask)) : new Response(null, { status: 400 });
       }
       const name = pathname.slice('/actions/'.length);
       if (request.method === 'POST' && pathname.startsWith('/actions/') && isAction(name)) {

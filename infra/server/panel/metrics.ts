@@ -35,7 +35,9 @@ export type Snapshot = {
   services: Record<string, string>;
   release: ReleaseView;
   database: DatabaseView | null;
+  /** The newest of the copies below, or null. */
   backup: BackupView | null;
+  backups: BackupView[];
   nginx: NginxView;
   jobs: JobsView;
   /** Messages of the server that wait for the relay. */

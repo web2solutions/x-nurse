@@ -6,9 +6,11 @@ import Access, {
   visitor, type Entry, type Pairing, type Refusal,
 } from './access.ts';
 import { guardedActions, isAction } from './actions.ts';
+import { askOf } from './explorer.ts';
 import Hub from './hub.ts';
 import type { Snapshot } from './metrics.ts';
 import FileStore from './store.ts';
+import type { Ask, Told } from './views.ts';
 
 type Client = { token: string; address: string };
 type Reply = { ok: boolean; message: string };
@@ -20,6 +22,7 @@ export type PanelPorts = {
   /** The drawing that the phone reads, as SVG. */
   drawing: (text: string) => string;
   snapshot: () => Promise<Snapshot>;
+  explore: (ask: Ask) => Promise<Told>;
   act: (name: string, settings?: unknown) => Promise<Reply>;
   /** The files of nginx in use, to read. */
   configuration: () => Promise<{ name: string; text: string }[]>;
@@ -69,7 +72,8 @@ export default class Panel {
   }
 
   readonly websocket = {
-    maxPayloadLength: 4096,
+    // A query of the owner has at most 8000 letters (AC-017.15).
+    maxPayloadLength: 40_000,
     open: (socket: ServerWebSocket<Client>) => { this.#hub.join(socket); },
     close: (socket: ServerWebSocket<Client>) => { this.#hub.leave(socket); },
     message: (socket: ServerWebSocket<Client>, text: string | Buffer) => (
@@ -195,7 +199,10 @@ export default class Panel {
 
   async #message(socket: ServerWebSocket<Client>, text: string): Promise<void> {
     const { token, address } = socket.data;
-    let message: { type?: unknown; action?: unknown; code?: unknown; settings?: unknown };
+    let message: {
+      type?: unknown; action?: unknown; code?: unknown; settings?: unknown; ask?: unknown;
+      id?: unknown;
+    };
     try {
       message = Object(JSON.parse(text)) as typeof message;
     } catch {
@@ -209,6 +216,17 @@ export default class Panel {
     if (message.type === 'configuration') {
       const files = await this.#ports.configuration().catch(() => []);
       socket.send(JSON.stringify({ type: 'configuration', files }));
+      return;
+    }
+    if (message.type === 'explore') {
+      const ask = askOf(message.ask);
+      // The kind and the table, and never what the owner typed.
+      this.#ports.log(`explore ${ask === null ? 'refused' : ask.kind} ${ask && 'table' in ask ? ask.table : ''}`.trim());
+      const told: Told = ask === null ? { ok: false, message: 'O pedido não é válido.' }
+        : await this.#ports.explore(ask).catch(() => ({
+          ok: false as const, message: 'O servidor não respondeu.',
+        }));
+      socket.send(JSON.stringify({ type: 'explored', id: Number(message.id), told }));
       return;
     }
     if (message.type !== 'action' || !isAction(message.action)) {
@@ -298,6 +316,7 @@ if (import.meta.main) {
     }).stdout.replace(/^[\s\S]*?(?=<svg)/u, ''),
     snapshot: () => agent('/snapshot', 'GET') as Promise<Snapshot>,
     act: (name, settings) => agent(`/actions/${name}`, 'POST', settings) as Promise<Reply>,
+    explore: (ask) => agent('/explore', 'POST', ask) as Promise<Told>,
     configuration: () => agent('/nginx', 'GET') as Promise<{ name: string; text: string }[]>,
     file: (name) => readFileSync(path.join(directory, name), 'utf8'),
     log: (text) => { process.stdout.write(`${text}\n`); },

@@ -1,4 +1,5 @@
 import type { ActionName } from '../actions.ts';
+import type { Problem } from '../advice.ts';
 import type { NginxSettings } from '../nginx-settings.ts';
 
 export type Asked = { action: ActionName; settings?: NginxSettings };
@@ -40,6 +41,34 @@ export function setRows(body: HTMLElement, rows: readonly HTMLTableRowElement[])
   if (body.innerHTML !== next) {
     body.replaceChildren(...rows);
   }
+}
+
+/** The first thing of a screen: what needs the owner, with what to do, or that nothing does. */
+export function showVerdict(id: string, problems: readonly Problem[], fine: string): void {
+  const box = at(id);
+  const next = JSON.stringify([problems, fine]);
+  if (box.dataset.shown === next) {
+    return;
+  }
+  box.dataset.shown = next;
+  const title = document.createElement('h2');
+  title.append(problems.length === 0 ? 'Nada a fazer' : 'O que fazer agora', newChip(
+    problems.length === 0 ? 'Tudo certo' : `${problems.length} ${problems.length === 1 ? 'ponto' : 'pontos'}`,
+    problems.length === 0 ? 'good' : 'warn',
+  ));
+  if (problems.length === 0) {
+    box.replaceChildren(title, Object.assign(document.createElement('p'), {
+      className: 'subtle', textContent: fine,
+    }));
+    return;
+  }
+  const list = document.createElement('ul');
+  list.append(...problems.map(({ text, fix }) => {
+    const line = document.createElement('li');
+    line.append(Object.assign(document.createElement('strong'), { textContent: text }), ` ${fix}`);
+    return line;
+  }));
+  box.replaceChildren(title, list);
 }
 
 export function setText(id: string, text: string): void {

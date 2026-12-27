@@ -16,6 +16,7 @@
       <a href="#servidor">Servidor</a>
       <a href="#deploy">Deploy</a>
       <a href="#postgresql">PostgreSQL</a>
+      <a href="#dados">Dados</a>
       <a href="#nginx">nginx</a>
     </nav>
     <a class="end" href="/conta">Minha conta</a>
@@ -40,6 +41,7 @@
     </div>
 
     <div id="tela-servidor" class="view" hidden>
+      <section id="server-verdict" class="card verdict" aria-label="O que fazer agora"></section>
     <section class="cards" aria-label="Servidor">
       <article class="card">
         <h2>Processador</h2>
@@ -165,6 +167,7 @@
     </div>
 
     <div id="tela-postgresql" class="view" hidden>
+      <section id="database-verdict" class="card verdict" aria-label="O que fazer agora"></section>
       <section class="cards" aria-label="Banco de dados">
         <article class="card">
           <h2>PostgreSQL <span class="chip" data-database></span></h2>
@@ -177,25 +180,47 @@
         <article class="card">
           <h2>Cópia mais nova <span id="database-backup-state" class="chip"></span></h2>
           <p id="database-backup">—</p>
-          <p class="subtle">A cópia é feita antes de cada deploy e todo dia.</p>
+          <p class="subtle">Feita todo dia às 6h UTC e antes de cada deploy. Ficam as sete mais novas, neste servidor.</p>
+          <div class="buttons">
+            <button type="button" class="primary" data-action="backup">Fazer cópia agora</button>
+          </div>
+          <details id="database-copies" hidden>
+            <summary>Ver as cópias</summary>
+            <div class="scroll" tabindex="0" role="region" aria-label="Cópias do banco">
+              <table class="narrow">
+                <thead><tr><th scope="col">Feita em</th><th scope="col">Tamanho</th><th scope="col">Idade</th></tr></thead>
+                <tbody id="database-backups"></tbody>
+              </table>
+            </div>
+          </details>
         </article>
       </section>
       <div id="database-body" class="view" hidden>
       <section class="card" aria-labelledby="activity-title">
         <h2 id="activity-title">Atividade</h2>
         <dl class="numbers">
-          <div><dt>Transações</dt><dd id="database-commits">—</dd></div>
-          <div><dt>Desfeitas</dt><dd id="database-rollbacks">—</dd></div>
-          <div><dt>Lido da memória</dt><dd id="database-cache">—</dd></div>
-          <div><dt>Consulta mais longa</dt><dd id="database-longest">—</dd></div>
-          <div><dt>Sessões bloqueadas</dt><dd id="database-blocked">—</dd></div>
-          <div><dt>Travas mútuas</dt><dd id="database-deadlocks">—</dd></div>
-          <div><dt>Tamanho do banco</dt><dd id="database-size">—</dd></div>
-          <div><dt>Registro (WAL)</dt><dd id="database-wal">—</dd></div>
+          <div><dt>Transações</dt><dd id="database-commits">—</dd><dd class="subtle">Leituras e gravações concluídas.</dd></div>
+          <div><dt>Desfeitas</dt><dd id="database-rollbacks">—</dd><dd class="subtle">Gravações que falharam e foram anuladas. Perto de zero é o normal.</dd></div>
+          <div><dt>Lido da memória</dt><dd id="database-cache">—</dd><dd class="subtle">O resto veio do disco, que é mais lento. Acima de 95% está bom.</dd></div>
+          <div><dt>Consulta mais longa</dt><dd id="database-longest">—</dd><dd class="subtle">A que está rodando há mais tempo agora.</dd></div>
+          <div><dt>Sessões bloqueadas</dt><dd id="database-blocked">—</dd><dd class="subtle">Esperam outra gravação terminar.</dd></div>
+          <div><dt>Travas mútuas</dt><dd id="database-deadlocks">—</dd><dd class="subtle">Duas gravações se esperaram, e uma foi cancelada. Desde o início.</dd></div>
+          <div><dt>Tamanho do banco</dt><dd id="database-size">—</dd><dd class="subtle">Tabelas e índices do produto.</dd></div>
+          <div><dt>Registro (WAL)</dt><dd id="database-wal">—</dd><dd class="subtle">Histórico que recupera o banco depois de uma queda. Ele se limpa sozinho.</dd></div>
         </dl>
+      </section>
+      <section class="card" aria-labelledby="queries-title">
+        <h2 id="queries-title">Consultas lentas <span id="queries-state" class="chip"></span></h2>
+        <p id="queries-since" class="subtle"></p>
+        <div id="queries" class="view"></div>
+        <p class="subtle">Mostra a forma da consulta, sem nenhum dado de cliente. Depois de uma correção, meça de novo.</p>
+        <div class="buttons">
+          <button type="button" data-action="queries-reset">Medir de novo</button>
+        </div>
       </section>
       <section class="card" aria-labelledby="tables-title">
         <h2 id="tables-title">Maiores tabelas</h2>
+        <p class="subtle">Linhas mortas são versões antigas. O PostgreSQL as limpa sozinho.</p>
         <div class="scroll" tabindex="0" role="region" aria-labelledby="tables-title">
           <table>
             <thead><tr>
@@ -210,13 +235,99 @@
       </div>
     </div>
 
+    <div id="tela-dados" class="view" hidden>
+      <div class="explorer">
+        <section class="card" aria-labelledby="data-list-title">
+          <h2 id="data-list-title">Tabelas</h2>
+          <label for="data-search">Procurar tabela</label>
+          <input id="data-search" type="search" autocomplete="off">
+          <p id="data-count" class="subtle" role="status"></p>
+          <ul id="data-tables" class="choices"></ul>
+        </section>
+        <section class="card" aria-labelledby="data-title">
+          <h2 id="data-title">Escolha uma tabela</h2>
+          <p class="subtle">Só leitura, com o olhar de um visitante do produto. Tabelas com dados de pessoas ou
+            segredos mostram a estrutura, e não as linhas.</p>
+          <div class="buttons" role="group" aria-label="O que ver">
+            <button type="button" id="data-show-rows" aria-pressed="true">Linhas</button>
+            <button type="button" id="data-show-structure" aria-pressed="false">Estrutura</button>
+            <button type="button" id="data-show-sql" aria-pressed="false">SQL</button>
+          </div>
+          <p id="data-note" role="status"></p>
+          <div id="data-rows" class="view">
+            <form id="data-find" class="inline">
+              <label for="data-text">Procurar nas linhas</label>
+              <input id="data-text" type="search" maxlength="200" autocomplete="off">
+              <button type="submit">Procurar</button>
+            </form>
+            <div class="scroll tall-data" tabindex="0" role="region" aria-label="Linhas da tabela">
+              <table class="data"><thead id="rows-head"></thead><tbody id="rows-body"></tbody></table>
+            </div>
+            <div class="buttons">
+              <button type="button" id="data-back">Anterior</button>
+              <span id="data-page" class="check">Página 1</span>
+              <button type="button" id="data-next">Próxima</button>
+            </div>
+          </div>
+          <div id="data-structure" class="view" hidden>
+            <p id="structure-words" class="subtle"></p>
+            <div class="scroll" tabindex="0" role="region" aria-label="Colunas">
+              <table>
+                <thead><tr><th scope="col">Coluna</th><th scope="col">Tipo</th><th scope="col">Chave</th>
+                  <th scope="col">Valor</th><th scope="col">Padrão</th><th scope="col">Leitura</th></tr></thead>
+                <tbody id="structure-columns"></tbody>
+              </table>
+            </div>
+            <h3>Índices</h3>
+            <div class="scroll" tabindex="0" role="region" aria-label="Índices">
+              <table>
+                <thead><tr><th scope="col">Nome</th><th scope="col">Colunas</th><th scope="col">Uso</th>
+                  <th scope="col">Tamanho</th></tr></thead>
+                <tbody id="structure-indexes"></tbody>
+              </table>
+            </div>
+            <h3>Regras</h3>
+            <div class="scroll" tabindex="0" role="region" aria-label="Regras">
+              <table>
+                <thead><tr><th scope="col">Nome</th><th scope="col">Regra</th></tr></thead>
+                <tbody id="structure-rules"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="data-sql" class="view" hidden>
+            <form id="sql-form" class="view">
+              <label for="sql-text">Consulta</label>
+              <textarea id="sql-text" rows="6" maxlength="8000" spellcheck="false" autocomplete="off"
+                aria-describedby="sql-help"></textarea>
+              <p id="sql-help" class="subtle">Uma consulta por vez, até 5 segundos e 200 linhas. Ctrl ou ⌘ + Enter
+                executa. O rascunho, o histórico e as favoritas ficam só neste navegador.</p>
+              <div class="buttons">
+                <button type="submit" class="primary">Executar</button>
+                <button type="button" id="sql-favorite">Guardar ou tirar das favoritas</button>
+              </div>
+            </form>
+            <div class="scroll tall-data" tabindex="0" role="region" aria-label="Resultado da consulta">
+              <table class="data"><thead id="sql-head"></thead><tbody id="sql-body"></tbody></table>
+            </div>
+            <h3>Favoritas</h3>
+            <p id="sql-favorites-none" class="subtle">Nenhuma ainda.</p>
+            <ul id="sql-favorites" class="choices"></ul>
+            <h3>Histórico</h3>
+            <p id="sql-history-none" class="subtle">Nenhuma consulta ainda.</p>
+            <ul id="sql-history" class="choices"></ul>
+          </div>
+        </section>
+      </div>
+    </div>
+
     <div id="tela-nginx" class="view" hidden>
+      <section id="nginx-verdict" class="card verdict" aria-label="O que fazer agora"></section>
       <section class="card" aria-labelledby="nginx-title">
         <h2 id="nginx-title">nginx <span id="nginx-state" class="chip"></span></h2>
         <dl class="numbers">
-          <div><dt>Conexões agora</dt><dd id="nginx-active">—</dd></div>
-          <div><dt>Fazendo</dt><dd id="nginx-parts">—</dd></div>
-          <div><dt>Pedidos</dt><dd id="nginx-rate">—</dd></div>
+          <div><dt>Conexões agora</dt><dd id="nginx-active">—</dd><dd class="subtle">De todos os visitantes, neste segundo.</dd></div>
+          <div><dt>Fazendo</dt><dd id="nginx-parts">—</dd><dd class="subtle">Paradas são de quem está lendo a página: é normal.</dd></div>
+          <div><dt>Pedidos</dt><dd id="nginx-rate">—</dd><dd class="subtle">Páginas, arquivos e dados.</dd></div>
         </dl>
         <div class="buttons">
           <button type="button" data-action="nginx-reload">Recarregar</button>
@@ -224,6 +335,7 @@
       </section>
       <section class="card" aria-labelledby="traffic-title">
         <h2 id="traffic-title">Endereços, nos últimos 15 minutos</h2>
+        <p class="subtle">Erro do pedido: endereço que não existe ou falta de acesso, quase sempre robôs. Erro do serviço: falha nossa.</p>
         <div class="scroll" tabindex="0" role="region" aria-labelledby="traffic-title">
           <table>
             <thead><tr>
@@ -239,7 +351,7 @@
       <form id="nginx-form" class="view" aria-label="Valores do nginx">
         <div id="nginx-groups" class="view"></div>
         <div class="buttons">
-          <button type="submit" class="primary" data-action="nginx-settings">Salvar</button>
+          <button type="submit" class="primary" id="nginx-save" data-action="nginx-settings">Salvar</button>
           <button type="button" id="nginx-defaults">Usar os padrões</button>
         </div>
       </form>
@@ -250,10 +362,17 @@
     </div>
   </main>
 
+  <dialog id="row" aria-labelledby="row-title">
+    <h2 id="row-title">Linha inteira</h2>
+    <dl id="row-values"></dl>
+    <div class="buttons"><button type="button" id="row-close">Fechar</button></div>
+  </dialog>
+
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <form method="dialog">
       <h2 id="confirm-title"></h2>
       <p id="confirm-text"></p>
+      <ul id="confirm-changes"></ul>
       <label for="confirm-code">Código novo do celular</label>
       <input id="confirm-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
         title="Seis dígitos" maxlength="6" required>

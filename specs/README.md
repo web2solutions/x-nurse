@@ -182,6 +182,8 @@ new image-approval round and instructed implementation of the approved public ex
 | 0060 | The recipe review lives beside the catalog | Accepted (spec 037) |
 | 0062 | The panel of the server reuses the monitoring screen of jumentix | Accepted (spec 035) |
 | 0063 | Errors use the jumentix classes and the journal of the server | Proposed (spec 038) |
+| 0064 | The panel explores the database, as a visitor of the product | Accepted (spec 035) |
+| 0065 | The CI orders the stress test, and the load is born inside the server | Accepted (spec 035) |
 
 ## Security
 

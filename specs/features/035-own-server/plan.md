@@ -433,7 +433,7 @@ could read it.
 **Backup.** The role `xnurse_backup` has `LOGIN`, `BYPASSRLS`, and `pg_read_all_data`, and no right to
 write: the tables force row-level security, so `pg_dump` refuses the owner role. `pg_dump -Fc`, encrypted with `age` for the owner's public key, sent with `rclone` to a
 bucket whose key can write and not delete, and locked for 30 days. Default: Backblaze B2, which
-has 10 GB free. The server keeps the last two encrypted copies. The database passwords and the
+has 10 GB free. The server keeps the last seven encrypted copies, and until T-022 they are the only ones. The database passwords and the
 files of `/etc/xnurse` are not in it.
 
 **Drill.** In an empty PostgreSQL 16 outside the server, the owner opens the file with the private
@@ -657,13 +657,33 @@ codes. The panel stays outside the database of the product, so that it works wit
 | Visão geral | What the other screens read, the timers, and the queue of the mail | Nothing |
 | Servidor | `/proc`, the two PM2, systemd | Restart, stop, and start of the API and of the site |
 | Deploy | `update.json` (the last look at `main`), `releases.jsonl` (the last hundred results), the journal of `xnurse-release` | Install now, return, pause |
-| PostgreSQL | The statistics views, each 10 s, as `postgres` by the local socket, in a read-only transaction with a limit of 2 s | Nothing |
+| PostgreSQL | The statistics views, each 10 s, as `postgres` by the local socket, in a read-only transaction with a limit of 2 s | Starts the count of the statements again |
+| Dados | The names as `postgres`; the rows and the queries as `xnurse-viewer`, a member of `app_public`, by the local socket, through a cursor in a read-only transaction with a limit of 5 s | Nothing |
+| Carga | The steps of the test that runs, and the last ten in `/var/lib/xnurse-load` | Stops the test |
 | nginx | `stub_status` on the local listener, `xnurse.log`, the certificates | The values of `panel/nginx-settings.ts` |
 
 The values that the owner chose for nginx stay in `/etc/xnurse/nginx.json`. `setup.sh` and the panel make the files of
 nginx in the same way: the ones of `infra/server/files/nginx`, with these values in place of the present ones. Each value
 is a number with limits, or a yes or no. There is no field for text: nginx starts as root, and a free line could read any
 file or close the panel itself. nginx is never stopped from the panel, because the panel is behind it.
+
+Slow statements come from `pg_stat_statements`, which keeps one line for each shape, with `$1` in place of a value. The
+extension is in the database `postgres`, so the copies and the migrations of the product do not know it. Commands that
+manage the database are not counted, because one can hold a password. The agent also takes out any text or number that is
+left (`queries.ts`). `advice.ts` turns the measures into the cause, the repair, and the suggested values. It suggests a
+higher limit only when few visitors were refused among many accepted: a robot is refused most of the time.
+
+The stress test (decision 0065) has four parts:
+
+| Part | Work |
+| --- | --- |
+| `.github/workflows/stress.yml` and `infra/server/stress.sh` | Started by a person. Asks GitHub for the signed identity, sends the order to `https://painel.x-coach.app/carga`, asks for the state each ten seconds, and writes the steps in the summary of the job |
+| `panel/order.ts` | Checks the identity against the public keys of GitHub. `xnurse-github-keys.service` brings the keys, at most once a minute, only when an order names a key that is not here: the agent itself has no network |
+| `panel/load-generator.ts` | The load, in the unit `xnurse-load`: a user without rights, a lower priority, and no network but the local one. Each step has twice the visitors of the one before, from 5 to the number of the order. A visitor asks for the next page when the last one arrived |
+| `panel/load.ts` | Starts the unit with the lock of the releases, reads its state, and keeps the results |
+
+A step ends the test when, for three readings of two seconds in a row, the slowest twentieth of the answers takes more
+than three seconds, or more than one in twenty fails.
 
 `infra/server/test/panel-drill.sh` drives the real panel with a browser, behind the real nginx and PM2, with a stand-in for
 the product. `instances-drill.sh` covers the same reload with the real one.
