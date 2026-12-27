@@ -1,3 +1,5 @@
+'use client';
+
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from 'lucide-react';
 import TableView, { type TableSort } from '../../../table-view';
