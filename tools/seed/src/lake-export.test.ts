@@ -121,6 +121,7 @@ test('034/T-002 AC-002.1 AC-025.1 exports every catalog row with its state', asy
     expect(terms).toContain('"state": "published"');
     const publications = await readFile(join(dir, 'publications.jsonl'), 'utf8');
     expect(publications).toContain('visible-text');
+    expect(publications).toContain('future-text');
     expect(publications).not.toContain('published_by');
     const recommendations = await readFile(join(dir, 'guide_recommendations.jsonl'), 'utf8');
     expect(recommendations).toContain('private-recommendation');
@@ -191,10 +192,10 @@ test('034/T-002 AC-025.3 group formula rows stay out of catalog JSONL', async ()
       .not.toContain('group-recommendation-secret');
     expect(await readFile(join(dir, 'guide_recommendation_sets.jsonl'), 'utf8'))
       .not.toContain('00000000-0000-4000-8000-000000000022');
-    expect(open(customerKey, await readFile(join(dir, 'customer.sealed'))))
-      .not.toContain('GroupFormulaSecret');
-    expect(open(customerKey, await readFile(join(dir, 'customer.sealed'))))
-      .not.toContain('SecretPeptide');
+    const sealed = open(customerKey, await readFile(join(dir, 'customer.sealed')));
+    expect(sealed).not.toContain('GroupFormulaSecret');
+    expect(sealed).not.toContain('SecretPeptide');
+    expect(sealed).not.toContain('group-recommendation-secret');
   } finally {
     await db.close();
     await rm(root, { recursive: true, force: true });
