@@ -31,8 +31,8 @@ mock.module('next/navigation', () => ({
 type Page = {
   what: string;
   how: string;
-  effects: string[];
-  timeline: { label: string; text: string }[];
+  effects: (string | { text: string; system: 'cardiovascular' | null })[];
+  timeline: { label: string; text: string; span: { from: number; to: number; unit: 'semana' } | null }[];
   expectation: string;
 };
 const pages = new Map<string, Page | null | Error>();
@@ -40,12 +40,14 @@ const asked: string[] = [];
 const pageOf = (
   summary: string,
   mechanism?: string,
-  reading: Partial<Page> = {},
+  reading: Partial<Omit<Page, 'timeline'>> & {
+    timeline?: { label: string; text: string; span?: { from: number; to: number; unit: 'semana' } | null }[];
+  } = {},
 ): Page => ({
   what: summary,
   how: mechanism ?? '',
   effects: reading.effects ?? [],
-  timeline: reading.timeline ?? [],
+  timeline: (reading.timeline ?? []).map((one) => ({ span: null, ...one })),
   expectation: reading.expectation ?? '',
 });
 const blankPage = pageOf('');
@@ -139,10 +141,18 @@ describe('the opening of the peptide list (005/FR-029)', () => {
 
   test('AC-029.9 pages the list, focuses a peptide, asks its text once, and gives the list back', async () => {
     pages.set('p-1', pageOf('', '', {
-      effects: ['Perda de gordura', 'Menos inchaço'],
+      effects: [
+        { text: 'Perda de gordura', system: null },
+        { text: 'O coração trabalha com menos esforço.', system: 'cardiovascular' },
+      ],
       timeline: [{
         label: '4 a 6 semanas',
         text: 'Os efeitos podem ser observados em 4 a 6 semanas.',
+        span: { from: 4, to: 6, unit: 'semana' },
+      }, {
+        label: '',
+        text: 'Poucos dias.',
+        span: null,
       }],
     }));
     pages.set('p-2', pageOf('', '', {
@@ -168,7 +178,19 @@ describe('the opening of the peptide list (005/FR-029)', () => {
       .not.toContain('Menos inchaço');
     await press(button(desktop, 'Próximo efeito'));
     expect(desktop.querySelector('[data-view="efeitos"]')?.textContent)
-      .toContain('Menos inchaço');
+      .toContain('O coração trabalha com menos esforço.');
+    await act(async () => {
+      desktop.querySelector('[aria-label="Efeitos publicados"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    });
+    expect(desktop.querySelector('[data-view="efeitos"]')?.textContent)
+      .toContain('Perda de gordura');
+    await act(async () => {
+      desktop.querySelector('[aria-label="Efeitos publicados"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    expect(desktop.querySelector('[data-view="efeitos"]')?.textContent)
+      .toContain('O coração trabalha com menos esforço.');
     expect(desktop.querySelector('[data-view="linha"]')).toBeNull();
     expect(desktop.querySelector('[data-stage="effects"]')).not.toBeNull();
     expect(desktop.querySelector('[data-stage="timeline"]')).toBeNull();
@@ -184,12 +206,21 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     expect(desktop.querySelector('[data-stage="effects"]')).toBeNull();
     expect(desktop.querySelector('[data-view="linha"]')?.textContent)
       .toContain('Os efeitos podem ser observados em 4 a 6 semanas.');
+    expect(desktop.querySelector('[data-view="linha"]')?.textContent).toContain('6');
+    await press(button(desktop, 'Texto de 4 a 6 semanas'));
+    expect(desktop.querySelector('[data-view="linha"] [role="tooltip"]')?.textContent)
+      .toContain('Os efeitos podem ser observados em 4 a 6 semanas.');
+    await press(desktop.querySelector('[data-view="linha"] [aria-label="4 a 6 semanas"]'));
+    expect(desktop.querySelector('[data-view="linha"] [role="tooltip"]')).not.toBeNull();
     expect(desktop.querySelector('[data-view="linha"] [aria-label="Câmera"]')).not.toBeNull();
     await press(button(phone, 'Linha do tempo'));
     const phoneLine = phone.querySelector('[data-view="linha"]');
     const phoneStage = phoneLine?.querySelector('[data-stage="timeline"]');
     const phoneSpans = phoneStage?.querySelector('[aria-label="Prazos publicados"]');
     expect(phoneSpans?.textContent).toContain('Os efeitos podem ser observados em 4 a 6 semanas.');
+    await press(button(phone, 'Texto de 4 a 6 semanas'));
+    expect(phone.querySelector('[data-view="linha"] [role="tooltip"]')?.textContent)
+      .toContain('Os efeitos podem ser observados em 4 a 6 semanas.');
     expect(phoneStage?.querySelector('[aria-label="Câmera"]')).not.toBeNull();
 
     await press(button(desktop.querySelector('ol[aria-label="Peptídeos"]')!, 'Peptídeo 2'));
@@ -284,6 +315,12 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     expect(desktop.textContent).not.toContain('Peptídeo de teste para recuperação.');
     expect(desktop.textContent).toContain('Efeitos esperados não publicados.');
     expect(desktop.textContent).toContain('Linha do tempo não publicada.');
+    pages.set('p-8', pageOf('', '', { expectation: 'Os efeitos aparecem em poucos dias.' }));
+    const again = await board([row(8)]);
+    expect(again.desktop.textContent).toContain('Efeitos esperados não publicados.');
+    await press(button(again.desktop, 'Linha do tempo'));
+    expect(again.desktop.querySelector('[data-view="linha"]')?.textContent)
+      .toContain('Os efeitos aparecem em poucos dias.');
     expect(desktop.querySelector('[aria-label*="em 3D"]')).not.toBeNull();
     expect(host.querySelector('[aria-label*="aminoácidos"]')).toBeNull();
     await press(button(desktop, 'Abrir'));
@@ -310,7 +347,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
         id: 'p-1', name: 'Peptídeo 1', group: 'Pele e estética', keywords: '', detail: '',
       }],
       goals: [option('', 'Todos'), option('pele', 'Pele e estética'), option('musculo', 'Músculo')],
-      routes: [option('', 'Todas'), option('Oral', 'Oral')],
+      routes: [option('', 'Todas'), option('Oral', 'Oral'), option('Nasal', 'Nasal')],
       statuses: [option('', 'Todas')],
     }));
     // A choice with one way out is no choice.
@@ -321,7 +358,7 @@ describe('the opening of the peptide list (005/FR-029)', () => {
     expect(purpose?.textContent).toContain('Pele e estética');
     expect(purpose?.textContent).toContain('1');
     expect(host.querySelectorAll('[data-controls] input[type="hidden"][name="evidencia"]'))
-      .toHaveLength(2);
+      .toHaveLength(4);
     const field = host.querySelector<HTMLInputElement>('input[role="combobox"]')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, 'pep');
