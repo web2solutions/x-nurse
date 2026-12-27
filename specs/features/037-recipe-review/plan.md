@@ -87,12 +87,23 @@ What the import does for each recipe:
 | Not in the file, last decision approve | Stays, and is reported |
 | Not in the file, otherwise | Retired |
 
-A menu day is offered only when its six dishes are published. The import keeps the row of a
+What an operator wrote or decided is newer than the file: an edited preparation that waits, and a
+refusal, stay as they are when the same version comes again. Only another version of the file waits
+beside them, and no import publishes it.
+
+The fill of the migration needs no list of earlier reviews. It marks each listed and reviewed recipe
+as to read again, which keeps it published and asks a person to read it. The next import reads
+`review` from the committed file, and marks as approved the ones that were read one by one. Until
+then nothing is said to be read that was not.
+
+A menu day is offered only when its six dishes are published. Both readers of a menu keep this rule:
+the member menus (`PostgresDietStore.menus`) and the prescription (`PostgresPrescriptionStore`). The import keeps the row of a
 dish that an operator refused, or writes its replacement, so the day returns when the dish does.
 
 ## 5. Interfaces and contracts
 
-All under `/v1/admin/recipes`, for `recipes:review`.
+All are routes of the backoffice API, under `/v1/admin/recipes`, for `recipes:review`. The reviewer
+has no API of its own.
 
 | Route | Purpose | Refusals |
 | --- | --- | --- |
@@ -101,10 +112,14 @@ All under `/v1/admin/recipes`, for `recipes:review`.
 | `GET /:id/impact` | Menu days that lose the recipe, dishes that fit each day, and what each diet keeps | 404 |
 | `POST /:id/decisions` | `{ revision, decision, note?, replacements? }` | 400, 404; 409 `changed`; 422 `rule`, `last_of_diet`, or `replacement` |
 | `PUT /:id/preparation` | `{ revision, steps, approve }` writes a version, and approves it when asked | 400, 404; 409 `changed`; 422 `rule` |
+| `POST /:id/preparation/check` | `{ steps }` answers the foods that no step names, and saves nothing (FR-026) | 400, 404 |
 | `POST /:id/undo` | `{ revision }` undoes the last decision, by the same operator | 404, 409 |
 
-The browser holds the six seconds of the undo, as in 029/FR-005. The server accepts the undo only
-while `revision` is the one of that decision.
+The browser offers the undo for six seconds, as in 029/FR-005. The server accepts it only for an
+approval or a correction, from the operator who saved it, while `revision` is the one of that
+decision, and up to 15 seconds after it. The extra time is for a slow connection. The server reads
+the kind, the operator, the time, and the revision of the stored decision in the transaction that
+writes. A refusal is not undone: it asked for a confirmation, and an approval brings the recipe back.
 
 ## 6. Security and privacy
 
@@ -117,7 +132,8 @@ while `revision` is the one of that decision.
 
 | Risk | Mitigation |
 | --- | --- |
-| The import and an operator write at the same time | Both lock the review row. `revision` refuses the one that read an old state |
+| The import and an operator write at the same time | Both lock the whole review (`LOCK TABLE recipe_reviews`), so one write runs at a time. `revision` refuses the one that read an old state |
+| Two operators refuse the last two recipes of a diet | The same lock. The recipes that each diet keeps, the menu days, and the replacements are read and checked again inside the transaction that writes |
 | The change stops the hosted catalog import | The import keeps its report and its refusals. The seed tests of 020 and 029 run unchanged |
 | The backoffice loses the session on reload | Sign-in returns to the address asked for. The note being written is kept in the tab until it is saved |
 | The plate lives in the member app | It moves to `@x-nurse/ui`, and both apps use the same file |
@@ -130,4 +146,9 @@ while `revision` is the one of that decision.
 ## 9. Rollout
 
 The migration runs with the others. The hosted database is not touched until the owner turns the
-refresh on (019/FR-011). Going back drops the four tables; the member catalog stays as it is.
+refresh on (019/FR-011).
+
+Going back means running the earlier code. It works beside the four tables, which stay with every
+decision, edited preparation, and replacement, and the member catalog stays as it is. The migration
+itself goes back only while no operator has decided or written anything. After that it stops and says
+so, and dropping the tables takes a backup first.

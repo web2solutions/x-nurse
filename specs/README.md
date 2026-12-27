@@ -105,7 +105,7 @@ Only `Approved` (or later) specs may be implemented.
 | 034 | Catalog data lake | Implementing (XNU-352) | Eduardo Almeida |
 | 035 | Own server | Approved (XNU-366) | Eduardo Almeida |
 | 036 | Jenkins verification | Draft, on hold (XNU-367) | Eduardo Almeida |
-| 037 | Recipe review in the backoffice | Implementing (XNU-405) | Eduardo Almeida |
+| 037 | Recipe review in the backoffice | Approved (XNU-405) | Eduardo Almeida |
 
 009 retains its approved baseline. The
 [molecular-explorer amendment](features/009-interface-experience/amendment-molecular-explorer.md)
