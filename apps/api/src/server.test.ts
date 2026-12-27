@@ -153,6 +153,15 @@ describe('Server port over Elysia (035/FR-016, T-031, T-033)', () => {
     held.release();
   });
 
+  it('035/FR-016 lets the instances of PM2 share a port, and one that stops leaves the other', async () => {
+    const [first, second] = [make(), make()];
+    const { port } = await first.start({ ...local, shared: true });
+    await second.start({ ...local, port, shared: true });
+    await first.stop();
+    expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(404);
+    await second.stop();
+  });
+
   it('reports a port already in use, and a stop without a start does nothing', async () => {
     const first = make();
     const { port } = await first.start(local);

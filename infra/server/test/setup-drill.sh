@@ -4,24 +4,10 @@
 # Usage: infra/server/test/setup-drill.sh
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/../../.." && pwd -P)"
-name="xnurse-setup-drill-$$"
-image=xnurse-setup-drill
-subnet6="fd35:$(printf '%x' $(($$ % 65535))):1::"
+# shellcheck source=infra/server/test/lab.sh
+. "$(dirname "$0")/lab.sh"
 
-cleanup() {
-  docker rm -f "$name-server" "$name-client" >/dev/null 2>&1 || true
-  docker network rm "$name" >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-
-server() { docker exec "$name-server" "$@"; }
 client() { docker exec "$name-client" "$@"; }
-pass() { echo "ok: $1"; }
-fail() { echo "FAILED: $1" >&2; exit 1; }
-expect() { # expect TEXT OUTPUT MESSAGE
-  case "$2" in *"$1"*) pass "$3" ;; *) printf '%s\n' "$2" >&2; fail "$3" ;; esac
-}
 setup() { server env "FIREWALL_RETURN_SECONDS=${1:-300}" /repo/infra/server/setup.sh 2>&1; }
 # The rules admit six new sessions a minute from one address. The drill needs more, so it clears
 # the count before each one, except where it tests that limit.
@@ -48,22 +34,10 @@ snapshot() {
     done'
 }
 
-started() {
-  server bash -c 'until systemctl is-system-running 2>/dev/null | grep -qE "running|degraded"; do sleep 0.5; done'
-}
-
-docker build -q -t "$image" "$root/infra/server/test" >/dev/null
-docker network create --ipv6 --subnet "$subnet6/64" "$name" >/dev/null
-# systemd needs a cgroup it can write, and mounts. The network rules stay in the container's own
-# network. No --privileged: it would let the drill change the memory settings of the host.
-docker run -d --name "$name-server" --network "$name" --network-alias server --cgroupns private \
-  --security-opt writable-cgroups=true --security-opt apparmor=unconfined \
-  --cap-add SYS_ADMIN --cap-add NET_ADMIN --cap-add SYS_RESOURCE \
-  --tmpfs /run --tmpfs /tmp --tmpfs /run/lock \
-  -v "$root/infra:/repo/infra:ro" -v "$root/.bun-version:/repo/.bun-version:ro" "$image" >/dev/null
+start_server
 docker run -d --name "$name-client" --network "$name" "$image" sleep infinity >/dev/null
 
-server shellcheck -S warning /repo/infra/server/setup.sh /repo/infra/server/backup.sh /repo/infra/server/test/setup-drill.sh
+server shellcheck -S warning -x --source-path=/repo /repo/infra/server/{setup,backup,instances}.sh /repo/infra/server/test/{lab,setup-drill,instances-drill}.sh
 pass "shellcheck"
 client ssh-keygen -q -t ed25519 -N '' -C owner -f /root/key
 client cat /root/key.pub | docker exec -i "$name-server" bash -c 'mkdir -p -m 700 /root/.ssh
@@ -130,7 +104,7 @@ pass "22 accepts about six quick sessions from one address, on IPv4 and IPv6"
 
 echo "== services"
 expect "xnurse-setup" "$(server ls /var/lib)" "state directory"
-expect "$(cat "$root/.bun-version")" "$(server bash -c '/opt/xnurse/bun/*/bun --version')" "Bun of .bun-version"
+expect "$(cat "$root/.bun-version")" "$(server bash -c '/opt/xnurse/bun/current/bun --version')" "Bun of .bun-version"
 expect "localhost|1GB|40|8MB" "$(server bash -c "cd / && sudo -u postgres psql -qtAX -F '|' -c \"select current_setting('listen_addresses'), current_setting('shared_buffers'), current_setting('max_connections'), current_setting('work_mem')\"")" "PostgreSQL has its limits"
 expect "loopback-only" "$(server postconf -h inet_interfaces)" "Postfix listens on the machine only"
 expect "Currently banned" "$(server fail2ban-client status sshd)" "fail2ban watches sshd"

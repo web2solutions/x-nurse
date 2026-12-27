@@ -17,6 +17,12 @@ export default class ApiConfig {
 
   readonly port: number;
 
+  /**
+   * Whether the other instances of this API listen on the same port (035/FR-016). Only PM2 sets
+   * it: without it, a second API started by mistake fails instead of taking half of the requests.
+   */
+  readonly sharedPort: boolean;
+
   readonly allowedOrigins: readonly string[];
 
   readonly accessTokenSecret: string;
@@ -144,6 +150,10 @@ export default class ApiConfig {
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
       throw new Error('API_PORT must be a port number.');
     }
+    const sharedPort = env.API_SHARED_PORT?.trim() || 'off';
+    if (!['on', 'off'].includes(sharedPort)) {
+      throw new Error('API_SHARED_PORT must be on or off.');
+    }
     const poolMax = env.DATABASE_POOL_MAX?.trim() || '5';
     if (!/^[1-8]$/u.test(poolMax)) {
       throw new Error('DATABASE_POOL_MAX must be a whole number from 1 to 8.');
@@ -235,6 +245,7 @@ export default class ApiConfig {
     this.databasePoolMax = Number(poolMax);
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
+    this.sharedPort = sharedPort === 'on';
     const listed = origins.filter((origin) => origin !== '');
     const required = [this.siteOrigin, appOrigin, this.backofficeOrigin]
       .filter((origin): origin is string => origin !== null);

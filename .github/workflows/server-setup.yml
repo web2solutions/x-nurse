@@ -1,11 +1,15 @@
-# 035/AC-002.1 (T-004): the server setup, run twice in a disposable Ubuntu 24.04 on x86_64. It is
-# not a gate of `dev`: it runs only when the setup or the Bun version changes. It uses no secret.
+# 035/AC-002.1, AC-016.1, AC-016.2 (T-004, T-037): the server setup, run twice, and the instances of the
+# product, released under load, in a disposable Ubuntu 24.04 on x86_64. It is not a gate of `dev`: it
+# runs only when the setup, the start of the API, or the Bun version changes. It uses no secret.
 name: Server setup
 
 on:
   push:
     paths:
       - infra/server/**
+      - apps/api/src/application.ts
+      - apps/api/src/elysia-server.ts
+      - apps/api/src/serve.ts
       - .bun-version
       - .github/workflows/server-setup.yml
 
@@ -17,11 +21,15 @@ concurrency:
 
 jobs:
   drill:
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [setup, instances]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run the setup in a disposable Ubuntu
-        run: infra/server/test/setup-drill.sh
+      - name: Run the drill in a disposable Ubuntu
+        run: infra/server/test/${{ matrix.name }}-drill.sh

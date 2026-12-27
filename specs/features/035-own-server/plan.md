@@ -434,7 +434,6 @@ servers for long: step 3 changes the adapter and removes the former one.
 | `Router` | Routes with their methods: match, and the path a log may show. It keeps its name, because every module uses it | `apps/api` |
 | `SharedServices` | The adapters that more than one area uses, made once: database, clock, ids, mail, health vault, limits, and sessions | `apps/api`, composition |
 | `<Area>Module` | Receives `SharedServices`. Builds the stores, use cases, and controllers of one area, and returns its routes | `apps/api`, composition |
-| `InstanceState` | Reports ready to PM2, the version, and that it is closing | `apps/api` |
 
 Elysia receives one route for everything and gives it to the pipeline. The order of the matches,
 the answers 404 and 405, and the hiding of tokens in the log are rules of 002 that its router does not
@@ -502,7 +501,8 @@ queue. The product starts with one site instance and two of the API.
 **Processes.**
 
 - Users `xnurse-api` and `xnurse-site`, each with its own PM2. `/etc/xnurse/api.env` belongs to root and
-  the group of the API, with mode `640`. Bun reads it by `--env-file`, so PM2 does not hold a secret.
+  the group of the API, with mode `640`. Each instance reads it when it starts (`process.loadEnvFile`), so PM2 does not hold a
+  secret. The flags of Bun do not reach an instance in cluster mode.
 - `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 10 s, `kill_timeout` 50 s,
   `max_memory_restart` 400 MB for the API and 700 MB for the site, and a growing wait between restarts.
 - Time limits, from the inside out: a meal photo takes at most 35 s (15 s and 20 s, in sequence), a stop
@@ -525,6 +525,39 @@ queue. The product starts with one site instance and two of the API.
    accepted: it reports success for a version that fails when it starts.
 4. On any failure, move `current` back, reload, check again, and exit with an error.
 5. Remove the spare process.
+
+`infra/server/instances.sh` has these steps: `try <release>` is step 1 and 5, `reload` the second half of step
+2, and `check` step 3. T-018 joins them with the package, the database, and the return.
+
+**Step 7, 2026-12-27.** Measured with the real API, site, and PostgreSQL, in a disposable Ubuntu 24.04
+(`infra/server/test/instances-drill.sh`).
+
+| Case | Result |
+| --- | --- |
+| A release while 20 visitors send GET and POST through nginx, for 60 s | 299,868 answered, none failed. An earlier run: 373,614, none failed |
+| A POST of 35 s that started before the release | Answered by the former instance |
+| A request that never ends | Cut after the limit of 45 s. The new version already answers during the wait |
+| One of the two API instances killed | The other answers, and a new one starts by itself |
+| A version that ends when it starts, and one that never answers | `try` refuses both, and the instances in use do not change |
+| The broken version reloaded on purpose, then the return | PM2 reports success, `check` fails, and the former version is back in 7 s |
+| `systemctl stop` with an open request | The request is answered |
+| Memory, without visitors | 211 MB for the API with PM2, 102 MB for the site with PM2 |
+
+What the tests decided:
+
+- **No lost POST.** Six reloads lost 44 of 451,773 requests on new connections, the ones that waited in the queue of
+  an instance when it closed its port. `net.ipv4.tcp_migrate_req = 1` hands them to the other instances of the
+  port: 0 of 462,266. `setup.sh` sets it, so no instance needs to leave nginx before it stops.
+- **The port is shared on purpose.** The instances of the API open the same port with `API_SHARED_PORT=on`, which only PM2
+  sets. Without it a second API on the port is an error, as before.
+- **PM2 keeps the script path of the first start.** Its files name `/opt/xnurse/current`, and never a release.
+- **`systemctl stop` calls `pm2 kill`.** A signal to PM2 cuts the open requests.
+- **PM2 lives in `/opt/xnurse/pm2`**, installed by `setup.sh` from its own lockfile, because it reads its files while it
+  runs and a release is removed after three others.
+- **A new version of Bun needs a stop.** PM2 starts the instances with the Bun it runs with. `try` refuses such a
+  release. The administrator runs `setup.sh`, moves `current`, and restarts the two services, at an hour with
+  few visitors. T-018 writes the command.
+- **The version is not in the health answer,** which is public. `check` reads the directory that each process has open.
 
 **Memory for 4 GB.** Two API instances of 400 MB, one site instance of 700 MB, two PM2 of about 60 MB,
 PostgreSQL with 1 GB, and 250 MB for the system: about 2.9 GB. A second site instance passes 80%

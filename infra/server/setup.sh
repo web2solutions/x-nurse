@@ -121,6 +121,7 @@ create_directories() {
   directory /etc/xnurse 755 root:root
   directory /opt/xnurse 755 root:root
   directory /opt/xnurse/bun 755 root:root
+  directory /opt/xnurse/pm2 755 root:root
   directory /opt/xnurse/releases 755 root:root
   directory /var/lib/xnurse 755 root:root
   directory /var/lib/xnurse/backups 700 xnurse-backup:xnurse-backup
@@ -133,7 +134,10 @@ install_bun() {
   version="$(tr -d '\r\n' < "$here/../../.bun-version")"
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "invalid .bun-version"
   target="/opt/xnurse/bun/$version/bun"
-  if [ "$("$target" --version 2>/dev/null)" = "$version" ]; then return; fi
+  if [ "$("$target" --version 2>/dev/null)" = "$version" ]; then
+    link "/opt/xnurse/bun/$version" /opt/xnurse/bun/current
+    return
+  fi
   case "$(uname -m)" in
     x86_64) machine=x64 ;;
     aarch64) machine=aarch64 ;;
@@ -149,6 +153,36 @@ install_bun() {
   directory "/opt/xnurse/bun/$version" 755 root:root
   put "$work/$name/bun" "$target" 755
   [ "$("$target" --version)" = "$version" ] || fail "Bun does not start"
+  link "/opt/xnurse/bun/$version" /opt/xnurse/bun/current
+}
+
+link() {
+  if [ "$(readlink "$2")" = "$1" ]; then return; fi
+  ln -sfn "$1" "$2"
+  changed "$2"
+}
+
+# The process manager stays outside the releases, because PM2 reads its own files while it runs. For
+# the same reason another version, or other packages, get a directory of their own.
+install_pm2() {
+  local version target
+  version="$(jq -er .dependencies.pm2 "$here/pm2/package.json")"
+  target="/opt/xnurse/pm2/$version-$(sha256sum < "$here/pm2/bun.lock" | cut -c 1-8)"
+  if ! cmp -s "$here/pm2/bun.lock" "$target/bun.lock"; then
+    # bun.lock holds the checksum of every package. No script of a package runs.
+    cp "$here/pm2/package.json" "$here/pm2/bun.lock" "$work"
+    (cd "$work" && HOME="$work" /opt/xnurse/bun/current/bun install --frozen-lockfile --production \
+      --ignore-scripts --linker hoisted --backend copyfile --cache-dir "$work/cache" >/dev/null 2>&1) \
+      || fail "PM2 was not installed"
+    rm -rf "$target"
+    directory "$target" 755 root:root
+    cp -r "$work/node_modules" "$target/"
+    chown -R root:root "$target"
+    # The lockfile comes last: without it, the next run installs again.
+    put "$work/bun.lock" "$target/bun.lock"
+    changed "PM2 $version"
+  fi
+  link "$target" /opt/xnurse/pm2/current
 }
 
 set_system() {
@@ -188,10 +222,29 @@ set_services() {
     rm -f "$state/active-nginx" /etc/nginx/sites-enabled/default
     changed "nginx without its welcome page"
   fi
+  put "$files/nginx/xnurse-proxy.conf" /etc/nginx/snippets/xnurse-proxy.conf
+  put "$files/nginx/xnurse-upstreams.conf" /etc/nginx/conf.d/xnurse-upstreams.conf
   nginx -tq
-  activate nginx /etc/nginx/nginx.conf -- systemctl reload-or-restart nginx
+  activate nginx /etc/nginx/nginx.conf /etc/nginx/snippets/xnurse-proxy.conf \
+    /etc/nginx/conf.d/xnurse-upstreams.conf -- systemctl reload-or-restart nginx
   put "$files/fail2ban.local" /etc/fail2ban/jail.d/xnurse.local
   activate fail2ban /etc/fail2ban/jail.d/xnurse.local -- systemctl restart fail2ban
+  set_product_units
+}
+
+# The units start with the first release (T-018). A change of a unit does not restart the product:
+# the new values apply at its next start, which the administrator chooses.
+set_product_units() {
+  local name unit
+  for name in api site; do
+    unit="/etc/systemd/system/xnurse-$name.service"
+    put "$files/xnurse-$name.service" "$unit"
+    activate "xnurse-$name" "$unit" -- systemctl daemon-reload
+    if ! systemctl --quiet is-enabled "xnurse-$name"; then
+      systemctl --quiet enable "xnurse-$name"
+      changed "xnurse-$name starts with the server"
+    fi
+  done
 }
 
 # A setting that sshd refuses would close the server at its next start, so it goes back.
@@ -285,6 +338,7 @@ cmd_apply() {
   create_users
   create_directories
   install_bun
+  install_pm2
   set_system
   set_services
   put_sshd sshd "$files/sshd.conf" /etc/ssh/sshd_config.d/10-xnurse.conf
