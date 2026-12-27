@@ -72,6 +72,7 @@ same strings; each module binds its own to its controllers.
 All variables are documented with examples in the root `.env.example`. The API reads:
 
 - `DATABASE_URL` (never a BYPASSRLS role), `API_HOST`, `API_PORT`, `APP_ENV`.
+- `DATABASE_POOL_MAX` (optional, from 1 to 8, default 5) — the most connections one instance opens.
 - `ALLOWED_ORIGINS` — exact browser origins allowed to call the API (no wildcard).
 - `APP_ORIGIN` — customer app origin used in e-mail links.
 - `BACKOFFICE_ORIGIN` — backoffice origin used in operator invite links (003/FR-004); without it the API refuses invites.

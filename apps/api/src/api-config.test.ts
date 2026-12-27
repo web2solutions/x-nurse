@@ -36,6 +36,17 @@ describe('api config', () => {
     });
   });
 
+  it('caps the database connections of one instance (035/FR-016, T-035)', () => {
+    const common = { ...auth, DATABASE_URL: 'postgres://x' };
+    expect(new ApiConfig(common).databasePoolMax).toBe(5);
+    expect(new ApiConfig({ ...common, DATABASE_POOL_MAX: ' ' }).databasePoolMax).toBe(5);
+    expect(new ApiConfig({ ...common, DATABASE_POOL_MAX: ' 3 ' }).databasePoolMax).toBe(3);
+    expect(new ApiConfig({ ...common, DATABASE_POOL_MAX: '8' }).databasePoolMax).toBe(8);
+    ['0', '9', '10', '-1', '2.5', 'many', '1e1', '0x8'].forEach((value) => {
+      expect(() => new ApiConfig({ ...common, DATABASE_POOL_MAX: value })).toThrow('DATABASE_POOL_MAX');
+    });
+  });
+
   it('refuses a missing database, a bad port, and a wildcard origin', () => {
     expect(() => new ApiConfig({})).toThrow('DATABASE_URL is required');
     expect(() => new ApiConfig({ DATABASE_URL: 'x', API_PORT: 'abc' })).toThrow('API_PORT');

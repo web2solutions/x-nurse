@@ -227,7 +227,7 @@ They take effect when this spec is approved, and the first task writes them in e
 
 | Spec | Today | Change |
 | --- | --- | --- |
-| 003/FR-022 | Every change asks for confirmation, and a destructive one asks to type the name | In this area, approve and correct are saved at once with six seconds to undo. A refusal asks for confirmation without typing, because approving brings the recipe back |
+| 003/FR-022 | Every change asks for confirmation, and a destructive one asks to type the name | In this area, approve and correct are saved at once and can be undone within the times of FR-009. A refusal asks for confirmation without typing, because approving brings the recipe back |
 | 003 section 6.1 | No row for recipes | The row of section 4 |
 | 020/FR-014, 029/T-022 | The import writes the recipes of the file and retires the others | FR-017, FR-018, and FR-019 |
 | 029/T-024 | Review on a standalone page and in the file | Review in the backoffice. The standalone page is no longer used |

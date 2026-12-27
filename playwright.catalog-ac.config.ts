@@ -32,7 +32,6 @@ const env = {
   VITE_API_URL: origins.api,
   ALLOWED_ORIGINS: [origins.site, origins.web].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
-  GUIDE_SEED: 'off',
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
     ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
   // These tests drive the publish flow themselves, so the site reads stay uncached here; the

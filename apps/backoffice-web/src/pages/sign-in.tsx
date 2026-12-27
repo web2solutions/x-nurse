@@ -47,10 +47,14 @@ function BrandArt() {
   );
 }
 
+/** Where sign-in leads. Anything that is not a path of this application is refused. */
+export function officeAddress(asked: unknown): string {
+  return typeof asked === 'string' && /^\/(?![/\\])/u.test(asked) ? asked : '/painel';
+}
+
 export function OfficeSignIn() {
   const go = useNavigate();
-  // Set by the route guard only, so it is always an address of this application.
-  const { from = '/painel' } = (useLocation().state ?? {}) as { from?: string };
+  const from = officeAddress((useLocation().state as { from?: unknown } | null)?.from);
   const { start } = useOfficeSession();
   const { t } = useLanguage();
   const [step, setStep] = useState<Step>({ kind: 'password' });

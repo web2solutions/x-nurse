@@ -71,6 +71,13 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
     expect(former).toEqual([]);
   });
 
+  it('imports no seed in the API: the release does it before the start (035/FR-004, T-035)', () => {
+    const importers = sourceFiles(path.join(root, 'apps/api/src'))
+      .filter((file) => /Import(?:Guides|Glossary|Programs|Foods)Cli|SeedFile\b|GUIDE_SEED/u.test(readFileSync(file, 'utf8')))
+      .map((file) => path.relative(root, file));
+    expect(importers).toEqual([]);
+  });
+
   it('has no exported function in the core layers outside the known list', async () => {
     const scanner = new ExportedFunctionScanner();
     const found: Record<string, string[]> = {};

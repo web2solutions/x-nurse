@@ -91,7 +91,8 @@ CircleCI context and GitHub environment `x-nurse-hosted-catalog`, names only:
 - `SITE_REFRESH_SECRET` and `SITE_URL`, when the signed refresh is used
 
 The job command is a repository script. It prints whether it skipped, migrated, seeded,
-or failed. It does not print a URL. It runs `bun run seed` with `GUIDE_SEED` unset.
+or failed. It does not print a URL. It runs `bun run seed` with `GUIDE_SEED` unset;
+nothing reads that setting since 035/T-035.
 
 ## 6. Security and privacy
 
@@ -109,7 +110,7 @@ class only.
 | A failed refresh is skipped by the next code-only commit | FR-003 skips only after a recorded success; AC-003.2 retries the failure |
 | The log leaks a URL | The script unsets the values after reading them into the child environment and redacts connection errors |
 | The hosted page stays stale | Signed refresh, then the existing 60-second bound |
-| The guide import is skipped | The job leaves `GUIDE_SEED` unset |
+| The guide import is skipped | `bun run seed` always runs `seed:guides`, and no setting skips it (035/T-035) |
 | The food check uses distinct names | The public list is counted and matched by surviving catalog id after the exact-twin collapse of 008/FR-011. A same-name pair with different nutrients stays two rows |
 | The CI runner cannot open the direct database host | Credentials name the hosted pooler in session mode (decision 0035). Migrate uses the API role without the tenant suffix |
 

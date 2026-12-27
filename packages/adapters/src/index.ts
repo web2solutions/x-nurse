@@ -1,5 +1,5 @@
 export {
-  createSequelize, migrateDown, migrateUp, migrationsDirectory,
+  createSequelize, migrateDown, migrateUp, migrationsDirectory, type SequelizePool,
 } from './migrate';
 export {
   accountTimeZone, findInventoryItem, withAccount, withGroup,
@@ -105,10 +105,6 @@ export { default as PostgresCoachStore } from './postgres-coach-store';
 export { default as PostgresRecommendationStore } from './postgres-recommendation-store';
 export type { NutritionProfile } from './postgres-profile-store';
 export { default as ImportFoodsCli } from './import-foods-cli';
-export {
-  default as ImportGuidesCli, peptideGuideSeedFile, peptideInsightsSeedFile, peptideVialSeedFile,
-} from './import-guides-cli';
-export { default as ImportGlossaryCli, glossarySeedFile } from './import-glossary-cli';
 export { default as PostgresGuideStore } from './postgres-guide-store';
 export { default as PostgresCatalogSnapshotStore } from './postgres-catalog-snapshot-store';
 export { default as PostgresPharmacopoeiaStore } from './postgres-pharmacopoeia-store';

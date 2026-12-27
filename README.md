@@ -60,16 +60,16 @@ bun dev
 
 `bun dev` does everything: creates `.env` from `.env.example` with fresh random keys,
 starts Postgres and Mailpit through `docker compose`, applies the migrations (`bun run db:migrate`),
-and runs the API plus the three web apps together:
+imports the guides and the glossary (`bun run seed:guides`), and runs the API plus the three web apps together:
 
 - API — <http://127.0.0.1:8788> (`GET /v1/health`)
 - Customer app — <http://127.0.0.1:5176>
 - Operator console — <http://127.0.0.1:5177> (create a test operator with `bun run operator:create`)
 - Public site — <http://127.0.0.1:3100>
 
-Useful extras: `bun run seed` (catalog, foods, guides and demo data), `bun run model` (data-model
-canvas on <http://127.0.0.1:5175>), `bun run e2e` (Playwright against the real screens and API;
-locally on PGlite, an in-process PostgreSQL engine, and on real Postgres in CI).
+Useful extras: `bun run seed` (catalog, foods, guides and demo data; the API never writes a seed
+when it starts), `bun run model` (data-model canvas on <http://127.0.0.1:5175>), `bun run e2e`
+(Playwright against the real screens and API; locally on PGlite, an in-process PostgreSQL engine, and on real Postgres in CI).
 
 ## Quality gates
 

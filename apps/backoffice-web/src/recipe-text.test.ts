@@ -3,6 +3,7 @@ import {
   amountText, dayLabel, labelOf, nextAfter, pointsOf, readAddress, ruleText, stateLabels, unitOf,
   writeAddress,
 } from './pages/recipe-text';
+import { officeAddress } from './pages/sign-in';
 
 const pt = (text: string) => text;
 const en = (_text: string, text: string) => text;
@@ -96,5 +97,13 @@ describe('037/FR-003 the address says what is open', () => {
     const recipes = ['a', 'b', 'c'].map(entry);
     expect([nextAfter(recipes, 'a'), nextAfter(recipes, 'c'), nextAfter([entry('a')], 'a')])
       .toEqual(['b', 'b', null]);
+  });
+});
+
+describe('037/FR-003 sign-in goes back only to an address of the backoffice', () => {
+  test('anything else opens the panel', () => {
+    expect(officeAddress('/receitas?estado=todas')).toBe('/receitas?estado=todas');
+    ['//site.example', '/\\site.example', 'https://site.example', 'receitas', '', undefined, 7]
+      .forEach((asked) => expect(officeAddress(asked)).toBe('/painel'));
   });
 });
