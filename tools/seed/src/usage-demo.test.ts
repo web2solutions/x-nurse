@@ -189,7 +189,7 @@ describe('demo accounts (006/FR-023)', () => {
           { role: 'partner', email: 'parceiro@x-nurse.test' },
         ]);
         const [professionals] = await stocked.query(
-          `SELECT kind, status FROM professional_accounts WHERE password_hash IS NOT NULL
+          `SELECT kind, status FROM professional_accounts WHERE account_id IS NOT NULL
             ORDER BY status, kind`,
         );
         expect(professionals).toEqual([
@@ -213,7 +213,7 @@ describe('demo accounts (006/FR-023)', () => {
              (SELECT count(*)::int FROM operators) AS operators`,
         );
         expect(counts).toEqual([{
-          accounts: 15,
+          accounts: 20,
           items: 96,
           protocols: 96,
           scheduled: 96,
@@ -298,7 +298,7 @@ describe('demo accounts (006/FR-023)', () => {
           reactions: 48,
           comments: 12,
           writings: 24,
-          members: 27,
+          members: 32,
           namedgroups: 12,
         }]);
         const { sessions: total } = (rich as { sessions: number }[])[0]!;
