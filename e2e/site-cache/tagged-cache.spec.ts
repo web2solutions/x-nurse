@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import {
+  expect, test, type APIRequestContext, type Page,
+} from '@playwright/test';
 import confirmOfficeWrite from '../office-write';
 import { origins, ptSite } from '../origins';
 import { createOperator, operatorPassword } from '../support';
@@ -16,8 +18,9 @@ const { backoffice, site, secondSite } = origins;
 
 /** A publish ends confirmed, or pending until the retry sweep runs (003/FR-029). */
 async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
-  await expect(page.getByTestId('product-status').first()).toHaveText('Publicado');
-  const confirmed = page.getByRole('status').filter({ hasText: /Publicado como versão/u });
+  await expect(page.getByTestId('product-status').first())
+    .toHaveText(/^(Publicado|Published)$/u);
+  const confirmed = page.getByRole('status').filter({ hasText: /Publicado como versão|Published as version/u });
   const pendingBanner = page.getByTestId('site-refresh-pending');
   await expect(confirmed.or(pendingBanner)).toBeVisible();
   if (await pendingBanner.isVisible()) {
@@ -26,9 +29,12 @@ async function expectPublishConfirmed(page: Page, request: APIRequestContext) {
     });
     expect(sweep.status()).toBe(200);
   }
-  await expect(page.getByRole('status').filter({ hasText: /Publicado como versão|Site atualizado/u }).first())
-    .toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: /Publicado como versão|Published as version|Site atualizado|Site updated/u }).first(),
+  ).toBeVisible();
 }
+
+const draftSaved = /^(Rascunho salvo\.|Draft saved\.)$/u;
 
 function peptideProductUrl(origin: string, slug: string): string {
   return ptSite(origin, `/peptideos/${slug}`);
@@ -38,10 +44,10 @@ function peptideProductUrl(origin: string, slug: string): string {
 async function signIn(page: Page, email: string) {
   await page.goto(`${backoffice}/entrar`);
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(operatorPassword);
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel(/^(Senha|Password)$/u).fill(operatorPassword);
+  await page.getByRole('button', { name: /^(Continuar|Continue)$/u }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
+  await page.getByRole('link', { name: /^(Catálogo|Catalog)$/u }).first().click();
   await expect(page).toHaveURL(/\/catalogo$/u);
 }
 
@@ -50,9 +56,9 @@ async function startProduct(page: Page, suffix: string) {
   await page.getByLabel('Nome da categoria (PT)').fill(`Cache ${suffix}`);
   await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
   await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
-  await page.getByRole('button', { name: 'Criar categoria' }).click();
+  await page.getByRole('button', { name: /^(Criar categoria|Create category)$/u }).click();
   await confirmOfficeWrite(page);
-  await page.getByRole('link', { name: 'Novo produto' }).first().click();
+  await page.getByRole('link', { name: /^(Novo produto|New product)$/u }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
   await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
@@ -72,7 +78,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await page.getByLabel('Resumo (EN)').fill('First published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);
-  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  await expect(page.getByRole('status')).toHaveText(draftSaved);
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expectPublishConfirmed(page, request);
@@ -88,7 +94,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await page.getByLabel('Resumo (EN)').fill('Second published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
   await confirmOfficeWrite(page);
-  await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+  await expect(page.getByRole('status')).toHaveText(draftSaved);
   await page.getByRole('button', { name: 'Publicar' }).click();
   await page.getByRole('button', { name: 'Publicar no site' }).click();
   await expectPublishConfirmed(page, request);
@@ -146,12 +152,12 @@ test('035/AC-016.3 a published page shows on every instance of the site', async 
   test.skip(process.env.E2E_SITE_PRODUCTION !== '1', 'The development server runs one instance only.');
   test.setTimeout(240_000);
   const suffix = randomUUID().slice(0, 8);
-  const publish = async (text: string, version: number) => {
+  const publish = async (text: string) => {
     await page.getByLabel('Resumo (PT)').fill(text);
     await page.getByLabel('Resumo (EN)').fill(`EN ${text}`);
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await confirmOfficeWrite(page);
-    await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+    await expect(page.getByRole('status')).toHaveText(draftSaved);
     await page.getByRole('button', { name: 'Publicar' }).click();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
     await expectPublishConfirmed(page, request);
@@ -164,11 +170,11 @@ test('035/AC-016.3 a published page shows on every instance of the site', async 
   try {
     await signIn(page, createOperator('catalog editor'));
     await startProduct(page, suffix);
-    await publish('Resumo nas duas instâncias.', 1);
+    await publish('Resumo nas duas instâncias.');
     // Each instance keeps the read in its own memory from here on.
     expect(await shownBy(site)).toBe('Resumo nas duas instâncias.');
     expect(await shownBy(secondSite)).toBe('Resumo nas duas instâncias.');
-    await publish('Resumo novo nas duas instâncias.', 2);
+    await publish('Resumo novo nas duas instâncias.');
     // One load each, well inside the 60 seconds in which a page refreshes by itself. The second
     // instance goes first, so it cannot read a copy that the first one renewed on the disk.
     expect(await shownBy(secondSite)).toBe('Resumo novo nas duas instâncias.');
