@@ -1,0 +1,29 @@
+# 035/AC-002.1, AC-016.1, AC-016.2 (T-004, T-037): the server setup, run twice, and the instances of the
+# product, released under load, in a disposable Ubuntu 24.04 on x86_64. A person
+# starts it, because it takes minutes of a runner: the author runs the two scripts on their machine
+# before the pull request, and `bun run test` checks what needs no container. It uses no secret.
+name: Server setup
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: server-setup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drill:
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [setup, instances]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run the drill in a disposable Ubuntu
+        run: infra/server/test/${{ matrix.name }}-drill.sh

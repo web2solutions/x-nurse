@@ -1,0 +1,11 @@
+{
+  "name": "xnurse-pm2",
+  "private": true,
+  "description": "The process manager of the server (035/FR-016, decision 0059). It lives outside the releases, so that a release does not replace a program in use.",
+  "dependencies": {
+    "pm2": "7.1.4"
+  },
+  "overrides": {
+    "semver": "^7.8.6"
+  }
+}

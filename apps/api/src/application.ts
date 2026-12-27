@@ -76,8 +76,8 @@ export default class Application {
       try {
         await this.#verifying;
         if (this.#stopping === undefined) {
-          const { host, port } = this.config;
-          return await this.server.start({ host, port });
+          const { host, port, sharedPort: shared } = this.config;
+          return await this.server.start({ host, port, shared });
         }
       } catch (error) {
         // `stop` rejects with the same failure of the check, so only this one is thrown.

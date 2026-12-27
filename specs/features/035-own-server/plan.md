@@ -88,7 +88,24 @@ Everything lives in `infra/server/` and is applied by `infra/server/setup.sh`, w
 again without a change. It installs from the Ubuntu archive only: `nginx`, `postgresql-16`,
 `postfix`, `nftables`, `unattended-upgrades`, `certbot`, `fail2ban`, `age`, `rclone`, and
 `jq`. Bun is downloaded at the version of
-`.bun-version` and checked against a checksum kept in the repository.
+`.bun-version` and checked against a checksum kept in the repository, `infra/server/bun.sha256`.
+
+| Command | Run by | Effect |
+| --- | --- | --- |
+| `setup.sh` | root, or `admin` with sudo | Everything of this section. The new nftables rules return to the former ones after five minutes |
+| `setup.sh confirm` | `admin`, in a new SSH session | Keeps the rules. A session older than them is refused, because they accept every open connection |
+| `setup.sh close-root` | `admin`, over SSH | Refuses root and every other user |
+
+The key of `admin` is copied once from root, where the server company puts it. The account has no password,
+so its sudo asks for none. The limits of nginx, its log format, and the refusal of unknown names are T-015; the
+relay is T-010; the roles of the database are T-016. Until then nginx answers no page, and Postfix listens
+on the machine only.
+
+**Test.** `infra/server/test/setup-drill.sh` runs the setup in a disposable Ubuntu 24.04 with systemd, from an
+SSH client in another container, in about two minutes. It compares every file, package, user, rule, and service
+before and after the second run. The author runs it before a pull request. `.github/workflows/server-setup.yml` runs
+it on x86_64, by hand, because it takes minutes of a runner. A container shares the memory and the kernel settings of its host, so the swap and the
+values of `sysctl` are not covered there: T-005 checks them on the server.
 
 **Cloud firewall, the first barrier.**
 
@@ -130,7 +147,7 @@ does not close the administration port.
 | Site | `MemoryMax` 900 MB |
 | nginx, Postfix, system | about 250 MB |
 
-`OOMScoreAdjust=-500` protects PostgreSQL, so that a leak stops the API or the site, which
+The PostgreSQL package of Ubuntu already sets `OOMScoreAdjust=-900`. It protects the database, so that a leak stops the API or the site, which
 systemd starts again.
 
 ### 2.5 Phase B: code (XNU-384)
@@ -303,6 +320,19 @@ the production dependencies, the built API, site, app, and backoffice, and
 `breached-passwords.sha1.txt`. The repository is public, so the job fails when a secret or an
 address is found in it. The gates themselves do not change.
 
+| Part | Work |
+| --- | --- |
+| `infra/server/release-gate.sh` | Refuses a commit that is not on `main`, or that no provider verified with every gate (AC-005.1) |
+| `infra/server/package.sh` | Builds the three web parts, installs the production dependencies, scans the result, and packs it with its checksum |
+| `tools/release/src/package-scan.ts` | Refuses a secret, a settings file, a server address, and a package without its built pages |
+| `release-package.yml` | Three jobs. Only `publish` can write, and it runs no code of the repository. It signs the attestation and publishes a prerelease named `package-<commit>` |
+
+The workflow runs only from the copy on `main`, and the server accepts only an attestation of that copy (T-018).
+The workflow itself is first proven after `dev` reaches `main`, because GitHub starts by hand only what is on the
+default branch. Until then the drill of T-037 builds the same package from the working tree, checks it, and
+runs the product from it. `VITE_GOOGLE_CLIENT_ID` is a repository variable, set with T-024: without it the app does not
+offer the Google sign-in.
+
 **Release.** On the server, `sudo xnurse-release <commit> <sha256>`:
 
 1. Take a lock. Refuse with less than 5 GB free.
@@ -417,7 +447,6 @@ servers for long: step 3 changes the adapter and removes the former one.
 | `Router` | Routes with their methods: match, and the path a log may show. It keeps its name, because every module uses it | `apps/api` |
 | `SharedServices` | The adapters that more than one area uses, made once: database, clock, ids, mail, health vault, limits, and sessions | `apps/api`, composition |
 | `<Area>Module` | Receives `SharedServices`. Builds the stores, use cases, and controllers of one area, and returns its routes | `apps/api`, composition |
-| `InstanceState` | Reports ready to PM2, the version, and that it is closing | `apps/api` |
 
 Elysia receives one route for everything and gives it to the pipeline. The order of the matches,
 the answers 404 and 405, and the hiding of tokens in the log are rules of 002 that its router does not
@@ -485,8 +514,9 @@ queue. The product starts with one site instance and two of the API.
 **Processes.**
 
 - Users `xnurse-api` and `xnurse-site`, each with its own PM2. `/etc/xnurse/api.env` belongs to root and
-  the group of the API, with mode `640`. Bun reads it by `--env-file`, so PM2 does not hold a secret.
-- `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 10 s, `kill_timeout` 50 s,
+  the group of the API, with mode `640`. Each instance reads it when it starts (`process.loadEnvFile`), so PM2 does not hold a
+  secret. The flags of Bun do not reach an instance in cluster mode.
+- `exec_mode: 'cluster'`, `wait_ready`, `listen_timeout` 30 s, `kill_timeout` 50 s,
   `max_memory_restart` 400 MB for the API and 700 MB for the site, and a growing wait between restarts.
 - Time limits, from the inside out: a meal photo takes at most 35 s (15 s and 20 s, in sequence), a stop
   cuts what is still open after 45 s, PM2 kills after 50 s, systemd after 60 s, and nginx waits 60 s
@@ -508,6 +538,43 @@ queue. The product starts with one site instance and two of the API.
    accepted: it reports success for a version that fails when it starts.
 4. On any failure, move `current` back, reload, check again, and exit with an error.
 5. Remove the spare process.
+
+`infra/server/instances.sh` has these steps: `try <release>` is step 1 and 5, `reload` the second half of step
+2, and `check` step 3. T-018 joins them with the package, the database, and the return.
+
+**Step 7, 2026-12-27.** Measured with the real API, site, and PostgreSQL, in a disposable Ubuntu 24.04
+(`infra/server/test/instances-drill.sh`).
+
+| Case | Result |
+| --- | --- |
+| A release while 20 visitors send GET and POST through nginx, for 60 s | 415,295 answered, none failed |
+| A POST of 35 s that started before the release | Answered by the former instance |
+| A request that never ends | Cut after the limit of 45 s. The new version already answers during the wait |
+| One of the two API instances killed | The other answers, and a new one starts by itself |
+| A version that ends when it starts, and one that never answers | `try` refuses both, and the instances in use do not change |
+| The broken version reloaded on purpose, then the return | PM2 reports success, `check` fails, and the former version is back in 7 to 12 s |
+| `systemctl stop` with an open request | The request is answered |
+| Memory, without visitors | 211 MB for the API with PM2, 102 MB for the site with PM2 |
+
+What the tests decided:
+
+- **No lost POST.** Six reloads lost 44 of 451,773 requests on new connections, the ones that waited in the queue of
+  an instance when it closed its port. `net.ipv4.tcp_migrate_req = 1` hands them to the other instances of the
+  port: 0 of 462,266. `setup.sh` sets it, so no instance needs to leave nginx before it stops.
+- **The port is shared on purpose.** The instances of the API open the same port with `API_SHARED_PORT=on`, which only PM2
+  sets. Without it a second API on the port is an error, as before.
+- **PM2 keeps the script path of the first start.** Its files name `/opt/xnurse/current`, and never a release.
+- **`systemctl stop` calls `pm2 kill`.** A signal to PM2 cuts the open requests.
+- **PM2 lives in `/opt/xnurse/pm2`**, installed by `setup.sh` from its own lockfile, because it reads its files while it
+  runs and a release is removed after three others.
+- **A new version of Bun needs a stop.** PM2 starts the instances with the Bun it runs with. `try` refuses such a
+  release. The administrator runs `setup.sh`, moves `current`, and restarts the two services, at an hour with
+  few visitors. T-018 writes the command.
+- **No command calls PM2 before its service listens.** A command of PM2 that finds none starts another one outside
+  `systemd`, and both stop answering. `instances.sh` looks for the socket of the service first.
+- **The site says that it is ready only after it answers by itself.** The former instance listens on the same port
+  during a reload, so an answer from the port proves nothing. The drill reloads a site that takes 4 s to start.
+- **The version is not in the health answer,** which is public. `check` reads the directory that each process has open.
 
 **Memory for 4 GB.** Two API instances of 400 MB, one site instance of 700 MB, two PM2 of about 60 MB,
 PostgreSQL with 1 GB, and 250 MB for the system: about 2.9 GB. A second site instance passes 80%
@@ -601,7 +668,7 @@ needs E. G needs all of them. H needs G.
 
 | Point | Where it is settled |
 | --- | --- |
-| Size of the package, and whether the seed needs development dependencies | Phase B, first build |
+| Size of the package, and whether the seed needs development dependencies | It does not: checked on 2026-12-27 with the package. 134 MB compressed |
 | Rights the migrations need from the owner role | `CREATEROLE` and `BYPASSRLS`: checked on 2026-12-26 in PostgreSQL 16 |
 | Whether the site build needs a running API | It does not: checked on 2026-12-26 with no API |
 | Memory of the two Bun processes under load | Phase E |

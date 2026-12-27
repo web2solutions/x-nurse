@@ -223,6 +223,8 @@ describe('workflow supply chain (026/NFR-002)', () => {
       'ci.yml stop-after-e2e-isolated actions',
       'ci.yml stop-after-e2e-main actions', 'ci.yml stop-after-zap-baseline actions',
       'readme-status.yml board contents',
+      'release-package.yml publish attestations', 'release-package.yml publish contents',
+      'release-package.yml publish id-token',
     ]);
   });
 
