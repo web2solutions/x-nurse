@@ -66,6 +66,10 @@ export async function middleware(request: NextRequest) {
   }
   const locale = SiteLocale.localeOf(url.pathname);
   if (!locale) {
+    const stamped = request.headers.get(SiteLocale.header);
+    if (stamped && SiteLocale.isLocale(stamped)) {
+      return NextResponse.next();
+    }
     const first = url.pathname.split('/').filter(Boolean)[0] ?? '';
     if (/^[a-z]{2}$/u.test(first) && first !== 'p') {
       return NextResponse.rewrite(new URL('/pagina-ausente-idioma', request.url));

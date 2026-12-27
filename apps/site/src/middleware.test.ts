@@ -51,6 +51,13 @@ describe('site language prefix (032/FR-004, FR-005)', () => {
     expect(response.headers.get('x-middleware-rewrite')).toContain('/peptideos');
   });
 
+  it('rewrites a prefixed Portuguese public path without a redirect loop', async () => {
+    const response = await middleware(new NextRequest('https://x-coach.app/pt/peptides/e2e-peptide'));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.headers.get('x-middleware-rewrite')).toContain('/peptideos/e2e-peptide');
+  });
+
   it('032/AC-005.1 prefers Accept-Language over a referer prefix on first visit', async () => {
     const response = await middleware(new NextRequest('https://x-coach.app/peptideos', {
       headers: {
