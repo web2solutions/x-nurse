@@ -45,6 +45,18 @@ it('026/FR-001 gives both providers the same neutral names', () => {
   })).toEqual([
     ...shared, 'XNU_CI_NODE_INDEX=1', 'XNU_CI_NODE_TOTAL=3', 'XNU_CI_SHA=abc', 'XNU_CI_WORKFLOW_ID=7',
   ]);
+  expect(names({
+    GITHUB_ACTIONS: 'true',
+    GITHUB_JOB: 'e2e-main (2)',
+    GITHUB_RUN_ID: '7',
+    GITHUB_SHA: 'abc',
+    GITHUB_REF_NAME: 'main',
+    XNU_CI_NODE_INDEX: '2',
+    XNU_CI_NODE_TOTAL: '4',
+  })).toEqual([
+    'XNU_CI=true', 'XNU_CI_BRANCH=main', 'XNU_CI_JOB=e2e-main',
+    'XNU_CI_NODE_INDEX=2', 'XNU_CI_NODE_TOTAL=4', 'XNU_CI_SHA=abc', 'XNU_CI_WORKFLOW_ID=7',
+  ]);
   expect(run(['-euc', '. .circleci/provider.sh; env | grep -c "^XNU_CI" || true']).stdout.trim()).toBe('0');
 });
 
