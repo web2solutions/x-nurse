@@ -11,42 +11,14 @@ type Picked = { slug: string; name: string };
 const listeners = new Set<() => void>();
 const NONE: Picked[] = [];
 const memory = new Map<string, Picked[]>();
-const keyOf = (scope: string) => `x-coach.compare.${scope}`;
 
-const isReload = () => performance.getEntriesByType('navigation')
-  .some((entry) => (entry as PerformanceNavigationTiming).type === 'reload');
-
-/** The items another page of this tab left; nothing when they cannot be read. */
-function kept(scope: string): Picked[] {
-  try {
-    if (isReload()) sessionStorage.removeItem(keyOf(scope));
-    const found: unknown = JSON.parse(sessionStorage.getItem(keyOf(scope)) ?? '[]');
-    return Array.isArray(found) ? (found as Picked[]).slice(0, COMPARE_MAX) : NONE;
-  } catch {
-    return NONE;
-  }
-}
-
-/**
- * The picked items live only in this tab; a reload forgets them (005/AC-024.1). Each page is a
- * document of its own, so the tab carries them from one to the next.
- */
+/** The picked items live only on this page: the site stores nothing on the device (AC-024.1). */
 function read(scope: string): Picked[] {
-  const known = memory.get(scope);
-  if (known) return known;
-  const found = kept(scope);
-  memory.set(scope, found);
-  return found;
+  return memory.get(scope) ?? NONE;
 }
 
 function write(scope: string, value: Picked[]) {
-  const next = value.slice(0, COMPARE_MAX);
-  memory.set(scope, next);
-  try {
-    sessionStorage.setItem(keyOf(scope), JSON.stringify(next));
-  } catch {
-    // The choice still works on this page.
-  }
+  memory.set(scope, value.slice(0, COMPARE_MAX));
   listeners.forEach((listener) => listener());
 }
 

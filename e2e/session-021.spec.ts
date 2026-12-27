@@ -215,7 +215,7 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
     await expect(page.locator('[data-design="food-card"]').getByText('Vegana')).toBeVisible();
     await page.goto(`${site}/alimentos?dieta=cetogenica`);
     await expect(
-      page.locator('[data-design="food-card"]').getByText(meatName),
+      page.locator('[data-design="food-card"]').getByText(meatName, { exact: true }),
     ).toBeVisible();
     await expect(
       page.locator('[data-design="food-card"]').getByText(grainName),

@@ -139,7 +139,11 @@ describe('group product routes (XNU-174, 001/FR-006, decision 0019 item 17)', ()
       expect(published.lifecycle).toBe('published');
       expect((await api.publicProducts()).map((product) => product.slug))
         .toContain(created.slug);
-      expect((await api.appProducts(bia)).map((product) => product.id)).toContain(created.id);
+      // Another group finds it, and does not learn which group made it.
+      const makerFor = async (token: string) => (await api.appProducts(token))
+        .find((product) => product.id === created.id)?.creatorGroupId;
+      expect(await makerFor(bia)).toBeNull();
+      expect(await makerFor(ana)).toBe(created.creatorGroupId!);
     } finally {
       await application.stop();
     }

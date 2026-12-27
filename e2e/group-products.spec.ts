@@ -117,10 +117,11 @@ test('AC-006.1 AC-019.1 create, review, publish, and the formula becomes visible
     await expect(page.getByText(formula).first()).toBeVisible();
 
     await other.reload();
-    await expect(other.getByTestId('formula-row').filter({ hasText: formula })).toHaveCount(0);
     await other.getByRole('button', { name: 'Adicionar item' }).click();
     await other.getByLabel('Produto').click();
     await expect(other.getByRole('option', { name: formula, exact: true })).toHaveCount(1);
+    // The catalog is on the screen now, so an absent row is a fact and not a page that still loads.
+    await expect(other.getByTestId('formula-row').filter({ hasText: formula })).toHaveCount(0);
   } finally {
     await otherContext.close();
   }

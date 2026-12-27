@@ -278,7 +278,8 @@ export function InventoryPage() {
   const proposalHint = 'Sugerido pela leitura do rótulo — confira o valor.';
   // Stock items point at published products; the group's formulas wait for review and publish.
   const published = catalog.filter((product) => product.lifecycle === 'published');
-  const formulas = catalog.filter((product) => product.compounded);
+  const formulas = catalog.filter((product) => (
+    product.compounded && product.creatorGroupId !== null));
   const adicionarKnown = published.some((product) => product.slug === adicionar);
   let draftSlug = '';
   if (draft) {
