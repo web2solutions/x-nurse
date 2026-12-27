@@ -3,7 +3,8 @@ import OwnedServices from '../tooling/owned-services.mjs';
 import '../tooling/optional-env.mjs';
 // bun run dev: brings up the whole local stack on real Postgres (AGENTS.md section 9).
 // 1. creates .env from .env.example when missing; 2. starts Postgres in Docker and waits until
-// it is healthy; 3. applies the migrations; 4. runs the API and the three web apps together.
+// it is healthy; 3. applies the migrations; 4. imports the guides and the glossary,
+// matched by slug, so a second run adds no copy; 5. runs the API and the three web apps together.
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +28,7 @@ if (!existsSync(`${root}.env`)) {
 const tooling = new EngineeringProcess(root);
 tooling.docker(['compose', 'up', '-d', '--wait']);
 tooling.step(['run', 'db:migrate']);
+tooling.step(['run', 'seed:guides']);
 
 const services = new OwnedServices(tooling);
 services.start([

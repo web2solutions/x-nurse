@@ -29,7 +29,7 @@
 | T-017 | `release-package.yml`: gates, build, checksum, attestation | FR-005 / AC-005.1, AC-005.2 | T-006, T-007, T-008 | XNU-373 | Commit without gates refused |
 | T-018 | `xnurse-release` and its automatic return | FR-006, NFR-002 / AC-006.1 | T-016, T-017, T-037 | XNU-373 | Broken package returns |
 | T-019 | First release and browser suite by tunnel | FR-001 / AC-001.1, AC-001.2, AC-001.3 | T-010, T-015, T-018 | XNU-373 | Playwright on the server |
-| T-020 | Load test and memory limits | NFR-001 | T-019 | XNU-373 | Recorded numbers |
+| T-020 | Load test, memory limits, and the number of `DATABASE_POOL_MAX` (plan 2.12, step 5) | NFR-001 | T-019 | XNU-373 | Recorded numbers |
 | T-021 | Timers of the jobs | FR-008 / AC-008.1 | T-018 | XNU-374 | Two hourly runs recorded |
 | T-022 | **Owner:** backup keys and storage. Daily backup and drill | FR-007, NFR-003 / AC-007.1, AC-007.2 | T-016 | XNU-374 | Drill recorded |
 | T-023 | Alerts for availability, disk, memory, queue, and backup | FR-011 / AC-011.1 | T-021, T-022 | XNU-374 | API stopped; message in five minutes |
@@ -50,7 +50,7 @@
 ## Progress
 
 Linear holds the progress. T-001, T-006, T-007, T-008, and the script of T-009
-were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-034 were done on the same day (XNU-406). The proof on the server belongs to T-010, T-019, and T-022.
+were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406). The proof on the server belongs to T-010, T-019, and T-022.
 
 ## Done when
 

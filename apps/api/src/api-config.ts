@@ -6,6 +6,13 @@ export type PhotoReaderConfig = { readonly endpoint: string; readonly key: strin
 export default class ApiConfig {
   readonly databaseUrl: string;
 
+  /**
+   * The most database connections this instance opens (035/FR-016). During a reload up to four
+   * instances run, and together they must stay under the limit of the server. Default 5: with
+   * more, heavy reads wait for the processor and not for a connection.
+   */
+  readonly databasePoolMax: number;
+
   readonly host: string;
 
   readonly port: number;
@@ -135,6 +142,10 @@ export default class ApiConfig {
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
       throw new Error('API_PORT must be a port number.');
     }
+    const poolMax = env.DATABASE_POOL_MAX?.trim() || '5';
+    if (!/^[1-9]\d{0,2}$/u.test(poolMax)) {
+      throw new Error('DATABASE_POOL_MAX must be a whole number from 1 to 999.');
+    }
     const origins = (env.ALLOWED_ORIGINS ?? '').split(',').map((origin) => origin.trim());
     if (origins.includes('*')) {
       throw new Error('ALLOWED_ORIGINS must list origins; a wildcard is not allowed.');
@@ -216,6 +227,7 @@ export default class ApiConfig {
     this.appOrigin = appOrigin;
     this.backofficeOrigin = backofficeRaw === '' ? null : new URL(backofficeRaw).origin;
     this.databaseUrl = databaseUrl;
+    this.databasePoolMax = Number(poolMax);
     this.host = env.API_HOST?.trim() || '127.0.0.1';
     this.port = port;
     const listed = origins.filter((origin) => origin !== '');

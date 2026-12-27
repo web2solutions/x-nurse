@@ -7,15 +7,12 @@ import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-st
 import IsolatedServices from './tools/e2e/src/isolated-services';
 
 // XNU-135 (must-fix 2): the guide-seed suite. Run it with `bun run e2e:guide-seed`, which creates
-// and migrates an isolated database and points DATABASE_URL at it before this file loads.
-// Unlike the main suite, GUIDE_SEED stays ON so the API server seeds the peptide guide on
-// boot — the real serve.ts path — and the specs prove the imported guide renders UI → API →
-// Postgres with zero e2e rows in the public catalog (AGENTS.md section 9, 006/NFR-005).
+// and migrates an isolated database, seeds the catalog and the guides with the commands of a
+// release (035/T-035), and points DATABASE_URL at it before this file loads. The specs prove
+// that the imported guide renders UI → API → Postgres with zero e2e rows in the public catalog
+// (AGENTS.md section 9, 006/NFR-005).
 if (process.env.E2E_SUITE !== 'guide-seed') {
   throw new Error('Run the guide-seed suite with `bun run e2e:guide-seed`.');
-}
-if (process.env.GUIDE_SEED === 'off') {
-  throw new Error('The guide-seed suite needs GUIDE_SEED on; do not set GUIDE_SEED=off.');
 }
 
 const tooling = new EngineeringProcess();
@@ -59,15 +56,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  // Never reuse a running server: one started by another suite may read another database or
-  // run with GUIDE_SEED off.
+  // Never reuse a running server: one started by another suite may read another database.
   webServer: [
     {
       ...tooling.api(env),
       url: `${origins.api}/v1/health`,
       reuseExistingServer: false,
-      // Seeding peptide guides plus compound guides takes longer than an empty start.
-      timeout: 180_000,
+      timeout: 60_000,
     },
     {
       ...tooling.site(process.env.E2E_SITE_PRODUCTION === '1' ? { ...env, NODE_ENV: 'production' } : env, process.env.E2E_SITE_PRODUCTION === '1' ? 'start' : 'dev --webpack', ports.site),
