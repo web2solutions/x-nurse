@@ -40,7 +40,9 @@ const detail = (product: Product | undefined, drawn: FactName) => (product ? {
 } : {});
 
 /** Vials by duration, or rings of 24 hours: one for each published half-life of the result. */
-const timed = (type: 'steroid' | 'SARM') => ({ list, locale }: Opening): ReactNode => {
+const timed = (type: 'steroid' | 'SARM') => ({
+  list, locale,
+}: Opening): ReactNode => {
   const { color } = domainGuides[type];
   const forms = timedForms(list, locale);
   const longest = forms.at(-1)?.high ?? 1;
@@ -66,7 +68,9 @@ const timed = (type: 'steroid' | 'SARM') => ({ list, locale }: Opening): ReactNo
 };
 
 /** A shelf with one jar for each objective; a jar filters the list. */
-const shelf = ({ products, objective, objectiveHref, locale }: Opening): ReactNode => {
+const shelf = ({
+  products, objective, objectiveHref, locale,
+}: Opening): ReactNode => {
   const jars = objectives(products, locale);
   if (!jars.length) return null;
   return (
@@ -133,6 +137,7 @@ export function CatalogOpening({
       kind={type}
       title={type === 'SARM' ? title : title.toLocaleLowerCase('pt-BR')}
       total={total}
+      locale={opening.locale}
       overlap
       tools={opening.bands.length ? (
         <BandFilter

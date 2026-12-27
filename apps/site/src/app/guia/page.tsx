@@ -32,6 +32,7 @@ export default async function Page() {
     list: SiteLocale.publicPath(locale, domain.list),
   }));
   if (domains.length === 0 && articles.length === 0) notFound();
+  const guideHref = (path: string) => SiteLocale.publicPath(locale, path);
   return (
     <main className="pb-16" data-design="public-guide">
       <h1 className="public-display px-4 pt-8 text-center text-3xl sm:text-5xl">O que você quer abrir?</h1>
@@ -40,7 +41,7 @@ export default async function Page() {
         <h2 id="leituras" className="public-display text-2xl sm:text-4xl">Para ler e preparar</h2>
         <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <li>
-            <Link href="/guia/reconstituicao" className="public-surface-hover flex h-full flex-col rounded-2xl border border-border p-5 hover:bg-elevated/40">
+            <Link href={guideHref('/guia/reconstituicao')} className="public-surface-hover flex h-full flex-col rounded-2xl border border-border p-5 hover:bg-elevated/40">
               <h3 className="public-display text-lg font-semibold">Reconstituição passo a passo</h3>
               <span className="mt-2 text-sm text-muted">Pó, diluente e seringa, na ordem certa.</span>
               <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm text-primary">Abrir<ArrowRight className="size-3.5" aria-hidden /></span>
@@ -48,7 +49,7 @@ export default async function Page() {
           </li>
           {articles.map((article) => (
             <li key={article.slug}>
-              <Link href={`/guia/${article.slug}`} className="public-surface-hover flex h-full flex-col rounded-2xl border border-border p-5 hover:bg-elevated/40">
+              <Link href={guideHref(`/guia/${article.slug}`)} className="public-surface-hover flex h-full flex-col rounded-2xl border border-border p-5 hover:bg-elevated/40">
                 <span className="text-xs text-muted">{dateLabel(article.date)}</span>
                 <h3 className="public-display mt-2 text-lg font-semibold">{article.title}</h3>
                 {article.summary ? <span className="mt-2 line-clamp-3 text-sm text-muted">{article.summary}</span> : null}

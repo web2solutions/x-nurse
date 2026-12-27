@@ -80,8 +80,8 @@ test('FR-009, AC-028.1 the hub opens every published domain and the peptide guid
   const picker = page.getByRole('group', { name: 'Escolha um peptídeo' });
   await expect(picker.getByRole('button', { name: short.name })).toBeVisible();
   const xml = await (await page.request.get(`${site}/sitemap.xml`)).text();
-  expect(xml).toContain('/guia</loc>');
-  expect(xml).toContain('/guia/peptideos</loc>');
+  expect(xml).toContain(`${ptSite(site, '/guia').replace(site, '')}</loc>`);
+  expect(xml).toContain(`${ptSite(site, '/guia/peptideos').replace(site, '')}</loc>`);
 });
 
 test('AC-028.1 the chain answers to the keyboard and to the buttons with the published residues', async ({ page, short }) => {
