@@ -11,25 +11,25 @@ import path from 'node:path';
 import TotpVerifier from '../../../packages/domain/src/totp.ts';
 import Access, {
   codes, visitor, type Account, type Invite,
-} from './access.ts';
+} from '../../../infra/server/panel/access.ts';
 import {
   actionNames, commands, guardedActions, isAction,
-} from './actions.ts';
-import { translate } from './client/deploy.ts';
-import { appsOf, servicesOf } from './client/overview.ts';
-import { databaseView, query, type Reading } from './database.ts';
-import Hub from './hub.ts';
+} from '../../../infra/server/panel/actions.ts';
+import { translate } from '../../../infra/server/panel/client/deploy.ts';
+import { appsOf, servicesOf } from '../../../infra/server/panel/client/overview.ts';
+import { databaseView, query, type Reading } from '../../../infra/server/panel/database.ts';
+import Hub from '../../../infra/server/panel/hub.ts';
 import {
   coreUse, diskUse, memoryUse, processView, type Snapshot,
-} from './metrics.ts';
-import { readStatus } from './nginx.ts';
+} from '../../../infra/server/panel/metrics.ts';
+import { readStatus } from '../../../infra/server/panel/nginx.ts';
 import {
   defaultsOf, fields as values, onlyValid, problemOf, render, siteNames,
-} from './nginx-settings.ts';
-import Panel from './panel.ts';
-import { readLines, readSteps } from './release.ts';
-import FileStore from './store.ts';
-import TrafficLog from './traffic.ts';
+} from '../../../infra/server/panel/nginx-settings.ts';
+import Panel from '../../../infra/server/panel/panel.ts';
+import { readLines, readSteps } from '../../../infra/server/panel/release.ts';
+import FileStore from '../../../infra/server/panel/store.ts';
+import TrafficLog from '../../../infra/server/panel/traffic.ts';
 
 const origin = 'https://painel.x-coach.app';
 const minute = 60_000;
@@ -458,7 +458,7 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
 
 describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
   const file = (name: string) => (
-    readFileSync(path.join(import.meta.dir, `../files/nginx/${name}.conf`), 'utf8'));
+    readFileSync(path.join(import.meta.dir, `../../../infra/server/files/nginx/${name}.conf`), 'utf8'));
   const names = ['xnurse-limits', 'xnurse-server', 'xnurse-proxy', 'xnurse-upstreams',
     ...Object.values(siteNames)];
 
