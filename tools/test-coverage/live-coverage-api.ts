@@ -1,7 +1,6 @@
 import { createECDH, createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
-import type { Server } from 'node:http';
 import path from 'node:path';
 import ImportFoodsFromFile from '../../packages/application/src/import-foods-from-file.ts';
 import {
@@ -13,7 +12,8 @@ import {
 } from '../../packages/adapters/src/index.ts';
 import { dryRunDatabase } from '../../packages/adapters/src/dry-run-database.ts';
 import type { Sequelize } from '../../packages/adapters/node_modules/sequelize';
-import { Container } from '../../apps/api/src/index.ts';
+import { Application } from '../../apps/api/src/index.ts';
+import listenForTest from '../../apps/api/src/listen-for-test.ts';
 import handleRefresh from '../../apps/site/src/app/internal/refresh/refresh-handler.ts';
 import FrontEndCoverage from './front-end-coverage.ts';
 
@@ -74,9 +74,7 @@ export default class LiveCoverageApi {
 
   recipeId = '';
 
-  private server: Server | undefined;
-
-  private container: Container | undefined;
+  private application: Application | undefined;
 
   private database: Sequelize | undefined;
 
@@ -138,34 +136,36 @@ export default class LiveCoverageApi {
     const config = {
       ...env, ...(mealPhoto ? reader : {}), ...care, ...google,
     };
-    this.container = new Container(config, () => database, async (url, init) => {
-      if (this.refreshUrl && url === `${env.SITE_URL}/internal/refresh`) {
-        return this.nativeFetch(this.refreshUrl, init);
-      }
-      if (google && String(url).startsWith(`${google.GOOGLE_TOKENINFO_URL}?`)) {
-        const token = new URL(String(url)).searchParams.get('id_token');
-        if (token !== 'appointment-test-credential') return new Response(null, { status: 400 });
-        return Response.json({
-          aud: google.GOOGLE_CLIENT_ID,
-          sub: 'appointment-google',
-          email_verified: 'true',
-          iat: Math.floor(Date.now() / 1000),
-          email: 'appointment-google@example.test',
-        });
-      }
-      if (care && url === care.LABEL_READER_URL) {
-        const image: unknown = JSON.parse(String(init?.body));
-        return this.labelReader?.(image) ?? new Response(null, { status: 503 });
-      }
-      if (mealPhoto && url === reader.MEAL_READER_FREE_URL) {
-        const text = JSON.stringify({ foods: mealPhoto });
-        return Response.json({ choices: [{ message: { content: text } }] });
-      }
-      this.sent.push(String(init?.body ?? ''));
-      return new Response('{}', { status: 200 });
+    this.application = new Application(config, {
+      open: () => database,
+      fetch: async (url, init) => {
+        if (this.refreshUrl && url === `${env.SITE_URL}/internal/refresh`) {
+          return this.nativeFetch(this.refreshUrl, init);
+        }
+        if (google && String(url).startsWith(`${google.GOOGLE_TOKENINFO_URL}?`)) {
+          const token = new URL(String(url)).searchParams.get('id_token');
+          if (token !== 'appointment-test-credential') return new Response(null, { status: 400 });
+          return Response.json({
+            aud: google.GOOGLE_CLIENT_ID,
+            sub: 'appointment-google',
+            email_verified: 'true',
+            iat: Math.floor(Date.now() / 1000),
+            email: 'appointment-google@example.test',
+          });
+        }
+        if (care && url === care.LABEL_READER_URL) {
+          const image: unknown = JSON.parse(String(init?.body));
+          return this.labelReader?.(image) ?? new Response(null, { status: 503 });
+        }
+        if (mealPhoto && url === reader.MEAL_READER_FREE_URL) {
+          const text = JSON.stringify({ foods: mealPhoto });
+          return Response.json({ choices: [{ message: { content: text } }] });
+        }
+        this.sent.push(String(init?.body ?? ''));
+        return new Response('{}', { status: 200 });
+      },
     });
-    this.server = this.container.server().create();
-    this.origin = await LiveCoverageApi.listen(this.server);
+    this.origin = await listenForTest(this.application);
     this.operatorToken = await this.signInOperator();
     await this.seedEditorial();
     if (scenario !== 'catalog') {
@@ -947,7 +947,7 @@ export default class LiveCoverageApi {
     const water = await this.call('POST', '/v1/app/nutrition/water', this.memberToken, {
       localDay: new Date().toISOString().slice(0, 10), millilitres: 250,
     });
-    if (water.status !== 204) {
+    if (water.status !== 201) {
       throw new Error(`Coverage water seed failed: ${water.status}`);
     }
   }
@@ -1334,12 +1334,7 @@ export default class LiveCoverageApi {
 
   async stop(): Promise<void> {
     globalThis.fetch = this.nativeFetch;
-    if (this.server) {
-      await new Promise<void>((resolve) => {
-        this.server?.close(() => resolve());
-      });
-    }
-    await this.container?.close();
+    await this.application?.stop();
     await this.database?.close();
   }
 
@@ -1422,16 +1417,6 @@ export default class LiveCoverageApi {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-  }
-
-  private static listen(server: Server): Promise<string> {
-    return new Promise((resolve) => {
-      server.listen(0, '127.0.0.1', () => {
-        const address = server.address();
-        const port = typeof address === 'object' && address ? address.port : 0;
-        resolve(`http://127.0.0.1:${port}`);
-      });
     });
   }
 

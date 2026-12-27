@@ -41,3 +41,23 @@ a restore defect — the restored database matched the source exactly.
 
 Retention: the script keeps `xnurse-*.dump` files for 30 days and prunes older
 files on every backup run (no file was old enough to prune on 2026-12-16).
+
+## Drill 2026-12-26 — the script of the owner's server
+
+`infra/server/backup.sh` (035/T-009) ran between two disposable PostgreSQL 16 servers with the real
+`pg_dump`, `age`, and `rclone`. The source had an owner role that is not a superuser, as the server
+will have. The remote storage was a local directory. The first drill on the server is 035/T-022.
+
+| Step | Result |
+| --- | --- |
+| Backup as a role without `BYPASSRLS` | Refused by `pg_dump`, and no success was recorded |
+| Backup while products were being written | The copy had 498 products in the counts and in the dump. The source went from 497 to 575 (XNU-408) |
+| Failed upload after a good backup | `status` failed until a new backup succeeded (XNU-409, XNU-410) |
+| Restore into an empty second server | 115 migrations and 498 products. Tables and functions belong to the owner role, the 17 memberships have the same effect, and no superuser was added (XNU-407) |
+| `db:migrate` on the restored database | Gave the API its login back: not a superuser, no `BYPASSRLS` |
+| The real API on the restored database | Sign-up, confirmation, and sign-in worked. Without a role, the login cannot read accounts. As a customer without an account, it sees none |
+| Restore over an existing database, and with another key | Refused |
+
+**Found by this drill:** the owner role needs `BYPASSRLS`. The functions that run as their owner read
+tables that force row-level security, so with a plain owner every sign-up failed with `group … does not
+exist`, in the source too. The plan of 035 creates the role with it. The API login never has it.

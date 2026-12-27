@@ -29,8 +29,17 @@ export const ports = {
   labelReaderStub: 3212 + offset,
   // The e2e meal-reader stub the meal-photo route reads (021/FR-010); never a real model.
   mealReaderStub: 3213 + offset,
-  // A second API over the same database, with no meal reader configured (021/AC-015.2).
+  // A second API over the same database, with no meal reader configured (021/AC-015.2)
+  // and with account mail over SMTP, as in production (035/FR-009).
   apiWithoutMealReader: 3214 + offset,
+  // 3216 is the frozen API of e2e/nutrition-privacy.spec.ts.
+  // The SMTP queue of that second API (035/FR-009); a real connection, never a real relay.
+  smtpSink: 3217 + offset,
+  // Two more APIs that e2e/guide-seed/two-starts.spec.ts starts together (035/T-035).
+  firstStart: 3218 + offset,
+  secondStart: 3219 + offset,
+  // The second instance of the site in the site-cache suite (035/AC-016.3).
+  secondSite: 3220 + offset,
   // The e2e Google GIS and tokeninfo stub (001/AC-001.2); never a real Google call.
   googleStub: 3215 + offset,
 };
@@ -43,5 +52,6 @@ export const origins = {
   web: local(ports.web),
   backoffice: local(ports.backoffice),
   site: local(ports.site),
+  secondSite: local(ports.secondSite),
   model: local(ports.model),
 };

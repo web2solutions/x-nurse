@@ -64,7 +64,10 @@ src/
 - `API_ORIGIN` — where the server fetches the catalog (default
   `http://127.0.0.1:8788`); the API must list this origin in `ALLOWED_ORIGINS`
   (`http://127.0.0.1:3100` locally).
-- Nothing else: the site holds no secrets and stores no data of its own.
+- `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` — public addresses written in
+  the build. A production build stops without them (035/FR-010).
+- `SITE_REFRESH_SECRET` — verifies the signed refresh of the API (002/FR-024).
+- The site stores no data of its own.
 
 ## Governing specs and decisions
 

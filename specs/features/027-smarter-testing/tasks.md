@@ -2,7 +2,7 @@
 
 - **Spec:** [spec.md](spec.md)
 - **Plan:** [plan.md](plan.md)
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
 
 | ID | Task | Covers | Depends on | Verification |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | T-008 | Fail closed when a restored slice is missing; save the slice cache only after every required file exists; stop passing `--retries` from the runner. | FR-010 / AC-010.3, AC-010.4 | T-007 | Unit tests of restore miss, parity of cache save, and argv |
 | T-009 | Fail closed on a CircleCI rerun with a missing slice; refuse a partial first inventory on a single-node suite; prove verification writes `test-results/bun-coverage.xml` with node total 3. | FR-010 / AC-010.3, AC-002.1 | T-008 | Unit tests of rerun miss, inventory match, and verification JUnit |
 | T-010 | Keep coverage order and shard receipts on the CircleCI workspace id; replace a leftover shard on a verification rerun; keep the identity refusal visible in the coverage log. | FR-011 / AC-011.1 | T-009 | Unit tests of the provider mapping, workspace identity, leftover shard replace, and coverage-log |
+| T-012 | End a browser job at its first failed suite on GitHub Actions; keep the later suites on CircleCI (XNU-446). | FR-010 / AC-010.5 | T-008 | `circleci-parity.test.ts` runs `keep-e2e-status.sh` for both providers |
 
 ## Progress
 
@@ -29,6 +30,7 @@
 - [x] T-008
 - [x] T-009
 - [x] T-010
+- [x] T-012
 
 ## Done when
 

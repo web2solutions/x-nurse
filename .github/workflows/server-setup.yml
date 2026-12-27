@@ -1,0 +1,39 @@
+# 035/AC-002.1, AC-005.1, AC-006.1, AC-016.1, AC-016.2 (T-004, T-018, T-037): the server setup, run twice, the
+# instances of the product under load, and the release command, in a disposable Ubuntu 24.04 on x86_64. A person
+# starts it, because it takes minutes of a runner: the author runs the three scripts on their machine
+# before the pull request, and `bun run test` checks what needs no container. It uses no secret.
+name: Server setup
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: server-setup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drill:
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [setup, instances, release, panel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Only this drill has a browser, which runs outside the disposable server.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.name == 'panel'
+        with:
+          bun-version-file: .bun-version
+      - name: Install the browser of the panel drill
+        if: matrix.name == 'panel'
+        run: |
+          bun run install:frozen
+          bun x playwright install --with-deps chromium
+      - name: Run the drill in a disposable Ubuntu
+        run: infra/server/test/${{ matrix.name }}-drill.sh

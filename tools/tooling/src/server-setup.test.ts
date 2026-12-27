@@ -1,0 +1,87 @@
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'bun:test';
+
+// 035/T-004: what the repository can check without Docker. The setup itself runs twice in a
+// disposable Ubuntu by infra/server/test/setup-drill.sh (.github/workflows/server-setup.yml).
+const directory = 'infra/server';
+const read = (file: string) => readFileSync(path.join(directory, file), 'utf8');
+const files = readdirSync(directory, { recursive: true, encoding: 'utf8' })
+  .filter((file) => !file.endsWith('.test.ts') && statSync(path.join(directory, file)).isFile());
+
+describe('server setup (035/FR-002)', () => {
+  it('has a checksum of the Bun version that the repository uses, for both machines', () => {
+    const version = readFileSync('.bun-version', 'utf8').trim();
+    const sums = read('bun.sha256').trim().split('\n').map((line) => line.split('  '));
+    expect(sums.map(([, name]) => name)).toEqual([
+      `bun-v${version}/bun-linux-aarch64.zip`, `bun-v${version}/bun-linux-x64.zip`,
+    ]);
+    sums.forEach(([sum]) => expect(sum).toMatch(/^[a-f0-9]{64}$/u));
+    // CI and the server run the same file.
+    expect(readFileSync('.circleci/bootstrap.sh', 'utf8')).toContain(sums[1]![0]!);
+  });
+
+  it('035/T-018 has a checksum of one version of gh, for both machines', () => {
+    const lines = read('gh.sha256').trim().split('\n');
+    expect(lines).toHaveLength(2);
+    const [amd, arm] = lines.map((line) => /^[a-f0-9]{64} {2}gh_(\d+\.\d+\.\d+)_linux_(amd64|arm64)\.tar\.gz$/u.exec(line));
+    expect([amd?.[2], arm?.[2]]).toEqual(['amd64', 'arm64']);
+    expect(amd?.[1]).toBe(arm![1]!);
+  });
+
+  it('035/T-018 installs outside the releases every script that the release command calls', () => {
+    const [, names] = /for name in ([a-z -]+); do\s+put "\$here\/\$name\.sh" "\/usr\/local\/lib\/xnurse/u.exec(read('setup.sh')) ?? [];
+    const installed = names?.split(' ') ?? [];
+    const called = [...read('release.sh').matchAll(/\$lib\/([a-z-]+)\.sh/gu)].map(([, name]) => name!);
+    expect(called).toEqual(expect.arrayContaining(['instances', 'backup', 'bun']));
+    called.forEach((name) => expect(installed).toContain(name));
+    // A package must not decide how it is checked or installed.
+    expect(read('release.sh')).not.toMatch(/"\$release\/[^"]*\.sh"/u);
+  });
+
+  it('035/AC-005.2 releases by itself only what GitHub published, and never cuts a request for it', () => {
+    const update = read('update.sh');
+    expect(update.indexOf('sigstore.json')).toBeLessThan(update.indexOf('"$lib/release.sh"'));
+    expect(update).toContain('refs/heads/main');
+    // A stop is accepted only in the quiet hour. Any other version changes one instance at a time.
+    expect(update).toContain('[ "$(date -u +%H)" = 07 ]; then arguments+=(--stop)');
+    expect(read('release.sh')).toContain('/var/lib/xnurse/refused');
+  });
+
+  it('035/NFR-004 prints no secret of the settings', () => {
+    expect(read('settings.sh')).toContain('echo "set: $1 $2"');
+    expect(read('secret.sh')).toContain('[ ! -t 0 ]');
+    expect(read('secret.sh')).not.toMatch(/echo[^\n]*\$value/u);
+  });
+
+  it('035/AC-003.1 opens 22, 80 and 443 only, and refuses the rest', () => {
+    const rules = read('files/nftables.conf');
+    expect(rules).toContain('hook input priority filter; policy drop;');
+    expect([...rules.matchAll(/dport (\{[^}]+\}|\S+)/gu)].map(([, ports]) => ports)).toEqual(['22', '{ 80, 443 }']);
+    // `flush ruleset` would also open the addresses that fail2ban closed.
+    expect(rules.replace(/^\s*#.*$/gmu, '')).not.toContain('flush ruleset');
+  });
+
+  it('035/AC-003.2 accepts a key only', () => {
+    expect(read('files/sshd.conf')).toMatch(/^PasswordAuthentication no$/mu);
+    expect(read('files/sshd.conf')).toMatch(/^KbdInteractiveAuthentication no$/mu);
+    expect(read('files/sshd-close-root.conf')).toMatch(/^PermitRootLogin no\nAllowUsers admin$/mu);
+  });
+
+  it('035/NFR-004 keeps no address, key, or account in its files', () => {
+    files.forEach((file) => {
+      // The address of the machine itself, and the sender of the messages, are public.
+      const text = read(file).replace(/127\.0\.0\.[01]|no-reply@x-coach\.app/gu, '');
+      expect(text, file).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/u);
+      expect(text, file).not.toMatch(/PRIVATE KEY|ssh-(?:rsa|ed25519) AAAA|AGE-SECRET-KEY/u);
+      expect(text, file).not.toMatch(/[\w.]+@[\w-]+\.(?:com|app|net)\b/u);
+    });
+  });
+
+  it('has scripts that bash can read', () => {
+    files.filter((file) => file.endsWith('.sh')).forEach((file) => {
+      expect(spawnSync('bash', ['-n', path.join(directory, file)], { encoding: 'utf8' }).stderr).toBe('');
+    });
+  });
+});

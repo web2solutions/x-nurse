@@ -93,7 +93,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 2.5.6 | Recovery uses a secure mechanism | Verified | Random token, hashed at rest, single use, short expiry | `customer-auth-flow.test.ts` and `e2e/password-recovery.spec.ts` |
 | 2.5.7 | Lost second factor proves identity again | Gap | Optional removal requires the current factor. No approved recovery path for an operator who lost it. | 003/FR-004, T-105 cover role and account management. See 002 traceability for the separate professional recovery path. |
 | 2.7.2 | Out-of-band code expires in 10 minutes | Gap | Recovery links expire in one hour and confirmation links in 24 hours. Ten minutes applies to operator enrollment tickets. | 002/FR-004 and T-107. Classify these flows against the ten-minute requirement before changing expiry. |
-| 2.7.3 | Out-of-band code used once | Verified | Token marked used in the same transaction | `apps/api/src/container.test.ts` recovery single-use case |
+| 2.7.3 | Out-of-band code used once | Verified | Token marked used in the same transaction | `apps/api/src/api-routes.test.ts` recovery single-use case |
 | 2.7.6 | Out-of-band code from a secure random source | Verified | `crypto.randomBytes` | `packages/adapters/src/random-tokens.ts` review |
 | 2.8.1 | Time-based codes have a defined lifetime | Verified | 30-second TOTP step with one adjacent step accepted on either side | `packages/domain/src/totp.ts`, `totp.test.ts` and `e2e/operator-auth.spec.ts` |
 | 2.8.3 | Approved TOTP algorithms | Verified | Six-digit TOTP with HMAC-SHA-1 from the runtime crypto library | `packages/adapters/src/node-hmac-sha1.test.ts` checks the RFC 2202 vector and the six-digit result at 59 seconds. See §16. |
@@ -101,7 +101,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 2.8.5 | Reuse of a code is logged and notified | Gap | Replays are refused and audited. A single replay has no dedicated notification. | 002/FR-005, FR-032, 003/AC-002.4 and G-10. See 002 traceability. |
 | 2.8.6 | Factor can be revoked | Verified | An operator can revoke an optional factor. Support can clear a professional factor for re-enrollment. Mandatory operator recovery stays open at 2.5.7. | `e2e/operator-auth.spec.ts` (XNU-235), `apps/api/src/professional-routes.test.ts` (021 §10) |
 | 2.9.x | Cryptographic devices | N/A | Not used | — |
-| 2.10.1 | Service secrets not static passwords | In place | The jobs API requires its own server credential. Gmail uses an app password under decision 0009. | `api-config.ts`, `operations-controller.ts`. Verify deployed service identities and secret separation under XNU-228. |
+| 2.10.1 | Service secrets not static passwords | In place | The jobs API requires its own server credential. Account mail goes to a queue on the same host without a password (decision 0057). | `api-config.ts`, `operations-controller.ts`. Verify deployed service identities and secret separation under XNU-228. |
 | 2.10.2 | No default service credentials | Verified | No runtime credential defaults. Database login credentials come from the deployment and internal PostgreSQL roles cannot log in. | `apps/api/src/api-config.test.ts`, `packages/adapters/src/api-login.test.ts`, 019/AC-008.1 and §16 |
 | 2.10.3 | Service secrets protected | In place | CI references environment secrets. Runtime configuration expects host-provided values. | Decision 0042 and 026/NFR-004. Verify host and provider access settings separately. See 002 traceability. |
 | 2.10.4 | No secrets in source | Verified | Repository secret scan for recognized credential patterns | `packages/adapters/src/secret-scan.ts` and the Secret scan step in verification (2) of the §16 integration run |
@@ -229,7 +229,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 9.1.1 | TLS for all client connections | Planned | Host serves HTTPS only; HSTS | 005/T-029, 002/T-129 |
 | 9.1.2 | Strong cipher suites | Planned | Host-managed TLS 1.2 and later | ZAP and TLS scan in 002/T-129 |
 | 9.1.3 | Only recent TLS versions | Planned | Same | 002/T-129 |
-| 9.2.1 | Outbound connections use trusted TLS | Planned | x-synth, PTAX, Gmail, Google over HTTPS with verification | Code review |
+| 9.2.1 | Outbound connections use trusted TLS | Planned | x-synth, PTAX, Google over HTTPS with verification; the mail relay over TLS with verification | Code review |
 | 9.2.2 | TLS for all connections | Planned | Database over TLS | 002/T-129 |
 | 9.2.4 | Certificate revocation checked | N/A | Delegated to the host and runtime | — |
 | 9.2.5 | TLS failures logged | Planned | Outbound client errors logged | 006/T-007 |
@@ -272,7 +272,7 @@ closes only when every row here is closed or N/A (see G-11).
 | 12.4.2 | Uploads scanned | Planned | Images re-encoded by `sharp`, which strips metadata and active content; PDFs served only as attachments | 002/T-115 |
 | 12.5.1 | Only allowed extensions served | Planned | Static hosts serve built assets | 005/T-029 |
 | 12.5.2 | Uploads never executed | Planned | Attachment disposition; `nosniff` | 002/T-115 |
-| 12.6.1 | Outbound allowlist | Planned | x-synth host, image hosts, PTAX, Gmail, Google | 006/T-017, code review |
+| 12.6.1 | Outbound allowlist | Planned | x-synth host, image hosts, PTAX, the mail relay, Google | 006/T-017, code review |
 
 ## V13 API and web service
 
@@ -329,7 +329,7 @@ tasks. No row is a gap any more.
 | --- | --- | --- | --- | --- |
 | G-01 | 2.1.1–2.1.4, 2.1.8, 2.1.9 | Short or truncated passwords are guessable | Password length 12 to 128, any Unicode, no composition rules, no truncation, strength meter in the form | 002/FR-027, 003/FR-002; 002/T-136, 001/T-129, 003/T-128 |
 | G-02 | 2.1.7 | Passwords already leaked elsewhere are accepted | Refuse passwords in a bundled list of the 100,000 most common breached passwords, checked offline so no password leaves the server | 002/FR-027; 002/T-136 |
-| G-03 | 2.2.3, 2.5.5 | A takeover goes unnoticed | E-mail notice through Gmail after password change, recovery, e-mail change, and second-factor change, with no secret in the message | 002/FR-028; 002/T-137, 003/T-128 |
+| G-03 | 2.2.3, 2.5.5 | A takeover goes unnoticed | E-mail notice after password change, recovery, e-mail change, and second-factor change, with no secret in the message | 002/FR-028; 002/T-137, 003/T-128 |
 | G-04 | 3.3.3, 3.3.4 | A stolen session survives a password change | Password or factor change ends every other session; the account screen lists active sessions (device, last use) and ends any of them after the password is entered again | 002/FR-030, 001/FR-048; 002/T-139, 001/T-129 |
 | G-05 | 3.3.2 | A stolen renewal cookie works for a long time | Level 2 asks for re-authentication within 12 hours or after 30 minutes idle. Proposal: customer renewal expires after 30 days absolute and 7 days idle, and health-data exports, e-mail change, and deletion need the password again (G-06). This is a documented deviation from Level 2 that the owner accepts, or the owner chooses the strict Level 2 values | Owner accepted the 30-day and 7-day values: decision 0006, 002/FR-030; 002/T-139 |
 | G-06 | 2.1.6, 3.7.1 | A hijacked session changes the password or deletes the account | Current password required to change the password, change the e-mail, remove a factor, export data, and delete the account; Google accounts confirm with a fresh Google sign-in | 002/FR-029; 002/T-138 |
@@ -353,7 +353,7 @@ The 2026-12-25 authentication review (XNU-43, XNU-235) checked the files named i
 This source review used the existing evidence above. No new CI run or production inspection is implied.
 
 - **Seed boundary (2.5.4).** `tools/seed/src/usage-demo.ts` and `modules-demo.ts` skip production when either `APP_ENV` or `NODE_ENV` is `production`. `.circleci/hosted-catalog-seed.sh` exports the former before invoking the seed. `usage-demo.test.ts` checks that production creates zero accounts and the breached-password check precedes writes. This verifies the production seed guard. 006/T-035 now checks both production sign-ins with the preview switch enabled. The deployed account inventory is still required. See [the configuration review](../features/002-platform-backend/configuration-review.md).
-- **TOTP (2.8.1, 2.8.3).** `packages/domain/src/totp.ts` computes the candidate time steps. `totp.test.ts` accepts one previous step and rejects two. `apps/api/src/container.ts` injects `nodeHmacSha1` into `OperatorSignIn`. `operator-auth.spec.ts` verifies successful enrollment, fresh sign-in and replay rejection. Notification of a single replay is a distinct control.
+- **TOTP (2.8.1, 2.8.3).** `packages/domain/src/totp.ts` computes the candidate time steps. `totp.test.ts` accepts one previous step and rejects two. `apps/api/src/shared-services.ts` injects `nodeHmacSha1` into `OperatorSignIn`. `operator-auth.spec.ts` verifies successful enrollment, fresh sign-in and replay rejection. Notification of a single replay is a distinct control.
 - **Service configuration (2.10.2, 2.10.4).** `ApiConfig` requires a database URL, token signing material and a jobs secret of at least 32 characters. `ApiLogin` checks the supplied login, rejects the migration owner and provisions a SCRAM verifier. The migrations make `app_api`, `app_auth`, `app_reveal` and `app_job` NOLOGIN roles. The checked-in test configuration does not supply production defaults. The integration run verifies the repository scan within its pattern set.
 
 [002 traceability](../features/002-platform-backend/traceability.md#remaining-authentication-controls-xnu-43-and-xnu-228) distinguishes pending product decisions from environment evidence. Keep XNU-43 and XNU-228 open until those controls have acceptable evidence or documented exceptions.

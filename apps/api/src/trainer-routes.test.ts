@@ -1,9 +1,9 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import type { Sequelize } from 'sequelize';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -18,20 +18,10 @@ const env = {
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 type Rig = {
   base: string;
   database: Sequelize;
-  container: Container;
-  server: Server;
+  application: Application;
   sent: string[];
 };
 
@@ -39,20 +29,21 @@ async function startRig(): Promise<Rig> {
   const database = await dryRunDatabase();
   await migrateUp(database, migrationsDirectory);
   const sent: string[] = [];
-  const container = new Container(env, () => database, async (_url, init) => {
-    sent.push(String(init.body));
-    return new Response('{}', { status: 200 });
+  const application = new Application(env, {
+    open: () => database,
+    fetch: async (_url, init) => {
+      sent.push(String(init.body));
+      return new Response('{}', { status: 200 });
+    },
   });
-  const server = container.server().create();
-  const base = await listen(server);
+  const base = await listenForTest(application);
   return {
-    base, database, container, server, sent,
+    base, database, application, sent,
   };
 }
 
 async function stopRig(rig: Rig): Promise<void> {
-  await new Promise((resolve) => { rig.server.close(resolve); });
-  await rig.container.close();
+  await rig.application.stop();
 }
 
 type Caller = (method: string, path: string, token?: string, body?: unknown) => Promise<Response>;

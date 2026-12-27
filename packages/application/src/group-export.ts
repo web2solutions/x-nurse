@@ -47,6 +47,7 @@ export type GroupExportRecords = {
   recordedTargets: Record<string, unknown>[];
   nutritionAssessments: Record<string, unknown>[];
   planItems: Record<string, unknown>[];
+  plannedDishes: Record<string, unknown>[];
   planOutcomes: Record<string, unknown>[];
   shoppingTicks: Record<string, unknown>[];
   dayCheckIns: Record<string, unknown>[];

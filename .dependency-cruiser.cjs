@@ -41,6 +41,20 @@ module.exports = {
       to: { path: '^packages/domain/src/' },
     },
     {
+      name: 'server-knows-no-controller',
+      comment: 'Application injects the handlers; the web server never looks for one (decision 0059).',
+      severity: 'error',
+      from: { path: '^apps/api/src/((elysia-)?server|request-pipeline)\\.ts$' },
+      to: { path: '^(packages/(application|adapters)/|apps/api/src/(modules/|(application|shared-services|[^/]+-controller)\\.ts$))' },
+    },
+    {
+      name: 'modules-do-not-know-the-server',
+      comment: 'A module returns its routes; only Application gives them to the web server (decision 0059).',
+      severity: 'error',
+      from: { path: '^apps/api/src/(modules/|shared-services\\.ts$)' },
+      to: { path: '^apps/api/src/(application|(elysia-)?server|request-pipeline)\\.ts$' },
+    },
+    {
       name: 'frontends-use-contracts-only',
       comment: 'Frontends reach the backend only through packages/contracts; never domain, application, or adapters.',
       severity: 'error',

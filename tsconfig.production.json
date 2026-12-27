@@ -9,6 +9,7 @@
     "apps/site",
     "apps/web",
     "apps/backoffice-web",
+    "infra/**",
     "**/*.test.ts",
     "tools/affected/**",
     "tools/anatomy/**",

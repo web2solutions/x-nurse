@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, describe, expect, spyOn, test,
+  afterAll, beforeAll, describe, expect, mock, spyOn, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiClient } from '@x-nurse/contracts';
@@ -277,6 +277,100 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
         .rejects.toMatchObject({ status: 404 });
     } finally {
       await page.close();
+    }
+  });
+
+  test('023/FR-014 a call outlives a failed poll and leaves none behind (XNU-437)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    const call = `/v1/app/attendances/${server.attendanceId}/signals`;
+    const live = globalThis.fetch;
+    let reads = 0;
+    let answer: (() => void) | undefined;
+    let reply: (() => Promise<Response>) | undefined;
+    globalThis.fetch = Object.assign((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if ((init?.method ?? 'GET') !== 'GET' || !url.endsWith(call)) return live(input, init);
+      reads += 1;
+      return reply ? reply() : live(input, init);
+    }, { preconnect: live.preconnect });
+    try {
+      const page = await mount(`/atendimento/${server.attendanceId}`);
+      try {
+        // The first read belongs to the opening of the call. The second one is a poll.
+        await page.until(() => reads >= 2, 'The call did not start to poll.');
+        reads = 0;
+        reply = () => Promise.reject(new TypeError('Failed to fetch'));
+        await page.until(() => reads >= 2, 'The call stopped polling after a failed read.');
+        expect(page.host.textContent).not.toContain('A conexão direta não abriu');
+        reply = () => new Promise((resolve) => {
+          answer = () => resolve(Response.json({ code: 'not_found', fields: [] }, { status: 404 }));
+        });
+        await page.until(() => answer !== undefined, 'No poll was open.');
+      } finally {
+        await page.close();
+      }
+      reads = 0;
+      answer?.();
+      // A rejection that nobody handles fails this test while it waits.
+      await FrontEndCoverage.pause(1_200);
+      expect(reads).toBe(0);
+    } finally {
+      globalThis.fetch = live;
+    }
+  });
+
+  test('023/FR-014 leaving during the opening of a call stops the camera and the opening (XNU-437)', async () => {
+    const browser = new ApiClient(server.origin, fetch);
+    const { accessToken } = await browser.signIn({ email: 'member@example.test', password });
+    await acceptTerms(accessToken);
+    const view = `/v1/app/attendances/${server.attendanceId}`;
+    const live = globalThis.fetch;
+    const stream = document.createElement('canvas').captureStream();
+    const track = { stop: mock(() => {}) };
+    const tracks = spyOn(stream, 'getTracks').mockReturnValue([track as unknown as MediaStreamTrack]);
+    const camera = spyOn(navigator.mediaDevices, 'getUserMedia');
+    const calls: string[] = [];
+    let held: Promise<void> | undefined;
+    globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes(view)) {
+        calls.push(url.slice(url.indexOf(view) + view.length));
+        await held;
+      }
+      return live(input, init);
+    }, { preconnect: live.preconnect });
+    try {
+      // The camera prompt is still open when the page is left.
+      const prompt = Promise.withResolvers<MediaStream>();
+      camera.mockReturnValueOnce(prompt.promise);
+      const early = await mount(`/atendimento/${server.attendanceId}`);
+      await early.until(() => camera.mock.calls.length === 1, 'The call did not ask for the camera.');
+      await early.close();
+      expect(track.stop).not.toHaveBeenCalled();
+      calls.length = 0;
+      prompt.resolve(stream);
+      await FrontEndCoverage.pause(300);
+      expect(track.stop).toHaveBeenCalledTimes(1);
+      expect(calls).toEqual([]);
+
+      // The first read of the attendance is still open when the page is left.
+      const read = Promise.withResolvers<void>();
+      held = read.promise;
+      camera.mockResolvedValueOnce(stream);
+      const late = await mount(`/atendimento/${server.attendanceId}`);
+      await late.until(() => calls.filter((call) => call === '').length >= 2, 'No first read was open.');
+      await late.close();
+      expect(track.stop).toHaveBeenCalledTimes(2);
+      calls.length = 0;
+      read.resolve();
+      await FrontEndCoverage.pause(300);
+      expect(calls).toEqual([]);
+    } finally {
+      globalThis.fetch = live;
+      camera.mockRestore();
+      tracks.mockRestore();
     }
   });
 

@@ -8,14 +8,14 @@ import type { FoodShelfView, ShelfFood } from '@x-nurse/contracts';
 import {
   Button, Input, Tabs, cn,
 } from '@x-nurse/ui';
-import { api } from '../../api';
 import { formatNumber } from '../../format';
 import {
-  finePointer, keyOf, nutrientIn, portionOf, refOf,
+  finePointer, keyOf, nutrientIn, portionOf,
 } from './amounts';
 import { noFood } from './copy';
 import { FoodThumb } from './food-thumb';
 import { useFoodSearch, useFoodShelf, type Run } from './use-nutrition';
+import { dropMeal, markFavorite } from './saved-meals';
 
 const categories = [
   'Carnes', 'Frutos do Mar', 'Laticínios', 'Grãos', 'Leguminosas', 'Vegetais', 'Frutas',
@@ -220,7 +220,7 @@ function SavedMeals({
                     setLeaving(meal.id);
                     return;
                   }
-                  run((token) => api.deleteSavedMeal(token, meal.id).then(() => 'Refeição salva excluída'))
+                  run((token) => dropMeal(token, meal, 'Refeição salva excluída'))
                     .then(onFailure).catch(() => undefined);
                 }}
               >
@@ -260,9 +260,8 @@ export function Picker({
       avoided={avoided.has(keyOf(food))}
       onAdd={() => onAdd([grams === undefined ? { food } : { food, grams }])}
       onFavorite={() => {
-        run((key) => api.setFavoriteFood(key, {
-          ...refOf(food), favorite: !favorites.has(keyOf(food)),
-        }).then(() => undefined)).then(onFailure).catch(() => undefined);
+        run((key) => markFavorite(key, food, !favorites.has(keyOf(food))))
+          .then(onFailure).catch(() => undefined);
       }}
       onEdit={food.ownFoodId === null || !onOwnFood ? undefined : () => onOwnFood(food)}
     />

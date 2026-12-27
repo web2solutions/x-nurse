@@ -1,5 +1,5 @@
 export {
-  createSequelize, migrateDown, migrateUp, migrationsDirectory,
+  createSequelize, migrateDown, migrateUp, migrationsDirectory, type SequelizePool,
 } from './migrate';
 export {
   accountTimeZone, findInventoryItem, withAccount, withGroup,
@@ -29,10 +29,9 @@ export { default as ArgonHasher } from './argon-hasher';
 export { default as RandomTokens } from './random-tokens';
 export { default as HmacAccessIssuer } from './access-issuer';
 export { default as MailpitMailer } from './mailpit-mailer';
-export { default as DiscardMailer } from './discard-mailer';
 export type { HttpPost } from './mailpit-mailer';
-export { default as GmailMailer, createGmailTransport } from './gmail-mailer';
-export type { SmtpTransport } from './gmail-mailer';
+export { default as SmtpMailer } from './smtp-mailer';
+export type { SmtpTransport } from './smtp-mailer';
 export { default as PostgresOperatorStore } from './postgres-operator-store';
 export { default as PostgresProfessionalStore } from './postgres-professional-store';
 export { default as PostgresNutritionGrantStore } from './postgres-nutrition-grant-store';
@@ -105,10 +104,6 @@ export { default as PostgresCoachStore } from './postgres-coach-store';
 export { default as PostgresRecommendationStore } from './postgres-recommendation-store';
 export type { NutritionProfile } from './postgres-profile-store';
 export { default as ImportFoodsCli } from './import-foods-cli';
-export {
-  default as ImportGuidesCli, peptideGuideSeedFile, peptideInsightsSeedFile, peptideVialSeedFile,
-} from './import-guides-cli';
-export { default as ImportGlossaryCli, glossarySeedFile } from './import-glossary-cli';
 export { default as PostgresGuideStore } from './postgres-guide-store';
 export { default as PostgresCatalogSnapshotStore } from './postgres-catalog-snapshot-store';
 export { default as PostgresPharmacopoeiaStore } from './postgres-pharmacopoeia-store';

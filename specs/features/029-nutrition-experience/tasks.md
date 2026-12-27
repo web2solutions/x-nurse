@@ -28,7 +28,7 @@ test passes through the real screen, the API, and Postgres.
 | T-021 | Migration for retirement, review, and timed steps | FR-033 | T-020 | Migration test, up and down |
 | T-022 | The importer retires what left the file, refuses to empty a diet, and writes in one transaction | FR-033 / AC-033.1, AC-034.1 | T-021 | Seed test: a removed recipe is not listed, a second run changes nothing, and a failure writes nothing |
 | T-023 | Draft the recipes: 30 for each diet, covering the six occasions, from foods of the catalog. A recipe may serve more than one diet | FR-033, FR-034, 020/FR-003 | T-020 | The rules pass on the file, and each diet has 30 |
-| T-024 | **The owner, or a person the owner names, reviews each recipe** | FR-033 / AC-033.1 | T-023 | `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request |
+| T-024 | **The owner, or a person the owner names, reviews each recipe.** Since 037 the review happens in the backoffice, in the area Receitas | FR-033 / AC-033.1 | T-023 | First catalog: `reviewed_by` and `reviewed_on` on each one, and written approval on the pull request. Since 037: the decision in the history of the recipe (037/FR-014) |
 | T-025 | Menus from the reviewed recipes, for training and rest days | FR-042 / AC-042.1 | T-024 | The rules pass on the file and on the seeded database |
 | T-026 | Import on the hosted database when the owner asks for it, measured again | FR-033 | T-022, T-025, owner request | Figures written in XNU-334 |
 | T-027 | Nutrition of the whole meal in the plan dialog, the logger, and the recipe, and on the cards | FR-008, FR-009 / AC-008.1, AC-009.1, AC-009.2 | T-025 | Unit for the sums and the index, and e2e in both dialogs |
@@ -89,15 +89,15 @@ test passes through the real screen, the API, and Postgres.
 - [x] T-027
 - [x] T-028
 - [x] T-029
-- [ ] T-030
-- [ ] T-031
-- [ ] T-032
-- [ ] T-033
-- [ ] T-034
-- [ ] T-035
-- [ ] T-036
-- [ ] T-037
-- [ ] T-038
+- [x] T-030
+- [x] T-031
+- [x] T-032
+- [x] T-033
+- [x] T-034
+- [x] T-035
+- [x] T-036
+- [x] T-037
+- [x] T-038
 - [ ] T-040
 - [ ] T-041
 - [ ] T-042
@@ -130,8 +130,8 @@ T-030 came forward from D4 to answer it.
 | The catalog was a wall of equal names | Recipes with the same foods share one card. Those with the same grams share one link until T-022 retires them |
 | A diet opened with four paragraphs | A diet opens with three of its plates, and the text comes after the action |
 
-T-030 stays open: the plates of the plan and of the day record belong to T-034 and T-036.
-T-031 stays open for the test with a delayed network.
+T-034 and T-036 brought the same plate to the day and to the plan, and T-031 has its test with a
+delayed network, so T-030 and T-031 are closed.
 
 The audit of every tab, with what was fixed and the task that closes the rest, is in
 [audit.md](audit.md).
@@ -140,14 +140,14 @@ The audit of every tab, with what was fixed and the task that closes the rest, i
 
 FR-005 asks for an undo on every write that can go back. T-010 gives it to a logged meal, a
 planned meal, a meal eaten as planned or replaced, adjusted portions, a copied recipe, the
-goal weight, and the active diet. An entry deleted from the diary already had one. The
+goal weight, and the active diet. An entry deleted from the diary already had one. D4 gives it
+to the amount and the meal of an entry, the copy of a logged meal or day, water, a favorite, a
+saved meal, the check-in, the copy of the plan, a filled week, and the shopping list. The
 writes below say that they were saved and have no way back yet. Each one is closed by the
 task that rebuilds its screen, and that task is not checked before it.
 
 | Write | Closed by |
 | --- | --- |
-| Amount or meal of a diary entry, copy of a logged meal or day, water, favorite, saved meal, check-in | T-035 |
-| Copy of the plan to other days, tick of the shopping list | T-036 |
 | Own food, food measure, and own recipe: create, edit, and delete | T-041 |
 | Marks on the chart | T-052 |
 | Goal, measures, and the assessment record | T-054 |
@@ -207,6 +207,36 @@ read again first is used, the main foods vary within the day, and the ketogenic 
 | Until the catalog is imported again, a database has no stored limits | The game does not appear, and nothing else on the page changes |
 | Orange was drawn as lime, garlic as onion, tuna as beef, and corn as bread, because their group lent the drawing | Ten more foods have a drawing of their own, flat and in 3D, and a test names them |
 | Spec 015 removed values borrowed from another food, so corn couscous has no known sodium and its dish cannot be a DASH one | The dish lost the DASH tag, and Aveia dormida com morango e chia, with 11 mg of sodium a portion, got it. Each diet keeps 30 recipes. The owner can reverse the choice |
+
+## Agora and Semana (D4)
+
+| Finding | Mitigation |
+| --- | --- |
+| On a machine without a graphics card each frame of the plate took about a second, so a click waited two seconds and the size could not be dragged | The plate has the light mode that the public scenes already had: no shadow, half the resolution, foods already in place, and one frame for each change. Six slow frames in a row turn it on elsewhere |
+| At 375 px the row of other dishes made the page wider than the screen | The row scrolls inside its own box, and AC-020.1 measures the width of both screens |
+| The button that logs the meal was below the fold on a laptop | It comes right after the name and the energy, before the numbers |
+| The five past days of the week took most of the screen | On a phone they are behind one button, and on a wide screen an empty past day is a narrow column |
+| Dishes come from the catalog, so a test that reads the plate depends on what is published | Each test chooses its meal on the strip, or publishes its own dishes while it holds the catalog |
+
+### Review of pull request 331
+
+| Finding | Mitigation |
+| --- | --- |
+| XNU-412, XNU-415. The undo of a copy read again what the copy had written, and gave meals back one by one | The copy answers each meal it changed, as its transaction left it and found it. One call gives all of them back or none, so it can be tried again |
+| XNU-413. Changing grams did not wait for the lock of the plan, so undoing a fill could delete a changed meal | Every write of the plan takes the same lock, and the deletion itself checks that the meal is still of the fill |
+| XNU-414. Eating a planned meal logged the plan of that moment, not the one on the screen | The screen sends the foods it shows, and the transaction refuses when the plan is no longer that |
+| XNU-416. The plate of today in Semana showed the plan of a meal already logged | The diary takes the place of the plan, with its own foods, grams, and values |
+| XNU-417. Trying again to bring a deleted meal back could save it twice | The API answers the id it saved, and a new try finds the meal the earlier one left |
+| XNU-418. A dish with an avoided food went to the week without a word | A dialog names the food, and the member places the dish or chooses another |
+| XNU-419. While another week was loading, the buttons changed the week still on the screen | They wait for the week that was asked for |
+| XNU-420. An export made before the dishes existed no longer opened | An absent list reads as empty, and a malformed one is still refused |
+| XNU-421. A size or an amount could round to zero in the database | The least is 0.001, and a dish with a food below it at half its size is not offered |
+| XNU-422. A planned meal that was skipped still took energy from the next one | Only the meals after the next one have their energy set apart |
+| XNU-427. Any new migration fails the check of the promoted catalog (034/FR-018) | The owner decided that all data enters `dev` and is validated later in the backoffice (034/FR-024). The check lists what has no release and continues. The hosted seed still refuses it |
+| An undo of water removed whatever record was the last one | The API answers the id it recorded and the amount it removed, so an undo touches only its own record |
+| An undo lost the name of a dish whose recipe or saved meal was gone | The name goes with the undo |
+| The review of 673abab3: the restored meal was linked by its name, a retry could take another meal with that name, and a copy read its source before the lock | A deletion answers the diets and the planned meals of the meal. The way back sends them with the same id in one write, so a retry adds nothing and another dish with the name stays. The copy reads its source under the lock that writes it |
+| A deleted meal that came back was no longer the dish of what was planned from it | The planned meals that lost it point to it again |
 
 ### XNU-365 • T-010 CI regression
 

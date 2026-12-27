@@ -5,7 +5,8 @@
 #
 # Subcommands:
 #   services   start the job Postgres and Mailpit (idempotent; CI only)
-#   migrate    run the migrations against MIGRATION_DATABASE_URL
+#   migrate    run the migrations against MIGRATION_DATABASE_URL and import the guides into
+#              DATABASE_URL, so the scan reads real pages (035/T-035)
 #   pull       fetch the scanner image before either scan starts
 #   build      production-build the site (Next, webpack) and the two Vite apps
 #   serve      boot the API and the three front ends in the background (idempotent)
@@ -100,7 +101,8 @@ services() {
 
 migrate() {
   : "${MIGRATION_DATABASE_URL:?set MIGRATION_DATABASE_URL}"
-  (cd "$ROOT" && . ./tools/toolchain/environment.sh && bun run db:migrate)
+  : "${DATABASE_URL:?set DATABASE_URL}"
+  (cd "$ROOT" && . ./tools/toolchain/environment.sh && bun run db:migrate && bun run seed:guides)
 }
 
 build() {
@@ -114,12 +116,13 @@ build() {
     . ./tools/toolchain/environment.sh
     if [ "$target" = site ] || [ "$target" = all ]; then
       NODE_ENV=production API_ORIGIN="$API_ORIGIN" \
+        NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-$API_ORIGIN}" \
         NEXT_PUBLIC_APP_URL="${APP_ORIGIN:-http://127.0.0.1:${WEB_PORT}}" \
         NEXT_PUBLIC_SITE_URL="${SITE_ORIGIN:-http://127.0.0.1:${SITE_PORT}}" \
         bun run --filter @x-nurse/site build --webpack
     fi
     if [ "$target" = web ] || [ "$target" = all ]; then
-      bun run --filter @x-nurse/web build
+      VITE_API_URL="${VITE_API_URL:-$API_ORIGIN}" bun run --filter @x-nurse/web build
     fi
     if [ "$target" = backoffice ] || [ "$target" = all ]; then
       bun run --filter @x-nurse/backoffice-web build

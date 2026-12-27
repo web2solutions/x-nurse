@@ -222,6 +222,24 @@ function lane(job: string, index: string, branch = 'dev') {
   return new TestCommand(root, subject(job, index, branch), 'ignore', cache);
 }
 
+test('026/AC-011.1 a coverage shard stops at its first failure', () => {
+  write('.git/info/exclude', 'coverage/\ncoverage-parts/\n.cache/\n');
+  const files = Array.from({ length: 40 }, (_, index) => `packages/example/src/stop-${index}.test.ts`);
+  files.forEach((file) => write(file, `import { appendFileSync } from 'node:fs';
+    import { expect, test } from 'bun:test';
+    test('fails', async () => {
+      appendFileSync('.git/stopped', '${file}\\n');
+      await Bun.sleep(100);
+      expect(1).toBe(2);
+    });`));
+  git('add', '.');
+  expect(lane('coverage-order', '0').execute('order')).toBe(0);
+  expect(lane('verification', '0').execute('coverage')).not.toBe(0);
+  const ran = readFileSync(path.join(root, '.git/stopped'), 'utf8').trim().split('\n');
+  // Four workers run at the same time. Without the stop, the shard runs about twenty of the forty.
+  expect(ran.length).toBeLessThan(12);
+});
+
 test('024/T-014 two native shards run every Bun file once and only the full dev gate saves history', () => {
   write('.git/info/exclude', 'coverage/\ncoverage-parts/\n.cache/\n');
   const files = new Selection(root).inventory();

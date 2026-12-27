@@ -19,7 +19,7 @@ type Actions = {
   permissions: Environment;
   jobs: Record<string, {
     steps: ActionsStep[]; env?: Environment; needs?: string[]; if?: string;
-    strategy?: { matrix: { slice: number[] } }; permissions?: Environment;
+    strategy?: { 'fail-fast'?: boolean; matrix: { slice: number[] } }; permissions?: Environment;
     environment?: string;
   }>;
 };
@@ -33,7 +33,16 @@ const load = <T>(file: string) => JSON.parse(
   JSON.stringify(YAML.parse(readFileSync(file, 'utf8'))),
 ) as T;
 const circleFile = () => load<Circle>('.circleci/pipeline.yml');
-const actionsFile = () => load<Actions>('.github/workflows/ci.yml');
+const wholeActionsFile = () => load<Actions>('.github/workflows/ci.yml');
+/** CircleCI has no counterpart of the jobs that stop a run (026/FR-011). */
+const stopsRun = (job: string) => job.startsWith('stop-after-');
+const actionsFile = (): Actions => {
+  const file = wholeActionsFile();
+  return {
+    ...file,
+    jobs: Object.fromEntries(Object.entries(file.jobs).filter(([name]) => !stopsRun(name))),
+  };
+};
 
 /** Actions names its secrets and slices in the file; CircleCI injects both from outside. */
 const own = (environment: Environment = {}) => Object.fromEntries(Object.entries(environment)
@@ -153,9 +162,41 @@ describe('two providers, one verification (026/FR-001, 010/FR-008)', () => {
   });
 });
 
+describe('a failure stops the run (026/FR-011, XNU-446)', () => {
+  it('026/AC-011.1 stops the other slices of the job', () => {
+    const matrices = Object.values(actionsFile().jobs).filter((job) => job.strategy);
+    expect(matrices).toHaveLength(2);
+    matrices.forEach((job) => expect(job.strategy!['fail-fast']).toBe(true));
+  });
+
+  it('026/AC-011.1 stops every other job, with a token that runs no code of the repository', () => {
+    const { jobs } = wholeActionsFile();
+    const stops = Object.entries(jobs).filter(([name]) => stopsRun(name));
+    expect(stops.map(([, job]) => job.needs)).toEqual([
+      ['checks'], ['e2e-main'], ['e2e-isolated'], ['e2e'], ['zap-baseline'],
+    ]);
+    // Each job is watched, or comes before a watched one. The other two start after all of them.
+    const covered = (name: string): string[] => (
+      [name, ...(jobs[name]?.needs ?? []).flatMap(covered)]
+    );
+    const watched = stops.flatMap(([, job]) => job.needs!.flatMap(covered));
+    expect(Object.keys(actionsFile().jobs).filter((name) => !watched.includes(name)))
+      .toEqual(['hosted-catalog-seed', 'sync-dev']);
+    stops.forEach(([, job]) => {
+      expect(job.if).toBe('failure()');
+      expect(job.permissions).toEqual({ actions: 'write' });
+      expect(job.steps).toEqual([{
+        name: 'Stop the rest of the run',
+        env: { GH_TOKEN: readToken, RUN: ['$', '{{ github.run_id }}'].join('') },
+        run: 'gh run cancel "$RUN" --repo "$GITHUB_REPOSITORY"',
+      }]);
+    });
+  });
+});
+
 describe('workflow supply chain (026/NFR-002)', () => {
   const directory = '.github/workflows';
-  const workflows = readdirSync(directory).filter((file) => file.endsWith('.yml'));
+  const workflows = readdirSync(directory).filter((file) => file.endsWith('.yml')).sort();
 
   it('pins every action to a commit and limits the default permissions', () => {
     expect(workflows).toContain('ci.yml');
@@ -177,7 +218,13 @@ describe('workflow supply chain (026/NFR-002)', () => {
       .flatMap(([job, { permissions = {} }]) => Object.entries(permissions)
         .filter(([, access]) => access === 'write').map(([scope]) => `${file} ${job} ${scope}`)));
     expect(writes.sort()).toEqual([
-      'ci-provider.yml leave-circleci actions', 'readme-status.yml board contents',
+      'ci-provider.yml leave-circleci actions',
+      'ci.yml stop-after-checks actions', 'ci.yml stop-after-e2e actions',
+      'ci.yml stop-after-e2e-isolated actions',
+      'ci.yml stop-after-e2e-main actions', 'ci.yml stop-after-zap-baseline actions',
+      'readme-status.yml board contents',
+      'release-package.yml publish attestations', 'release-package.yml publish contents',
+      'release-package.yml publish id-token',
     ]);
   });
 
@@ -220,7 +267,7 @@ describe('workflow supply chain (026/NFR-002)', () => {
     });
     ['issue_comment', 'issues', 'pull_request_review', 'pull_request_review_comment', 'discussion', 'discussion_comment', 'fork']
       .forEach((event) => expect(by(event), event).toEqual([]));
-    expect(by('workflow_run').map(({ file }) => file)).toEqual(['deploy-vercel.yml']);
+    expect(by('workflow_run').map(({ file }) => file)).toEqual(['deploy-vercel.yml', 'release-package.yml']);
     expect(JSON.stringify(parsed)).not.toContain('self-hosted');
   });
 
@@ -253,18 +300,13 @@ it('010/AC-007.3 T-361c shares measured dev timings outside the push branch', ()
   expect(publish?.with?.path).toBe('~/.cache/xnu-bun-timings-v1/last.json');
 });
 
-it('010/AC-006.2 T-361b runs the API, Next and managed functions on Bun', () => {
-  const api = load<{ scripts: { start: string; build: string } }>('apps/api/package.json');
+it('010/AC-006.2 T-361b runs the API and Next on Bun', () => {
+  const api = load<{ scripts: { start: string } }>('apps/api/package.json');
   const site = load<{ scripts: { start: string } }>('apps/site/package.json');
   expect(api.scripts.start).toStartWith('bun ');
-  expect(api.scripts.build).toContain('--target bun');
   expect(site.scripts.start).toStartWith('bun --bun ');
-  const version = readFileSync('.bun-version', 'utf8').trim().split('.').slice(0, 2)
-    .join('.');
-  expect(load<{ bunVersion: string }>('apps/api/vercel.json').bunVersion).toBe(`${version}.x`);
   const deploy = readFileSync('.github/workflows/deploy-vercel.yml', 'utf8');
   expect(deploy).toContain('bunx --bun vercel deploy');
-  expect(readFileSync('apps/api/api/index.js', 'utf8')).toContain('process.versions.bun');
 });
 
 it('026/T-355 AC-006.1 verifies the pushed dev commit with one complete provider', () => {

@@ -38,7 +38,9 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
     expect(violations(planted, ['apps', 'packages'])).toEqual([
       'domain-imports-nothing: packages/domain/src/rule.ts -> packages/adapters/src/store.ts',
       'frontends-use-contracts-only: apps/web/src/page.ts -> packages/domain/src/rule.ts',
+      'modules-do-not-know-the-server: apps/api/src/modules/health-module.ts -> apps/api/src/server.ts',
       'no-test-database-in-production: packages/adapters/src/runtime.ts -> packages/adapters/src/dry-run-database.ts',
+      'server-knows-no-controller: apps/api/src/server.ts -> apps/api/src/health-controller.ts',
     ]);
   });
 
@@ -47,6 +49,34 @@ describe('architecture (decision 0005, constitution XI, XNU-37)', () => {
     expect(`${JSON.stringify(found, null, 2)}\n`)
       .toBe(readFileSync(path.join(root, 'tools/architecture/known-violations.json'), 'utf8'));
   }, 120_000);
+
+  it('imports Elysia only in ElysiaServer (decision 0059, T-033)', () => {
+    const importers = ['apps', 'packages']
+      .flatMap((group) => readdirSync(path.join(root, group)).map((name) => path.join(root, group, name, 'src')))
+      .filter((directory) => existsSync(directory))
+      .flatMap(sourceFiles)
+      .filter((file) => /(?:from|import\(?|require\()\s*['"]elysia(?:\/[^'"]*)?['"]/u.test(readFileSync(file, 'utf8')))
+      .map((file) => path.relative(root, file));
+    expect(importers).toEqual(['apps/api/src/elysia-server.ts']);
+  });
+
+  it('keeps no function of the former host in the API (035/FR-010, T-034)', () => {
+    const api = path.join(root, 'apps/api');
+    ['api', 'public', 'vercel.json'].forEach((name) => {
+      expect(existsSync(path.join(api, name))).toBe(false);
+    });
+    const former = sourceFiles(path.join(api, 'src'))
+      .filter((file) => /vercel|preview-?server|mode: 'preview'|APP_ENV [!=]== 'preview'/iu.test(readFileSync(file, 'utf8')))
+      .map((file) => path.relative(root, file));
+    expect(former).toEqual([]);
+  });
+
+  it('imports no seed in the API: the release does it before the start (035/FR-004, T-035)', () => {
+    const importers = sourceFiles(path.join(root, 'apps/api/src'))
+      .filter((file) => /Import(?:Guides|Glossary|Programs|Foods)Cli|SeedFile\b|GUIDE_SEED/u.test(readFileSync(file, 'utf8')))
+      .map((file) => path.relative(root, file));
+    expect(importers).toEqual([]);
+  });
 
   it('has no exported function in the core layers outside the known list', async () => {
     const scanner = new ExportedFunctionScanner();

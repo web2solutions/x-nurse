@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory, PostgresAuthStore } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -21,15 +21,6 @@ const env = {
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
   API_LOG_FILE: join(tmpdir(), `xnurse-sessions-${randomUUID()}.log`),
 };
-
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
 
 function sessionHeaders(response: Response): Record<string, string> {
   const set = response.headers.getSetCookie();
@@ -51,12 +42,14 @@ describe('account sessions (018)', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     try {
       // Persist the last 15 minutes of attempts in the same format as PostgresAttemptStore.
       const limits = [
@@ -103,8 +96,7 @@ describe('account sessions (018)', () => {
       expect(sent).toEqual([]);
       expect(await new PostgresAuthStore(database).findAccountByEmail(email)).toBeNull();
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -112,12 +104,14 @@ describe('account sessions (018)', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(
       `${base}${path}`,
       {
@@ -323,8 +317,7 @@ describe('account sessions (018)', () => {
         .toBe(true);
       expect((await post('/v1/app/auth/renew', {}, againHeaders)).status).toBe(401);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 
@@ -332,12 +325,14 @@ describe('account sessions (018)', () => {
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const post = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(
       `${base}${path}`,
       {
@@ -437,8 +432,7 @@ describe('account sessions (018)', () => {
     } finally {
       release();
       PostgresAuthStore.prototype.revokeSession = original;
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 });

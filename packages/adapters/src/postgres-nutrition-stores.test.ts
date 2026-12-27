@@ -654,8 +654,8 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     await days.add(memberA, '2026-12-07', 500);
     const water = await days.day(memberA, '2026-12-07');
     expect(water.totalMl).toBe(750);
-    await expect(days.remove(memberB, water.lastId!)).resolves.toBe(false);
-    await expect(days.remove(memberA, water.lastId!)).resolves.toBe(true);
+    await expect(days.remove(memberB, water.lastId!)).resolves.toBeNull();
+    await expect(days.remove(memberA, water.lastId!)).resolves.toBe(500);
     await expect(days.day(memberA, '2026-12-07')).resolves.toMatchObject({ totalMl: 250 });
 
     await expect(days.goal(memberA)).resolves.toBeNull();
@@ -763,7 +763,7 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     expect((await shelf.savedMeals(memberA))[0]!.items.map((item) => item.foodName))
       .toEqual(['Arroz branco', 'Barra nova']);
     await expect(shelf.savedMeals(memberB)).resolves.toEqual([]);
-    await expect(shelf.deleteMeal(memberB, id('80'))).resolves.toBe(false);
+    await expect(shelf.deleteMeal(memberB, id('80'))).resolves.toBeNull();
 
     // A deleted own food leaves the logged entry with its name and nutrients (014/FR-004).
     await diary.append([DiaryEntry.log({
@@ -775,7 +775,38 @@ describe('nutrition stores on Postgres (008/T-102, FR-001..FR-016)', () => {
     expect(kept!.entry.nutrient('calories')).toBe(160);
     await expect(shelf.favorites(memberA)).resolves.toEqual([]);
     expect((await shelf.savedMeals(memberA))[0]!.items).toHaveLength(1);
-    await expect(shelf.deleteMeal(memberA, id('80'))).resolves.toBe(true);
+    await expect(shelf.deleteMeal(memberA, id('80'))).resolves.toEqual({ diets: [], planned: [] });
+
+    // A deleted meal comes back with its ties, and only them (029/FR-005).
+    const plan = (day: string, name: string, mealId: string | null) => withAccount(
+      database,
+      memberA,
+      (transaction) => database.query(
+        `INSERT INTO planned_dishes (account_id, local_day, meal_slot, name, saved_meal_id, scale)
+         VALUES (:memberA, :day, 'lunch', :name, :mealId, 1)`,
+        {
+          replacements: {
+            memberA, day, name, mealId,
+          },
+          transaction,
+        },
+      ),
+    );
+    const pot = { ...recipe, items: recipe.items.slice(0, 1) };
+    const ties = {
+      diets: ['dash', 'vegana'],
+      planned: [{ localDay: '2027-01-04', mealSlot: 'lunch', name: 'Nome antigo' }],
+    };
+    await expect(shelf.restoreMeal(memberA, pot, { ...ties, planned: [] })).resolves.toBe(true);
+    await plan('2027-01-04', 'Nome antigo', pot.id);
+    await plan('2027-01-05', pot.name, null);
+    await expect(shelf.deleteMeal(memberA, pot.id)).resolves.toEqual(ties);
+    await expect(shelf.restoreMeal(memberA, pot, ties)).resolves.toBe(true);
+    // A second try finds it back, and another member cannot take the id.
+    await expect(shelf.restoreMeal(memberA, pot, ties)).resolves.toBe(true);
+    await expect(shelf.restoreMeal(memberB, pot, ties)).resolves.toBe(false);
+    await expect(shelf.savedMeals(memberA)).resolves.toEqual([pot]);
+    await expect(shelf.deleteMeal(memberA, pot.id)).resolves.toEqual(ties);
     await shelf.purge(memberA);
     await expect(shelf.ownFoods(memberA)).resolves.toEqual([]);
   });

@@ -1,9 +1,9 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { hashPassword, migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { ApiClient } from '@x-nurse/contracts';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -18,15 +18,6 @@ const env = {
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
 
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
-
 /**
  * The household catalog routes (XNU-174, 001/FR-006, AC-006.1, 002/AC-019.1; decision 0019
  * item 17): a group creates a compounded product, only that group sees it, the catalog editor
@@ -37,12 +28,14 @@ describe('group product routes (XNU-174, 001/FR-006, decision 0019 item 17)', ()
     const database = await dryRunDatabase();
     await migrateUp(database, migrationsDirectory);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const api = new ApiClient(base, fetch);
     const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
       method,
@@ -148,8 +141,7 @@ describe('group product routes (XNU-174, 001/FR-006, decision 0019 item 17)', ()
         .toContain(created.slug);
       expect((await api.appProducts(bia)).map((product) => product.id)).toContain(created.id);
     } finally {
-      server.close();
-      await database.close();
+      await application.stop();
     }
   }, 60_000);
 });

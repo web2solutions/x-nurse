@@ -139,8 +139,8 @@ Migration inputs, applied before the seed:
 `tools/seed/data/demo-programs.json` is not a committed seed input. The production seed
 skips the demo writes that read it (006/FR-023).
 
-The remote job runs the full `bun run seed` with `GUIDE_SEED` unset. `GUIDE_SEED=off`
-skips the guide import.
+The remote job runs the full `bun run seed` with `GUIDE_SEED` unset. Nothing reads
+`GUIDE_SEED` since 035/T-035: the seed always imports the guides, and the API never does.
 
 The public food list identifies a food by its catalog id. Spec 008/FR-011 collapses an
 exact twin: two rows with the same normalized Portuguese name and the same nutrient

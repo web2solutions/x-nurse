@@ -2,9 +2,11 @@ import { NutritionPlan, type PlanResult } from '@x-nurse/application';
 import {
   planAdjustmentInputSchema,
   planCopySchema,
+  planFillInputSchema,
   planMealInputSchema,
   planOutcomeInputSchema,
   planPortionsInputSchema,
+  planRestoreSchema,
   shoppingTickInputSchema,
   mealSlots,
 } from '@x-nurse/contracts';
@@ -44,6 +46,46 @@ export default class NutritionPlanController {
     });
   }
 
+  /** The next meal of a day and the dishes that fit it; a day to come has none (029/FR-010). */
+  async next(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.member(request, async (memberId) => {
+      const today = await this.#services.today(memberId);
+      const day = request.query.get('day') ?? today;
+      if (!NutritionPlan.isDay(day) || day > today) {
+        return fail(422, 'validation_failed', ['day']);
+      }
+      await this.#services.day.recordTarget(memberId, today);
+      return ok(await this.#services.suggestions.next(
+        memberId,
+        day,
+        day === today ? await this.#services.hourNow(memberId) : null,
+      ));
+    });
+  }
+
+  async fill(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, planFillInputSchema, async (memberId, input) => {
+      const today = await this.#services.today(memberId);
+      await this.#services.day.recordTarget(memberId, today);
+      const result = await this.#services.suggestions.fill(memberId, input.localDay, today);
+      if (result.status === 'refused') {
+        return fail(result.reason === 'nothing-free' ? 409 : 400, 'refused', [result.reason]);
+      }
+      const { fillId, filled, unfilled } = result;
+      return ok({ fillId, filled, unfilled });
+    });
+  }
+
+  async undoFill(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.member(request, async (memberId) => {
+      const id = NutritionGate.id(request);
+      const cleared = id === null
+        ? null
+        : await this.#services.suggestions.undoFill(memberId, id);
+      return cleared === null ? fail(404, 'not_found') : ok({ cleared });
+    });
+  }
+
   async setMeal(request: ApiRequest): Promise<ApiResponse> {
     return this.#gate.write(request, planMealInputSchema, async (memberId, input) => {
       const today = await this.#services.today(memberId);
@@ -55,13 +97,22 @@ export default class NutritionPlanController {
   }
 
   async copy(request: ApiRequest): Promise<ApiResponse> {
-    return this.#gate.write(request, planCopySchema, async (memberId, input) => (
-      NutritionPlanController.#answer(await this.#services.plan.copy(
-        memberId,
-        await this.#services.today(memberId),
-        input.pairs,
-      ))
-    ));
+    return this.#gate.write(request, planCopySchema, async (memberId, input) => {
+      const today = await this.#services.today(memberId);
+      const result = await this.#services.plan.copy(memberId, today, input.pairs);
+      return result.status === 'ok'
+        ? ok({ copied: result.copied })
+        : NutritionPlanController.#refusal(result);
+    });
+  }
+
+  /** Gives meals back what they had before a write, all of them or none (029/FR-005). */
+  async restore(request: ApiRequest): Promise<ApiResponse> {
+    return this.#gate.write(request, planRestoreSchema, async (memberId, input) => {
+      const today = await this.#services.today(memberId);
+      const result = await this.#services.plan.restore(memberId, today, input.meals);
+      return result.status === 'ok' ? done : NutritionPlanController.#refusal(result);
+    });
   }
 
   async adjust(request: ApiRequest): Promise<ApiResponse> {
@@ -91,7 +142,9 @@ export default class NutritionPlanController {
         localDay: input.localDay,
         mealSlot: input.mealSlot,
         eatenAt: input.eatenAt,
+        expected: input.expected,
         instead: input.outcome === 'replaced' ? input.items : null,
+        ...(input.outcome === 'eaten' && input.scale !== undefined ? { scale: input.scale } : {}),
       });
       return result.status === 'ok' ? done : NutritionPlanController.#refusal(result);
     });

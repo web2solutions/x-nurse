@@ -26,6 +26,8 @@ shapes are built in code, with no model file and no new dependency.
 - A page keeps at most two scenes, and a scene draws only while something moves.
 - A scene is released when its plate is far from the screen, and starts again when it is near. The
   day, the plan, and the game that composes a meal use the same plate.
+- Without a graphics card, or after six slow frames in a row, the scene drops its shadows, half its
+  resolution, and every movement of its own, and draws one frame for each change.
 - A new food drawing needs its 3D shape too. The types refuse one without the other.
 
 ## Alternatives considered

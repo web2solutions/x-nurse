@@ -4,8 +4,8 @@ import { api } from '../support';
 import { origins } from '../origins';
 
 // XNU-135 (006/FR-004, FR-005, NFR-005; AGENTS.md section 9): the peptide-guide seed end to
-// end. The API of this suite booted with GUIDE_SEED on, so seed/peptide-guide.json was
-// imported into this suite's isolated database by the real serve.ts path. The proof reads
+// end. `bun run seed:guides`, the command of a release, imported seed/peptide-guide.json
+// into this suite's isolated database before the API started (035/T-035). The proof reads
 // the guide through the public API, through the real site screen, and at the Postgres
 // boundary: every published guide peptide is served — including the eleven whose category
 // the source states only in the guideCategory scalar — and no e2e row exists in the catalog.

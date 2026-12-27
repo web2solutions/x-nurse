@@ -1,0 +1,11 @@
+# 035/FR-005 (AC-005.2), written by infra/server/setup.sh.
+[Unit]
+Description=X-Nurse automatic release, every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

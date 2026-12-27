@@ -10,6 +10,8 @@ import SeenFoods from './seen-foods';
 export default class WorkersAiMealReader implements MealReaderPort {
   static readonly model = '@cf/google/gemma-4-26b-a4b-it';
 
+  static readonly timeoutMs = 20_000;
+
   readonly #fetchImpl: HttpFetch;
 
   readonly #endpoint: string;
@@ -18,7 +20,12 @@ export default class WorkersAiMealReader implements MealReaderPort {
 
   readonly #timeoutMs: number;
 
-  constructor(fetchImpl: HttpFetch, endpoint: string, key: string, timeoutMs = 20_000) {
+  constructor(
+    fetchImpl: HttpFetch,
+    endpoint: string,
+    key: string,
+    timeoutMs = WorkersAiMealReader.timeoutMs,
+  ) {
     this.#fetchImpl = fetchImpl;
     this.#endpoint = endpoint;
     this.#key = key;

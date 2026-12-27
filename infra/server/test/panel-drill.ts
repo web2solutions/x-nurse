@@ -1,0 +1,259 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { chromium, expect, type Page } from '@playwright/test';
+import { codes } from '../panel/access.ts';
+
+// 035/AC-017.1 to AC-017.5 (T-038): what a person does in the panel. panel-drill.sh starts it.
+const env = (name: string): string => process.env[name] ?? '';
+const url = 'https://painel.x-coach.app';
+const pass = (text: string) => { process.stdout.write(`ok: ${text}\n`); };
+const server = (...command: string[]) => (
+  execFileSync('docker', ['exec', env('PANEL_SERVER'), ...command], { encoding: 'utf8' })
+);
+const patient = { timeout: 90_000 };
+
+let secret = '';
+let last = 0;
+/** A code is accepted once, one step early or late, so most uses do not wait for the next. */
+async function code(): Promise<string> {
+  const now = () => Math.floor(Date.now() / 30_000);
+  last = Math.max(last + 1, now() - 1);
+  while (last > now() + 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => { setTimeout(resolve, 200); });
+  }
+  return codes.code(secret, new Date(last * 30_000));
+}
+
+async function enter(page: Page, password: string, digits: string): Promise<void> {
+  await page.goto(url);
+  await page.getByLabel('E-mail').fill('owner@example.test');
+  await page.getByLabel('Senha').fill(password);
+  await page.getByLabel('Código do celular').fill(digits);
+  await page.keyboard.press('Enter');
+}
+
+async function shot(page: Page, name: string): Promise<void> {
+  if (env('PANEL_SHOTS')) {
+    await page.screenshot({ path: `${env('PANEL_SHOTS')}/${name}.png`, fullPage: true });
+  }
+}
+
+const browser = await chromium.launch({
+  args: [
+    `--host-resolver-rules=MAP painel.x-coach.app 127.0.0.1:${env('PANEL_PORT')}`,
+    `--ignore-certificate-errors-spki-list=${env('PANEL_PIN')}`,
+  ],
+});
+try {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+
+  await enter(page, 'not the password', '000000');
+  await expect(page.getByRole('alert')).toContainText('ainda não tem conta');
+  pass('without an account nobody enters');
+  expect(await page.evaluate(() => new Promise((resolve) => {
+    const socket = new WebSocket('wss://painel.x-coach.app/vivo');
+    socket.onopen = () => resolve('open');
+    socket.onerror = () => resolve('refused');
+  }))).toBe('refused');
+  pass('the stream refuses who has no session');
+
+  const pair = async () => {
+    secret = (await page.locator('code').innerText()).replaceAll(' ', '');
+    await expect(page.locator('.drawing svg')).toBeVisible();
+    await page.getByLabel('Código que o aplicativo mostra').fill(await code());
+    await page.getByRole('button', { name: 'Concluir' }).click();
+  };
+  await page.goto(env('PANEL_LINK'));
+  expect(page.url()).toBe(`${url}/criar`);
+  await page.getByLabel('Senha', { exact: true }).fill(env('PANEL_PASSWORD'));
+  await page.getByLabel('Repita a senha').fill(env('PANEL_PASSWORD'));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Ligue o seu celular' })).toBeVisible();
+  await shot(page, 'phone');
+  await pair();
+  pass('the owner creates the password and pairs the phone on the screen');
+  await expect(page.locator('#stream')).toHaveText('Ao vivo');
+  const view = (name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
+  const app = (name: string) => page.locator('#overview-apps article').filter({
+    has: page.getByRole('heading', { name }),
+  });
+  await expect(page.locator('#overview-apps article')).toHaveCount(5, patient);
+  await expect(app('Site')).toContainText('No ar', patient);
+  // eslint-disable-next-line no-restricted-syntax
+  for (const [name, address] of [
+    ['Site', 'https://x-coach.app/'], ['Aplicativo', 'https://x-coach.app/app/'],
+    ['API', 'https://api.x-coach.app/v1/health'], ['Backoffice', 'https://office.x-coach.app/'],
+    ['Painel', 'https://painel.x-coach.app/'],
+  ] as const) {
+    // eslint-disable-next-line no-await-in-loop
+    await expect(app(name).locator('.address')).toHaveAttribute('href', address);
+  }
+  await expect(page.locator('#overview-services article')).toHaveCount(8);
+  await expect(page.locator('#overview-services')).not.toContainText('Parado');
+  await shot(page, 'overview');
+  pass('the overview shows every app with its address, and every service');
+  await view('Servidor');
+  await expect(page.locator('#processes tr')).toHaveCount(3, patient);
+  await expect(page.locator('#processes')).toContainText('No ar');
+  await expect(page.locator('#release')).toContainText('second');
+  await expect(page.locator('#memory-text')).toContainText('GB');
+  pass('the server, three processes, and the version are live');
+  await shot(page, 'panel');
+
+  const button = (name: string) => page.locator(`[data-action="${name}"]`);
+  const notice = page.locator('#notice');
+  const pids = () => server(
+    'bash',
+    '-c',
+    'curl -s --unix-socket /run/xnurse-panel/agent.sock http://agent/snapshot | jq -c "[.processes[].pid]"',
+  );
+  const before = pids();
+  await button('reload-api').click();
+  await expect(notice).toHaveText('API reiniciada, sem derrubar conexões.', patient);
+  await button('reload-site').click();
+  await expect(notice).toHaveText('Site reiniciado, sem derrubar conexões.', patient);
+  expect(pids()).not.toBe(before);
+  await expect.poll(() => readFileSync(env('PANEL_LOAD'), 'utf8'), patient).toContain('"failures":{}');
+  pass('a restart of both replaces the processes, and no request of ten visitors fails');
+
+  await button('stop-api').click();
+  await expect(page.getByRole('dialog')).toContainText('Parar a API?');
+  await page.keyboard.press('Escape');
+  expect(server('systemctl', 'is-active', 'xnurse-api').trim()).toBe('active');
+  await button('stop-api').click();
+  await page.getByLabel('Código novo do celular').fill('000000');
+  await page.locator('#confirm-go').click();
+  await expect(notice).toContainText('Código incorreto');
+  await button('stop-api').click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.keyboard.press('Enter');
+  await expect(notice).toHaveText('API parada.', patient);
+  await expect(page.locator('[data-service="api"] [data-state]')).toHaveText('Parado');
+  await expect(page.locator('#stream')).toHaveText('Ao vivo');
+  pass('a stop asks a new code, and the panel goes on without the API');
+  await button('start-api').click();
+  await expect(notice).toHaveText('API iniciada.', patient);
+  await expect(page.locator('#processes tr')).toHaveCount(3, patient);
+  pass('the API starts again');
+
+  await view('PostgreSQL');
+  await expect(page.locator('#database-version')).toContainText('PostgreSQL 16', patient);
+  await expect(page.locator('#database-connections')).toContainText('de 40 conexões');
+  await expect(page.locator('#database-commits')).toContainText('por s', patient);
+  await expect(page.locator('#database-backup')).toHaveText('Nenhuma cópia neste servidor');
+  await shot(page, 'database');
+  pass('PostgreSQL shows its state, connections, and transactions');
+
+  const visit = (name: string) => server(
+    'bash',
+    '-c',
+    `curl -s -o /dev/null -w '%{http_code}' --cacert /etc/letsencrypt/live/${name}/fullchain.pem `
+      + `--resolve ${name}:443:127.0.0.1 https://${name}/`,
+  );
+  await view('nginx');
+  await expect(page.locator('#nginx-state')).toHaveText('No ar');
+  await expect(page.locator('#nginx-rate')).toContainText('por s', patient);
+  expect(visit('x-coach.app')).toBe('200');
+  await expect(page.locator('#nginx-traffic tr').first()).toContainText('Publicado');
+  await expect(page.locator('#nginx-traffic tr').last().locator('td').nth(2)).not.toHaveText('0');
+  await page.getByLabel('Conexão parada (s)').fill('45');
+  await page.getByRole('group', { name: 'x-coach.app', exact: true })
+    .getByLabel('Mostrar página de manutenção').check();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.keyboard.press('Enter');
+  await expect(notice).toHaveText('Valores do nginx salvos e em uso.', patient);
+  expect(visit('x-coach.app')).toBe('503');
+  expect(visit('api.x-coach.app')).toBe('404');
+  await expect(page.locator('#nginx-traffic tr').first()).toContainText('Manutenção');
+  await shot(page, 'nginx');
+  pass('one name shows the maintenance page, and the others go on');
+  // A file of the repository that nginx refuses stands for any value that it refuses.
+  server('sed', '-i.kept', 's/^send_timeout/send_timeouts/', '/usr/local/lib/xnurse/nginx/xnurse-limits.conf');
+  const files = () => server('bash', '-c', 'cat /etc/nginx/conf.d/xnurse-*.conf /etc/nginx/sites-enabled/*');
+  const inUse = files();
+  await page.getByLabel('Conexão parada (s)').fill('50');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.keyboard.press('Enter');
+  await expect(notice).toContainText('O nginx recusou os valores', patient);
+  expect(files()).toBe(inUse);
+  server('bash', '-c', 'cd /usr/local/lib/xnurse/nginx && mv xnurse-limits.conf.kept xnurse-limits.conf');
+  pass('values that nginx refuses change nothing');
+  await page.getByLabel('Conexão parada (s)').fill('45');
+  await page.getByRole('group', { name: 'x-coach.app', exact: true })
+    .getByLabel('Mostrar página de manutenção').uncheck();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.keyboard.press('Enter');
+  await expect(notice).toHaveText('Valores do nginx salvos e em uso.', patient);
+  expect(visit('x-coach.app')).toBe('200');
+  await button('nginx-reload').click();
+  await expect(notice).toHaveText('nginx recarregado, sem derrubar conexões.', patient);
+  await page.getByText('Ver os arquivos em uso').click();
+  await expect(page.locator('#nginx-texts')).toContainText('keepalive_timeout 45s;');
+  pass('the site comes back, nginx reloads, and its files are shown');
+
+  await view('Deploy');
+  // The lab starts with it off.
+  await button('update-on').click();
+  await expect(page.locator('#automatic')).toHaveText('Deploy automático: ligado');
+  await button('update-off').click();
+  await expect(page.locator('#automatic')).toHaveText('Deploy automático: pausado');
+  server('test', '-e', '/var/lib/xnurse/update-off');
+  pass('the automatic release stops and starts');
+
+  await button('return').click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.locator('#confirm-go').click();
+  await expect(notice).toHaveText('A versão anterior está em uso.', patient);
+  await expect(page.locator('#deploy-current')).toHaveText('first');
+  await expect(page.locator('#deploy-history tr').first()).toContainText('Voltou');
+  await expect(page.locator('#deploy-steps')).toContainText('first is in use again');
+  await shot(page, 'deploy');
+  pass('the former version comes back');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  // eslint-disable-next-line no-restricted-syntax
+  for (const name of ['Visão geral', 'Deploy', 'PostgreSQL', 'nginx', 'Servidor']) {
+    /* eslint-disable no-await-in-loop */
+    await view(name);
+    expect(await page.evaluate(
+      'document.documentElement.scrollWidth <= window.innerWidth',
+    )).toBe(true);
+    await shot(page, `${name.toLowerCase().replace('visão ', '')}-390`);
+    /* eslint-enable no-await-in-loop */
+  }
+  pass('390 px has no sideways scroll');
+
+  await page.getByRole('link', { name: 'Minha conta' }).click();
+  await page.getByLabel('E-mail').fill('new@example.test');
+  await page.getByLabel('Senha atual').first().fill(env('PANEL_PASSWORD'));
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await shot(page, 'account-390');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.locator('#stream')).toHaveText('Ao vivo');
+  await page.getByRole('link', { name: 'Minha conta' }).click();
+  await expect(page.getByLabel('E-mail')).toHaveValue('new@example.test');
+  await page.getByLabel('Senha atual').last().fill(env('PANEL_PASSWORD'));
+  await page.getByLabel('Código do celular atual').fill(await code());
+  await page.getByRole('button', { name: 'Trocar de celular' }).click();
+  await pair();
+  await expect(page.locator('#stream')).toHaveText('Ao vivo');
+  pass('the e-mail and the phone change on the screen');
+
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByLabel('Senha')).toBeVisible();
+  await page.goto(url);
+  await expect(page.getByLabel('Senha')).toBeVisible();
+  await enter(page, 'not the password', '000000');
+  await expect(page.getByRole('alert')).toContainText('incorreto');
+  expect(problems).toEqual([]);
+  pass('the session ends, and the page had no error');
+} finally {
+  await browser.close();
+}

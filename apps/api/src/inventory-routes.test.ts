@@ -1,9 +1,9 @@
-import type { Server } from 'node:http';
 import { describe, expect, it } from 'bun:test';
 import { migrateUp, migrationsDirectory } from '@x-nurse/adapters';
 import { dryRunDatabase } from '@x-nurse/adapters/testing';
 import { ApiClient } from '@x-nurse/contracts';
-import Container from './container';
+import Application from './application';
+import listenForTest from './listen-for-test';
 
 const env = {
   DATABASE_URL: 'postgres://unused',
@@ -17,15 +17,6 @@ const env = {
   SITE_URL: 'http://127.0.0.1:3100',
   SITE_REFRESH_SECRET: 'test-only-refresh-secret-0123456789abcdef',
 };
-
-function listen(server: Server): Promise<string> {
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      resolve(`http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`);
-    });
-  });
-}
 
 describe('inventory routes (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => {
   it('scopes every call to the signed-in customer and maps refusals to status codes', async () => {
@@ -41,12 +32,14 @@ describe('inventory routes (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => 
           '00000000-0000-4000-8000-0000000000a1', 'published', 60, 'operator', now(), now());
     `);
     const sent: string[] = [];
-    const container = new Container(env, () => database, async (_url, init) => {
-      sent.push(String(init.body));
-      return new Response('{}', { status: 200 });
+    const application = new Application(env, {
+      open: () => database,
+      fetch: async (_url, init) => {
+        sent.push(String(init.body));
+        return new Response('{}', { status: 200 });
+      },
     });
-    const server = container.server().create();
-    const base = await listen(server);
+    const base = await listenForTest(application);
     const api = new ApiClient(base, fetch);
     const call = (method: string, path: string, token?: string, body?: unknown) => fetch(`${base}${path}`, {
       method,
@@ -106,8 +99,7 @@ describe('inventory routes (XNU-81, 001/FR-007..FR-009, FR-020, FR-046)', () => 
       await expect(api.discardItem(ana, id)).rejects.toMatchObject({ code: 'already_finished' });
       expect((await call('PATCH', item, ana, { batch: 'L3' })).status).toBe(409);
     } finally {
-      await new Promise((resolve) => { server.close(resolve); });
-      await container.close();
+      await application.stop();
     }
   }, 60_000);
 });

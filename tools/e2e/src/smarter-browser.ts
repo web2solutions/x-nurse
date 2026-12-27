@@ -56,7 +56,7 @@ export default class SmarterBrowser {
     // list cannot live there.
     const file = path.join(tmpdir(), `xnu-${suite}-slice.txt`);
     writeFileSync(file, `${list.join('\n')}\n`);
-    const child = spawnSync('bun', ['run', ...SmarterBrowser.playwrightArgs(suite), `--test-list=${file}`], {
+    const child = spawnSync('bun', ['run', ...SmarterBrowser.playwrightArgs(suite), `--test-list=${file}`, '--max-failures=1'], {
       cwd: this.root,
       stdio: 'inherit',
       env: {
@@ -70,7 +70,10 @@ export default class SmarterBrowser {
     return child.status ?? 1;
   }
 
-  /** Playwright configs keep their retry counts. The runner does not pass `--retries`. */
+  /**
+   * Playwright configs keep their retry counts. The runner does not pass `--retries`, and a test
+   * counts as a failure for `--max-failures` only after its last retry (026/FR-011).
+   */
   static playwrightArgs(suite: string): string[] {
     const command = COMMANDS[suite];
     if (!command) throw new Error(`Unknown browser suite: ${suite}`);

@@ -20,6 +20,7 @@ import { macroNames, mealNames, photoCopy } from './copy';
 import { MealPhoto } from './meal-photo';
 import { OwnFoodForm } from './own-food-form';
 import { mealOf } from './meal-data';
+import { seenIn } from './plan-data';
 import { MealPanel, portionsOf } from './meal-panel';
 import { MealProfile } from './meal-profile';
 import { Picker } from './picker';
@@ -114,7 +115,11 @@ export function Logger({
       };
       const text = `${count} em ${mealNames[slot]}`;
       if (replacing) {
-        await api.closePlannedMeal(token, { ...meal, outcome: 'replaced' });
+        await api.closePlannedMeal(token, {
+          ...meal,
+          outcome: 'replaced',
+          ...seenIn(day.plan.find(({ mealSlot }) => mealSlot === slot)),
+        });
         return { text, undo: (bearer) => api.reopenPlannedMeal(bearer, day.localDay, slot) };
       }
       return { text, undo: undoLog(await api.logMeal(token, meal)) };

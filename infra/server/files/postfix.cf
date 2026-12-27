@@ -1,0 +1,23 @@
+# 035/FR-009, FR-015 (plan 2.6, T-010), written by infra/server/setup.sh. The API gives its messages to
+# this queue, which holds the password of the relay (`xnurse-secret RESEND_API_KEY`).
+compatibility_level = 3.6
+myhostname = mail.x-coach.app
+myorigin = x-coach.app
+inet_interfaces = loopback-only
+mydestination =
+mynetworks = 127.0.0.0/8 [::1]/128
+# The demo accounts have addresses that cannot exist: their messages stop here.
+transport_maps = inline:{ { x-nurse.test = discard:demo } }
+relayhost = [smtp.resend.com]:2465
+smtp_tls_wrappermode = yes
+smtp_tls_security_level = secure
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+smtp_sasl_auth_enable = yes
+smtp_sasl_security_options = noanonymous
+smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
+smtpd_relay_restrictions = permit_mynetworks, reject
+minimal_backoff_time = 60s
+maximal_backoff_time = 600s
+queue_run_delay = 60s
+maximal_queue_lifetime = 4h
+bounce_queue_lifetime = 4h

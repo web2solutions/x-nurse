@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { PlateItem } from '../../../plate-layout';
 import { lathe, part, solid } from './figures';
 import foodPiece from './food-pieces';
+import softwareDrawing from './software-drawing';
 
 const UNIT = 1 / 50;
 /** The flat drawing leaves more plate around the food than a photograph would. */
@@ -27,6 +28,7 @@ type Drag = { x: number; y: number; turn: number; tilt: number; far: boolean };
 /**
  * A dish in 3D (029/FR-004, decision 0050): the plate turns with the finger, each food falls into
  * its place, and the chosen one rises. It draws only while it moves and is on the screen.
+ * Without a graphics card, or after slow frames, it is still, lighter, and drawn only on a change.
  */
 export default class PlateScene {
   readonly #renderer: THREE.WebGLRenderer;
@@ -72,14 +74,21 @@ export default class PlateScene {
 
   #last = 0;
 
+  /** Slow frames in a row. */
+  #slow = 0;
+
+  /** True when the machine cannot afford shadows, full resolution, or movement on its own. */
+  #light = false;
+
   constructor(
     private readonly host: HTMLElement,
     items: readonly PlateItem[],
     private readonly handlers: Handlers,
   ) {
-    this.#renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const weak = softwareDrawing();
+    this.#renderer = new THREE.WebGLRenderer({ antialias: !weak, alpha: true });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.#renderer.shadowMap.enabled = true;
+    this.#renderer.shadowMap.enabled = !weak;
     this.#renderer.shadowMap.type = THREE.PCFShadowMap;
     this.#renderer.toneMapping = THREE.NeutralToneMapping;
     this.#renderer.toneMappingExposure = 0.95;
@@ -95,7 +104,7 @@ export default class PlateScene {
     generator.dispose();
     this.#scene.environment = this.#environment;
     this.#scene.environmentIntensity = 0.38;
-    this.#light();
+    this.#lamps();
     this.#scene.add(this.#table);
     this.#dish.scale.setScalar(SERVED);
     this.#table.add(PlateScene.#plate(), this.#dish);
@@ -112,6 +121,9 @@ export default class PlateScene {
       this.#wake();
     });
     this.#visibility.observe(host);
+    if (weak) {
+      this.#lighten();
+    }
     this.show(items);
     this.#fit();
   }
@@ -130,16 +142,17 @@ export default class PlateScene {
         return known;
       }
       const group = foodPiece(item.shape, item.size);
-      group.position.set(item.x * UNIT, FALL, item.y * UNIT);
+      const falls = known === undefined && !this.#light;
+      group.position.set(item.x * UNIT, falls ? FALL : 0, item.y * UNIT);
       this.#dish.add(group);
       falling += 1;
       return {
         item,
         group,
         // A food that only changed its size grows where it is.
-        height: known === undefined ? FALL : 0,
+        height: falls ? FALL : 0,
         speed: 0,
-        wait: known === undefined ? falling * 0.09 : 0,
+        wait: falls ? falling * 0.09 : 0,
         lift: 0,
       };
     });
@@ -172,7 +185,7 @@ export default class PlateScene {
     this.#renderer.domElement.remove();
   }
 
-  #light(): void {
+  #lamps(): void {
     const sun = new THREE.DirectionalLight('#fff0d8', 1.9);
     sun.position.set(-4.2, 5.2, 1.6);
     sun.castShadow = true;
@@ -242,7 +255,26 @@ export default class PlateScene {
     }
   }
 
+  /** Keeps the page answering: no shadows, half the resolution, and every food in its place. */
+  #lighten(): void {
+    this.#light = true;
+    this.#alone = 0;
+    this.#spin = 0;
+    this.#scene.traverse((one) => {
+      if (one instanceof THREE.Light) {
+        Object.assign(one, { castShadow: false });
+      }
+    });
+    this.#renderer.setPixelRatio(0.5);
+    this.#foods.forEach((food) => Object.assign(food, { height: 0, speed: 0, wait: 0 }));
+  }
+
   readonly #draw = (now: number): void => {
+    // A few long frames alone are the first pictures; six in a row are the machine.
+    this.#slow = now - this.#last > 60 ? this.#slow + 1 : 0;
+    if (!this.#light && this.#slow >= 6) {
+      this.#lighten();
+    }
     const time = Math.min(0.05, Math.max(0, (now - this.#last) / 1000));
     this.#last = now;
     this.#frame = 0;
@@ -268,7 +300,7 @@ export default class PlateScene {
     }
     if (this.#drag === null) {
       this.#turn += this.#spin * time;
-      this.#spin *= Math.exp(-time * 3.5);
+      this.#spin *= this.#light ? 0 : Math.exp(-time * 3.5);
     }
     let settled = Math.abs(this.#spin) < 0.01;
     this.#foods.forEach((food, index) => {
@@ -286,7 +318,7 @@ export default class PlateScene {
         settled = false;
       }
       const goal = index === this.#selected ? 0.55 : Number(index === this.#hovered) * 0.14;
-      fall.lift += (goal - fall.lift) * Math.min(1, time * 9);
+      fall.lift += (goal - fall.lift) * (this.#light ? 1 : Math.min(1, time * 9));
       settled = settled && Math.abs(goal - fall.lift) < 0.004;
       fall.group.position.y = fall.height + fall.lift;
       fall.group.visible = fall.wait <= 0;

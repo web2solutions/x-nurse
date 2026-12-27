@@ -473,21 +473,36 @@ it('027/AC-010.4 saves the slice cache only after every required slice file exis
   expect(isolatedGuard.command).not.toContain("find tools/e2e/.e2e-slices -name '*.txt'");
 });
 
-it('027/AC-010.4 keeps the first browser failure and continues', () => {
+it('027/AC-010.4 keeps the first browser failure and continues on CircleCI', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'xnu-e2e-status-'));
   const file = path.join(dir, 'status');
   try {
     const first = spawnSync('bash', ['.circleci/keep-e2e-status.sh', 'bash', '-c', 'exit 7'], {
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, XNU_E2E_STATUS_FILE: file },
+      env: { PATH: process.env.PATH, CIRCLECI: 'true', XNU_E2E_STATUS_FILE: file },
     });
     expect(first.status, first.stderr).toBe(0);
     expect(readFileSync(file, 'utf8').trim()).toBe('7');
     const second = spawnSync('bash', ['.circleci/keep-e2e-status.sh', 'bash', '-c', 'exit 0'], {
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, XNU_E2E_STATUS_FILE: file },
+      env: { PATH: process.env.PATH, CIRCLECI: 'true', XNU_E2E_STATUS_FILE: file },
     });
     expect(second.status, second.stderr).toBe(0);
+    expect(readFileSync(file, 'utf8').trim()).toBe('7');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('026/AC-011.1, 027/AC-010.5 stops the job at the first failed browser suite on GitHub Actions', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'xnu-e2e-status-'));
+  const file = path.join(dir, 'status');
+  const run = (code: number) => spawnSync('bash', ['.circleci/keep-e2e-status.sh', 'bash', '-c', `exit ${code}`], {
+    env: { PATH: process.env.PATH, XNU_E2E_STATUS_FILE: file },
+  }).status;
+  try {
+    expect(run(0)).toBe(0);
+    expect(run(7)).toBe(7);
     expect(readFileSync(file, 'utf8').trim()).toBe('7');
   } finally {
     rmSync(dir, { recursive: true, force: true });

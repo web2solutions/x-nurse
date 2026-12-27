@@ -1,24 +1,26 @@
 import { useState } from 'react';
-import type { MealSlot, PlateFood } from '@x-nurse/contracts';
+import type { MealSlot, PlanMealInput, PlateFood } from '@x-nurse/contracts';
 import { Button } from '@x-nurse/ui';
-import { api } from '../../api';
 import { dayText, shiftDay } from './amounts';
 import { mealNames, refusals } from './copy';
 import { DishPlate } from './dish-plate';
-import { restorable } from './plan-data';
+import { mealTitle } from './plan-data';
+import { placeMeal } from './plan-write';
 import { usePlan, type Run } from './use-nutrition';
 
 type Portion = { foodId: string | null; ownFoodId: string | null; grams: number };
 
 /** Puts the portion in the plan. Each day shows the plate that is there now (029/FR-032). */
 export function PlanPortion({
-  plate, today, slot, foods, run, busy, onDone, onFailure,
+  plate, today, slot, foods, dish, run, busy, onDone, onFailure,
 }: {
   /** The foods as drawn, before the size of the portion. */
   plate: readonly PlateFood[];
   today: string;
   slot: MealSlot;
   foods: Portion[];
+  /** Null for foods that make no known dish. */
+  dish: NonNullable<PlanMealInput['dish']> | null;
   run: Run;
   busy: boolean;
   onDone: () => void;
@@ -63,7 +65,7 @@ export function PlanPortion({
                       />
                     )}
                   <span className="line-clamp-2 text-xs text-muted">
-                    {there === undefined ? 'livre' : there.items.map(({ foodName }) => foodName).join(', ')}
+                    {there === undefined ? 'livre' : mealTitle(there)}
                   </span>
                 </span>
               </label>
@@ -91,20 +93,9 @@ export function PlanPortion({
           data-testid="recipe-plan-save"
           disabled={busy || day === undefined || closed}
           onClick={() => {
-            run(async (token) => {
-              const saved = await api.savePlannedMeal(token, {
-                localDay, mealSlot: slot, items: foods,
-              });
-              const before = restorable(meal);
-              return {
-                text: `${mealNames[slot]} no plano`,
-                undo: before === null ? null : async (bearer) => {
-                  await api.savePlannedMeal(bearer, {
-                    localDay, mealSlot: slot, items: before, expected: saved.items,
-                  });
-                },
-              };
-            }).then((reason) => {
+            run((token) => placeMeal(token, {
+              localDay, mealSlot: slot, items: foods, ...(dish === null ? {} : { dish }),
+            }, meal)).then((reason) => {
               onFailure(reason);
               if (reason === null) {
                 onDone();
@@ -116,7 +107,7 @@ export function PlanPortion({
         </Button>
         {meal === undefined || closed ? null : (
           <p role="status" className="text-sm text-warning" data-testid="recipe-plan-replaces">
-            {`Entra no lugar de ${meal.items.map(({ foodName }) => foodName).join(', ')}.`}
+            {`Entra no lugar de ${mealTitle(meal)}.`}
           </p>
         )}
       </div>

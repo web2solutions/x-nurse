@@ -4,6 +4,7 @@ import BrowserReporter from './tools/e2e/src/browser-reporter';
 import EngineeringProcess from './tools/tooling/engineering-process.mjs';
 import { origins, ports } from './e2e/origins';
 import assertProductionSiteStamp from './tools/e2e/src/assert-production-site-stamp';
+import IsolatedServices from './tools/e2e/src/isolated-services';
 
 // XNU-72: the home-and-catalog acceptance criteria of spec 005 (T-008/T-009). Run it with
 // `bun run e2e:catalog-ac`, which creates and migrates an isolated database and points
@@ -18,6 +19,7 @@ if (process.env.E2E_SUITE !== 'catalog-ac') {
 const tooling = new EngineeringProcess();
 const env = {
   ...process.env,
+  ...IsolatedServices.of(origins.site),
   API_PORT: String(ports.api),
   API_ORIGIN: origins.api,
   APP_ORIGIN: origins.web,
@@ -30,7 +32,6 @@ const env = {
   VITE_API_URL: origins.api,
   ALLOWED_ORIGINS: [origins.site, origins.web].join(','),
   ATTEMPT_LIMIT_SCALE: '50',
-  GUIDE_SEED: 'off',
   SITE_REFRESH_SECRET: process.env.SITE_REFRESH_SECRET
     ?? 'e2e-local-only-site-refresh-secret-0123456789abcdef',
   // These tests drive the publish flow themselves, so the site reads stay uncached here; the

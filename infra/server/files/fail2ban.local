@@ -1,0 +1,31 @@
+# 035/FR-003 (plan 2.4), written by infra/server/setup.sh.
+[DEFAULT]
+backend = systemd
+banaction = nftables
+banaction_allports = nftables[type=allports]
+
+[sshd]
+enabled = true
+maxretry = 3
+findtime = 10m
+bantime = 1d
+
+# 035/AC-014.2 (T-014): an address that nginx refused 30 times in a minute is closed for ten minutes.
+[xnurse-limits]
+enabled = true
+backend = polling
+filter = xnurse-limits
+logpath = /var/log/nginx/xnurse.log
+port = http,https
+maxretry = 30
+findtime = 1m
+bantime = 10m
+
+# 035/AC-017.2 (T-038): the panel already refuses after five errors. Who insists is closed outside it.
+[xnurse-panel]
+enabled = true
+filter = xnurse-panel
+port = http,https
+maxretry = 10
+findtime = 15m
+bantime = 1h
