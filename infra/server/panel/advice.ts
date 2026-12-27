@@ -213,3 +213,41 @@ export function serverProblems({ host, processes }: Snapshot): Problem[] {
     })),
   ];
 }
+
+/** 035/AC-017.19: how many visitors the server holds, and what stopped it from holding more. */
+export function loadProblems({ load }: Snapshot): Problem[] {
+  const run = load.now ?? load.history[0];
+  if (!run) {
+    return [];
+  }
+  if (load.now) {
+    return [{ text: 'Um teste está em andamento.', fix: 'Ele para sozinho se as páginas ficarem lentas. Você também pode parar.' }];
+  }
+  if (run.end === 'busy') {
+    return [{ text: 'O último teste não começou: havia um deploy ou uma cópia em curso.', fix: 'Dispare de novo no GitHub.' }];
+  }
+  if (run.end === 'broken') {
+    return [{ text: 'O último teste foi interrompido.', fix: 'Veja se o servidor reiniciou, e dispare de novo no GitHub.' }];
+  }
+  const failed = run.steps.find(({ held }) => !held);
+  if (!failed) {
+    return [];
+  }
+  const held = run.steps.filter((step) => step.held).at(-1);
+  const text = `${held ? `Aguenta ${whole(held.visitors)} visitantes ao mesmo tempo.` : 'Não aguentou nem o primeiro degrau.'} `
+    + `Com ${whole(failed.visitors)}, ${failed.failed / failed.requests > 0.05 ? 'pedidos falharam'
+      : `as páginas passaram de ${duration(failed.slowMs)}`}.`;
+  if (failed.memoryPercent >= 90) {
+    return [{ text, fix: 'O limite é a memória: o próximo passo é um servidor com mais memória.' }];
+  }
+  if (failed.cpuPercent >= 85) {
+    const { site, api } = failed.parts;
+    return [{
+      text,
+      fix: site >= api
+        ? 'O limite é o processador, e o site é o mais lento: guardar as páginas prontas no nginx alivia antes de aumentar o servidor.'
+        : 'O limite é o processador, e a API é a mais lenta: veja as consultas lentas em PostgreSQL antes de aumentar o servidor.',
+    }];
+  }
+  return [{ text, fix: 'Há processador e memória livres: o limite é uma espera. Veja as consultas lentas em PostgreSQL.' }];
+}

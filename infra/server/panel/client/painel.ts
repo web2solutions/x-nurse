@@ -8,6 +8,7 @@ import {
 import showDatabase from './database.ts';
 import { showDeploy } from './deploy.ts';
 import ExplorerScreen from './explorer.ts';
+import showLoad from './load.ts';
 import NginxScreen from './nginx.ts';
 import { showOverview } from './overview.ts';
 import {
@@ -48,6 +49,7 @@ const done: Readonly<Record<ActionName, string>> = {
   'nginx-reload': 'nginx recarregado, sem derrubar conexões.',
   'nginx-settings': 'Valores do nginx salvos e em uso.',
   backup: 'Cópia do banco feita.',
+  'load-stop': 'Teste de carga parado.',
   'queries-reset': 'A medição das consultas começou de novo.',
 };
 const guarded: Partial<Record<ActionName, readonly [string, string, string]>> = {
@@ -84,7 +86,7 @@ const guarded: Partial<Record<ActionName, readonly [string, string, string]>> = 
 };
 
 const percentOf = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100);
-const views = ['geral', 'servidor', 'deploy', 'postgresql', 'dados', 'nginx'];
+const views = ['geral', 'servidor', 'deploy', 'postgresql', 'dados', 'nginx', 'carga'];
 
 /** The screen of the panel (035/FR-017). It shows what arrives, and sends action names. */
 class Screen {
@@ -157,7 +159,7 @@ class Screen {
     this.#connect();
   }
 
-  /** One page with six screens, so that all follow the same stream. */
+  /** One page with seven screens, so that all follow the same stream. */
   #turn(): void {
     const found = window.location.hash.slice(1);
     const view = views.includes(found) ? found : views[0]!;
@@ -291,6 +293,7 @@ class Screen {
       const useless = ((verb === 'reload' || verb === 'stop') && !up)
         || (verb === 'start' && (up || release?.current === null))
         || (button.dataset.action === 'nginx-settings' && this.#nginx.changes().length === 0)
+        || (button.dataset.action === 'load-stop' && !this.#snapshot?.load.now)
         || (button.dataset.action === 'return' && release?.former === null)
         || (button.dataset.action === 'release'
           && (release?.running !== null || release.newest?.state === 'current'));
@@ -302,6 +305,7 @@ class Screen {
     showOverview(snapshot);
     showDeploy(snapshot);
     showDatabase(snapshot);
+    showLoad(snapshot);
     this.#nginx.show(snapshot);
     showVerdict(
       'server-verdict',

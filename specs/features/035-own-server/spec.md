@@ -220,8 +220,8 @@ mail records, and its present policy sends unsigned mail to quarantine.
 - **AC-017.17** — Given an order that GitHub did not sign for this repository, for this workflow on `main`, started by
   a person, or an order that was already used, then the server refuses it and starts nothing.
 - **AC-017.18** — Given a running test, then the number of visitors rises in steps, every request only reads, and the
-  test stops by itself when the pages become slow or fail. It never runs together with a release, a copy of the
-  database, or another test. The owner can stop it in the panel.
+  test stops by itself when the pages become slow or fail. It does not start during a release, a copy that
+  the owner asked for, or another test, and a release waits for its end. The owner can stop it in the panel.
 - **AC-017.19** — Given the screen of the load, when the owner opens it, then it shows the test that runs and the last
   ten, with the requests, times, failures, processor, and memory of each step, how many visitors at once the
   server holds, and what limits it. The requests of the load are not counted as visitors in the other screens.

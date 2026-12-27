@@ -225,6 +225,7 @@ describe('workflow supply chain (026/NFR-002)', () => {
       'readme-status.yml board contents',
       'release-package.yml publish attestations', 'release-package.yml publish contents',
       'release-package.yml publish id-token',
+      'stress.yml stress id-token',
     ]);
   });
 

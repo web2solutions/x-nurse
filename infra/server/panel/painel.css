@@ -134,7 +134,7 @@ pre {
 
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
-button {
+button, .button {
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--input);
@@ -147,9 +147,10 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) { border-color: var(--text); }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
+button:hover:not(:disabled), .button:hover { border-color: var(--text); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+.primary, a.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
 .danger { border-color: var(--bad); color: var(--bad); }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

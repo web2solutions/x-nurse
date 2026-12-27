@@ -262,6 +262,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
   const setup = () => {
     const around = door();
     const asked: string[] = [];
+    const orders: unknown[] = [];
     const logs: string[] = [];
     const panel = new Panel({
       origin,
@@ -271,6 +272,11 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       snapshot: async () => ({}) as Snapshot,
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
       explore: async (ask) => ({ ok: true, value: ask.kind }),
+      load: async (token, size) => {
+        orders.push([token, size]);
+        return token === 'right' ? { status: size === undefined ? 200 : 202, message: '', load: null }
+          : { status: 403, message: 'refused', load: null };
+      },
       configuration: async () => [{ name: 'nginx.conf', text: 'worker' }],
       file: (name) => `${name} {{mensagem}}|{{link}}{{email}}{{passo}}{{desenho}}`,
       log: (text) => { logs.push(text); },
@@ -286,9 +292,28 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       body: new URLSearchParams({ email, senha: password, codigo: await around.code() }).toString(),
     });
     return {
-      ...around, panel, asked, logs, upgraded, call, signIn,
+      ...around, panel, asked, orders, logs, upgraded, call, signIn,
     };
   };
+
+  it('035/AC-017.17: takes an order of the CI without a session, and only with an identity', async () => {
+    const { call, orders, logs } = setup();
+    const send = (method: string, token?: string, body?: string) => call('/carga', {
+      method, body: body ?? null, headers: { 'x-real-ip': '203.0.113.9', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+    expect((await send('POST', undefined, '{}'))!.status).toBe(401);
+    expect((await send('DELETE', 'right'))!.status).toBe(405);
+    expect(orders).toEqual([]);
+    expect((await send('POST', 'right', '{"visitors":40}'))!.status).toBe(202);
+    expect((await send('POST', 'right', 'null'))!.status).toBe(202);
+    expect((await send('GET', 'right'))!.status).toBe(200);
+    expect((await send('GET', 'wrong'))!.status).toBe(403);
+    // What is no size never passes for a question about the state.
+    expect(orders).toEqual([['right', { visitors: 40 }], ['right', false], ['right', undefined], ['wrong', undefined]]);
+    expect(logs).toEqual([
+      '/carga 202 from 203.0.113.9', '/carga 202 from 203.0.113.9', '/carga refused from 203.0.113.9',
+    ]);
+  });
 
   it('shows only the door without a session, and the panel after it', async () => {
     const { call, signIn } = setup();

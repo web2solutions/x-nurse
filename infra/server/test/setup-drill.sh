@@ -55,7 +55,7 @@ pass "without confirm the rules are gone"
 
 echo "== confirm and close-root"
 client bash -c 'ssh -i /root/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o LogLevel=ERROR \
-  -o UserKnownHostsFile=/dev/null admin@server "sleep 6; sudo /repo/infra/server/setup.sh confirm" > /tmp/old 2>&1' &
+  -o UserKnownHostsFile=/dev/null admin@server "sleep 25; sudo /repo/infra/server/setup.sh confirm" > /tmp/old 2>&1' &
 old=$!
 sleep 2
 expect "changes" "$(setup)" "the setup runs again after the return"

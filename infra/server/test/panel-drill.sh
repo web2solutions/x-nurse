@@ -48,6 +48,16 @@ server bash -c 'cd / && runuser -u postgres -- psql -qX -d xnurse -v ON_ERROR_ST
   GRANT SELECT ON lab_foods TO app_public;
   CREATE TABLE lab_profiles AS SELECT 1 AS id, \$\$ana@example.test\$\$ AS mail"'
 
+# The program of the load checks the certificates, so the server trusts the ones made above. An example key
+# signs the orders in place of GitHub (AC-017.17).
+server bash -c 'set -e
+  for name in x-coach.app api.x-coach.app painel.x-coach.app; do
+    cp "/etc/letsencrypt/live/$name/fullchain.pem" "/usr/local/share/ca-certificates/$name.crt"
+  done
+  update-ca-certificates > /dev/null 2>&1
+  echo "127.0.0.1 painel.x-coach.app" >> /etc/hosts'
+docker exec -d "$name-server" "$bun" /repo/infra/server/test/sign-order.ts
+
 # Two versions of the stand-in, with the PM2 files of the product.
 server bash -c 'set -e
   for version in first second; do
@@ -60,6 +70,7 @@ server bash -c 'set -e
     echo "{\"name\":\"next\"}" > "$release/apps/site/node_modules/next/package.json"
     echo "{}" > "$release/apps/site/package.json"
     : > "$release/tools/tooling/application-runtime.cjs"
+    mkdir -p "$release/apps/web/dist" && echo app > "$release/apps/web/dist/index.html"
   done
   ln -sfn /opt/xnurse/releases/second /opt/xnurse/current
   ln -sfn /opt/xnurse/releases/first /opt/xnurse/former
@@ -102,4 +113,6 @@ expect "active" "$(server systemctl is-active xnurse-backup.timer)" "it repeats 
 probe="$(server curl -s -o /dev/null -w '%{http_code} %{size_download}' --cacert /etc/letsencrypt/live/x-coach.app/fullchain.pem \
   --resolve x-coach.app:443:127.0.0.1 https://x-coach.app/.env)"
 case "$probe" in "404 "???) pass "nginx refuses the names that robots ask for" ;; *) fail "robots: $probe" ;; esac
+expect "0" "$(server grep -c "xnurse-load\|^127.0.0.2" /var/log/nginx/xnurse.log || true)" "the load is not in the log of the visitors"
+expect "Currently banned:	0" "$(server fail2ban-client status xnurse-limits)" "no address was closed"
 echo "panel drill: every check passed"

@@ -13,6 +13,7 @@ import {
   databaseView, readBackups, query, type Reading,
 } from './database.ts';
 import Explorer, { askOf } from './explorer.ts';
+import Load, { follow, readKeys } from './load.ts';
 import {
   coreUse, diskUse, memoryUse, processView, type HostView, type ProcessView, type Snapshot,
 } from './metrics.ts';
@@ -69,9 +70,15 @@ export default class Agent {
 
   readonly #nginx = new Nginx();
 
+  readonly #load: Load;
+
   #database: { at: number; reading: Reading | null; view: DatabaseView | null } = {
     at: 0, reading: null, view: null,
   };
+
+  constructor(load: Load) {
+    this.#load = load;
+  }
 
   async snapshot(): Promise<Snapshot> {
     const processes = (await Promise.all(services.map((name) => Agent.#processes(name)))).flat();
@@ -90,6 +97,7 @@ export default class Agent {
       backup: backups[0] ?? null,
       backups,
       nginx,
+      load: this.#load.view(),
       jobs,
       mailWaiting,
     };
@@ -279,7 +287,16 @@ export default class Agent {
 }
 
 if (import.meta.main) {
-  const agent = new Agent();
+  const load = new Load({
+    keys: () => readKeys(`${state}/github-keys.json`),
+    renew: async () => {
+      await run(['/usr/bin/systemctl', 'start', 'xnurse-github-keys.service']);
+    },
+    start: follow,
+    file: '/var/lib/xnurse-load/runs.jsonl',
+    now: Date.now,
+  });
+  const agent = new Agent(load);
   const explorer = new Explorer(run, (sql) => administer(sql, 'xnurse'));
   Bun.serve({
     unix: '/run/xnurse-panel/agent.sock',
@@ -297,6 +314,12 @@ if (import.meta.main) {
       if (request.method === 'POST' && pathname === '/explore') {
         const ask = askOf(await request.json().catch(() => null));
         return ask ? Response.json(await explorer.tell(ask)) : new Response(null, { status: 400 });
+      }
+      if (request.method === 'POST' && pathname === '/load') {
+        const { token, size } = Object(await request.json().catch(() => null)) as {
+          token?: unknown; size?: unknown;
+        };
+        return Response.json(await load.tell(String(token ?? ''), size));
       }
       const name = pathname.slice('/actions/'.length);
       if (request.method === 'POST' && pathname.startsWith('/actions/') && isAction(name)) {

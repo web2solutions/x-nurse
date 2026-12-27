@@ -8,6 +8,7 @@ import Access, {
 import { guardedActions, isAction } from './actions.ts';
 import { askOf } from './explorer.ts';
 import Hub from './hub.ts';
+import type { LoadReply } from './load.ts';
 import type { Snapshot } from './metrics.ts';
 import FileStore from './store.ts';
 import type { Ask, Told } from './views.ts';
@@ -23,6 +24,8 @@ export type PanelPorts = {
   drawing: (text: string) => string;
   snapshot: () => Promise<Snapshot>;
   explore: (ask: Ask) => Promise<Told>;
+  /** An order of the CI (035/AC-017.17). Without a size it asks for the state. */
+  load: (token: string, size?: unknown) => Promise<LoadReply>;
   act: (name: string, settings?: unknown) => Promise<Reply>;
   /** The files of nginx in use, to read. */
   configuration: () => Promise<{ name: string; text: string }[]>;
@@ -86,6 +89,9 @@ export default class Panel {
     server: Pick<Server<Client>, 'upgrade'>,
   ): Promise<Response | undefined> {
     const { pathname } = new URL(request.url);
+    if (pathname === '/carga') {
+      return this.#order(request);
+    }
     const token = Panel.#token(request);
     const own = request.headers.get('origin') === this.#ports.origin;
     if (pathname === '/vivo') {
@@ -116,6 +122,26 @@ export default class Panel {
       return this.#page('entrar', '');
     }
     return pathname === '/' ? this.#page('painel', '') : this.#account('');
+  }
+
+  /** The only address for a program: no session, and an identity that GitHub signed. */
+  async #order(request: Request): Promise<Response> {
+    const [, token] = /^Bearer (\S{1,8000})$/u.exec(request.headers.get('authorization') ?? '') ?? [];
+    const { method } = request;
+    if (!token || (method !== 'GET' && method !== 'POST')) {
+      return Panel.#answer('', token ? 405 : 401);
+    }
+    // `false` is no size, and is refused. Without a size the agent tells the state.
+    const size: unknown = method === 'POST'
+      ? await request.json().catch(() => false) ?? false : undefined;
+    const { status, message, load } = await this.#ports.load(token, size)
+      .catch(() => ({ status: 503, message: 'the server did not answer', load: null }));
+    if (method === 'POST' || status === 403) {
+      const word = status === 403 ? 'refused' : status;
+      // The same line as a wrong password, for fail2ban.
+      this.#ports.log(`/carga ${word} from ${request.headers.get('x-real-ip') ?? ''}`);
+    }
+    return Panel.#answer(JSON.stringify({ message, load }), status, { 'content-type': 'application/json' });
   }
 
   async #post(request: Request, pathname: string, token: string | null): Promise<Response> {
@@ -317,6 +343,7 @@ if (import.meta.main) {
     snapshot: () => agent('/snapshot', 'GET') as Promise<Snapshot>,
     act: (name, settings) => agent(`/actions/${name}`, 'POST', settings) as Promise<Reply>,
     explore: (ask) => agent('/explore', 'POST', ask) as Promise<Told>,
+    load: (token, size) => agent('/load', 'POST', { token, size }) as Promise<LoadReply>,
     configuration: () => agent('/nginx', 'GET') as Promise<{ name: string; text: string }[]>,
     file: (name) => readFileSync(path.join(directory, name), 'utf8'),
     log: (text) => { process.stdout.write(`${text}\n`); },

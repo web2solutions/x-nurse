@@ -79,3 +79,24 @@ export type NginxView = {
 };
 
 export type JobsView = { active: number; failed: string[] };
+
+export type LoadPart = 'site' | 'app' | 'api';
+/** Why a stress test ended (035/AC-017.18). `busy`: a release or a copy was running. */
+export type LoadEnd = 'done' | 'limit' | 'stopped' | 'busy' | 'broken';
+export type LoadStep = {
+  visitors: number; seconds: number; requests: number; failed: number;
+  /** The time of half of the answers, and of nineteen in twenty. */
+  halfMs: number; slowMs: number;
+  parts: Record<LoadPart, number>;
+  cpuPercent: number;
+  /** The share of the program of the load itself. */
+  ownPercent: number;
+  memoryPercent: number;
+  held: boolean;
+};
+export type LoadRun = {
+  /** The number of the job of GitHub. */
+  job: string; at: number; visitors: number; seconds: number;
+  steps: LoadStep[]; end: LoadEnd | null;
+};
+export type LoadView = { now: LoadRun | null; history: LoadRun[] };

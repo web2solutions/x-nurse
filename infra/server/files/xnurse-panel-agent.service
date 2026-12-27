@@ -8,6 +8,9 @@ Description=X-Nurse panel agent
 Group=xnurse-panel
 RuntimeDirectory=xnurse-panel
 RuntimeDirectoryMode=0750
+# The results of the stress tests.
+StateDirectory=xnurse-load
+StateDirectoryMode=0700
 UMask=0007
 ExecStart=/opt/xnurse/bun/current/bun /usr/local/lib/xnurse/panel/agent.js
 Restart=always

@@ -1,0 +1,19 @@
+# 035/AC-017.17 (T-042), written by infra/server/setup.sh: the public keys with which GitHub signs the identity
+# of a job. The agent of the panel, which has no network, starts it when an order names an unknown key.
+[Unit]
+Description=X-Nurse public keys of GitHub
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl --fail --silent --show-error --proto =https --max-time 10 --max-filesize 100000 --output /var/lib/xnurse/github-keys.json.new https://token.actions.githubusercontent.com/.well-known/jwks
+ExecStart=/usr/bin/jq -e .keys[0].kid /var/lib/xnurse/github-keys.json.new
+ExecStart=/usr/bin/mv /var/lib/xnurse/github-keys.json.new /var/lib/xnurse/github-keys.json
+TimeoutStartSec=30
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/xnurse
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+UMask=0022

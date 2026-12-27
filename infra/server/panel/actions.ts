@@ -2,7 +2,7 @@
 export const actionNames = [
   'reload-api', 'reload-site', 'stop-api', 'stop-site', 'start-api', 'start-site',
   'release', 'return', 'update-on', 'update-off', 'nginx-reload', 'nginx-settings',
-  'queries-reset', 'backup',
+  'queries-reset', 'backup', 'load-stop',
 ] as const;
 
 export type ActionName = (typeof actionNames)[number];
@@ -60,6 +60,8 @@ export const commands: Readonly<Record<ActionName, readonly (readonly string[])[
     ['/usr/bin/test', '-e', '/etc/xnurse/backup.env'],
     [...alone, '/usr/bin/systemctl', 'start', 'xnurse-backup.service'],
   ],
+  // The program writes its last result before it ends.
+  'load-stop': [['/usr/bin/systemctl', 'stop', 'xnurse-load.service']],
   'queries-reset': [administer('SELECT pg_stat_statements_reset()')],
   'nginx-reload': [['/usr/sbin/nginx', '-tq'], ['/usr/bin/systemctl', 'reload', 'nginx']],
   // The values come after it, once they were checked. The lock is the one of setup.sh.

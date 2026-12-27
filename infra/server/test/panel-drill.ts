@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { chromium, expect, type Page } from '@playwright/test';
 import { codes } from '../panel/access.ts';
@@ -287,6 +287,58 @@ try {
   await expect(page.locator('#nginx-texts')).toContainText('keepalive_timeout 45s;');
   pass('the site comes back, nginx reloads, and its files are shown');
 
+  await view('Carga');
+  await expect(page.locator('#load-verdict')).toContainText('Nenhum teste ainda');
+  await expect(button('load-stop')).toBeDisabled();
+  // The script of the job itself, with an example signature.
+  const stress = (run: string, more = '') => new Promise<{ code: number; text: string }>((resolve) => {
+    const identity = `http://127.0.0.1:8099/?run=${run}${more}`;
+    execFile('docker', [
+      'exec', '-e', `ACTIONS_ID_TOKEN_REQUEST_URL=${identity}`, '-e', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN=drill',
+      '-e', 'STRESS_EVERY=2', env('PANEL_SERVER'), '/repo/infra/server/stress.sh', '40', '10',
+    ], { encoding: 'utf8' }, (error, out, wrong) => resolve({
+      code: error ? Number(error.code) : 0, text: `${out}${wrong}`,
+    }));
+  });
+  const stranger = await stress('6', '&workflow=web2solutions/x-nurse/.github/workflows/ci.yml@refs/heads/main');
+  expect(stranger.code).toBe(1);
+  expect(stranger.text).toContain('refused the order (403)');
+  await expect(page.locator('#load-state')).toHaveText('Nenhum teste');
+  pass('an order of another workflow starts nothing');
+  const first = stress('7');
+  await expect(page.locator('#load-state')).toHaveText('Em andamento', patient);
+  await expect(page.locator('#load-steps tr')).toHaveCount(2, patient);
+  expect((await stress('8')).text).toContain('refused the order (409)');
+  const { code: end, text: told } = await first;
+  if (end !== 0) {
+    process.stdout.write(told);
+  }
+  expect(end).toBe(0);
+  expect(told).toContain('every step held');
+  await expect(page.locator('#load-state')).toHaveText('Aguentou tudo', patient);
+  await expect(page.locator('#load-steps tr')).toHaveCount(4);
+  await expect(page.locator('#load-steps tr').last()).toContainText('40');
+  await expect(page.locator('#load-held')).toHaveText('40 ao mesmo tempo');
+  await expect(page.locator('#load-job')).toHaveAttribute('href', /actions\/runs\/7$/u);
+  // Far more than one address may ask, and none was refused.
+  const requests = Number(server(
+    'bash',
+    '-c',
+    'jq -s "[.[0].steps[].requests] | add" /var/lib/xnurse-load/runs.jsonl',
+  ));
+  expect(requests).toBeGreaterThan(5000);
+  expect(server('jq', '-s', '[.[0].steps[].failed] | add', '/var/lib/xnurse-load/runs.jsonl').trim()).toBe('0');
+  await shot(page, 'load');
+  pass(`the job orders the load, follows it, and ${requests} requests pass without a refusal`);
+  const second = stress('9');
+  await expect(page.locator('#load-state')).toHaveText('Em andamento', patient);
+  await button('load-stop').click();
+  await expect(notice).toHaveText('Teste de carga parado.', patient);
+  await expect(page.locator('#load-state')).toHaveText('Parado por você', patient);
+  expect((await second).text).toContain('stopped by the owner');
+  await expect(page.locator('#load-history tr')).toHaveCount(2);
+  pass('the owner stops the load, and the job ends with it');
+
   await view('Deploy');
   // The lab starts with it off.
   await button('update-on').click();
@@ -308,7 +360,7 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   // eslint-disable-next-line no-restricted-syntax
-  for (const name of ['Visão geral', 'Deploy', 'PostgreSQL', 'Dados', 'nginx', 'Servidor']) {
+  for (const name of ['Visão geral', 'Deploy', 'PostgreSQL', 'Dados', 'nginx', 'Carga', 'Servidor']) {
     /* eslint-disable no-await-in-loop */
     await view(name);
     expect(await page.evaluate(

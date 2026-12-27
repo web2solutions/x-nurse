@@ -260,7 +260,7 @@ set_services() {
 # no release replaces it. Bun makes one file of each program, so nothing is installed for it.
 set_panel() {
   local name target=/usr/local/lib/xnurse/panel units=() programs=()
-  for name in panel agent client/painel client/criar; do
+  for name in panel agent load-generator client/painel client/criar; do
     build_panel "$name"
     programs+=("$target/${name##*/}.js")
   done
@@ -332,7 +332,7 @@ set_mail() {
 
 set_jobs() {
   local unit timers=() targets=()
-  for unit in "$files"/jobs/* "$files"/xnurse-update.* "$files"/xnurse-backup.*; do
+  for unit in "$files"/jobs/* "$files"/xnurse-update.* "$files"/xnurse-backup.* "$files"/xnurse-github-keys.*; do
     put "$unit" "/etc/systemd/system/${unit##*/}"
     targets+=("/etc/systemd/system/${unit##*/}")
     case "$unit" in *.timer) timers+=("${unit##*/}") ;; esac

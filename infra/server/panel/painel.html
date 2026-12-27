@@ -18,6 +18,7 @@
       <a href="#postgresql">PostgreSQL</a>
       <a href="#dados">Dados</a>
       <a href="#nginx">nginx</a>
+      <a href="#carga">Carga</a>
     </nav>
     <a class="end" href="/conta">Minha conta</a>
     <form method="post" action="/sair"><button type="submit">Sair</button></form>
@@ -359,6 +360,54 @@
         <summary>Ver os arquivos em uso</summary>
         <div id="nginx-texts"></div>
       </details>
+    </div>
+
+    <div id="tela-carga" class="view" hidden>
+      <section id="load-verdict" class="card verdict" aria-label="O que fazer agora"></section>
+      <section class="card" aria-labelledby="load-title">
+        <h2 id="load-title">Teste de carga <span id="load-state" class="chip"></span></h2>
+        <p class="subtle">O GitHub só dá a ordem. Os pedidos nascem dentro do servidor e passam pelo nginx, pelo site,
+          pela API e pelo banco, como os de um visitante. Eles só leem, e não entram nos números das outras telas.</p>
+        <dl class="numbers">
+          <div><dt>Visitantes agora</dt><dd id="load-visitors">—</dd><dd class="subtle">Cada um pede a próxima página quando a última chega.</dd></div>
+          <div><dt>Pedidos</dt><dd id="load-pace">—</dd><dd class="subtle">Páginas, aplicativo e dados.</dd></div>
+          <div><dt>Mais lentos</dt><dd id="load-slow">—</dd><dd class="subtle">De cada 20 pedidos, 19 chegam antes disso. Até 3 s, aguenta.</dd></div>
+          <div><dt>O servidor aguenta</dt><dd id="load-held">—</dd><dd class="subtle">O maior degrau sem lentidão nem falhas.</dd></div>
+        </dl>
+        <p id="load-when" class="subtle"></p>
+        <div class="buttons">
+          <a class="button primary" href="https://github.com/web2solutions/x-nurse/actions/workflows/stress.yml" target="_blank" rel="noreferrer">Disparar no GitHub</a>
+          <button type="button" class="danger" data-action="load-stop">Parar o teste</button>
+          <a id="load-job" class="more" target="_blank" rel="noreferrer" hidden>Ver o job</a>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="load-steps-title">
+        <h2 id="load-steps-title">Degraus</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="load-steps-title">
+          <table>
+            <thead><tr>
+              <th scope="col">Visitantes</th><th scope="col">Pedidos por s</th><th scope="col">Metade em</th>
+              <th scope="col">Mais lentos</th><th scope="col">Site · App · API</th><th scope="col">Falhas</th>
+              <th scope="col">Processador</th><th scope="col">Memória</th><th scope="col">Resultado</th>
+            </tr></thead>
+            <tbody id="load-steps"></tbody>
+          </table>
+        </div>
+        <p id="no-load-step" class="subtle">Os degraus aparecem quando um teste começa.</p>
+      </section>
+      <section class="card" aria-labelledby="load-history-title">
+        <h2 id="load-history-title">Últimos testes</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="load-history-title">
+          <table>
+            <thead><tr>
+              <th scope="col">Quando</th><th scope="col">Aguentou</th><th scope="col">Pedidos por s</th>
+              <th scope="col">Mais lentos</th><th scope="col">Fim</th>
+            </tr></thead>
+            <tbody id="load-history"></tbody>
+          </table>
+        </div>
+        <p id="no-load" class="subtle">Nenhum teste ainda.</p>
+      </section>
     </div>
   </main>
 
