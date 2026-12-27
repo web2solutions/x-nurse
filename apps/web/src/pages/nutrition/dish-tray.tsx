@@ -16,6 +16,7 @@ import { Chips } from './chips';
 import { occasionNames } from './diet-text';
 import { dishName, plateOf } from './dish-data';
 import { useFoodShelf } from './use-nutrition';
+import { say } from '../../say';
 
 /** A dish in the hand of the member, on its way to a space of the week (029/FR-021). */
 export type TrayDish = {
@@ -96,14 +97,14 @@ export function DishTray({
   const dishes = [...(kind === '' || kind === own ? saved : []), ...(kind === own ? [] : catalog)];
   return (
     <Card className="p-4 sm:p-5" data-testid="dish-tray">
-      <section aria-label="Pratos para pôr na semana" className="space-y-3">
+      <section aria-label={say('Pratos para pôr na semana')} className="space-y-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h2 className="mr-auto text-lg font-semibold">Ponha um prato na semana</h2>
+          <h2 className="mr-auto text-lg font-semibold">{say('Ponha um prato na semana')}</h2>
           <Input
             type="search"
             className="w-full sm:w-56"
-            aria-label="Buscar prato"
-            placeholder="Buscar prato"
+            aria-label={say('Buscar prato')}
+            placeholder={say('Buscar prato')}
             data-testid="tray-search"
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -111,35 +112,35 @@ export function DishTray({
         </div>
         <Chips
           quiet
-          legend="Tipo de prato"
+          legend={say('Tipo de prato')}
           name="tray-kind"
           value={kind}
           onChange={setKind}
           options={[
-            { value: '', label: 'Tudo' },
-            ...(shelf.data?.savedMeals.length ? [{ value: own, label: 'Meus' }] : []),
+            { value: '', label: say('Tudo') },
+            ...(shelf.data?.savedMeals.length ? [{ value: own, label: say('Meus') }] : []),
             ...Object.entries(occasionNames).map(([value, label]) => ({ value, label })),
           ]}
         />
         {held === null ? (
-          <p className="text-sm text-muted">Arraste um prato até o espaço, ou toque no prato e depois no espaço.</p>
+          <p className="text-sm text-muted">{say('Arraste um prato até o espaço, ou toque no prato e depois no espaço.')}</p>
         ) : (
           <p role="status" className="sticky top-2 flex items-center gap-2 rounded-lg border border-primary-text bg-elevated p-2 pl-3 text-sm" data-testid="tray-held">
             <span className="flex-1">
               <span className="font-semibold">{dishName(held.name).dish}</span>
-              {' na mão. Escolha o espaço da semana.'}
+              {say(' na mão. Escolha o espaço da semana.')}
             </span>
-            <Button variant="ghost" size="icon" aria-label="Soltar o prato" onClick={() => onHold(null)}><X /></Button>
+            <Button variant="ghost" size="icon" aria-label={say('Soltar o prato')} onClick={() => onHold(null)}><X /></Button>
           </p>
         )}
         {list.isError && kind !== own ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-            <p>Não foi possível abrir os pratos.</p>
-            <Button size="sm" variant="outline" onClick={() => { list.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+            <p>{say('Não foi possível abrir os pratos.')}</p>
+            <Button size="sm" variant="outline" onClick={() => { list.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
           </div>
         ) : null}
         {dishes.length === 0 && (kind === own || list.data !== undefined)
-          ? <p className="text-sm text-muted">Nenhum prato com essa busca.</p> : null}
+          ? <p className="text-sm text-muted">{say('Nenhum prato com essa busca.')}</p> : null}
         <ul className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2" aria-busy={list.isPlaceholderData}>
           {dishes.map((dish) => {
             const up = held?.key === dish.key;
@@ -175,7 +176,7 @@ export function DishTray({
                   <DishPlate foods={dish.plate} className="pointer-events-none max-w-20" />
                   <span className="line-clamp-2 font-medium leading-tight">{dishName(dish.name).dish}</span>
                   <span className="mt-auto tabular-nums text-muted">
-                    {dish.calories === null ? 'energia não publicada' : `${formatNumber(dish.calories, 0)} kcal`}
+                    {dish.calories === null ? say('energia não publicada') : `${formatNumber(dish.calories, 0)} kcal`}
                   </span>
                 </div>
               </li>

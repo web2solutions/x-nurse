@@ -46,11 +46,13 @@ function operators(): OperatorSignIn {
 
 function professionals(): OperatorSignIn {
   return {
-    session: async (token: string) => (
-      token === 'pro'
-        ? { id: professionalId, email: 'pro@example.com', roles: [] }
-        : null
-    ),
+    session: async (token: string) => {
+      if (token === 'pro') return { id: professionalId, email: 'pro@example.com', roles: [] };
+      if (token === 'pending') {
+        return { id: professionalId, email: 'pending@example.com', roles: ['unapproved'] };
+      }
+      return null;
+    },
   } as unknown as OperatorSignIn;
 }
 
@@ -277,6 +279,10 @@ describe('attendance controller (023/FR-014, FR-015)', () => {
       headers: { authorization: 'Bearer nope' },
       body: { grantId },
     }))).status).toBe(401);
+    expect((await controller.createForProfessional(request({
+      headers: { authorization: 'Bearer pending' },
+      body: { grantId },
+    }))).status).toBe(404);
     expect((await controller.createForProfessional(request({
       headers: asPro,
       body: {},

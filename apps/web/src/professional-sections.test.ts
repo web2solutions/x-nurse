@@ -102,6 +102,8 @@ describe('024/FR-006 professional granted sections', () => {
   test('024/AC-006.2 renders every granted section, filled and empty', async () => {
     FrontEndCoverage.ensureDom();
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+    const { default: FormatLocale } = await import('./format');
+    FormatLocale.set('pt');
     const { act } = await import('react');
     const { createRoot } = await import('react-dom/client');
     const host = document.createElement('div');

@@ -207,6 +207,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@x-nurse/contracts": "workspace:*",
+        "@x-nurse/i18n": "workspace:*",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "d3-scale": "^4.0.3",

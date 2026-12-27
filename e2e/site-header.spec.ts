@@ -201,7 +201,7 @@ test('005/AC-035.2 AC-035.3 AC-035.5 Catálogos works by pointer and keyboard an
     await page.keyboard.press('Tab');
     await expect(listed.first()).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/peptideos$/u);
+    await expect(page).toHaveURL(/\/pt\/peptides$/u);
     await expect(listed).toHaveCount(0);
     await control.click();
     await expect(listed.first()).toHaveAttribute('aria-current', 'page');
@@ -241,12 +241,12 @@ test('005/AC-035.4 a phone opens the menu and the search over the page', async (
     expect(await heading.boundingBox()).toEqual(before);
     await field.fill('termo-sem-resultado');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/busca\?/u);
+    await expect(page).toHaveURL(/\/pt\/search\?/u);
     await expect(field).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Abrir menu' }).click();
     await menu.getByRole('link', { name: 'Stacks' }).click();
-    await expect(page).toHaveURL(/\/stacks$/u);
+    await expect(page).toHaveURL(/\/pt\/stacks$/u);
     await expect(menu).toBeHidden();
   });
 });

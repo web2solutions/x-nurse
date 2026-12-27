@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { Combo, Reference } from '../../../guide-model';
+import { useUiDate, useUiSay } from '../../../ui-locale';
 import { CopyValue } from './guide-chrome';
 
 /**
@@ -10,6 +11,7 @@ import { CopyValue } from './guide-chrome';
  * ring. Names that match a catalog product link to its guide. No price, no purchase.
  */
 export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: Combo[]; hrefFor: Record<string, string> }) {
+  const say = useUiSay();
   const [group, setGroup] = useState<'all' | Combo['group']>('all');
   const [focus, setFocus] = useState<string>(combos[0]?.name ?? '');
   if (!combos.length) return null;
@@ -24,11 +26,11 @@ export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: 
   const current = shown.find((combo) => combo.name === focus) ?? shown[0] ?? null;
   const groups = [...new Set(combos.map((combo) => combo.group))];
   return <div data-testid="combo-network">
-    {groups.length > 1 ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar combinações">
-      {(['all', ...groups] as const).map((item) => <button type="button" key={item} aria-pressed={group === item} onClick={() => setGroup(item)} className="min-h-9 rounded-full border border-border px-3 text-xs transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10">{item === 'all' ? 'Todas' : item === 'peptide' ? 'Peptídeos' : 'Suplementos'}</button>)}
+    {groups.length > 1 ? <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={say('Filtrar combinações')}>
+      {(['all', ...groups] as const).map((item) => <button type="button" key={item} aria-pressed={group === item} onClick={() => setGroup(item)} className="min-h-9 rounded-full border border-border px-3 text-xs transition hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10">{item === 'all' ? say('Todas') : item === 'peptide' ? say('Peptídeos') : say('Suplementos')}</button>)}
     </div> : null}
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-      <svg viewBox="0 0 400 400" className="mx-auto h-auto w-full max-w-[420px]" role="img" aria-label={`${name} e ${shown.length} combinações descritas`}>
+      <svg viewBox="0 0 400 400" className="mx-auto h-auto w-full max-w-[420px]" role="img" aria-label={`${name} ${say('e')} ${shown.length} ${say('combinações descritas')}`}>
         <circle cx="200" cy="200" r="105" fill="none" className="stroke-border" strokeDasharray="3 5" />
         <circle cx="200" cy="200" r="165" fill="none" className="stroke-border" strokeDasharray="3 5" />
         {shown.map((combo, index) => {
@@ -44,13 +46,13 @@ export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: 
         <text x="200" y="204" textAnchor="middle" className="fill-foreground text-[12px] font-semibold">{name.length > 12 ? `${name.slice(0, 11)}…` : name}</text>
       </svg>
       <div className="min-w-0">
-        <div role="tablist" aria-label="Combinações descritas" className="flex flex-wrap gap-1">
+        <div role="tablist" aria-label={say('Combinações descritas')} className="flex flex-wrap gap-1">
           {shown.map((combo) => <button key={combo.name} type="button" role="tab" aria-selected={current?.name === combo.name} aria-label={combo.reason ? `${combo.name}. ${combo.reason}` : combo.name} onClick={() => setFocus(combo.name)} className="min-h-9 rounded-lg border border-border px-2 text-left text-[11px] aria-selected:border-accent aria-selected:bg-accent/10">{combo.name}</button>)}
         </div>
         {current ? <div role="tabpanel" className="mt-3 rounded-xl border border-border p-3">
-          <p className="flex items-center gap-2 text-sm font-semibold">{current.name}<span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${current.group === 'peptide' ? 'bg-accent/10 text-accent' : 'bg-info/10 text-info'}`}>{current.group === 'peptide' ? 'peptídeo' : 'suplemento'}</span></p>
-          <p className="mt-2 text-sm leading-snug">{current.reason || 'Associação citada sem justificativa no registro.'}</p>
-          {hrefFor[current.name.toLowerCase()] ? <a href={hrefFor[current.name.toLowerCase()]} className="mt-2 inline-block text-xs text-accent hover:underline">Ver ficha</a> : null}
+          <p className="flex items-center gap-2 text-sm font-semibold">{current.name}<span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${current.group === 'peptide' ? 'bg-accent/10 text-accent' : 'bg-info/10 text-info'}`}>{current.group === 'peptide' ? say('peptídeo') : say('suplemento')}</span></p>
+          <p className="mt-2 text-sm leading-snug">{current.reason || say('Associação citada sem justificativa no registro.')}</p>
+          {hrefFor[current.name.toLowerCase()] ? <a href={hrefFor[current.name.toLowerCase()]} className="mt-2 inline-block text-xs text-accent hover:underline">{say('Ver ficha')}</a> : null}
         </div> : null}
       </div>
     </div>
@@ -59,13 +61,14 @@ export function ComboNetwork({ name, combos, hrefFor }: { name: string; combos: 
 
 /** Bibliography entries with year sort and DOI/PMID links; a plain search link otherwise. */
 export function ReferenceList({ references }: { references: Reference[] }) {
+  const say = useUiSay();
   const [order, setOrder] = useState<'index' | 'year'>('index');
   if (!references.length) return null;
   const sorted = [...references].sort((a, b) => order === 'year' ? (b.year ?? 0) - (a.year ?? 0) : a.index - b.index);
   return <div data-testid="reference-list">
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h3 className="text-sm font-semibold">Bibliografia do registro</h3>
-      <label className="text-xs text-muted">Ordenar <select value={order} onChange={(event) => setOrder(event.target.value as 'index' | 'year')} className="ml-1 min-h-9 rounded-lg border border-border bg-card px-2 text-xs text-foreground"><option value="index">Numeração</option><option value="year">Mais recentes</option></select></label>
+      <h3 className="text-sm font-semibold">{say('Bibliografia do registro')}</h3>
+      <label className="text-xs text-muted">{say('Ordenar')} <select value={order} onChange={(event) => setOrder(event.target.value as 'index' | 'year')} className="ml-1 min-h-9 rounded-lg border border-border bg-card px-2 text-xs text-foreground"><option value="index">{say('Numeração')}</option><option value="year">{say('Mais recentes')}</option></select></label>
     </div>
     <ol className="space-y-3 text-sm">
       {sorted.map((reference) => <li key={`${reference.index}-${reference.text.slice(0, 24)}`} className="flex gap-3">
@@ -75,7 +78,7 @@ export function ReferenceList({ references }: { references: Reference[] }) {
           <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted">
             {reference.year ? <span className="font-mono">{reference.year}</span> : null}
             {reference.journal ? <span>{reference.journal}</span> : null}
-            {reference.link ? <a href={reference.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">{/doi\.org/u.test(reference.link) ? 'DOI' : /\/\d+\/$/u.test(reference.link) ? 'PubMed' : 'Buscar no PubMed'}<ExternalLink className="size-3" aria-hidden /></a> : null}
+            {reference.link ? <a href={reference.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline">{/doi\.org/u.test(reference.link) ? 'DOI' : /\/\d+\/$/u.test(reference.link) ? say("PubMed") : say('Buscar no PubMed')}<ExternalLink className="size-3" aria-hidden /></a> : null}
           </p>
         </div>
       </li>)}
@@ -108,6 +111,7 @@ function FactValue({ row }: { row: DetailRow }) {
 }
 
 function FactTile({ row }: { row: DetailRow }) {
+  const say = useUiSay();
   let valueClass = 'mt-1 break-words font-mono text-sm';
   if (row.formula) valueClass = 'mt-1';
   else if (row.phrase) valueClass = 'mt-1 text-sm leading-snug';
@@ -146,37 +150,38 @@ function shiftDay(date: Date, days: number): Date {
   return copy;
 }
 
-function dayLabel(date: Date): string {
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
-}
 
 /** Discard day from a mixing day and the published shelf range. Starts today. Local only. */
 export function DiscardDate({ minDays, maxDays }: { minDays: number; maxDays: number }) {
+  const say = useUiSay();
+  const date = useUiDate();
+  const dayLabel = (value: Date) => date(value, { day: '2-digit', month: 'short', year: 'numeric' });
   const [mixed, setMixed] = useState(noonToday);
   const step = 'inline-flex size-10 items-center justify-center rounded-xl border border-border text-lg';
   return <div className="py-2" data-testid="discard-date">
-    <p className="text-xs text-muted">Data em que o frasco foi preparado</p>
+    <p className="text-xs text-muted">{say('Data em que o frasco foi preparado')}</p>
     <div className="mt-1 flex items-center gap-2">
-      <button type="button" className={step} aria-label="Dia anterior" onClick={() => setMixed((current) => shiftDay(current, -1))}>−</button>
+      <button type="button" className={step} aria-label={say('Dia anterior')} onClick={() => setMixed((current) => shiftDay(current, -1))}>−</button>
       <p className="font-mono text-sm">{dayLabel(mixed)}</p>
-      <button type="button" className={step} aria-label="Dia seguinte" onClick={() => setMixed((current) => shiftDay(current, 1))}>+</button>
+      <button type="button" className={step} aria-label={say('Dia seguinte')} onClick={() => setMixed((current) => shiftDay(current, 1))}>+</button>
     </div>
-    <p className="mt-3 text-sm" aria-live="polite">{minDays === maxDays ? <>Descarte descrito em <strong className="font-mono">{dayLabel(shiftDay(mixed, maxDays))}</strong>.</> : <>Descarte descrito entre <strong className="font-mono">{dayLabel(shiftDay(mixed, minDays))}</strong> e <strong className="font-mono">{dayLabel(shiftDay(mixed, maxDays))}</strong>.</>}</p>
+    <p className="mt-3 text-sm" aria-live="polite">{minDays === maxDays ? <>{say('Descarte descrito em')} <strong className="font-mono">{dayLabel(shiftDay(mixed, maxDays))}</strong>.</> : <>{say('Descarte descrito entre')} <strong className="font-mono">{dayLabel(shiftDay(mixed, minDays))}</strong> {say('e')} <strong className="font-mono">{dayLabel(shiftDay(mixed, maxDays))}</strong>.</>}</p>
   </div>;
 }
 
 /** Blend components: choose one to see its own published facts. */
 export function BlendPicker({ components }: { components: { slug: string; name: string; href?: string; facts: [string, string][] }[] }) {
+  const say = useUiSay();
   const [current, setCurrent] = useState(0);
   if (!components.length) return null;
   const component = components[current];
   return <div data-testid="blend-picker">
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Componentes da mistura">
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label={say('Componentes da mistura')}>
       {components.map((item, index) => <button type="button" role="tab" key={item.slug} aria-selected={index === current} onClick={() => setCurrent(index)} className="min-h-10 rounded-xl border border-border px-3 text-xs font-medium transition hover:border-accent aria-selected:border-accent aria-selected:bg-accent/10">{item.name}</button>)}
     </div>
     <div role="tabpanel" className="mt-4 rounded-2xl border border-border bg-card/50 p-4">
-      {component.facts.length ? <dl className="grid gap-3 sm:grid-cols-3">{component.facts.map(([label, value]) => <div key={label}><dt className="text-[11px] text-muted">{label}</dt><dd className="font-mono text-sm">{value}</dd></div>)}</dl> : <p className="text-xs text-muted">Este componente ainda não tem dados resumidos.</p>}
-      {component.href ? <a href={component.href} className="mt-4 inline-block text-xs text-accent hover:underline">Abrir a ficha de {component.name}</a> : null}
+      {component.facts.length ? <dl className="grid gap-3 sm:grid-cols-3">{component.facts.map(([label, value]) => <div key={label}><dt className="text-[11px] text-muted">{say(label)}</dt><dd className="font-mono text-sm">{value}</dd></div>)}</dl> : <p className="text-xs text-muted">{say('Este componente ainda não tem dados resumidos.')}</p>}
+      {component.href ? <a href={component.href} className="mt-4 inline-block text-xs text-accent hover:underline">{say('Abrir a ficha de')} {component.name}</a> : null}
     </div>
   </div>;
 }

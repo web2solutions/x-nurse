@@ -4,7 +4,7 @@
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-25
 - **Last updated:** 2026-12-25
-- **Related:** [005 Public site](../005-public-site/spec.md), [001 MVP domain](../001-mvp-domain/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [021 Professional access](../021-nutrition-access-barcode-photo/spec.md), [028 Professional dashboard](../028-professional-dashboard/spec.md), [033 Professional clinic](../033-professional-clinic/spec.md), [decision 0027](../../decisions/0027-product-english-only.md), [decision 0048](../../decisions/0048-bilingual-site-and-customer-area.md), XNU-349
+- **Related:** [005 Public site](../005-public-site/spec.md), [001 MVP domain](../001-mvp-domain/spec.md), [009 Interface experience](../009-interface-experience/spec.md), [021 Professional access](../021-nutrition-access-barcode-photo/spec.md), [033 Professional clinic](../033-professional-clinic/spec.md), [decision 0027](../../decisions/0027-product-english-only.md), [decision 0061](../../decisions/0061-bilingual-site-and-customer-area.md), XNU-349
 
 ## 1. Problem
 

@@ -228,7 +228,7 @@ test('005/AC-026.1 AC-026.2 AC-026.3 AC-026.4 AC-026.5 AC-026.6 a recommendation
   // AC-026.2: the recommendation names the publication and no commercial source.
   await expect(section).not.toContainText('PubChem');
   await expect(section).not.toContainText('Comunidade');
-  await expect(section.getByRole('link', { name: 'Open publication' }))
+  await expect(section.getByRole('link', { name: 'Abrir publicação' }))
     .toHaveAttribute('href', `https://doi.org/10.0000/rec-${suffix}`);
   await expect(page.getByText(FR021_NOTICE)).toHaveCount(0);
 

@@ -27,7 +27,7 @@ export function timedForms(products: readonly Product[], locale?: Locale): Timed
     slug: product.slug,
     name: product.name,
     href: hrefFor(product),
-    range: rangeLabel(one),
+    range: rangeLabel(one, locale ?? 'pt'),
   }))).sort((a, b) => a.high - b.high || a.name.localeCompare(b.name, 'pt-BR'));
 }
 

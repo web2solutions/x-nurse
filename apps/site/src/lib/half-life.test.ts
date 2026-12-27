@@ -38,7 +38,7 @@ describe('published half-lives (005/AC-028.6)', () => {
   });
 
   test('writes time and shares in Portuguese', () => {
-    expect([0, 0.5, 9, 60].map(timeLabel)).toEqual(['0 h', '30 min', '9 h', '2,5 dias']);
+    expect([0, 0.5, 9, 60].map((hours) => timeLabel(hours))).toEqual(['0 h', '30 min', '9 h', '2,5 dias']);
     expect(rangeLabel({ low: 9, high: 9 })).toBe('9 h');
     expect(rangeLabel({ low: 48, high: 72 })).toBe('2–3 dias');
     expect(rangeLabel({ low: 36, high: 48 })).toBe('36 h a 2 dias');

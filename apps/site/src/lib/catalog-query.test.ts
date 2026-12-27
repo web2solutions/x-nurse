@@ -81,6 +81,10 @@ describe('C1–C8: public catalog query', () => {
     expect(readQuery({ tipo: 'inventado' }, harm).tipo).toBe('');
     expect(queryHref(harm, readQuery({ tipo: 'peptideo' }, harm))).toBe(`${harm}?tipo=peptideo`);
     expect(queryHref(harm, readQuery({ vista: 'grade' }, harm))).toBe(`${harm}?vista=grade`);
+    // 032/FR-004: the public prefixed list keeps the same default view.
+    expect(queryHref('/pt/harm-control', readQuery({}, harm))).toBe('/pt/harm-control');
+    expect(queryHref('/en/harm-control', readQuery({}, harm), { vista: 'grade' }))
+      .toBe('/en/harm-control?vista=grade');
     expect(queryHref('/peptideos', query, {
       categoria: 'sono', via: 'SC', status: 'Pesquisa', q: 'a b',
     }))

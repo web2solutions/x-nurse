@@ -50,8 +50,8 @@ const dashboard: NavItem = { href: '/profissional', label: 'Painel', icon: <Layo
 const patients: NavItem = { href: '/pacientes', label: 'Pacientes', icon: <Stethoscope /> };
 const professionalNav: NavItem[] = [dashboard, patients];
 
-function speak(items: NavItem[], say: (source: string) => string): NavItem[] {
-  return items.map((item) => ({ ...item, label: say(item.label) }));
+function speak(items: NavItem[], translate: (source: string) => string): NavItem[] {
+  return items.map((item) => ({ ...item, label: translate(item.label) }));
 }
 
 function screenTitle(pathname: string, items: NavItem[]): string {
@@ -61,13 +61,33 @@ function screenTitle(pathname: string, items: NavItem[]): string {
 
 /** Sticky header content: brand mark on mobile and screen title everywhere. Group context
  * returns with the real group API (XNU-56); no placeholder identity in the topbar. */
-function Topbar({ pathname, items }: { pathname: string; items: NavItem[] }) {
+function Topbar({
+  pathname, items, homeHref, homeLabel, signOutLabel, onSignOut,
+}: {
+  pathname: string;
+  items: NavItem[];
+  homeHref: string;
+  homeLabel: string;
+  signOutLabel: string;
+  onSignOut: () => void;
+}) {
   return (
     <>
-      <span className="lg:hidden"><Logo /></span>
+      <RouterLink href={homeHref} className="lg:hidden" aria-label={homeLabel}>
+        <Logo />
+      </RouterLink>
       <p data-testid="topbar-title" className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{screenTitle(pathname, items)}</p>
       <LanguageSelector />
       <AppearanceControl inline />
+      <Button
+        variant="ghost"
+        size="icon"
+        className="lg:hidden"
+        aria-label={signOutLabel}
+        onClick={onSignOut}
+      >
+        <LogOut />
+      </Button>
     </>
   );
 }
@@ -75,7 +95,7 @@ function Topbar({ pathname, items }: { pathname: string; items: NavItem[] }) {
 export function CustomerShell() {
   const { pathname } = useLocation();
   const go = useNavigate();
-  const { say } = useLocale();
+  const { say: translate } = useLocale();
   const { state, signOut } = useSession();
   const email = state.status === 'signed_in' ? state.session.email : '';
   const token = state.status === 'signed_in' ? state.session.accessToken : '';
@@ -86,25 +106,35 @@ export function CustomerShell() {
     retry: false,
   });
   const approved = professional.data?.status === 'approved';
+  const homeHref = approved ? '/profissional' : '/hoje';
+  const homeLabel = approved ? translate('Professional area home') : translate('Customer area home');
+  const leave = () => {
+    go('/entrar', { replace: true });
+    void signOut();
+  };
   const items = speak(approved
     ? [...main, ...professionalNav, ...track, ...account]
-    : [...main, ...track, ...account], say);
-  const spokenMain = speak(main, say);
-  const spokenTrack = speak(track, say);
-  const spokenAccount = speak(account, say);
-  const spokenProfessional = speak(professionalNav, say);
-  const spokenDashboard = speak([dashboard], say)[0] ?? dashboard;
-  const spokenPatients = speak([patients], say)[0] ?? patients;
+    : [...main, ...track, ...account], translate);
+  const spokenMain = speak(main, translate);
+  const spokenTrack = speak(track, translate);
+  const spokenAccount = speak(account, translate);
+  const spokenProfessional = speak(professionalNav, translate);
+  const spokenDashboard = speak([dashboard], translate)[0] ?? dashboard;
+  const spokenPatients = speak([patients], translate)[0] ?? patients;
   return (
     <AppShell
       current={pathname}
       Link={RouterLink}
-      brand={<Logo />}
+      brand={(
+        <RouterLink href={homeHref} aria-label={homeLabel}>
+          <Logo />
+        </RouterLink>
+      )}
       nav={[
         { items: spokenMain },
-        ...(approved ? [{ title: say('Profissional'), items: spokenProfessional }] : []),
-        { title: say('Acompanhar'), items: spokenTrack },
-        { title: say('Conta'), items: spokenAccount },
+        ...(approved ? [{ title: translate('Profissional'), items: spokenProfessional }] : []),
+        { title: translate('Acompanhar'), items: spokenTrack },
+        { title: translate('Conta'), items: spokenAccount },
       ]}
       mobileNav={[
         approved ? spokenDashboard : spokenMain[0]!,
@@ -119,17 +149,23 @@ export function CustomerShell() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label={say('Sair')}
-            onClick={() => {
-              go('/entrar', { replace: true });
-              void signOut();
-            }}
+            aria-label={translate('Sair')}
+            onClick={leave}
           >
             <LogOut />
           </Button>
         </div>
       )}
-      topbar={<Topbar pathname={pathname} items={items} />}
+      topbar={(
+        <Topbar
+          pathname={pathname}
+          items={items}
+          homeHref={homeHref}
+          homeLabel={homeLabel}
+          signOutLabel={translate('Sair')}
+          onSignOut={leave}
+        />
+      )}
     >
       {/* key remounts on navigation; the transition is transform/opacity only,
           so no layout shift */}

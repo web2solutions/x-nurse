@@ -4,7 +4,7 @@ import { Check, Copy, ShieldCheck } from 'lucide-react';
 import { ApiFailure, type GrantSectionValue } from '@x-nurse/contracts';
 import { Button, Field, Input } from '@x-nurse/ui';
 import { api } from '../../api';
-import { EnglishFormat } from '../../format';
+import { FormatLocale } from '../../format';
 import { NutritionNav } from '../nutrition-hooks';
 import { useToken } from '../training-hooks';
 import { GrantCard } from './access-grant';
@@ -19,7 +19,7 @@ import { say } from '../../say';
 const linkOf = (token: string) => {
   const { origin } = window.location;
   const root = origin && origin !== 'null' ? origin : '';
-  return `${root}${import.meta.env.BASE_URL}profissional/convite#${token}`;
+  return `${root}${import.meta.env.BASE_URL}${'profissional/convite#'}${token}`;
 };
 
 /** The link is shown once: the server keeps only its hash. */
@@ -40,7 +40,7 @@ function InvitationLink({ url }: { url: string }) {
         </div>
         <Button variant="outline" onClick={copy} aria-live="polite">
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? say('Copied') : say('Copy')}
         </Button>
       </div>
     </div>
@@ -65,7 +65,7 @@ export function NutritionAccessPage() {
     setNotice(null);
     setProblem(null);
     action(token).then(() => setNotice(done), (error: unknown) => {
-      setProblem(error instanceof ApiFailure && error.code === 'not_found' ? grantCopy.gone : grantCopy.failed);
+      setProblem(error instanceof ApiFailure && error.code === 'not_found' ? say(grantCopy.gone) : say(grantCopy.failed));
     }).finally(() => {
       setBusy(false);
       client.invalidateQueries({ queryKey: ['nutrition-grants'] }).catch(() => undefined);
@@ -74,7 +74,7 @@ export function NutritionAccessPage() {
   const invite = () => run(async (bearer) => {
     const made = await api.inviteProfessional(bearer, { sections, periodDays: daysOf(period) });
     setLink(linkOf(made.token));
-  }, 'Invitation created.');
+  }, say('Invitation created.'));
 
   const list = () => {
     if (grants.isError) {
@@ -107,7 +107,7 @@ export function NutritionAccessPage() {
           <h1 className="text-2xl font-semibold tracking-tight">{say('Professional access')}</h1>
           <p className="mt-1 flex items-start gap-2 text-sm text-muted">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-            {grantCopy.rule}
+            {say(grantCopy.rule)}
           </p>
         </div>
         {problem === null ? null : <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{problem}</p>}
@@ -116,13 +116,21 @@ export function NutritionAccessPage() {
           <h2 id="grants-title" className="text-base font-semibold">{say('Who has access')}</h2>
           {list()}
         </section>
-        <Section title={say('Invite a professional')} note={grantCopy.invite} testId="grant-invite">
+        <Section title={say('Invite a professional')} note={say(grantCopy.invite)} testId="grant-invite">
           <SectionChecks name="invite-section" chosen={sections} onChange={setSections} />
           <div className="space-y-2">
             <p className="text-sm font-medium" aria-hidden>{say('For how long')}</p>
-            <Choice label={say('For how long')} name="invite-period" options={periods} value={period} onChange={setPeriod} />
+            <Choice
+              label={say('For how long')}
+              name="invite-period"
+              options={periods.map((one) => ({ id: one.id, label: say(one.label) }))}
+              value={period}
+              onChange={setPeriod}
+            />
           </div>
-          <Button onClick={invite} disabled={busy || sections.length === 0} data-testid="grant-create">{say('Create invitation')}</Button>
+          <Button onClick={invite} disabled={busy || sections.length === 0} data-testid="grant-create">
+            {say('Create invitation')}
+          </Button>
           {sections.length === 0 ? <p className="text-sm text-muted">{say('Select at least one part.')}</p> : null}
           <p className="text-xs text-muted">{say('A new invitation replaces the one nobody accepted yet.')}</p>
           {link === null ? null : <InvitationLink key={link} url={link} />}
@@ -136,10 +144,10 @@ export function NutritionAccessPage() {
               <li key={read.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
                 <span className="min-w-0 break-words">
                   <span className="font-medium">{read.professionalName}</span>
-                  {` · ${grantCopy.sections[read.section].name}`}
+                  {` · ${say(grantCopy.sections[read.section].name)}`}
                 </span>
                 <time dateTime={read.readAt} className="tabular-nums text-muted">
-                  {EnglishFormat.moment(new Date(read.readAt))}
+                  {new Date(read.readAt).toLocaleString(FormatLocale.tag())}
                 </time>
               </li>
             ))}

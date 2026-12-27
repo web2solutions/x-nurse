@@ -1,6 +1,7 @@
 import type { DietPageView } from '@x-nurse/contracts';
 import { formatNumber } from '../../format';
 import type { Meal } from './meal-data';
+import { say } from '../../say';
 
 export type Tray = NonNullable<DietPageView['tray']>;
 export type TrayFood = Tray['foods'][number];
@@ -72,21 +73,21 @@ export function goalsOf(
   return [
     {
       key: 'foods',
-      text: `${leastFoods} alimentos ou mais`,
+      text: `${leastFoods}${say(' alimentos ou mais')}`,
       now: String(meal.foods),
       met: meal.foods >= leastFoods,
     },
     {
       key: 'energy',
       text: most === null
-        ? `${leastEnergy} kcal ou mais`
-        : `De ${leastEnergy} a ${formatNumber(most, 0)} kcal, o que falta hoje`,
+        ? `${leastEnergy}${say(' kcal ou mais')}`
+        : `${say('De ')}${leastEnergy} a ${formatNumber(most, 0)}${say(' kcal, o que falta hoje')}`,
       now: `${formatNumber(calories, 0)} kcal`,
       met: calories >= leastEnergy && (most === null || calories <= most),
     },
     ...maxCarbohydrate === null ? [] : [{
       key: 'carbohydrate',
-      text: `Até ${maxCarbohydrate} g de carboidrato`,
+      text: `${say('Até ')}${maxCarbohydrate}${say(' g de carboidrato')}`,
       now: `${formatNumber(carbohydrate)} g`,
       met: meal.foods > 0 && carbohydrate <= maxCarbohydrate,
     }],

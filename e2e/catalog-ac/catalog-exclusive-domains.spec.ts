@@ -414,7 +414,7 @@ test('023 exclusive lists, leftover diary meal, sourced nutrient, and no source 
   await expect(page.getByRole('link', { name: 'Proviron' })).toBeVisible();
   await page.goto(`${ptSite(site, '/esteroides')}/proviron`);
   await expect(page.getByText(steroidCollateral)).toBeVisible();
-  await page.goto(`${site}/sarms`);
+  await page.goto(ptSite(site, '/sarms'));
   await expect(page.getByRole('link', { name: 'AC-262536' })).toBeVisible();
   await page.goto(`${ptSite(site, '/peptideos')}`);
   await expect(page.getByRole('link', { name: 'BPC-157' })).toBeVisible();

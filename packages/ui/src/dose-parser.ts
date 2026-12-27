@@ -4,9 +4,12 @@ export type GuideScalar = string | number | null;
 export type Dose = { mcg: number; unit: 'mcg' | 'mg'; raw: string };
 export type DoseRange = { min: Dose; max: Dose; raw: string };
 
-/** Portuguese number formatting with at most `digits` decimals. */
+/** Number formatting with at most `digits` decimals. Follows the document language (032/FR-003). */
 export function formatNumber(value: number, digits = 2): string {
-  return Number(value.toFixed(digits)).toLocaleString('pt-BR');
+  const tag = (typeof document === 'undefined' || !document.documentElement.lang.toLowerCase().startsWith('en'))
+    ? 'pt-BR'
+    : 'en-GB';
+  return Number(value.toFixed(digits)).toLocaleString(tag);
 }
 
 /** Parses published amounts such as `100 mcg`, `1,5 mg` or `100 – 200 mcg`. */

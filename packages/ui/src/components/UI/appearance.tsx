@@ -5,18 +5,23 @@ const modes = { dark: 'Dark', light: 'Light' };
 
 /** 030/FR-001: the model viewer and React surfaces share one native preference control. */
 export default class Appearance {
-  constructor(private readonly doc: Document, private readonly storage?: Preferences) {}
+  constructor(
+    private readonly doc: Document,
+    private readonly storage?: Preferences,
+    private readonly say: (source: string) => string = (source) => source,
+  ) {}
 
   private field(key: 'palette' | 'mode', label: string, choices: Record<string, string>): HTMLLabelElement {
     const field = this.doc.createElement('label');
-    field.textContent = label;
+    const spoken = this.say(label);
+    field.textContent = spoken;
     const select = this.doc.createElement('select');
-    select.setAttribute('aria-label', label);
+    select.setAttribute('aria-label', spoken);
     const name = `x-coach.appearance.${key}`;
     Object.entries(choices).forEach(([value, text]) => {
       const option = this.doc.createElement('option');
       option.value = value;
-      option.textContent = text;
+      option.textContent = this.say(text);
       select.append(option);
     });
     try {
@@ -51,8 +56,9 @@ export default class Appearance {
     const button = this.doc.createElement('button');
     button.type = 'button';
     button.className = 'appearance-trigger';
-    button.title = 'Appearance';
-    button.setAttribute('aria-label', 'Appearance');
+    const appearance = this.say('Appearance');
+    button.title = appearance;
+    button.setAttribute('aria-label', appearance);
     button.textContent = '◐';
     const panel = this.doc.createElement('div');
     panel.className = 'appearance-options';

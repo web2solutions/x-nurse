@@ -10,6 +10,7 @@ import {
 } from './amounts';
 import { BasketRow } from './basket';
 import { Chips } from './chips';
+import { say } from '../../say';
 import { genericFailure, mealNames } from './copy';
 import { plateOf } from './dish-data';
 import { DishStage } from './dish-stage';
@@ -61,35 +62,35 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
   /** Another device may have marked a food since: the list is read again before each save. */
   const save: Run = async (action, basket) => {
     const { data: now, isError } = await preferences.refetch();
-    if (isError || now === undefined) return genericFailure;
+    if (isError || now === undefined) return say(genericFailure);
     const refusedNow = items.filter(({ food }) => (
       now.avoided.some(({ foodId }) => foodId === food.foodId)
     ));
     return refusedNow.length > 0
-      ? `Você evita ${refusedNow.map(({ food }) => food.name).join(', ')}. O prato não foi salvo.`
+      ? `${say('Você evita ')}${refusedNow.map(({ food }) => food.name).join(', ')}${say('. O prato não foi salvo.')}`
       : run(action, basket);
   };
   const touch = ({ food, grams, leftOut }: TrayFood) => {
     setFailure(null);
     if (leftOut) {
       setRefused([...refused, keyOf(food)]);
-      setSaid(`${food.name} fica fora da dieta ${page.name}.`);
+      setSaid(`${food.name}${say(' fica fora da dieta ')}${page.name}.`);
     } else if (items.some((item) => keyOf(item.food) === keyOf(food))) {
       drop(keyOf(food));
-      setSaid(`${food.name} saiu do prato.`);
+      setSaid(`${food.name}${say(' saiu do prato.')}`);
     } else {
       const measures = shelf?.measures.filter(({ foodId }) => foodId === food.foodId) ?? [];
       setItems([...items, newItem(food, measures, grams)]);
-      setSaid(`${food.name} no prato.`);
+      setSaid(`${food.name}${say(' no prato.')}`);
     }
   };
   return (
     <section className="space-y-4" aria-labelledby="plate-game-title" data-testid="plate-game" data-won={won}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="plate-game-title" className="text-2xl font-bold tracking-tight">Monte o prato</h2>
+        <h2 id="plate-game-title" className="text-2xl font-bold tracking-tight">{say('Monte o prato')}</h2>
         <Button variant="outline" size="sm" data-testid="plate-game-shuffle" onClick={() => { setRound(round + 1); setRefused([]); setSaid(''); }}>
           <Shuffle />
-          Outros alimentos
+          {say('Outros alimentos')}
         </Button>
       </div>
       <div className="grid gap-x-10 gap-y-6 rounded-3xl border border-border bg-card p-4 sm:p-8 lg:grid-cols-2">
@@ -104,7 +105,7 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
             chosen={chosen}
             onChoose={setChosen}
           />
-          <ul className="space-y-2" aria-label="O que o prato precisa">
+          <ul className="space-y-2" aria-label={say('O que o prato precisa')}>
             {goals.map(({
               key, text, now, met,
             }) => (
@@ -112,7 +113,7 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
                 {met ? <Check aria-hidden className="size-5 shrink-0 text-success max-lg:size-4" /> : <Circle aria-hidden className="size-5 shrink-0 text-muted max-lg:size-4" />}
                 <span className="flex-1">
                   {text}
-                  <span className="sr-only">{met ? ', cumprido' : ', ainda não'}</span>
+                  <span className="sr-only">{met ? say(', cumprido') : say(', ainda não')}</span>
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">{now}</span>
               </li>
@@ -122,12 +123,12 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
         <div className="min-w-0 space-y-5">
           {preferences.isError ? (
             <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-              <p>Não foi possível abrir os alimentos que você evita.</p>
-              <Button size="sm" variant="outline" disabled={preferences.isFetching} onClick={() => { preferences.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+              <p>{say('Não foi possível abrir os alimentos que você evita.')}</p>
+              <Button size="sm" variant="outline" disabled={preferences.isFetching} onClick={() => { preferences.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
             </div>
           ) : null}
-          {!confirmed && !preferences.isError ? <p role="status" className="text-sm text-muted">Abrindo os alimentos…</p> : null}
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Alimentos para o prato">
+          {!confirmed && !preferences.isError ? <p role="status" className="text-sm text-muted">{say('Abrindo os alimentos…')}</p> : null}
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={say('Alimentos para o prato')}>
             {!confirmed ? null : foods.map((one) => {
               const key = keyOf(one.food);
               const on = items.some(({ food }) => keyOf(food) === key);
@@ -149,19 +150,19 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
                     <FoodThumb name={one.food.name} category={one.food.category} className={cn('size-10 shrink-0', out && 'opacity-40')} />
                     <span className="min-w-0">
                       <span className="line-clamp-2 font-medium leading-tight">{one.food.name}</span>
-                      <span className="text-xs text-muted">{out ? 'fica fora' : `${formatNumber(one.grams, 0)} g`}</span>
+                      <span className="text-xs text-muted">{out ? say('fica fora') : `${formatNumber(one.grams, 0)} g`}</span>
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          <p role="status" className="min-h-5 text-sm text-muted" data-testid="plate-game-said">{left.length === 0 ? said : `Saiu do prato, porque você evita: ${left.join(', ')}.`}</p>
+          <p role="status" className="min-h-5 text-sm text-muted" data-testid="plate-game-said">{left.length === 0 ? said : `${say('Saiu do prato, porque você evita: ')}${left.join(', ')}.`}</p>
           {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
           {items.length === 0 ? null : (
             <>
               <DishFacts meal={meal} />
-              <ul className="space-y-2" aria-label="No prato">
+              <ul className="space-y-2" aria-label={say('No prato')}>
                 {items.map((item) => (
                   <BasketRow
                     key={item.key}
@@ -180,16 +181,16 @@ export function PlateGame({ page, tray }: { page: DietPageView; tray: Tray }) {
         </div>
         {won ? (
           <div className="space-y-4 border-t border-border pt-5 lg:col-span-2" data-testid="plate-game-won">
-            <p className="text-xl font-semibold text-success">Prato completo.</p>
+            <p className="text-xl font-semibold text-success">{say('Prato completo.')}</p>
             <Chips
-              legend="Refeição"
+              legend={say('Refeição')}
               name="plate-game-slot"
               value={slot}
               onChange={setSlot}
               options={mealSlots.map((value) => ({ value, label: mealNames[value] }))}
             />
             {planning ? null : (
-              <Button data-testid="plate-game-plan" disabled={day === undefined} onClick={() => setPlanning(true)}>Pôr no plano</Button>
+              <Button data-testid="plate-game-plan" disabled={day === undefined} onClick={() => setPlanning(true)}>{say('Pôr no plano')}</Button>
             )}
             {planning && day !== undefined ? (
               <PlanPortion

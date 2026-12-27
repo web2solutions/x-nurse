@@ -7,6 +7,7 @@ import { cn } from '@x-nurse/ui';
 import {
   AtlasCredit, DomainStage, PropArt, type SceneSpec,
 } from '@x-nurse/ui/scenes';
+import { useSiteSay } from '../site-locale-provider';
 import { muscleLabel, partId, type BodyPart } from '../../lib/training-scenes';
 
 /**
@@ -18,6 +19,8 @@ export function BodyStage({
 }: {
   parts: BodyPart[]; color: string; jump?: boolean; className: string;
 }) {
+  const say = useSiteSay();
+
   const groups = useMemo(
     () => parts.flatMap(({ muscle, ...part }) => (muscle ? [{ ...part, muscle }] : [])),
     [parts],
@@ -66,7 +69,7 @@ export function BodyStage({
       <div>
       <DomainStage
         spec={spec}
-        label={`Corpo com ${groups.length} grupos musculares em 3D`}
+        label={`${say('Corpo com')} ${groups.length} ${say('grupos musculares em 3D')}`}
         selected={at}
         onPick={pick}
         nameOf={(index) => groups[index]?.label}
@@ -76,7 +79,7 @@ export function BodyStage({
       <AtlasCredit className="mt-2" />
       </div>
       <div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Grupo muscular">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={say('Grupo muscular')}>
           {groups.map(({ muscle, exercises }, index) => (
             <button
               key={muscle}

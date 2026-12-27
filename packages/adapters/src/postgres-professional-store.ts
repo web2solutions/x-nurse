@@ -240,13 +240,12 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
           AND a.email = p.email
           AND a.email_confirmed_at IS NOT NULL
           AND p.account_id IS NULL
-          AND p.link_hash IS NOT NULL
-          AND p.link_expires_at > now()`,
+          AND p.link_hash IS NOT NULL`,
       { accountId },
     );
   }
 
-  /** Attaches every waiting invitation whose customer address is now confirmed (027/FR-004). */
+  /** Attaches every waiting invitation whose customer address is now confirmed (032, 033). */
   async attachConfirmedInvitations(): Promise<void> {
     await this.#run(
       `UPDATE professional_accounts p
@@ -255,8 +254,7 @@ export default class PostgresProfessionalStore implements OperatorStore, Profess
         WHERE a.email = p.email
           AND a.email_confirmed_at IS NOT NULL
           AND p.account_id IS NULL
-          AND p.link_hash IS NOT NULL
-          AND p.link_expires_at > now()`,
+          AND p.link_hash IS NOT NULL`,
       {},
     );
   }

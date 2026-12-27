@@ -150,7 +150,7 @@ test('AC-024.1 the seed publishes SARMs and supplies, and the public stack keeps
 
   try {
     // A SARM is a published product of type SARM and a supply of type supply.
-    await page.goto(`${site}/sarms?q=${encodeURIComponent(sarmName)}`);
+    await page.goto(`${ptSite(site, '/sarms')}?q=${encodeURIComponent(sarmName)}`);
     await expect(page.getByRole('link', { name: new RegExp(sarmName, 'u') }).first()).toBeVisible();
     await page.goto(`${ptSite(site, '/controle-de-danos')}/${supplySlug}`);
     await expect(page.getByRole('heading', { name: supplyName })).toBeVisible();
@@ -168,7 +168,7 @@ test('AC-024.1 the seed publishes SARMs and supplies, and the public stack keeps
     // The member with a published product links to it; the absent one stays plain text.
     const linked = page.getByRole('link', { name: sarmName });
     await expect(linked).toBeVisible();
-    expect(await linked.getAttribute('href')).toContain(`/sarms/${sarmSlug}`);
+    expect(await linked.getAttribute('href')).toContain(ptSite('', `/sarms/${sarmSlug}`));
     // The wave-3 tower stage also names the member; the body text is the exact match.
     await expect(page.getByText(absentName, { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: absentName })).toHaveCount(0);

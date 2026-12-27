@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptSite } from './origins';
 
 test('031/T-001 AC-001.1 AC-002.1 AC-003.1 AC-004.1 signature and browser icon', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto(origins.site);
+  await page.goto(ptSite(origins.site, '/'), { waitUntil: 'domcontentloaded' });
   const marks = page.locator('svg[data-rising-x]:visible');
   await expect(marks).toHaveCount(2);
   const reference = marks.first().locator('path');
@@ -66,9 +66,9 @@ test('031/T-001 AC-001.1 AC-002.1 AC-003.1 AC-004.1 signature and browser icon',
       return faces.some((face) => face.status === 'loaded');
     })).toBe(true);
     const check = async (palette: string, mode: string) => {
-      await page.getByRole('button', { name: 'Appearance', exact: true }).press('Enter');
-      await page.getByRole('combobox', { name: 'Palette', exact: true }).selectOption(palette);
-      await page.getByRole('combobox', { name: 'Appearance mode' }).selectOption(mode);
+      await page.getByRole('button', { name: /^(Appearance|Aparência)$/u }).press('Enter');
+      await page.getByRole('combobox', { name: /^(Palette|Paleta)$/u }).selectOption(palette);
+      await page.getByRole('combobox', { name: /^(Appearance mode|Modo de aparência)$/u }).selectOption(mode);
       await page.keyboard.press('Escape');
       const color = mode === 'dark' ? 'rgb(226, 232, 240)' : 'rgb(15, 23, 42)';
       await expect(name).toHaveCSS('color', color);
@@ -121,7 +121,7 @@ test('031/T-001 AC-001.1 AC-002.1 AC-003.1 AC-004.1 signature and browser icon',
   await verify();
   await page.setViewportSize({ width: 1440, height: 900 });
   const home = page.getByRole('link', { name: 'X-Coach, início', exact: true });
-  await expect(home).toHaveAttribute('href', '/');
+  await expect(home).toHaveAttribute('href', '/pt');
   await home.focus();
   await page.keyboard.press('Tab');
   await expect(home).not.toBeFocused();
@@ -137,7 +137,7 @@ test('031/T-001 AC-001.1 AC-002.1 AC-003.1 AC-004.1 signature and browser icon',
   await expect(home.locator('.font-display')).toHaveCSS('color', ink);
   await page.emulateMedia({ forcedColors: 'none' });
   await home.press('Enter');
-  await expect(page).toHaveURL(`${origins.site}/`);
+  await expect(page).toHaveURL(`${origins.site}/pt`);
   await page.goto(`${origins.web}/entrar`);
   const installed = async (size: number, expected: string) => {
     const response = await page.request.get(`${origins.web}/icon-${size}.png`);
@@ -151,7 +151,7 @@ test('031/T-001 AC-001.1 AC-002.1 AC-003.1 AC-004.1 signature and browser icon',
   await verify();
   await expect(page.getByText('backoffice', { exact: true }).first()).toBeVisible();
   await page.goto(origins.model);
-  await expect(page.getByRole('button', { name: 'Appearance', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Appearance|Aparência)$/u })).toBeVisible();
   await expect(page.locator('[data-lane-count]').first()).toBeVisible();
   await verifyIcon();
 });

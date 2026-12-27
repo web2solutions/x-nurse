@@ -9,14 +9,14 @@
 
 | Principle | Status | Notes |
 | --- | --- | --- |
-| I. Spec first | Pass | Spec is In Review; code waits for owner approval |
+| I. Spec first | Pass | Spec is Approved; code follows the owner approval of 2026-12-25 |
 | II. Spec is source of truth | Pass | Plan covers only spec 033 |
 | III. Testable requirements | Pass | Each AC is Given/When/Then |
 | IV. Traceability | Pass | Tasks name 033/FR and 033/AC |
 | V. Explicit uncertainty | Pass | Section 11 is empty |
 | VI. Health data is sensitive | Pass | Writes stay inside the grant; suggestion is not acceptance |
 | VII. Simplicity | Pass | Reuse member nutrition instruments; no second chart model |
-| VIII. Decisions are recorded | Pass | 0040 and 0048; grant write is stated in the spec |
+| VIII. Decisions are recorded | Pass | 0040 and 0061; grant write is stated in the spec |
 | IX. Public artifacts stay neutral | Pass | No external product is named |
 
 ## 2. Approach

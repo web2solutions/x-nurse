@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins, ptSite } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 
 // Visual wave (audit 2026-12-06): honest navigation, legal pages, no duplicated disclaimer,
@@ -30,9 +30,9 @@ test('every header and footer destination answers without the old 404 copy', asy
     await test.step('Load the home page and both navigation regions', async () => {
       const home = await page.goto(ptSite(site, '/'));
       expect(home?.status()).toBe(200);
-      await expect(page.locator('header nav[aria-label="Principal"] a[href="/calculadoras"]'))
+      await expect(page.locator(`header nav[aria-label="Principal"] a[href="${ptPublicPath('/calculadoras')}"]`))
         .toBeVisible();
-      await expect(page.locator('footer a[href="/privacidade"]')).toBeVisible();
+      await expect(page.locator(`footer a[href="${ptPublicPath('/privacidade')}"]`)).toBeVisible();
     });
     // The phone menu also leads to the customer app, which site-header.spec.ts covers (005/FR-035).
     const links = await test.step('Collect all header and footer destinations', async () => {
@@ -40,7 +40,7 @@ test('every header and footer destination answers without the old 404 copy', asy
         (anchors) => [...new Set(anchors.map((a) => a.getAttribute('href') ?? ''))].filter(Boolean),
       );
       expect(hrefs.length).toBeGreaterThan(3);
-      expect(hrefs).toEqual(expect.arrayContaining(catalogs.map(([, path]) => path)));
+      expect(hrefs).toEqual(expect.arrayContaining(catalogs.map(([, path]) => ptPublicPath(path))));
       return hrefs;
     });
     await links.reduce(async (previous, href) => {
@@ -81,7 +81,7 @@ test('coming-soon pages are designed and distinct from the 404', async ({ page, 
   await expect(page.getByText('Erro 404')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Explorar peptídeos' })).toBeVisible();
 
-  await page.goto(`${site}/pagina-que-nao-existe`);
+  await page.goto(`${ptSite(site, '/')}/pagina-que-nao-existe`);
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
   await expect(page.getByText('fora da POC')).toHaveCount(0);
   await expect(page.locator('main').getByRole('search')).toBeVisible();

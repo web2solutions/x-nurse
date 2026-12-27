@@ -1,22 +1,13 @@
 import Link from 'next/link';
 import type { Locale } from '@x-nurse/i18n';
+import { Logo } from '@x-nurse/ui';
 import { siteSay } from '../lib/site-say';
 import SiteLocale from '../lib/site-locale';
 
 type FooterLink = { label: string; href: string; soon?: boolean };
 
 function Brand() {
-  return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span className="grid size-8 place-items-center rounded-[10px] border border-primary/50 bg-primary/15" aria-hidden>
-        <svg viewBox="0 0 24 24" className="size-5" fill="none">
-          <path d="M7 7l10 10M17 7L7 17" className="stroke-primary" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="12" cy="12" r="2" className="fill-accent" />
-        </svg>
-      </span>
-      <span className="public-display text-base font-bold tracking-tight">X-Coach</span>
-    </span>
-  );
+  return <Logo />;
 }
 
 // 005/FR-002 and the visual audit: links whose pages do not exist yet are badged "Em breve" and
@@ -104,7 +95,7 @@ export function SiteFooter({
       </div>
       <div className="mx-auto max-w-7xl px-4 pb-8 lg:px-8">
         <p className="text-xs text-muted">{say('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')}</p>
-        <p className="mt-6 text-xs text-muted">© 2026 X-Coach</p>
+        <p className="mt-6 text-xs text-muted">{siteSay(locale, '© 2026 X-Coach')}</p>
       </div>
     </footer>
   );

@@ -25,3 +25,4 @@ export type {
 } from './toast-store';
 export { ToastViewport } from './components/UI/toast';
 export { MaskedField } from './components/UI/masked-field';
+export { UiLocaleProvider, useUiLocale, useUiSay, useUiNumber, useUiDate } from './ui-locale';

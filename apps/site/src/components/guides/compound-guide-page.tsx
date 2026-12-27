@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from '../../lib/site-say';
 import { catalog, type Product } from '../../lib/catalog';
 import { requestLocale } from '../../lib/site-request-locale';
 import SiteLocale from '../../lib/site-locale';
@@ -30,7 +31,9 @@ type World = {
 };
 
 /** Every published half-life on one ruler; each step of the ruler is twice the one before. */
-function Ruler({ forms }: { forms: TimedForm[] }) {
+async function Ruler({ forms }: { forms: TimedForm[] }) {
+  const locale = await requestLocale();
+
   const [first] = forms;
   const last = forms.at(-1);
   if (!first || !last || first === last) return null;
@@ -39,7 +42,7 @@ function Ruler({ forms }: { forms: TimedForm[] }) {
   const place = (hours: number) => (Math.log(hours / low) / reach) * 100;
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 lg:px-8" aria-labelledby="regua">
-      <Heading id="regua">De {timeLabel(Math.min(...forms.map((form) => form.low)))} a {timeLabel(last.high)}.</Heading>
+      <Heading id="regua">{siteSay(locale, 'De')} {timeLabel(Math.min(...forms.map((form) => form.low)), locale)} {siteSay(locale, 'a')} {timeLabel(last.high, locale)}.</Heading>
       <ol className="mt-10 space-y-1.5">
         {forms.map((form) => (
           <li key={`${form.slug}-${form.form}`}>
@@ -54,7 +57,7 @@ function Ruler({ forms }: { forms: TimedForm[] }) {
           </li>
         ))}
       </ol>
-      <p className="mt-6 text-center text-sm text-muted">Meia-vida publicada em cada ficha.</p>
+      <p className="mt-6 text-center text-sm text-muted">{siteSay(locale, 'Meia-vida publicada em cada ficha.')}</p>
     </section>
   );
 }
@@ -77,9 +80,9 @@ const worldsFor = (locale: Locale): Record<CompoundKind, World> => ({
     list: guideList(locale, '/esteroides'),
     noun: 'esteroides',
     questions: [
-      ['O que a ampola mostra?', 'Quanto resta da substância, calculado da meia-vida da ficha.'],
-      ['Por que o mesmo nome dura tempos diferentes?', 'O éster muda a velocidade. Propionato é rápido. Undecanoato é lento.'],
-      ['O que é meia-vida?', 'O tempo até restar metade. Depois de duas, resta um quarto.'],
+      [siteSay(locale, 'O que a ampola mostra?'), siteSay(locale, 'Quanto resta da substância, calculado da meia-vida da ficha.')],
+      [siteSay(locale, 'Por que o mesmo nome dura tempos diferentes?'), siteSay(locale, 'O éster muda a velocidade. Propionato é rápido. Undecanoato é lento.')],
+      [siteSay(locale, 'O que é meia-vida?'), siteSay(locale, 'O tempo até restar metade. Depois de duas, resta um quarto.')],
     ],
   },
   SARM: {
@@ -87,9 +90,9 @@ const worldsFor = (locale: Locale): Record<CompoundKind, World> => ({
     list: guideList(locale, '/sarms'),
     noun: 'SARMs',
     questions: [
-      ['O que cada barra mostra?', 'O que resta naquela hora do dia, calculado da meia-vida da ficha.'],
-      ['Por que algumas barras quase não mudam?', 'A meia-vida é maior que um dia.'],
-      ['Por que alguns não têm relógio?', 'A meia-vida em pessoas ainda não foi publicada. A ficha deles está na lista.'],
+      [siteSay(locale, 'O que cada barra mostra?'), siteSay(locale, 'O que resta naquela hora do dia, calculado da meia-vida da ficha.')],
+      [siteSay(locale, 'Por que algumas barras quase não mudam?'), siteSay(locale, 'A meia-vida é maior que um dia.')],
+      [siteSay(locale, 'Por que alguns não têm relógio?'), siteSay(locale, 'A meia-vida em pessoas ainda não foi publicada. A ficha deles está na lista.')],
     ],
   },
   supplement: {
@@ -103,19 +106,19 @@ const worldsFor = (locale: Locale): Record<CompoundKind, World> => ({
       const jars = objectives(products, locale);
       return jars.length ? (
         <section className="mx-auto max-w-7xl px-4 py-16 lg:px-8" aria-labelledby="podio">
-          <Heading id="podio">Os três primeiros de cada pote.</Heading>
+          <Heading id="podio">{siteSay(locale, 'Os três primeiros de cada pote.')}</Heading>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {jars.map(({
               key, label, color, items,
             }) => (
               <li key={key} className="rounded-3xl border p-6" style={{ borderColor: color, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 18%, transparent), transparent)` }}>
-                <h3 className="public-display text-3xl" style={{ color }}>{label}</h3>
+                <h3 className="public-display text-3xl" style={{ color }}>{siteSay(locale, label)}</h3>
                 <ol className="mt-4 space-y-1">
                   {items.slice(0, 3).map((item) => (
                     <li key={item.slug}><Link href={item.href} className="flex min-h-11 items-center justify-between gap-3 border-b border-border text-lg hover:text-[var(--domain)]">{item.name}<span className="public-display" style={{ color }}>{item.score}</span></Link></li>
                   ))}
                 </ol>
-                <Link href={`${guideList(locale, '/suplementos')}?objetivo=${key}`} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">Ver os {items.length}<ArrowRight className="size-4" aria-hidden /></Link>
+                <Link href={`${guideList(locale, '/suplementos')}?objetivo=${key}`} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">{siteSay(locale, 'Ver os')} {items.length}<ArrowRight className="size-4" aria-hidden /></Link>
               </li>
             ))}
           </ul>
@@ -123,8 +126,8 @@ const worldsFor = (locale: Locale): Record<CompoundKind, World> => ({
       ) : null;
     },
     questions: [
-      ['De onde vem a nota?', 'Da ficha de cada suplemento, de 0 a 10. Entra no pote quem tem 3 ou mais.'],
-      ['Um suplemento pode estar em dois potes?', 'Sim. Ele cai em cada pote em que a nota chega a 3.'],
+      [siteSay(locale, 'De onde vem a nota?'), siteSay(locale, 'Da ficha de cada suplemento, de 0 a 10. Entra no pote quem tem 3 ou mais.')],
+      [siteSay(locale, 'Um suplemento pode estar em dois potes?'), siteSay(locale, 'Sim. Ele cai em cada pote em que a nota chega a 3.')],
     ],
   },
   supply: {
@@ -132,8 +135,9 @@ const worldsFor = (locale: Locale): Record<CompoundKind, World> => ({
     noun: 'itens',
     toy: (products, domain) => (
       <GuideSignals
-        signals={harmSignals(products, domain)}
+        signals={harmSignals(products, domain, locale)}
         color={domainGuides.supply.color}
+        locale={locale}
         className="lg:h-[max(34rem,calc(100dvh-17rem))]"
       />
     ),
@@ -142,17 +146,17 @@ const worldsFor = (locale: Locale): Record<CompoundKind, World> => ({
         <SupplyWeeks products={products} />
         <Ruler forms={timedForms(products, locale)} />
         <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
-          <CollateralIndex signals={harmSignals(products, domain)} />
+          <CollateralIndex signals={harmSignals(products, domain, locale)} locale={locale} />
         </div>
       </>
     ),
     questions: [
-      ['Por onde começo?', 'Pelo colateral. O corpo mostra o ponto e a lista mostra o que se usa para ele. No catálogo dá para começar pelo composto em uso.'],
-      ['O ponto mostra onde o item age?', 'Não. É um desenho para achar o colateral. O que está publicado sobre cada item fica na ficha.'],
-      ['Quem diz que um composto causa um colateral?', 'Bulas da FDA e estudos publicados. Cada frase leva à fonte e diz se fala do composto ou da classe.'],
-      ['De onde vêm as semanas?', 'Dos stacks publicados. O guia mostra quando cada item entra, sem dose.'],
-      ['Só fármacos entram aqui?', 'Não. Entram fármacos, peptídeos, plantas e suplementos. Cada nome abre a ficha no catálogo dele.'],
-      ['Por que não há esteroides aqui?', 'Porque eles têm catálogo próprio. Aqui fica o que é usado para controlar colaterais.'],
+      [siteSay(locale, 'Por onde começo?'), siteSay(locale, 'Pelo colateral. O corpo mostra o ponto e a lista mostra o que se usa para ele. No catálogo dá para começar pelo composto em uso.')],
+      [siteSay(locale, 'O ponto mostra onde o item age?'), siteSay(locale, 'Não. É um desenho para achar o colateral. O que está publicado sobre cada item fica na ficha.')],
+      [siteSay(locale, 'Quem diz que um composto causa um colateral?'), siteSay(locale, 'Bulas da FDA e estudos publicados. Cada frase leva à fonte e diz se fala do composto ou da classe.')],
+      [siteSay(locale, 'De onde vêm as semanas?'), siteSay(locale, 'Dos stacks publicados. O guia mostra quando cada item entra, sem dose.')],
+      [siteSay(locale, 'Só fármacos entram aqui?'), siteSay(locale, 'Não. Entram fármacos, peptídeos, plantas e suplementos. Cada nome abre a ficha no catálogo dele.')],
+      [siteSay(locale, 'Por que não há esteroides aqui?'), siteSay(locale, 'Porque eles têm catálogo próprio. Aqui fica o que é usado para controlar colaterais.')],
     ],
   },
 });
@@ -168,7 +172,7 @@ export async function CompoundGuidePage({ kind }: { kind: CompoundKind }) {
     list, noun, toy, glance, questions,
   } = worldsFor(locale)[kind];
   return (
-    <GuideFrame kind={kind} list={list} action={`Ver os ${products.length} ${noun}`} toy={toy(products, domain)} questions={questions}>
+    <GuideFrame kind={kind} list={list} action={`${siteSay(locale, 'Ver os')} ${products.length} ${siteSay(locale, noun)}`} toy={toy(products, domain)} questions={questions}>
       {glance(products, domain)}
     </GuideFrame>
   );

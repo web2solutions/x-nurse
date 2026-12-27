@@ -25,6 +25,7 @@ import { PlanWeek } from './plan-week';
 import { placeMeal } from './plan-write';
 import { useFoodShelf, usePlan, useRun } from './use-nutrition';
 import { Notice } from './notice';
+import { say } from '../../say';
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -68,14 +69,14 @@ export function NutritionPlanPage() {
     return (
       <div className="space-y-6">
         <NutritionNav />
-        <h1 className="text-2xl font-semibold tracking-tight">Plano da semana</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{say('Plano da semana')}</h1>
         {query.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
-            <p>Não foi possível abrir o plano.</p>
-            <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>Tentar de novo</Button>
-            {wanted === undefined ? null : <Button size="sm" variant="outline" onClick={() => setParams({})}>Abrir esta semana</Button>}
+            <p>{say('Não foi possível abrir o plano.')}</p>
+            <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
+            {wanted === undefined ? null : <Button size="sm" variant="outline" onClick={() => setParams({})}>{say('Abrir esta semana')}</Button>}
           </div>
-        ) : <p role="status" className="text-sm text-muted">Abrindo o plano…</p>}
+        ) : <p role="status" className="text-sm text-muted">{say('Abrindo o plano…')}</p>}
       </div>
     );
   }
@@ -110,7 +111,7 @@ export function NutritionPlanPage() {
     run(async (token) => {
       const items = await foodsOf(token, dish);
       if (items === null) {
-        return { text: `${dishName(dish.name).dish} tem alimento que saiu do catálogo e não foi para o plano`, undo: null };
+        return { text: `${dishName(dish.name).dish}${say(' tem alimento que saiu do catálogo e não foi para o plano')}`, undo: null };
       }
       const marked = new Set((shelf.data ?? await api.foodShelf(token)).avoided.map(keyOf));
       const avoided = [...new Set(items.filter((item) => marked.has(keyOf(item)))
@@ -131,11 +132,11 @@ export function NutritionPlanPage() {
       const low = unfilled.filter(({ reason }) => reason === 'low-energy-day').length;
       const without = unfilled.length - low;
       const notes = [
-        ...(without === 0 ? [] : [`${mealCount(without)} sem prato que sirva`]),
-        ...(low === 0 ? [] : [`${mealCount(low)} em dia de jejum`]),
+        ...(without === 0 ? [] : [`${mealCount(without)}${say(' sem prato que sirva')}`]),
+        ...(low === 0 ? [] : [`${mealCount(low)}${say(' em dia de jejum')}`]),
       ];
       return {
-        text: `${filled.length === 1 ? '1 refeição preenchida' : `${filled.length} refeições preenchidas`}${notes.length === 0 ? '' : `. Ficou livre: ${notes.join(', ')}`}`,
+        text: `${filled.length === 1 ? say('1 refeição preenchida') : `${filled.length}${say(' refeições preenchidas')}`}${notes.length === 0 ? '' : `${say('. Ficou livre: ')}${notes.join(', ')}`}`,
         undo: filled.length === 0
           ? null : async (bearer) => { await api.undoPlanFill(bearer, fillId); },
       };
@@ -152,44 +153,44 @@ export function NutritionPlanPage() {
       <NutritionNav />
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="w-full text-2xl font-bold tracking-tight sm:w-auto sm:text-3xl" data-testid="plan-title">
-          Plano da semana
+          {say('Plano da semana')}
           <span className="text-primary-text">{title}</span>
         </h1>
         <div className="flex items-center">
-          <Button variant="ghost" size="icon" className="size-10" title="Semana anterior" data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}>
+          <Button variant="ghost" size="icon" className="size-10" title={say('Semana anterior')} data-testid="plan-previous" onClick={() => go(shiftDay(monday, -7))}>
             <ChevronLeft />
-            <span className="sr-only">Semana anterior</span>
+            <span className="sr-only">{say('Semana anterior')}</span>
           </Button>
           <p className="min-w-40 text-center text-sm font-medium" data-testid="plan-range">{`${short(monday)} a ${short(days[6]!.localDay)}`}</p>
-          <Button variant="ghost" size="icon" className="size-10" title="Próxima semana" data-testid="plan-next" onClick={() => go(shiftDay(monday, 7))}>
+          <Button variant="ghost" size="icon" className="size-10" title={say('Próxima semana')} data-testid="plan-next" onClick={() => go(shiftDay(monday, 7))}>
             <ChevronRight />
-            <span className="sr-only">Próxima semana</span>
+            <span className="sr-only">{say('Próxima semana')}</span>
           </Button>
         </div>
-        {thisWeek ? null : <Button variant="secondary" size="sm" onClick={() => go(today)}>Ir para hoje</Button>}
+        {thisWeek ? null : <Button variant="secondary" size="sm" onClick={() => go(today)}>{say('Ir para hoje')}</Button>}
         {adherence.planned === 0 ? null : (
           <p className="text-sm text-muted" data-testid="plan-adherence">
             <span className="font-semibold tabular-nums text-foreground">{adherenceText(adherence)}</span>
-            {` refeições como planejado em ${adherence.days} dias`}
+            {`${say(' refeições como planejado em ')}${adherence.days} dias`}
           </p>
         )}
         <div className="flex flex-wrap gap-2 xl:ml-auto">
         {free === 0 ? null : (
           <Button data-testid="plan-fill" disabled={still} onClick={fill}>
             <WandSparkles />
-            Preencher o que falta
+            {say('Preencher o que falta')}
           </Button>
         )}
         {day.meals.length === 0 ? null : (
           <Button variant="outline" data-testid="plan-copy" disabled={still} onClick={() => setOpen({ view: 'copy-day' })}>
             <CopyPlus />
-            Copiar para…
+            {say('Copiar para…')}
           </Button>
         )}
         {canAdjust(day, today) ? (
           <Button variant="outline" data-testid="plan-adjust" disabled={still} onClick={() => setOpen({ view: 'adjust' })}>
             <SlidersHorizontal />
-            Ajustar porções
+            {say('Ajustar porções')}
           </Button>
         ) : null}
         {weekClosed ? (
@@ -198,7 +199,7 @@ export function NutritionPlanPage() {
         {repeat.length === 0 ? null : (
           <Button variant="outline" data-testid="plan-copy-week" disabled={still} onClick={() => setOpen({ view: 'copy-week' })}>
             <CopyPlus />
-            Repetir na próxima
+            {say('Repetir na próxima')}
           </Button>
         )}
         </div>
@@ -240,12 +241,12 @@ export function NutritionPlanPage() {
         />
         <Shopping lines={view.shopping} week={monday} run={run} onFailure={setFailure} />
       </div>
-      <Notice of="own" />
+      <Notice of={'own'} />
       {asking === null ? null : (
         <Dialog
           open
           onClose={() => setAsking(null)}
-          title="Este prato tem alimento que você evita"
+          title={say('Este prato tem alimento que você evita')}
           description={`${dishName(asking.dish.name).dish} leva ${asking.avoided.join(', ')}.`}
         >
           <div className="flex flex-wrap gap-2" data-testid="plan-avoided">
@@ -254,7 +255,7 @@ export function NutritionPlanPage() {
               data-testid="plan-avoided-other"
               onClick={() => setAsking(null)}
             >
-              Escolher outro prato
+              {say('Escolher outro prato')}
             </Button>
             <Button
               data-testid="plan-avoided-place"
@@ -264,7 +265,7 @@ export function NutritionPlanPage() {
                 run((token) => put(token, asking)).then(setFailure).catch(() => undefined);
               }}
             >
-              Pôr mesmo assim
+              {say('Pôr mesmo assim')}
             </Button>
           </div>
         </Dialog>

@@ -12,6 +12,7 @@ import { useToken } from '../training-hooks';
 import {
   Chips, Figure, TrainerNav, gearText, levelText, muscleText, patternText, useCatalog, LoadFailed,
 } from './kit';
+import { say } from '../../say';
 
 const bodyColor = '#ff7a66';
 const bodyMuscles = ['chest', 'back', 'shoulders', 'arms', 'core', 'glutes', 'legs'] as const;
@@ -68,14 +69,14 @@ export function TrainingExercisesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <TrainerNav />
-      <PageHeader title="Exercícios" description={`${entries.length} exercícios ilustrados, com passos, dicas e alternativas.`} />
-      <label className="block text-sm font-medium" htmlFor="exercise-search">Buscar exercício</label>
+      <PageHeader title={say('Exercícios')} description={`${entries.length}${say(' exercícios ilustrados, com passos, dicas e alternativas.')}`} />
+      <label className="block text-sm font-medium" htmlFor="exercise-search">{say('Buscar exercício')}</label>
       <input
         id="exercise-search"
         data-testid="exercise-search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Nome do exercício"
+        placeholder={say('Nome do exercício')}
         className="h-10 w-full max-w-md rounded-lg border border-input bg-surface px-3 text-sm"
       />
       <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
@@ -83,7 +84,7 @@ export function TrainingExercisesPage() {
           <Card className="overflow-hidden p-0">
             <DomainStage
               spec={spec}
-              label="Corpo em 3D: toque em um músculo para filtrar os exercícios"
+              label={say('Corpo em 3D: toque em um músculo para filtrar os exercícios')}
               selected={muscleAt}
               onPick={(index) => put('musculo', index === null ? null : bodyMuscles[index] ?? null)}
               nameOf={(index) => muscleText[bodyMuscles[index] ?? ''] ?? undefined}
@@ -118,26 +119,26 @@ export function TrainingExercisesPage() {
             <AtlasCredit className="px-4 pb-3" />
           </Card>
           <div className="space-y-3">
-            <p className="text-xs font-medium text-muted">Músculo</p>
-            <Chips label="Músculo" testId="filter-muscle" options={bodyMuscles.map((id) => ({ id, name: muscleText[id]! }))} value={chosen.musculo as BodyMuscle | null} onChange={(id) => put('musculo', id)} />
-            <p className="text-xs font-medium text-muted">Equipamento</p>
-            <Chips label="Equipamento" testId="filter-gear" options={Object.entries(gearText).map(([id, name]) => ({ id, name }))} value={chosen.equipamento} onChange={(id) => put('equipamento', id)} />
-            <p className="text-xs font-medium text-muted">Movimento</p>
-            <Chips label="Movimento" testId="filter-pattern" options={Object.entries(patternText).map(([id, name]) => ({ id, name }))} value={chosen.padrao} onChange={(id) => put('padrao', id)} />
-            <p className="text-xs font-medium text-muted">Nível</p>
-            <Chips label="Nível" testId="filter-level" options={Object.entries(levelText).map(([id, { name }]) => ({ id, name }))} value={chosen.nivel} onChange={(id) => put('nivel', id)} />
+            <p className="text-xs font-medium text-muted">{say('Músculo')}</p>
+            <Chips label={say('Músculo')} testId="filter-muscle" options={bodyMuscles.map((id) => ({ id, name: muscleText[id]! }))} value={chosen.musculo as BodyMuscle | null} onChange={(id) => put('musculo', id)} />
+            <p className="text-xs font-medium text-muted">{say('Equipamento')}</p>
+            <Chips label={say('Equipamento')} testId="filter-gear" options={Object.entries(gearText).map(([id, name]) => ({ id, name }))} value={chosen.equipamento} onChange={(id) => put('equipamento', id)} />
+            <p className="text-xs font-medium text-muted">{say('Movimento')}</p>
+            <Chips label={say('Movimento')} testId="filter-pattern" options={Object.entries(patternText).map(([id, name]) => ({ id, name }))} value={chosen.padrao} onChange={(id) => put('padrao', id)} />
+            <p className="text-xs font-medium text-muted">{say('Nível')}</p>
+            <Chips label={say('Nível')} testId="filter-level" options={Object.entries(levelText).map(([id, { name }]) => ({ id, name }))} value={chosen.nivel} onChange={(id) => put('nivel', id)} />
             {filters.some((key) => chosen[key] !== null) ? (
               <Button variant="ghost" size="sm" data-testid="filter-clear" onClick={() => setChosen({
                 musculo: null, equipamento: null, padrao: null, nivel: null,
-              })}>Limpar filtros</Button>
+              })}>{say('Limpar filtros')}</Button>
             ) : null}
           </div>
         </aside>
-        <section aria-label="Lista de exercícios" className="space-y-3">
-          <p className="text-sm text-muted" aria-live="polite" data-testid="exercise-count">{shown.length} {shown.length === 1 ? 'exercício' : 'exercícios'}</p>
+        <section aria-label={say('Lista de exercícios')} className="space-y-3">
+          <p className="text-sm text-muted" aria-live="polite" data-testid="exercise-count">{shown.length} {shown.length === 1 ? say('exercício') : say('exercícios')}</p>
           {catalog.isPending ? <Skeleton className="h-96 rounded-xl" /> : null}
           {catalog.isError ? (
-            <LoadFailed testId="catalog-error" what="o catálogo" onRetry={() => { void catalog.refetch(); }} />
+            <LoadFailed testId="catalog-error" what={say('o catálogo')} onRetry={() => { void catalog.refetch(); }} />
           ) : null}
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visible.map((entry) => (
@@ -157,7 +158,7 @@ export function TrainingExercisesPage() {
             ))}
           </ul>
           {!all && shown.length > visible.length ? (
-            <Button variant="outline" data-testid="show-all" onClick={() => setAll(true)}>Ver todos os {shown.length}</Button>
+            <Button variant="outline" data-testid="show-all" onClick={() => setAll(true)}>{say('Ver todos os')} {shown.length}</Button>
           ) : null}
         </section>
       </div>

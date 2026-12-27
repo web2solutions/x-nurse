@@ -10,6 +10,7 @@ mock.module('server-only', () => ({}));
 
 mock.module('./lib/site-request-locale', () => ({
   requestLocale: async () => 'pt' as const,
+  requestPath: async () => '/pt',
 }));
 
 mock.module('next/font/local', () => ({

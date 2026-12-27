@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { origins, ptSite } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 import { seedFood } from './nutrition-support';
 import { db, seedProgram, withLaunchState } from './training-support';
@@ -56,7 +56,7 @@ test('AC-029.4, AC-029.5, AC-030.3 a band narrows the scene and the cards, and t
     await panel.getByRole('button', { name: /Comparar/u }).click();
     await expect(panel.getByRole('button', { name: /^Comparando/u })).toHaveAttribute('aria-pressed', 'true');
     await panel.getByRole('link', { name: 'Abrir ficha' }).click();
-    await expect(page).toHaveURL(new RegExp(`/esteroides/${long.slug}$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`${ptPublicPath(`/esteroides/${long.slug}`)}$`, 'u'));
     const hero = page.locator('[data-sheet-hero="steroid"]');
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(long.name);
     await expect(hero.locator('[data-sheet-opening="steroid"]')).toBeVisible();
@@ -108,7 +108,7 @@ test('AC-029.6, AC-030.3 food cards read the published 100 g, and the opening ra
 
       await board.getByRole('button', { name: new RegExp(`Forte ${tag}`, 'u') }).click();
       await board.getByRole('link', { name: `Forte ${tag}` }).click();
-      await expect(page).toHaveURL(new RegExp(`/alimentos/${ids[1]}$`, 'u'));
+      await expect(page).toHaveURL(new RegExp(`${ptPublicPath(`/alimentos/${ids[1]}`)}$`, 'u'));
       const hero = page.locator('[data-sheet-hero="food"]');
       await expect(hero.getByRole('heading', { level: 1 })).toHaveText(`Forte ${tag}`);
       await expect(hero.locator('[data-sheet-opening="food"]')).toBeVisible();
@@ -201,7 +201,7 @@ test('AC-029.4, AC-029.5 the program list filters by its published training days
       await expect(panel.locator('dl')).toContainText('24');
       await expect(panel.locator('dl')).toContainText('3,4 séries');
       await panel.getByRole('link', { name: 'Abrir ficha' }).click();
-      await expect(page).toHaveURL(new RegExp(`/programas/${ids[0]}$`, 'u'));
+      await expect(page).toHaveURL(new RegExp(`${ptPublicPath(`/programas/${ids[0]}`)}$`, 'u'));
     });
   } finally {
     await client.query('DELETE FROM programs WHERE id = ANY($1)', [ids]);

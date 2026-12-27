@@ -6,26 +6,28 @@ import {
 } from '../../../guide-model';
 import { usePhase, usePreparation } from './guide-sync';
 import { SyringeArt, syringeFor } from './syringe';
+import { useUiSay } from '../../../ui-locale';
 
 const n = GuideModel.number;
 
 /** The published worked example (vial, water, cited amount) drawn on a syringe: replaces raw JSON. */
 export function CitedSyringe({ syringe }: { syringe: Record<string, GuideScalar> }) {
+  const say = useUiSay();
   const read = (key: string) => String(syringe[key] ?? '').trim();
   const units = Number(read('units').replace(',', '.'));
   const target = read('targetMcg');
   const unitLabel = read('targetUnit') || 'mcg';
   const rows = [
-    ['Frasco', read('vial')], ['Água', read('ml') ? `${read('ml')} mL` : ''],
-    ['Concentração', read('concentration')], ['Quantidade citada', target ? `${target} ${unitLabel}` : ''],
-    ['Marca na seringa', Number.isFinite(units) && units > 0 ? `${n(units, 1)} unidades` : ''],
-    ['Doses por frasco', read('dosesPerVial')],
+    [say('Frasco'), read('vial')], [say('Água'), read('ml') ? `${read('ml')} mL` : ''],
+    [say('Concentração'), read('concentration')], [say('Quantidade citada'), target ? `${target} ${unitLabel}` : ''],
+    [say('Marca na seringa'), Number.isFinite(units) && units > 0 ? `${n(units, 1)} ${say('unidades')}` : ''],
+    [say('Doses por frasco'), read('dosesPerVial')],
   ].filter(([, value]) => value);
   if (!rows.length) return null;
   return <figure className="guide-panel" data-testid="cited-syringe">
-    <figcaption className="text-sm font-semibold">Exemplo de volume do registro</figcaption>
-    <p className="mt-1 text-xs text-muted">Ilustração do exemplo publicado. Não preenche a calculadora.</p>
-    {Number.isFinite(units) && units > 0 ? <div className="mt-4"><SyringeArt units={units} capacity={syringeFor(units)} label={`Seringa marcada em ${n(units, 1)} unidades`} /></div> : null}
+    <figcaption className="text-sm font-semibold">{say('Exemplo de volume do registro')}</figcaption>
+    <p className="mt-1 text-xs text-muted">{say('Ilustração do exemplo publicado. Não preenche a calculadora.')}</p>
+    {Number.isFinite(units) && units > 0 ? <div className="mt-4"><SyringeArt units={units} capacity={syringeFor(units)} label={`${say('Seringa marcada em')} ${n(units, 1)} ${say('unidades')}`} /></div> : null}
     <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
       {rows.map(([label, value]) => <div key={label}><dt className="text-[11px] text-muted">{label}</dt><dd className="font-mono">{value}</dd></div>)}
     </dl>
@@ -101,6 +103,7 @@ export function DoseMatrix({
   /** Overview frequency. Used when it is the same cadence as the selected stage. */
   phrase?: string;
 }) {
+  const say = useUiSay();
   const { phase, setPhase } = usePhase();
   const prep = usePreparation();
   const tiersRef = useRef(tiers);
@@ -174,32 +177,32 @@ export function DoseMatrix({
   return <div data-testid="dose-matrix">
     <div className="grid items-start gap-4 lg:grid-cols-2">
     <div className="space-y-3">
-    <div role="group" aria-label="Frasco desta faixa" className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={say('Frasco desta faixa')} className="flex flex-wrap gap-1.5">
       {listed.map((mass) => (
         <button key={mass} type="button" aria-pressed={!showCustom && vial === mass} className="min-h-9 rounded-lg border border-border px-2.5 text-sm font-semibold tabular-nums aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => { setCustomVial(false); setVial(mass); }}>
           {massLabel(mass)}
         </button>
       ))}
-      {listed.length > 0 ? <button type="button" aria-pressed={showCustom} className="min-h-9 rounded-lg border border-border px-2.5 text-sm font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => setCustomVial(true)}>Outra</button> : null}
+      {listed.length > 0 ? <button type="button" aria-pressed={showCustom} className="min-h-9 rounded-lg border border-border px-2.5 text-sm font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground" onClick={() => setCustomVial(true)}>{say('Outra')}</button> : null}
     </div>
     {showCustom ? (
       <label className="block text-[11px] text-muted">
-        Massa livre (mg)
+        {say('Massa livre (mg)')}
         <input type="number" min={0} step="0.5" className="mt-1 block h-9 w-full rounded-lg border border-border bg-card px-2 text-sm text-foreground" value={vial || ''} onChange={(event) => { const mass = Number(event.target.value); if (mass > 0) setVial(mass); }} />
       </label>
     ) : null}
     <MatrixWater vial={vial} dose={dose} water={water} onPick={setWater} />
     <div className="flex flex-wrap items-end gap-2">
-      <div className="flex overflow-hidden rounded-lg border border-border" role="group" aria-label="Unidade desta faixa">
+      <div className="flex overflow-hidden rounded-lg border border-border" role="group" aria-label={say('Unidade desta faixa')}>
         {(['mcg', 'mg'] as const).map((option) => (
           <button key={option} type="button" aria-pressed={unit === option} className={`min-h-10 px-3 text-sm font-semibold ${unit === option ? 'bg-primary text-primary-foreground' : ''}`} onClick={() => { setUnit(option); setDoseText(formatDose(dose, option)); }}>
             {option}
           </button>
         ))}
       </div>
-      <button type="button" className="min-h-10 min-w-10 rounded-xl border border-border px-3 text-lg" aria-label="Diminuir dose desta faixa" onClick={() => applyDose(Math.max(stepMcg, dose - stepMcg))}>−</button>
+      <button type="button" className="min-h-10 min-w-10 rounded-xl border border-border px-3 text-lg" aria-label={say('Diminuir dose desta faixa')} onClick={() => applyDose(Math.max(stepMcg, dose - stepMcg))}>−</button>
         <label htmlFor="faixa-dose" className="min-w-32 flex-1 text-xs text-muted">
-        Dose desta faixa
+        {say('Dose desta faixa')}
         <input
           id="faixa-dose"
           className="mt-1 block min-h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground"
@@ -212,80 +215,80 @@ export function DoseMatrix({
           }}
         />
       </label>
-      <button type="button" className="min-h-10 min-w-10 rounded-xl border border-border px-3 text-lg" aria-label="Aumentar dose desta faixa" onClick={() => applyDose(dose > 0 ? dose + stepMcg : stepMcg)}>+</button>
-      <span className="pb-2 text-xs text-muted">{`passo de ${n(step)} ${unit}`}</span>
+      <button type="button" className="min-h-10 min-w-10 rounded-xl border border-border px-3 text-lg" aria-label={say('Aumentar dose desta faixa')} onClick={() => applyDose(dose > 0 ? dose + stepMcg : stepMcg)}>+</button>
+      <span className="pb-2 text-xs text-muted">{`${say('passo de')} ${n(step)} ${unit}`}</span>
     </div>
-    <p className="text-xs text-muted">O frasco, a água e a dose daqui valem só para esta faixa.</p>
-    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Fase para a matriz de volume">
+    <p className="text-xs text-muted">{say('O frasco, a água e a dose daqui valem só para esta faixa.')}</p>
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={say('Fase para a matriz de volume')}>
       {rows.map(({ tier }, index) => <button type="button" role="radio" key={tier.key} aria-checked={index === selected} onClick={() => pick(index, tier)}
         className="min-h-8 rounded-lg border border-border px-2.5 text-xs font-medium text-muted aria-checked:border-accent aria-checked:bg-accent/10 aria-checked:text-foreground">
-        {tier.label}{tier.doseText ? <span className="ml-1 font-mono">{tier.doseText}</span> : null}{tier.community ? <span className="ml-1.5 text-[10px] text-info">comunidade</span> : null}
+        {tier.label}{tier.doseText ? <span className="ml-1 font-mono">{tier.doseText}</span> : null}{tier.community ? <span className="ml-1.5 text-[10px] text-info">{say('comunidade')}</span> : null}
       </button>)}
     </div>
     </div>
       <div>
-        <p className="text-xs text-muted">{current.tier.label} · quantidade citada</p>
+        <p className="text-xs text-muted">{current.tier.label} · {say('quantidade citada')}</p>
         {injectable && fits && draw ? (
           <p className="mt-1 text-base leading-7">
-            Puxe até a marca
+            {say('Puxe até a marca')}
             {' '}
             <b className="font-mono text-3xl font-semibold tabular-nums">{markLabel(draw.marks)}</b>
-            {' numa seringa de 1 mL.'}
+            {` ${say('numa seringa de 1 mL.')}`}
           </p>
         ) : (
           <p className="mt-1 font-mono text-3xl font-semibold">{current.tier.doseText || '—'}</p>
         )}
         <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
-          {current.tier.frequency ? <div><dt className="text-[11px] text-muted">Frequência</dt><dd>{spokenFrequency(current.tier.frequency, phrase)}</dd></div> : null}
-          {current.tier.route ? <div><dt className="text-[11px] text-muted">Via</dt><dd>{current.tier.route}</dd></div> : null}
-          {current.tier.duration ? <div><dt className="text-[11px] text-muted">Duração</dt><dd>{current.tier.duration}</dd></div> : null}
-          {injectable && fits && draw ? <div><dt className="text-[11px] text-muted">Volume</dt><dd className="font-mono">{`${n(draw.ml, 3)} mL`}</dd></div> : null}
-          {injectable && fits && draw ? <div><dt className="text-[11px] text-muted">Mistura</dt><dd className="font-mono">{`${n(draw.mgPerMl)} mg/mL`}</dd></div> : null}
-          {injectable && fits && draw ? <div><dt className="text-[11px] text-muted">Doses</dt><dd className="font-mono">{draw.perVial}</dd></div> : null}
+          {current.tier.frequency ? <div><dt className="text-[11px] text-muted">{say('Frequência')}</dt><dd>{spokenFrequency(current.tier.frequency, phrase)}</dd></div> : null}
+          {current.tier.route ? <div><dt className="text-[11px] text-muted">{say('Via')}</dt><dd>{current.tier.route}</dd></div> : null}
+          {current.tier.duration ? <div><dt className="text-[11px] text-muted">{say('Duração')}</dt><dd>{current.tier.duration}</dd></div> : null}
+          {injectable && fits && draw ? <div><dt className="text-[11px] text-muted">{say('Volume')}</dt><dd className="font-mono">{`${n(draw.ml, 3)} mL`}</dd></div> : null}
+          {injectable && fits && draw ? <div><dt className="text-[11px] text-muted">{say('Mistura')}</dt><dd className="font-mono">{`${n(draw.mgPerMl)} mg/mL`}</dd></div> : null}
+          {injectable && fits && draw ? <div><dt className="text-[11px] text-muted">{say('Doses')}</dt><dd className="font-mono">{draw.perVial}</dd></div> : null}
         </dl>
         {injectable && fits && draw ? (
           <div className="mt-4">
-            <SyringeArt units={draw.marks} capacity={100} label={`Seringa de 1 mL marcada em ${markLabel(draw.marks)}`} />
+            <SyringeArt units={draw.marks} capacity={100} label={`${say('Seringa de 1 mL marcada em')} ${markLabel(draw.marks)}`} />
           </div>
         ) : null}
         {injectable && draw && !fits ? (
           <div className="mt-4">
-            <SyringeArt units={100} capacity={100} label={`Não cabe numa seringa de 1 mL${current.tier.doseText ? `: ${current.tier.doseText}` : ''}`} />
+            <SyringeArt units={100} capacity={100} label={`${say('Não cabe numa seringa de 1 mL')}${current.tier.doseText ? `: ${current.tier.doseText}` : ''}`} />
             <p className="mt-3 text-sm leading-relaxed text-warning">
               {easiest == null
-                ? 'Nenhum volume deixa esta dose legível numa seringa de 1 mL.'
-                : `Não cabe numa seringa de 1 mL. A água mais fácil é ${n(easiest)} mL.`}
+                ? say('Nenhum volume deixa esta dose legível numa seringa de 1 mL.')
+                : `${say('Não cabe numa seringa de 1 mL.')} ${say('A água mais fácil é')} ${n(easiest)} mL.`}
             </p>
           </div>
         ) : null}
         {!injectable && oralRoute(current.tier.route) ? (
-          <p className="mt-3 text-sm leading-relaxed">Esta quantidade é da via oral e não entra na seringa.</p>
+          <p className="mt-3 text-sm leading-relaxed">{say('Esta quantidade é da via oral e não entra na seringa.')}</p>
         ) : null}
       </div>
     </div>
-      {computed ? <div className="mt-4"><ul className="grid gap-2 md:hidden" aria-label="Volume por fase">{rows.map((row, index) => {
+      {computed ? <div className="mt-4"><ul className="grid gap-2 md:hidden" aria-label={say('Volume por fase')}>{rows.map((row, index) => {
         const cells = matrixCells(row.draw, row.days);
         return <li key={row.tier.key}>
           <button type="button" onClick={() => pick(index, row.tier)} aria-pressed={index === selected} className="grid w-full grid-cols-4 gap-2 rounded-lg border border-border p-2 text-left text-sm aria-pressed:border-accent/50 aria-pressed:bg-accent/5">
             <span className="col-span-4 font-medium">{row.tier.label}</span>
-            {([['Marcas', cells.marks], ['Volume', cells.volume], ['Doses', cells.doses], ['Dura', cells.mobileLasts]] as const).map(([name, value]) => <span key={name}><span className="block text-[11px] text-muted">{name}</span><span className="font-mono">{value}</span></span>)}
+            {([[say("Marcas"), cells.marks], [say("Volume"), cells.volume], [say("Doses"), cells.doses], [say("Dura"), cells.mobileLasts]] as const).map(([name, value]) => <span key={name}><span className="block text-[11px] text-muted">{name}</span><span className="font-mono">{value === 'não cabe' ? say('não cabe') : value}</span></span>)}
           </button>
         </li>;
       })}</ul>
       <table className="hidden w-full text-left text-sm md:table">
-        <caption className="mb-2 text-left text-[11px] text-muted">Com {massLabel(vial ?? 0)} em {n(water ?? 0)} mL{samePrep ? ', como no preparo descrito.' : '.'}</caption>
-        <thead><tr className="text-muted"><th scope="col" className="py-2 pr-3 font-medium">Fase</th><th scope="col" className="py-2 pr-3 font-medium">Marcas</th><th scope="col" className="py-2 pr-3 font-medium">Volume</th><th scope="col" className="py-2 pr-3 font-medium">Doses/frasco</th><th scope="col" className="py-2 font-medium">Frasco dura</th></tr></thead>
+        <caption className="mb-2 text-left text-[11px] text-muted">{say('Com')} {massLabel(vial ?? 0)} {say('em')} {n(water ?? 0)} mL{samePrep ? say(', como no preparo descrito.') : '.'}</caption>
+        <thead><tr className="text-muted"><th scope="col" className="py-2 pr-3 font-medium">{say('Fase')}</th><th scope="col" className="py-2 pr-3 font-medium">{say('Marcas')}</th><th scope="col" className="py-2 pr-3 font-medium">{say('Volume')}</th><th scope="col" className="py-2 pr-3 font-medium">{say('Doses/frasco')}</th><th scope="col" className="py-2 font-medium">{say('Frasco dura')}</th></tr></thead>
         <tbody>{rows.map((row, index) => {
           const cells = matrixCells(row.draw, row.days);
           return <tr key={row.tier.key} className={`border-t border-border ${index === selected ? 'bg-accent/5' : ''}`}>
             <th scope="row" className="py-2 pr-3 font-medium">{row.tier.label}</th>
-            <td className="py-2 pr-3 font-mono">{cells.marks}</td>
-            <td className="py-2 pr-3 font-mono">{cells.volume}</td>
-            <td className="py-2 pr-3 font-mono">{cells.doses}</td>
-            <td className="py-2 font-mono">{cells.lasts}</td>
+            <td className="py-2 pr-3 font-mono">{cells.marks === 'não cabe' ? say('não cabe') : cells.marks}</td>
+            <td className="py-2 pr-3 font-mono">{cells.volume === 'não cabe' ? say('não cabe') : cells.volume}</td>
+            <td className="py-2 pr-3 font-mono">{cells.doses === 'não cabe' ? say('não cabe') : cells.doses}</td>
+            <td className="py-2 font-mono">{cells.lasts === 'não cabe' ? say('não cabe') : cells.lasts.endsWith(' dias') ? `${cells.lasts.replace(/ dias$/u, '')} ${say('dias')}` : cells.lasts}</td>
           </tr>;
         })}</tbody>
-      </table></div> : wantsVolume ? <p className="text-xs text-muted">O registro não traz frasco e diluente suficientes para converter as faixas em volume.</p> : null}
+      </table></div> : wantsVolume ? <p className="text-xs text-muted">{say('O registro não traz frasco e diluente suficientes para converter as faixas em volume.')}</p> : null}
   </div>;
 }
 
@@ -297,20 +300,21 @@ function MatrixWater({
   water: number;
   onPick: (ml: number) => void;
 }) {
+  const say = useUiSay();
   if (!vial) return null;
   const reads = dose > 0 ? GuideModel.waterReads(vial, dose) : [];
   const easiest = reads[0]?.waterMl ?? null;
   return (
-    <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Volume de diluente desta faixa">
+    <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={say('Volume de diluente desta faixa')}>
       {GuideModel.waterChoices.map((ml) => {
         const row = reads.find((item) => Math.abs(item.waterMl - ml) < 1e-9);
         const on = Math.abs(ml - water) < 1e-9;
         const easy = easiest != null && Math.abs(ml - easiest) < 1e-9;
         const standard = Math.abs(ml - GuideModel.defaultWaterMl) < 1e-9;
         let tag = '';
-        if (easy && standard) tag = 'padrão · + fácil';
-        else if (easy) tag = '+ fácil';
-        else if (standard) tag = 'padrão';
+        if (easy && standard) tag = say('padrão · + fácil');
+        else if (easy) tag = say('+ fácil');
+        else if (standard) tag = say('padrão');
         const known = dose > 0;
         const overflow = known && !row;
         const tight = known && !!row && GuideModel.hardToRead(row.draw.marks);
@@ -326,7 +330,7 @@ function MatrixWater({
           <button key={ml} type="button" aria-pressed={on} onClick={() => onPick(ml)} className={`min-h-9 rounded-lg border px-1.5 py-1 text-center text-xs font-semibold tabular-nums ${face}`}>
             {tag ? <span className="block text-[10px] uppercase tracking-wide">{tag}</span> : null}
             {`${n(ml)} mL`}
-            <span className="block font-normal">{row ? `${n(row.draw.mgPerMl)} mg/mL` : 'não cabe'}</span>
+            <span className="block font-normal">{row ? `${n(row.draw.mgPerMl)} mg/mL` : say('não cabe')}</span>
           </button>
         );
       })}
@@ -355,6 +359,7 @@ function matrixCells(draw: PhaseDraw['draw'], days: number | null) {
 
 /** Published ranges on one log axis: phases, objectives and the cited ceiling. */
 export function DoseSpectrum({ tiers, objectives, ceiling }: { tiers: Tier[]; objectives: Objective[]; ceiling: string }) {
+  const say = useUiSay();
   const { phase } = usePhase();
   const top = DoseParser.range(GuideModel.pt(ceiling).replace(/,.*$/u, ''));
   const bars = [
@@ -367,8 +372,8 @@ export function DoseSpectrum({ tiers, objectives, ceiling }: { tiers: Tier[]; ob
   const high = Math.log10(Math.max(...values) * 1.3);
   const x = (mcg: number) => ((Math.log10(mcg) - low) / (high - low)) * 100;
   return <figure data-testid="dose-spectrum">
-    <figcaption className="text-sm font-semibold">Espectro das quantidades citadas</figcaption>
-    <p className="mt-1 text-xs text-muted">Eixo logarítmico. Cada barra vai do menor ao maior valor publicado.</p>
+    <figcaption className="text-sm font-semibold">{say('Espectro das quantidades citadas')}</figcaption>
+    <p className="mt-1 text-xs text-muted">{say('Eixo logarítmico. Cada barra vai do menor ao maior valor publicado.')}</p>
     <ul className="mt-4 space-y-2.5">
       {bars.map((bar) => {
         const left = x(bar.range.min.mcg);
@@ -383,7 +388,7 @@ export function DoseSpectrum({ tiers, objectives, ceiling }: { tiers: Tier[]; ob
         </li>;
       })}
     </ul>
-    {top ? <p className="mt-3 text-xs text-muted">Maior valor citado no registro: <strong className="font-mono text-warning">{DoseParser.format(top.max.mcg)}</strong></p> : null}
+    {top ? <p className="mt-3 text-xs text-muted">{say('Maior valor citado no registro:')} <strong className="font-mono text-warning">{DoseParser.format(top.max.mcg)}</strong></p> : null}
     <div className="mt-2 flex justify-between pl-[calc(9rem+0.75rem)] font-mono text-[10px] text-subtle" aria-hidden>
       <span>{DoseParser.format(10 ** low)}</span><span>{DoseParser.format(10 ** high)}</span>
     </div>

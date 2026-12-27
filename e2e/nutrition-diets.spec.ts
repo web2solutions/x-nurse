@@ -684,6 +684,7 @@ test('029/AC-032.2 a recipe with a food to avoid says so, there and in the plan,
     headers: bearer(a.token), data: { foodId: food!.foodId, ownFoodId: null, avoided: true },
   })).status()).toBe(204);
   await page.reload();
+  await expect(page.getByTestId('recipe-eat')).toBeEnabled();
   const notice = page.getByTestId('avoided-notice');
   await expect(notice).toHaveText(`Tem alimento que você evita: ${food!.foodName}.`);
   await expect(notice).not.toContainText(other!.foodName);

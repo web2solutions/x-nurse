@@ -210,7 +210,7 @@ test('005/AC-001.1 current behavior pinned: the home search opens the match or t
     await field.press('Enter');
     // The typeahead opens the matching product record directly; the product route can
     // still be compiling cold here, so the URL assertion gets the navigation budget.
-    await expect(page).toHaveURL(new RegExp(`/peptideos/bpc-e2e-${tag}`, 'u'), { timeout: 90_000 });
+    await expect(page).toHaveURL(new RegExp(`/pt/peptides/bpc-e2e-${tag}`, 'u'), { timeout: 90_000 });
 
     await page.goto(ptSite(site, '/'));
     const again = page.locator('main').getByRole('search');

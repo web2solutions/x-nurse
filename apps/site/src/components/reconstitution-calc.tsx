@@ -6,6 +6,7 @@ import {
   DoseParser, GuideModel, usePreparation, type PreparationState,
 } from '@x-nurse/ui/guide';
 import { SyringeArt } from '@x-nurse/ui/syringe';
+import { useSiteNumber, useSiteSay } from './site-locale-provider';
 import { CalculationDiagram } from './UI/calculation-diagram';
 import { startingWater } from '../lib/vial-options';
 
@@ -88,19 +89,21 @@ function WaterBars({
   sheet: number | null;
   onPick: (ml: number) => void;
 }) {
+  const say = useSiteSay();
+  const number = useSiteNumber();
+
   if (!reads.length) {
-    return <p className="text-sm leading-relaxed">Nenhum volume deixa esta dose legível numa seringa de 1 mL.</p>;
+    return <p className="text-sm leading-relaxed">{say('Nenhum volume deixa esta dose legível numa seringa de 1 mL.')}</p>;
   }
   const peak = reads[0]?.draw.marks ?? 1;
   const easiest = reads[0]?.waterMl ?? null;
   return (
     <div>
-      <p className="mb-2 text-sm font-semibold">Água bacteriostática</p>
+      <p className="mb-2 text-sm font-semibold">{say('Água bacteriostática')}</p>
       <p className="mb-3 text-xs leading-5 text-muted">
-        O frasco de água comporta até 3 mL; 2 mL é o padrão.
-        Mais água facilita medir doses pequenas; a dose não muda.
+        {say('O frasco de água comporta até 3 mL; 2 mL é o padrão.\n        Mais água facilita medir doses pequenas; a dose não muda.')}
       </p>
-      <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-6" role="group" aria-label="Volume de diluente">
+      <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-6" role="group" aria-label={say('Volume de diluente')}>
         {reads.map((row) => {
           const on = Math.abs(row.waterMl - water) < 1e-9;
           const hard = GuideModel.hardToRead(row.draw.marks);
@@ -108,9 +111,9 @@ function WaterBars({
           const easiestHere = easiest != null && Math.abs(row.waterMl - easiest) < 1e-9;
           const onSheet = sheet != null && Math.abs(row.waterMl - sheet) < 1e-9;
           let tag = '';
-          if (easiestHere && standard) tag = 'padrão · + fácil';
-          else if (easiestHere) tag = '+ fácil';
-          else if (standard) tag = 'padrão';
+          if (easiestHere && standard) tag = say('padrão · + fácil');
+          else if (easiestHere) tag = say('+ fácil');
+          else if (standard) tag = say('padrão');
           else if (onSheet) tag = 'ficha';
           let bar = 'bg-info/40';
           if (hard) bar = 'bg-warning';
@@ -131,20 +134,22 @@ function WaterBars({
                 />
                 <span className="absolute inset-x-0 top-1 text-[0.7rem] font-semibold tabular-nums">{markText(row.draw.marks)}</span>
               </span>
-              <span className="mt-1 text-sm font-semibold tabular-nums">{String(row.waterMl).replace('.', ',')} mL</span>
+              <span className="mt-1 text-sm font-semibold tabular-nums">{number(row.waterMl, 1)} mL</span>
               <span className="text-[0.7rem] tabular-nums text-muted">
-                {`${row.draw.mgPerMl.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mg/mL`}
+                {`${number(row.draw.mgPerMl, 1)} mg/mL`}
               </span>
             </button>
           );
         })}
       </div>
-      <p className="mt-1 text-xs text-muted">Número no topo = marcas por dose. Barra vermelha: difícil de ler.</p>
+      <p className="mt-1 text-xs text-muted">{say('Número no topo = marcas por dose. Barra vermelha: difícil de ler.')}</p>
     </div>
   );
 }
 
 function FreeCalc({ initial }: { initial: { vialMg: number; waterMl: number; doseMcg: number } }) {
+  const say = useSiteSay();
+
   const [vialText, setVialText] = useState(String(initial.vialMg));
   const [waterText, setWaterText] = useState(String(initial.waterMl));
   const [doseText, setDoseText] = useState(String(initial.doseMcg));
@@ -157,16 +162,16 @@ function FreeCalc({ initial }: { initial: { vialMg: number; waterMl: number; dos
     && [drawn.mgPerMl, drawn.ml, drawn.marks].every((value) => value >= 1e-6 && value < 1e12)
     && Number.isFinite(drawn.perVial);
   const status = kinds.some((kind) => kind === 'precision') || (kinds.every((kind) => kind === 'ok') && !precise)
-    ? 'Estes valores passam da precisão do cálculo.'
-    : 'Informe a massa do frasco, o diluente e a dose, todos maiores que zero.';
+    ? say('Estes valores passam da precisão do cálculo.')
+    : say('Informe a massa do frasco, o diluente e a dose, todos maiores que zero.');
   const reads = precise ? GuideModel.waterReads(vial, dose) : [];
   return (
     <div className="grid items-start gap-5 md:grid-cols-2">
       <div className="min-w-0 space-y-4">
         <div className="grid grid-cols-1 gap-2">
-          <Field label="Frasco (mg)">{(id) => <Input id={id} type="text" inputMode="decimal" value={vialText} onChange={(event) => setVialText(event.target.value)} />}</Field>
-          <Field label="Água (ml)">{(id) => <Input id={id} type="text" inputMode="decimal" value={waterText} onChange={(event) => setWaterText(event.target.value)} />}</Field>
-          <Field label="Dose (mcg)">{(id) => <Input id={id} type="text" inputMode="decimal" value={doseText} onChange={(event) => setDoseText(event.target.value)} />}</Field>
+          <Field label={say('Frasco (mg)')}>{(id) => <Input id={id} type="text" inputMode="decimal" value={vialText} onChange={(event) => setVialText(event.target.value)} />}</Field>
+          <Field label={say('Água (ml)')}>{(id) => <Input id={id} type="text" inputMode="decimal" value={waterText} onChange={(event) => setWaterText(event.target.value)} />}</Field>
+          <Field label={say('Dose (mcg)')}>{(id) => <Input id={id} type="text" inputMode="decimal" value={doseText} onChange={(event) => setDoseText(event.target.value)} />}</Field>
         </div>
         {precise ? (
           <WaterBars
@@ -182,25 +187,25 @@ function FreeCalc({ initial }: { initial: { vialMg: number; waterMl: number; dos
           <CalculationDiagram mass={vial} water={water} concentration={drawn.mgPerMl} />
           {drawn.marks <= 100 ? (
             <p className="text-base leading-7">
-              Puxe até a marca
+              {say('Puxe até a marca')}
               {' '}
               <b className="text-2xl tabular-nums text-primary">{drawn.marks.toFixed(1)}</b>
-              {' numa seringa de 1 mL.'}
+              {say(' numa seringa de 1 mL.')}
             </p>
           ) : (
-            <p className="text-base leading-7">Não cabe numa seringa de 1 mL.</p>
+            <p className="text-base leading-7">{say('Não cabe numa seringa de 1 mL.')}</p>
           )}
           <SyringeArt
             units={Math.min(drawn.marks, 100)}
             capacity={100}
             label={drawn.marks <= 100
-              ? `Seringa de 100 unidades marcada em ${drawn.marks.toFixed(1)} unidades`
-              : 'Não cabe numa seringa de 1 mL.'}
+              ? `${say('Seringa de 100 unidades marcada em')} ${drawn.marks.toFixed(1)} ${say('unidades')}`
+              : say('Não cabe numa seringa de 1 mL.')}
           />
           <details className="rounded-xl bg-surface px-3 py-3 text-sm">
-            <summary className="cursor-pointer text-primary-text">Entender o cálculo</summary>
+            <summary className="cursor-pointer text-primary-text">{say('Entender o cálculo')}</summary>
             <p className="mt-3 leading-relaxed text-muted">
-              {`${vial} mg ÷ ${water} mL = ${drawn.mgPerMl.toFixed(2)} mg/mL. A quantidade de ${dose} mcg equivale a ${drawn.ml.toFixed(3)} mL, ou ${drawn.marks.toFixed(1)} unidades.`}
+              {`${vial} mg ÷ ${water} mL = ${drawn.mgPerMl.toFixed(2)} mg/mL. ${say('A quantidade de')} ${dose} mcg ${say('equivale a')} ${drawn.ml.toFixed(3)} mL, ${say('ou')} ${drawn.marks.toFixed(1)} ${say('unidades')}.`}
             </p>
           </details>
         </div>
@@ -224,6 +229,8 @@ function Planner({
   doseOptions: number[];
   initial: { vialMg: number; waterMl: number; doseMcg: number } | null;
 }) {
+  const say = useSiteSay();
+
   const listed = [...new Set(doseOptions.filter(finite))].sort((left, right) => left - right);
   const live = prep != null && prep.vialMg > 0;
   const openingDose = live
@@ -299,18 +306,18 @@ function Planner({
     <div className="grid items-start gap-5 md:grid-cols-2" data-testid="dose-planner">
       <div className="min-w-0 space-y-5">
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Frasco</legend>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Massa do frasco">
+          <legend className="mb-2 text-sm font-semibold">{say('Frasco')}</legend>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={say('Massa do frasco')}>
             {presets.map((mass) => (
               <button key={mass} type="button" className={choice} aria-pressed={!showFree && vial === mass} onClick={() => { setEditingFree(false); writeVial(mass); }}>
                 {massFace(mass)}
               </button>
             ))}
-            {presets.length > 0 ? <button type="button" className={choice} aria-pressed={showFree} onClick={() => setEditingFree(true)}>Outra</button> : null}
+            {presets.length > 0 ? <button type="button" className={choice} aria-pressed={showFree} onClick={() => setEditingFree(true)}>{say('Outra')}</button> : null}
           </div>
           {showFree ? (
             <div className="mt-3 max-w-xs">
-              <Field label="Massa livre (mg)">{(id) => (
+              <Field label={say('Massa livre (mg)')}>{(id) => (
                 <Input id={id} type="number" min={0} step="0.5" value={Number.isFinite(freeMass) ? freeMass : ''} onChange={(event) => {
                   const mass = event.target.value === '' ? Number.NaN : Number(event.target.value);
                   setFreeMass(mass);
@@ -329,10 +336,10 @@ function Planner({
         <div>
           <div className="mb-2 flex items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold">Dose</p>
-              <p className="text-xs leading-5 text-muted">Escolha uma fase da ficha, ajuste com − e +, ou digite o valor.</p>
+              <p className="text-sm font-semibold">{say('Dose')}</p>
+              <p className="text-xs leading-5 text-muted">{say('Escolha uma fase da ficha, ajuste com − e +, ou digite o valor.')}</p>
             </div>
-            <div className="flex shrink-0 overflow-hidden rounded-lg border border-border" role="group" aria-label="Unidade">
+            <div className="flex shrink-0 overflow-hidden rounded-lg border border-border" role="group" aria-label={say('Unidade')}>
               {(['mcg', 'mg'] as const).map((option) => (
                 <button key={option} type="button" aria-pressed={unit === option} className={cn('px-2.5 py-1 text-xs font-semibold', unit === option ? 'bg-primary text-primary-foreground' : '')} onClick={() => { setUnit(option); setDoseText(formatForUnit(dose, option)); }}>
                   {option}
@@ -350,20 +357,20 @@ function Planner({
             </div>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border" aria-label="Diminuir dose" onClick={() => writeDose(Math.max(stepMcg, Number((dose - stepMcg).toFixed(4))))}>−</button>
+            <button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border" aria-label={say('Diminuir dose')} onClick={() => writeDose(Math.max(stepMcg, Number((dose - stepMcg).toFixed(4))))}>−</button>
             <div className="flex h-10 min-w-[8rem] items-center justify-center rounded-lg border border-border px-4 font-semibold tabular-nums" aria-live="polite">{formatForUnit(dose, unit)}</div>
-            <button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border" aria-label="Aumentar dose" onClick={() => writeDose(Number((dose + stepMcg).toFixed(4)))}>+</button>
+            <button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border" aria-label={say('Aumentar dose')} onClick={() => writeDose(Number((dose + stepMcg).toFixed(4)))}>+</button>
             <span className="text-xs text-muted">{`passo de ${GuideModel.number(step)} ${unit}`}</span>
           </div>
           <div className="mt-3 max-w-xs">
-            <Field label="Dose" hint="Escolha uma faixa publicada ou digite outro valor.">
+            <Field label={say('Dose')} hint={say('Escolha uma faixa publicada ou digite outro valor.')}>
               {(id) => (
                 <Input
                   id={id}
                   className="w-full"
                   inputMode="decimal"
                   autoComplete="off"
-                  aria-label="Dose sugerida no ciclo ou valor livre"
+                  aria-label={say('Dose sugerida no ciclo ou valor livre')}
                   value={doseText}
                   onChange={(event) => {
                     const text = event.target.value;
@@ -380,14 +387,14 @@ function Planner({
               <input
                 type="range"
                 className="w-full accent-primary"
-                aria-label="Dose"
+                aria-label={say('Dose')}
                 min={Math.max(GuideModel.doseStep(lo), lo / 2)}
                 max={hi * 1.25}
                 step={GuideModel.doseStep(lo)}
                 value={Math.min(hi * 1.25, Math.max(lo / 2, dose))}
                 onChange={(event) => writeDose(Number(event.target.value))}
               />
-              {dose > hi + 1e-9 ? <p className="mt-1 text-xs font-semibold text-warning">Acima da maior dose das fases da ficha.</p> : null}
+              {dose > hi + 1e-9 ? <p className="mt-1 text-xs font-semibold text-warning">{say('Acima da maior dose das fases da ficha.')}</p> : null}
             </div>
           ) : null}
         </div>
@@ -400,28 +407,28 @@ function Planner({
           <>
             {drawn.marks <= capacity ? (
               <p className="text-base leading-7">
-                Puxe até a marca
+                {say('Puxe até a marca')}
                 {' '}
                 <b className="text-2xl tabular-nums text-primary">{markText(drawn.marks)}</b>
-                {` numa seringa de ${String(sizeMl).replace('.', ',')} mL.`}
+                {` ${say('numa seringa de')} ${String(sizeMl).replace('.', ',')} mL.`}
               </p>
             ) : (
               <p className="text-base leading-7">
-                {`Não cabe numa seringa de ${String(sizeMl).replace('.', ',')} mL.`}
+                {`${say('Não cabe numa seringa de')} ${String(sizeMl).replace('.', ',')} mL.`}
               </p>
             )}
             <dl className="grid grid-cols-3 overflow-hidden rounded-xl border border-border text-sm">
-              <div className="px-3 py-2.5"><dt className="text-xs uppercase text-muted">Volume</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{`${GuideModel.number(drawn.ml, 3)} mL`}</dd></div>
-              <div className="border-l border-border px-3 py-2.5"><dt className="text-xs uppercase text-muted">Mistura</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{`${GuideModel.number(drawn.mgPerMl)} mg/mL`}</dd></div>
-              <div className="border-l border-border px-3 py-2.5"><dt className="text-xs uppercase text-muted">Doses</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{drawn.perVial}</dd></div>
+              <div className="px-3 py-2.5"><dt className="text-xs uppercase text-muted">{say('Volume')}</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{`${GuideModel.number(drawn.ml, 3)} mL`}</dd></div>
+              <div className="border-l border-border px-3 py-2.5"><dt className="text-xs uppercase text-muted">{say('Mistura')}</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{`${GuideModel.number(drawn.mgPerMl)} mg/mL`}</dd></div>
+              <div className="border-l border-border px-3 py-2.5"><dt className="text-xs uppercase text-muted">{say('Doses')}</dt><dd className="mt-0.5 text-xl font-semibold tabular-nums">{drawn.perVial}</dd></div>
             </dl>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted">100 marcas = 1 mL</span>
-              <div className="flex overflow-hidden rounded-lg border border-border" role="group" aria-label="Seringa">
+              <span className="text-xs text-muted">{say('100 marcas = 1 mL')}</span>
+              <div className="flex overflow-hidden rounded-lg border border-border" role="group" aria-label={say('Seringa')}>
                 {([30, 50, 100] as const).map((option) => {
                   let label = '1 mL';
-                  if (option === 30) label = '0,3 mL';
-                  else if (option === 50) label = '0,5 mL';
+                  if (option === 30) label = say('0,3 mL');
+                  else if (option === 50) label = say('0,5 mL');
                   return (
                     <button key={option} type="button" aria-pressed={capacity === option} className={cn('px-2.5 py-1 text-xs font-semibold', capacity === option ? 'bg-primary text-primary-foreground' : '', drawn.marks > option && 'opacity-40')} onClick={() => setCapacity(option)}>
                       {label}
@@ -434,27 +441,27 @@ function Planner({
               units={Math.min(drawn.marks, capacity)}
               capacity={capacity}
               label={drawn.marks <= capacity
-                ? `Seringa de ${String(sizeMl).replace('.', ',')} mL marcada em ${markText(drawn.marks)} marcas`
-                : `Não cabe numa seringa de ${String(sizeMl).replace('.', ',')} mL.`}
+                ? `${say('Seringa de')} ${String(sizeMl).replace('.', ',')} mL ${say('marcada em')} ${markText(drawn.marks)} ${say('marcas')}`
+                : `${say('Não cabe numa seringa de')} ${String(sizeMl).replace('.', ',')} mL.`}
             />
             {drawn.marks <= capacity / 5 ? <ZoomRuler marks={drawn.marks} /> : null}
             <button type="button" className="min-h-9 rounded-lg border border-border px-3 text-xs" onClick={async () => {
               const href = `${window.location.href.split('#')[0]}#calculo=${vial}-${water}-${dose}`;
               try {
                 await navigator.clipboard.writeText(href);
-                setLinkNote('Link do cálculo copiado. Os valores ficam só no endereço.');
+                setLinkNote(say('Link do cálculo copiado. Os valores ficam só no endereço.'));
               } catch { setLinkNote(href); }
-            }}>Copiar link deste cálculo</button>
+            }}>{say('Copiar link deste cálculo')}</button>
             {linkNote ? <p role="status" className="break-all text-xs text-muted">{linkNote}</p> : null}
             <details className="rounded-xl bg-surface px-3 py-3 text-sm">
-              <summary className="cursor-pointer text-primary-text">Entender o cálculo</summary>
+              <summary className="cursor-pointer text-primary-text">{say('Entender o cálculo')}</summary>
               <p className="mt-3 leading-relaxed text-muted">
-                {`${vial} mg ÷ ${water} mL = ${drawn.mgPerMl.toFixed(2)} mg/mL. A quantidade de ${dose} mcg equivale a ${drawn.ml.toFixed(3)} mL. Na escala U-100, 1 mL corresponde a 100 marcas.`}
+                {`${vial} mg ÷ ${water} mL = ${drawn.mgPerMl.toFixed(2)} mg/mL. ${say('A quantidade de')} ${dose} mcg ${say('equivale a')} ${drawn.ml.toFixed(3)} mL. ${say('Na escala U-100, 1 mL corresponde a 100 marcas.')}`}
               </p>
             </details>
           </>
         ) : (
-          <p role="status" className="text-sm leading-relaxed text-muted">Escolha a água e a dose para ver o volume.</p>
+          <p role="status" className="text-sm leading-relaxed text-muted">{say('Escolha a água e a dose para ver o volume.')}</p>
         )}
       </div>
     </div>

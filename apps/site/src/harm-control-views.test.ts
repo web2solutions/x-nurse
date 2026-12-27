@@ -6,12 +6,26 @@ import {
 } from '@x-nurse/contracts';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import { catalog } from './lib/catalog';
 import { harmSignals } from './lib/compound-scenes';
 import { harmCompounds, harmItems } from './lib/harm-items';
+import { SiteLocaleProvider } from './components/site-locale-provider';
+
+function inPortuguese(view: ReactNode): ReactNode {
+  return createElement(
+    SiteLocaleProvider,
+    { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+  );
+}
 
 const pushed: string[] = [];
+mock.module('server-only', () => ({}));
+mock.module('./lib/site-request-locale', () => ({
+  requestLocale: async () => 'pt' as const,
+  requestPath: async () => '/pt',
+}));
 mock.module('next/navigation', () => ({
   useRouter: () => ({ push: (href: string) => { pushed.push(href); }, prefetch: () => undefined }),
   usePathname: () => '/controle-de-danos',
@@ -111,7 +125,7 @@ async function mount(view: ReactNode) {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
-  await act(async () => { root.render(view); });
+  await act(async () => { root.render(inPortuguese(view)); });
   const find = <T extends HTMLElement = HTMLElement>(selector: string, text = ''): T => {
     const found = [...host.querySelectorAll<T>(selector)]
       .find((own) => own.textContent?.includes(text));
@@ -148,7 +162,10 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
 
   test('a collateral lists where it acts, who causes it, what is used, and every source', async () => {
     const { CollateralGroups } = await import('./components/guides/collateral-groups');
-    const all = await mount(createElement(CollateralGroups, { signals, stacks }));
+    const all = await mount(await FrontEndCoverage.resolveServerTree(
+      createElement(CollateralGroups, { signals, stacks }),
+      [CollateralGroups],
+    ));
     const own = all.find('[data-collateral="queda"]');
     const text = own.textContent!;
     // Where, in whom, and how (023/AC-022.1).
@@ -157,7 +174,7 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
     expect(text).toContain('Como: Entradas.');
     // The compound named by itself comes first; the rest of its class waits behind a tap.
     expect(text).toContain('3 pela classe');
-    expect(own.querySelector('a[href="/controle-de-danos?faixa=queda&uso=testosterona"]')).not.toBeNull();
+    expect(own.querySelector('a[href="/pt/harm-control?faixa=queda&uso=testosterona"]')).not.toBeNull();
     // Saw palmetto acts on DHT, which leads to hair loss (023/AC-017.1).
     expect(text).toContain('Age na causa: DHT');
     expect(text).toContain('Vem de');
@@ -175,13 +192,13 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
 
   test('the index names each collateral in one line, with its care when nothing is used', async () => {
     const { CollateralIndex } = await import('./components/guides/collateral-groups');
-    const html = renderToStaticMarkup(createElement(CollateralIndex, { signals }));
-    expect(html).toContain('href="/controle-de-danos?faixa=queda"');
+    const html = renderToStaticMarkup(inPortuguese(createElement(CollateralIndex, { signals })));
+    expect(html).toContain('href="/pt/harm-control?faixa=queda"');
     expect(html).toContain('mais 3');
     const hair = signals[at('queda')]!;
-    expect(renderToStaticMarkup(createElement(CollateralIndex, {
+    expect(renderToStaticMarkup(inPortuguese(createElement(CollateralIndex, {
       signals: [{ ...hair, items: hair.items.slice(-1) }],
-    }))).toContain('Planta, via DHT');
+    })))).toContain('Planta, via DHT');
     expect(html).toContain('e mais 1');
     expect(html).toContain('Cuidar de Coração.');
   });
@@ -207,7 +224,7 @@ describe('the views of harm control (023/FR-017, FR-022, 005/FR-037)', () => {
     expect(item).toContain('Também se usa');
     const compound = renderToStaticMarkup(await HarmLinks({ product: steroids[0]! }));
     expect(compound).toContain('Colaterais com Testosterona, e o que se usa');
-    expect(compound).toContain('href="/controle-de-danos?uso=testosterona&amp;faixa=queda"');
+    expect(compound).toContain('href="/pt/harm-control?uso=testosterona&amp;faixa=queda"');
     expect(compound).toContain('testosterona em queda, cohort.');
     expect(await HarmLinks({ product: product('creatina', 'Creatina', 'supplement') })).toBeNull();
   });

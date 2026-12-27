@@ -66,8 +66,8 @@ test('AC-017.1 a product page declares canonical, title, description, sharing pr
   const data = JSON.parse(await jsonLd.first().innerText()) as { '@context': string };
   expect(data['@context']).toBe('https://schema.org');
 
-  // Single-language product (amendment 2026-12-17): no language alternates.
-  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="alternate"][hreflang="pt"]')).toHaveCount(1);
 });
 
 test('AC-017.1 the fixed pages declare a canonical and a sharing preview', async ({ page }) => {
@@ -93,10 +93,12 @@ test('AC-018.1 the page list covers the indexable pages once and the robots poli
   const body = await sitemap.text();
 
   const listed = [`/${section}/${product.slug}`, `/${section}`, '/termos', '/privacidade', '/busca', '/calculadoras', '/glossario'];
-  listed.forEach((path) => expect(body, `sitemap lists ${path}`).toContain(`${path}</loc>`));
-  // Each page listed once (single-language amendment 2026-12-17: no duplicate per language).
-  const occurrences = body.split(`/${section}/${product.slug}</loc>`).length - 1;
-  expect(occurrences, 'product page appears exactly once').toBe(1);
+  listed.forEach((path) => {
+    expect(body, `sitemap lists pt ${path}`).toContain(`${ptPublicPath(path)}</loc>`);
+    expect(body, `sitemap lists en ${path}`).toContain(`${ptPublicPath(path).replace('/pt/', '/en/')}</loc>`);
+  });
+  const occurrences = body.split(`${ptPublicPath(`/${section}/${product.slug}`)}</loc>`).length - 1;
+  expect(occurrences, 'Portuguese product page appears once').toBe(1);
   // Internal routes never join the page list (005/FR-018).
   expect(body).not.toContain('/internal');
 

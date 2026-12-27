@@ -9,25 +9,27 @@ import {
   ApiFailure, type Dose, type Member, type Week,
 } from '@x-nurse/contracts';
 import { api } from '../api';
+import { say, spoken, spokenTree } from '../say';
+import { FormatLocale } from '../format';
 
-const stateLabel = {
+const stateLabel = spoken({
   pending: 'Pending',
   taken: 'Taken',
   rejected: 'Rejected',
-} as const;
+} as const);
 
-const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const dayNames = spokenTree(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
 
 const shift = (day: string, days: number) => {
-  const date = new Date(`${day}T00:00:00Z`);
+  const date = new Date(`${day}${'T00:00:00Z'}`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 };
 
 const failure = (error: unknown) => (
   error instanceof ApiFailure && error.code === 'unauthorized'
-    ? 'Your session ended. Sign in again.'
-    : 'Could not finish. Try again.'
+    ? say('Your session ended. Sign in again.')
+    : say('Could not finish. Try again.')
 );
 
 /** The Agenda week (001/FR-052, FR-053, FR-054): seven days, each dose openable. */
@@ -71,7 +73,7 @@ export function AgendaWeek({
   }, [load]);
 
   const memberName = (dose: Dose) => (
-    members.find((member) => member.id === dose.memberId)?.name ?? 'You'
+    members.find((member) => member.id === dose.memberId)?.name ?? say('You')
   );
   const windowName = (dose: Dose) => (
     week?.windows.find((window) => window.id === dose.windowId)?.name ?? null
@@ -91,12 +93,12 @@ export function AgendaWeek({
   return (
     <section className="space-y-4" aria-labelledby="week-title">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="week-title" className="text-lg font-semibold">Week</h2>
+        <h2 id="week-title" className="text-lg font-semibold">{say('Week')}</h2>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          aria-label="Previous week"
+          aria-label={say('Previous week')}
           onClick={() => { if (anchor) void load(shift(anchor, -7)); }}
         >
           <ChevronLeft />
@@ -105,12 +107,12 @@ export function AgendaWeek({
           type="button"
           size="sm"
           variant="outline"
-          aria-label="Next week"
+          aria-label={say('Next week')}
           onClick={() => { if (anchor) void load(shift(anchor, 7)); }}
         >
           <ChevronRight />
         </Button>
-        {week ? <p className="text-sm text-subtle">{`Time zone ${week.timeZone}`}</p> : null}
+        {week ? <p className="text-sm text-subtle">{`${say('Time zone ')}${week.timeZone}`}</p> : null}
       </div>
       {error ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-danger">
@@ -121,7 +123,7 @@ export function AgendaWeek({
             variant="outline"
             onClick={() => { void load(requested.current); }}
           >
-            Try again
+            {say('Try again')}
           </Button>
         </div>
       ) : null}
@@ -136,10 +138,10 @@ export function AgendaWeek({
               >
                 <h3 id={`day-${column.day}`} className="text-sm font-semibold">
                   {dayNames[index]}
-                  {column.day === week.today ? ' · Today' : ''}
+                  {column.day === week.today ? say(' · Today') : ''}
                 </h3>
                 <p className="text-xs text-subtle">{column.day.split('-').reverse().join('/')}</p>
-                {column.doses.length === 0 ? <p className="mt-2 text-xs text-subtle">No doses.</p> : null}
+                {column.doses.length === 0 ? <p className="mt-2 text-xs text-subtle">{say('No doses.')}</p> : null}
                 <ol className="mt-2 space-y-2">
                   {column.doses.map((dose) => (
                     <li key={dose.id}>
@@ -156,7 +158,7 @@ export function AgendaWeek({
                         <span className="block">
                           {memberName(dose)}
                           {' · '}
-                          {dose.doseMg.toLocaleString('en-US')}
+                          {dose.doseMg.toLocaleString(FormatLocale.tag())}
                           {' mg'}
                         </span>
                         {windowName(dose) ? <span className="block">{windowName(dose)}</span> : null}
@@ -175,7 +177,7 @@ export function AgendaWeek({
       <Dialog
         open={open !== null}
         onClose={() => setOpen(null)}
-        title={open ? open.name : 'Dose'}
+        title={open ? open.name : say('Dose')}
         description={open ? `${open.dueOn} at ${open.dueTime}` : ''}
       >
         {doseError ? (
@@ -197,21 +199,21 @@ export function AgendaWeek({
               }, (problem: unknown) => setDoseError(failure(problem)));
             }}
           >
-            <Field label="Dose (mg)">{(id) => <Input id={id} name="dose" defaultValue={String(open.doseMg)} />}</Field>
-            <Field label="Note">{(id) => <Input id={id} name="note" defaultValue={open.note ?? ''} />}</Field>
-            <Button type="submit">Save dose</Button>
+            <Field label={say('Dose (mg)')}>{(id) => <Input id={id} name="dose" defaultValue={String(open.doseMg)} />}</Field>
+            <Field label={say('Note')}>{(id) => <Input id={id} name="note" defaultValue={open.note ?? ''} />}</Field>
+            <Button type="submit">{say('Save dose')}</Button>
           </form>
         ) : null}
         {open && !editing ? (
           <div className="flex flex-wrap gap-2">
             {open.state === 'pending' ? (
               <>
-                {owner ? <Button type="button" variant="outline" onClick={() => setEditing(true)}>Edit</Button> : null}
-                <Button type="button" variant="outline" onClick={() => { void decide(open, 'reject'); }}>Reject</Button>
-                <Button type="button" onClick={() => { void decide(open, 'confirm'); }}>Confirm</Button>
+                {owner ? <Button type="button" variant="outline" onClick={() => setEditing(true)}>{say('Edit')}</Button> : null}
+                <Button type="button" variant="outline" onClick={() => { void decide(open, 'reject'); }}>{say('Reject')}</Button>
+                <Button type="button" onClick={() => { void decide(open, 'confirm'); }}>{say('Confirm')}</Button>
               </>
             ) : (
-              <Button type="button" variant="outline" onClick={() => { void decide(open, 'undo'); }}>Undo</Button>
+              <Button type="button" variant="outline" onClick={() => { void decide(open, 'undo'); }}>{say('Undo')}</Button>
             )}
           </div>
         ) : null}

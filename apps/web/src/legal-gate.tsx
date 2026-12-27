@@ -6,11 +6,12 @@ import { Button, Logo } from '@x-nurse/ui';
 import type { LegalDocumentView } from '@x-nurse/contracts';
 import { api } from './api';
 import { PageSkeleton } from './skeletons';
+import { say, spoken } from './say';
 
-const titles: Record<LegalDocumentView['kind'], string> = {
+const titles: Record<LegalDocumentView['kind'], string> = spoken({
   terms: 'Termos de uso',
   privacy: 'Política de privacidade',
-};
+});
 
 type GateState =
   | { status: 'checking' }
@@ -81,24 +82,24 @@ export function LegalGate({
         <Logo />
         {state.status === 'failed' ? (
           <div role="alert" className="space-y-3 rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm">
-            <p className="font-medium">Não conseguimos conferir os termos agora.</p>
-            <Button onClick={() => { void check(); }}>Tentar de novo</Button>
+            <p className="font-medium">{say('Não conseguimos conferir os termos agora.')}</p>
+            <Button onClick={() => { void check(); }}>{say('Tentar de novo')}</Button>
           </div>
         ) : (
           <section aria-labelledby="legal-gate-title" className="space-y-5" data-testid="legal-gate">
             <header className="space-y-1">
               <h1 id="legal-gate-title" className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                 <Scale className="size-6 text-primary" aria-hidden />
-                Atualizamos nossos termos
+                {say('Atualizamos nossos termos')}
               </h1>
-              <p className="text-sm text-muted">Leia e aceite para continuar usando o x-nurse.</p>
+              <p className="text-sm text-muted">{say('Leia e aceite para continuar usando o x-nurse.')}</p>
             </header>
             {state.documents.map((document) => (
               <article key={document.kind} aria-labelledby={`legal-${document.kind}`} className="space-y-2 rounded-xl border border-border bg-card p-4">
                 <h2 id={`legal-${document.kind}`} className="font-semibold">
-                  {`${titles[document.kind]} · versão ${document.version}`}
+                  {`${say(titles[document.kind])} · ${say('versão')} ${document.version}`}
                 </h2>
-                {document.changeNote ? <p className="text-sm text-muted">{`O que mudou: ${document.changeNote}`}</p> : null}
+                {document.changeNote ? <p className="text-sm text-muted">{`${say('O que mudou:')} ${document.changeNote}`}</p> : null}
                 <div tabIndex={0} className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border p-3 text-sm leading-relaxed" data-testid={`legal-text-${document.kind}`}>
                   {document.bodyPt}
                 </div>
@@ -106,12 +107,12 @@ export function LegalGate({
             ))}
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 size-4 accent-[var(--color-primary)]" />
-              <span>Li e aceito as versões acima.</span>
+              <span>{say('Li e aceito as versões acima.')}</span>
             </label>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button variant="ghost" onClick={onSignOut}>Sair</Button>
+              <Button variant="ghost" onClick={onSignOut}>{say('Sair')}</Button>
               <Button disabled={!agreed || busy} onClick={() => { void accept(state.documents); }}>
-                Aceitar e continuar
+                {say('Aceitar e continuar')}
               </Button>
             </div>
           </section>

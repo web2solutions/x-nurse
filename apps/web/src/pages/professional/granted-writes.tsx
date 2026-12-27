@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AssessmentInput, DayCheckIn, MealSlot } from '@x-nurse/contracts';
 import { ApiFailure } from '@x-nurse/contracts';
 import {
@@ -281,10 +281,27 @@ export function GrantedRecordWrite({
   const [record, setRecord] = useState(() => checkInFrom(localDay, initial));
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const edited = useRef(false);
+  const initialStamp = initial === null || initial === undefined
+    ? ''
+    : [
+      initial.localDay,
+      initial.hunger,
+      initial.energy,
+      initial.digestion,
+      initial.sleepHours,
+      initial.note,
+    ].join('\u001f');
   useEffect(() => {
-    setRecord(checkInFrom(localDay, initial));
-  }, [localDay, initial]);
+    edited.current = false;
+  }, [localDay]);
+  useEffect(() => {
+    if (!edited.current) {
+      setRecord(checkInFrom(localDay, initial));
+    }
+  }, [localDay, initialStamp]);
   const setScale = (key: 'hunger' | 'energy' | 'digestion', value: number) => {
+    edited.current = true;
     setRecord((prev) => ({ ...prev, [key]: value }));
   };
   const save = () => {
@@ -311,6 +328,7 @@ export function GrantedRecordWrite({
               data-testid={`professional-record-${key}`}
               value={record[key] ?? ''}
               onChange={(event) => {
+                edited.current = true;
                 const raw = event.target.value.trim();
                 if (raw === '') {
                   setRecord((prev) => ({ ...prev, [key]: null }));
@@ -333,6 +351,7 @@ export function GrantedRecordWrite({
             data-testid="professional-record-sleep"
             value={record.sleepHours ?? ''}
             onChange={(event) => {
+              edited.current = true;
               const raw = event.target.value.trim();
               if (raw === '') {
                 setRecord((prev) => ({ ...prev, sleepHours: null }));
@@ -353,7 +372,10 @@ export function GrantedRecordWrite({
             id={id}
             data-testid="professional-record-note"
             value={record.note}
-            onChange={(event) => setRecord((prev) => ({ ...prev, note: event.target.value }))}
+            onChange={(event) => {
+              edited.current = true;
+              setRecord((prev) => ({ ...prev, note: event.target.value }));
+            }}
           />
         )}
       </Field>

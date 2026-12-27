@@ -3,12 +3,12 @@ import { Info } from 'lucide-react';
 import { cn } from '../cn';
 
 export type LinkComponent = ComponentType<{
-  href: string; className?: string; children: ReactNode; 'aria-current'?: 'page'; 'aria-disabled'?: true; title?: string;
+  href: string; className?: string; children: ReactNode; 'aria-current'?: 'page'; 'aria-disabled'?: true; title?: string; 'aria-label'?: string;
 }>;
 
 /** Plain anchor, used when the app has no router link. */
 export function Anchor({ href, className, children, ...rest }: {
-  href: string; className?: string; children: ReactNode; 'aria-current'?: 'page'; 'aria-disabled'?: true; title?: string;
+  href: string; className?: string; children: ReactNode; 'aria-current'?: 'page'; 'aria-disabled'?: true; title?: string; 'aria-label'?: string;
 }) {
   return <a href={href} className={className} {...rest}>{children}</a>;
 }

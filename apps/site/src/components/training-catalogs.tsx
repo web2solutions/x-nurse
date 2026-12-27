@@ -4,7 +4,11 @@ import { Dumbbell, ListChecks } from 'lucide-react';
 import { PageHeader, cn } from '@x-nurse/ui';
 import { PropArt } from '@x-nurse/ui/scenes';
 import type { PublicExerciseCatalog, PublicProgramCatalog } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
+import { siteSay } from '../lib/site-say';
 import { domainGuides } from '../lib/domain-guides';
+import { requestLocale } from '../lib/site-request-locale';
+import SiteLocale from '../lib/site-locale';
 import {
   bodyExercises, bodyGroups, partId, programBar, type BodyExercise,
 } from '../lib/training-scenes';
@@ -45,18 +49,20 @@ type TrainingCatalogProps = {
 const card = 'group flex h-full min-h-40 flex-col justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-[var(--domain)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
 
 /** The body map, then one shelf of exercises for each group of the body (005/FR-029). */
-function ExerciseList({ exercises }: { exercises: BodyExercise[] }) {
+async function ExerciseList({ exercises }: { exercises: BodyExercise[] }) {
+  const locale = await requestLocale();
+
   const { color } = domainGuides.exercise;
   const parts = bodyGroups(exercises);
   const mapped = parts.some(({ muscle }) => muscle);
   return (
     <>
-      <OpeningFrame kind="exercise" title={exercises.length === 1 ? 'Exercício' : 'Exercícios'} total={exercises.length} guide={mapped} overlap={false}>
+      <OpeningFrame kind="exercise" title={exercises.length === 1 ? siteSay(locale, 'Exercício') : siteSay(locale, 'Exercícios')} total={exercises.length} guide={mapped} overlap={false}>
         {mapped ? <BodyStage parts={parts} color={color} jump className="h-[min(60svh,34rem)] min-h-96" /> : null}
       </OpeningFrame>
       {parts.map(({ muscle, label, exercises: own }) => (
         <section key={label} id={partId(muscle)} className="mt-10 scroll-mt-24" aria-labelledby={`${partId(muscle)}-nome`}>
-          {mapped ? <h2 id={`${partId(muscle)}-nome`} className="public-display flex items-baseline gap-3 text-2xl sm:text-4xl">{label}<span className="text-lg text-[var(--domain)]">{own.length}</span></h2> : <h2 id={`${partId(muscle)}-nome`} className="sr-only">Todos</h2>}
+          {mapped ? <h2 id={`${partId(muscle)}-nome`} className="public-display flex items-baseline gap-3 text-2xl sm:text-4xl">{label}<span className="text-lg text-[var(--domain)]">{own.length}</span></h2> : <h2 id={`${partId(muscle)}-nome`} className="sr-only">{siteSay(locale, 'Todos')}</h2>}
           <ul className="mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {own.map((exercise) => (
               <li key={exercise.href}>
@@ -79,8 +85,8 @@ function ExerciseList({ exercises }: { exercises: BodyExercise[] }) {
 }
 
 /** One loaded bar for each program: a plate is a set (005/FR-029). */
-function ProgramList({ programs, chosen }: {
-  programs: PublicProgramCatalog['programs']; chosen: string;
+function ProgramList({ programs, chosen, locale }: {
+  programs: PublicProgramCatalog['programs']; chosen: string; locale: Locale;
 }) {
   const { color } = domainGuides.program;
   const rules = programBands(programs);
@@ -89,29 +95,32 @@ function ProgramList({ programs, chosen }: {
   const entries = keepBand(rules, known, programs).map((program) => {
     const { volume } = program;
     return {
-      href: `/programas/${encodeURIComponent(program.id)}`,
+      href: SiteLocale.publicPath(locale, `/programas/${encodeURIComponent(program.id)}`),
       name: program.title,
-      note: volume ? `${volume.days} ${volume.days === 1 ? 'dia' : 'dias'} · ${volume.sets} ${volume.sets === 1 ? 'série' : 'séries'}` : '',
-      facts: programFacts(program),
+      note: volume ? `${volume.days} ${volume.days === 1 ? siteSay(locale, 'dia') : siteSay(locale, 'dias')} · ${volume.sets} ${volume.sets === 1 ? siteSay(locale, 'série') : siteSay(locale, 'séries')}` : '',
+      facts: programFacts(program, locale),
       prop: programBar(program, color),
     };
   });
   const bars = entries.flatMap(({ prop, ...entry }) => (prop ? [{ ...entry, note: '', prop }] : []));
   return (
     <>
-      <OpeningFrame kind="program" title={programs.length === 1 ? 'Programa' : 'Programas'} total={programs.length}
+      <OpeningFrame kind="program" title={programs.length === 1 ? siteSay(locale, 'Programa') : siteSay(locale, 'Programas')} total={programs.length}
         guide={bars.length > 0}
         tools={bands.length ? (
           <BandFilter
-            label="Dias de treino"
+            label={siteSay(locale, 'Dias de treino')}
             bands={bands}
             band={known}
             total={programs.length}
-            to={(faixa) => (faixa ? `/programas?faixa=${faixa}` : '/programas')}
+            to={(faixa) => (faixa
+              ? `${SiteLocale.publicPath(locale, '/programas')}?faixa=${faixa}`
+              : SiteLocale.publicPath(locale, '/programas'))}
+            locale={locale}
           />
         ) : null}
       >
-        {bars.length ? <FigureList layout="domains" label={`${bars.length} barras carregadas em 3D`} hint="Toque em uma barra" entries={bars} /> : null}
+        {bars.length ? <FigureList layout="domains" label={`${bars.length} ${siteSay(locale, 'barras carregadas em 3D')}`} hint={siteSay(locale, 'Toque em uma barra')} entries={bars} /> : null}
       </OpeningFrame>
       <ul className="mt-8 grid list-none gap-4 p-0 sm:grid-cols-2">
         {entries.map(({
@@ -133,8 +142,9 @@ function ProgramList({ programs, chosen }: {
 }
 
 /** Real public catalog navigation, rendered from the API on every request (007/FR-015). */
-export function TrainingCatalog(props: TrainingCatalogProps) {
+export async function TrainingCatalog(props: TrainingCatalogProps) {
   const { kind, catalog } = props;
+  const locale = await requestLocale();
   const copy = content[kind];
   const total = kind === 'exercises' ? catalog.exercises.length : catalog.programs.length;
   return (
@@ -145,7 +155,11 @@ export function TrainingCatalog(props: TrainingCatalogProps) {
     >
       {total === 0 ? (
         <>
-          <PageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} />
+          <PageHeader
+            eyebrow={siteSay(locale, copy.eyebrow)}
+            title={siteSay(locale, copy.title)}
+            description={siteSay(locale, copy.description)}
+          />
           <section
             className="mt-8 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center"
             data-testid={`empty-${kind}`}
@@ -153,13 +167,13 @@ export function TrainingCatalog(props: TrainingCatalogProps) {
             {kind === 'exercises'
               ? <Dumbbell className="mx-auto size-8 text-primary" aria-hidden />
               : <ListChecks className="mx-auto size-8 text-primary" aria-hidden />}
-            <h2 className="mt-4 text-lg font-semibold">{copy.emptyTitle}</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted">{copy.emptyText}</p>
+            <h2 className="mt-4 text-lg font-semibold">{siteSay(locale, copy.emptyTitle)}</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted">{siteSay(locale, copy.emptyText)}</p>
           </section>
         </>
       ) : null}
-      {total > 0 && kind === 'exercises' ? <ExerciseList exercises={bodyExercises(catalog)} /> : null}
-      {total > 0 && kind === 'programs' ? <ProgramList programs={catalog.programs} chosen={props.band ?? ''} /> : null}
+      {total > 0 && kind === 'exercises' ? <ExerciseList exercises={bodyExercises(catalog, locale)} /> : null}
+      {total > 0 && kind === 'programs' ? <ProgramList programs={catalog.programs} chosen={props.band ?? ''} locale={locale} /> : null}
     </main>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from './copy';
 import { FoodThumb } from './food-thumb';
 import type { Run } from './use-nutrition';
+import { say } from '../../say';
 
 function MeasureForm({ food, run, busy }: { food: ShelfFood; run: Run; busy: boolean }) {
   const [label, setLabel] = useState('');
@@ -30,7 +31,7 @@ function MeasureForm({ food, run, busy }: { food: ShelfFood; run: Run; busy: boo
         event.preventDefault();
         run((token) => api.addFoodMeasure(token, {
           ...refOf(food), label: label.trim(), grams: Number(grams),
-        }).then(() => `${label.trim()} salva em ${food.name}`)).then((reason) => {
+        }).then(() => `${label.trim()}${say(' salva em ')}${food.name}`)).then((reason) => {
           setFailure(reason);
           if (reason === null) {
             setLabel('');
@@ -39,17 +40,17 @@ function MeasureForm({ food, run, busy }: { food: ShelfFood; run: Run; busy: boo
         }).catch(() => undefined);
       }}
     >
-      <Field label="Minha medida">
+      <Field label={say('Minha medida')}>
         {(id) => (
-          <Input id={id} required maxLength={40} placeholder="pote pequeno" value={label} onChange={(event) => setLabel(event.target.value)} />
+          <Input id={id} required maxLength={40} placeholder={say('pote pequeno')} value={label} onChange={(event) => setLabel(event.target.value)} />
         )}
       </Field>
-      <Field label="Gramas">
+      <Field label={say('Gramas')}>
         {(id) => (
           <Input id={id} type="number" inputMode="decimal" min="0.1" step="any" required value={grams} onChange={(event) => setGrams(event.target.value)} />
         )}
       </Field>
-      <Button type="submit" variant="secondary" data-testid="measure-add" disabled={busy || label.trim() === ''}>Salvar</Button>
+      <Button type="submit" variant="secondary" data-testid="measure-add" disabled={busy || label.trim() === ''}>{say('Salvar')}</Button>
       {failure === null ? null : <p role="alert" className="col-span-full text-sm text-danger">{failure}</p>}
     </form>
   );
@@ -64,23 +65,23 @@ function Measures({
     source === null ? [] : [source.name]
   )))];
   return (
-    <section aria-label="Medidas caseiras" className="space-y-3">
-      <h3 className="font-semibold">Medidas caseiras</h3>
-      {measures.length === 0 ? <p className="text-sm text-muted">Pese uma vez, salve a medida e registre sem balança.</p> : (
+    <section aria-label={say('Medidas caseiras')} className="space-y-3">
+      <h3 className="font-semibold">{say('Medidas caseiras')}</h3>
+      {measures.length === 0 ? <p className="text-sm text-muted">{say('Pese uma vez, salve a medida e registre sem balança.')}</p> : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {measures.map((measure) => (
             <li key={measure.id ?? measure.label} className="flex min-h-11 items-center gap-3 px-3 py-1 text-sm">
               <span className="flex-1">{measure.label}</span>
-              <span className="text-xs text-muted">{measure.source === null ? 'sua medida' : measureCite(measure.source)}</span>
+              <span className="text-xs text-muted">{measure.source === null ? say('sua medida') : measureCite(measure.source)}</span>
               <span className="w-16 text-right tabular-nums">{`${formatNumber(measure.grams, measure.grams % 1 === 0 ? 0 : 1)} g`}</span>
               {measure.id === null ? null : (
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Excluir ${measure.label}`}
+                  aria-label={`${say('Excluir ')}${measure.label}`}
                   disabled={busy}
                   onClick={() => {
-                    run((token) => api.deleteFoodMeasure(token, measure.id!).then(() => 'Medida excluída')).catch(() => undefined);
+                    run((token) => api.deleteFoodMeasure(token, measure.id!).then(() => say('Medida excluída'))).catch(() => undefined);
                   }}
                 >
                   <Trash2 />
@@ -92,7 +93,7 @@ function Measures({
       )}
       {published.length > 0 ? (
         <p className="text-xs text-muted" data-testid="measure-source">
-          {'Fonte: '}
+          {say('Fonte: ')}
           {published.map((name, index) => (
             <span key={name}>
               {index > 0 ? '; ' : null}
@@ -129,42 +130,42 @@ export function FoodSheet({
     <div className="space-y-6" data-testid={`food-sheet-${keyOf(food)}`}>
       <div className="flex flex-wrap items-center gap-3">
         <FoodThumb name={food.name} category={food.category} className="size-16" />
-        <p className="min-w-0 flex-1 text-sm text-muted">{food.category ?? food.brand ?? 'Meu alimento'}</p>
+        <p className="min-w-0 flex-1 text-sm text-muted">{food.category ?? food.brand ?? say('Meu alimento')}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" aria-pressed={favorite} disabled={busy} onClick={() => mark((token) => api.setFavoriteFood(token, { ...refOf(food), favorite: !favorite }))}>
             <Star className={favorite ? 'fill-primary-text text-primary' : ''} />
-            Favorito
+            {say('Favorito')}
           </Button>
           <Button variant={avoided ? 'secondary' : 'outline'} size="sm" aria-pressed={avoided} disabled={busy} data-testid="food-avoid" onClick={() => mark((token) => api.setAvoidedFood(token, { ...refOf(food), avoided: !avoided }))}>
             <Ban />
-            Evitar
+            {say('Evitar')}
           </Button>
           {food.ownFoodId === null ? null : (
             <Button variant="outline" size="sm" onClick={onEdit}>
               <Pencil />
-              Editar
+              {say('Editar')}
             </Button>
           )}
         </div>
       </div>
       {food.label === null ? null : (
         <p className="text-sm text-muted" data-testid="food-sheet-label">
-          {`${labelDay(food.label.savedAt)}${food.label.barcode === null ? '' : ` · Código de barras ${food.label.barcode}`}`}
+          {`${labelDay(food.label.savedAt)}${food.label.barcode === null ? '' : `${say(' · Código de barras ')}${food.label.barcode}`}`}
         </p>
       )}
       {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
-      <section aria-label="Valores" className="space-y-4">
-        <Field label="Valores para">
+      <section aria-label={say('Valores')} className="space-y-4">
+        <Field label={say('Valores para')}>
           {(id) => (
             <Choice id={id} className="max-w-xs" data-testid="food-sheet-unit" value={unit} onChange={(event) => setUnit(event.target.value)}>
-              <option value="100">100 g</option>
+              <option value="100">{say('100 g')}</option>
               {units.map((one) => <option key={one.id} value={one.id}>{one.label}</option>)}
             </Choice>
           )}
         </Field>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border border-border bg-surface p-3">
-            <dt className="text-xs text-muted">Energia</dt>
+            <dt className="text-xs text-muted">{say('Energia')}</dt>
             <dd className="text-xl font-semibold tabular-nums" data-testid="food-sheet-calories">{`${formatNumber(nutrientIn(food, 'calories', grams), 0)} kcal`}</dd>
           </div>
           {macros.map((macro) => (

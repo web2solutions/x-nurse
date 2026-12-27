@@ -3,6 +3,7 @@ import {
 } from 'bun:test';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { ChainSizes } from './components/guides/chain-sizes';
@@ -11,6 +12,7 @@ import { TimeStage } from './components/guides/time-stage';
 import { NutrientCompare, FoodReadingStrip } from './components/guides/nutrient-compare';
 import { HeroFacts } from './components/hero-facts';
 import { CalculationDiagram } from './components/UI/calculation-diagram';
+import { SiteLocaleProvider } from './components/site-locale-provider';
 import {
   MoleculeArt, ProductGlyph, StructureArt, TrainingGlyph,
 } from './components/illustrations';
@@ -24,6 +26,11 @@ mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),
 }));
 mock.module('server-only', () => ({}));
+
+mock.module('./lib/site-request-locale', () => ({
+  requestLocale: async () => 'pt' as const,
+  requestPath: async () => '/pt',
+}));
 
 mock.module('next/navigation', () => ({
   useRouter: () => ({
@@ -56,7 +63,10 @@ async function mount(view: ReactNode): Promise<{
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(view);
+    root.render(createElement(
+      SiteLocaleProvider,
+      { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+    ));
   });
   await FrontEndCoverage.waitUntilSettled(host, act);
   return {
@@ -239,9 +249,15 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
   });
 
   test('024/T-007 024/AC-006.2 exposes the same arithmetic in both responsive diagrams', () => {
-    const view = renderToStaticMarkup(createElement(CalculationDiagram, {
-      mass: 5, water: 2, concentration: 2.5, flow: 'column',
-    }));
+    const view = renderToStaticMarkup(createElement(
+      SiteLocaleProvider,
+      {
+        locale: 'pt',
+        children: createElement(CalculationDiagram, {
+          mass: 5, water: 2, concentration: 2.5, flow: 'column',
+        }),
+      },
+    ));
     expect(view.match(/5 mg divididos por 2 mL resultam em 2,5 mg\/mL/gu)).toHaveLength(2);
     expect(view).toContain('viewBox="0 0 170 230"');
     expect(view).toContain('viewBox="0 0 440 145"');
@@ -679,8 +695,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
     const blend = await mount(resolved);
     expect(blend.host.querySelector('h1')?.textContent).toContain('Mistura publicada');
     const links = blend.host.querySelector('#combinacoes');
-    expect(links?.querySelector('a[href="/peptideos/bpc-157"]')).not.toBeNull();
-    expect(links?.querySelector('a[href="/peptideos/tb-500"]')).not.toBeNull();
+    expect(links?.querySelector('a[href="/pt/peptides/bpc-157"]')).not.toBeNull();
+    expect(links?.querySelector('a[href="/pt/peptides/tb-500"]')).not.toBeNull();
     expect(blend.host.querySelector('[data-testid="guide-cycle-record"]')?.textContent)
       .toContain('4–6 semanas');
     await blend.close();
@@ -722,20 +738,22 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
       .toContain('Fármaco');
     await signals.close();
 
-    const stacks = await mount(await StackIndex({ params: { vista: 'tabela' } }));
+    const stacks = await mount(await FrontEndCoverage.resolveServerTree(
+      await StackIndex({ params: { vista: 'tabela' } }),
+    ));
     expect(stacks.host.querySelector('nav[aria-label="Duração"]')?.textContent)
       .toContain('De 9 a 16');
     expect(stacks.host.querySelectorAll('nav[aria-label="Índice de A a Z"] a')).toHaveLength(2);
     await stacks.close();
-    const guide = await mount(await StackGuidePage());
+    const guide = await mount(await FrontEndCoverage.resolveServerTree(await StackGuidePage()));
     expect(guide.host.querySelector('#duracao')?.textContent).toContain('12 semanas');
-    expect(guide.host.querySelector('a[href="/stacks/sequencia-publicada"]')).not.toBeNull();
+    expect(guide.host.querySelector('a[href="/pt/stacks/sequencia-publicada"]')).not.toBeNull();
     await guide.close();
 
     const programs = await catalog.publicProgramCatalog();
     const [program] = programs.programs.filter((entry) => entry.volume);
     if (!program) throw new Error('The seeded program has no published volume.');
-    const one = await mount(TrainingCatalog({
+    const one = await mount(await FrontEndCoverage.resolveServerTree(await TrainingCatalog({
       kind: 'programs',
       catalog: {
         ...programs,
@@ -747,7 +765,7 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
         ],
       },
       band: '2-dias',
-    }));
+    })));
     const active = one.host.querySelector('nav[aria-label="Dias de treino"] a[aria-current="true"]');
     expect(active?.textContent).toContain('2 dias');
     await one.close();
@@ -868,8 +886,8 @@ describe('024/FR-006 remaining public site widgets and protocol links', () => {
       if (!signOut) throw new Error('Signed-in menu has no sign-out button.');
       globalThis.fetch = Object.assign(duringRenewal, { preconnect: request.preconnect });
       await act(async () => { signOut.click(); });
-      await FrontEndCoverage.waitUntilText(host, act, /Could not sign out/u);
-      expect(host.querySelector('[role="alert"]')?.textContent).toContain('Try again.');
+      await FrontEndCoverage.waitUntilText(host, act, /Não foi possível sair/u);
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain('Tente de novo.');
       await act(async () => { signOut.click(); });
       await FrontEndCoverage.waitUntilText(host, act, /Registrar/u);
       expect(attempts).toBe(3);

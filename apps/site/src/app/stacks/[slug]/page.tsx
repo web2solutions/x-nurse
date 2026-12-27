@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { siteSay } from '../../../lib/site-say';
+import { requestLocale } from '../../../lib/site-request-locale';
 import { StackPage } from '../../../components/stack-page';
 import { catalog } from '../../../lib/catalog';
 
@@ -7,8 +9,10 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const locale = await requestLocale();
+
   const stack = await catalog.publicStack((await params).slug);
-  return { title: stack?.name ?? 'Stack' };
+  return { title: stack?.name ?? siteSay(locale, 'Stack') };
 }
 
 export default async function Page({ params, searchParams }: {

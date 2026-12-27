@@ -12,6 +12,7 @@ import { evolutionCopy } from './copy';
 import { shortDay, type Mark } from './evolution-data';
 import { Section, signed } from './evolution-parts';
 import type { Run } from './use-nutrition';
+import { say } from '../../say';
 
 export const markIcons = {
   note: Pencil, target: Target, 'weight-goal': Flag, photo: Camera, lab: FlaskConical,
@@ -21,11 +22,11 @@ export function markText(mark: Mark): string {
   switch (mark.kind) {
     case 'note': return mark.text;
     case 'target': return mark.previousCalories === null
-      ? `Primeira meta: ${formatNumber(mark.calories, 0)} kcal`
-      : `Meta mudou de ${formatNumber(mark.previousCalories, 0)} para ${formatNumber(mark.calories, 0)} kcal`;
-    case 'weight-goal': return `Peso-alvo atingido: ${formatKg(mark.weightKg)}`;
-    case 'photo': return mark.count === 1 ? 'Foto de progresso' : `${mark.count} fotos de progresso`;
-    default: return mark.count === 1 ? 'Resultado de exame' : `${mark.count} resultados de exame`;
+      ? `${say('Primeira meta: ')}${formatNumber(mark.calories, 0)} kcal`
+      : `${say('Meta mudou de ')}${formatNumber(mark.previousCalories, 0)} para ${formatNumber(mark.calories, 0)} kcal`;
+    case 'weight-goal': return `${say('Peso-alvo atingido: ')}${formatKg(mark.weightKg)}`;
+    case 'photo': return mark.count === 1 ? say('Foto de progresso') : `${mark.count}${say(' fotos de progresso')}`;
+    default: return mark.count === 1 ? say('Resultado de exame') : `${mark.count}${say(' resultados de exame')}`;
   }
 }
 
@@ -38,23 +39,23 @@ function Expenditure({ view }: { view: EvolutionView }) {
   } = view.expenditure;
   const weight = view.summary.weight?.changeKg;
   return (
-    <Section title="Gasto observado" testId="evolution-expenditure">
+    <Section title={say('Gasto observado')} testId="evolution-expenditure">
       {kcal === null ? (
         <div className="space-y-1 text-sm text-muted">
-          <p>Aparece com 14 dias registrados e pesos com 14 dias de distância.</p>
+          <p>{say('Aparece com 14 dias registrados e pesos com 14 dias de distância.')}</p>
           <ul className="list-disc pl-5">
-            {missingDays === 0 ? null : <li>{`Falta registrar ${plural(missingDays)}.`}</li>}
-            {missingWeightDays === 0 ? null : <li>{`Faltam ${plural(missingWeightDays)} entre o primeiro e o último peso.`}</li>}
+            {missingDays === 0 ? null : <li>{`${say('Falta registrar ')}${plural(missingDays)}.`}</li>}
+            {missingWeightDays === 0 ? null : <li>{`${say('Faltam ')}${plural(missingWeightDays)}${say(' entre o primeiro e o último peso.')}`}</li>}
           </ul>
         </div>
       ) : (
         <>
           <p>
             <span className="text-2xl font-semibold tabular-nums">{formatNumber(kcal, 0)}</span>
-            <span className="text-sm text-muted"> kcal por dia</span>
+            <span className="text-sm text-muted"> {say('kcal por dia')}</span>
           </p>
           <p className="text-sm text-muted">
-            {`${formatNumber(view.summary.intake.mean?.calories ?? 0, 0)} kcal em média em ${plural(loggedDays)}, com ${signed(weight ?? 0)} kg em ${plural(weightSpanDays)}.`}
+            {`${formatNumber(view.summary.intake.mean?.calories ?? 0, 0)}${say(' kcal em média em ')}${plural(loggedDays)}${say(', com ')}${signed(weight ?? 0)}${say(' kg em ')}${plural(weightSpanDays)}.`}
           </p>
           <p className="text-xs text-muted">{evolutionCopy.expenditure}</p>
         </>
@@ -79,7 +80,7 @@ function WeightGoal({ view, run, busy }: Pick<RailProps, 'view' | 'run' | 'busy'
   const [problem, setProblem] = useState<string | null>(null);
   const save = (weightKg: number | null) => {
     run((token) => api.setWeightGoal(token, weightKg).then(() => ({
-      text: weightKg === null ? 'Peso-alvo removido' : 'Peso-alvo salvo',
+      text: weightKg === null ? say('Peso-alvo removido') : say('Peso-alvo salvo'),
       undo: (bearer) => api.setWeightGoal(bearer, goal?.weightKg ?? null),
     })))
       .then((reason) => {
@@ -88,19 +89,19 @@ function WeightGoal({ view, run, busy }: Pick<RailProps, 'view' | 'run' | 'busy'
       }).catch(() => undefined);
   };
   return (
-    <Section title="Peso-alvo" testId="evolution-weight-goal">
-      {goal === null ? <p className="text-sm text-muted">Opcional. Vira uma linha na sua linha do tempo.</p> : (
+    <Section title={say('Peso-alvo')} testId="evolution-weight-goal">
+      {goal === null ? <p className="text-sm text-muted">{say('Opcional. Vira uma linha na sua linha do tempo.')}</p> : (
         <p>
           <span className="text-2xl font-semibold tabular-nums" data-testid="weight-goal-value">{formatKg(goal.weightKg)}</span>
           {latest === undefined ? null : (
-            <span className="block text-sm text-muted">{`${formatKg(Math.abs(latest.weightKg - goal.weightKg))} de distância do último peso`}</span>
+            <span className="block text-sm text-muted">{`${formatKg(Math.abs(latest.weightKg - goal.weightKg))}${say(' de distância do último peso')}`}</span>
           )}
         </p>
       )}
       {draft === null ? (
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" data-testid="weight-goal-open" onClick={() => setDraft(goal === null ? '' : String(goal.weightKg))}>{goal === null ? 'Definir' : 'Mudar'}</Button>
-          {goal === null ? null : <Button variant="ghost" size="sm" disabled={busy} data-testid="weight-goal-clear" onClick={() => save(null)}>Remover</Button>}
+          <Button variant="secondary" size="sm" data-testid="weight-goal-open" onClick={() => setDraft(goal === null ? '' : String(goal.weightKg))}>{goal === null ? say('Definir') : say('Mudar')}</Button>
+          {goal === null ? null : <Button variant="ghost" size="sm" disabled={busy} data-testid="weight-goal-clear" onClick={() => save(null)}>{say('Remover')}</Button>}
         </div>
       ) : (
         <form
@@ -110,12 +111,12 @@ function WeightGoal({ view, run, busy }: Pick<RailProps, 'view' | 'run' | 'busy'
             save(Number(draft));
           }}
         >
-          <label className="block text-xs text-muted" htmlFor="weight-goal">Peso-alvo, em kg</label>
+          <label className="block text-xs text-muted" htmlFor="weight-goal">{say('Peso-alvo, em kg')}</label>
           <div className="flex gap-2">
             <Input id="weight-goal" type="number" inputMode="decimal" min="20" max="500" step="0.1" required data-testid="weight-goal" value={draft} onChange={(event) => setDraft(event.target.value)} />
-            <Button type="submit" disabled={busy} data-testid="weight-goal-save">Salvar</Button>
+            <Button type="submit" disabled={busy} data-testid="weight-goal-save">{say('Salvar')}</Button>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>Cancelar</Button>
+          <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>{say('Cancelar')}</Button>
         </form>
       )}
       {problem === null ? null : <p role="alert" className="text-sm text-danger">{problem}</p>}
@@ -130,23 +131,23 @@ function Marks({
   const [problem, setProblem] = useState<string | null>(null);
   const write = (event: FormEvent) => {
     event.preventDefault();
-    run((token) => api.addTimelineNote(token, { localDay: chosen, text: text.trim() }).then(() => 'Marco salvo'))
+    run((token) => api.addTimelineNote(token, { localDay: chosen, text: text.trim() }).then(() => say('Marco salvo')))
       .then((reason) => {
         setProblem(reason);
         if (reason === null) setText('');
       }).catch(() => undefined);
   };
   return (
-    <Section title="Marcos" note="Fotos, exames, mudança de meta e peso-alvo entram sozinhos." testId="evolution-marks">
+    <Section title={say('Marcos')} note={say('Fotos, exames, mudança de meta e peso-alvo entram sozinhos.')} testId="evolution-marks">
       <form className="space-y-2" onSubmit={write}>
-        <label className="block text-xs text-muted" htmlFor="mark-text">{`Seu marco em ${shortDay(chosen)}, o dia escolhido`}</label>
+        <label className="block text-xs text-muted" htmlFor="mark-text">{`${say('Seu marco em ')}${shortDay(chosen)}${say(', o dia escolhido')}`}</label>
         <div className="flex gap-2">
-          <Input id="mark-text" required maxLength={200} pattern=".*\S.*" title="Escreva o marco" placeholder="Ex.: viagem, lesão" data-testid="mark-text" value={text} onChange={(event) => setText(event.target.value)} />
-          <Button type="submit" variant="secondary" disabled={busy || chosen > view.today} data-testid="mark-save">Marcar</Button>
+          <Input id="mark-text" required maxLength={200} pattern={'.*\\S.*'} title={say('Escreva o marco')} placeholder={say('Ex.: viagem, lesão')} data-testid="mark-text" value={text} onChange={(event) => setText(event.target.value)} />
+          <Button type="submit" variant="secondary" disabled={busy || chosen > view.today} data-testid="mark-save">{say('Marcar')}</Button>
         </div>
       </form>
       {problem === null ? null : <p role="alert" className="text-sm text-danger">{problem}</p>}
-      {marks.length === 0 ? <p className="text-sm text-muted">Nenhum marco neste período.</p> : (
+      {marks.length === 0 ? <p className="text-sm text-muted">{say('Nenhum marco neste período.')}</p> : (
         <ol className="max-h-96 space-y-1 overflow-y-auto">
           {[...marks].reverse().map((mark) => {
             const Icon = markIcons[mark.kind];
@@ -169,9 +170,9 @@ function Marks({
                     variant="ghost"
                     size="icon"
                     disabled={busy}
-                    aria-label={`Excluir marco ${mark.text}`}
+                    aria-label={`${say('Excluir marco ')}${mark.text}`}
                     onClick={() => {
-                      run((token) => api.removeTimelineNote(token, mark.id).then(() => 'Marco excluído')).then(setProblem).catch(() => undefined);
+                      run((token) => api.removeTimelineNote(token, mark.id).then(() => say('Marco excluído'))).then(setProblem).catch(() => undefined);
                     }}
                   >
                     <Trash2 />
@@ -191,12 +192,12 @@ function ChosenCheckIn({ view, chosen }: Pick<RailProps, 'view' | 'chosen'>) {
   const record = view.checkIns.find(({ localDay }) => localDay === chosen);
   const count = view.checkIns.length;
   return (
-    <Section title={`Como foi ${shortDay(chosen)}`} note={`${plural(count)} com resposta no período`} testId="evolution-check-in">
+    <Section title={`${say('Como foi ')}${shortDay(chosen)}`} note={`${plural(count)}${say(' com resposta no período')}`} testId="evolution-check-in">
       {record === undefined ? (
         <p className="text-sm text-muted">
-          Sem resposta neste dia.
+          {say('Sem resposta neste dia.')}
           {' '}
-          <Link to={`/nutricao?dia=${chosen}`} className="font-medium text-primary-text underline-offset-2 hover:underline">Responder</Link>
+          <Link to={`${'/nutricao?dia='}${chosen}`} className="font-medium text-primary-text underline-offset-2 hover:underline">{say('Responder')}</Link>
         </p>
       ) : <CheckInFacts record={record} />}
     </Section>

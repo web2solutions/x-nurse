@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { seedFood } from './nutrition-support';
-import { origins, ptSite } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 import { db, seedExercise, seedProgram } from './training-support';
 
@@ -81,7 +81,7 @@ test('005/AC-027.1 catalogs, pages, and apps are illustrated and every link work
       (anchors) => [...new Set(anchors.map((anchor) => (anchor as HTMLAnchorElement).href))],
     );
     expect(links).toEqual(expect.arrayContaining([
-      ...['/peptideos', '/alimentos', '/exercicios', '/programas', '/calculadoras', '/glossario'].map((path) => `${site}${path}`),
+      ...['/peptideos', '/alimentos', '/exercicios', '/programas', '/calculadoras', '/glossario'].map((path) => `${site}${ptPublicPath(path)}`),
       ...['/hoje', '/protocolos', '/estoque', '/nutricao', '/treinos', '/progresso', '/exames', '/grupo'].map((path) => `${web}${path}`),
     ]));
     await links.reduce(async (previous, href) => {

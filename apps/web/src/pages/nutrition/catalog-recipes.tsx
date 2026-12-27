@@ -14,6 +14,7 @@ import { ShareLegend } from './dish-numbers';
 import { mealOfRecipe } from './meal-data';
 import { DishFacts } from './meal-profile';
 import type { Run } from './use-nutrition';
+import { say } from '../../say';
 
 type DietSlug = (typeof dietSlugs)[number];
 
@@ -29,7 +30,7 @@ function DishFace({ group }: { group: DishGroup }) {
       <DishPlate foods={shown.plate} className="mx-auto max-w-48" />
       <h3 className="mt-3 font-semibold leading-snug text-balance">{group.dish}</h3>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums">
-        {energies.length === 0 ? <span className="text-sm text-muted">Energia não publicada</span> : (
+        {energies.length === 0 ? <span className="text-sm text-muted">{say('Energia não publicada')}</span> : (
           <span className="text-lg font-bold">
             {`${least === most ? '' : `${formatNumber(least, 0)} a `}${formatNumber(most, 0)} kcal`}
           </span>
@@ -98,8 +99,8 @@ export function RecipeCards({
       </ul>
       {recipes.length >= total ? null : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" data-testid="recipes-more" disabled={busy} onClick={onMore}>Ver mais receitas</Button>
-          <p role="status" className="text-sm text-muted" data-testid="recipes-drawn">{`Mostrando ${recipes.length} de ${total} receitas`}</p>
+          <Button variant="outline" data-testid="recipes-more" disabled={busy} onClick={onMore}>{say('Ver mais receitas')}</Button>
+          <p role="status" className="text-sm text-muted" data-testid="recipes-drawn">{`${say('Mostrando ')}${recipes.length} de ${total} receitas`}</p>
         </div>
       )}
     </div>
@@ -142,13 +143,13 @@ export function OwnRecipeTags({ meals, run, onFailure }: {
   if (stored.isError) {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-        <p>Não foi possível abrir as dietas das suas receitas.</p>
-        <Button size="sm" variant="outline" onClick={() => { stored.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+        <p>{say('Não foi possível abrir as dietas das suas receitas.')}</p>
+        <Button size="sm" variant="outline" onClick={() => { stored.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
       </div>
     );
   }
   if (stored.data === undefined) {
-    return <p role="status" className="text-sm text-muted">Abrindo as dietas das suas receitas…</p>;
+    return <p role="status" className="text-sm text-muted">{say('Abrindo as dietas das suas receitas…')}</p>;
   }
   const flip = (id: string, slug: string) => setTags((now) => ({
     ...now, [id]: flipped(now[id] ?? [], slug),
@@ -165,7 +166,7 @@ export function OwnRecipeTags({ meals, run, onFailure }: {
         onFailure(null);
       } else {
         flip(id, slug);
-        onFailure(`A etiqueta ${dietNames[slug]} não foi salva e voltou ao que era. Tente de novo.`);
+        onFailure(`${say('A etiqueta ')}${dietNames[slug]}${say(' não foi salva e voltou ao que era. Tente de novo.')}`);
       }
     });
   };
@@ -173,9 +174,9 @@ export function OwnRecipeTags({ meals, run, onFailure }: {
     <ul className="space-y-4" data-testid="own-recipe-tags">
       {meals.map((meal) => (
         <li key={meal.id} className="space-y-2 text-sm">
-          <p className="font-medium">{`${meal.name} serve para`}</p>
+          <p className="font-medium">{`${meal.name}${say(' serve para')}`}</p>
           <fieldset className="flex flex-wrap gap-2" data-testid={`recipe-tag-${meal.id}`}>
-            <legend className="sr-only">Dietas de {meal.name}</legend>
+            <legend className="sr-only">{say('Dietas de')} {meal.name}</legend>
             {Object.entries(dietNames).map(([slug, name]) => (
               <ToggleChip
                 key={slug}
@@ -213,28 +214,28 @@ export function CatalogRecipes({ activeDiet }: { activeDiet: string | null }) {
     <section className="space-y-5" data-testid="catalog-recipes" aria-busy={list.isPlaceholderData}>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="text-xl font-semibold">Pratos do catálogo</h2>
+          <h2 className="text-xl font-semibold">{say('Pratos do catálogo')}</h2>
           <p className="text-sm text-muted" data-testid="catalog-recipe-count" role="status">
-            {list.data === undefined ? 'Abrindo as receitas…' : `${total} receitas do catálogo`}
+            {list.data === undefined ? say('Abrindo as receitas…') : `${total}${say(' receitas do catálogo')}`}
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <Input
-            aria-label="Buscar receita"
+            aria-label={say('Buscar receita')}
             data-testid="recipe-filter-search"
-            placeholder="Buscar receita"
+            placeholder={say('Buscar receita')}
             className="min-w-0 flex-1 sm:w-60"
             value={q}
             onChange={(event) => setQ(event.target.value)}
           />
           <select
-            aria-label="Filtrar por dieta"
+            aria-label={say('Filtrar por dieta')}
             data-testid="recipe-filter-diet"
             className="rounded-lg border border-border bg-card px-3 py-2 text-sm"
             value={diet}
             onChange={(event) => setDiet(event.target.value)}
           >
-            <option value="">Todas as dietas</option>
+            <option value="">{say('Todas as dietas')}</option>
             {Object.entries(dietNames).map(([slug, name]) => (
               <option key={slug} value={slug}>{name}</option>
             ))}
@@ -243,19 +244,19 @@ export function CatalogRecipes({ activeDiet }: { activeDiet: string | null }) {
       </div>
       <Chips
         quiet
-        legend="Filtrar por ocasião"
+        legend={say('Filtrar por ocasião')}
         name="recipe-occasion"
         value={occasion}
         onChange={setOccasion}
         options={[
-          { value: '', label: 'Tudo' },
+          { value: '', label: say('Tudo') },
           ...Object.entries(occasionNames).map(([value, label]) => ({ value, label })),
         ]}
       />
       {list.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-          <p>Não foi possível abrir as receitas do catálogo.</p>
-          <Button size="sm" variant="outline" onClick={() => { list.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+          <p>{say('Não foi possível abrir as receitas do catálogo.')}</p>
+          <Button size="sm" variant="outline" onClick={() => { list.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
         </div>
       ) : null}
       {list.data === undefined ? null : (

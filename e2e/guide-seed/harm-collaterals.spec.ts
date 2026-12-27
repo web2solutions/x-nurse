@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins, ptSite } from '../origins';
+import { origins, ptPublicPath, ptSite } from '../origins';
 
 // 023/FR-008, FR-017, AC-008.2: /controle-de-danos is read by collateral, from the committed
 // records and sources. What a sheet publishes as its own side effect stays on that sheet.
@@ -21,14 +21,14 @@ test('023/FR-008, FR-017 the committed catalog is read by collateral, and side e
 
   await page.goto(`${ptSite(origins.site, '/controle-de-danos')}`);
   const liver = page.locator('[data-collateral="figado"]');
-  await expect(liver.getByRole('link', { name: 'TUDCA' })).toHaveAttribute('href', '/suplementos/tudca');
+  await expect(liver.getByRole('link', { name: 'TUDCA' })).toHaveAttribute('href', ptPublicPath('/suplementos/tudca'));
   await expect(liver).toContainText('Causado por');
   await page.goto(`${ptSite(origins.site, '/controle-de-danos')}?faixa=figado`);
   await expect(liver.getByRole('link', { name: 'RAD-140' })).toBeVisible();
   await expect(liver.getByTestId('evidence').first()).toBeVisible();
   await page.goto(`${ptSite(origins.site, '/controle-de-danos')}?faixa=eixo-hormonal`);
   await expect(page.locator('[data-collateral="eixo-hormonal"]').getByRole('link', { name: 'Triptorelin Peptídeo' }))
-    .toHaveAttribute('href', '/peptideos/triptorelin');
+    .toHaveAttribute('href', ptPublicPath('/peptideos/triptorelin'));
   // 023/AC-008.2: an item of the domain also publishes side effects of its own.
   const own = await request.get(`${origins.api}/v1/public/catalog/products/triptorelin`);
   expect(own.status()).toBe(200);
@@ -48,7 +48,7 @@ test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the 
   const at = (path: string) => page.goto(`${ptSite(origins.site, '/controle-de-danos')}?${path}`);
   // What lowers DHT acts on virilization through it, and the plant leads to its own sheet.
   await at('faixa=virilizacao');
-  await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toHaveAttribute('href', '/suplementos/serenoa');
+  await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toHaveAttribute('href', ptPublicPath('/suplementos/serenoa'));
   await expect(items.getByRole('link', { name: 'Saw Palmetto' })).toContainText('age no DHT');
   await expect(board.locator('[data-pin]').filter({ hasText: 'DHT' })).toBeVisible();
   // 023/AC-022.1, AC-022.2: DHT acts in other places in men than in women, and says so.
@@ -71,7 +71,7 @@ test('005/AC-037.3, 023/AC-008.5, AC-017.3 the domains answer each other in the 
   await expect(items).not.toContainText('Saw Palmetto');
   // A drug, a peptide, a plant and a supplement serve the same collateral.
   await at('faixa=libido-e-erecao');
-  await expect(block('libido-e-erecao').getByRole('link', { name: 'PT-141' })).toHaveAttribute('href', /^\/peptideos\//u);
+  await expect(block('libido-e-erecao').getByRole('link', { name: 'PT-141' })).toHaveAttribute('href', /^\/pt\/peptides\//u);
   await expect(block('libido-e-erecao').getByRole('link', { name: 'Tadalafil' }).first()).toBeVisible();
   // One drug serves more than one collateral, and its sheet says which.
   await at('faixa=prostata');

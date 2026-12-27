@@ -9,6 +9,7 @@ import {
   keyOf, macros, measuresOf, unitsOf,
 } from './amounts';
 import { foodsCopy, macroNames } from './copy';
+import { say } from '../../say';
 
 type Basis = '100' | 'portion';
 
@@ -33,7 +34,7 @@ export function FoodCompare({ foods, shelf, onRemove }: {
     };
   });
   const main = [
-    { key: 'calories', label: 'Energia', unit: 'kcal' },
+    { key: 'calories', label: say('Energia'), unit: 'kcal' },
     ...macros.map((macro) => ({ key: macro, label: macroNames[macro], unit: 'g' })),
   ].map((row) => ({
     ...row, values: columns.map(({ food }) => food.per100[row.key] ?? null),
@@ -43,8 +44,8 @@ export function FoodCompare({ foods, shelf, onRemove }: {
   })).filter(({ values }) => values.some((value) => value !== null));
   return (
     <div className="space-y-4">
-      <div role="group" aria-label="Comparar por" className="flex gap-2">
-        {([['100', '100 g'], ['portion', 'Porção']] as const).map(([id, label]) => (
+      <div role="group" aria-label={say('Comparar por')} className="flex gap-2">
+        {([['100', say('100 g')], ['portion', say('Porção')]] as const).map(([id, label]) => (
           <Button key={id} size="sm" variant={basis === id ? 'default' : 'outline'} aria-pressed={basis === id} data-testid={`compare-by-${id}`} onClick={() => setBasis(id)}>{label}</Button>
         ))}
       </div>
@@ -52,20 +53,20 @@ export function FoodCompare({ foods, shelf, onRemove }: {
         <table className="w-full min-w-max text-sm" data-testid="food-compare">
           <thead>
             <tr className="border-b border-border align-top">
-              <th scope="col" className="sticky left-0 bg-card py-2 pr-4 text-left font-medium text-muted">Nutriente</th>
+              <th scope="col" className="sticky left-0 bg-card py-2 pr-4 text-left font-medium text-muted">{say('Nutriente')}</th>
               {columns.map(({ food, portion, portions }) => (
                 <th key={keyOf(food)} scope="col" className="w-40 px-2 py-2 sm:w-56 text-left font-medium">
                   <span className="flex items-start gap-1">
                     <span className="flex-1">{food.name}</span>
-                    <Button variant="ghost" size="icon" className="-mt-2" aria-label={`Tirar ${food.name} da comparação`} onClick={() => onRemove(food)}><X /></Button>
+                    <Button variant="ghost" size="icon" className="-mt-2" aria-label={`${say('Tirar ')}${food.name}${say(' da comparação')}`} onClick={() => onRemove(food)}><X /></Button>
                   </span>
                   {basis === 'portion' && portion !== undefined ? (
-                    <Choice aria-label={`Porção de ${food.name}`} value={portion.id} onChange={(event) => setChosen({ ...chosen, [keyOf(food)]: event.target.value })}>
+                    <Choice aria-label={`${say('Porção de ')}${food.name}`} value={portion.id} onChange={(event) => setChosen({ ...chosen, [keyOf(food)]: event.target.value })}>
                       {portions.map(({ id, label }) => (
                         <option key={id} value={id}>{label}</option>
                       ))}
                     </Choice>
-                  ) : <span className="text-xs font-normal text-muted">{basis === 'portion' ? '100 g, sem medida' : '100 g'}</span>}
+                  ) : <span className="text-xs font-normal text-muted">{basis === 'portion' ? say('100 g, sem medida') : say('100 g')}</span>}
                 </th>
               ))}
             </tr>

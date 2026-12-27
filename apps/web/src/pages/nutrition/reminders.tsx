@@ -10,6 +10,7 @@ import { Choice } from '../../choice';
 import { TimeField } from '../../fields';
 import { api } from '../../api';
 import { useToken } from '../training-hooks';
+import { say } from '../../say';
 import { genericFailure, mealNames, routineCopy } from './copy';
 
 const anchor = 'refeicoes-e-agua';
@@ -23,10 +24,10 @@ const everyText = (minutes: number): string => {
 /** What the screen checks before sending, so the message names the field. */
 function problemOf({ meals, water }: RemindersView): string | null {
   if (meals.enabled && mealSlots.every((slot) => meals.times[slot] === null)) {
-    return 'Escolha o horário de pelo menos uma refeição.';
+    return say('Escolha o horário de pelo menos uma refeição.');
   }
   return water.start >= water.end || water.start === ''
-    ? 'O fim da água precisa ser depois do início, no mesmo dia.'
+    ? say('O fim da água precisa ser depois do início, no mesmo dia.')
     : null;
 }
 
@@ -57,16 +58,16 @@ function RemindersForm({ saved }: { saved: RemindersView }) {
     setBusy(true);
     api.saveNutritionReminders(token, draft).then((stored) => {
       client.setQueryData(['nutrition-reminders', token], stored);
-      setNotice(stored.meals.enabled || stored.water.enabled ? 'Lembretes salvos.' : 'Lembretes desligados.');
-    }, () => setProblem(genericFailure)).finally(() => setBusy(false));
+      setNotice(stored.meals.enabled || stored.water.enabled ? say('Lembretes salvos.') : say('Lembretes desligados.'));
+    }, () => setProblem(say(genericFailure))).finally(() => setBusy(false));
   };
   return (
     <form onSubmit={save} className="space-y-6" noValidate>
       <fieldset className="space-y-3">
-        <legend className="sr-only">Refeições</legend>
+        <legend className="sr-only">{say('Refeições')}</legend>
         <label className="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium">
           <input type="checkbox" className="tick size-5" data-testid="reminders-meals" checked={meals.enabled} onChange={(event) => setMeals({ enabled: event.target.checked })} />
-          Lembrar das refeições
+          {say('Lembrar das refeições')}
         </label>
         {meals.enabled ? (
           <>
@@ -79,25 +80,25 @@ function RemindersForm({ saved }: { saved: RemindersView }) {
                 </Field>
               ))}
             </div>
-            <p className="text-xs text-muted">{`Sem horário, sem aviso. ${routineCopy.mealRule}`}</p>
+            <p className="text-xs text-muted">{`${say('Sem horário, sem aviso. ')}${routineCopy.mealRule}`}</p>
           </>
         ) : null}
       </fieldset>
       <fieldset className="space-y-3">
-        <legend className="sr-only">Água</legend>
+        <legend className="sr-only">{say('Água')}</legend>
         <label className="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium">
           <input type="checkbox" className="tick size-5" data-testid="reminders-water" checked={water.enabled} onChange={(event) => setWater({ enabled: event.target.checked })} />
-          Lembrar da água
+          {say('Lembrar da água')}
         </label>
         {water.enabled ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Field label="Das">
+            <Field label={say('Das')}>
               {(id) => <TimeField id={id} required data-testid="reminder-water-start" value={water.start} onChange={(event) => setWater({ start: event.target.value })} />}
             </Field>
-            <Field label="Até">
+            <Field label={say('Até')}>
               {(id) => <TimeField id={id} required data-testid="reminder-water-end" value={water.end} onChange={(event) => setWater({ end: event.target.value })} />}
             </Field>
-            <Field label="A cada">
+            <Field label={say('A cada')}>
               {(id) => (
                 <Choice id={id} data-testid="reminder-water-every" value={water.everyMinutes} onChange={(event) => setWater({ everyMinutes: Number(event.target.value) as typeof water.everyMinutes })}>
                   {waterIntervals.map((every) => (
@@ -111,7 +112,7 @@ function RemindersForm({ saved }: { saved: RemindersView }) {
       </fieldset>
       {problem === null ? null : <p role="alert" className="text-sm text-danger">{problem}</p>}
       {notice === null ? null : <p role="status" data-testid="reminders-notice" className="text-sm text-success">{notice}</p>}
-      <Button type="submit" disabled={busy} data-testid="reminders-save">{busy ? 'Salvando…' : 'Salvar lembretes'}</Button>
+      <Button type="submit" disabled={busy} data-testid="reminders-save">{busy ? say('Salvando…') : say('Salvar lembretes')}</Button>
     </form>
   );
 }
@@ -138,17 +139,17 @@ export function NutritionRemindersCard({ settled }: {
     <div ref={place} id={anchor} className="scroll-mt-20">
       <Card>
         <CardHeader>
-          <CardTitle>Refeições e água</CardTitle>
+          <CardTitle>{say('Refeições e água')}</CardTitle>
           <p className="text-sm text-muted">{routineCopy.reminders}</p>
         </CardHeader>
         <CardContent>
           {query.isError ? (
             <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
-              <p>Não foi possível ler os lembretes.</p>
-              <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>Tentar de novo</Button>
+              <p>{say('Não foi possível ler os lembretes.')}</p>
+              <Button size="sm" variant="outline" onClick={() => { query.refetch().catch(() => undefined); }}>{say('Tentar de novo')}</Button>
             </div>
           ) : null}
-          {query.isPending ? <p className="text-sm text-muted">Abrindo os lembretes…</p> : null}
+          {query.isPending ? <p className="text-sm text-muted">{say('Abrindo os lembretes…')}</p> : null}
           {ready ? <RemindersForm saved={query.data} /> : null}
         </CardContent>
       </Card>

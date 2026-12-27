@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
-  db, foodSnapshotFile, importFoods, site,
+  db, foodSnapshotFile, importFoods, site, ptSite,
   withFoodCatalogWrite,
 } from './nutrition-support';
 import { publishProduct } from './support';

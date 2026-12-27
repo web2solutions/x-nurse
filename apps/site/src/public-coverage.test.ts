@@ -1,12 +1,23 @@
 import {
   afterAll, beforeAll, describe, expect, mock, test,
 } from 'bun:test';
-import type { ReactNode } from 'react';
+import { createElement, type ReactNode } from 'react';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { GuideRecommendations } from './components/guide-recommendations';
+import { SiteLocaleProvider } from './components/site-locale-provider';
+
+function inPortuguese(view: ReactNode): ReactNode {
+  return createElement(
+    SiteLocaleProvider,
+    { locale: 'pt', children: createElement(UiLocaleProvider, { locale: 'pt', children: view }) },
+  );
+}
 
 const api = new LiveCoverageApi();
+
+mock.module('server-only', () => ({}));
 
 mock.module('next/font/local', () => ({
   default: () => ({ className: 'font', variable: '--font', style: { fontFamily: 'font' } }),
@@ -45,7 +56,7 @@ async function paint(view: ReactNode): Promise<string> {
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(await FrontEndCoverage.resolveServerTree(view));
+    root.render(inPortuguese(await FrontEndCoverage.resolveServerTree(view)));
   });
   await act(async () => {
     await FrontEndCoverage.pause(80);
@@ -88,7 +99,6 @@ describe('024/FR-006 public catalog sheets', () => {
   }, 120_000);
 
   test('024/AC-006.2 renders published guide recommendations', async () => {
-    const { createElement } = await import('react');
     const shown = await paint(createElement(GuideRecommendations, {
       recommendations: [{
         id: 'rec-1',

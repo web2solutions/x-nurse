@@ -60,7 +60,10 @@ export default class SiteLocale {
     if (rest.length === 0) {
       return '/';
     }
-    return `/${rest.map((part) => toInternal[part] ?? part).join('/')}`;
+    return `/${rest.map((part) => {
+      if (part === 'insumos') return 'controle-de-danos';
+      return toInternal[part] ?? part;
+    }).join('/')}`;
   }
 
   static publicPath(locale: Locale, pathname: string): string {

@@ -8,6 +8,7 @@ import {
 } from './plan-data';
 import { copyDays } from './plan-write';
 import { usePlan, type Run } from './use-nutrition';
+import { say } from '../../say';
 
 const named = (day: string) => dayText(day, { weekday: 'long', day: 'numeric', month: 'numeric' });
 
@@ -24,7 +25,7 @@ function Destinations({
 }) {
   return (
     <fieldset>
-      <legend className="text-sm font-medium">Para quais dias</legend>
+      <legend className="text-sm font-medium">{say('Para quais dias')}</legend>
       <ul className="mt-2 grid gap-1 sm:grid-cols-2">
         {days.filter(({ localDay }) => localDay !== source).map((day) => (
           <li key={day.localDay}>
@@ -75,21 +76,21 @@ export function PlanCopy({
     : [...chosen].map((toDay) => ({ fromDay: source.localDay, toDay }));
   const replaced = pairs.map(({ toDay }) => days.find(({ localDay }) => localDay === toDay))
     .filter(planned).map((day) => named(day!.localDay));
-  const count = pairs.length === 1 ? '1 dia' : `${pairs.length} dias`;
+  const count = pairs.length === 1 ? say('1 dia') : `${pairs.length} dias`;
   return (
     <Dialog
       open
       onClose={onClose}
-      title={source === null ? 'Repetir na próxima semana' : `Copiar ${named(source.localDay)}`}
+      title={source === null ? say('Repetir na próxima semana') : `${say('Copiar ')}${named(source.localDay)}`}
       description={source === null
-        ? 'Cada dia planejado vai para o mesmo dia da semana seguinte, com as mesmas refeições e gramas.'
-        : `${mealCount(source.meals.length)}, ${formatNumber(source.planned.calories, 0)} kcal. As mesmas refeições e gramas.`}
+        ? say('Cada dia planejado vai para o mesmo dia da semana seguinte, com as mesmas refeições e gramas.')
+        : `${mealCount(source.meals.length)}, ${formatNumber(source.planned.calories, 0)}${say(' kcal. As mesmas refeições e gramas.')}`}
     >
       <form
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          run((token) => copyDays(token, pairs, `Plano copiado para ${count}`))
+          run((token) => copyDays(token, pairs, `${say('Plano copiado para ')}${count}`))
             .then((reason) => {
               setFailure(reason);
               if (reason === null) {
@@ -110,15 +111,15 @@ export function PlanCopy({
             onChange={setChosen}
           />
         )}
-        {next.isError ? <p role="alert" className="text-sm text-danger">Não foi possível abrir a próxima semana. Feche e tente de novo.</p> : null}
+        {next.isError ? <p role="alert" className="text-sm text-danger">{say('Não foi possível abrir a próxima semana. Feche e tente de novo.')}</p> : null}
         {replaced.length === 0 ? null : (
           <p role="status" data-testid="plan-copy-replaces" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-            {`Substitui o que está planejado em ${replaced.join(', ')}.`}
+            {`${say('Substitui o que está planejado em ')}${replaced.join(', ')}.`}
           </p>
         )}
         {failure === null ? null : <p role="alert" className="text-sm text-danger">{failure}</p>}
         <Button type="submit" data-testid="plan-copy-confirm" disabled={busy || pairs.length === 0 || after === undefined}>
-          {pairs.length === 0 ? 'Copiar' : `Copiar para ${count}`}
+          {pairs.length === 0 ? say('Copiar') : `${say('Copiar para ')}${count}`}
         </Button>
       </form>
     </Dialog>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import { useState } from 'react';
 import { MolecularExplorer } from './molecular-explorer';
 import { SequenceBeads } from './guide/sequence-beads';
@@ -15,12 +17,13 @@ export type MoleculeTab = {
 
 /** One published compound of a blend. Only the selected tab mounts the 3D scene. */
 export function BlendMoleculeTabs({ tabs }: { tabs: MoleculeTab[] }) {
+  const say = useUiSay();
   const [current, setCurrent] = useState(0);
   const tab = tabs[current] ?? tabs[0];
   if (!tab || tabs.length < 2) return null;
   return (
     <div data-testid="blend-molecules">
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Compostos da mistura">
+      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label={say("Compostos da mistura")}>
         {tabs.map((item, index) => (
           <button
             type="button"
@@ -50,13 +53,13 @@ export function BlendMoleculeTabs({ tabs }: { tabs: MoleculeTab[] }) {
         ) : null}
         {!tab.structure && tab.sequence ? (
           <div className="guide-panel mb-4">
-            <h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3>
-            <SequenceBeads sequence={tab.sequence} label="Contas da sequência" />
+            <h3 className="mb-3 text-sm font-semibold">{say("Sequência de aminoácidos")}</h3>
+            <SequenceBeads sequence={tab.sequence} label={say("Contas da sequência")} />
             <p className="mt-4 break-words font-mono text-sm">{tab.sequence}</p>
           </div>
         ) : null}
         {!tab.structure && !tab.sequence ? (
-          <p className="text-sm text-muted">Este registro não traz um modelo 3D.</p>
+          <p className="text-sm text-muted">{say("Este registro não traz um modelo 3D.")}</p>
         ) : null}
       </div>
     </div>

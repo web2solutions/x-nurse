@@ -7,8 +7,17 @@ import SiteLocale from './site-locale';
 export async function requestLocale(): Promise<Locale> {
   try {
     const value = (await headers()).get(SiteLocale.header);
-    return value === 'en' ? 'en' : 'pt';
+    return value === 'pt' ? 'pt' : 'en';
   } catch {
-    return 'pt';
+    return 'en';
+  }
+}
+
+/** Public path of the current site request, before the locale rewrite (032/FR-004). */
+export async function requestPath(): Promise<string> {
+  try {
+    return (await headers()).get('x-site-path') ?? '/';
+  } catch {
+    return '/';
   }
 }

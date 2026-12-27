@@ -3,9 +3,11 @@ import {
   useState,
 } from 'react';
 import { CopyBook, LocaleChoice, type Locale } from '@x-nurse/i18n';
+import { UiLocaleProvider } from '@x-nurse/ui';
 import { api } from './api';
 import { FormatLocale } from './format';
 import { useSession } from './session';
+import { say } from './say';
 
 type LocaleApi = {
   locale: Locale;
@@ -29,9 +31,13 @@ function remember(locale: Locale): void {
  */
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const { state } = useSession();
-  const [locale, setLocale] = useState<Locale>(() => (
-    typeof localStorage === 'undefined' ? 'pt' : deviceLocale()
-  ));
+  const [locale, setLocale] = useState<Locale>(() => {
+    const next = typeof localStorage === 'undefined' ? 'pt' : deviceLocale();
+    FormatLocale.set(next);
+    return next;
+  });
+  // Pages call `say()` during render and read FormatLocale, not this state (032/FR-003).
+  FormatLocale.set(locale);
 
   const apply = useCallback((next: Locale) => {
     setLocale(next);
@@ -79,13 +85,17 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     choose,
   }), [choose, locale]);
 
-  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
+  return (
+    <LocaleContext.Provider value={value}>
+      <UiLocaleProvider locale={locale}>{children}</UiLocaleProvider>
+    </LocaleContext.Provider>
+  );
 }
 
 export function useLocale(): LocaleApi {
   const value = useContext(LocaleContext);
   if (!value) {
-    throw new Error('useLocale needs LocaleProvider');
+    throw new Error(say('useLocale needs LocaleProvider'));
   }
   return value;
 }
@@ -101,14 +111,15 @@ export function LocaleView({ children }: { children: ReactNode }) {
 
 /** Language selector of the customer shell and the sign-in screens (032/FR-001, NFR-002). */
 export function LanguageSelector() {
-  const { locale, choose, say } = useLocale();
+  const { locale, choose, say: speak } = useLocale();
   return (
     <div
       role="group"
-      aria-label={say('Idioma')}
+      aria-label={speak('Idioma')}
       data-testid="language-selector"
       className="inline-flex rounded-lg border border-border bg-card p-0.5"
     >
+      <span className="sr-only">{speak('Language of this area')}</span>
       {(['pt', 'en'] as const).map((code) => (
         <button
           key={code}
@@ -123,7 +134,7 @@ export function LanguageSelector() {
             void choose(code);
           }}
         >
-          {code === 'pt' ? 'PT' : 'EN'}
+          {code === 'pt' ? speak('PT') : speak('EN')}
         </button>
       ))}
     </div>

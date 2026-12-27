@@ -11,7 +11,7 @@ import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
-  resetAttempts, signInCatalogEditorUi, site,
+  resetAttempts, signInCatalogEditorUi, site, ptSite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 

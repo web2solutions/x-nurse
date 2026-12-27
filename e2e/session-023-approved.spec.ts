@@ -10,9 +10,10 @@ import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import confirmOfficeWrite from './office-write';
 import { origins, ptSite } from './origins';
 import {
-  accountId, api, bearer, db, inviteProfessional, member, newEmail, signInMemberUi, site,
+  accountId, api, bearer, db, inviteProfessional, member, memberToken, newEmail, signInMemberUi,
+  signUpMember, site,
 } from './nutrition-support';
-import { createOperator, lastLink, operatorPassword } from './support';
+import { createOperator, operatorPassword } from './support';
 import { totp, withLaunchState } from './training-support';
 
 const { backoffice } = origins;
@@ -239,8 +240,6 @@ test('023 supplement seed leaves an operator-edited product unchanged', async ({
   }
 });
 
-const professionalPassword = 'outra frase longa e segura';
-
 test('023 operator starts a test session the customer can open', async ({
   browser, page, request,
 }) => {
@@ -263,30 +262,13 @@ test('023 operator starts a test session the customer can open', async ({
 });
 
 test('023 unchecked professional registration cannot open attendance', async ({
-  page, request,
+  request,
 }) => {
   test.setTimeout(180_000);
   const email = newEmail('pend');
   await inviteProfessional(request, email, 'Clara Lima');
-  await page.goto(await lastLink(request, email, 'profissional/senha'));
-  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
-  await page.getByRole('button', { name: 'Save password' }).click();
-  await expect(page.getByText('Password saved')).toBeVisible();
-  await page.goto('/profissional/entrar');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(professionalPassword);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('heading', {
-    name: 'Set up two-step verification',
-  })).toBeVisible();
-  const secretNode = page.getByTestId('totp-secret');
-  const secret = ((await secretNode.textContent()) ?? '').trim();
-  await page.getByLabel('6-digit code').fill(totp(secret));
-  const answer = page.waitForResponse(
-    (one) => one.url().endsWith('/v1/professional/auth/enroll'),
-  );
-  await page.getByRole('button', { name: 'Verify' }).click();
-  const { token } = await (await answer).json() as { token: string };
+  await signUpMember(request, email);
+  const token = await memberToken(request, email);
   const refused = await request.post(`${api}/v1/professional/attendances`, {
     headers: { ...bearer(token), 'content-type': 'application/json' },
     data: { grantId: '55555555-5555-4555-8555-555555555555' },

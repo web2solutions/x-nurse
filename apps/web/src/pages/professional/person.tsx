@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import type { GrantSectionValue } from '@x-nurse/contracts';
 import { Button, Tabs } from '@x-nurse/ui';
 import { api } from '../../api';
-import { EnglishFormat } from '../../format';
+import { formatDay } from '../../format';
 import { shiftDay } from '../nutrition/amounts';
 import { grantCopy } from '../nutrition/copy';
 import { ProfessionalFrame } from './frame';
@@ -123,7 +123,7 @@ export function ProfessionalPersonPage() {
         {weekly.includes(section) ? (
           <div className="flex flex-wrap items-center gap-2">
             <Button size="icon" variant="outline" aria-label={say('Previous week')} onClick={() => setFrom(shiftDay(first, -7))}><ChevronLeft /></Button>
-            <p className="text-sm font-medium tabular-nums" aria-live="polite" data-testid="section-range">{`${EnglishFormat.day(first)} to ${EnglishFormat.day(to)}`}</p>
+            <p className="text-sm font-medium tabular-nums" aria-live="polite" data-testid="section-range">{`${formatDay(first)} ${say('até')} ${formatDay(to)}`}</p>
             <Button size="icon" variant="outline" aria-label={say('Next week')} disabled={section !== 'plan' && to >= today} onClick={() => setFrom(shiftDay(first, 7))}><ChevronRight /></Button>
           </div>
         ) : null}
@@ -154,7 +154,7 @@ export function ProfessionalPersonPage() {
         {say('People')}
       </Link>
       <div>
-        <h1 className="break-words text-2xl font-semibold tracking-tight">{person?.name ?? 'Nutrition records'}</h1>
+        <h1 className="break-words text-2xl font-semibold tracking-tight">{person?.name ?? say('Nutrition records')}</h1>
         {person === undefined || gone ? null : (
           <Button
             className="mt-3"
@@ -181,7 +181,10 @@ export function ProfessionalPersonPage() {
       {person === undefined || section === undefined || gone ? null : (
         <Tabs
           label={say('Open parts')}
-          tabs={person.sections.map((one) => ({ id: one, label: grantCopy.sections[one].name }))}
+          tabs={person.sections.map((one) => ({
+            id: one,
+            label: say(grantCopy.sections[one].name),
+          }))}
           value={section}
           onChange={(next) => open(next as GrantSectionValue)}
         />

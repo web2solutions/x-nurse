@@ -1,5 +1,7 @@
 'use client';
 
+import { useUiSay } from '../../ui-locale';
+
 import { useState } from 'react';
 import { cn } from '../../cn';
 
@@ -21,6 +23,7 @@ export function RangeField({
   className?: string;
   'data-testid'?: string;
 }) {
+  const say = useUiSay();
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const [inner, setInner] = useState(defaultValue ?? min);
   const current = value ?? inner;
@@ -54,7 +57,7 @@ export function RangeField({
         value={current}
         required={required}
         disabled={disabled}
-        aria-label="Valor"
+        aria-label={say("Valor")}
         className="h-10 w-20 rounded-lg border border-input bg-surface px-2 text-sm"
         onChange={(event) => {
           const next = Number(event.target.value);

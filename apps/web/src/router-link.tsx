@@ -7,7 +7,13 @@ import { Link } from 'react-router';
  */
 export function RouterLink({
   href, className, children, ...rest
-}: { href: string; className?: string; children: ReactNode; 'aria-current'?: 'page' }) {
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+  'aria-current'?: 'page';
+  'aria-label'?: string;
+}) {
   return (
     <Link
       to={href}

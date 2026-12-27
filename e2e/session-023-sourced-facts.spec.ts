@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
-  api, db, foodSnapshotFile, importFoods, site,
+  api, db, foodSnapshotFile, importFoods, site, ptSite,
   withFoodCatalogWrite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';

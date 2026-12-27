@@ -329,16 +329,26 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       await acceptWrite();
       await untilRemoved(form, 'button[type="submit"]:disabled');
       const replacement = entrarMail();
-      expect(replacement).not.toBe(first);
-      await signUpInvited();
+      expect(replacement).toContain('/entrar');
+      expect(replacement).not.toContain('/profissional/senha');
+      expect(first).toContain('/entrar');
+      await enter(form, 'input', email);
       await press(form, 'Revogar convite');
       await acceptWrite(true);
       await untilRemoved(form, 'button[type="submit"]:disabled');
+      await FrontEndCoverage.waitUntilSettled(host, act);
+      expect(host.querySelector('[role="alert"]')).toBeNull();
+      await signUpInvited();
+      const confirmation = api.latestMailText();
+      expect(confirmation).toContain('confirmar#');
+      const signed = await client.signIn({ email, password: invitePassword });
+      await expect(client.professionalMe(signed.accessToken))
+        .rejects.toMatchObject({ status: 404 });
       await enter(form, 'input', 'unregistered@example.test');
       await press(form, 'Reenviar convite');
       await acceptWrite();
       await waitText(host, /Esta conta não existe mais/u);
-      expect(entrarMail()).toBe(replacement);
+      expect(api.latestMailText()).toBe(confirmation);
     });
   });
 
@@ -386,7 +396,7 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
     });
   });
 
-  test('021/FR-021 clearing a second factor requires a reason and revokes the active session', async () => {
+  test('021/FR-020 professional review has no professional second factor', async () => {
     await visit('/profissionais', createElement(ProfessionalsPage), async (host) => {
       await choose(control(host, 'select:has(option[value="approved"])'), 'approved');
       await waitText(host, /nutri@example.test/u);
@@ -394,18 +404,12 @@ describe('024/AC-006.2 audited backoffice actions on the isolated API', () => {
       if (!row) throw new Error('Missing approved registration.');
       await act(async () => row.click());
       const drawer = control(document.body, id('professional-detail'));
-      const label = 'Zerar segundo fator';
-      const reset = [...drawer.querySelectorAll('button')].find((item) => item.textContent === label);
-      expect(reset?.disabled).toBe(true);
-      await enter(drawer, 'textarea', 'Troca de aparelho confirmada pelo profissional.');
-      await press(drawer, label);
-      await acceptWrite(true);
-      await waitText(drawer, /Segundo fator zerado/u);
-      expect(drawer.textContent).not.toContain(label);
+      expect(drawer.textContent).not.toContain('Zerar segundo fator');
+      expect(drawer.textContent).not.toContain('Segundo fator');
       const rows = await client.adminProfessionals(api.operatorToken, 'approved');
       expect(rows.find((one) => one.email === api.professionalEmail)?.secondFactor).toBe(false);
-      await expect(client.professionalMe(api.professionalToken))
-        .rejects.toMatchObject({ status: 401 });
+      expect((await client.professionalMe(api.professionalToken)).email)
+        .toBe(api.professionalEmail);
     });
   });
 

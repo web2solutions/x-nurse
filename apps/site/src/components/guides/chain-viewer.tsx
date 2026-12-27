@@ -4,10 +4,13 @@ import { useMemo, useState } from 'react';
 import {
   ChainArt, DomainStage, chainColors, residueInfo, residueLegend, type SceneSpec,
 } from '@x-nurse/ui/scenes';
+import { useSiteSay } from '../site-locale-provider';
 import { StageStep } from './stage-step';
 
 /** One published chain to turn and touch, residue by residue (005/FR-028, FR-030). */
 export function ChainViewer({ tokens, stage }: { tokens: string[]; stage: string }) {
+  const say = useSiteSay();
+
   const [picked, setPicked] = useState<{ tokens: string[]; at: number } | null>(null);
   // A pick belongs to its chain: the next chain opens with none.
   const at = picked?.tokens === tokens ? picked.at : null;
@@ -18,7 +21,7 @@ export function ChainViewer({ tokens, stage }: { tokens: string[]; stage: string
     <div data-chain-viewer={tokens.length}>
       <DomainStage
         spec={spec}
-        label={`Corrente de ${tokens.length} aminoácidos em 3D`}
+        label={`${say('Corrente de')} ${tokens.length} ${say('aminoácidos em 3D')}`}
         nameOf={(index) => residueInfo(tokens[index] ?? '').name}
         selected={at}
         onPick={setAt}
@@ -26,7 +29,7 @@ export function ChainViewer({ tokens, stage }: { tokens: string[]; stage: string
         poster={<ChainArt tokens={tokens} selected={at} className="max-h-[70%] w-[min(86%,54rem)]" />}
       />
       <div className="mx-auto w-full max-w-md px-4">
-        <StageStep at={at} count={tokens.length} previous="Aminoácido anterior" next="Próximo aminoácido" onStep={setAt}>
+        <StageStep at={at} count={tokens.length} previous={say('Aminoácido anterior')} next={say('Próximo aminoácido')} onStep={setAt}>
           <p className="min-h-12 text-center text-sm leading-tight" data-testid="residue">
             {residue ? (
               <>
@@ -35,8 +38,8 @@ export function ChainViewer({ tokens, stage }: { tokens: string[]; stage: string
               </>
             ) : (
               <>
-                <span className="block text-lg font-semibold">{tokens.length} aminoácidos</span>
-                <span className="text-muted">Toque em uma conta</span>
+                <span className="block text-lg font-semibold">{tokens.length} {say('aminoácidos')}</span>
+                <span className="text-muted">{say('Toque em uma conta')}</span>
               </>
             )}
           </p>

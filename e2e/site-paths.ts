@@ -1,5 +1,6 @@
 const SEGMENTS: Record<string, string> = {
   peptideos: 'peptides',
+  insumos: 'harm-control',
   esteroides: 'steroids',
   suplementos: 'supplements',
   'controle-de-danos': 'harm-control',

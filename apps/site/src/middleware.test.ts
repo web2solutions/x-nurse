@@ -56,6 +56,30 @@ describe('site language prefix (032/FR-004, FR-005)', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('location')).toBeNull();
     expect(response.headers.get('x-middleware-rewrite')).toContain('/peptideos/e2e-peptide');
+    expect(response.headers.get('x-middleware-request-x-site-path')).toBe('/pt/peptides/e2e-peptide');
+  });
+
+  it('032/FR-004 keeps the language prefix when insumos redirects to harm control', async () => {
+    const response = await middleware(new NextRequest('https://x-coach.app/pt/insumos'));
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('https://x-coach.app/pt/harm-control');
+  });
+
+  it('032/FR-004 keeps the rewrite when the second middleware pass sees the stamped locale', async () => {
+    const response = await middleware(new NextRequest('https://x-coach.app/peptideos', {
+      headers: { 'accept-language': 'en', 'x-site-locale': 'pt', 'x-site-path': '/pt/peptides' },
+    }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+  });
+
+  it('032/FR-005 stamps the browser language on an unprefixed share link', async () => {
+    const response = await middleware(new NextRequest('https://x-coach.app/p/protocolo/e2e-token', {
+      headers: { 'accept-language': 'pt-BR' },
+    }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.headers.get('x-middleware-request-x-site-locale')).toBe('pt');
   });
 
   it('032/AC-005.1 prefers Accept-Language over a referer prefix on first visit', async () => {

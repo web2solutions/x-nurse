@@ -17,6 +17,7 @@ import {
 export {
   api, backoffice, bearer, db, memberToken, newEmail, signUpMember, site,
 };
+export { ptSite } from './origins';
 export {
   accountId, resetAttempts, shareGroup, createOperator, signInMemberUi, totp,
 } from './training-support';
@@ -240,12 +241,12 @@ export async function readyProfessional(
   return memberToken(request, email);
 }
 
-/** Signs a professional in, then opens the patient list (027/FR-006, 028/FR-001). */
+/** Signs a professional in on the customer screen (032/FR-001, 033). */
 export async function signInProfessionalUi(page: Page, email: string): Promise<void> {
   await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(memberPassword);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
+  await page.getByLabel(/^(Senha|Password)$/u, { exact: true }).fill(memberPassword);
+  await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
   await expect(page.getByTestId('signed-in-email')).toBeVisible({ timeout: 20_000 });
 }
 

@@ -163,6 +163,8 @@ test('FR-029 a Google-only session ends the other sessions after a fresh Google 
   await otherPage.goto('/entrar');
   await otherPage.getByRole('button', { name: 'Continuar com Google' }).click();
   await expect(otherPage).toHaveURL(/\/hoje$/u);
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.goto('/configuracoes');
   await page.getByRole('button', { name: 'End all sessions' }).click();
   const dialog = page.getByRole('dialog', { name: 'Confirm password' });

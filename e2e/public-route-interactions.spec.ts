@@ -12,7 +12,7 @@ test('home explorer supports keyboard navigation and real destinations', async (
   const noShelf = { sealedShelfDays: null, reconstitutedShelfDays: null };
   const product = process.env.PUBLIC_VISUAL_SITE ? null : await publishProduct(request, noShelf);
   try {
-    await page.goto(site);
+    await page.goto(ptSite(site, '/'));
     await page.getByRole('link', { name: 'Explorar catálogos' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#catalogos$/u);
@@ -21,7 +21,7 @@ test('home explorer supports keyboard navigation and real destinations', async (
     await peptides.focus();
     await expect(peptides).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/peptideos$/u);
+    await expect(page).toHaveURL(/\/pt\/peptides$/u);
   } finally {
     await product?.archive();
   }
@@ -70,7 +70,7 @@ test('calculator diagram follows inputs and invalid values suppress results', as
 
 test('009/NFR-001 mobile menu exposes its expanded state and controlled navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(site);
+  await page.goto(ptSite(site, '/'));
   const toggle = page.getByRole('button', { name: 'Abrir menu' });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   const menuId = await toggle.getAttribute('aria-controls');

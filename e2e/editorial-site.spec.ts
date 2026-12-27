@@ -3,7 +3,7 @@ import {
   expect, test, type APIRequestContext, type Page,
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { origins, ptSite } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { createOperator, operatorPassword } from './support';
 
 // XNU-154 (005/FR-002, FR-008, FR-009, FR-010, FR-012): the public site reads glossary terms,
@@ -189,16 +189,16 @@ test('XNU-154 the guide and its article appear when published and leave when wit
     await expect(page.getByRole('heading', { name: `Como reconstituir ${suffix}` })).toBeVisible();
     await expect(page.locator('footer').getByRole('link', { name: 'Guia', exact: true })).toBeVisible();
     const xml = await sitemapXml(page);
-    expect(xml).toContain('/guia</loc>');
-    expect(xml).toContain(`/guia/como-reconstituir-${suffix}</loc>`);
+    expect(xml).toContain('/pt/guide</loc>');
+    expect(xml).toContain(`/pt/guide/como-reconstituir-${suffix}</loc>`);
 
     // AC-009.1: the article opens with its body and the related product link.
     await page.getByRole('link', { name: `Como reconstituir ${suffix}` }).click();
-    await expect(page).toHaveURL(new RegExp(`/guia/como-reconstituir-${suffix}$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/guia/como-reconstituir-${suffix}`).replace(site, '')}$`, 'u'));
     await expect(page.locator('article')).toContainText('Primeiro parágrafo do preparo.');
     await expect(page.locator('article')).toContainText('Segundo parágrafo do preparo.');
     await expect(page.getByRole('navigation', { name: 'Fichas relacionadas' }).getByRole('link', { name: `Artigo ${suffix}` }))
-      .toHaveAttribute('href', `/peptideos/artigo-${suffix}`);
+      .toHaveAttribute('href', ptPublicPath(`/peptideos/artigo-${suffix}`));
   } finally {
     await withdraw(request, headers, 'article', articleId);
   }
@@ -215,7 +215,7 @@ test('XNU-154 the news feed appears when published and leaves when withdrawn (FR
   expect((await page.goto(`${ptSite(site, '/noticias')}`))?.status()).toBe(404);
   await page.goto(`${ptSite(site, '/glossario')}`);
   await expect(page.locator('footer').getByRole('link', { name: 'Notícias' })).toHaveCount(0);
-  expect(await sitemapXml(page)).not.toContain('/noticias</loc>');
+  expect(await sitemapXml(page)).not.toContain('/pt/news</loc>');
 
   const newsId = await saveAndPublish(request, headers, 'news', {
     slug: `nova-regra-${suffix}`,
@@ -238,8 +238,8 @@ test('XNU-154 the news feed appears when published and leaves when withdrawn (FR
     await expect(item).toContainText('Agência');
     await expect(item).toContainText('Resumo da notícia.');
     await expect(item.getByRole('link', { name: 'Ler na fonte' })).toHaveAttribute('href', 'https://example.com/regra');
-    await expect(page.locator('footer').getByRole('link', { name: 'Notícias' })).toHaveAttribute('href', '/noticias');
-    expect(await sitemapXml(page)).toContain('/noticias</loc>');
+    await expect(page.locator('footer').getByRole('link', { name: 'Notícias' })).toHaveAttribute('href', ptPublicPath('/noticias'));
+    expect(await sitemapXml(page)).toContain('/pt/news</loc>');
   } finally {
     await withdraw(request, headers, 'news', newsId);
   }
@@ -305,7 +305,7 @@ test('XNU-154 the catalog page shows the curated pairs of the selected category 
   // The compare page compiles on demand under next dev; the client navigation commits the
   // address only once its payload arrives, which can outlast the default assertion wait.
   await expect(page).toHaveURL(
-    new RegExp(`/peptideos/comparar/par-${suffix}-(0-vs-par-${suffix}-1|1-vs-par-${suffix}-0)$`, 'u'),
+    new RegExp(`/pt/peptides/comparar/par-${suffix}-(0-vs-par-${suffix}-1|1-vs-par-${suffix}-0)$`, 'u'),
     { timeout: 60_000 },
   );
   await expect(page.locator('[data-design="public-compare"]')).toBeVisible({ timeout: 60_000 });

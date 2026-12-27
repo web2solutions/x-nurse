@@ -8,19 +8,22 @@ import {
   CitedSyringe, GuideModel, SyringeArt, StepWizard, usePreparation,
   VialArt, type WizardStepContent,
 } from '@x-nurse/ui/guide';
+import { useSiteSay } from './site-locale-provider';
 import { HandlingStates } from './handling-states';
 import { ReconstitutionCalc } from './reconstitution-calc';
 
 type Scalar = string | number | null;
 
 function CitedAmount({ dose, frequency }: { dose: string; frequency: string }) {
+  const say = useSiteSay();
+
   return (
     <div>
       {dose ? <p className="font-mono text-3xl">{dose}</p> : (
-        <p className="text-sm leading-relaxed">O registro não traz uma quantidade usual citada.</p>
+        <p className="text-sm leading-relaxed">{say('O registro não traz uma quantidade usual citada.')}</p>
       )}
       {frequency ? <p className="mt-2 text-sm text-muted">{frequency}</p> : null}
-      <p className="mt-3 text-sm leading-relaxed">Não há volume de seringa para esta via.</p>
+      <p className="mt-3 text-sm leading-relaxed">{say('Não há volume de seringa para esta via.')}</p>
     </div>
   );
 }
@@ -31,6 +34,8 @@ function DoseLabel(mcg: number): string {
 }
 
 function MixEquation() {
+  const say = useSiteSay();
+
   const prep = usePreparation();
   if (!prep || !(prep.vialMg > 0) || !(prep.waterMl > 0)) return null;
   const conc = prep.vialMg / prep.waterMl;
@@ -47,7 +52,7 @@ function MixEquation() {
       <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-2 rounded-2xl border border-primary/40 bg-primary/5 p-4 text-center">
         <div>
           <p className="font-mono text-lg font-semibold">{`${GuideModel.number(prep.vialMg, 0)} mg`}</p>
-          <p className="text-xs text-muted">pó no frasco</p>
+          <p className="text-xs text-muted">{say('pó no frasco')}</p>
         </div>
         <span aria-hidden>+</span>
         <div>
@@ -59,40 +64,40 @@ function MixEquation() {
             max={3}
             step={0.5}
             value={prep.waterMl}
-            aria-label="Água bacteriostática em mL"
+            aria-label={say('Água bacteriostática em mL')}
             onChange={(event) => prep.setWaterMl(Number(event.target.value))}
           />
-          {onSheet ? <p className="text-xs text-muted">água bacteriostática</p> : null}
+          {onSheet ? <p className="text-xs text-muted">{say('água bacteriostática')}</p> : null}
           {!onSheet && sheetOk && sheet != null ? (
             <button type="button" className="text-xs text-accent underline-offset-2 hover:underline" onClick={() => prep.setWaterMl(sheet)}>
-              {`voltar a ${GuideModel.number(sheet)} mL`}
+              {`${say('voltar a')} ${GuideModel.number(sheet)} mL`}
             </button>
           ) : null}
         </div>
         <span aria-hidden>=</span>
         <div>
           <p className="font-mono text-lg font-semibold text-primary">{`${GuideModel.number(conc)} mg/mL`}</p>
-          <p className="text-xs text-muted">{`${GuideModel.number(conc / 10)} mg a cada 10 unidades`}</p>
+          <p className="text-xs text-muted">{`${GuideModel.number(conc / 10)} ${say('mg a cada 10 unidades')}`}</p>
         </div>
       </div>
       {drawn && drawn.marks <= 100 ? (
         <div className="rounded-2xl border border-border p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Quanto puxar · seringa de 1 mL (U-100)
+            {say('Quanto puxar · seringa de 1 mL (U-100)')}
           </p>
           <div className="mt-3">
             <SyringeArt
               units={drawn.marks}
               capacity={100}
-              label={`${DoseLabel(prep.doseMcg)}: ${GuideModel.number(drawn.marks, 1)} marcas`}
+              label={`${DoseLabel(prep.doseMcg)}: ${GuideModel.number(drawn.marks, 1)} ${say('marcas')}`}
             />
           </div>
           {drawn.marks <= 10 ? (
-            <p className="mt-2 text-xs text-muted">Zoom nas primeiras 10 unidades.</p>
+            <p className="mt-2 text-xs text-muted">{say('Zoom nas primeiras 10 unidades.')}</p>
           ) : null}
           <p className="mt-2 text-sm">
             <span className="text-muted">{`${DoseLabel(prep.doseMcg)} · `}</span>
-            <b className="tabular-nums">{`${GuideModel.number(drawn.marks, 1)} unidades`}</b>
+            <b className="tabular-nums">{`${GuideModel.number(drawn.marks, 1)} ${say('unidades')}`}</b>
             <span className="tabular-nums text-muted">{` = ${GuideModel.number(drawn.ml, 3)} mL`}</span>
           </p>
         </div>
@@ -102,16 +107,18 @@ function MixEquation() {
 }
 
 function OralAmounts({ doses }: { doses: string[] }) {
+  const say = useSiteSay();
+
   return (
     <div className="rounded-2xl border border-border bg-card/60 p-4">
-      <p className="text-xs font-medium text-muted">Via oral</p>
+      <p className="text-xs font-medium text-muted">{say('Via oral')}</p>
       <ul className="mt-2 flex flex-wrap gap-2">
         {doses.map((dose) => (
           <li key={dose} className="rounded-xl border border-border px-3 py-2 font-mono text-lg">{dose}</li>
         ))}
       </ul>
       <p className="mt-3 text-sm leading-relaxed">
-        Estas quantidades são da via oral e não entram na seringa.
+        {say('Estas quantidades são da via oral e não entram na seringa.')}
       </p>
     </div>
   );
@@ -172,11 +179,13 @@ export function ApplicationWizard({
   frequency: string;
   syringe: Record<string, Scalar> | null;
 }) {
+  const say = useSiteSay();
+
   const art = injectable
     ? <PreparationArt />
-    : <VialArt mixed={false} label="Frasco do registro" className="h-36" />;
+    : <VialArt mixed={false} label={say('Frasco do registro')} className="h-36" />;
   let materialsBody: ReactNode = (
-    <p className="text-sm leading-relaxed">O registro não traz a lista de materiais.</p>
+    <p className="text-sm leading-relaxed">{say('O registro não traz a lista de materiais.')}</p>
   );
   if (materials.length > 0) {
     materialsBody = <MaterialsGrid materials={materials} />;
@@ -184,17 +193,17 @@ export function ApplicationWizard({
     materialsBody = <GuideText content={materialsText} />;
   }
   let prepBody: ReactNode = (
-    <p className="mt-4 text-sm leading-relaxed">O registro não traz as etapas de preparo.</p>
+    <p className="mt-4 text-sm leading-relaxed">{say('O registro não traz as etapas de preparo.')}</p>
   );
   if (preparation) {
     prepBody = (
       <div className="mt-4">
-        <GuideStepper content={preparation} label="Etapas publicadas" illustration={art} />
+        <GuideStepper content={preparation} label={say('Etapas publicadas')} illustration={art} />
       </div>
     );
   }
   let techniqueBody: ReactNode = (
-    <p className="text-sm leading-relaxed">O registro não descreve a técnica de aplicação.</p>
+    <p className="text-sm leading-relaxed">{say('O registro não descreve a técnica de aplicação.')}</p>
   );
   if (technique && allowMap && oralDoses.length > 0) {
     techniqueBody = (
@@ -213,7 +222,7 @@ export function ApplicationWizard({
     techniqueBody = (
       <div id="tecnica">
         <p className="text-sm leading-relaxed">
-          {route ? `Via descrita: ${route}.` : 'O registro não descreve uma via de injeção.'}
+          {route ? `Via descrita: ${route}.` : say('O registro não descreve uma via de injeção.')}
         </p>
         <div className="mt-4"><GuideText content={technique} /></div>
       </div>
@@ -238,7 +247,7 @@ export function ApplicationWizard({
   } else if (injectable) {
     doseFigure = (
       <p className="text-sm leading-relaxed">
-        O registro não traz a massa do frasco para calcular um volume.
+        {say('O registro não traz a massa do frasco para calcular um volume.')}
       </p>
     );
   }
@@ -246,12 +255,12 @@ export function ApplicationWizard({
     (ml) => Math.abs(ml - waterMl) < 1e-9,
   );
   const citedWater = waterMl != null && !liveWater
-    ? `O texto cita ${GuideModel.number(waterMl)} mL. A conta usa até 3 mL.`
+    ? `${say('O texto cita')} ${GuideModel.number(waterMl)} mL. ${say('A conta usa até 3 mL.')}`
     : '';
   const steps: [WizardStepContent, WizardStepContent, WizardStepContent, WizardStepContent] = [
     {
       key: 'aviso',
-      title: 'Antes de começar',
+      title: say('Antes de começar'),
       body: (
         <HandlingStates
           caption={caption}
@@ -278,19 +287,19 @@ export function ApplicationWizard({
         </div>
       ),
     },
-    { key: 'aplicacao', title: 'Aplicação', body: techniqueBody },
+    { key: 'aplicacao', title: say('Aplicação'), body: techniqueBody },
     {
       key: 'dosagem',
       title: 'Dosagem',
       body: (
         <div id="calculo" className="space-y-5">
           <p className="text-sm leading-relaxed">
-            A dose que você informa não é uma prescrição.
+            {say('A dose que você informa não é uma prescrição.')}
           </p>
           {doseFigure}
           {injectable && reconstitution.length > 0 ? (
             <div data-pro="">
-              <PublishedRows rows={reconstitution} title="Preparo descrito no catálogo" />
+              <PublishedRows rows={reconstitution} title={say('Preparo descrito no catálogo')} />
             </div>
           ) : null}
           {injectable && syringe ? (
@@ -300,5 +309,5 @@ export function ApplicationWizard({
       ),
     },
   ];
-  return <StepWizard label="Aplicação, preparo e dosagem" steps={steps} />;
+  return <StepWizard label={say('Aplicação, preparo e dosagem')} steps={steps} />;
 }

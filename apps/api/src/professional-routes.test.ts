@@ -172,7 +172,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
       token: 'unused', password,
     })).status).toBe(403);
 
-    // 027/FR-001: a customer account may take an address with a professional invitation.
+    // 032/FR-001: a customer account may take an address with a professional invitation.
     const taken = sent.length;
     await call('POST', '/v1/app/auth/sign-up', undefined, { email, password, timeZone: 'UTC' });
     expect(sent.slice(taken).some(({ Text }) => Text.includes('confirmar#'))).toBe(true);
@@ -467,7 +467,7 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     )).toMatchObject({ email: other, status: 'pending' });
   });
 
-  it('027/FR-012 refuses the former professional password routes', async () => {
+  it('032/FR-001 refuses the former professional password routes', async () => {
     expect((await call('POST', '/v1/professional/password-link', undefined, { email })).status)
       .toBe(403);
     mailDown = true;
@@ -483,23 +483,23 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect(answer.status).toBe(202);
   });
 
-  it('027/FR-006 keeps the customer session at professional sign-out', async () => {
+  it('032/FR-008 keeps the customer session at professional sign-out', async () => {
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
     expect((await call('POST', '/v1/professional/auth/sign-out', token, {})).status).toBe(204);
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
   });
 
-  it('027/FR-006 customer sign-in has no professional second factor', async () => {
+  it('032/FR-001 customer sign-in has no professional second factor', async () => {
     const signed = await call('POST', '/v1/app/auth/sign-in', undefined, { email, password });
     expect(signed.status).toBe(200);
     token = (await signed.json() as { accessToken: string }).accessToken;
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
   });
 
-  it('027/AC-006.2 has no professional second factor and deletes the registration', async () => {
+  it('032/FR-001 has no professional second factor and deletes the registration', async () => {
     const path = `/v1/admin/professionals/${professionalId}/second-factor`;
     const body = { reason: 'Perdeu o celular e confirmou os dados.' };
-    // Customer sign-in replaced the professional second factor (027/FR-006).
+    // Customer sign-in replaced the professional second factor (032/FR-001).
     expect((await call('DELETE', path, finance, body)).status).toBe(403);
     expect((await call('DELETE', path, support, body)).status).toBe(409);
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(200);
@@ -510,5 +510,42 @@ describe('professional account and access (021/FR-020 to FR-028)', () => {
     expect((await remove(password)).status).toBe(204);
     expect((await call('GET', '/v1/professional/me', token)).status).toBe(404);
     expect((await decide('suspended', 'A conta não existe mais.')).status).toBe(404);
+  });
+
+  it('032/FR-001 resends the customer sign-in link', async () => {
+    const address = 'resend-invite@example.com';
+    expect((await call('POST', '/v1/admin/professional-invitations', support, {
+      email: address,
+      name: registration.name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: '99991',
+    })).status).toBe(202);
+    expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {
+      email: address,
+    })).status).toBe(202);
+    expect(sent.at(-1)!.Text).toContain('/entrar');
+    expect(sent.at(-1)!.Text).not.toContain('/profissional/senha');
+  });
+
+  it('032/FR-001 attaches an expired invitation after the customer confirms the address', async () => {
+    const address = 'expired-invite@example.com';
+    expect((await call('POST', '/v1/admin/professional-invitations', support, {
+      email: address,
+      name: registration.name,
+      kind: 'nutritionist',
+      country: 'BR',
+      authority: 'CRN',
+      registration: '99992',
+    })).status).toBe(202);
+    await database.query(
+      `UPDATE professional_accounts
+          SET link_expires_at = now() - interval '1 hour'
+        WHERE email = :email`,
+      { replacements: { email: address } },
+    );
+    const access = await customer(address);
+    expect((await call('GET', '/v1/professional/me', access)).status).toBe(200);
   });
 });

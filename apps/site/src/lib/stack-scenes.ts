@@ -1,6 +1,9 @@
 import type { Stack, StackSummary } from '@x-nurse/contracts';
+import type { Locale } from '@x-nurse/i18n';
 import type { Prop } from '@x-nurse/ui/scene-layout';
+import { publicProductHref } from './catalog';
 import { horizon, memberHref } from './stack-timeline';
+import SiteLocale from './site-locale';
 
 /** The colors of the blocks of a tower, in the order the compounds appear. */
 export const blockColors = [
@@ -43,7 +46,7 @@ export type StackPlan = {
 };
 
 /** The blocks of a stack over its time. It never carries a dose (005/AC-028.4). */
-export function stackPlan(stack: Stack): StackPlan | null {
+export function stackPlan(stack: Stack, locale?: Locale): StackPlan | null {
   const span = stack.members.find(({ weekFrom }) => weekFrom !== null)?.span ?? null;
   const length = horizon(stack.members.map(({ weekTo }) => weekTo));
   // Weeks and days in one record have no common ruler.
@@ -54,13 +57,23 @@ export function stackPlan(stack: Stack): StackPlan | null {
     slug, name, productType, weekFrom, weekTo,
   }) => {
     const block = blocks.get(slug) ?? {
-      slug, name, href: memberHref(slug, productType), color: blockColor(blocks.size), times: [],
+      slug,
+      name,
+      href: locale && productType
+        ? publicProductHref(locale, { type: productType, slug })
+        : memberHref(slug, productType),
+      color: blockColor(blocks.size),
+      times: [],
     };
     if (weekFrom !== null && weekTo !== null) block.times.push([weekFrom, weekTo]);
     blocks.set(slug, block);
   });
   return {
-    name: stack.name, href: `/stacks/${stack.slug}`, span, length, blocks: [...blocks.values()],
+    name: stack.name,
+    href: locale ? SiteLocale.publicPath(locale, `/stacks/${stack.slug}`) : `/stacks/${stack.slug}`,
+    span,
+    length,
+    blocks: [...blocks.values()],
   };
 }
 
@@ -97,9 +110,13 @@ function joined(times: readonly [number, number][]): [number, number][] {
  * When the chosen compounds enter each stack (005/AC-028.11). A stack without a common ruler, or
  * where none of them states its weeks, is left out.
  */
-export function entryPlans(stacks: readonly Stack[], slugs: ReadonlySet<string>): EntryPlan[] {
+export function entryPlans(
+  stacks: readonly Stack[],
+  slugs: ReadonlySet<string>,
+  locale?: Locale,
+): EntryPlan[] {
   return stacks.flatMap((stack) => {
-    const plan = stackPlan(stack);
+    const plan = stackPlan(stack, locale);
     if (!plan) return [];
     const entries = plan.blocks.filter(({ slug, times }) => slugs.has(slug) && times.length > 0);
     if (!entries.length) return [];

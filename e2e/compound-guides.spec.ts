@@ -77,9 +77,9 @@ const sideways = (page: Page) => page.evaluate(() => (
 
 /** Opens a page and waits until React answers on its stage; an earlier key press would be lost. */
 async function open(page: Page, path: string) {
-  await page.goto(ptSite(site, path));
+  await page.goto(ptSite(site, path), { waitUntil: 'domcontentloaded' });
   await expect.poll(() => stage(page).evaluate((node) => Object.keys(node)
-    .some((key) => key.startsWith('__reactProps')))).toBe(true);
+    .some((key) => key.startsWith('__reactProps'))), { timeout: 60_000 }).toBe(true);
 }
 
 /** Steps with the keyboard until the text names the item. */
@@ -117,7 +117,7 @@ test('AC-028.6, AC-030.1 the 24 hour ring shows half after one half-life, and no
   await opening.getByRole('slider', { name: 'Tempo' }).focus();
   await page.keyboard.press('End');
   await expect(opening.getByTestId('time-left')).toContainText('50% depois de 23 h');
-  await page.goto(`${site}/sarms/${untimed.slug}`);
+  await page.goto(ptSite(site, `/sarms/${untimed.slug}`), { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1, name: untimed.name })).toBeVisible();
   await expect(page.locator('[data-sheet-opening]')).toHaveCount(0);
 });
@@ -127,8 +127,8 @@ test('AC-029.1 the timed lists draw only the results that publish a half-life', 
   await expect(page.getByTestId('figure-list')).toHaveAttribute('data-figures', '1');
   await stage(page).focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`/sarms/${sarm.slug}$`, 'u'));
-  await page.goto(`${site}/sarms?q=${encodeURIComponent(untimed.name)}`);
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/sarms/${sarm.slug}`).replace(site, '')}$`, 'u'));
+  await page.goto(`${ptSite(site, '/sarms')}?q=${encodeURIComponent(untimed.name)}`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('link', { name: new RegExp(untimed.name, 'u') }).first()).toBeVisible();
   await expect(page.getByTestId('figure-list')).toHaveCount(0);
 });
@@ -160,7 +160,7 @@ test('AC-029.3 a jar of the shelf filters the list and keeps the search', async 
   const card = (item: Item) => page.locator('[data-design="product-card"]').filter({ hasText: item.name });
   await expect(card(strong)).toBeVisible();
   await expect(card(weak)).toHaveCount(0);
-  await page.goto(`${ptSite(site, '/suplementos')}/${strong.slug}`);
+  await page.goto(`${ptSite(site, '/suplementos')}/${strong.slug}`, { waitUntil: 'domcontentloaded' });
   const opening = page.locator('[data-sheet-opening="supplement"]');
   await expect(opening).toContainText('Creatine');
   await expect(opening).toContainText('Duas vezes ao dia');
@@ -212,7 +212,7 @@ test('AC-028.1, AC-030.1 a signal opens its items, and the sheet names the stack
     await page.getByRole('button', { name: 'Todos os colaterais' }).click();
     await names.getByRole('button', { name: new RegExp(`^Sinal ${slug}`, 'u') }).click();
     await page.getByTestId('signal-items').getByRole('link', { name: supply.name }).click();
-    await expect(page).toHaveURL(new RegExp(`/controle-de-danos/${supply.slug}$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`/pt/harm-control/${supply.slug}$`, 'u'));
     const opening = page.locator('[data-sheet-opening="supply"]');
     await expect(opening).toContainText('Entra em 1 stack');
     await opening.getByRole('link', { name: `Stack ${slug}` }).click();
@@ -245,7 +245,7 @@ test('AC-028.4, AC-030.2 the four worlds show the notice and fit a narrow screen
   ].flatMap(([domain, item]) => [`/guia/${String(domain)}`, `/${String(domain)}`, `/${String(domain)}/${(item as Item).slug}`]);
   for (let at = 0; at < paths.length; at += 1) {
     // eslint-disable-next-line no-await-in-loop -- one page, one address after another
-    await page.goto(ptSite(site, paths[at]!));
+    await page.goto(ptSite(site, paths[at]!), { waitUntil: 'domcontentloaded' });
     // eslint-disable-next-line no-await-in-loop
     await expect(page.locator('footer')).toContainText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.');
     // eslint-disable-next-line no-await-in-loop

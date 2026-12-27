@@ -7,7 +7,7 @@ import {
   Avatar, Badge, Button, ConfirmDialog, Field, Input,
 } from '@x-nurse/ui';
 import { api } from '../../api';
-import { EnglishFormat } from '../../format';
+import { formatDate } from '../../format';
 import { Password } from '../../password';
 import { grantCopy } from '../nutrition/copy';
 import { Nothing, Section } from '../nutrition/evolution-parts';
@@ -16,14 +16,14 @@ import { ProfessionalFrame } from './frame';
 import { RegistrationFields, registrationOf } from './registration';
 import { codeOf, usePeople, useProfessional } from './session';
 
-import { say } from '../../say';
+import { say, spokenTree } from '../../say';
 
-const statuses = {
+const statuses = spokenTree({
   pending: { tone: 'warning', name: 'Under review', text: 'Our team is checking your registration. You can accept invitations after the approval.' },
   approved: { tone: 'success', name: 'Approved', text: 'You can accept invitations.' },
   refused: { tone: 'danger', name: 'Refused', text: 'Correct the registration to have it checked again.' },
   suspended: { tone: 'danger', name: 'Suspended', text: 'Your account is suspended and cannot read any data. Contact support.' },
-} as const;
+} as const);
 
 function spokenStatus(status: keyof typeof statuses) {
   const current = statuses[status];
@@ -53,8 +53,8 @@ function Registration({ me, token }: { me: ProfessionalMe; token: string }) {
     >
       <p className="text-sm">
         {me.kind && me.country && me.authority
-          ? `${me.name} · ${me.kind} · ${me.authority} ${me.country} · registration ${me.registration}`
-          : `${me.name} · ${me.council} ${me.region} · registration ${me.registration}`}
+          ? `${me.name} · ${me.kind} · ${me.authority} ${me.country}${say(' · registration ')}${me.registration}`
+          : `${me.name} · ${me.council} ${me.region}${say(' · registration ')}${me.registration}`}
       </p>
       <p className="text-sm text-muted">{text}</p>
       {me.reason === null ? null : <p className="rounded-lg border border-border p-3 text-sm">{`${say('Reason')}: ${me.reason}`}</p>}
@@ -180,11 +180,11 @@ export function ProfessionalHomePage() {
                   <span className="mt-1 flex flex-wrap gap-1">
                     {person.sections.map((section) => (
                       <Badge key={section} variant="secondary" className="text-xs">
-                        {grantCopy.sections[section].name}
+                        {say(grantCopy.sections[section].name)}
                       </Badge>
                     ))}
                   </span>
-                  <span className="mt-1 block text-xs text-subtle">{`${say('Until')} ${EnglishFormat.date(new Date(Date.parse(person.expiresAt) - 1))}`}</span>
+                  <span className="mt-1 block text-xs text-subtle">{`${say('Until')} ${formatDate(new Date(Date.parse(person.expiresAt) - 1))}`}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-subtle" aria-hidden />
               </Link>

@@ -9,8 +9,9 @@ import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import confirmOfficeWrite from './office-write';
 import {
   api, createOperator, db, foodSnapshotFile, importFoods, resetAttempts,
-  seedFood, signInCatalogEditorUi, site, withFoodCatalogWrite,
+  seedFood, signInCatalogEditorUi, site, ptSite, withFoodCatalogWrite,
 } from './nutrition-support';
+import { ptPublicPath } from './origins';
 import { withLaunchState } from './training-support';
 
 // 023/FR-003: a catalog food shows the published glycemic index. The public page
@@ -64,7 +65,7 @@ test('023/FR-003 the public banana sheet shows the published glycemic index', as
   await withFoodCatalogWrite(runCommittedFoodSeed);
   // 023/AC-011.3, AC-012.2. This Chinese entry has a GCMTI identifier.
   await page.goto(`${ptSite(site, '/suplementos')}?q=Ginseng`);
-  await expect(page.locator('a[href*="/suplementos/panax-ginseng"]').first()).toBeVisible();
+  await expect(page.locator(`a[href*="${ptPublicPath('/suplementos/panax-ginseng')}"]`).first()).toBeVisible();
   await page.goto(`${ptSite(site, '/suplementos')}/espinheira-santa`);
   await expect(page.getByText('Maytenus ilicifolia', { exact: true })).toBeVisible();
   await expect(page.getByTestId('product-summary')).toContainText('Comunidade');

@@ -1,5 +1,5 @@
 import {
-  afterAll, beforeAll, describe, expect, test,
+  afterAll, beforeAll, beforeEach, describe, expect, test,
 } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiClient } from '@x-nurse/contracts';
@@ -60,8 +60,15 @@ async function mount(path: string) {
     press,
     text: (pattern: RegExp) => FrontEndCoverage.waitUntilText(host, act, pattern),
     button: async (label: string, scope: ParentNode = host) => {
+      let aliases = [label];
+      if (label === 'Consentir gravação') {
+        aliases = ['Consentir gravação', 'Consent to recording'];
+      } else if (label === 'Liberar registro') {
+        aliases = ['Liberar registro', 'Release log'];
+      }
+      await FrontEndCoverage.waitUntilSelector(host, act, 'button');
       const target = [...scope.querySelectorAll('button')]
-        .find((button) => button.textContent?.trim() === label);
+        .find((button) => aliases.includes(button.textContent?.trim() ?? ''));
       if (!target || target.disabled) throw new Error(`Unavailable button ${label}`);
       await act(async () => { target.click(); });
     },
@@ -115,6 +122,14 @@ async function each<T>(items: T[], visit: (item: T) => Promise<void>): Promise<v
 }
 
 describe('024/FR-006 remaining customer workflows', () => {
+  beforeEach(async () => {
+    const { LocaleChoice } = await import('@x-nurse/i18n');
+    const { default: FormatLocale } = await import('./format');
+    localStorage.setItem(LocaleChoice.storageKey, 'pt');
+    FormatLocale.set('pt');
+    if (api.memberToken) await new ApiClient(api.origin, fetch).saveLanguage(api.memberToken, { language: 'pt' });
+  });
+
   beforeAll(async () => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
     FrontEndCoverage.ensureDom();
@@ -331,8 +346,13 @@ describe('024/FR-006 remaining customer workflows', () => {
     await attendance.act(async () => {
       await FrontEndCoverage.pause(1200);
     });
+    await FrontEndCoverage.waitUntilText(
+      attendance.host,
+      attendance.act,
+      /Consentir|Consent to recording|Gravar|Record/u,
+    );
     const consent = [...attendance.host.querySelectorAll('button')]
-      .find((button) => /Consentir|Gravar/u.test(button.textContent ?? ''));
+      .find((button) => /Consentir|Consent to recording|Gravar|^Record$/u.test(button.textContent ?? ''));
     await attendance.act(async () => {
       click(consent);
     });

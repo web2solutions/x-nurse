@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Stack } from '@x-nurse/contracts';
 import { cn } from '@x-nurse/ui';
-import { catalog } from '../lib/catalog';
+import { siteSay } from '../lib/site-say';
+import { catalog, publicProductHref } from '../lib/catalog';
+import { requestLocale } from '../lib/site-request-locale';
+import SiteLocale from '../lib/site-locale';
 import { domainGuides } from '../lib/domain-guides';
 import { stackPlan } from '../lib/stack-scenes';
 import {
@@ -29,14 +32,15 @@ export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex
   const members = stack.members.filter((member) => overlaps(member, phase));
   const total = horizon(members.map((member) => member.weekTo));
   const risk = riskLabel(stack.risk);
-  const plan = stackPlan(stack);
+  const locale = await requestLocale();
+  const plan = stackPlan(stack, locale);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10">
       <SheetHero
         kind="stack"
         wide
         scene={plan ? (
-          <SheetFrame kind="stack" label="Stack no tempo em 3D">
+          <SheetFrame kind="stack" label={siteSay(locale, 'Stack no tempo em 3D')}>
             <TowerStage
               plans={[plan]}
               color={domainGuides.stack.color}
@@ -46,17 +50,19 @@ export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex
           </SheetFrame>
         ) : null}
       >
-        <p className="public-kicker">{stack.categories.map(categoryLabel).join(' · ') || 'Stack'}</p>
+        <p className="public-kicker">{stack.categories.map(categoryLabel).join(' · ') || siteSay(locale, 'Stack')}</p>
         <h1 className="public-display mt-3 text-4xl sm:text-5xl">{stack.name}</h1>
         {stack.summary ? <p className="mt-4 max-w-2xl text-muted">{stack.summary}</p> : null}
-        {risk ? <p className="mt-3 text-sm text-muted">Risco descrito: {risk}</p> : null}
+        {risk ? <p className="mt-3 text-sm text-muted">{siteSay(locale, 'Risco descrito:')} {risk}</p> : null}
       </SheetHero>
       {stack.phases.length > 0 ? (
-        <nav aria-label="Fases" className="mt-6 flex flex-wrap gap-2">
+        <nav aria-label={siteSay(locale, 'Fases')} className="mt-6 flex flex-wrap gap-2">
           {stack.phases.map((item, index) => (
             <Link
               key={item.label}
-              href={index === 0 ? `/stacks/${stack.slug}` : `/stacks/${stack.slug}?fase=${index}`}
+              href={index === 0
+                ? SiteLocale.publicPath(locale, `/stacks/${stack.slug}`)
+                : `${SiteLocale.publicPath(locale, `/stacks/${stack.slug}`)}?fase=${index}`}
               aria-current={index === phaseIndex ? 'true' : undefined}
               className={cn(
                 'rounded-full border px-3 py-1 text-xs',
@@ -69,11 +75,13 @@ export async function StackPage({ slug, phaseIndex }: { slug: string; phaseIndex
         </nav>
       ) : null}
       {members.length === 0 ? (
-        <p className="mt-8 text-sm text-muted">Esta ficha não traz uma tabela de protocolo.</p>
+        <p className="mt-8 text-sm text-muted">{siteSay(locale, 'Esta ficha não traz uma tabela de protocolo.')}</p>
       ) : (
         <ol className="mt-8 space-y-4">
           {members.map((member) => {
-            const href = memberHref(member.slug, member.productType);
+            const href = member.productType
+              ? publicProductHref(locale, { type: member.productType, slug: member.slug })
+              : memberHref(member.slug, member.productType);
             const dose = doseLabel(member.doseMin, member.doseMax, member.unit);
             const box = member.weekFrom !== null && member.weekTo !== null && total > 0
               ? barBox(member.weekFrom, member.weekTo, total)

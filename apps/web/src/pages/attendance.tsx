@@ -7,7 +7,7 @@ import { useSession } from '../session';
 import { useProfessional } from './professional/session';
 import { ProfessionalFrame } from './professional/frame';
 
-import { say } from '../say';
+import { say, spoken } from '../say';
 
 type AttendanceCopy = {
   title: string;
@@ -23,7 +23,7 @@ type AttendanceCopy = {
   deleteRecording: string;
 };
 
-const attendanceCopySource: AttendanceCopy = {
+const attendanceCopySource: AttendanceCopy = spoken({
   title: 'Atendimento',
   waiting: 'Atendimento',
   consent: 'Consentir gravação',
@@ -35,7 +35,7 @@ const attendanceCopySource: AttendanceCopy = {
   recording: 'Gravando.',
   failed: 'A conexão direta não abriu.',
   deleteRecording: 'Apagar gravação',
-};
+});
 
 function spokenCopy(copy: AttendanceCopy): AttendanceCopy {
   return {
@@ -309,7 +309,7 @@ function AttendanceScreen({
       ) : null}
       <p className="mt-2 text-sm">{status}</p>
       {professional ? (
-        <p className="mt-2 text-sm text-muted">{`${say('Patient address')}: /atendimento/${id}`}</p>
+        <p className="mt-2 text-sm text-muted">{`${say('Patient address')}${say(': /atendimento/')}${id}`}</p>
       ) : null}
       {professional ? (
         <p className="mt-2 text-sm">

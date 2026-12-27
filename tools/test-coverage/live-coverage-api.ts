@@ -179,7 +179,7 @@ export default class LiveCoverageApi {
     process.env.VITE_API_URL = this.origin;
   }
 
-  /** Drops the harness cookie jar so the next screen mount starts unsigned. */
+  /** Drop the browser cookies so the next mount starts signed out (032/FR-002). */
   clearBrowserCookies(): void {
     this.cookies = '';
   }

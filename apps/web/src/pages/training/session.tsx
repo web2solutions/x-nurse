@@ -17,19 +17,20 @@ import {
   Chips, Figure, Picker, Stepper, clock, nameKey, reps, useCatalog, LoadFailed,
   recordText,
 } from './kit';
+import { say, spoken, spokenTree } from '../../say';
 
 type Line = Routine['days'][number]['lines'][number];
 
-const kindLabels: Record<(typeof trainingSetKinds)[number], string> = {
+const kindLabels: Record<(typeof trainingSetKinds)[number], string> = spoken({
   work: 'Trabalho',
   'warm-up': 'Aquecimento',
   drop: 'Drop',
   failure: 'Falha',
-};
+});
 const rpeOptions = [6, 7, 8, 9, 10].map((id) => ({ id, name: String(id) }));
-const supersetOptions = [
+const supersetOptions = spokenTree([
   { id: '', name: 'Sem bi-set' }, { id: 'A', name: 'A' }, { id: 'B', name: 'B' }, { id: 'C', name: 'C' },
-];
+]);
 
 /** Seconds since a moment, ticking twice a second while the moment is set. */
 function useElapsed(startedAt: number | null): number {
@@ -56,12 +57,12 @@ function Plates({ load }: { load: number }) {
   const plates = usePlates(load, true);
   if (load <= 0 || plates.isPending) return null;
   if (plates.data === null || plates.data === undefined) {
-    return <p role="alert" className="text-xs text-muted">Carga indisponível com a sua barra e anilhas.</p>;
+    return <p role="alert" className="text-xs text-muted">{say('Carga indisponível com a sua barra e anilhas.')}</p>;
   }
   return (
     <p className="text-xs text-muted" data-testid="plates">
-      Barra {kg(plates.data.barKg)} + anilhas: {plates.data.platesKg.map((plate) => kg(plate)).join(' + ') || 'nenhuma'}
-      {plates.data.remainderKg > 0 ? ` · restam ${kg(plates.data.remainderKg)}` : ''}
+      {say('Barra')} {kg(plates.data.barKg)} {say('+ anilhas:')} {plates.data.platesKg.map((plate) => kg(plate)).join(' + ') || 'nenhuma'}
+      {plates.data.remainderKg > 0 ? `${say(' · restam ')}${kg(plates.data.remainderKg)}` : ''}
     </p>
   );
 }
@@ -100,29 +101,29 @@ function PlannedExercise({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{line.exerciseName}</h3>
             <Badge variant="outline">{line.setCount} × {reps(line.repLow, line.repHigh)}</Badge>
-            {line.restSeconds !== null ? <Badge variant="outline">descanso {clock(line.restSeconds)}</Badge> : null}
-            {line.targetLoadKg !== null ? <Badge variant="info">alvo {kg(line.targetLoadKg)}</Badge> : null}
+            {line.restSeconds !== null ? <Badge variant="outline">{say('descanso')} {clock(line.restSeconds)}</Badge> : null}
+            {line.targetLoadKg !== null ? <Badge variant="info">{say('alvo')} {kg(line.targetLoadKg)}</Badge> : null}
           </div>
           {previous.data ? (
-            <p className="text-xs text-muted" data-testid={`previous-${line.id}`}>Na última vez: {kg(previous.data.loadKg)} × {previous.data.reps}</p>
+            <p className="text-xs text-muted" data-testid={`previous-${line.id}`}>{say('Na última vez:')} {kg(previous.data.loadKg)} × {previous.data.reps}</p>
           ) : null}
-          <ol className="flex flex-wrap gap-2" aria-label="Séries planejadas">
+          <ol className="flex flex-wrap gap-2" aria-label={say('Séries planejadas')}>
             {Array.from({ length: line.setCount }, (_, at) => {
               const set = done[at];
               return (
                 <li key={at} className={cn('rounded-lg border px-3 py-1.5 font-mono text-sm tabular-nums', set ? 'border-success/60 bg-success/10' : 'border-border text-muted')} data-testid={`planned-${line.id}-set-${at + 1}`}>
-                  {set ? <><Check className="mr-1 inline size-3.5" aria-hidden />{kg(set.loadKg)} × {set.reps}</> : `Série ${at + 1}`}
+                  {set ? <><Check className="mr-1 inline size-3.5" aria-hidden />{kg(set.loadKg)} × {set.reps}</> : `${say('Série ')}${at + 1}`}
                 </li>
               );
             })}
           </ol>
-          {finished ? <p className="text-sm font-medium text-success-text">Exercício concluído.</p> : (
+          {finished ? <p className="text-sm font-medium text-success-text">{say('Exercício concluído.')}</p> : (
             <div className="flex flex-wrap items-end gap-4">
-              <Stepper label="Carga" value={shownLoad} step={step} min={0} max={1000} format={kg} onChange={setLoad} testId={`load-${line.id}`} />
-              <Stepper label="Repetições" value={shownReps} min={1} max={100} onChange={setCount} testId={`reps-${line.id}`} />
+              <Stepper label={say('Carga')} value={shownLoad} step={step} min={0} max={1000} format={kg} onChange={setLoad} testId={`load-${line.id}`} />
+              <Stepper label={say('Repetições')} value={shownReps} min={1} max={100} onChange={setCount} testId={`reps-${line.id}`} />
               <div className="space-y-1">
-                <span className="text-xs text-muted">Esforço (RPE)</span>
-                <Chips label="Esforço (RPE)" testId={`rpe-${line.id}`} options={rpeOptions} value={rpe} onChange={(value) => setRpe(rpe === value ? null : value)} />
+                <span className="text-xs text-muted">{say('Esforço (RPE)')}</span>
+                <Chips label={say('Esforço (RPE)')} testId={`rpe-${line.id}`} options={rpeOptions} value={rpe} onChange={(value) => setRpe(rpe === value ? null : value)} />
               </div>
               <Button
                 size="lg"
@@ -140,7 +141,7 @@ function PlannedExercise({
                   setRpe(null);
                 }}
               >
-                <Check /> Concluir série {done.length + 1}
+                <Check /> {say('Concluir série')} {done.length + 1}
               </Button>
             </div>
           )}
@@ -181,10 +182,10 @@ function ExtraSet({
   const plates = usePlates(shownLoad, entry?.equipment === 'barbell');
   return (
     <Card className="space-y-4 p-4" data-testid="extra-set">
-      <h2 className="font-semibold">Registrar outra série</h2>
+      <h2 className="font-semibold">{say('Registrar outra série')}</h2>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" data-testid="set-exercise" onClick={() => setPicking(true)}>
-          <Plus /> {entry ? 'Trocar exercício' : 'Escolher exercício'}
+          <Plus /> {entry ? say('Trocar exercício') : say('Escolher exercício')}
         </Button>
         {entry ? (
           <span className="flex items-center gap-2" data-testid="set-exercise-chosen">
@@ -195,36 +196,36 @@ function ExtraSet({
       </div>
       {previous.data ? (
         <p className="text-xs text-muted" data-testid="previous-set">
-          Última vez (histórico): {kg(previous.data.loadKg)} × {previous.data.reps}
+          {say('Última vez (histórico):')} {kg(previous.data.loadKg)} × {previous.data.reps}
           {' '}({kindLabels[previous.data.kind]})
         </p>
       ) : null}
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex items-end gap-1">
           <Button variant="ghost" size="sm" data-testid="set-load-minus10" disabled={shownLoad < 10} onClick={() => setLoad(Math.max(0, shownLoad - 10))}>−10</Button>
-          <Stepper label="Carga" value={shownLoad} step={step} min={0} max={1000} format={kg} onChange={setLoad} testId="set-load" />
+          <Stepper label={say('Carga')} value={shownLoad} step={step} min={0} max={1000} format={kg} onChange={setLoad} testId="set-load" />
           <Button variant="ghost" size="sm" data-testid="set-load-plus10" disabled={shownLoad > 990} onClick={() => setLoad(Math.min(1000, shownLoad + 10))}>+10</Button>
         </div>
-        <Stepper label="Repetições" value={count} min={1} max={100} onChange={setCount} testId="set-reps" />
+        <Stepper label={say('Repetições')} value={count} min={1} max={100} onChange={setCount} testId="set-reps" />
       </div>
       {entry?.equipment === 'barbell' ? <Plates load={shownLoad} /> : null}
       <div className="grid gap-3 md:grid-cols-3">
-        <div className="space-y-1"><span className="text-xs text-muted">Tipo</span><Chips label="Tipo de série" testId="set-kind" options={trainingSetKinds.map((id) => ({ id, name: kindLabels[id] }))} value={kind} onChange={setKind} /></div>
-        <div className="space-y-1"><span className="text-xs text-muted">Esforço (RPE)</span><Chips label="Esforço (RPE)" testId="set-rpe" options={rpeOptions} value={rpe} onChange={(value) => setRpe(rpe === value ? null : value)} /></div>
-        <div className="space-y-1"><span className="text-xs text-muted">Bi-set</span><Chips label="Bi-set" testId="set-superset" options={supersetOptions} value={superset} onChange={setSuperset} /></div>
+        <div className="space-y-1"><span className="text-xs text-muted">{say('Tipo')}</span><Chips label={say('Tipo de série')} testId="set-kind" options={trainingSetKinds.map((id) => ({ id, name: kindLabels[id] }))} value={kind} onChange={setKind} /></div>
+        <div className="space-y-1"><span className="text-xs text-muted">{say('Esforço (RPE)')}</span><Chips label={say('Esforço (RPE)')} testId="set-rpe" options={rpeOptions} value={rpe} onChange={(value) => setRpe(rpe === value ? null : value)} /></div>
+        <div className="space-y-1"><span className="text-xs text-muted">{say('Bi-set')}</span><Chips label={say('Bi-set')} testId="set-superset" options={supersetOptions} value={superset} onChange={setSuperset} /></div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {restStart === null ? (
           <Button variant="outline" size="sm" data-testid="rest-start" onClick={() => { setRestStart(Date.now()); setRest(null); }}>
-            <Timer /> Iniciar descanso
+            <Timer /> {say('Iniciar descanso')}
           </Button>
         ) : (
           <span className="flex items-center gap-2">
             <span className="font-mono text-sm tabular-nums" data-testid="rest-elapsed">{elapsed}s</span>
-            <Button variant="outline" size="sm" data-testid="rest-stop" onClick={() => { setRest(elapsed); setRestStart(null); }}>Parar</Button>
+            <Button variant="outline" size="sm" data-testid="rest-stop" onClick={() => { setRest(elapsed); setRestStart(null); }}>{say('Parar')}</Button>
           </span>
         )}
-        <span className="text-sm text-muted">Descanso: <output data-testid="set-rest" className="font-mono tabular-nums">{rest === null ? '—' : `${rest}s`}</output></span>
+        <span className="text-sm text-muted">{say('Descanso:')} <output data-testid="set-rest" className="font-mono tabular-nums">{rest === null ? '—' : `${rest}s`}</output></span>
       </div>
       <Button
         data-testid="log-set"
@@ -243,9 +244,9 @@ function ExtraSet({
           }, () => { setRest(null); setRpe(null); setLoad(shownLoad); });
         }}
       >
-        Registrar série
+        {say('Registrar série')}
       </Button>
-      {failed ? <p role="alert" className="text-sm text-danger">Série recusada. Revise os valores.</p> : null}
+      {failed ? <p role="alert" className="text-sm text-danger">{say('Série recusada. Revise os valores.')}</p> : null}
       <Picker
         open={picking}
         onClose={() => setPicking(false)}
@@ -319,54 +320,54 @@ export function TrainingSessionPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-24">
       <PageHeader
-        title={day ? `${data?.routineTitle ?? 'Plano'} · ${day.label}` : (data?.routineTitle ?? 'Treino livre')}
-        description={data ? `Dia ${data.localDay} · ${data.status === 'draft' ? 'em andamento' : 'concluído'}` : 'Carregando…'}
+        title={day ? `${data?.routineTitle ?? say('Plano')} · ${day.label}` : (data?.routineTitle ?? say('Treino livre'))}
+        description={data ? `${say('Dia ')}${data.localDay} · ${data.status === 'draft' ? say('em andamento') : say('concluído')}` : say('Carregando…')}
         actions={data?.status === 'draft' ? (
           <Button data-testid="complete-session" disabled={!data.sets.length || complete.isPending} onClick={() => complete.mutate()}>
-            <Check /> Concluir treino
+            <Check /> {say('Concluir treino')}
           </Button>
         ) : (
           <Button variant="outline" data-testid="publish-session" disabled={publish.isPending || publish.isSuccess} onClick={() => publish.mutate()}>
-            <Share2 /> {publish.isSuccess ? 'Publicado' : 'Publicar no mural'}
+            <Share2 /> {publish.isSuccess ? say('Publicado') : say('Publicar no mural')}
           </Button>
         )}
       />
 
       {data?.status === 'completed' ? (
         <Card className="space-y-3 p-4" data-testid="session-summary">
-          <h2 className="text-lg font-semibold">Resumo do treino</h2>
+          <h2 className="text-lg font-semibold">{say('Resumo do treino')}</h2>
           <dl className="grid grid-cols-3 gap-3 text-center">
-            <div><dt className="text-xs text-muted">Séries</dt><dd className="text-2xl font-semibold tabular-nums">{workSets.length}</dd></div>
-            <div><dt className="text-xs text-muted">Tonelagem</dt><dd className="text-2xl font-semibold tabular-nums" data-testid="summary-tonnage">{kg(tonnage)}</dd></div>
-            <div><dt className="text-xs text-muted">Recordes</dt><dd className="text-2xl font-semibold tabular-nums">{recordsToday.length}</dd></div>
+            <div><dt className="text-xs text-muted">{say('Séries')}</dt><dd className="text-2xl font-semibold tabular-nums">{workSets.length}</dd></div>
+            <div><dt className="text-xs text-muted">{say('Tonelagem')}</dt><dd className="text-2xl font-semibold tabular-nums" data-testid="summary-tonnage">{kg(tonnage)}</dd></div>
+            <div><dt className="text-xs text-muted">{say('Recordes')}</dt><dd className="text-2xl font-semibold tabular-nums">{recordsToday.length}</dd></div>
           </dl>
           {recordsToday.length ? (
             <ul className="space-y-1" data-testid="summary-records">
               {recordsToday.map((record) => (
-                <li key={record.exerciseName} className="flex items-center gap-2 text-sm"><Trophy className="size-4 text-warning" aria-hidden /> Recorde em {record.exerciseName}: {recordText(record)}</li>
+                <li key={record.exerciseName} className="flex items-center gap-2 text-sm"><Trophy className="size-4 text-warning" aria-hidden /> {say('Recorde em')} {record.exerciseName}: {recordText(record)}</li>
               ))}
             </ul>
           ) : null}
-          <h3 className="font-semibold">Próxima carga sugerida</h3>
-          <p className="text-sm text-muted">Sugestão de prescrição. Ainda não foi aceita.</p>
+          <h3 className="font-semibold">{say('Próxima carga sugerida')}</h3>
+          <p className="text-sm text-muted">{say('Sugestão de prescrição. Ainda não foi aceita.')}</p>
           {suggestions.data?.length ? (
             <ul className="space-y-2">
               {suggestions.data.map((suggestion) => (
                 <li key={suggestion.exerciseName} data-testid={`suggestion-${suggestion.exerciseName}`} className="rounded-lg border border-border p-2.5 text-sm">
-                  {suggestion.exerciseName}: sugestão de {kg(suggestion.suggestedLoadKg)}
+                  {suggestion.exerciseName}{say(': sugestão de')} {kg(suggestion.suggestedLoadKg)}
                   <span className="text-subtle"> (estimativa)</span>
                   {suggestion.lineId
-                    ? '. Gravada como alvo do plano.'
-                    : '. O histórico sustenta a carga, mas o exercício não está no plano, então nada foi gravado.'}
+                    ? say('. Gravada como alvo do plano.')
+                    : say('. O histórico sustenta a carga, mas o exercício não está no plano, então nada foi gravado.')}
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-subtle">Sem sugestões desta vez.</p>}
+          ) : <p className="text-sm text-subtle">{say('Sem sugestões desta vez.')}</p>}
         </Card>
       ) : null}
 
       {data?.status === 'draft' && day ? (
-        <section aria-label="Exercícios do dia" className="space-y-3">
+        <section aria-label={say('Exercícios do dia')} className="space-y-3">
           {day.lines.map((line) => (
             <PlannedExercise
               key={line.id}
@@ -396,21 +397,21 @@ export function TrainingSessionPage() {
       ) : null}
 
       <Card className="p-4">
-        <h2 className="font-semibold">Séries registradas</h2>
+        <h2 className="font-semibold">{say('Séries registradas')}</h2>
         {session.isPending ? <Skeleton className="mt-2 h-10 w-full" /> : null}
         {session.isError ? (
-          <LoadFailed testId="session-error" what="o treino" onRetry={() => { void session.refetch(); }} />
+          <LoadFailed testId="session-error" what={say('o treino')} onRetry={() => { void session.refetch(); }} />
         ) : null}
-        {data && data.sets.length === 0 ? <p className="mt-2 text-sm text-subtle">Nenhuma série ainda.</p> : null}
+        {data && data.sets.length === 0 ? <p className="mt-2 text-sm text-subtle">{say('Nenhuma série ainda.')}</p> : null}
         <ul className="mt-2 space-y-2">
           {data?.sets.map((set) => (
             <li key={set.id} data-testid={`set-${set.position}`} className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2.5 text-sm">
               <span className="font-medium">{set.exerciseName}</span>
               <span className="font-mono tabular-nums">{kg(set.loadKg)} × {set.reps}</span>
               <Badge variant="default">{kindLabels[set.kind]}</Badge>
-              {set.rpe !== null ? <Badge variant="info">RPE {set.rpe}</Badge> : null}
-              {set.restSeconds !== null ? <Badge variant="secondary" data-testid={`set-${set.position}-rest`}>descanso {set.restSeconds}s</Badge> : null}
-              {set.supersetGroup !== null ? <Badge variant="outline">bi-set {set.supersetGroup}</Badge> : null}
+              {set.rpe !== null ? <Badge variant="info">{say('RPE')} {set.rpe}</Badge> : null}
+              {set.restSeconds !== null ? <Badge variant="secondary" data-testid={`set-${set.position}-rest`}>{say('descanso')} {set.restSeconds}s</Badge> : null}
+              {set.supersetGroup !== null ? <Badge variant="outline">{say('bi-set')} {set.supersetGroup}</Badge> : null}
             </li>
           ))}
         </ul>
@@ -421,8 +422,8 @@ export function TrainingSessionPage() {
           <div className="mx-auto flex max-w-4xl items-center gap-3">
             <Timer className="size-5 text-primary" aria-hidden />
             <span className="font-mono text-2xl tabular-nums" data-testid="rest-remaining">{remaining >= 0 ? clock(remaining) : `+${clock(-remaining)}`}</span>
-            <span className="text-sm text-muted">{remaining > 0 ? 'de descanso' : 'Pronto para a próxima série'}</span>
-            <Button variant="ghost" size="sm" className="ml-auto" data-testid="rest-skip" onClick={() => setRestFor(null)}>Pular</Button>
+            <span className="text-sm text-muted">{remaining > 0 ? say('de descanso') : say('Pronto para a próxima série')}</span>
+            <Button variant="ghost" size="sm" className="ml-auto" data-testid="rest-skip" onClick={() => setRestFor(null)}>{say('Pular')}</Button>
           </div>
         </div>
       ) : null}

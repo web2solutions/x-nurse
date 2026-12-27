@@ -49,9 +49,8 @@ function skipLocale(pathname: string): boolean {
     || pathname === '/sitemap.xml'
     || [
       '/entrar', '/criar-conta', '/confirmar', '/confirmar-exclusao',
-      '/esqueci-a-senha', '/recuperar-senha', '/insumos',
+      '/esqueci-a-senha', '/recuperar-senha',
     ].includes(pathname)
-    || pathname.startsWith('/insumos/')
     || pathname.includes('.');
 }
 
@@ -62,10 +61,29 @@ export async function middleware(request: NextRequest) {
     return proxyApi(request);
   }
   if (skipLocale(url.pathname)) {
-    return NextResponse.next();
+    // Share links stay unprefixed (012). Stamp the browser language so the page
+    // still follows 032/FR-005 instead of falling through to English.
+    const stamped = request.headers.get(SiteLocale.header);
+    if (stamped && SiteLocale.isLocale(stamped)) {
+      return NextResponse.next();
+    }
+    const headers = new Headers(request.headers);
+    headers.set(SiteLocale.header, SiteLocale.firstVisit(request.headers.get('accept-language')));
+    headers.set('x-site-path', url.pathname);
+    return NextResponse.next({ request: { headers } });
   }
   const locale = SiteLocale.localeOf(url.pathname);
+  if (locale) {
+    const rest = url.pathname.split('/').filter(Boolean).slice(1);
+    if (rest[0] === 'insumos' || (rest[0] === 'guide' && rest[1] === 'insumos')
+      || (rest[0] === 'guia' && rest[1] === 'insumos')) {
+      const target = new URL(SiteLocale.publicPath(locale, url.pathname) + url.search, request.url);
+      return NextResponse.redirect(target);
+    }
+  }
   if (!locale) {
+    // Next.js runs middleware again on the rewritten filesystem path. The first
+    // pass already stamped the language; without this the public prefix loops.
     const stamped = request.headers.get(SiteLocale.header);
     if (stamped && SiteLocale.isLocale(stamped)) {
       return NextResponse.next();

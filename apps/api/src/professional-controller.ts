@@ -38,7 +38,7 @@ export type ProfessionalControllerDeps = {
   clock: Clock;
   timeZoneOf: (accountId: string) => Promise<string>;
   dayIn: (timeZone: string, at: Date) => string;
-  /** Customer access credential to account id (027/FR-006). */
+  /** Customer access credential to account id (032/FR-001). */
   accountOf: (token: string) => string | null;
   emailOf: (accountId: string) => Promise<string | null>;
 };

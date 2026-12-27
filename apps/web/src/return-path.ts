@@ -16,6 +16,6 @@ export default class ReturnPath {
 
   static entrar(from: string): string {
     const safe = ReturnPath.safe(from);
-    return safe === ReturnPath.home ? '/entrar' : `/entrar?retorno=${encodeURIComponent(safe)}`;
+    return safe === ReturnPath.home ? '/entrar' : `${'/entrar?retorno='}${encodeURIComponent(safe)}`;
   }
 }

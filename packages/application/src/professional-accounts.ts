@@ -51,13 +51,13 @@ export interface ProfessionalDirectory {
   /** Uses the link once, sets the password, and ends every session. */
   setPassword(linkHash: string, passwordHash: string, now: Date): Promise<boolean>;
   profile(id: string): Promise<ProfessionalProfile | null>;
-  /** The registration of a customer account, after attaching a waiting invitation (027). */
+  /** The registration of a customer account, after attaching a waiting invitation (032, 033). */
   profileForAccount(accountId: string): Promise<ProfessionalProfile | null>;
-  /** Writes the registration of a signed-in customer, or refuses a second one (027/FR-002). */
+  /** Writes the registration of a signed-in customer, or refuses a second one (033). */
   requestForAccount(input: ProfessionalRegistration & {
     id: string; accountId: string; email: string; now: Date;
   }): Promise<'requested' | 'taken'>;
-  /** Links a waiting invitation to the customer account of that address (027/FR-004). */
+  /** Links a waiting invitation to the customer account of that address (032, 033). */
   attachAccount(accountId: string): Promise<void>;
   passwordHash(id: string): Promise<string | null>;
   /** Corrects the registration and sends it back to the check; never once approved. */
@@ -90,7 +90,7 @@ export type ProfessionalAccountsPorts = {
   directory: ProfessionalDirectory;
   mailer: ProfessionalMailer;
   passwordLink: (token: string) => string;
-  /** Where a invited professional signs in as a customer (027/FR-001). */
+  /** Where an invited professional signs in as a customer (032/FR-001). */
   customerEnterLink: () => string;
   tokens: TokenCodec;
   ids: IdSource;
@@ -166,11 +166,11 @@ export default class ProfessionalAccounts {
     if (!await this.#allowed(operator, `professional:${email}:resend`)) {
       return false;
     }
-    const { token, linkHash, linkExpiresAt } = this.#link();
+    const { linkHash, linkExpiresAt } = this.#link();
     if (!await this.#ports.directory.resendInvitation(email, linkHash, linkExpiresAt)) {
       return false;
     }
-    await this.#sendLink(email, token);
+    await this.#sendCustomerInvite(email);
     return true;
   }
 

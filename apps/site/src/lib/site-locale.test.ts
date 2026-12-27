@@ -6,6 +6,8 @@ describe('SiteLocale (032/FR-004, FR-005)', () => {
     expect(SiteLocale.publicPath('pt', '/peptideos/bpc-157')).toBe('/pt/peptides/bpc-157');
     expect(SiteLocale.internalPath('/en/peptides/bpc-157')).toBe('/peptideos/bpc-157');
     expect(SiteLocale.switchPath('/pt/peptides/bpc-157', 'en')).toBe('/en/peptides/bpc-157');
+    expect(SiteLocale.publicPath('pt', '/insumos')).toBe('/pt/harm-control');
+    expect(SiteLocale.internalPath('/pt/insumos')).toBe('/controle-de-danos');
   });
 
   it('opens a first visit from the browser language', () => {

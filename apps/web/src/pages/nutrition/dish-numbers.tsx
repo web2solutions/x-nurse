@@ -4,6 +4,7 @@ import { formatNumber } from '../../format';
 import { macros, type Macro } from './amounts';
 import { macroNames } from './copy';
 import { energyShares } from './dish-data';
+import { say } from '../../say';
 
 export const macroFills: Record<Macro, string> = {
   protein: 'bg-primary', carbohydrate: 'bg-accent', fat: 'bg-success',
@@ -12,7 +13,7 @@ export const macroFills: Record<Macro, string> = {
 type Values = Pick<RecipeSummaryView, Macro>;
 
 /** What the three colors of the share bars mean, once for each list. */
-export function ShareLegend({ of = 'na energia de cada prato' }: { of?: string }) {
+export function ShareLegend({ of = say('na energia de cada prato') }: { of?: string }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
       {macros.map((macro) => (
@@ -34,7 +35,7 @@ export function ShareBar({ dish, className }: { dish: Values; className?: string
   }
   const text = macros.map((macro) => `${macroNames[macro]} ${formatNumber(shares[macro] * 100, 0)}%`).join(', ');
   return (
-    <div role="img" aria-label={`Energia: ${text}`} className={cn('flex h-1.5 gap-0.5 overflow-hidden rounded-full', className)}>
+    <div role="img" aria-label={`${say('Energia: ')}${text}`} className={cn('flex h-1.5 gap-0.5 overflow-hidden rounded-full', className)}>
       {macros.map((macro) => (
         <span key={macro} className={cn('h-full', macroFills[macro])} style={{ width: `${shares[macro] * 100}%` }} />
       ))}
@@ -64,9 +65,9 @@ export function DayMacros({
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
               <dt className="font-medium">{macroNames[macro]}</dt>
               <dd className="tabular-nums text-muted">
-                <span className="font-semibold text-foreground">{adds === null ? 'não publicada' : `+${formatNumber(adds, 0)} g`}</span>
-                {goal > 0 && adds !== null ? ` · dia em ${formatNumber(after, 0)} de ${formatNumber(goal, 0)} g` : ''}
-                {over ? <span className="font-medium text-warning">{`, passa ${formatNumber(after - goal, 0)} g`}</span> : null}
+                <span className="font-semibold text-foreground">{adds === null ? say('não publicada') : `+${formatNumber(adds, 0)} g`}</span>
+                {goal > 0 && adds !== null ? `${say(' · dia em ')}${formatNumber(after, 0)} de ${formatNumber(goal, 0)} g` : ''}
+                {over ? <span className="font-medium text-warning">{`${say(', passa ')}${formatNumber(after - goal, 0)} g`}</span> : null}
               </dd>
             </div>
             {goal > 0 ? (

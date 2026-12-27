@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
+import { useSiteSay } from './site-locale-provider';
 
 /** A local countdown for letting the powder dissolve; nothing leaves the browser. */
 export function SettleTimer({ seconds = 120 }: { seconds?: number }) {
+  const say = useSiteSay();
+
   const [left, setLeft] = useState(seconds);
   const [running, setRunning] = useState(false);
   useEffect(() => {
@@ -26,7 +29,7 @@ export function SettleTimer({ seconds = 120 }: { seconds?: number }) {
       </svg>
       <div className="min-w-0 flex-1">
         <p className="font-mono text-3xl font-semibold text-foreground" aria-live="polite" aria-atomic="true">{mm}:{ss}</p>
-        <p className="mt-1 text-xs">{left === 0 ? 'Tempo concluído. Confira se a solução ficou límpida.' : 'Deixe o pó dissolver; gire suavemente se preciso, sem agitar.'}</p>
+        <p className="mt-1 text-xs">{left === 0 ? say('Tempo concluído. Confira se a solução ficou límpida.') : say('Deixe o pó dissolver; gire suavemente se preciso, sem agitar.')}</p>
       </div>
       <div className="flex gap-2">
         <button type="button" onClick={() => setRunning((r) => !r)} disabled={left === 0} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
@@ -34,7 +37,7 @@ export function SettleTimer({ seconds = 120 }: { seconds?: number }) {
           {running ? 'Pausar' : 'Iniciar'}
         </button>
         <button type="button" onClick={() => { setRunning(false); setLeft(seconds); }} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm">
-          <RotateCcw className="size-4" aria-hidden />Reiniciar
+          <RotateCcw className="size-4" aria-hidden />{say('Reiniciar')}
         </button>
       </div>
     </div>

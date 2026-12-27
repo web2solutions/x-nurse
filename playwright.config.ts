@@ -138,6 +138,9 @@ export default defineConfig({
   use: {
     baseURL: origins.web,
     trace: 'retain-on-failure',
+    // Webpack compiles a site route on first visit; three workers can keep `load` waiting
+    // after the HTML is already on screen.
+    navigationTimeout: 90_000,
   },
   // 003/FR-024: publishing a terms version changes what every account must accept, so that spec
   // runs in its own project once the rest of the suite is done.

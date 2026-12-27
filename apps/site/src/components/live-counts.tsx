@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { ApiClient, type Product } from '@x-nurse/contracts';
+import { useSiteNumber, useSiteSay } from './site-locale-provider';
 import { BROWSER_API_URL } from '../lib/browser-api';
 import { sectionOf } from '../lib/catalog';
 import type { DomainKind } from '../lib/home-domains';
@@ -20,7 +21,7 @@ type LiveCount = { count: number; unit: string };
 
 type Counts = Partial<Record<DomainKind | 'sheets', LiveCount | null>>;
 
-async function readCounts(): Promise<Counts> {
+async function readCounts(say: (source: string) => string): Promise<Counts> {
   const [products, foods, stacks, exercises, programs, contexts, evidence] = await Promise.all([
     api.publicProducts().then((list) => list, () => null),
     api.publicFoods().then((list) => list.length, () => null),
@@ -34,11 +35,11 @@ async function readCounts(): Promise<Counts> {
   const sheets = listed?.length ?? 0;
   const counts: Counts = {
     // An item of harm control has one sheet, so the total counts it once.
-    sheets: listed && { count: sheets, unit: plural(sheets, 'ficha aberta', 'fichas abertas') },
-    food: foods === null ? null : { count: foods, unit: plural(foods, 'alimento', 'alimentos') },
-    exercise: exercises === null ? null : { count: exercises, unit: plural(exercises, 'exercício', 'exercícios') },
-    program: programs === null ? null : { count: programs, unit: plural(programs, 'programa', 'programas') },
-    stack: stacks === null ? null : { count: stacks, unit: plural(stacks, 'combinação', 'combinações') },
+    sheets: listed && { count: sheets, unit: plural(sheets, say('ficha aberta'), say('fichas abertas')) },
+    food: foods === null ? null : { count: foods, unit: plural(foods, say('alimento'), say('alimentos')) },
+    exercise: exercises === null ? null : { count: exercises, unit: plural(exercises, say('exercício'), say('exercícios')) },
+    program: programs === null ? null : { count: programs, unit: plural(programs, say('programa'), say('programas')) },
+    stack: stacks === null ? null : { count: stacks, unit: plural(stacks, say('combinação'), say('combinações')) },
   };
   (['peptide', 'steroid', 'SARM', 'supplement', 'supply'] as const).forEach((kind) => {
     const items = kind === 'supply'
@@ -50,7 +51,7 @@ async function readCounts(): Promise<Counts> {
       return;
     }
     const count = items.length;
-    counts[kind] = { count, unit: plural(count, 'ficha', 'fichas') };
+    counts[kind] = { count, unit: plural(count, say('ficha'), say('fichas')) };
   });
   return counts;
 }
@@ -66,7 +67,7 @@ function setHostHidden(host: Element | null, hidden: boolean): void {
   host.removeAttribute('hidden');
 }
 
-function paint({ sheets, ...counts }: Counts): void {
+function paint({ sheets, ...counts }: Counts, format: (value: number) => string): void {
   Object.entries(counts).forEach(([kind, value]) => {
     if (!value) {
       return;
@@ -78,7 +79,7 @@ function paint({ sheets, ...counts }: Counts): void {
         return;
       }
       const host = target.closest('[data-live-section]');
-      const label = `${value.count.toLocaleString('pt-BR')} ${value.unit}`;
+      const label = `${format(value.count)} ${value.unit}`;
       if (value.count < 1) {
         target.textContent = '';
         setHostHidden(host, true);
@@ -95,7 +96,7 @@ function paint({ sheets, ...counts }: Counts): void {
   if (sheets) {
     const node = document.querySelector('[data-live-count="sheets"]');
     if (node) {
-      node.textContent = sheets.count.toLocaleString('pt-BR');
+      node.textContent = format(sheets.count);
     }
     const unit = document.querySelector('[data-live-count="sheets-unit"]');
     if (unit) {
@@ -106,11 +107,13 @@ function paint({ sheets, ...counts }: Counts): void {
 
 /** Re-reads public catalog counts after the first paint (005/FR-034). */
 export function LiveCounts() {
+  const say = useSiteSay();
+  const format = useSiteNumber();
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
-      readCounts().then((counts) => {
-        if (!cancelled) paint(counts);
+      readCounts(say).then((counts) => {
+        if (!cancelled) paint(counts, format);
       }).catch(() => undefined);
     };
     refresh();
@@ -121,6 +124,6 @@ export function LiveCounts() {
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
     };
-  }, []);
+  }, [say, format]);
   return null;
 }

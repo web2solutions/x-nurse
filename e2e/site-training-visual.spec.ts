@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { ptSite } from './origins';
 import {
   db, resetAttempts, seedExercise, seedProgram, site, withLaunchState,
 } from './training-support';
@@ -54,11 +55,11 @@ test('007/AC-015.1 the footer opens the real training catalogs without Em breve 
     await expect(footer.getByText('Em breve')).toHaveCount(1);
 
     await footer.getByRole('link', { name: 'Exercícios' }).click();
-    await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/pt\/exercises$/u, { timeout: 30_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Exercícios' })).toBeVisible();
     await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
-    await expect(page).toHaveURL(/\/programas$/u);
+    await expect(page).toHaveURL(/\/pt\/programs$/u);
     await expect(page.getByRole('heading', { level: 1, name: 'Programas' })).toBeVisible();
   });
 });

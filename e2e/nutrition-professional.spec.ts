@@ -3,17 +3,17 @@ import {
   expect, test, type APIRequestContext, type Browser, type Page,
 } from '@playwright/test';
 import confirmOfficeWrite from './office-write';
-import { lastLink } from './support';
 import {
   accountId, api, backoffice, bearer, createOperator, db, inviteProfessional, logInto, member,
-  newEmail, readDay, resetAttempts, seedFoods, setProfile, shareGroup, signInMemberUi, type Member,
+  memberToken, newEmail, readDay, readyProfessional, resetAttempts, seedFoods, setProfile,
+  shareGroup, signInMemberUi, signInProfessionalUi, signUpMember, type Member,
 } from './nutrition-support';
-import { operatorPassword, totp } from './training-support';
+import { memberPassword, operatorPassword, totp } from './training-support';
 
 // Spec 021, delivery 3: the professional account and the access a member gives it. Real screens,
 // real API, real Postgres, and the real mail for the password link.
 
-const password = 'outra frase longa e segura';
+const password = memberPassword;
 
 test.beforeEach(async () => {
   const client = await db();
@@ -33,37 +33,19 @@ async function sql(text: string, values: unknown[]): Promise<void> {
   }
 }
 
-/** Signs the professional up by the screen and sets the password by the mailed link. */
-async function signUp(page: Page, request: APIRequestContext, name: string): Promise<string> {
-  const email = newEmail('pro');
-  await inviteProfessional(request, email, name);
-  await page.goto(await lastLink(request, email, 'profissional/senha'));
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Save password' }).click();
-  await expect(page.getByText('Password saved')).toBeVisible();
-  return email;
-}
-
-/** The first sign-in, which can only set the second factor up; answers the session token. */
-async function enroll(page: Page, email: string): Promise<string> {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('heading', { name: 'Set up two-step verification' })).toBeVisible();
-  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
-  await page.getByLabel('6-digit code').fill(totp(secret));
-  const answer = page.waitForResponse((one) => one.url().endsWith('/v1/professional/auth/enroll'));
-  await page.getByRole('button', { name: 'Verify' }).click();
-  return (await (await answer).json() as { token: string }).token;
+/** Customer sign-in of an invited professional, then English for the chart copy (027, 032). */
+async function enterProfessional(page: Page, email: string): Promise<void> {
+  await signInProfessionalUi(page, email);
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
 }
 
 /** An approved professional on its own screen. The check by the desk has its own test below. */
 async function approved(browser: Browser, request: APIRequestContext, name: string) {
   const page = await (await browser.newContext()).newPage();
-  const email = await signUp(page, request, name);
-  await sql("UPDATE professional_accounts SET status = 'approved' WHERE email = $1", [email]);
-  await page.goto('/profissional/entrar');
-  const token = await enroll(page, email);
+  const email = newEmail('pro');
+  const token = await readyProfessional(request, email, name);
+  await enterProfessional(page, email);
+  await page.goto('/pacientes');
   await expect(page.getByTestId('professional-status')).toHaveText('Approved');
   return { page, email, token };
 }
@@ -133,17 +115,24 @@ test('021 a member opens the diary to a checked professional and ends it', async
   )));
   await expect(page.getByTestId('invite-period-90')).toBeChecked();
   await page.getByTestId('grant-create').click();
-  const link = await page.getByLabel('Invitation link').inputValue();
+  const link = await page.getByLabel('Link do convite').inputValue();
   expect(link).toContain('/profissional/convite#');
   const memberCard = page.getByTestId(/^grant-[0-9a-f]{8}-/u);
-  await expect(memberCard.getByTestId('grant-state')).toHaveText('Invitation open');
+  await expect(memberCard.getByTestId('grant-state')).toHaveText('Convite aberto');
 
-  // AC-020.1: the first sign-in can only set up the second factor.
+  // 032/FR-001: the invited professional signs in as a customer, then accepts.
   const pro = await (await browser.newContext()).newPage();
-  const email = await signUp(pro, request, name);
+  const email = newEmail('pro');
+  await inviteProfessional(request, email, name);
+  await signUpMember(request, email);
   await pro.goto(link);
-  await expect(pro.getByText('Sign in to accept the invitation.')).toBeVisible();
-  const token = await enroll(pro, email);
+  await expect(pro).toHaveURL(/\/entrar/u);
+  await pro.getByLabel('E-mail').fill(email);
+  await pro.getByLabel('Senha', { exact: true }).fill(password);
+  await pro.getByRole('button', { name: 'Entrar' }).click();
+  await expect(pro.getByRole('button', { name: 'Aceitar convite' })).toBeVisible({ timeout: 20_000 });
+  await pro.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  const token = await memberToken(request, email);
 
   // AC-021.1: refused while the registration waits.
   await pro.getByRole('button', { name: 'Accept invitation' }).click();
@@ -174,15 +163,15 @@ test('021 a member opens the diary to a checked professional and ends it', async
   })).status()).toBe(400);
 
   // AC-023.1: nothing before the confirmation.
-  await pro.getByRole('link', { name: 'Go to the professional area' }).click();
+  await pro.getByRole('link', { name: 'Go to the patient list' }).click();
   await expect(pro.getByText('Nobody has confirmed your access yet.')).toBeVisible();
   await page.reload();
-  await expect(memberCard.getByTestId('grant-state')).toHaveText('Waiting for you to confirm');
+  await expect(memberCard.getByTestId('grant-state')).toHaveText('Esperando você confirmar');
   await expect(memberCard).toContainText(name);
   await expect(memberCard.getByTestId('grant-registration'))
-    .toHaveText('nutritionist · CRN · BR · registration 12345');
-  await memberCard.getByRole('button', { name: 'Confirm access' }).click();
-  await expect(memberCard.getByTestId('grant-state')).toHaveText('Active');
+    .toHaveText('nutritionist · CRN · BR · cadastro 12345');
+  await memberCard.getByRole('button', { name: 'Confirmar acesso' }).click();
+  await expect(memberCard.getByTestId('grant-state')).toHaveText('Ativo');
 
   // The professional reads the granted section on the screen, and sees no other.
   await pro.getByRole('button', { name: 'Refresh list' }).click();
@@ -200,9 +189,10 @@ test('021 a member opens the diary to a checked professional and ends it', async
   )))).toEqual([404, 404, 404, 404, 404]);
   expect(await readSection(request, token, '00000000-0000-4000-8000-000000000001', 'diary')).toBe(404);
   const before = (await readDay(request, owner.token)).entries;
+  // 027: the professional holds a customer session, so another person's diary entry is not found.
   expect((await request.delete(`${api}/v1/app/nutrition/diary/${before[0]!.id}`, {
     headers: bearer(token),
-  })).status()).toBe(401);
+  })).status()).toBe(404);
   expect((await request.put(`${api}/v1/professional/people/${id}/diary`, {
     headers: bearer(token), data: {},
   })).ok()).toBe(false);
@@ -210,12 +200,12 @@ test('021 a member opens the diary to a checked professional and ends it', async
 
   // AC-026.1: the member sees who read what.
   await page.reload();
-  await expect(page.getByTestId('grant-history')).toContainText(`${name} · Diary and target`);
+  await expect(page.getByTestId('grant-history')).toContainText(`${name} · Diário e meta`);
 
   // AC-025.1: ending the access stops the next read.
-  await memberCard.getByRole('button', { name: 'End access' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'End access' }).click();
-  await expect(page.getByTestId('grant-notice')).toHaveText('Access ended.');
+  await memberCard.getByRole('button', { name: 'Encerrar acesso' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Encerrar acesso' }).click();
+  await expect(page.getByTestId('grant-notice')).toHaveText('Acesso encerrado.');
   await expect(memberCard).toHaveCount(0);
   await pro.getByRole('button', { name: 'Previous week' }).click();
   await expect(pro.getByTestId('access-gone')).toBeVisible();
@@ -284,16 +274,16 @@ test('021 a professional reads every granted part and only of its own people', a
   await pro.page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   await pro.page.setViewportSize(original);
   await pro.page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(pro.page).toHaveURL(/\/profissional\/entrar$/u);
-  await sql('UPDATE professional_accounts SET totp_secret_sealed = NULL, totp_last_step = NULL WHERE email = $1', [pro.email]);
-  const token = await enroll(pro.page, pro.email);
+  await expect(pro.page).toHaveURL(/\/entrar$/u);
+  await enterProfessional(pro.page, pro.email);
+  await pro.page.goto('/pacientes');
   const list = pro.page.getByRole('list', { name: 'People' }).getByRole('listitem');
   await expect(list).toHaveCount(2);
   await expect(list.nth(0)).toContainText(`Ana ${tag}`);
   await expect(list.nth(1)).toContainText(`Bruno ${tag}`);
   await expect(pro.page.getByText(`Carla ${tag}`)).toHaveCount(0);
   await pro.page.getByTestId(`person-${anaGrant}`).click();
-  await expect(pro.page.getByTestId('confidential')).toContainText(`Confidential records of Ana ${tag}`);
+  await expect(pro.page.getByTestId('confidential')).toContainText(`Confidential records: Ana ${tag}`);
   await expect(pro.page.getByTestId(`granted-${today}`)).toContainText('Feijão do acompanhamento');
   await expect(pro.page.getByTestId(`granted-${today}`)).toContainText('76 kcal');
   await expect(pro.page.getByRole('button', { name: /export|download|print/iu })).toHaveCount(0);
@@ -335,26 +325,26 @@ test('021 a professional reads every granted part and only of its own people', a
   await expect(pro.page.getByTestId('access-gone')).toBeVisible();
 
   // AC-025.2: the end of the period stops the read, and the member renews it.
-  expect(await readSection(request, token, brunoGrant, 'diary')).toBe(200);
+  expect(await readSection(request, pro.token, brunoGrant, 'diary')).toBe(200);
   await sql("UPDATE nutrition_grants SET expires_at = now() - interval '1 minute' WHERE id = $1", [brunoGrant]);
-  expect(await readSection(request, token, brunoGrant, 'diary')).toBe(404);
+  expect(await readSection(request, pro.token, brunoGrant, 'diary')).toBe(404);
   await page.setViewportSize({ width: 375, height: 812 });
   await signInMemberUi(page, bruno.email);
   await page.goto('/nutricao/acessos');
   const card = page.getByTestId(`grant-${brunoGrant}`);
-  await expect(card.getByTestId('grant-state')).toHaveText('Expired');
+  await expect(card.getByTestId('grant-state')).toHaveText('Expirado');
   await scan(page);
   await card.getByTestId(`renew-${brunoGrant}-30`).check({ force: true });
-  await card.getByRole('button', { name: 'Renew' }).click();
-  await expect(card.getByTestId('grant-state')).toHaveText('Active');
-  expect(await readSection(request, token, brunoGrant, 'diary')).toBe(200);
+  await card.getByRole('button', { name: 'Renovar' }).click();
+  await expect(card.getByTestId('grant-state')).toHaveText('Ativo');
+  expect(await readSection(request, pro.token, brunoGrant, 'diary')).toBe(200);
 
   // Removing the last part ends the access.
-  await card.getByRole('button', { name: 'Change parts' }).click();
+  await card.getByRole('button', { name: 'Mudar partes' }).click();
   await card.getByTestId(`grant-section-${brunoGrant}-diary`).uncheck();
-  await card.getByRole('button', { name: 'Save parts' }).click();
+  await card.getByRole('button', { name: 'Salvar partes' }).click();
   await expect(card).toHaveCount(0);
-  expect(await readSection(request, token, brunoGrant, 'diary')).toBe(404);
+  expect(await readSection(request, pro.token, brunoGrant, 'diary')).toBe(404);
 });
 
 test('021 refusals: old invitations, a suspended account, and a group owner', async ({ browser, page, request }) => {
@@ -411,5 +401,5 @@ test('021 refusals: old invitations, a suspended account, and a group owner', as
   await detail.getByRole('button', { name: 'Suspender' }).click();
   await confirmOfficeWrite(page, true);
   await expect(detail.getByTestId('professional-state')).toHaveText('Suspenso');
-  expect(await readSection(request, pro.token, id, 'diary')).toBe(404);
+  expect(await readSection(request, pro.token, id, 'diary')).toBe(403);
 });

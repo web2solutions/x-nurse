@@ -53,7 +53,7 @@ export function Plate({ day, chosen, onChoose }: {
           <stop offset="60%" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <g className="fill-none stroke-muted" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+      <g className="fill-none stroke-muted" strokeWidth="4" strokeLinecap={'round'} strokeLinejoin={'round'}>
         <path d="M-27 62v24a9 9 0 0 0 18 0V62M-18 62v126" />
         <path d="M258 188V62c-11 10-13 34-11 58h11" className="fill-muted/30" />
       </g>
@@ -71,11 +71,11 @@ export function Plate({ day, chosen, onChoose }: {
         >
           <path d={wedge(slice.from, slice.size, radius)} className={cn(macroFill[slice.macro], 'stroke-background')} fillOpacity="0.14" strokeWidth="3" />
           {slice.distance > 0 ? (
-            <path d={wedge(slice.from, slice.size, slice.distance)} className={cn(macroFill[slice.macro], 'stroke-background')} strokeWidth="3" strokeLinejoin="round" />
+            <path d={wedge(slice.from, slice.size, slice.distance)} className={cn(macroFill[slice.macro], 'stroke-background')} strokeWidth="3" strokeLinejoin={'round'} />
           ) : null}
         </g>
       ))}
-      <circle cx={center} cy={center} r={radius} fill="url(#plate-light)" pointerEvents="none" />
+      <circle cx={center} cy={center} r={radius} fill="url(#plate-light)" pointerEvents={'none'} />
     </svg>
   );
 }

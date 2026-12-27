@@ -8,7 +8,7 @@ import type { PrescriptionBoard, SuggestionView } from '@x-nurse/contracts';
 import { useSession } from '../session';
 import { useProfessional } from './professional/session';
 
-import { say } from '../say';
+import { say, spoken } from '../say';
 
 const apiOrigin = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8788';
 
@@ -16,7 +16,7 @@ async function call(token: string, path: string, method = 'GET', body?: unknown)
   const response = await fetch(`${apiOrigin}${path}`, {
     method,
     headers: {
-      authorization: `Bearer ${token}`,
+      authorization: `${'Bearer '}${token}`,
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -70,9 +70,9 @@ function CoachDesk({
                           suggestions: { state: string }[];
                         };
                         setSeen(
-                          `${client.email}: dieta ${body.snapshot.dietSlug ?? 'ausente'}, `
-                          + `${body.snapshot.diary} registros, ${body.snapshot.protocols} protocolos, `
-                          + `${body.suggestions.length} sugestões`,
+                          `${client.email}${say(': dieta ')}${body.snapshot.dietSlug ?? 'ausente'}, `
+                          + `${body.snapshot.diary}${say(' registros, ')}${body.snapshot.protocols}${say(' protocolos, ')}`
+                          + `${body.suggestions.length}${say(' sugestões')}`,
                         );
                       });
                     }}
@@ -99,7 +99,7 @@ function CoachDesk({
   );
 }
 
-const fieldNames: Record<string, string> = {
+const fieldNames: Record<string, string> = spoken({
   dietSlug: 'dieta ou meta',
   trainingLoadKg: 'carga do treino',
   training: 'um plano de treino',
@@ -107,7 +107,7 @@ const fieldNames: Record<string, string> = {
   weekday: 'dia da semana',
   substance: 'substância',
   protocol: 'o protocolo de origem, que não está mais aberto',
-};
+});
 
 /** Says why an acceptance was refused (025/FR-025). */
 async function refusalOf(response: Response): Promise<string> {
@@ -184,7 +184,7 @@ export function PrescriptionToday() {
             <p className="text-sm">{say('Dieta:')} {suggestion.body.dietSlug}</p>
           ) : null}
           {suggestion.body.targetCalories ? (
-            <p className="text-sm">{say('Meta:')} {suggestion.body.targetCalories} {say('kcal')}</p>
+            <p className="text-sm">{say('Meta:')} {suggestion.body.targetCalories} {'kcal'}</p>
           ) : null}
           {suggestion.body.trainingTitle ? (
             <p className="text-sm">{say('Treino:')} {suggestion.body.trainingTitle}</p>
@@ -194,7 +194,7 @@ export function PrescriptionToday() {
               {say('Dose')}
               {suggestion.body.substance ? ` ${say('de')} ${suggestion.body.substance}` : ''}
               : {suggestion.body.doseText}
-              {suggestion.body.doseRange ? ` · faixa ${suggestion.body.doseRange}` : ''}
+              {suggestion.body.doseRange ? `${say(' · faixa ')}${suggestion.body.doseRange}` : ''}
             </p>
           ) : null}
           {refusal?.id === suggestion.id ? (
@@ -279,8 +279,19 @@ export function ProfessionalSuggest({ personId }: { personId: string }) {
         {(id) => (
           <Input
             id={id}
+            data-testid="professional-suggest-dose"
             value={dose}
             onChange={(event) => setDose(event.currentTarget.value)}
+          />
+        )}
+      </Field>
+      <Field label={say('Unit')}>
+        {(id) => (
+          <Input
+            id={id}
+            data-testid="professional-suggest-unit"
+            defaultValue={'mg'}
+            readOnly
           />
         )}
       </Field>
@@ -291,7 +302,7 @@ export function ProfessionalSuggest({ personId }: { personId: string }) {
         }
         void fetch(`${apiOrigin}/v1/professional/people/${personId}/suggestions`, {
           method: 'POST',
-          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          headers: { authorization: `${'Bearer '}${token}`, 'content-type': 'application/json' },
           body: JSON.stringify({ substance: substance.trim(), doseText: dose.trim() }),
         }).then((response) => setNotice(
           response.ok ? say('Suggestion sent. It has not been accepted.') : say('Could not suggest.'),

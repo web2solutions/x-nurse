@@ -136,7 +136,7 @@ test('005/AC-007.1 two steroids compare on their own address', async ({ page, re
     await page.getByRole('button', { name: `Comparar ${second.name}` }).click();
     const tray = page.getByRole('complementary', { name: 'Comparação' });
     await tray.getByRole('link', { name: 'Comparar agora' }).click();
-    await expect(page).toHaveURL(new RegExp(`/esteroides/comparar/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`/pt/steroids/comparar/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
     await expect(page.locator('[data-design="public-compare"]')).toBeVisible();
     await expectNoSensitiveClientStorage(page);
   } finally {

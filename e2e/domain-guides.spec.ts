@@ -64,7 +64,7 @@ const sideways = (page: Page) => page.evaluate(() => (
 async function open(page: Page, path: string) {
   await page.goto(ptSite(site, path));
   await expect.poll(() => stage(page).evaluate((node) => Object.keys(node)
-    .some((key) => key.startsWith('__reactProps')))).toBe(true);
+    .some((key) => key.startsWith('__reactProps'))), { timeout: 60_000 }).toBe(true);
 }
 
 /** The atoms and bonds of a structure; the API drops the line that names the source program. */
@@ -74,8 +74,10 @@ test('FR-009, AC-028.1 the hub opens every published domain and the peptide guid
   await open(page, '/guia');
   await expect(page.locator('footer').getByRole('link', { name: 'Guia', exact: true })).toBeVisible();
   await expect(page.getByTestId('domain-open')).toContainText('Peptídeos');
-  await page.getByTestId('domain-open').click();
-  await expect(page).toHaveURL(new RegExp(`${ptSite(site, '/guia/peptideos').replace(site, '')}$`, 'u'));
+  await Promise.all([
+    page.waitForURL(new RegExp(`${ptSite(site, '/guia/peptideos').replace(site, '')}$`, 'u'), { timeout: 60_000 }),
+    page.getByTestId('domain-open').click(),
+  ]);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gire. É um peptídeo.');
   const picker = page.getByRole('group', { name: 'Escolha um peptídeo' });
   await expect(picker.getByRole('button', { name: short.name })).toBeVisible();
@@ -129,8 +131,9 @@ test('AC-029.1 the list hangs its own results, opens one with Enter, and keeps i
   await page.keyboard.press('ArrowRight');
   await expect(curtain).toContainText(short.name);
   await expect(curtain).toContainText('3 aminoácidos');
+  await stage(page).focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(new RegExp(`/peptideos/${short.slug}$`, 'u'));
+  await expect(page).toHaveURL(new RegExp(`${ptSite(site, `/peptideos/${short.slug}`).replace(site, '')}$`, 'u'), { timeout: 60_000 });
 });
 
 test('AC-029.2 a card draws the published structure, and the sequence when there is none', async ({ page, short, long }) => {

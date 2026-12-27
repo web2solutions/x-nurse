@@ -1,3 +1,7 @@
+'use client';
+
+import { useUiSay } from '../../../ui-locale';
+
 import { useId, type ReactNode } from 'react';
 import { AnatomyModel, type BodyView, type Build } from '../../../anatomy-model';
 import { GuideMedia, type MediaKey } from '../../../guide-media';
@@ -6,10 +10,11 @@ const gid = (raw: string) => raw.replace(/[^a-zA-Z0-9_-]/gu, '');
 
 /** A registered photo when one exists, else the drawn fallback. */
 export function GuidePhoto({ mediaKey, className, children }: { mediaKey: MediaKey; className?: string; children: ReactNode }) {
+  const say = useUiSay();
   const media = GuideMedia.get(mediaKey);
   if (!media.photo) return <>{children}</>;
   return <figure className={className}>
-    <img src={media.src} alt={media.alt} loading="lazy" decoding="async" className="h-auto w-full rounded-xl object-cover" />
+    <img src={media.src} alt={say(media.alt)} loading="lazy" decoding="async" className="h-auto w-full rounded-xl object-cover" />
     <figcaption className="mt-1 text-[10px] text-subtle">{media.credit} · {media.license}</figcaption>
   </figure>;
 }
@@ -103,10 +108,11 @@ const FAT_LOBULES: [number, number, number, number][] = [
 
 /** Skin cross-section with the needle at each stated angle; deeper angles reach further. */
 export function SkinSection({ angles }: { angles: number[] }) {
+  const say = useUiSay();
   const id = gid(useId());
   const colors = ['#1d4ed8', '#0e7490'];
   return <figure className="rounded-xl border border-border bg-background/40 p-3">
-    <svg viewBox="0 0 260 150" className="h-auto w-full" role="img" aria-label={`Corte da pele com a agulha a ${angles.map((angle) => `${angle}°`).join(' e ')}: epiderme, derme, tecido subcutâneo e músculo`}>
+    <svg viewBox="0 0 260 150" className="h-auto w-full" role="img" aria-label={`${say("Corte da pele com a agulha a")} ${angles.map((angle) => `${angle}°`).join(` ${say("e")} `)}: ${say("epiderme, derme, tecido subcutâneo e músculo")}`}>
       <defs>
         <linearGradient id={`${id}-dermis`} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor="#e7b5a4" /><stop offset="1" stopColor="#c48478" />
@@ -138,10 +144,10 @@ export function SkinSection({ angles }: { angles: number[] }) {
       <path d="M210 34c2 6 1 12-1 16" fill="none" stroke="#6b3a32" strokeWidth=".7" />
       <path d="M214 48c6 2 10 1 14-2" fill="none" stroke="#9a4038" strokeWidth=".5" opacity=".7" />
       <g fontSize="8" fill="#1c1917">
-        <text x="6" y="30">Epiderme</text>
-        <text x="6" y="49">Derme</text>
-        <text x="6" y="78">Tecido subcutâneo</text>
-        <text x="6" y="112" fill="#fff7f7">Músculo</text>
+        <text x="6" y="30">{say("Epiderme")}</text>
+        <text x="6" y="49">{say("Derme")}</text>
+        <text x="6" y="78">{say("Tecido subcutâneo")}</text>
+        <text x="6" y="112" fill="#fff7f7">{say("Músculo")}</text>
       </g>
       {angles.map((angle, index) => {
         const entry: [number, number] = [132 + index * 46, 34];
@@ -156,7 +162,7 @@ export function SkinSection({ angles }: { angles: number[] }) {
         </g>;
       })}
     </svg>
-    <figcaption className="mt-1 text-center text-[11px] text-muted">Ângulo citado no texto. A ponta fica no tecido subcutâneo; o ângulo maior desce mais fundo.</figcaption>
+    <figcaption className="mt-1 text-center text-[11px] text-muted">{say("Ângulo citado no texto. A ponta fica no tecido subcutâneo; o ângulo maior desce mais fundo.")}</figcaption>
   </figure>;
 }
 

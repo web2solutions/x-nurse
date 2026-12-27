@@ -8,6 +8,7 @@ import { PageSkeleton } from './skeletons';
 import { LegalGate } from './legal-gate';
 import ReturnPath from './return-path';
 import SessionRenewal from './session-renewal';
+import { say } from './say';
 
 type SessionState =
   | { status: 'checking' }
@@ -82,7 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 export function useSession(): SessionApi {
   const session = useContext(SessionContext);
   if (!session) {
-    throw new Error('useSession needs SessionProvider');
+    throw new Error(say('useSession needs SessionProvider'));
   }
   return session;
 }

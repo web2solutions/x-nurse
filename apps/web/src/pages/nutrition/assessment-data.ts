@@ -2,6 +2,7 @@ import type {
   MeasurementSaveInput, ProfileView, SettingsPatchInput, SettingsView, TargetView,
 } from '@x-nurse/contracts';
 import { plateShares, type Macro } from './amounts';
+import { spokenTree } from '../../say';
 
 export type MeasureField = keyof MeasurementSaveInput['values'];
 
@@ -12,9 +13,9 @@ export const methodFormula: Record<Method, string | null> = {
   navy: 'us-navy', jp3: 'jackson-pollock-3', jp7: 'jackson-pollock-7', manual: 'manual', tape: null,
 };
 
-const sevenSites: readonly MeasureField[] = [
+const sevenSites: readonly MeasureField[] = spokenTree([
   'chestMm', 'midaxillaryMm', 'tricepsMm', 'subscapularMm', 'abdomenMm', 'suprailiacMm', 'thighMm',
-];
+]);
 
 /**
  * What a method measures on this member. Null when the formula exists for the male and the female

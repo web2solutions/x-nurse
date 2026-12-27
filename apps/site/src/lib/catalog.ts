@@ -69,10 +69,17 @@ export function localText(texts: Product['texts'], kind: 'summary' | 'descriptio
   return texts[kind]?.pt ?? texts[kind]?.en ?? '';
 }
 
-/** The category name, or the explicit gap when the guide states none. */
-export function categoryName(categories: Category[], id: string | null): string {
-  if (!id) return 'Não consta no guia';
-  return categories.find((category) => category.id === id)?.namePt ?? '';
+/** The category name in the page language, or the explicit gap when the guide states none. */
+export function categoryName(
+  categories: Category[],
+  id: string | null,
+  locale: Locale = 'pt',
+): string {
+  if (!id) return locale === 'en' ? 'Not in the guide' : 'Não consta no guia';
+  const found = categories.find((category) => category.id === id);
+  if (!found) return '';
+  const named = locale === 'en' ? found.nameEn : found.namePt;
+  return named || found.namePt || found.nameEn;
 }
 
 export type { Category, Product, ProductType };

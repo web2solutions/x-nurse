@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { GrantedSectionResponse, NutritionDayView } from '@x-nurse/contracts';
 import { Badge, Card } from '@x-nurse/ui';
-import { EnglishFormat } from '../../format';
+import { formatDay, formatKg, formatNumber } from '../../format';
 import { macros, type Macro } from '../nutrition/amounts';
 import { BodyFigure } from '../nutrition/body-figure';
 import { type MeasureField } from '../nutrition/assessment-data';
@@ -52,8 +52,8 @@ function diaryDayView(localDay: string, today: string, day: DiaryDay): Nutrition
   };
 }
 
-const grams = (value: number | null) => (value === null ? say('no data') : `${EnglishFormat.number(value, 0)} g`);
-const energy = (value: number | null) => (value === null ? say('no data') : `${EnglishFormat.number(value, 0)} kcal`);
+const grams = (value: number | null) => (value === null ? say('no data') : `${formatNumber(value, 0)} g`);
+const energy = (value: number | null) => (value === null ? say('no data') : `${formatNumber(value, 0)} kcal`);
 
 export function GrantedDiaryDay({
   localDay, today, day,
@@ -66,7 +66,7 @@ export function GrantedDiaryDay({
   return (
     <Card className="space-y-4 p-4" data-testid={`granted-${localDay}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">{EnglishFormat.day(localDay)}</h2>
+        <h2 className="font-semibold">{formatDay(localDay)}</h2>
         <p className="text-sm tabular-nums text-muted">
           {`${energy(total('calories'))} · ${day.target === null ? say('no target') : `${say('target')} ${energy(day.target.calories)}`}`}
         </p>
@@ -121,10 +121,14 @@ export function GrantedBody({
     dots: true,
   }];
   const [chosen, setChosen] = useState(weights[0]?.localDay ?? '');
+  const chosenWeight = weights.find(({ localDay }) => localDay === chosen) ?? weights[0];
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="granted-body">
-      {series.length === 0 ? null : (
+      {series.length === 0 || chosenWeight === undefined ? null : (
         <Card className="p-4" data-testid="granted-weight-chart">
+          <p className="mb-2 text-sm font-medium tabular-nums" data-testid="granted-weight">
+            {formatKg(chosenWeight.weightKg)}
+          </p>
           <LineChart
             label={say('Weight')}
             range={{
@@ -134,7 +138,7 @@ export function GrantedBody({
             series={series}
             chosen={chosen}
             onChoose={setChosen}
-            format={(value) => EnglishFormat.kg(value)}
+            format={(value) => formatKg(value)}
           />
         </Card>
       )}
@@ -144,18 +148,18 @@ export function GrantedBody({
         )}
         {measurements.map(({ localDay, values, manualBodyFatPercent }) => (
           <Card key={localDay} className="p-4">
-            <h2 className="mb-2 font-semibold">{EnglishFormat.day(localDay)}</h2>
+            <h2 className="mb-2 font-semibold">{formatDay(localDay)}</h2>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
               {Object.entries(values).flatMap(([field, value]) => (value === null ? [] : [(
                 <div key={field} className="contents">
                   <dt className="text-muted">{measureNames[field] ?? field}</dt>
-                  <dd className="tabular-nums">{`${EnglishFormat.number(value)} ${field.endsWith('Cm') ? 'cm' : 'mm'}`}</dd>
+                  <dd className="tabular-nums">{`${formatNumber(value)} ${field.endsWith(say('Cm')) ? 'cm' : 'mm'}`}</dd>
                 </div>
               )]))}
               {manualBodyFatPercent === null ? null : (
                 <div className="contents">
                   <dt className="text-muted">{say('Body fat as entered')}</dt>
-                  <dd className="tabular-nums">{`${EnglishFormat.number(manualBodyFatPercent)}%`}</dd>
+                  <dd className="tabular-nums">{`${formatNumber(manualBodyFatPercent)}%`}</dd>
                 </div>
               )}
             </dl>
@@ -175,7 +179,7 @@ export function GrantedPlan({ days }: Extract<Content, { section: 'plan' }>) {
     <div className="space-y-3">
       {shown.map(({ localDay, meals }) => (
         <Card key={localDay} className="space-y-3 p-4">
-          <h2 className="font-semibold">{EnglishFormat.day(localDay)}</h2>
+          <h2 className="font-semibold">{formatDay(localDay)}</h2>
           <ul className="space-y-3 text-sm">
             {meals.map((meal) => (
               <li key={meal.mealSlot} className="rounded-lg border border-border p-3">
@@ -207,7 +211,7 @@ export function GrantedRecord({ checkIns }: Extract<Content, { section: 'record'
     <div className="space-y-3">
       {checkIns.map((checkIn) => (
         <Card key={checkIn.localDay} className="p-4" data-testid={`check-in-${checkIn.localDay}`}>
-          <h2 className="mb-2 font-semibold">{EnglishFormat.day(checkIn.localDay)}</h2>
+          <h2 className="mb-2 font-semibold">{formatDay(checkIn.localDay)}</h2>
           <CheckInFacts record={checkIn} />
         </Card>
       ))}

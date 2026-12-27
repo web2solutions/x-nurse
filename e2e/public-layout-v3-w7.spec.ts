@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { origins, ptSite } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
@@ -22,7 +22,7 @@ test('the compare tray collects published products and opens the side-by-side pa
     const tray = page.getByRole('complementary', { name: 'Comparação' });
     await expect(tray).toContainText('2/4');
     await tray.getByRole('link', { name: 'Comparar agora' }).click();
-    await expect(page).toHaveURL(new RegExp(`/peptideos/comparar/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
+    await expect(page).toHaveURL(new RegExp(`/pt/peptides/comparar/(${first.slug}-vs-${second.slug}|${second.slug}-vs-${first.slug})$`, 'u'));
     await expect(page.locator('[data-design="public-compare"]')).toBeVisible();
     const row = page.getByRole('row', { name: /Meia-vida/u });
     await expect(row).toContainText('2 hours');
@@ -45,7 +45,7 @@ test('guide pages and the glossary replace their coming-soon links', async ({ pa
   // domains and articles (005/FR-009); the empty-catalog and domain-guides suites prove it.
   await page.goto(ptSite(site, '/'));
   const footer = page.locator('footer');
-  await expect(footer.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', '/glossario');
+  await expect(footer.getByRole('link', { name: 'Glossário' })).toHaveAttribute('href', ptPublicPath('/glossario'));
   await page.goto(`${ptSite(site, '/guia')}/reconstituicao`);
   await page.getByRole('button', { name: 'Iniciar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
@@ -54,5 +54,5 @@ test('guide pages and the glossary replace their coming-soon links', async ({ pa
   await expect(page.getByText(/Nenhum termo/u)).toBeVisible();
   const sitemap = await request.get(`${site}/sitemap.xml`);
   const xml = await sitemap.text();
-  ['/guia/reconstituicao', '/glossario'].forEach((path) => expect(xml).toContain(`${path}</loc>`));
+  ['/guia/reconstituicao', '/glossario'].forEach((path) => expect(xml).toContain(`${ptPublicPath(path)}</loc>`));
 });

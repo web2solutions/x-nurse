@@ -7,39 +7,42 @@ import {
 import { api } from '../../api';
 import { RegistrationFields, registrationOf } from './registration';
 
-import { say } from '../../say';
+import { say, spokenTree } from '../../say';
 
-const statuses = {
+const statuses = spokenTree({
   pending: { tone: 'warning' as const, name: 'Under review', text: 'Our team is checking your registration. The professional modules stay closed until the approval.' },
   approved: { tone: 'success' as const, name: 'Approved', text: 'Open Pacientes to see the people who gave you access.' },
   refused: { tone: 'danger' as const, name: 'Refused', text: 'Correct the registration to have it checked again.' },
   suspended: { tone: 'danger' as const, name: 'Suspended', text: 'The professional modules are closed. Your customer account stays open.' },
-};
+});
 
 function problemOf(error: unknown): string {
   const code = error instanceof ApiFailure ? error.code : '';
-  if (code === 'already_requested') return 'This account already has a professional registration.';
-  if (code === 'validation_failed') return 'Check the name, kind, country, authority, and registration number.';
-  return 'Could not send the request. Try again.';
+  if (code === 'already_requested') return say('This account already has a professional registration.');
+  if (code === 'validation_failed') return say('Check the name, kind, country, authority, and registration number.');
+  return say('Could not send the request. Try again.');
 }
 
 function RegistrationStatus({ me }: { me: ProfessionalMe }) {
-  const { tone, name, text } = statuses[me.status];
+  const current = statuses[me.status];
+  const { tone } = current;
+  const name = say(current.name);
+  const text = say(current.text);
   return (
     <div className="space-y-2" data-testid="professional-registration">
       <Badge variant={tone} data-testid="professional-status">{name}</Badge>
       <p className="text-sm">
         {me.kind && me.country && me.authority
-          ? `${me.name} · ${me.kind} · ${me.authority} ${me.country} · registration ${me.registration}`
-          : `${me.name} · ${me.council} ${me.region} · registration ${me.registration}`}
+          ? `${me.name} · ${me.kind} · ${me.authority} ${me.country}${say(' · registration ')}${me.registration}`
+          : `${me.name} · ${me.council} ${me.region}${say(' · registration ')}${me.registration}`}
       </p>
       <p className="text-sm text-muted">{text}</p>
-      {me.reason === null ? null : <p className="rounded-lg border border-border p-3 text-sm">{`Reason: ${me.reason}`}</p>}
+      {me.reason === null ? null : <p className="rounded-lg border border-border p-3 text-sm">{`${say('Reason: ')}${me.reason}`}</p>}
     </div>
   );
 }
 
-/** A signed-in customer asks to become a professional (027/FR-002, FR-003). */
+/** A signed-in customer asks to become a professional (033, 021/FR-021). */
 export function ProfessionalRequestCard({ token }: { token: string }) {
   const client = useQueryClient();
   const me = useQuery({
@@ -79,7 +82,7 @@ export function ProfessionalRequestCard({ token }: { token: string }) {
             <RegistrationFields stored={me.data} />
             {problem === null ? null : <p role="alert" className="text-sm text-danger">{problem}</p>}
             <Button type="submit" disabled={busy}>
-              {me.data?.status === 'refused' ? 'Submit for review' : 'Request professional account'}
+              {me.data?.status === 'refused' ? say('Submit for review') : say('Request professional account')}
             </Button>
           </form>
         ) : null}

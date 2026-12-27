@@ -181,11 +181,11 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     await category.click();
     await expect(page).toHaveURL(new RegExp(`categoria=${scenario.categorySlug}`, 'u'));
     const results = page.getByRole('region', { name: 'Resultados' });
-    await expect(results.locator('a[href^="/peptideos/"]')).toHaveCount(2);
-    await expect(results.locator(`a[href="/peptideos/${scenario.otherSlug}"]`)).toHaveCount(0);
+    await expect(results.locator('a[href^="/pt/peptides/"]')).toHaveCount(2);
+    await expect(results.locator(`a[href="/pt/peptides/${scenario.otherSlug}"]`)).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: test.info().outputPath('catalog-published-desktop.png'), fullPage: true });
-    await results.locator(`a[href="/peptideos/${scenario.primarySlug}"]`).click();
+    await results.locator(`a[href="/pt/peptides/${scenario.primarySlug}"]`).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(scenario.primaryName);
     await expect(page.getByTestId('product-summary')).toHaveText(`Resumo ${scenario.primaryName}`);
     await expect(page.getByText('777 mcg', { exact: true })).toBeVisible();
@@ -213,7 +213,7 @@ test('009/AC-009.1, 005/AC-002.3: populated category graphics and product sectio
     expect(new URL(inventoryHref!).origin).toBe(origins.web);
     expect(new URL(inventoryHref!).pathname).toBe('/estoque');
     expect(new URL(inventoryHref!).searchParams.get('adicionar')).toBe(scenario.primarySlug);
-    await expect(page.locator(`#relacionados a[href="/peptideos/${scenario.siblingSlug}"]`)).toBeVisible();
+    await expect(page.locator(`#relacionados a[href="/pt/peptides/${scenario.siblingSlug}"]`)).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: test.info().outputPath('product-published-desktop.png'), fullPage: true });
 

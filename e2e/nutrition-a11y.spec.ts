@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   createOperator, db, logMeal, member, openLogger, pickFood, resetAttempts, seedFood,
-  signInCatalogEditorUi, signInMemberUi, site,
+  signInCatalogEditorUi, signInMemberUi, site, ptSite,
 } from './nutrition-support';
 
 // 008/T-035 (NFR-004): the automated half of the WCAG 2.1 AA check of the nutrition screens —

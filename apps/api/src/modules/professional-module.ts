@@ -47,10 +47,14 @@ export default class ProfessionalModule implements Module {
         }
         await professionalStore.attachAccount(result.accountId);
         const profile = await professionalStore.profileForAccount(result.accountId);
-        if (profile === null || profile.status !== 'approved') {
+        if (profile === null) {
           return null;
         }
-        return { id: profile.id, email: '', roles: [] };
+        return {
+          id: profile.id,
+          email: profile.email,
+          roles: profile.status === 'approved' ? [] : ['unapproved'],
+        };
       },
     };
     this.#attendance = new AttendanceController(
@@ -98,7 +102,7 @@ export default class ProfessionalModule implements Module {
       accountOf: readAccess,
       professionalOf: async (token) => {
         const session = await professionalSession.session(token);
-        return session?.id ?? null;
+        return session && !session.roles.includes('unapproved') ? session.id : null;
       },
     });
   }

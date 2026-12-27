@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { NutrientReference, referencedNutrients } from '@x-nurse/domain';
 import {
-  api, db, resetAttempts, seedFood, site,
+  api, db, resetAttempts, seedFood, site, ptSite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -95,12 +95,16 @@ test('AC-014.3 a Suplementos food page links to no catalog product or compound',
     expect(response.status()).toBe(200);
     const html = await response.text();
     const hrefs = [...html.matchAll(/href="([^"]+)"/gu)].map((match) => match[1]!);
-    expect(hrefs.filter((href) => /\/(suplementos|peptideos)\//u.test(href))).toHaveLength(0);
+    expect(hrefs.filter((href) => /\/(suplementos|peptideos|supplements|peptides)\//u.test(href))).toHaveLength(0);
     // 023/AC-012.1 also covers links added on the client after the server response.
-    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Suplemento e2e');
-    await expect(page.locator('main a[href*="/suplementos/"], main a[href*="/peptideos/"]'))
-      .toHaveCount(0);
+    await expect(page.locator([
+      'main a[href*="/suplementos/"]',
+      'main a[href*="/peptideos/"]',
+      'main a[href*="/supplements/"]',
+      'main a[href*="/peptides/"]',
+    ].join(', '))).toHaveCount(0);
   });
 });
 
@@ -190,7 +194,7 @@ test('AC-014.7 launch off: the sheet reads 100 g against the daily reference', a
       await client.end();
     }
 
-    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('food-reading')).toBeVisible();
     const charts = page.getByTestId('nutrient-compare');
     await expect(charts).toBeVisible();
@@ -236,7 +240,9 @@ test('after launch a food with no confirmed nutrient opens, stays unlisted, and 
     expect(html).not.toMatch(/(?<![0-9A-Za-z-])4\.?321(?![0-9A-Za-z-])/u);
     expect(html).not.toContain('Calorias');
 
-    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Sem confirmado e2e')}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent('Sem confirmado e2e')}`, {
+      waitUntil: 'domcontentloaded',
+    });
     await expect(page.locator('[data-design="food-card"]')).toHaveCount(0);
 
     const sitemap = await request.get(`${site}/sitemap.xml`);
@@ -346,7 +352,7 @@ test('AC-014.6 the public list returns the four macros, or none when one is miss
     expect(byId[missingId]?.macros).toBeNull();
     expect(byId[splitId]?.macros).toBeNull();
 
-    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(tag)}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(tag)}`, { waitUntil: 'domcontentloaded' });
     const cards = page.locator('[data-design="food-card"]');
     const full = cards.filter({ hasText: `Completo ${tag}` });
     await expect(full.locator('[data-macro="calories"]')).toHaveText('120');
@@ -364,7 +370,7 @@ test('AC-014.6 the public list returns the four macros, or none when one is miss
     const row = body.foods.find((food) => food.id === unconfirmedId);
     expect(row?.macros).toBeNull();
 
-    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(`Gordura aberta ${tag}`)}`);
+    await page.goto(`${ptSite(site, '/alimentos')}?q=${encodeURIComponent(`Gordura aberta ${tag}`)}`, { waitUntil: 'domcontentloaded' });
     const card = page.locator('[data-design="food-card"]').filter({ hasText: `Gordura aberta ${tag}` });
     await expect(card).toBeVisible();
     await expect(card.locator('[data-macro]')).toHaveCount(0);
@@ -389,7 +395,7 @@ test('AC-014.8 the public 19-to-30 table matches NutrientReference for every ref
   }
 
   await withLaunchState(false, async () => {
-    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`);
+    await page.goto(`${ptSite(site, '/alimentos')}/${foodId}`, { waitUntil: 'domcontentloaded' });
     const charts = page.getByTestId('nutrient-compare');
     await expect(charts).toBeVisible();
     await referencedNutrients.reduce(async (previous, key) => {

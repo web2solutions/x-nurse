@@ -4,12 +4,15 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@x-nurse/ui';
+import { useSiteSay } from '../site-locale-provider';
 import type { DrawnChain } from '../../lib/domain-guides';
 import { ChainViewer } from './chain-viewer';
-import { guideStage } from './guide-frame';
+import { guideStage } from './guide-stage';
 
 /** The first screen of the peptide guide: pick a name, turn its chain (005/FR-028). */
 export function PeptideStage({ chains }: { chains: DrawnChain[] }) {
+  const say = useSiteSay();
+
   const [slug, setSlug] = useState(chains[0]?.slug);
   const shown = chains.find((chain) => chain.slug === slug) ?? chains[0];
   if (!shown) return null;
@@ -21,7 +24,7 @@ export function PeptideStage({ chains }: { chains: DrawnChain[] }) {
           {shown.name}<ArrowRight className="size-6 shrink-0 text-[var(--domain)]" aria-hidden />
         </Link>
       </p>
-      <div className="public-rail mx-auto mt-3 max-w-7xl px-4 pb-2 lg:px-8" role="group" aria-label="Escolha um peptídeo">
+      <div className="public-rail mx-auto mt-3 max-w-7xl px-4 pb-2 lg:px-8" role="group" aria-label={say('Escolha um peptídeo')}>
         {chains.map((chain) => (
           <button
             key={chain.slug}

@@ -101,7 +101,8 @@ function googleBrowser() {
           receive = options.callback;
         },
         renderButton(parent, options) {
-          expect(options).toMatchObject({ width: 320, locale: 'pt-BR', text: 'continue_with' });
+          expect(options).toMatchObject({ width: 320, text: 'continue_with' });
+          expect(['en', 'pt-BR']).toContain(options.locale);
           const callback = receive;
           const button = document.createElement('button');
           button.type = 'button';
@@ -153,7 +154,7 @@ async function signInAtEntrar(email: string) {
   const page = await mount('/entrar');
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
-  await page.button('Entrar');
+  await page.button('Sign in');
   await page.act(async () => { await FrontEndCoverage.pause(400); });
   return page;
 }
@@ -230,7 +231,7 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
       await press(page, 'Submit for review', 'Enviar para revisão');
       await page.text(/Under review|Em análise|Em revisão/u);
       expect((await page.find('[data-testid="professional-registration"]')).textContent)
-        .toContain('registration 76124');
+        .toMatch(/registration 76124|cadastro 76124/u);
       await press(page, 'Delete professional account', 'Excluir conta profissional');
       await page.fill('input[autocomplete="current-password"]', password);
       await press(page, 'Delete account', 'Excluir conta');
@@ -441,12 +442,12 @@ describe('024/T-007, 024/FR-006 consultations and access controls', () => {
       });
       await page.fill('[name="nextEmail"]', 'future-address@example.test');
       await page.click(gisButton);
-      await page.text(/Enviamos um link para o e-mail novo/u);
+      await page.text(/We sent a link to the new email/u);
       expect(server.latestMailText()).toContain('/confirmar-email#');
       expect((await page.act(() => client.me(token))).email).toBe(session.email);
       await page.button('Export data');
       await page.click(confirm);
-      await page.text(/Exportação baixada/u);
+      await page.text(/Export downloaded/u);
       const blob = urls.mock.calls[0]?.[0];
       if (!(blob instanceof Blob)) throw new Error('Missing Google-approved group export.');
       const snapshot: unknown = JSON.parse(await blob.text());

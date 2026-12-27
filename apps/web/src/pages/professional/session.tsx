@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiFailure, type ProfessionalMe } from '@x-nurse/contracts';
 import { api } from '../../api';
 import { useSession } from '../../session';
+import { say } from '../../say';
 
 type ProfessionalApi = {
   token: string;
@@ -15,7 +16,7 @@ type ProfessionalApi = {
 const ProfessionalContext = createContext<ProfessionalApi | null>(null);
 
 /**
- * Professional modules ride the customer session (027/FR-006). A reload renews that session.
+ * Professional modules ride the customer session (032/FR-001). A reload renews that session.
  */
 export function ProfessionalArea() {
   const { state } = useSession();
@@ -46,7 +47,7 @@ export function ProfessionalArea() {
 export function useProfessional(): ProfessionalApi {
   const value = useContext(ProfessionalContext);
   if (!value) {
-    throw new Error('useProfessional needs ProfessionalArea');
+    throw new Error(say('useProfessional needs ProfessionalArea'));
   }
   return value;
 }

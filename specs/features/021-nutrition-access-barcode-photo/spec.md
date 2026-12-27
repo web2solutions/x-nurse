@@ -81,7 +81,7 @@ several foods takes one search for each food. The owner decided the three on 202
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| FR-020 | An operator invitation creates the path to a professional account. The credential stores name, kind, country, authority, and registration number. Kind is physician, nutrologist, nutritionist, or personal trainer. The account is separate from a customer account and holds no diary of its own. A second factor is required. Public sign-up is refused. Spec 025 states the invitation. | Must |
+| FR-020 | An operator invitation creates the path to a professional registration on a customer account. The credential stores name, kind, country, authority, and registration number. Kind is physician, nutrologist, nutritionist, or personal trainer. The professional signs in with the customer session of 032. There is no separate professional password and no professional second factor. Public sign-up is refused. Spec 025 states the invitation. Specs 032 and 033 state the customer shell and the clinic. | Must |
 | FR-021 | A support operator invites the professional, checks the credential, and approves or refuses it with a reason. The operator can suspend, reactivate, correct the credential, resend, and revoke the invitation. Until it is approved, the account cannot accept a member invitation and cannot suggest. Suspension stops every access at once. Each step is audited. | Must |
 | FR-022 | The member creates a single-use invitation that expires after 7 days, chooses the sections, and chooses a period of 30, 90, or 180 days, 90 by default. The sections are diary and target, weight and measurements, plan, record of the day, and assessment. Only diary and target starts selected. | Must |
 | FR-023 | After the professional accepts, the member sees their name, kind, country, authority, and registration, and confirms. No data is readable before that confirmation. | Must |
@@ -113,7 +113,7 @@ several foods takes one search for each food. The owner decided the three on 202
 - **AC-015.2** — Given no configured reader, when a photo is sent, then the screen says it is unavailable and shows no food.
 - **AC-016.1** — Given a proposed food the member marked to avoid, when the proposal opens, then it is flagged and the allergen notice is shown.
 - **AC-017.1** — Given a Claude account with no credit, when a photo is sent, then the free reader gets the same photo, with no metadata, and its foods are proposed.
-- **AC-020.1** — Given a professional account with no second factor, when it signs in, then it can only set one up.
+- **AC-020.1** — Given an invited professional, when they sign in, then they use the customer sign-in; the former professional password and second-factor routes answer as refused.
 - **AC-021.1** — Given a registration waiting for approval, when the account accepts an invitation, then it is refused; after the approval, it is accepted.
 - **AC-021.2** — Given a professional with access, when the operator suspends the account, then the next read is refused.
 - **AC-022.1** — Given an invitation already used, replaced, or older than 7 days, when it is opened, then it is refused.
@@ -159,7 +159,7 @@ several foods takes one search for each food. The owner decided the three on 202
 | Someone poses as a professional | Operator check (FR-021), and the member confirms the registration (FR-023) |
 | An invitation link leaks | Single use, 7 days, and useless before the member's confirmation (FR-022, FR-023) |
 | Access is forgotten open | Always has an end, and needs confirmation to renew (FR-025) |
-| A professional account is stolen | Second factor, suspension, and access history (FR-020, FR-021, FR-026) |
+| A professional account is stolen | Customer second factor of 002, suspension, and access history (FR-020, FR-021, FR-026) |
 | The professional sees too much | Sections chosen by the member and enforced in the database (FR-024, NFR-001) |
 | A read screen is copied | It cannot be prevented. The confidentiality notice, the history, and the absence of export reduce it (FR-028) |
 | The product changed the label of a food | The day of the label is shown, and the member edits it (FR-002) |
@@ -182,7 +182,7 @@ several foods takes one search for each food. The owner decided the three on 202
 - A photo dialog closed before the answer arrives adds nothing to the meal.
 - A grant counts its period from the member's confirmation, in the member's time zone.
 - If the member removes the last section, the access ends.
-- A professional who lost the phone asks support, which clears the second factor with a reason. The next sign-in sets up a new one.
+- A professional who lost the phone uses the customer second-factor recovery of 002. There is no separate professional second factor (FR-020).
 - A refused professional can correct the registration, which goes back to the check.
 
 ## 11. Open questions
@@ -201,3 +201,5 @@ also suggests grams. 008/FR-018 and 014 §3 were amended in the same change.
 | 2026-12-19 | The owner chose Claude Haiku 5.5 as the reader and a free reader for when its credit runs out (FR-017, AC-017.1, XNU-254). | Claude Code for Eduardo Almeida |
 | 2026-12-19 | The owner chose English for the screens this spec adds, as decision 0027 says (NFR-005, XNU-245). | Claude Code for Eduardo Almeida |
 | 2026-12-22 | Spec 025: the professional account starts from an operator invitation, the credential stores kind, country, and authority, and an approved professional with access may write a suggestion. Direct writes stay refused. | Grok Build for Eduardo Almeida |
+| 2026-12-27 | FR-020 and AC-020.1 follow specs 032 and 033, approved 2026-12-25: the professional uses the customer session. | Grok Build for Eduardo Almeida |
+| 2026-12-27 | The leftover professional second-factor notes follow FR-020: recovery is the customer second factor of 002. | Grok Build for Eduardo Almeida |

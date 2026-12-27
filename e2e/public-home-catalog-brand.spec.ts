@@ -5,7 +5,7 @@ import { publishProduct } from './support';
 const site = process.env.PUBLIC_VISUAL_SITE ?? origins.site;
 
 test('005/FR-001, 009/FR-001: public shell uses the approved X-Coach identity', async ({ page }) => {
-  await page.goto(site);
+  await page.goto(ptSite(site, '/'));
   await expect(page.getByRole('link', { name: 'X-Coach, início' })).toBeVisible();
   await expect(page.locator('header[data-design="public-shell"]')).toContainText('X-Coach');
   await expect(page.locator('footer[data-design="public-footer"]')).toContainText('X-Coach');
@@ -33,7 +33,7 @@ test('005/FR-002, 009/FR-009: catalog context exposes real result counts and cat
 });
 
 test('009/AC-012.1: public utility routes retain recovery and legal hierarchy', async ({ page }) => {
-  await page.goto(`${site}/pagina-que-nao-existe`);
+  await page.goto(`${ptSite(site, '/')}/pagina-que-nao-existe`);
   await expect(page.locator('[data-design="public-empty"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voltar ao início' })).toBeVisible();
   await page.goto(`${ptSite(site, '/termos')}`);

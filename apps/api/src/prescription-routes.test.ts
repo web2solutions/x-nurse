@@ -483,7 +483,8 @@ describe('prescription suggestions (025)', () => {
       email: 'rx-history-pro@example.com',
     })).status).toBe(202);
     const resentMail = sent.at(-1)!.Text;
-    expect(resentMail).not.toBe(firstMail);
+    expect(resentMail).toContain('/entrar');
+    expect(resentMail).not.toContain('/profissional/senha');
     const professional = await professionalFromInvite('rx-history-pro@example.com');
     const listed = await (await call('GET', '/v1/admin/professionals', support)).json() as {
       professionals: { id: string; email: string }[];
@@ -808,7 +809,7 @@ describe('prescription suggestions (025)', () => {
     expect(exported).toContain('8 mg');
   }, 60_000);
 
-  it('refuses a resend without an e-mail and a resend after the password is set', async () => {
+  it('refuses a resend without an e-mail and a resend after the customer account is attached', async () => {
     expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {})).status)
       .toBe(400);
     expect((await call('POST', '/v1/admin/professional-invitations/resend', support, {

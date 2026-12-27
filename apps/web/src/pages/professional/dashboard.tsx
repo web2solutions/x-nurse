@@ -5,7 +5,7 @@ import {
   Avatar, Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard, buttonVariants,
 } from '@x-nurse/ui';
 import { ComingSoonArt } from '../../art';
-import { EnglishFormat } from '../../format';
+import { formatDate } from '../../format';
 import { grantCopy } from '../nutrition/copy';
 import { api } from '../../api';
 import { useSession } from '../../session';
@@ -13,14 +13,14 @@ import { NutritionTodayCard } from '../nutrition/today-card';
 import { ProfessionalFrame } from './frame';
 import { codeOf, usePeople, useProfessional } from './session';
 
-import { say } from '../../say';
+import { say, spokenTree } from '../../say';
 
-const statuses = {
+const statuses = spokenTree({
   pending: { tone: 'warning' as const, name: 'Em revisão' },
   approved: { tone: 'success' as const, name: 'Aprovado' },
   refused: { tone: 'danger' as const, name: 'Recusado' },
   suspended: { tone: 'danger' as const, name: 'Suspenso' },
-};
+});
 
 function useWaiting() {
   const { token, me } = useProfessional();
@@ -59,7 +59,7 @@ function PersonalSummary() {
         <StatCard
           label={say('Próxima dose')}
           value={next ? next.dueTime : '—'}
-          hint={next ? next.name : 'Nada pendente'}
+          hint={next ? next.name : say('Nada pendente')}
           icon={<Clock />}
         />
       </div>
@@ -113,7 +113,8 @@ export function ProfessionalDashboardPage() {
         </div>
         {people.data?.length === 0 ? (
           <Card className="p-6 text-center" data-testid="dashboard-empty-patients">
-            <p className="text-sm text-muted">{say('Ninguém confirmou seu acesso ainda.')}</p>
+            <ComingSoonArt />
+            <p className="mt-3 text-sm text-muted">{say('Ninguém confirmou seu acesso ainda.')}</p>
           </Card>
         ) : null}
         <ul className="grid gap-3 sm:grid-cols-2" aria-label={say('Pacientes em atendimento')}>
@@ -133,12 +134,12 @@ export function ProfessionalDashboardPage() {
                   <span className="mt-1 flex flex-wrap gap-1">
                     {person.sections.map((section) => (
                       <Badge key={section} variant="secondary" className="text-xs">
-                        {grantCopy.sections[section].name}
+                        {say(grantCopy.sections[section].name)}
                       </Badge>
                     ))}
                   </span>
                   <span className="mt-1 block text-xs text-subtle">
-                    {`${say('Until')} ${EnglishFormat.date(new Date(Date.parse(person.expiresAt) - 1))}`}
+                    {`${say('Until')} ${formatDate(new Date(Date.parse(person.expiresAt) - 1))}`}
                   </span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-subtle" aria-hidden />

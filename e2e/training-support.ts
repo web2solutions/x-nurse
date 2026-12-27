@@ -124,9 +124,9 @@ export function bearer(token: string): Record<string, string> {
 /** Signs the member in on the real screen so the app holds the session in memory. */
 export async function signInMemberUi(page: Page, email: string): Promise<void> {
   await page.goto('/entrar');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha', { exact: true }).fill(memberPassword);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByLabel(/^(E-mail|Email)$/u).fill(email);
+  await page.getByLabel(/^(Senha|Password)$/u, { exact: true }).fill(memberPassword);
+  await page.getByRole('button', { name: /^(Entrar|Sign in)$/u }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
 }
 

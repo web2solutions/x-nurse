@@ -79,7 +79,7 @@ export function App() {
       {/* The public shares of 012/FR-040, FR-041 open without a session. */}
       <Route path="/p/protocolo/:token" element={<PublicProtocolPage />} />
       <Route path="/p/agenda/:token" element={<PublicCalendarPage />} />
-      {/* Former professional addresses open the customer sign-in (027/FR-012). */}
+      {/* Former professional addresses open the customer sign-in (032/FR-001). */}
       <Route path="/profissional/entrar" element={<Navigate to="/entrar" replace />} />
       <Route path="/profissional/cadastro" element={<Navigate to="/criar-conta" replace />} />
       <Route path="/profissional/esqueci-a-senha" element={<Navigate to="/esqueci-a-senha" replace />} />
@@ -122,8 +122,8 @@ export function App() {
         <Route path="/treinos/social" element={<TrainingSocialPage />} />
         <Route path="/treinos/ajustes" element={<TrainingSettingsPage />} />
         <Route path="/treinos/ranking" element={<RankingPage />} />
-        <Route path="/aparencia" element={<WritingPage area="looksmaxxing" />} />
-        <Route path="/blogs" element={<WritingPage area="blog" />} />
+        <Route path="/aparencia" element={<WritingPage area={'looksmaxxing'} />} />
+        <Route path="/blogs" element={<WritingPage area={'blog'} />} />
         <Route path="/estimativa" element={<EstimatePage />} />
         <Route path="/comparar" element={<ComparePage />} />
         <Route path="/atendimento" element={<AttendanceListPage />} />

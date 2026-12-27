@@ -6,6 +6,7 @@ import {
   readDay, resetAttempts, seedFood, signInMemberUi,
   site, withFoodCatalogWrite,
 } from './nutrition-support';
+import { ptPublicPath, ptSite } from './origins';
 import { withLaunchState } from './training-support';
 
 // Spec 017 (XNU-207): one Brazilian food and one American food from the ketogenic batch
@@ -225,8 +226,8 @@ test('008/T-123 a later keto import collapses an existing twin, keeping its sour
         );
         expect(mapped.rows).toEqual([{ food_id: oldId }, { food_id: oldId }]);
         await page.goto(`${ptSite(site, '/alimentos')}?q=Truta`);
-        await expect(page.locator(`[href="/alimentos/${oldId}"]`).first()).toBeVisible();
-        await expect(page.locator(`[href="/alimentos/${duplicate}"]`)).toHaveCount(0);
+        await expect(page.locator(`[href="${ptPublicPath(`/alimentos/${oldId}`)}"]`).first()).toBeVisible();
+        await expect(page.locator(`[href="${ptPublicPath(`/alimentos/${duplicate}`)}"]`)).toHaveCount(0);
       } finally {
         await client.query('DELETE FROM food_source_ids WHERE source_id = $1', [alternate]);
         await client.query(

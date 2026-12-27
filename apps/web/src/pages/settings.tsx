@@ -24,21 +24,21 @@ import { say } from '../say';
 
 const failure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
-  if (code === 'validation_failed') return 'Revise o nome (até 80 caracteres) e o fuso horário.';
-  if (code === 'owner_only') return 'Somente o dono do grupo muda as configurações.';
-  if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
-  if (code === 'reauth_failed') return 'A senha atual está incorreta.';
-  return 'Não foi possível concluir. Tente de novo.';
+  if (code === 'validation_failed') return say('Revise o nome (até 80 caracteres) e o fuso horário.');
+  if (code === 'owner_only') return say('Somente o dono do grupo muda as configurações.');
+  if (code === 'unauthorized') return say('Sua sessão terminou. Entre de novo.');
+  if (code === 'reauth_failed') return say('A senha atual está incorreta.');
+  return say('Não foi possível concluir. Tente de novo.');
 };
 
 const windowFailure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
-  if (code === 'window_invalid') return 'Janelas inválidas: revise sobreposição e a ordem dos horários.';
-  if (code === 'windows_required') return 'O grupo precisa de ao menos uma janela.';
-  if (code === 'validation_failed') return 'Revise nomes e horários (HH:MM; o fim pode ser 24:00).';
-  if (code === 'owner_only') return 'Somente o dono do grupo muda as janelas do grupo.';
-  if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
-  return 'Não foi possível concluir. Tente de novo.';
+  if (code === 'window_invalid') return say('Janelas inválidas: revise sobreposição e a ordem dos horários.');
+  if (code === 'windows_required') return say('O grupo precisa de ao menos uma janela.');
+  if (code === 'validation_failed') return say('Revise nomes e horários (HH:MM; o fim pode ser 24:00).');
+  if (code === 'owner_only') return say('Somente o dono do grupo muda as janelas do grupo.');
+  if (code === 'unauthorized') return say('Sua sessão terminou. Entre de novo.');
+  return say('Não foi possível concluir. Tente de novo.');
 };
 
 /** The signed-in password change (002/FR-027..FR-030): the current password re-authenticates
@@ -55,13 +55,13 @@ const sessionFailure = (error: unknown) => {
 const passwordFailure = (error: unknown) => {
   const code = error instanceof ApiFailure ? error.code : '';
   const fields = error instanceof ApiFailure ? error.fields : [];
-  if (code === 'invalid_credentials') return 'A senha atual está incorreta.';
-  if (code === 'password_breached') return 'Esta senha é muito comum. Escolha uma frase longa e única.';
+  if (code === 'invalid_credentials') return say('A senha atual está incorreta.');
+  if (code === 'password_breached') return say('Esta senha é muito comum. Escolha uma frase longa e única.');
   if (code === 'validation_failed' && fields.includes('password')) {
-    return 'A senha nova precisa ter de 12 a 128 caracteres.';
+    return say('A senha nova precisa ter de 12 a 128 caracteres.');
   }
-  if (code === 'unauthorized') return 'Sua sessão terminou. Entre de novo.';
-  return 'Não foi possível alterar a senha. Tente de novo.';
+  if (code === 'unauthorized') return say('Sua sessão terminou. Entre de novo.');
+  return say('Não foi possível alterar a senha. Tente de novo.');
 };
 
 type WindowRow = { key: string; name: string; startsAt: string; endsAt: string };
@@ -155,7 +155,7 @@ export function SettingsPage() {
       confirmationMode: mode,
     }).then((settings) => {
       setSaved(settings);
-      setNotice('Configurações salvas.');
+      setNotice(say('Configurações salvas.'));
     }, (problem: unknown) => setError(failure(problem)));
   };
 
@@ -179,7 +179,7 @@ export function SettingsPage() {
     void call.then((windows) => {
       setOwnWindows(!windowsOwner && rows.length > 0);
       setWindowRows(rowsOf(windows));
-      setNotice(windowsOwner ? 'Janelas do grupo salvas.' : 'Suas janelas foram salvas.');
+      setNotice(windowsOwner ? say('Janelas do grupo salvas.') : say('Suas janelas foram salvas.'));
     }, (problem: unknown) => setError(windowFailure(problem)));
   };
 
@@ -189,7 +189,7 @@ export function SettingsPage() {
     void api.saveWindows(token, []).then((windows) => {
       setOwnWindows(false);
       setWindowRows(rowsOf(windows));
-      setNotice('Você voltou a usar as janelas do grupo.');
+      setNotice(say('Você voltou a usar as janelas do grupo.'));
     }, (problem: unknown) => setError(windowFailure(problem)));
   };
 
@@ -205,7 +205,7 @@ export function SettingsPage() {
     }).then(() => {
       form.reset();
       setNextPassword('');
-      setNotice('Senha alterada. As outras sessões foram encerradas.');
+      setNotice(say('Senha alterada. As outras sessões foram encerradas.'));
     }, (problem: unknown) => setError(passwordFailure(problem)));
   };
 
@@ -262,15 +262,15 @@ export function SettingsPage() {
             <ol className="space-y-2">
               {windowRows.map((row, index) => (
                 <li key={row.key} data-testid="window-row" className="flex flex-wrap items-center gap-2">
-                  <Input aria-label={`Nome da janela ${index + 1}`} className="w-36" maxLength={40} value={row.name} onChange={(event) => changeRow(index, 'name', event.currentTarget.value)} />
-                  <TimeField aria-label={`Início da janela ${index + 1}`} className="w-28" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.target.value)} />
+                  <Input aria-label={`${say('Nome da janela ')}${index + 1}`} className="w-36" maxLength={40} value={row.name} onChange={(event) => changeRow(index, 'name', event.currentTarget.value)} />
+                  <TimeField aria-label={`${say('Início da janela ')}${index + 1}`} className="w-28" value={row.startsAt} onChange={(event) => changeRow(index, 'startsAt', event.target.value)} />
                   <span className="text-sm text-subtle">{say('até')}</span>
-                  <TimeField aria-label={`Fim da janela ${index + 1}`} className="w-28" allowMidnight value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.target.value)} />
+                  <TimeField aria-label={`${say('Fim da janela ')}${index + 1}`} className="w-28" allowMidnight value={row.endsAt} onChange={(event) => changeRow(index, 'endsAt', event.target.value)} />
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
-                    aria-label={`Remover janela ${row.name || index + 1}`}
+                    aria-label={`${say('Remover janela ')}${row.name || index + 1}`}
                     disabled={windowRows.length <= 1}
                     onClick={() => setWindowRows((rows) => (rows ?? [])
                       .filter(({ key }) => key !== row.key))}
@@ -383,7 +383,7 @@ export function SettingsPage() {
                 email: String(data.get('nextEmail') ?? ''),
                 password: String(data.get('emailPassword') ?? '') || undefined,
               }).then(() => {
-                setNotice('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.');
+                setNotice(say('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.'));
               }, (problem: unknown) => setError(failure(problem)));
             }}
           >
@@ -399,11 +399,11 @@ export function SettingsPage() {
             ) : null}
             {googleLinked && !hasPassword ? (
               <GoogleSignIn
-                onError={() => setError('Não foi possível confirmar com o Google. Tente de novo.')}
+                onError={() => setError(say('Não foi possível confirmar com o Google. Tente de novo.'))}
                 onToken={(idToken) => {
                   const email = (document.querySelector('[name="nextEmail"]') as HTMLInputElement | null)?.value ?? '';
                   void api.changeEmail(token, { email, idToken }).then(() => {
-                    setNotice('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.');
+                    setNotice(say('Enviamos um link para o e-mail novo. O endereço atual continua até você confirmar.'));
                   }, (problem: unknown) => setError(failure(problem)));
                 }}
               />
@@ -472,7 +472,7 @@ export function SettingsPage() {
           ) : null}
           {googleLinked && !hasPassword ? (
             <GoogleSignIn
-              onError={() => setSessionError('Não foi possível confirmar com o Google. Tente de novo.')}
+              onError={() => setSessionError(say('Não foi possível confirmar com o Google. Tente de novo.'))}
               onToken={(idToken) => {
                 const target = ending;
                 if (!target) return;
@@ -520,7 +520,7 @@ export function SettingsPage() {
               anchor.click();
               URL.revokeObjectURL(href);
               setExporting(false);
-              setNotice('Exportação baixada. O link não vale de novo.');
+              setNotice(say('Exportação baixada. O link não vale de novo.'));
             }, (problem: unknown) => setError(failure(problem)));
           }}
         >
@@ -532,7 +532,7 @@ export function SettingsPage() {
           ) : null}
           {googleLinked && !hasPassword ? (
             <GoogleSignIn
-              onError={() => setError('Não foi possível confirmar com o Google. Tente de novo.')}
+              onError={() => setError(say('Não foi possível confirmar com o Google. Tente de novo.'))}
               onToken={(idToken) => {
                 void api.requestGroupExport(token, { idToken }).then(async (link) => {
                   const payload = await api.downloadGroupExport(token, link.token);
@@ -544,7 +544,7 @@ export function SettingsPage() {
                   anchor.click();
                   URL.revokeObjectURL(href);
                   setExporting(false);
-                  setNotice('Exportação baixada. O link não vale de novo.');
+                  setNotice(say('Exportação baixada. O link não vale de novo.'));
                 }, (problem: unknown) => setError(failure(problem)));
               }}
             />
@@ -580,7 +580,7 @@ export function SettingsPage() {
           ) : null}
           {googleLinked && !hasPassword ? (
             <GoogleSignIn
-              onError={() => setError('Não foi possível confirmar com o Google. Tente de novo.')}
+              onError={() => setError(say('Não foi possível confirmar com o Google. Tente de novo.'))}
               onToken={(idToken) => {
                 void api.closeAccount(token, { idToken }).then(async () => {
                   await navigate('/entrar', { replace: true });

@@ -1,3 +1,4 @@
+import type { Locale } from '@x-nurse/i18n';
 import Link from 'next/link';
 import {
   ArrowUpRight, Atom, CalendarRange, Clock, Repeat, Scale, Syringe,
@@ -6,10 +7,11 @@ import { Badge, PublishedText } from '@x-nurse/ui';
 import {
   ChainArt, MoleculeThumb, PropArt, readableChain,
 } from '@x-nurse/ui/scenes';
+import { siteSay } from '../lib/site-say';
 import type { HarmDomain } from '../lib/harm-items';
 import { cardProp } from '../lib/card-prop';
 import { cardLead } from '../lib/card-copy';
-import { localText, productHref, type Product } from '../lib/catalog';
+import { localText, publicProductHref, type Product } from '../lib/catalog';
 import { itemFacts, type FactName } from '../lib/item-facts';
 import { structureFits } from '../lib/domain-guides';
 import { CatalogGlyph } from './catalog-art';
@@ -23,18 +25,19 @@ const factIcons: Record<FactName, typeof Clock> = {
 };
 
 export function ProductCard({
-  p, category, kind, domain,
+  p, category, kind, domain, locale,
 }: {
   p: Product; category: string;
   /** What the item is, in a list that mixes types (023/FR-007). */
   kind?: string;
   /** What the site knows of harm control, for the signal of its items. */
   domain?: HarmDomain;
+  locale: Locale;
 }) {
   const lead = cardLead(PublishedText.plain(localText(p.texts, 'summary')))
     || cardLead(p.index?.mechanism ?? '');
   const chain = p.type === 'peptide' ? readableChain(p.index?.sequence) : null;
-  const shownFacts = itemFacts(p, category).slice(0, 4);
+  const shownFacts = itemFacts(p, category, locale).slice(0, 4);
   const prop = cardProp(p, domain);
   const flat = chain ? (
     <ChainArt tokens={chain} className="relative max-h-28 w-[82%] transition-transform group-hover:scale-105 motion-reduce:transition-none" />
@@ -47,24 +50,24 @@ export function ProductCard({
     <PropArt prop={prop} className="relative h-40 transition-transform group-hover:scale-110 motion-reduce:transition-none" />
   ) : flat;
   return (
-    <Link href={productHref(p)} className="public-surface-hover group flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
+    <Link href={publicProductHref(locale, p)} className="public-surface-hover group flex w-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:bg-elevated/40" data-design="product-card">
       <div className="relative flex h-48 items-center justify-center border-b border-border bg-surface">
         <div className="bg-grid absolute inset-0 opacity-30" aria-hidden />
         {structureFits(p) ? (
           <MoleculeThumb source={`/molecula/${p.slug}`} poster={drawing} className="size-full" />
         ) : drawing}
         {structureFits(p) ? (
-          <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-border bg-background/80 px-2 py-0.5 text-[11px] text-muted">Estrutura 3D</span>
+          <span className="pointer-events-none absolute left-3 top-3 rounded-full border border-border bg-background/80 px-2 py-0.5 text-[11px] text-muted">{siteSay(locale, 'Estrutura 3D')}</span>
         ) : null}
         {p.facts.evidenceGrade ? (
-          <Badge variant={gradeVariant(p.facts.evidenceGrade)} className="absolute right-3 top-3">Evidência {p.facts.evidenceGrade}</Badge>
+          <Badge variant={gradeVariant(p.facts.evidenceGrade)} className="absolute right-3 top-3">{siteSay(locale, 'Evidência')} {p.facts.evidenceGrade}</Badge>
         ) : null}
       </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs text-muted">
-              {kind ? <span className="font-semibold text-foreground">{kind}</span> : category}
+              {kind ? <span className="font-semibold text-foreground">{siteSay(locale, kind)}</span> : category}
               {p.index?.peptideClass ? <span> · {p.index.peptideClass}</span> : null}
             </p>
             <h3 className="public-display mt-1 text-lg font-semibold tracking-tight group-hover:text-primary">{p.name}</h3>
@@ -78,10 +81,10 @@ export function ProductCard({
               const Icon = factIcons[label];
               return (
               <div key={label} className="min-w-0">
-                <dt className="text-[11px] uppercase tracking-wide text-muted">{label}</dt>
+                <dt className="text-[11px] uppercase tracking-wide text-muted">{siteSay(locale, label)}</dt>
                 <dd className="mt-0.5 flex items-center gap-1.5 text-sm">
                   <Icon className="size-3.5 shrink-0 text-primary" aria-hidden />
-                  <span className="truncate">{value}</span>
+                  <span className="truncate">{siteSay(locale, value)}</span>
                 </dd>
               </div>
               );

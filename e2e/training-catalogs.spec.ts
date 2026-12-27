@@ -27,24 +27,24 @@ test('AC-015.1 footer opens real noindex catalogs and their details before launc
 
     await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Exercícios' }).click();
-    await expect(page).toHaveURL(/\/exercicios$/u, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/pt\/exercises$/u, { timeout: 30_000 });
     expect(await page.content()).toContain('noindex');
     // The site runs in dev mode here: a parallel run can trigger a recompile whose full
     // reload cancels the in-flight client navigation, so the click retries until the
     // detail URL commits; the heading assertion itself stays exact.
     await expect(async () => {
       await page.getByRole('link', { name: new RegExp(exerciseName, 'u') }).click();
-      await page.waitForURL(new RegExp(`/exercicios/${encodeURIComponent(normalized)}$`, 'u'), { timeout: 10_000 });
+      await page.waitForURL(new RegExp(`/pt/exercises/${encodeURIComponent(normalized)}$`, 'u'), { timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
     await expect(page.getByRole('heading', { level: 1, name: exerciseName })).toBeVisible();
 
     await page.goto(ptSite(site, '/'));
     await page.locator('footer').getByRole('link', { name: 'Programas' }).click();
-    await expect(page).toHaveURL(/\/programas$/u, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/pt\/programs$/u, { timeout: 30_000 });
     expect(await page.content()).toContain('noindex');
     await expect(async () => {
       await page.getByRole('link', { name: new RegExp(programTitle, 'u') }).last().click();
-      await page.waitForURL(new RegExp(`/programas/${programId}$`, 'u'), { timeout: 10_000 });
+      await page.waitForURL(new RegExp(`/pt/programs/${programId}$`, 'u'), { timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
     await expect(page.getByRole('heading', { level: 1, name: programTitle })).toBeVisible();
 
@@ -108,10 +108,10 @@ test('AC-015.3 launched catalogs and sitemap include only eligible details', asy
     await expect(page.getByText(hiddenProgram)).toHaveCount(0);
 
     const xml = await (await page.request.get(`${site}/sitemap.xml`)).text();
-    expect(xml).toContain('/exercicios</loc>');
-    expect(xml).toContain('/programas</loc>');
-    expect(xml).toContain(`/programas/${visibleProgramId}`);
-    expect(xml).not.toContain(`/programas/${hiddenProgramId}`);
+    expect(xml).toContain('/pt/exercises</loc>');
+    expect(xml).toContain('/pt/programs</loc>');
+    expect(xml).toContain(`/pt/programs/${visibleProgramId}`);
+    expect(xml).not.toContain(`/pt/programs/${hiddenProgramId}`);
   });
 });
 

@@ -3,23 +3,21 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
+import { requestLocale } from '../../lib/site-request-locale';
 import { domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
 import { siteSay } from '../../lib/site-say';
 import SiteLocale from '../../lib/site-locale';
+import { guideStage, sheetStage } from './guide-stage';
 
-/** Item-page scene: tall enough to operate, short enough for one laptop glance (005/FR-032). */
-export const sheetStage = 'h-48 min-h-48 max-h-48';
-
-/** Domain-guide first screen: title, scene, and the list button share 1280×800 (005/FR-032). */
-export const guideStage = 'h-[min(calc(100dvh-26rem),22rem)] min-h-48';
+export { guideStage, sheetStage };
 
 export function Heading({ id, children }: { id: string; children: ReactNode }) {
   return <h2 id={id} className="public-display px-4 text-center text-3xl sm:text-6xl">{children}</h2>;
 }
 
 /** The page of one domain guide: its toy, the domain at a glance, and short answers. */
-export function GuideFrame({
+export async function GuideFrame({
   kind, list, action, toy, questions, children,
 }: {
   kind: DomainKind;
@@ -30,6 +28,8 @@ export function GuideFrame({
   questions: [string, string][];
   children: ReactNode;
 }) {
+  const locale = await requestLocale();
+
   const { color, line } = domainGuides[kind];
   return (
     <main style={{ '--domain': color } as CSSProperties} data-design="domain-guide" data-domain-guide={kind}>
@@ -43,12 +43,12 @@ export function GuideFrame({
       </section>
       {children}
       <section className="mx-auto max-w-3xl px-4 py-16" aria-labelledby="perguntas">
-        <h2 id="perguntas" className="public-display text-3xl sm:text-5xl">Perguntas rápidas</h2>
+        <h2 id="perguntas" className="public-display text-3xl sm:text-5xl">{siteSay(locale, 'Perguntas rápidas')}</h2>
         <dl className="mt-8 divide-y divide-border border-y border-border">
           {questions.map(([question, answer]) => (
             <div key={question} className="py-5">
-              <dt className="text-lg font-semibold">{question}</dt>
-              <dd className="mt-1 text-muted">{answer}</dd>
+              <dt className="text-lg font-semibold">{siteSay(locale, question)}</dt>
+              <dd className="mt-1 text-muted">{siteSay(locale, answer)}</dd>
             </div>
           ))}
         </dl>

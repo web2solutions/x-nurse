@@ -99,7 +99,7 @@ export function formatDate(moment: Date): string {
   if (FormatLocale.current() === 'en') {
     return EnglishFormat.date(moment);
   }
-  return moment.toLocaleDateString('pt-BR');
+  return moment.toLocaleDateString(FormatLocale.tag());
 }
 
 /** An ISO day (`2026-12-12`) rendered as the member reads it. */

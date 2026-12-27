@@ -26,11 +26,11 @@ export default class CopyBook {
     if (!pair) {
       return source;
     }
-    const chosen = pair[locale].trim();
-    if (chosen !== '') {
+    const chosen = pair[locale];
+    if (chosen.trim() !== '') {
       return chosen;
     }
-    const other = (locale === 'en' ? pair.pt : pair.en).trim();
-    return other !== '' ? other : source.trim();
+    const other = locale === 'en' ? pair.pt : pair.en;
+    return other.trim() !== '' ? other : source;
   }
 }

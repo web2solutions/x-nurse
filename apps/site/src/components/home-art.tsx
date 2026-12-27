@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { siteSay } from '../lib/site-say';
+import { requestLocale } from '../lib/site-request-locale';
 
 /**
  * Illustrations of the home page (005/FR-027): one emblem and one scene per role.
@@ -107,13 +109,15 @@ function Scene({ role, className, children }: ArtProps & { role: RoleKey; childr
 }
 
 /** A meal on a kitchen scale, its three macro arcs, and the published per-100 g card. */
-function NutritionScene({ className }: ArtProps) {
+async function NutritionScene({ className }: ArtProps) {
+  const locale = await requestLocale();
+
   return (
     <Scene role="nutrition" className={className}>
       <ellipse cx="200" cy="316" rx="150" ry="10" className="fill-background" />
       <path d="M96 262h208l22 46a8 8 0 0 1-8 9H82a8 8 0 0 1-8-9Z" className="fill-elevated" {...line} strokeWidth="2.5" />
       <rect x="160" y="276" width="80" height="27" rx="6" className="fill-background" {...line} strokeWidth="2" />
-      <text x="200" y="295" textAnchor="middle" fill="currentColor" fontSize="15" fontFamily="var(--font-mono)">100 g</text>
+      <text x="200" y="295" textAnchor="middle" fill="currentColor" fontSize="15" fontFamily="var(--font-mono)">{siteSay(locale, '100 g')}</text>
       <path d="M126 250h148" {...line} strokeWidth="6" />
       <circle cx="200" cy="138" r="112" className="fill-card" stroke="currentColor" strokeOpacity=".35" strokeWidth="2" />
       <circle cx="200" cy="138" r="76" className="fill-elevated" />
@@ -134,9 +138,9 @@ function NutritionScene({ className }: ArtProps) {
       <path d="M44 62v44a14 14 0 0 0 28 0V62M58 62v150" {...line} strokeWidth="4" />
       <g className="catalog-slide" style={{ animationDelay: '0.3s' }}>
         <rect x="338" y="44" width="124" height="176" rx="14" className="fill-card" {...line} strokeWidth="2.5" />
-        <text x="354" y="72" className="fill-foreground" fontSize="13" fontWeight="600">por 100 g</text>
+        <text x="354" y="72" className="fill-foreground" fontSize="13" fontWeight="600">{siteSay(locale, 'por 100 g')}</text>
         <path d="M354 84h92" stroke="currentColor" strokeOpacity=".35" strokeWidth="1.5" />
-        {['Proteína', 'Carboidrato', 'Gordura'].map((label, index) => (
+        {[siteSay(locale, 'Proteína'), siteSay(locale, 'Carboidrato'), siteSay(locale, 'Gordura')].map((label, index) => (
           <g key={label}>
             <text x="354" y={106 + index * 36} className="fill-muted" fontSize="11">{label}</text>
             <path d={`M354 ${116 + index * 36}h92`} stroke="currentColor" strokeOpacity=".18" strokeWidth="6" strokeLinecap="round" />
@@ -191,7 +195,9 @@ function TrainingScene({ className }: ArtProps) {
 }
 
 /** A vial, a U-100 syringe, and the week of a protocol being checked. */
-function CompoundsScene({ className }: ArtProps) {
+async function CompoundsScene({ className }: ArtProps) {
+  const locale = await requestLocale();
+
   return (
     <Scene role="compounds" className={className}>
       <ellipse cx="132" cy="316" rx="112" ry="10" className="fill-background" />
@@ -222,7 +228,7 @@ function CompoundsScene({ className }: ArtProps) {
           <path d="M328 242v36M250 260h-26M224 244v32M406 252h14v16h-14M420 260h44" />
         </g>
         <path d={Array.from({ length: 7 }, (_, index) => `M${270 + index * 19} 242v${index % 3 === 2 ? 16 : 9}`).join('')} {...line} strokeWidth="2" />
-        <text x="345" y="298" textAnchor="middle" fill="currentColor" fontSize="13" fontFamily="var(--font-mono)">U-100</text>
+        <text x="345" y="298" textAnchor="middle" fill="currentColor" fontSize="13" fontFamily="var(--font-mono)">{siteSay(locale, 'U-100')}</text>
       </g>
     </Scene>
   );
@@ -267,7 +273,7 @@ const scenes = {
   performance: PerformanceScene,
 } satisfies Record<RoleKey, (props: ArtProps) => ReactNode>;
 
-export function RoleScene({ role, className }: ArtProps & { role: RoleKey }) {
+export async function RoleScene({ role, className }: ArtProps & { role: RoleKey }) {
   const Art = scenes[role];
   return <Art className={className} />;
 }

@@ -4,7 +4,7 @@ import {
   api, bearer, changeSetFile, createOperator, db, importPrograms, memberToken, newEmail,
   openDraft, openNewRoutine, openTraining, resetAttempts, seedProgram, signInMemberUi,
   signInOperatorUi,
-  signUpMember, site, withLaunchState,
+  signUpMember, site, ptSite, withLaunchState,
 } from './training-support';
 
 // 007/T-110: programs and routines — import, catalog, detached copies, backoffice edits, and
