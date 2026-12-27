@@ -16,7 +16,7 @@ test('public routes expose the approved visual shell and honest home preview', a
   test.setTimeout(120_000);
   await ['/', '/calculadoras', '/peptideos', '/termos', '/privacidade', '/em-breve?de=guia'].reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     await expect(page.locator('body.public-site')).toHaveCount(1);
     await expect(page.locator('header[data-design="public-shell"]')).toHaveCount(1);
     await expect(page.locator('footer[data-design="public-footer"]')).toHaveCount(1);
@@ -41,7 +41,7 @@ test('each public page family exposes its visual contract at desktop and mobile 
 
   await families.reduce(async (previous, [path, design]) => {
     await previous;
-    const response = await page.goto(`${site}${path}`);
+    const response = await page.goto(ptSite(site, path));
     expect(response?.status(), `${path} should render`).toBe(path === '/pagina-que-nao-existe' ? 404 : 200);
     await expect(page.locator(`[data-design="${design}"]`)).toHaveCount(1);
   }, Promise.resolve());

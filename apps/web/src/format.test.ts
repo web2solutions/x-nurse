@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import {
+  beforeEach, describe, expect, it,
+} from 'bun:test';
 import {
   EnglishFormat, FormatLocale, formatDate, formatDay, formatKg, formatNumber, formatNutrient,
 } from './format';

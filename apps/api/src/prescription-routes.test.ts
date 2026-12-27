@@ -64,7 +64,9 @@ describe('prescription suggestions (025)', () => {
     new RegExp(`${fragment}#([\\w-]+)`, 'u').exec(sent.at(-1)!.Text)![1]!
   );
 
-  const accessToken = async (credentials: { email: string; password: string; timeZone: string }) => {
+  const accessToken = async (credentials: {
+    email: string; password: string; timeZone: string;
+  }) => {
     const signed = await call('POST', '/v1/app/auth/sign-in', undefined, credentials);
     const step = await signed.json() as {
       accessToken?: string; status?: string; ticket?: string; secret?: string;
