@@ -43,6 +43,8 @@ import {
   UuidSource,
 } from '@x-nurse/adapters';
 import type { NutritionGoal, ProfileActivity } from '@x-nurse/domain';
+import AccountTypesDemo from './account-types-demo.ts';
+import { demoPassword, localDemoPassword } from './demo-access.ts';
 import NutritionDemo, { demoDiaryDays } from './nutrition-demo.ts';
 import TrainerDemo from './trainer-demo.ts';
 import demoPrograms from './demo-programs.ts';
@@ -390,17 +392,19 @@ export const demoWeight = (current: number, drift: number, back: number): number
  * customer stocks three peptides, two steroids, and three supplements, logs a meal day, keeps
  * a training plan, opens daily protocols, confirms doses, finishes a session, and records
  * two weeks of weight (006/FR-023). An open cycle with no dose gets a daily 08:00 slot.
- * Production never creates them. A second run leaves what is already in place, and fills
- * an open cycle that still has no dose or time.
+ * Production creates them only with its own DEMO_PASSWORD (035/FR-004). A second run
+ * leaves what is already in place, and fills an open cycle that still has no dose or time.
  */
 export default class UsageDemo {
-  static readonly password = 'x-nurse-local-seed';
+  static readonly password = localDemoPassword;
 
   static readonly customerEmail = people[0]!.email;
 
   static readonly operatorEmail = 'admin@x-nurse.test';
 
   readonly #breached: BreachList;
+
+  #password = localDemoPassword;
 
   readonly #clock = new SystemClock();
 
@@ -415,12 +419,14 @@ export default class UsageDemo {
     owner: Database | null,
     env: Record<string, string | undefined>,
   ): Promise<DemoReport> {
-    if (env.APP_ENV === 'production' || env.NODE_ENV === 'production') {
+    const password = demoPassword(env);
+    if (password === null) {
       return { ...empty, skipped: 'production' };
     }
-    if (this.#breached.isBreached(UsageDemo.password)) {
-      throw new Error('seed: the local demo password is on the breached list.');
+    if (this.#breached.isBreached(password)) {
+      throw new Error('seed: the demo password is on the breached list.');
     }
+    this.#password = password;
     if (!await catalogReady(database)) {
       return { ...empty, skipped: 'catalog' };
     }
@@ -440,13 +446,16 @@ export default class UsageDemo {
     }, Promise.resolve());
     await this.#social(database, accountIds);
     await UsageDemo.#programs(database, this.#clock, this.#ids);
+    const types = new AccountTypesDemo(this.#breached, this.#clock, this.#ids);
+    await types.family(database, async (email) => (await this.#account(database, email)).account);
     if (owner) {
       const created = await demoOperators.reduce(async (previous, operator) => (
-        await previous && insertOperator(owner, operator.email, UsageDemo.password, operator.roles)
+        await previous && insertOperator(owner, operator.email, password, operator.roles)
       ), Promise.resolve(true));
       report.operator = created;
       await UsageDemo.#supportCases(owner);
     }
+    await types.professionals(database, owner, password);
     return report;
   }
 
@@ -819,7 +828,7 @@ export default class UsageDemo {
       breached: this.#breached as never,
     });
     const registered = await signUp.register({
-      email, password: UsageDemo.password, timeZone: zone,
+      email, password: this.#password, timeZone: zone,
     });
     requireSeedStep(
       registered.status === 'confirmation_required',

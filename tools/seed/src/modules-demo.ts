@@ -8,6 +8,7 @@ import {
   PostgresInventoryStore, PostgresLabStore, PostgresOrderStore, PostgresProgressStore,
   PostgresScheduleStore, PostgresSharingStore, RandomTokens, SystemClock, UuidSource,
 } from '@x-nurse/adapters';
+import { demoPassword } from './demo-access.ts';
 import { demoWeight, requireSeedStep } from './usage-demo.ts';
 
 type Database = ConstructorParameters<typeof PostgresAuthStore>[0];
@@ -124,8 +125,8 @@ const demoPdf = Buffer.from(
 /**
  * Demo data of the five modules of 012, on the group of cliente@x-nurse.test: a protocol with
  * detail, an adjustment, and 30 days of doses; weight records with photos; lab results; orders
- * in every state; a protocol link and a calendar token. Production never creates them. Each
- * block checks its own marker, so a second run changes nothing.
+ * in every state; a protocol link and a calendar token. Production creates them only
+ * with DEMO_PASSWORD. Each block checks its own marker, so a second run changes nothing.
  */
 export default class ModulesDemo {
   readonly #clock = new SystemClock();
@@ -137,7 +138,7 @@ export default class ModulesDemo {
     owner: Database | null,
     env: Record<string, string | undefined>,
   ): Promise<ModulesReport> {
-    if (env.APP_ENV === 'production' || env.NODE_ENV === 'production') {
+    if (demoPassword(env) === null) {
       return { ...empty, skipped: 'production' };
     }
     if (!owner) {

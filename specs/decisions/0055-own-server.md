@@ -32,10 +32,10 @@ and the pinned Bun.
   of the site and of the backoffice.
 - **Database.** PostgreSQL 16 of the Ubuntu archive, on the local address. Roles and row-level
   security do not change. The client made for the transaction pooler is removed.
-- **Release.** Verification stays as it is. A workflow started by hand replaces
+- **Release.** Verification stays as it is. A workflow that a green `main` starts replaces
   `deploy-vercel.yml`: it confirms the gates, builds one package on Linux x86_64, and publishes
-  it with its checksum. It holds no key of the server. An administrator then runs one command
-  on the server, which downloads the package, checks it, backs up, migrates, seeds, starts it,
+  it with its checksum. It holds no key of the server. The server then looks for
+  the package each minute (owner, 2026-12-27, spec 035/FR-005) and runs one command, which downloads the package, checks it, backs up, migrates, seeds, starts it,
   checks its health, and returns to the previous version on failure. Migrations stay additive
   (0041).
 - **Schedule.** systemd timers call the `/v1/jobs/*` routes on the local address.

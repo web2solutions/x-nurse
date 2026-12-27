@@ -1,0 +1,34 @@
+# 035/FR-017 (T-038), written by infra/server/setup.sh: the public side of the panel. It has no rights
+# over the server, and asks the agent by a local socket.
+[Unit]
+Description=X-Nurse panel
+After=network.target xnurse-panel-agent.service
+Wants=xnurse-panel-agent.service
+
+[Service]
+User=xnurse-panel
+Group=xnurse-panel
+StateDirectory=xnurse-panel
+StateDirectoryMode=0700
+ExecStart=/opt/xnurse/bun/current/bun /usr/local/lib/xnurse/panel/panel.js
+Restart=always
+RestartSec=2
+MemoryMax=400M
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

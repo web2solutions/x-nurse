@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "include": [
     "infra/**/*.mjs",
+    "infra/**/*.ts",
     "apps/*/src/**/*.ts",
     "apps/backoffice-web/middleware.js",
     "packages/*/src/**/*.ts",

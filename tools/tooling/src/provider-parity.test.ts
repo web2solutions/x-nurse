@@ -196,7 +196,7 @@ describe('a failure stops the run (026/FR-011, XNU-446)', () => {
 
 describe('workflow supply chain (026/NFR-002)', () => {
   const directory = '.github/workflows';
-  const workflows = readdirSync(directory).filter((file) => file.endsWith('.yml'));
+  const workflows = readdirSync(directory).filter((file) => file.endsWith('.yml')).sort();
 
   it('pins every action to a commit and limits the default permissions', () => {
     expect(workflows).toContain('ci.yml');
@@ -267,7 +267,7 @@ describe('workflow supply chain (026/NFR-002)', () => {
     });
     ['issue_comment', 'issues', 'pull_request_review', 'pull_request_review_comment', 'discussion', 'discussion_comment', 'fork']
       .forEach((event) => expect(by(event), event).toEqual([]));
-    expect(by('workflow_run').map(({ file }) => file)).toEqual(['deploy-vercel.yml']);
+    expect(by('workflow_run').map(({ file }) => file)).toEqual(['deploy-vercel.yml', 'release-package.yml']);
     expect(JSON.stringify(parsed)).not.toContain('self-hosted');
   });
 

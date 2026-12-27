@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ligar o celular · Painel X-Nurse</title>
+  <link rel="stylesheet" href="/painel.css">
+</head>
+<body class="door">
+  <main>
+    <h1>Ligue o seu celular</h1>
+    <p>Abra o aplicativo autenticador (Google Authenticator, 1Password ou outro) e leia o desenho.</p>
+    <div class="drawing" role="img" aria-label="Desenho para o aplicativo autenticador">{{desenho}}</div>
+    <p class="subtle">Sem câmera, digite esta chave: <code>{{chave}}</code></p>
+    <form method="post" action="/celular">
+      <p class="refusal" role="alert">{{mensagem}}</p>
+      <input name="passo" type="hidden" value="{{passo}}">
+      <label for="codigo">Código que o aplicativo mostra</label>
+      <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code"
+        pattern="[0-9 ]{6,7}" title="Seis dígitos" maxlength="7" required>
+      <button class="primary" type="submit">Concluir</button>
+    </form>
+  </main>
+</body>
+</html>

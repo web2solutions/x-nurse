@@ -42,6 +42,7 @@ module.exports = {
         'apps/backoffice-web/vite.config.ts',
         '**/*.test.ts',
         '**/*.test.tsx',
+        'infra/server/test/**',
         'tools/**',
       ],
     }],
@@ -49,7 +50,7 @@ module.exports = {
   overrides: [
     {
       // Tool entry points use explicit extensions without a bundler's module resolution.
-      files: ['tools/*/src/**/*.ts'],
+      files: ['tools/*/src/**/*.ts', 'infra/**/*.ts'],
       rules: {
         'import/extensions': ['error', 'ignorePackages', { ts: 'always', mjs: 'always' }],
       },

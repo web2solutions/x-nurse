@@ -20,6 +20,8 @@
 #   AGE_IDENTITY_FILE    private key, for restore; never on the product server
 #   RCLONE_TARGET        remote directory, such as "offsite:bucket/daily". Its credentials come
 #                        from the RCLONE_CONFIG_* variables. The bucket applies the 30 days.
+#                        "none" keeps the copy on the server only, for the copy before a migration
+#                        while the storage does not exist. It never counts as a success of `status`.
 #   KEEP_LOCAL           local copies to keep (default 2)
 #   MAX_AGE_HOURS        limit of `status` (default 26)
 
@@ -151,18 +153,23 @@ cmd_backup() {
   age -r "$AGE_RECIPIENT" -o "$partial.meta.age" "$partial.meta"
 
   # The remote copy comes first: a local file never stands for a copy that did not leave.
-  rclone copyto --immutable "$partial.meta.age" "$RCLONE_TARGET/$name.meta.age"
-  rclone copyto --immutable "$partial.dump.age" "$RCLONE_TARGET/$name.dump.age"
+  if [ "$RCLONE_TARGET" != none ]; then
+    rclone copyto --immutable "$partial.meta.age" "$RCLONE_TARGET/$name.meta.age"
+    rclone copyto --immutable "$partial.dump.age" "$RCLONE_TARGET/$name.dump.age"
+  fi
   mv "$partial.meta.age" "$BACKUP_DIR/$name.meta.age"
   mv "$partial.dump.age" "$BACKUP_DIR/$name.dump.age"
-  date -u +%s > "$partial.success"
-  mv "$partial.success" "$BACKUP_DIR/last-success"
-  rm -f "$BACKUP_DIR/last-failure"
+  if [ "$RCLONE_TARGET" != none ]; then
+    date -u +%s > "$partial.success"
+    mv "$partial.success" "$BACKUP_DIR/last-success"
+    rm -f "$BACKUP_DIR/last-failure"
+  fi
 
   while IFS= read -r file; do
     kept=$((kept + 1))
     if [ "$kept" -gt "$keep" ]; then rm -f "$file" "${file%.dump.age}.meta.age"; fi
   done < <(find "$BACKUP_DIR" -maxdepth 1 -name 'xnurse-*.dump.age' | sort -r)
+  if [ "$RCLONE_TARGET" = none ]; then echo "backup: $name kept on this server only ($found)"; return; fi
   echo "backup: $name sent ($found)"
 }
 

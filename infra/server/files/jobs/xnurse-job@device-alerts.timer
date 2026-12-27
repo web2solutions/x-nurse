@@ -1,0 +1,11 @@
+# 035/FR-008 (plan 2.9, T-021), written by infra/server/setup.sh.
+[Unit]
+Description=X-Nurse job device-alerts
+
+[Timer]
+OnCalendar=*-*-* *:*:30
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
