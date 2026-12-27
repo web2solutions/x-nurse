@@ -118,8 +118,12 @@ async function signIn(page: Page, roles: string, path: string): Promise<string> 
   const form = page.getByLabel('E-mail');
   const desk = page.getByTestId('operator-email');
   await expect(form.or(desk)).toBeVisible();
+  // A live session keeps the previous operator. Sign out before the requested role.
   if (await desk.isVisible()) {
-    return (await desk.innerText()).trim();
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(form).toBeVisible();
+    await page.goto(`${origins.backoffice}${path}`);
+    await expect(form).toBeVisible();
   }
   const email = createOperator(roles);
   await form.fill(email);
