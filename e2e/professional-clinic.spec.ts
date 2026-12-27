@@ -192,3 +192,96 @@ test('AC-009.4 AC-010.1 the professional writes plan and body on the chart and t
   await expect(page.getByTestId('grant-history')).toContainText(/plan|plano/iu);
   await expect(page.getByTestId('grant-history')).toContainText(/body|peso|weight/iu);
 });
+
+test('033 granted record write keeps existing sleep and note when only hunger changes', async ({ browser, request }) => {
+  const owner = await member(request, 'clinic-record-merge');
+  const proEmail = newEmail('clinic-record-merge-pro');
+  const proToken = await readyProfessional(request, proEmail, 'Record Merge Pro');
+  const { today } = await readDay(request, owner.token);
+  const note = 'Stored note for merge';
+  expect((await request.put(`${api}/v1/app/nutrition/check-ins`, {
+    headers: bearer(owner.token),
+    data: {
+      localDay: today, hunger: 2, energy: 3, digestion: 3, sleepHours: 8, note,
+    },
+  })).ok()).toBe(true);
+
+  const grantsPath = `${api}/v1/app/nutrition/professionals`;
+  const invited = await (await request.post(grantsPath, {
+    headers: bearer(owner.token),
+    data: { sections: ['record'], periodDays: 90 },
+  })).json() as { token: string; grant: { id: string } };
+  await request.post(`${api}/v1/professional/invitations`, {
+    headers: bearer(proToken), data: { token: invited.token },
+  });
+  await request.put(`${grantsPath}/${invited.grant.id}/confirmation`, {
+    headers: bearer(owner.token), data: {},
+  });
+
+  const page = await (await browser.newContext()).newPage();
+  await signInProfessionalUi(page, proEmail);
+  await page.goto(`/pacientes/${invited.grant.id}`);
+  await page.getByRole('tab', { name: 'Daily check-in' }).click();
+  await expect(page.getByTestId('granted-record-write')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('professional-record-sleep')).toHaveValue('8');
+  await expect(page.getByTestId('professional-record-note')).toHaveValue(note);
+  await page.getByTestId('professional-record-hunger').fill('4');
+  const save = page.waitForResponse(
+    (res) => res.request().method() === 'PUT'
+      && res.url().includes(`/v1/professional/people/${invited.grant.id}/record`),
+  );
+  await page.getByTestId('professional-record-save').click();
+  expect((await save).status()).toBe(204);
+
+  const record = await (await request.get(
+    `${api}/v1/professional/people/${invited.grant.id}/record`,
+    { headers: bearer(proToken) },
+  )).json() as { checkIns: { localDay: string; hunger: number; sleepHours: number; note: string }[] };
+  const day = record.checkIns.find((one) => one.localDay === today);
+  expect(day).toMatchObject({ hunger: 4, sleepHours: 8, note });
+});
+
+test('033 granted assessment write keeps existing allergies when only reason changes', async ({ browser, request }) => {
+  const owner = await member(request, 'clinic-assessment-merge');
+  const proEmail = newEmail('clinic-assessment-merge-pro');
+  const proToken = await readyProfessional(request, proEmail, 'Assessment Merge Pro');
+  const allergies = 'Peanut';
+  expect((await request.put(`${api}/v1/app/nutrition/assessment`, {
+    headers: bearer(owner.token),
+    data: {
+      reason: '', history: 'Prior history', allergies, restrictions: '', routine: '',
+    },
+  })).ok()).toBe(true);
+
+  const grantsPath = `${api}/v1/app/nutrition/professionals`;
+  const invited = await (await request.post(grantsPath, {
+    headers: bearer(owner.token),
+    data: { sections: ['assessment'], periodDays: 90 },
+  })).json() as { token: string; grant: { id: string } };
+  await request.post(`${api}/v1/professional/invitations`, {
+    headers: bearer(proToken), data: { token: invited.token },
+  });
+  await request.put(`${grantsPath}/${invited.grant.id}/confirmation`, {
+    headers: bearer(owner.token), data: {},
+  });
+
+  const page = await (await browser.newContext()).newPage();
+  await signInProfessionalUi(page, proEmail);
+  await page.goto(`/pacientes/${invited.grant.id}`);
+  await page.getByRole('tab', { name: 'Assessment' }).click();
+  await expect(page.getByTestId('granted-assessment-write')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('professional-assessment-allergies')).toHaveValue(allergies);
+  await page.getByTestId('professional-assessment-reason').fill('New reason only');
+  const save = page.waitForResponse(
+    (res) => res.request().method() === 'PUT'
+      && res.url().includes(`/v1/professional/people/${invited.grant.id}/assessment`),
+  );
+  await page.getByTestId('professional-assessment-save').click();
+  expect((await save).status()).toBe(204);
+
+  const assessment = await (await request.get(
+    `${api}/v1/professional/people/${invited.grant.id}/assessment`,
+    { headers: bearer(proToken) },
+  )).json() as { allergies: string; reason: string; history: string };
+  expect(assessment).toMatchObject({ allergies, reason: 'New reason only', history: 'Prior history' });
+});
