@@ -1,0 +1,289 @@
+#!/usr/bin/env bash
+# 035/FR-005, FR-006, NFR-002 (T-018): puts a verified package on the server, or returns to the version
+# before it. setup.sh installs it as `xnurse-release`. The administrator runs it with sudo:
+#
+#   xnurse-release COMMIT [--stop]   releases the package that release-package.yml built from COMMIT
+#   xnurse-release return [--stop]   goes back to the version that was in use before the present one
+#
+# A version that needs another Bun cannot be reloaded without a stop of some seconds. The command
+# refuses it without --stop, so that the administrator chooses the hour.
+#
+# Exit codes: 1, nothing in use changed. 3, the new version failed and the former one is back. 4, the
+# former one did not come back: look at `journalctl -u xnurse-api -u xnurse-site`.
+#
+# A return does not undo a migration, because migrations are additive (decision 0041). A failed migration
+# can leave part of it in the database, and the message then names the copy that was made before it.
+
+set -euo pipefail
+umask 022
+export LC_ALL=C
+
+root=/opt/xnurse
+lib="$(cd "$(dirname "$(readlink -f "$0")")" && pwd -P)"
+releases="$root/releases"
+current="$root/current"
+former="$root/former"
+downloads=/var/lib/xnurse/downloads
+work="$releases/.new"
+name_guard=/etc/xnurse/name-guard
+repository=web2solutions/x-nurse
+free_bytes=$((5 * 1024 * 1024 * 1024))
+kept=3
+allow_stop=""
+previous=""
+former_before=""
+switching=""
+migrating=""
+copy=""
+# A new version waits for the open requests of the former one. A return does not: it has 30 s in all
+# (NFR-002), and a request can last 35 s.
+release_grace=60
+return_grace=8
+
+# The terminal of the administrator can close in the middle, so the journal has every step too.
+say() { echo "xnurse-release: $1" 2>/dev/null || true; logger -t xnurse-release -- "$1" || true; }
+fail() { say "$1" >&2; exit "${2:-1}"; }
+
+# Its own session: Ctrl-C reaches this script, and never PM2 in the middle of a change.
+instances() { setsid --wait "$lib/instances.sh" "$@" 9>&-; }
+
+# The link never lacks a target, because it is replaced and not written again.
+point() { ln -sfn "$1" "$2.new" && mv -T "$2.new" "$2"; }
+
+bun_of() { echo "$root/bun/$(tr -d '\r\n' < "$1/.bun-version")"; }
+same_bun() { [ "$(readlink "$root/bun/current")" = "$(bun_of "$1")" ]; }
+running() { systemctl --quiet is-active xnurse-api && systemctl --quiet is-active xnurse-site; }
+
+# The services take seconds to start. A check that passes proves that every instance stays up.
+check_soon() {
+  local end=$((SECONDS + 40))
+  until instances check > /dev/null 2>&1; do
+    [ "$SECONDS" -lt "$end" ] || { instances check || true; return 1; }
+    sleep 1
+  done
+}
+
+stopped() { ! systemctl --quiet is-active xnurse-api xnurse-site && ! systemctl show -p ActiveState xnurse-api xnurse-site | grep -q deactivating; }
+
+stop_services() { # stop_services SECONDS
+  local end=$((SECONDS + $1))
+  systemctl stop --no-block xnurse-api xnurse-site || return 1
+  until stopped; do
+    if [ "$SECONDS" -ge "$end" ]; then
+      systemctl kill --signal=KILL xnurse-api xnurse-site 2>/dev/null || true
+      break
+    fi
+    sleep 0.5
+  done
+  systemctl stop xnurse-api xnurse-site
+}
+
+# use RELEASE SECONDS: puts it in use, and succeeds only when every instance runs it and answers. When the
+# services must stop, open requests have that time. Callers test its result, which turns `set -e` off in
+# here: each step names its own failure.
+use() {
+  if running && same_bun "$1"; then
+    point "$1" "$current" && instances reload && instances check
+  else
+    stop_services "$2" || return 1
+    point "$(bun_of "$1")" "$root/bun/current" && point "$1" "$current" || return 1
+    systemctl reset-failed xnurse-api xnurse-site 2>/dev/null || true
+    systemctl start xnurse-api xnurse-site && check_soon
+  fi
+}
+
+go_back() {
+  local start=$SECONDS
+  switching=""
+  if [ -n "$former_before" ]; then point "$former_before" "$former"; else rm -f "$former"; fi
+  if [ -z "$previous" ]; then
+    systemctl stop xnurse-api xnurse-site
+    rm -f "$current"
+    say "the first release failed, and nothing is in use"
+    return 3
+  fi
+  # A reload that was cut leaves PM2 busy for some seconds. The second try goes past the 30 s, and it is
+  # better than a product that stays down.
+  if use "$previous" "$return_grace" || use "$previous" "$return_grace"; then
+    say "the former version is back in $((SECONDS - start)) s: $(basename "$previous")"
+    return 3
+  fi
+  say "THE FORMER VERSION DID NOT COME BACK: journalctl -u xnurse-api -u xnurse-site"
+  return 4
+}
+
+finish() {
+  local code=$?
+  trap - EXIT
+  trap '' HUP INT TERM
+  set +e
+  systemctl stop xnurse-release-migrate xnurse-release-backup 2>/dev/null
+  if [ -n "$migrating" ]; then
+    say "THE DATABASE MAY HAVE CHANGED, and the version in use did not. ${copy:+The copy made before is $copy}"
+  fi
+  if [ -n "$switching" ]; then go_back; code=$?; fi
+  rm -rf "$work"
+  exit "$code"
+}
+
+# switch_to RELEASE SECONDS: the only place that changes what is in use.
+switch_to() {
+  previous="$(readlink -e "$current" || true)"
+  former_before="$(readlink -e "$former" || true)"
+  switching=yes
+  if [ -n "$previous" ]; then point "$previous" "$former"; fi
+  use "$1" "$2" || fail "the new version does not work"
+  switching=""
+  touch "$1"
+}
+
+require_hour() {
+  if [ -z "$(readlink -e "$current" || true)" ] || same_bun "$1" || [ -n "$allow_stop" ]; then return; fi
+  fail "it needs another Bun, so the product stops for some seconds: run it again with --stop"
+}
+
+# A file that is already there is used, because every one is verified below.
+download() {
+  local name
+  for name in "$package" "$package.sha256" "$package.sigstore.json"; do
+    [ ! -s "$downloads/$name" ] || continue
+    curl --fail --silent --show-error --location --retry 3 --proto '=https' --max-time 900 \
+      "https://github.com/$repository/releases/download/package-$commit/$name" -o "$downloads/$name.part" \
+      || fail "$name was not downloaded: did release-package.yml run for this commit?"
+    mv "$downloads/$name.part" "$downloads/$name"
+  done
+}
+
+forget_downloads() { rm -f "$downloads/$package" "$downloads/$package".*; }
+
+# The attestation says that release-package.yml of main made these bytes, on a machine of GitHub. That
+# workflow refuses a commit without its gates (AC-005.1). No token is needed, and none is here.
+verify() {
+  local home="$work/gh"
+  [ -x "$root/gh/current/gh" ] || fail "gh is missing: run setup.sh again"
+  mkdir -p "$home"
+  (cd "$downloads" && sha256sum --check --strict --status "$package.sha256") \
+    || { forget_downloads; fail "the checksum does not match"; }
+  env -i PATH=/usr/bin:/bin "HOME=$home" GH_NO_UPDATE_NOTIFIER=1 GH_TELEMETRY=false \
+    "$root/gh/current/gh" attestation verify "$downloads/$package" --bundle "$downloads/$package.sigstore.json" \
+    --repo "$repository" --signer-workflow "$repository/.github/workflows/release-package.yml" \
+    --source-ref refs/heads/main --deny-self-hosted-runners > "$work/verify" 2>&1 \
+    || { tail -n 3 "$work/verify" >&2; forget_downloads; fail "the attestation does not match: the package was refused"; }
+  rm -rf "$home" "$work/verify"
+}
+
+unpack() {
+  tar --zstd --no-same-owner -C "$work" -xf "$downloads/$package" || fail "the package does not open"
+  [ "$(ls -A "$work")" = "$commit" ] || fail "the package holds another directory"
+  # The attestation covers the content, and the content names its commit.
+  grep -qx "$commit" "$work/$commit/RELEASE" || fail "the package is of another commit"
+  local page
+  for page in apps/web apps/backoffice-web; do
+    [ -s "$work/$commit/$page/dist/index.html" ] || fail "the package has no $page"
+  done
+  # The former version is the way back. Its files are the same, so they stay as they are.
+  if [ "$(readlink -e "$former" || true)" = "$release" ]; then rm -rf "${work:?}/$commit"; return; fi
+  rm -rf "$release"
+  mv "$work/$commit" "$release"
+}
+
+# job NAME PROPERTY... -- COMMAND: systemd reads the secrets, as it does for the services, and keeps
+# the output in the journal.
+job() {
+  local name="xnurse-release-$1" properties=()
+  shift
+  while [ "$1" != -- ]; do properties+=(-p "$1"); shift; done
+  shift
+  systemctl reset-failed "$name" 2>/dev/null || true
+  systemd-run --quiet --wait --collect "--unit=$name" -p Type=exec -p NoNewPrivileges=yes \
+    -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes -p RuntimeMaxSec=1800 "${properties[@]}" "$@" \
+    || fail "$name failed, and the version in use did not change: journalctl -u $name"
+}
+
+# Only a database that no migration ever touched has nothing to copy. The version in use does not answer
+# that: a first release that failed leaves none, and leaves its data.
+has_data() {
+  local database answer
+  database="$(sed -nE 's#^MIGRATION_DATABASE_URL=.*/([a-z_][a-z0-9_]*)(\?.*)?$#\1#p' /etc/xnurse/migrate.env)"
+  [ -n "$database" ] || fail "/etc/xnurse/migrate.env names no database"
+  answer="$(cd / && runuser -u postgres -- psql --no-psqlrc -qtAX -d "$database" \
+    -c "SELECT to_regclass('public.\"SequelizeMeta\"') IS NOT NULL")" || fail "the database does not answer"
+  [ "$answer" = t ]
+}
+
+back_up() {
+  if ! has_data; then
+    say "the database is empty, so there is nothing to copy"
+    return
+  fi
+  job backup User=xnurse-backup EnvironmentFile=/etc/xnurse/backup.env \
+    ReadWritePaths=/var/lib/xnurse/backups -- "$lib/backup.sh" backup
+  copy="$(find /var/lib/xnurse/backups -maxdepth 1 -name 'xnurse-*.dump.age' -printf '%f\n' | sort | tail -n 1)"
+}
+
+# The rights of the owner of the tables stay in this job, under a user that exists only while it runs.
+# The list of blocked names is readable by the group of the API, which needs it too.
+migrate() {
+  migrating=yes
+  job migrate DynamicUser=yes SupplementaryGroups=xnurse-api EnvironmentFile=/etc/xnurse/migrate.env \
+    "WorkingDirectory=$release" -- /usr/bin/env "PATH=$(bun_of "$release"):/usr/bin:/bin" HOME=/tmp \
+    "NAME_GUARD_FILE=$name_guard" /bin/bash -c 'bun run db:migrate && bun run seed'
+  migrating=""
+}
+
+# The one in use, the former one, and the newest of the others.
+prune() {
+  local name count=0
+  while read -r name; do
+    case "$releases/$name" in "$(readlink -e "$current")" | "$(readlink -e "$former" || true)") continue ;; esac
+    count=$((count + 1))
+    [ "$count" -le $((kept - 2)) ] || rm -rf "${releases:?}/$name"
+  done < <(find "$releases" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[a-f0-9]{40}' \
+    -printf '%T@ %f\n' | sort -rn | cut -d ' ' -f 2)
+}
+
+cmd_release() {
+  local commit="$1" package="xnurse-$1.tar.zst" release="$releases/$1"
+  if [ "$(readlink -e "$current" || true)" = "$release" ]; then say "$commit is already in use"; return; fi
+  [ "$(df --output=avail -B1 "$root" | tail -n 1)" -ge "$free_bytes" ] || fail "less than 5 GB are free"
+  # Without it the seed writes nothing (constitution IX).
+  [ -s "$name_guard" ] || fail "$name_guard is missing"
+  rm -rf "$work"
+  mkdir -m 700 "$work"
+  download
+  verify
+  say "the package of $commit is the one that main built"
+  unpack
+  require_hour "$release"
+  "$lib/bun.sh" "$release" > /dev/null || fail "its Bun was not installed"
+  back_up
+  migrate
+  say "the database is ready"
+  # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
+  if running && same_bun "$release"; then instances try "$release" || fail "the trial failed, and nothing in use changed"; fi
+  switch_to "$release" "$release_grace"
+  forget_downloads
+  prune
+  say "$commit is in use"
+}
+
+cmd_return() {
+  local target
+  target="$(readlink -e "$former")" || fail "there is no former version"
+  require_hour "$target"
+  switch_to "$target" "$return_grace"
+  say "$(basename "$target") is in use again"
+}
+
+usage() { echo "usage: xnurse-release COMMIT [--stop] | return [--stop]" >&2; exit 2; }
+
+[ $# -ge 1 ] && [ $# -le 2 ] || usage
+case "${2:-}" in '') ;; --stop) allow_stop=yes ;; *) usage ;; esac
+[[ "$1" =~ ^([a-f0-9]{40}|return)$ ]] || usage
+[ "$(id -u)" -eq 0 ] || fail "run it with sudo" 2
+exec 9>/run/xnurse-release.lock
+flock -n 9 || fail "another release is running" 75
+trap '' PIPE
+trap 'exit 1' HUP INT TERM
+trap finish EXIT
+if [ "$1" = return ]; then cmd_return; else cmd_release "$1"; fi

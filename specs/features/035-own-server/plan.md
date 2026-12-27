@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (must be `Approved`)
 - **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 
 > The owner gave the server work to one agent. This plan is complete enough for another agent
 > to take over, but only when the owner says so. Nothing here has been executed. Names in
@@ -303,7 +303,7 @@ tables that force row-level security (drill of 2026-12-26). API login `xnurse_ap
 | `api.env` | `APP_ENV=production`, `API_HOST=127.0.0.1`, `API_PORT=8788`, `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY`, `HEALTH_FIELD_KEYS`, `JOB_SECRET`, `SITE_URL`, `SITE_INTERNAL_URL=http://127.0.0.1:3100`, `SITE_REFRESH_SECRET`, `APP_ORIGIN`, `BACKOFFICE_ORIGIN`, `ALLOWED_ORIGINS`, `CLIENT_ADDRESS_HEADER=x-real-ip`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `MAIL_FROM`, `SECURITY_MAIL_TO`, `PUBLIC_NAME_GUARD_FILE` |
 | `api.env`, optional | `DATABASE_POOL_MAX`, default 5. `GOOGLE_CLIENT_ID` and secret, the three `PUSH_VAPID_*`, `LABEL_READER_*`, `MEAL_READER_KEY`, `MEAL_READER_FREE_*`. A missing one turns that feature off |
 | `site.env` | `APP_ENV=production`, `API_ORIGIN=http://127.0.0.1:8788`, `SITE_REFRESH_SECRET` |
-| `migrate.env` | `APP_ENV=production`, `MIGRATION_DATABASE_URL`, `DATABASE_URL`, `NAME_GUARD_FILE`: without the blocked-name list the seed writes nothing and the release stops |
+| `migrate.env` | `APP_ENV=production`, `MIGRATION_DATABASE_URL`, `DATABASE_URL`. The blocked-name list is `/etc/xnurse/name-guard`, `640` with the group of the API: without it the release stops before the migration |
 | Build only, public | `VITE_API_URL=https://api.x-coach.app`, `VITE_SITE_URL=https://x-coach.app`, `VITE_BASE=/app/`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL=https://x-coach.app/app`, `NEXT_PUBLIC_SITE_URL` |
 
 `APP_ORIGIN` is an origin without `/app`, so the site redirects the links of the messages. It does
@@ -333,17 +333,53 @@ default branch. Until then the drill of T-037 builds the same package from the w
 runs the product from it. `VITE_GOOGLE_CLIENT_ID` is a repository variable, set with T-024: without it the app does not
 offer the Google sign-in.
 
-**Release.** On the server, `sudo xnurse-release <commit> <sha256>`:
+**Release.** On the server, `sudo xnurse-release <commit>` (`infra/server/release.sh`, installed by `setup.sh` outside the
+releases, so that a package cannot change how it is checked):
 
 1. Take a lock. Refuse with less than 5 GB free.
-2. Download the package and compare the checksum the administrator verified with the attestation.
-3. Unpack in a new directory and check the Bun version.
-4. Back up the database.
-5. Migrate, then seed, with `migrate.env`.
-6. Start the new API on a spare port, and wait for `/v1/health`.
-7. Move `current`, restart the API and the site, and check the four parts through nginx.
-8. On any failure after step 6, move `current` back, restart, check again, and exit with an error.
-9. Keep the three newest releases.
+2. Download the package, its checksum, and its attestation. Compare the checksum. The pinned `gh` accepts only an attestation
+   of `release-package.yml`, on `main`, from a machine of GitHub. It needs no token, so the server holds none.
+3. Unpack in a new directory. The content, which the attestation covers, must name the commit.
+   The former version is the way back, so its directory is never replaced. Install the Bun of the package, with the installed `bun.sh`.
+4. Back up the database, with `backup.env`. Without a backup the release stops. Only a database
+   that no migration touched has nothing to copy: a first release that failed leaves its data, so the next one makes a copy.
+5. Migrate, then seed, with `migrate.env`, as a user that exists only during that job.
+6. Steps 1 to 5 of the release in section 2.12.
+7. Keep three releases: the one in use, the former one, and the newest of the others.
+
+A failure before the change of version leaves the version in use as it was (exit code 1). One in the middle of the migration can
+leave part of it in the database: the command says so, and names the copy of step 4. After it, also when the terminal
+closes or the command is interrupted, the former version comes back by itself (exit code 3). Code 4 says that it did not
+come back. `sudo xnurse-release return` goes back later, on request. A return gives open requests 8 s when it must stop the
+services, so that it ends in 30 s (NFR-002). If its first try fails it tries again, which can pass the 30 s: that is better than
+a product that stays down.
+
+The commit of the attestation is the one of `main` when the workflow started, and not the released one, so the command does not
+compare it. The file `RELEASE`, inside the attested package, names the released commit, and `release-gate.sh` checked it.
+
+The command takes no checksum as an argument, as this plan said before. A person would copy it from the page that also gives the
+package, so it proved nothing. The attestation is the proof, and the server checks it.
+
+**Proven on 2026-12-27** with the real product in a disposable Ubuntu 24.04 (`infra/server/test/release-drill.sh`). The numbers
+of each run are in its log, in the pull request:
+
+| Case | Result |
+| --- | --- |
+| A commit without a package, an altered package, and one that nobody attested | Refused by the download, the checksum, and the real `gh`. Nothing is opened or kept |
+| A package that holds another commit | Refused when it is opened, before anything changes |
+| A first release that fails, and the next one | Nothing is in use, and the next one does not go on without a copy of the data |
+| The first release, from the package to a loaded catalog and answers through nginx | In use |
+| A release while 20 visitors send GET and POST | No request fails |
+| A version that ends when it starts | The trial refuses it, and no process in use changes |
+| A version that works in the trial and fails after it | The former version is back in less than 30 s, exit code 3 |
+| The command ended during the migration | Exit code 1, no instance changes, and the message names the copy |
+| The command ended in the middle of the change | The former version comes back in less than 30 s |
+| A version that needs another Bun, and the return from it with a hung request | Only with `--stop`. The return ends in less than 30 s |
+| The former version released again, and stopped by a failure | It is still there, and the return works |
+
+No package has a real attestation before `release-package.yml` runs on `main`. So the drill proves the refusal with the real
+`gh`, and uses a stand-in for the packages that it accepts. The same options were checked apart, without a token, with a real
+attestation of `cli/cli`: the right workflow and branch pass, and another repository, workflow, branch, or content is refused.
 
 A return does not undo a migration, because migrations are additive (0041). If data is wrong, the
 backup of step 4 is restored with the owner's approval.
@@ -540,7 +576,7 @@ queue. The product starts with one site instance and two of the API.
 5. Remove the spare process.
 
 `infra/server/instances.sh` has these steps: `try <release>` is step 1 and 5, `reload` the second half of step
-2, and `check` step 3. T-018 joins them with the package, the database, and the return.
+2, and `check` step 3. `xnurse-release` joins them with the package, the database, and the return (T-018).
 
 **Step 7, 2026-12-27.** Measured with the real API, site, and PostgreSQL, in a disposable Ubuntu 24.04
 (`infra/server/test/instances-drill.sh`).
@@ -568,8 +604,8 @@ What the tests decided:
 - **PM2 lives in `/opt/xnurse/pm2`**, installed by `setup.sh` from its own lockfile, because it reads its files while it
   runs and a release is removed after three others.
 - **A new version of Bun needs a stop.** PM2 starts the instances with the Bun it runs with. `try` refuses such a
-  release. The administrator runs `setup.sh`, moves `current`, and restarts the two services, at an hour with
-  few visitors. T-018 writes the command.
+  release. `xnurse-release <commit> --stop` stops the two services, changes the Bun and the version together, and starts
+  them. Without `--stop` it refuses, so the administrator chooses an hour with few visitors. The return works the same way.
 - **No command calls PM2 before its service listens.** A command of PM2 that finds none starts another one outside
   `systemd`, and both stop answering. `instances.sh` looks for the socket of the service first.
 - **The site says that it is ready only after it answers by itself.** The former instance listens on the same port
@@ -606,7 +642,7 @@ No change. The database starts from the committed migrations and catalog.
 
 - New API settings: `SMTP_HOST`, `SMTP_PORT`, `SECURITY_MAIL_TO`, `SITE_INTERNAL_URL`. Removed: `GMAIL_USER`,
   `GMAIL_APP_PASSWORD`.
-- Commands on the server: `setup.sh`, `xnurse-release <commit> <sha256>`, `xnurse-return`,
+- Commands on the server: `setup.sh`, `xnurse-release <commit> [--stop]`, `xnurse-release return [--stop]`,
   `backup.sh backup`, `backup.sh restore <file> <database>`.
 - No product route changes. `/internal/*` stops answering from outside.
 
@@ -634,7 +670,7 @@ No change. The database starts from the committed migrations and catalog.
 | A shared address of a mobile network reaches the limits | High starting values, adjusted with measured traffic |
 | The certificate is not renewed | Alert 14 days before the end |
 | A migration breaks the previous release | Additive migrations (0041), backup before each release |
-| A stolen package or a wrong one | Checksum and attestation verified before the command |
+| A stolen package or a wrong one | The command itself verifies the checksum and the attestation, before it opens the package |
 | The server is lost | Setup from the repository, encrypted backup elsewhere, keys kept by the owner |
 | The change of server alters a detail of an answer | The same requests to both adapters, compared, before the former one is removed |
 | PM2 reports success for a version that fails | Own checks before and after the reload (2.12) |
@@ -673,4 +709,6 @@ needs E. G needs all of them. H needs G.
 | Whether the site build needs a running API | It does not: checked on 2026-12-26 with no API |
 | Memory of the two Bun processes under load | Phase E |
 | Values of the ImprovMX records | Phase D, from its panel |
+| A real attestation of this repository, accepted by `xnurse-release` | First run of `release-package.yml`, after `dev` reaches `main`, and before T-019 |
+| The setup, instances, and release drills on x86_64 | On the new server or in the Server setup workflow, before the cutover (XNU-373) |
 | Whether the free relay accepts the domain without a manual review | Phase C |

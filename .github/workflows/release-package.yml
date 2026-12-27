@@ -103,14 +103,19 @@ jobs:
           test "$(ls)" = "$(printf 'xnurse-%s.tar.zst\nxnurse-%s.tar.zst.sha256' "$COMMIT" "$COMMIT")"
           sha256sum --check --strict "xnurse-$COMMIT.tar.zst.sha256"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: attest
         with:
           subject-path: package/xnurse-${{ env.COMMIT }}.tar.zst
       - name: Publish the package
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        # The attestation goes beside the package, so that the server checks it without a token.
         run: |
+          cp "$BUNDLE" "package/xnurse-$COMMIT.tar.zst.sigstore.json"
           gh release create "package-$COMMIT" --target "$COMMIT" --prerelease --latest=false \
             --title "Package ${COMMIT:0:12}" \
             --notes "Package of commit $COMMIT for the server of the owner (035/FR-005). SHA-256: $(cut -d ' ' -f 1 "package/xnurse-$COMMIT.tar.zst.sha256")" \
-            "package/xnurse-$COMMIT.tar.zst" "package/xnurse-$COMMIT.tar.zst.sha256"
+            "package/xnurse-$COMMIT.tar.zst" "package/xnurse-$COMMIT.tar.zst.sha256" \
+            "package/xnurse-$COMMIT.tar.zst.sigstore.json"

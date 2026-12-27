@@ -130,30 +130,39 @@ create_directories() {
 }
 
 install_bun() {
-  local version machine name sum target
-  version="$(tr -d '\r\n' < "$here/../../.bun-version")"
-  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "invalid .bun-version"
-  target="/opt/xnurse/bun/$version/bun"
-  if [ "$("$target" --version 2>/dev/null)" = "$version" ]; then
-    link "/opt/xnurse/bun/$version" /opt/xnurse/bun/current
-    return
+  local new
+  new="$(bash "$here/bun.sh" "$here/../..")" || fail "Bun was not installed"
+  if [ -n "$new" ]; then changed "$new"; fi
+}
+
+# After the first setup only a release changes the Bun in use, together with the version that needs it.
+link_first_bun() {
+  if [ -x /opt/xnurse/bun/current/bun ]; then return; fi
+  link "/opt/xnurse/bun/$(tr -d '\r\n' < "$here/../../.bun-version")" /opt/xnurse/bun/current
+}
+
+# GitHub's program, which checks the attestation of a package without a token (T-018). Its line in
+# gh.sha256 also chooses the version.
+install_gh() {
+  local sum name target
+  read -r sum name < <(grep "_linux_$(dpkg --print-architecture).tar.gz$" "$here/gh.sha256") || fail "no gh for this machine"
+  target="/opt/xnurse/gh/${name%.tar.gz}"
+  if [ ! -x "$target/gh" ]; then
+    curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+      "https://github.com/cli/cli/releases/download/v$(cut -d _ -f 2 <<< "$name")/$name" -o "$work/gh.tar.gz"
+    echo "$sum  $work/gh.tar.gz" | sha256sum --check --status || fail "the checksum of gh does not match"
+    tar -C "$work" --no-same-owner -xzf "$work/gh.tar.gz"
+    put "$work/${name%.tar.gz}/bin/gh" "$target/gh" 755
   fi
-  case "$(uname -m)" in
-    x86_64) machine=x64 ;;
-    aarch64) machine=aarch64 ;;
-    *) fail "no Bun for this machine" ;;
-  esac
-  name="bun-linux-$machine"
-  sum="$(awk -v name="bun-v$version/$name.zip" '$2 == name { print $1 }' "$here/bun.sha256")"
-  [ -n "$sum" ] || fail "infra/server/bun.sha256 has no checksum of Bun $version"
-  curl --fail --silent --show-error --location --retry 3 --proto '=https' \
-    "https://github.com/oven-sh/bun/releases/download/bun-v$version/$name.zip" -o "$work/bun.zip"
-  echo "$sum  $work/bun.zip" | sha256sum --check --status || fail "the checksum of Bun does not match"
-  unzip -q "$work/bun.zip" -d "$work"
-  directory "/opt/xnurse/bun/$version" 755 root:root
-  put "$work/$name/bun" "$target" 755
-  [ "$("$target" --version)" = "$version" ] || fail "Bun does not start"
-  link "/opt/xnurse/bun/$version" /opt/xnurse/bun/current
+  link "$target" /opt/xnurse/gh/current
+}
+
+# The commands of the administrator, and the scripts that they use. They stay outside the releases, so
+# that a package cannot change how it is checked.
+install_commands() {
+  local name
+  for name in release instances backup bun; do put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755; done
+  link /usr/local/lib/xnurse/release.sh /usr/local/sbin/xnurse-release
 }
 
 link() {
@@ -338,7 +347,10 @@ cmd_apply() {
   create_users
   create_directories
   install_bun
+  link_first_bun
+  install_gh
   install_pm2
+  install_commands
   set_system
   set_services
   put_sshd sshd "$files/sshd.conf" /etc/ssh/sshd_config.d/10-xnurse.conf

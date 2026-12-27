@@ -22,6 +22,24 @@ describe('server setup (035/FR-002)', () => {
     expect(readFileSync('.circleci/bootstrap.sh', 'utf8')).toContain(sums[1]![0]!);
   });
 
+  it('035/T-018 has a checksum of one version of gh, for both machines', () => {
+    const lines = read('gh.sha256').trim().split('\n');
+    expect(lines).toHaveLength(2);
+    const [amd, arm] = lines.map((line) => /^[a-f0-9]{64} {2}gh_(\d+\.\d+\.\d+)_linux_(amd64|arm64)\.tar\.gz$/u.exec(line));
+    expect([amd?.[2], arm?.[2]]).toEqual(['amd64', 'arm64']);
+    expect(amd?.[1]).toBe(arm![1]!);
+  });
+
+  it('035/T-018 installs outside the releases every script that the release command calls', () => {
+    const [, names] = /for name in ([a-z ]+); do put "\$here\/\$name\.sh" "\/usr\/local\/lib\/xnurse/u.exec(read('setup.sh')) ?? [];
+    const installed = names?.split(' ') ?? [];
+    const called = [...read('release.sh').matchAll(/\$lib\/([a-z-]+)\.sh/gu)].map(([, name]) => name!);
+    expect(called).toEqual(expect.arrayContaining(['instances', 'backup', 'bun']));
+    called.forEach((name) => expect(installed).toContain(name));
+    // A package must not decide how it is checked or installed.
+    expect(read('release.sh')).not.toMatch(/"\$release\/[^"]*\.sh"/u);
+  });
+
   it('035/AC-003.1 opens 22, 80 and 443 only, and refuses the rest', () => {
     const rules = read('files/nftables.conf');
     expect(rules).toContain('hook input priority filter; policy drop;');

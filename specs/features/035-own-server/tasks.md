@@ -50,8 +50,10 @@
 ## Progress
 
 Linear holds the progress. T-001, T-006, T-007, T-008, and the script of T-009
-were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406, pull request 339 for T-035), and T-036 is merged (pull request 341). T-037 (XNU-406) and T-017 (XNU-373) are in review. The first run of the workflow of T-017 needs it on `main`. T-004 is in review (XNU-370): the second half of AC-002.1 is
-proven in a container, and its first half, the product that answers, belongs to T-019. T-005 also checks the swap and the
+were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406, pull request 339 for T-035), and T-036 is merged (pull request 341). T-004, T-017, and T-037 are merged (pull request 343). T-018 (XNU-373) is in review. The first run of the workflow
+of T-017 needs it on `main`, and so does the first real attestation that T-018 checks. The instances drill and the release drill must
+pass on x86_64 before the cutover. Of AC-002.1, the second half is proven in a container, and the first half, the product that
+answers, belongs to T-019. T-005 also checks the swap and the
 `sysctl` values, which a container cannot show. The proof on the server belongs to T-010, T-019, and T-022.
 
 ## Done when
