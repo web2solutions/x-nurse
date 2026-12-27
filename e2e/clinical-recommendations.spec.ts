@@ -387,9 +387,9 @@ test('005/FR-026 the operator form saves, refuses, discards, and publishes a rec
   await page.getByLabel('Senha').fill(operatorPassword);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: 'Catálogo' }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
-  await page.getByRole('searchbox', { name: 'Buscar por nome ou slug' })
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+  await page.getByRole('searchbox', { name: 'Buscar neste catálogo' })
     .fill(`Produto do formulário ${suffix}`);
   await page.getByRole('link', { name: `Produto do formulário ${suffix}` }).click();
   await expect(page.getByRole('heading', { name: 'Recomendações clínicas' })).toBeVisible();
@@ -890,9 +890,9 @@ test('XNU-263 operator restore keeps the public recommendation set until republi
     await expect(page).toHaveURL(/\/painel$/u);
   };
   const openProduct = async () => {
-    await page.getByRole('link', { name: 'Catálogo' }).first().click();
-    await expect(page).toHaveURL(/\/catalogo$/u);
-    await page.getByRole('searchbox', { name: 'Buscar por nome ou slug' })
+    await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+    await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
+    await page.getByRole('searchbox', { name: 'Buscar neste catálogo' })
       .fill(`Produto da restauração ${suffix}`);
     await page.getByRole('link', { name: `Produto da restauração ${suffix}` }).click();
     await expect(page.getByRole('heading', { name: 'Recomendações clínicas' })).toBeVisible();

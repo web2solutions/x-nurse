@@ -23,10 +23,21 @@ const areas: Area[] = [
   ['feedback', 'feedback', 'Feedback', 'Feedback', support, ['Atualizar', 'Refresh']],
   ['profissionais', 'professionals', 'Profissionais', 'Professionals', support, ['Atualizar', 'Refresh']],
   ['afiliados', 'affiliates', 'Afiliados', 'Affiliates', ['super admin', 'affiliate finance'], ['Salvar comissão', 'Save commission']],
-  ['catalogo', 'catalog/products', 'Catálogo', 'Catalog', editorial, ['Novo produto', 'New product']],
-  ['controle-de-danos', 'harm-control', 'Controle de danos', 'Harm control', editors, ['Contextos gravados', 'Stored contexts']],
-  ['treinos', 'training/exercises', 'Treinos', 'Training', editorial, ['Programas importados', 'Imported programs']],
-  ['alimentos', 'nutrition/foods', 'Alimentos', 'Foods', editors, ['Novo alimento', 'New food']],
+  ['nutricao', 'nutrition/foods', 'Nutrição', 'Nutrition', editors, ['Alimentos ativos', 'Active foods']],
+  ['nutricao/alimentos', 'nutrition/foods', 'Alimentos', 'Foods', editors, ['Novo alimento', 'New food']],
+  ['receitas', 'recipes', 'Receitas', 'Recipes', editors, ['Receitas', 'Recipes']],
+  ['farmacologia', 'catalog/products', 'Farmacologia', 'Pharmacology', editorial, ['Peptídeos', 'Peptides']],
+  ['farmacologia/peptideos', 'catalog/products', 'Peptídeos', 'Peptides', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/esteroides', 'catalog/products', 'Esteroides', 'Steroids', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/sarms', 'catalog/products', 'SARMs', 'SARMs', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/suplementos', 'catalog/products', 'Suplementos', 'Supplements', editorial, ['Novo produto', 'New product']],
+  ['farmacologia/blends', 'catalog/products', 'Blends', 'Blends', editorial, ['Novo produto', 'New product']],
+  ['medicina-esportiva', 'training/exercises', 'Medicina esportiva', 'Sports medicine', editorial, ['Lançamento público', 'Public launch']],
+  ['medicina-esportiva/exercicios', 'training/exercises', 'Exercícios', 'Exercises', editorial, ['Biblioteca de exercícios', 'Exercise library']],
+  ['medicina-esportiva/programas', 'training/programs', 'Programas', 'Programs', editorial, ['Programas importados', 'Imported programs']],
+  ['controle-de-danos', 'catalog/products', 'Controle de danos', 'Harm control', editorial, ['Fármacos publicados', 'Published drugs']],
+  ['controle-de-danos/farmacos', 'catalog/products', 'Fármacos', 'Drugs', editorial, ['Novo produto', 'New product']],
+  ['controle-de-danos/contextos', 'harm-control', 'Contextos', 'Contexts', editors, ['Contextos gravados', 'Stored contexts']],
   ['categorias', 'content/categories/product', 'Categorias', 'Categories', editorial, ['Nova categoria', 'New category']],
   ['glossario', 'editorial/term', 'Glossário', 'Glossary', editorial, ['Novo termo', 'New term']],
   ['artigos', 'editorial/article', 'Artigos do guia', 'Guide articles', editorial, ['Novo artigo', 'New article']],
@@ -95,7 +106,7 @@ async function checkArea(page: Page, role: Role, area: Area) {
 
 roles.forEach((role) => {
   test(`003/AC-003.1 AC-023.1 ${role} has the same area access by menu, URL and API`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const { email, headers } = await signIn(page, role);
     await areas.reduce(async (previous, area) => {
       await previous;

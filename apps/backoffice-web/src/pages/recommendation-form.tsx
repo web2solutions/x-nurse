@@ -5,6 +5,7 @@ import {
 import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage } from '../language';
+import { LoadBar, PanelSkeleton } from '../load-state';
 import { useOfficeSession } from '../session';
 
 type Owner = { kind: 'product' | 'article'; id: string; name: string };
@@ -12,25 +13,41 @@ type Owner = { kind: 'product' | 'article'; id: string; name: string };
 /** Saves one clinical recommendation and the publication it links (005/FR-026). */
 export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revision?: number }) {
   const { session } = useOfficeSession();
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
   const [rows, setRows] = useState<
   Awaited<ReturnType<typeof api.adminProductRecommendations>> | null
   >(null);
+  const [reading, setReading] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
 
   const load = async () => {
     if (!session) {
       return;
     }
-    const listed = owner.kind === 'product'
-      ? await api.adminProductRecommendations(session.token, owner.id)
-      : await api.adminArticleRecommendations(session.token, owner.id);
-    setRows(listed);
+    setReading(true);
+    try {
+      const listed = owner.kind === 'product'
+        ? await api.adminProductRecommendations(session.token, owner.id)
+        : await api.adminArticleRecommendations(session.token, owner.id);
+      setRows(listed);
+      setProblem(null);
+    } catch {
+      setProblem(t(
+        'Não foi possível ler as recomendações. Tente de novo.',
+        'Could not read the recommendations. Try again.',
+      ));
+    } finally {
+      setReading(false);
+    }
   };
 
   useEffect(() => {
-    void load().catch(() => setRows({ recommendations: [], citations: [] }));
+    setRows(null);
+  }, [owner.kind, owner.id]);
+
+  useEffect(() => {
+    void load();
   }, [session, owner.kind, owner.id, revision]);
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -105,14 +122,30 @@ export function RecommendationForm({ owner, revision = 0 }: { owner: Owner; revi
             'The text reports what a study found. Publishing requires a publication with title, journal, year, and identifier.',
           )}
         </p>
+        {rows === null && reading ? (
+          <div data-testid="recommendation-skeleton">
+            <PanelSkeleton label={t('Carregando recomendações', 'Loading recommendations')} />
+          </div>
+        ) : null}
+        {rows !== null && reading ? <LoadBar label={t('Carregando recomendações', 'Loading recommendations')} /> : null}
+        {rows !== null && rows.recommendations.length === 0 ? (
+          <p>{t('Nenhuma recomendação gravada.', 'No recommendation stored.')}</p>
+        ) : null}
         {(rows?.recommendations ?? []).map((row) => (
           <div key={row.id} className="flex flex-wrap items-center justify-between gap-2">
-            <p>
-              {language === 'en' ? row.textEn : row.textPt}
-              {row.citation
-                ? ` · ${row.citation.title}`
-                : t(' · Sem publicação ligada', ' · No linked publication')}
-            </p>
+            <div>
+              <p>{row.textPt}</p>
+              <p lang="en">{row.textEn}</p>
+              <p>{row.populationPt}</p>
+              <p lang="en">{row.populationEn}</p>
+              <p>{row.evidenceKindPt}</p>
+              <p lang="en">{row.evidenceKindEn}</p>
+              <p>
+                {row.citation
+                  ? row.citation.title
+                  : t('Sem publicação ligada', 'No linked publication')}
+              </p>
+            </div>
             <Button
               type="button"
               variant="secondary"

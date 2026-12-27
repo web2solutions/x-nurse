@@ -20,8 +20,9 @@ import { CategoriesPage } from './pages/categories';
 import { DeletionsPage } from './pages/deletions';
 import { FeedbackPage } from './pages/feedback';
 import { OperatorsPage } from './pages/operators';
-import { TrainingAdminPage } from './pages/training';
+import { TrainingExercisesPage } from './pages/training';
 import { OperatorAttendancePage } from './pages/attendance';
+import { DomainDashboardPage } from './pages/domain-dashboard';
 
 const api = new LiveCoverageApi();
 let client: ApiClient;
@@ -255,7 +256,7 @@ describe('024/FR-006 office desk workflows', () => {
     await FrontEndCoverage.interact(deletions.host, deletions.act, 12);
     await deletions.close();
 
-    const training = await mount('/treinos', '/treinos', createElement(TrainingAdminPage));
+    const training = await mount('/medicina-esportiva/exercicios', '/medicina-esportiva/exercicios', createElement(TrainingExercisesPage));
     await training.act(async () => {
       click(training.host.querySelector('[data-testid^="admin-exercise-"]'));
     });
@@ -607,6 +608,86 @@ describe('024/FR-006 office desk workflows', () => {
       expect(after.slice(1)).toEqual(before);
       expect(page.host.querySelector('[data-testid="legal-history-list"]')?.textContent)
         .toContain('Exportação de dados');
+    } finally {
+      await page.close();
+    }
+  }, 40_000);
+
+  test('009/AC-020.15 lists the peptide outside stock and the name opens the sheet', async () => {
+    const page = await mount(
+      '/farmacologia?aba=fora',
+      '/farmacologia',
+      createElement(DomainDashboardPage),
+    );
+    try {
+      await FrontEndCoverage.waitUntilText(page.host, page.act, /TB-500/u);
+      expect(page.host.textContent).toContain('Catálogo fora do estoque');
+      expect(page.host.textContent).not.toContain('BPC-157');
+      const link = [...page.host.querySelectorAll('a')]
+        .find((node) => node.textContent?.trim() === 'TB-500');
+      expect(link?.getAttribute('href')).toBe('/catalogo/00000000-0000-4000-8000-000000000806');
+    } finally {
+      await page.close();
+    }
+  }, 40_000);
+
+  test('009/AC-020.17 splits stock by use and names the peptide dose counts', async () => {
+    const stocked = async (productSlug: string) => {
+      const added = await fetch(`${api.origin}/v1/app/inventory`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${api.memberToken}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          productSlug,
+          quantityMode: 'mass',
+          totalMg: 10,
+          needsReconstitution: false,
+        }),
+      });
+      expect(added.status).toBe(201);
+    };
+    await stocked('cobertura-esteroide');
+    await stocked('cobertura-suplemento');
+    const page = await mount('/farmacologia', '/farmacologia', createElement(DomainDashboardPage));
+    try {
+      await FrontEndCoverage.waitUntilText(page.host, page.act, /BPC-157/u);
+      await FrontEndCoverage.waitUntilText(page.host, page.act, /Esteroide de cobertura/u);
+      const peptide = page.host.querySelector('[data-testid="stock-peptide"]');
+      const steroid = page.host.querySelector('[data-testid="stock-steroid"]');
+      const supplement = page.host.querySelector('[data-testid="stock-supplement"]');
+      expect(peptide?.textContent).toContain('BPC-157');
+      expect(peptide?.textContent).toContain('Reconstituição');
+      expect(peptide?.textContent).toContain('Frasco');
+      expect(steroid?.textContent).toContain('Esteroide de cobertura');
+      expect(steroid?.textContent).toContain('Ciclo');
+      expect(steroid?.textContent).not.toContain('Reconstituição');
+      expect(supplement?.textContent).toContain('Suplemento de cobertura');
+      expect(supplement?.textContent).not.toContain('Reconstituição');
+      expect(page.host.textContent).toContain('tomadas');
+      expect(page.host.textContent).toContain('pendentes');
+      expect(page.host.textContent).toContain('recusadas');
+      expect(page.host.textContent).not.toMatch(/\d+ \/ \d+ \/ \d+/u);
+    } finally {
+      await page.close();
+    }
+  }, 40_000);
+
+  test('009/AC-020.16 lists the peptide without reconstitution and the name opens the sheet', async () => {
+    const page = await mount(
+      '/farmacologia?aba=lacunas&lacuna=reconstituicao',
+      '/farmacologia',
+      createElement(DomainDashboardPage),
+    );
+    try {
+      await FrontEndCoverage.waitUntilText(page.host, page.act, /Sem passos de reconstituição|No reconstitution steps/u);
+      expect(page.host.textContent).toContain('O que falta para o uso');
+      expect(page.host.textContent).not.toContain('Monografia de farmacopeia');
+      const link = [...page.host.querySelectorAll('a')]
+        .find((node) => (node.getAttribute('href') ?? '').startsWith('/catalogo/'));
+      expect(link?.textContent?.trim()).toMatch(/\S/u);
+      expect(link?.getAttribute('href')).toMatch(/^\/catalogo\/[\w-]+$/u);
     } finally {
       await page.close();
     }

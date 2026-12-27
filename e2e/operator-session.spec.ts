@@ -76,11 +76,11 @@ test('XNU-143, 003/AC-002.3: idle does not renew itself, real activity renews, a
   const loadedProvenanceIssues = page.waitForResponse((response) => (
     new URL(response.url()).pathname === '/v1/admin/catalog/provenance-issues' && response.status() === 200
   ));
-  await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
   await Promise.all([
     checkedNavigation, loadedCatalog, loadedCategories, loadedImportRuns, loadedProvenanceIssues,
   ]);
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
   expect(sessionChecks).toBeGreaterThan(beforeNavigation);
 
   const owner = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });

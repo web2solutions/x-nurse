@@ -10,12 +10,13 @@ import FrontEndCoverage from '../../../tools/test-coverage/front-end-coverage';
 import LiveCoverageApi from '../../../tools/test-coverage/live-coverage-api';
 import { api as client } from './api';
 import { LanguageProvider, LanguageSwitch } from './language';
-import { CatalogPage } from './pages/catalog';
+import { CatalogDomainPage } from './pages/catalog-domain';
 import { CategoriesPage } from './pages/categories';
 import { OfficeSessionProvider, useOfficeSession } from './session';
 import { AffiliatesPage } from './pages/affiliates';
 import { EditorialPage } from './pages/editorial';
 import { ProductEditorPage } from './pages/product-editor';
+import { OfficeTrailProvider } from './office-trail';
 import { OfficeShell } from './shell';
 
 const api = new LiveCoverageApi();
@@ -261,24 +262,39 @@ describe('024/AC-006.2 office edits on the local API', () => {
   });
 
   test('003/FR-006 accepts a unique catalog category and reviews a private formula', async () => {
-    await visit('/catalogo', createElement(CatalogPage), async (host) => {
+    const categories = () => client.adminContentCategories(api.operatorToken, 'product');
+    const count = (await categories()).length;
+    await visit('/categorias', createElement(CategoriesPage), async (host) => {
+      await press(host, 'Nova categoria');
+      const form = control(host, '[role="dialog"]');
+      const inputs = form.querySelectorAll('input');
+      const namePt = inputs[0];
+      const nameEn = inputs[1];
+      const slug = inputs[2];
+      if (
+        !(namePt instanceof HTMLInputElement)
+        || !(nameEn instanceof HTMLInputElement)
+        || !(slug instanceof HTMLInputElement)
+      ) {
+        throw new Error('Missing the category fields.');
+      }
+      await act(async () => { FrontEndCoverage.writeField(namePt, 'Catálogo de revisão'); });
+      await act(async () => { FrontEndCoverage.writeField(nameEn, 'Review catalog'); });
+      await act(async () => { FrontEndCoverage.writeField(slug, 'peptideos'); });
+      await press(host, 'Salvar categoria');
+      await acceptWrite();
+      await waitText(host, /Já existe uma categoria com este identificador/u);
+      await act(async () => { FrontEndCoverage.writeField(slug, 'catalogo-de-revisao'); });
+      await press(host, 'Salvar categoria');
+      await acceptWrite();
+      await waitText(host, /Catálogo de revisão/u);
+      expect((await categories()).some((row) => row.slug === 'catalogo-de-revisao')).toBe(true);
+      expect((await categories()).length).toBe(count + 1);
+    });
+    await visit('/farmacologia/blends', createElement(CatalogDomainPage), async (host) => {
       const queue = '[data-testid="group-product-review"]';
       await waitFor(host, queue);
       expect(control(host, queue).textContent).toContain('Fórmula de cobertura');
-      const categories = () => client.adminContentCategories(api.operatorToken, 'product');
-      const count = (await categories()).length;
-      await enter(host, 'input[name="namePt"]', 'Catálogo de revisão');
-      await enter(host, 'input[name="nameEn"]', 'Review catalog');
-      await enter(host, 'input[name="slug"]', 'peptideos');
-      await press(host, 'Criar categoria');
-      await acceptWrite();
-      await waitText(host, /Este slug já está em uso/u);
-      await enter(host, 'input[name="slug"]', 'catalogo-de-revisao');
-      await press(host, 'Criar categoria');
-      await acceptWrite();
-      await waitText(host, new RegExp(`${count + 1} categorias no catálogo`, 'u'));
-      expect(field(host, 'input[name="slug"]').value).toBe('');
-      expect((await categories()).some((row) => row.slug === 'catalogo-de-revisao')).toBe(true);
       await press(control(host, queue), 'Manter privado');
       await acceptWrite();
       await untilRemoved(host, queue);
@@ -358,6 +374,102 @@ describe('024/AC-006.2 office edits on the local API', () => {
     });
   });
 
+  test('009/AC-019.9 opens a published peptide by the stock the member uses', async () => {
+    await visit(`/catalogo/${firstProduct}`, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Frasco, reconstituição e dose');
+      await waitFor(host, '[data-testid="catalog-use"]');
+      expect(host.querySelector('select[name="type"]')).toBeNull();
+      expect(control(host, '[data-testid="catalog-use"]').textContent)
+        .toContain('pode entrar no estoque');
+      expect(host.textContent).toContain('reconstitui o frasco');
+      expect(host.querySelector('[data-testid="peptide-prep-fields"]')).not.toBeNull();
+      expect(host.querySelector('input[name="reconstitution-0-vial"]')).not.toBeNull();
+    });
+  });
+
+  test('009/AC-019.13 edits the steroid cycle and hides peptide categories', async () => {
+    await visit('/catalogo/00000000-0000-4000-8000-000000000812', createElement(ProductEditorPage), async (host) => {
+      await FrontEndCoverage.pause(1500);
+      expect(host.querySelector('input[name="cycleMinWeeks"]')).not.toBeNull();
+      expect(host.querySelector('input[name="doseFrequency"]')).not.toBeNull();
+      expect(host.querySelector('select[name="categoryId"] option[value$="801"]')).toBeNull();
+      expect(host.querySelector('input[name="reconstitutedShelfDays"]')).toBeNull();
+    });
+  });
+
+  test('009/AC-019.20 lists the peptide vial use and keeps the sequence off the list', async () => {
+    await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host) => {
+      await waitText(host, /BPC-157/u);
+      const headers = [...host.querySelectorAll('th')].map((node) => node.textContent?.trim());
+      expect(headers).toContain('Apresentação');
+      expect(headers).toContain('Via');
+      expect(headers).toContain('Meia-vida');
+      expect(headers).toContain('Reconstituição');
+      expect(headers).not.toContain('Sequência');
+      expect(headers).not.toContain('Classe');
+      expect(host.textContent).not.toContain('Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val');
+    });
+  });
+
+  test('009/AC-019.14 edits peptide reconstitution on the row', async () => {
+    await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host) => {
+      await waitFor(host, 'button[aria-label="Abrir linha"]');
+      await click(host, 'button[aria-label="Abrir linha"]');
+      const edit = [...host.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === 'Edição');
+      if (!(edit instanceof HTMLElement)) throw new Error('Missing the edit tab.');
+      await act(async () => { edit.click(); });
+      await waitFor(host, 'input[name="reconstitution-0-vial"]');
+      expect(host.querySelector('[data-testid="peptide-prep-fields"]')).not.toBeNull();
+    });
+  });
+
+  test('009/AC-019.12 names the product domain in the trail', async () => {
+    const { createRoot } = await import('react-dom/client');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        element: createElement(OfficeShell),
+        children: [{ path: 'catalogo/:id', element: createElement(ProductEditorPage) }],
+      },
+    ], { initialEntries: [`/catalogo/${firstProduct}`] });
+    try {
+      await act(async () => {
+        root.render(createElement(LanguageProvider, null, createElement(
+          OfficeSessionProvider,
+          null,
+          createElement(OfficeTrailProvider, null, createElement(
+            Operator,
+            null,
+            createElement(RouterProvider, { router }),
+          )),
+        )));
+      });
+      await waitText(host, /BPC-157/u);
+      expect(host.textContent).toContain('Farmacologia');
+      expect(host.textContent).toContain('Peptídeos');
+      expect(host.textContent).toContain('BPC-157');
+    } finally {
+      await act(async () => root.unmount());
+      router.dispose();
+      host.remove();
+    }
+  });
+
+  test('009/AC-019.6 shows a published supply as harm-control stock', async () => {
+    await visit('/catalogo/00000000-0000-4000-8000-000000000818', createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Controle de danos');
+      await waitFor(host, '[data-testid="catalog-use"]');
+      expect(control(host, '[data-testid="catalog-use"]').textContent)
+        .toContain('Controle de danos');
+      expect(host.querySelector('input[name="halfLife"]')).not.toBeNull();
+    });
+  });
+
   test('003/FR-006 keeps a new product in draft until its translations exist', async () => {
     await visit('/catalogo/novo', createElement(ProductEditorPage), async (host) => {
       await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
@@ -387,6 +499,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
     await visit(peptide, createElement(ProductEditorPage), async (host) => {
       await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
       await waitText(host, /BPC-157/u);
+      await press(host, 'Guia');
       await click(host, '[data-testid="guide-tab-mechanism"]');
       await enter(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])', 'Mecanismo guardado.');
       await press(host, 'Salvar rascunho');
@@ -394,6 +507,8 @@ describe('024/AC-006.2 office edits on the local API', () => {
       await waitText(host, /Rascunho salvo\./u);
     });
     await visit(peptide, createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Guia');
       await waitFor(host, '[data-testid="guide-tab-risks"]');
       await click(host, '[data-testid="guide-tab-risks"]');
       await enter(host, '[role="tabpanel"]:not([hidden]) textarea:not([lang])', 'Rascunho cedo.');
@@ -409,9 +524,10 @@ describe('024/AC-006.2 office edits on the local API', () => {
   test('003/FR-007 AC-009.1 validates translations and restores a published product', async () => {
     const supply = '/catalogo/00000000-0000-4000-8000-000000000818';
     await visit(supply, createElement(ProductEditorPage), async (host) => {
-      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      await waitFor(host, 'select[name="categoryId"] option[value$="817"]');
       const status = '[data-testid="product-status"]';
       const tab = '[role="tabpanel"]:not([hidden])';
+      await press(host, 'Guia');
       await click(host, '[data-testid="guide-tab-risks"]');
       await enter(host, `${tab} textarea:not([lang])`, 'Texto em revisão.');
       expect(control(host, '[data-testid="editor-state"]').textContent)
@@ -419,7 +535,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       const unload = new window.Event('beforeunload', { cancelable: true });
       window.dispatchEvent(unload);
       expect(unload.defaultPrevented).toBe(true);
-      await click(host, 'a[href="/catalogo"]');
+      await click(host, 'a[href="/controle-de-danos/farmacos"]');
       await press(control(host, dialog), 'Continuar editando');
       await click(host, '[data-testid="guide-preview-pt"]');
       const preview = '[data-testid="guide-preview-panel"]';
@@ -469,8 +585,9 @@ describe('024/AC-006.2 office edits on the local API', () => {
       createElement(ProductEditorPage),
     );
     await visit(supply, page, async (host) => {
-      await waitFor(host, 'select[name="categoryId"] option[value$="801"]');
+      await waitFor(host, 'select[name="categoryId"] option[value$="817"]');
       const tab = '[role="tabpanel"]:not([hidden])';
+      await press(host, 'Guia');
       await click(host, '[data-testid="guide-tab-risks"]');
       await enter(host, `${tab} textarea:not([lang])`, 'Rascunho de idioma.');
       await click(host, '[data-testid="language-switch"]');
@@ -482,13 +599,27 @@ describe('024/AC-006.2 office edits on the local API', () => {
 
   test('003/FR-031 lists import runs, open gaps and conflicts, and publication citations', async () => {
     await api.seedCatalogCoverageLists();
-    await visit('/catalogo', createElement(CatalogPage), async (host) => {
-      await waitText(host, /1 criados, 2 atualizados, 3 pulados, 0 falhos/u);
-      await waitText(host, /Conflito em name · Importado de cobertura/u);
-      await waitText(host, /Lacuna em primaryRoute · Importado de cobertura/u);
+    await visit('/farmacologia/peptideos', createElement(CatalogDomainPage), async (host) => {
+      await waitFor(host, '[role="tab"]');
+      expect(host.querySelector('[data-testid="catalog-open-issues"]')).toBeNull();
+      await press(host, 'Importações');
+      await waitText(host, /1 criados · 2 atualizados · 3 pulados · 0 falhos/u);
       expect(control(host, '[data-testid="import-runs"]').textContent).toContain('Concluída');
+      await press(host, 'Proveniência');
+      await waitFor(host, '[data-testid="catalog-open-issues"]');
+      await waitText(host, /Importado de cobertura/u);
+      const coverage = [...host.querySelectorAll('button')]
+        .find((item) => item.textContent?.includes('Importado de cobertura'));
+      if (!(coverage instanceof HTMLElement)) throw new Error('Missing coverage provenance row.');
+      await act(async () => coverage.click());
+      await waitFor(host, '[data-testid="product-fact-panel"]');
+      expect(host.textContent).toContain('Importado de cobertura');
     });
     await visit('/catalogo/00000000-0000-4000-8000-0000000008c1', createElement(ProductEditorPage), async (host) => {
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Proveniência');
+      await waitFor(host, '[data-testid="provenance-fact-halfLife"]');
+      await click(host, '[data-testid="provenance-fact-halfLife"]');
       await waitText(host, /publicação científica/u);
       expect(host.textContent).toContain('Estudo de cobertura · Revista de cobertura · 2026 · cov-031');
     });
@@ -545,16 +676,22 @@ describe('024/AC-006.2 office edits on the local API', () => {
   test('003/AC-031.2 resolves competing product names and retains the source labels', async () => {
     await api.seedProductEvidence();
     await visit(`/catalogo/${secondProduct}`, createElement(ProductEditorPage), async (host) => {
-      await waitText(host, /Conflito em name/u);
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Proveniência');
+      await waitText(host, /Dois valores gravados em Nome/u);
       await waitText(host, /Referência editorial de teste/u);
       expect(host.textContent).toContain('Boletim de teste · 2026 · ref-024');
       expect(host.textContent).toContain('Relato da comunidade, não é artigo.');
-      expect(host.textContent).toContain('PubChem');
+      await click(host, '[data-testid="provenance-fact-halfLife"]');
+      await waitText(host, /PubChem/u);
       expect(host.textContent).toContain('CID 9999');
       expect(host.textContent).toContain('página de catálogo');
       expect(host.textContent).not.toContain('https://example.test');
-      expect(host.textContent).toContain('relato da comunidade');
-      expect(host.textContent).toContain('Fatos distintos');
+      expect(host.textContent).toContain('fatos distintos');
+      await click(host, '[data-testid="provenance-fact-primaryRoute"]');
+      await waitText(host, /relato da comunidade/u);
+      await click(host, '[data-testid="provenance-fact-name"]');
+      await waitText(host, /TB-500 revisto/u);
       expect(host.textContent).toContain('Par incerto: tb-500 e tb-500-alt');
       const choice = () => {
         const item = [...host.querySelectorAll('[data-testid="provenance-value"]')]
@@ -562,28 +699,34 @@ describe('024/AC-006.2 office edits on the local API', () => {
         if (!(item instanceof HTMLElement)) throw new Error('Missing alternative product name.');
         return item;
       };
-      expect(choice().textContent).toContain('não escolhido');
+      const saveDraft = async () => {
+        await press(host, 'Identidade');
+        await waitFor(host, 'button[aria-label^="Salvar rascunho"]');
+        await press(host, 'Salvar rascunho');
+        await acceptWrite();
+        await waitText(host, /Tudo salvo/u);
+        await press(host, 'Proveniência');
+        await click(host, '[data-testid="provenance-fact-name"]');
+        await waitText(host, /TB-500/u);
+      };
+      expect(choice().textContent).toContain('outra fonte');
       await enter(host, 'input[name="name"]', 'Nome rascunho');
       expect(choice().querySelector('button')?.hasAttribute('disabled')).toBe(true);
       await enter(host, 'input[name="name"]', 'TB-500');
-      await press(host, 'Salvar rascunho');
-      await acceptWrite();
-      await waitText(host, /Tudo salvo/u);
-      await press(choice(), 'Confirmar este valor');
+      await saveDraft();
+      await press(choice(), 'Usar este valor');
       await enter(host, 'input[name="name"]', 'Nome rascunho');
       await press(control(host, dialog), 'Confirmar o valor');
       await waitText(host, /Salve as alterações do formulário antes de confirmar um valor/u);
       await enter(host, 'input[name="name"]', 'TB-500');
-      await press(host, 'Salvar rascunho');
-      await acceptWrite();
-      await waitText(host, /Tudo salvo/u);
-      await press(choice(), 'Confirmar este valor');
+      await saveDraft();
+      await press(choice(), 'Usar este valor');
       await api.bumpProvenanceRevision(secondProduct, 'src-b');
       await press(control(host, dialog), 'Confirmar o valor');
       await waitText(host, /O valor mudou/u);
       // A competing import can also coincide with a failed refresh. Keep the
       // choices locked until the editor has read the new revision.
-      await press(choice(), 'Confirmar este valor');
+      await press(choice(), 'Usar este valor');
       await api.bumpProvenanceRevision(secondProduct, 'src-b');
       const original = globalThis.fetch;
       globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -602,10 +745,10 @@ describe('024/AC-006.2 office edits on the local API', () => {
       }
       await press(host, 'Tentar de novo');
       await waitText(host, /A tela foi atualizada/u);
-      await press(choice(), 'Confirmar este valor');
+      await press(choice(), 'Usar este valor');
       await press(control(host, dialog), 'Confirmar o valor');
       await waitFor(host, '[aria-label="Publicar TB-500 revisto"]');
-      expect(choice().textContent).toContain('escolhido · confirmado');
+      expect(choice().textContent).toContain('em uso · confirmado');
       expect(choice().querySelector('button')).toBeNull();
       expect(host.textContent).not.toContain('O valor mudou');
     });
@@ -731,7 +874,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
       try {
         await press(host, 'Salvar rascunho');
         await acceptWrite();
-        await waitText(host, /Não foi possível concluir/u);
+        await waitText(host, /O catálogo não respondeu/u);
         await waitText(host, /Tentar de novo/u);
         failHistory = true;
         await press(host, 'Tentar de novo');
@@ -749,7 +892,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
         };
         await retryGone();
         expect(host.textContent).toContain('Publicado, mas o site ainda não confirmou');
-        expect(host.textContent).not.toContain('Não foi possível concluir');
+        expect(host.textContent).not.toContain('O catálogo não respondeu');
         expect(host.textContent).not.toContain('A tela foi atualizada.');
         expect(control(host, '[data-testid="product-history-list"]').textContent)
           .toContain('Versão');
@@ -763,7 +906,7 @@ describe('024/AC-006.2 office edits on the local API', () => {
         await waitText(host, /Tentar de novo/u);
         failProduct = true;
         await press(host, 'Tentar de novo');
-        await waitText(host, /Não foi possível concluir/u);
+        await waitText(host, /O catálogo não respondeu/u);
         await press(host, 'Tentar de novo');
         await waitText(host, /A tela foi atualizada/u);
       } finally {

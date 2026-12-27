@@ -1,34 +1,33 @@
 import {
   type FormEvent, useCallback, useEffect, useMemo, useState,
 } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import {
   Archive, Check, Plus, Search, X,
 } from 'lucide-react';
 import {
-  Badge, Button, Field, FilterBar, FilterField, Input, PageHeader, Panel,
-  Select, TBody, TD, TH, THead, TR, Table,
+  Badge, Button, CrudGrid, Field, FilterBar, FilterField, Input, PageHeader, Panel,
+  Select, Tabs, type Column,
 } from '@x-nurse/ui';
 import {
   ApiFailure, foodCategories, servingUnits,
-  type EstimateView, type FoodDraftInput, type FoodView, type ProvenanceView,
+  type FoodDraftInput, type FoodView,
 } from '@x-nurse/contracts';
+import { FoodCatalogArt } from './catalog-art';
 import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import foodLabel from '../food-labels';
 import { useLanguage } from '../language';
+import { useOfficeTrailLabel } from '../office-trail';
 import { useOfficeSession } from '../session';
+import { DeskCounts } from './desk-grid';
+import { DeskSkeleton, LoadBar } from '../load-state';
+import {
+  foodDatumLabel, foodDatumState, foodDatumTone, listGap, measure, missingFact,
+} from './desk-labels';
+import { defaultFoodFact, FoodFactPanel } from './food-fact-panel';
 
 type Translate = (pt: string, en: string) => string;
-
-/** Nutrients the estimate form offers; the full list lives in the domain (008). */
-const estimateNutrients = [
-  'calories', 'protein', 'carbohydrate', 'fat', 'collagen',
-  'vitaminA', 'vitaminC', 'vitaminE', 'vitaminK', 'vitaminD',
-  'vitaminB1', 'vitaminB2', 'vitaminB3', 'vitaminB5', 'vitaminB6', 'vitaminB9', 'vitaminB12',
-  'iron', 'zinc', 'manganese', 'magnesium', 'calcium', 'phosphorus',
-  'potassium', 'sodium', 'selenium', 'copper',
-  'leucine', 'isoleucine', 'valine', 'threonine', 'lysine', 'methionine',
-] as const;
 
 const draftNutrients = ['calories', 'protein', 'carbohydrate', 'fat'] as const;
 
@@ -71,521 +70,121 @@ function nutritionFailure(failure: unknown, t: Translate): string {
   return messages[code] ?? t('Não foi possível concluir. Tente de novo.', 'It did not work. Try again.');
 }
 
-/** The provenance state badges of one field (003/FR-031). The imported badge needs the
- * food-level origin evidence: a manual creation never carries it, no matter what the
- * snapshot column holds (XNU-123). */
-function fieldBadges(
-  field: ProvenanceView['fields'][number],
-  origin: ProvenanceView['origin'],
-  t: Translate,
-) {
-  const badges = [];
-  if (field.working !== null) {
-    badges.push(<Badge key="working" variant="info">{t('valor de trabalho', 'working value')}</Badge>);
-  }
-  if (origin === 'imported' && field.snapshot !== null) {
-    badges.push(<Badge key="snapshot" variant="secondary">{t('importado', 'imported')}</Badge>);
-  }
-  if (field.confirmed) {
-    badges.push(<Badge key="confirmed" variant="success">{t('confirmado', 'confirmed')}</Badge>);
-  }
-  if (field.conflict) {
-    badges.push(<Badge key="conflict" variant="warning">{t('em conflito', 'in conflict')}</Badge>);
-  }
-  if (field.gap) {
-    badges.push(<Badge key="gap" variant="danger">{t('sem dado', 'no data')}</Badge>);
-  }
-  if (field.published !== null) {
-    badges.push(field.published.closest
-      ? <Badge key="published" variant="secondary">{t('tabela, linha mais próxima', 'table, closest row')}</Badge>
-      : <Badge key="published" variant="success">{t('tabela publicada', 'published table')}</Badge>);
-  }
-  return badges;
-}
-
-function EstimateRow({
-  estimate, foodId, foodNamePt, foodNameEn, onChanged, onError,
+function FoodActions({
+  food, provenanceOpen, onProvenance, onChanged, onError,
 }: {
-  estimate: EstimateView;
-  foodId: string;
-  foodNamePt: string;
-  foodNameEn: string;
-  onChanged: () => void;
-  onError: (message: string | null) => void;
-}) {
-  const { session } = useOfficeSession();
-  const { t } = useLanguage();
-  const { confirmWrite, writeDialog } = useConfirmWrite();
-  const accept = async () => {
-    if (!await confirmWrite(t('Aceitar estimativa?', 'Accept estimate?'), `${t(foodNamePt, foodNameEn)} · ${foodLabel(estimate.nutrient, t)}`)) return;
-    try {
-      await api.adminAcceptFoodEstimate(session!.token, foodId, estimate.nutrient);
-      onError(null);
-      onChanged();
-    } catch (failure) {
-      onError(nutritionFailure(failure, t));
-    }
-  };
-  return (
-    <TR data-testid={`estimate-${estimate.nutrient}`}>
-      {writeDialog}
-      <TD>{foodLabel(estimate.nutrient, t)}</TD>
-      <TD>{estimate.value} ({t('mín', 'min')} {estimate.minimum}, {t('máx', 'max')} {estimate.maximum})</TD>
-      <TD>
-        <Badge variant={estimate.state === 'accepted' ? 'success' : 'warning'}>
-          {estimate.state === 'accepted' ? t('aceita', 'accepted') : t('pendente', 'pending')}
-        </Badge>
-      </TD>
-      <TD>
-        {estimate.state === 'pending' ? (
-          <Button
-            size="sm"
-            variant="outline"
-            data-testid={`estimate-accept-${estimate.nutrient}`}
-            aria-label={t(
-              `Aceitar ${foodLabel(estimate.nutrient, t)} de ${foodNamePt}`,
-              `Accept ${foodLabel(estimate.nutrient, t)} of ${foodNameEn}`,
-            )}
-            onClick={() => { void accept(); }}
-          >
-            <Check /> {t('Aceitar', 'Accept')}
-          </Button>
-        ) : null}
-      </TD>
-    </TR>
-  );
-}
-
-type GlycemicSource = NonNullable<ProvenanceView['glycemicOptions']>[number];
-
-/** 003/FR-031: matching values can still come from different imports. */
-function GlycemicSources({ options, onConfirm, busy }: {
-  options: GlycemicSource[];
-  onConfirm: (choice: GlycemicSource) => Promise<void>;
-  busy: boolean;
-}) {
-  const { t } = useLanguage();
-  const selected = options.some((option) => option.confirmed);
-  const available = options.filter((option) => option.selectable);
-  const conflict = new Set(available.map((option) => option.value)).size > 1;
-  const classes = {
-    table: t('Tabela publicada', 'Published table'),
-    study: t('Estudo revisado por pares', 'Peer-reviewed study'),
-    community: t('Comunidade', 'Community'),
-  };
-  const date = new Intl.DateTimeFormat(t('pt-BR', 'en-US'), {
-    dateStyle: 'medium', timeStyle: 'long', timeZone: 'UTC',
-  });
-  return (
-    <section className="space-y-2" data-testid="glycemic-options" aria-busy={busy}>
-      <h3 className="font-semibold">{t('Índice glicêmico', 'Glycemic index')}</h3>
-      {!selected && available.length > 1 ? (
-        <p>{conflict
-          ? t('As fontes divergem. Escolha a fonte que confirma o valor.', 'Sources disagree. Choose the source that supports the value.')
-          : t('As fontes concordam. Escolha qual delas confirma o valor.', 'Sources agree. Choose which source supports the value.')}</p>
-      ) : null}
-      <ul className="divide-y divide-border rounded-lg border border-border bg-card" aria-live="polite">
-        {options.map((option) => (
-          <li
-            key={option.sourceKey}
-            data-testid={`glycemic-source-${option.sourceKey}`}
-            className="flex flex-wrap items-center gap-3 p-3 whitespace-normal"
-          >
-            <strong className="text-xl tabular-nums">{option.value}</strong>
-            <div className="min-w-0 flex-1 basis-60 space-y-1 text-sm [overflow-wrap:anywhere]">
-              <p className="font-medium">{classes[option.rank]}</p>
-              {option.source ? <p>{option.source}</p> : null}
-              <p className="text-muted">
-                {option.importedAt ? (
-                  <time dateTime={option.importedAt}>
-                    {t('Importação', 'Imported')} · {date.format(new Date(option.importedAt))}
-                  </time>
-                ) : t('Data de importação desconhecida', 'Import date unknown')}
-              </p>
-              <p className="text-muted">
-                {t('ID da fonte', 'Source ID')} <code className="text-xs">{option.sourceKey}</code>
-              </p>
-            </div>
-            {option.confirmed ? (
-              <Badge variant="success">{t('confirmado', 'confirmed')}</Badge>
-            ) : null}
-            {!option.confirmed && (selected || !option.selectable) ? (
-              <Badge variant="secondary">{t('não escolhida', 'not chosen')}</Badge>
-            ) : null}
-            {!selected && option.selectable ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                aria-label={`${t('Confirmar', 'Confirm')} ${option.value} · ${option.source ?? classes[option.rank]} · ${option.sourceKey}`}
-                onClick={() => void onConfirm(option)}
-              >
-                <Check aria-hidden /> {t(`Confirmar ${option.value}`, `Confirm ${option.value}`)}
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function ProvenancePanel({ food, onChanged, onError }: {
   food: FoodView;
+  provenanceOpen: boolean;
+  onProvenance: () => void;
   onChanged: () => void;
   onError: (message: string | null) => void;
 }) {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
   const { confirmWrite, writeDialog } = useConfirmWrite();
-  const [provenance, setProvenance] = useState<ProvenanceView | null>(null);
-  const [confirmingIndex, setConfirmingIndex] = useState(false);
-  const [field, setField] = useState('');
-  const [chosen, setChosen] = useState<'' | 'working' | 'snapshot'>('');
-  const [nutrient, setNutrient] = useState('');
-  const [value, setValue] = useState('');
-  const [minimum, setMinimum] = useState('');
-  const [maximum, setMaximum] = useState('');
-  const [estimateError, setEstimateError] = useState<string | null>(null);
-  const [calorieValue, setCalorieValue] = useState('');
-  const namePt = food.namePt || food.nameEn || food.id;
-  const nameEn = food.nameEn || food.namePt || food.id;
-
-  const load = useCallback(async () => {
-    if (!session) {
-      return;
-    }
+  const retire = async () => {
+    const target = t(food.namePt || food.nameEn || food.id, food.nameEn || food.namePt || food.id);
+    if (!await confirmWrite(t('Aposentar alimento?', 'Retire food?'), target, true)) return;
     try {
-      setProvenance(await api.adminFoodProvenance(session.token, food.id));
+      await api.adminRetireFood(session!.token, food.id);
       onError(null);
-    } catch (failure) {
-      onError(nutritionFailure(failure, t));
-    }
-  }, [session, food.id, onError, t]);
-  useEffect(() => { void load(); }, [load]);
-
-  const confirm = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (chosen === '') {
-      return;
-    }
-    if (!await confirmWrite(t('Confirmar valor?', 'Confirm value?'), `${t(namePt, nameEn)} · ${foodLabel(field, t)}`)) return;
-    try {
-      await api.adminConfirmFoodField(session!.token, food.id, { field, chosen });
-      onError(null);
-      await load();
       onChanged();
     } catch (failure) {
       onError(nutritionFailure(failure, t));
     }
   };
-
-  const confirmGlycemic = async (choice: GlycemicSource) => {
-    if (!await confirmWrite(t('Confirmar índice glicêmico?', 'Confirm glycemic index?'), `${t(namePt, nameEn)} · ${choice.value}`)) return;
-    setConfirmingIndex(true);
-    try {
-      await api.adminConfirmFoodField(session!.token, food.id, {
-        field: 'glycemicIndex',
-        chosen: 'working',
-        glycemic: { value: choice.value, rank: choice.rank, sourceKey: choice.sourceKey },
-      });
-      onError(null);
-      await load();
-      onChanged();
-    } catch (failure) {
-      onError(nutritionFailure(failure, t));
-    } finally {
-      setConfirmingIndex(false);
-    }
-  };
-
-  const acceptCalories = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!await confirmWrite(t('Aceitar correção?', 'Accept correction?'), `${t(namePt, nameEn)} · ${calorieValue} kcal`)) return;
-    try {
-      await api.adminAcceptCalories(session!.token, food.id, Number(calorieValue));
-      setCalorieValue('');
-      onError(null);
-      await load();
-      onChanged();
-    } catch (failure) {
-      onError(nutritionFailure(failure, t));
-    }
-  };
-
-  const submitEstimate = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (nutrient === '') {
-      return;
-    }
-    if (!await confirmWrite(t('Enviar estimativa?', 'Submit estimate?'), `${t(namePt, nameEn)} · ${foodLabel(nutrient, t)}`)) return;
-    setEstimateError(null);
-    try {
-      await api.adminSubmitFoodEstimate(session!.token, food.id, {
-        nutrient,
-        value: Number(value),
-        minimum: Number(minimum),
-        maximum: Number(maximum),
-      });
-      setValue('');
-      setMinimum('');
-      setMaximum('');
-      onError(null);
-      await load();
-      onChanged();
-    } catch (failure) {
-      // The refusal explanation stays next to the estimate form (009/FR-008).
-      setEstimateError(nutritionFailure(failure, t));
-    }
-  };
-
-  if (!provenance) {
-    return <p className="text-sm text-subtle">{t('Carregando proveniência…', 'Loading provenance…')}</p>;
-  }
-  // XNU-127 (003/FR-031, 008/FR-014): confirmation is explicit, never automatic, and not
-  // limited to conflicts — every present, still unconfirmed value is offered, so a manually
-  // created food can become publishable. Gap fields (no working value) stay out: FR-012
-  // fills a null only by a typed number or an accepted estimate.
-  const confirmable = provenance.fields.filter(
-    (entry) => entry.working !== null && !entry.confirmed,
-  );
-  const caloriesField = provenance.fields.find((entry) => entry.field === 'calories');
-  const canCorrect = provenance.flags.includes('calorie-mismatch')
-    && caloriesField !== undefined
-    && !caloriesField.confirmed;
-
   return (
-    <div className="space-y-4" data-testid={`provenance-panel-${food.id}`}>
+    <div className="flex gap-2">
       {writeDialog}
-      <div className="flex flex-wrap gap-1" data-testid={`provenance-flags-${food.id}`}>
-        {provenance.origin === 'manual' ? (
-          <Badge variant="secondary" data-testid={`provenance-origin-manual-${food.id}`}>
-            {t('criado manualmente', 'created manually')}
-          </Badge>
-        ) : (
-          <Badge variant="info" data-testid={`provenance-origin-imported-${food.id}`}>
-            {t('importado', 'imported')}
-          </Badge>
+      <Button
+        size="sm"
+        variant="ghost"
+        data-testid={`provenance-${food.id}`}
+        aria-expanded={provenanceOpen}
+        aria-label={t(
+          `Proveniência de ${food.namePt || food.nameEn || food.id}`,
+          `Provenance of ${food.nameEn || food.namePt || food.id}`,
         )}
-        {provenance.flags.map((flag) => <Badge key={flag} variant="warning">{foodLabel(flag, t)}</Badge>)}
-        {provenance.servingMarkedDefault ? <Badge variant="info">{t('porção padrão marcada', 'default serving marked')}</Badge> : null}
-      </div>
-      {provenance.glycemicOptions?.length ? (
-        <GlycemicSources
-          options={provenance.glycemicOptions}
-          onConfirm={confirmGlycemic}
-          busy={confirmingIndex}
-        />
-      ) : null}
-      {canCorrect ? (
-        <form
-          onSubmit={acceptCalories}
-          className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
-          data-testid={`calorie-correction-${food.id}`}
-        >
-          <Field
-            label={t('Calorias aceitas', 'Accepted calories')}
-            hint={t(
-              'O número importado permanece no registro. A importação não calcula este valor.',
-              'The imported number stays on the record. The import does not calculate this value.',
-            )}
-          >
-            {(id) => (
-              <Input
-                id={id}
-                type="number"
-                min={0}
-                step="any"
-                required
-                value={calorieValue}
-                data-testid={`calorie-correction-value-${food.id}`}
-                onChange={(event) => setCalorieValue(event.target.value)}
-              />
-            )}
-          </Field>
-          <Button
-            type="submit"
-            data-testid={`calorie-correction-save-${food.id}`}
-            aria-label={t(`Aceitar correção de ${namePt}`, `Accept correction of ${nameEn}`)}
-          >
-            {t('Aceitar correção', 'Accept correction')}
-          </Button>
-        </form>
-      ) : null}
-      <Table>
-        <THead>
-          <TR><TH>{t('Campo', 'Field')}</TH><TH>{t('Valor de trabalho', 'Working value')}</TH><TH>{t('Importado', 'Imported')}</TH><TH>{t('Estado', 'State')}</TH></TR>
-        </THead>
-        <TBody>
-          {provenance.fields.map((entry) => (
-            <TR key={entry.field} data-testid={`prov-field-${entry.field}`}>
-              <TD>{foodLabel(entry.field, t)}</TD>
-              <TD>{entry.working ?? '—'}</TD>
-              <TD>{entry.snapshot ?? '—'}</TD>
-              <TD>
-                <div className="flex flex-wrap gap-1">{fieldBadges(entry, provenance.origin, t)}</div>
-                {entry.confirmed && entry.confirmedBy !== null ? (
-                  <p className="mt-1 text-xs opacity-70" data-testid={`prov-confirmer-${entry.field}`}>
-                    {t('Confirmado por', 'Confirmed by')} {entry.confirmedBy}
-                    {entry.confirmedAt !== null
-                      ? ` ${t('em', 'on')} ${new Date(entry.confirmedAt).toLocaleString(t('pt-BR', 'en-US'))}`
-                      : ''}
-                  </p>
-                ) : null}
-                {entry.published !== null ? (
-                  <p className="mt-1 text-xs opacity-70" data-testid={`prov-source-${entry.field}`}>
-                    {`${entry.published.source} · ${entry.published.reference}`}
-                    {entry.published.note !== null ? ` · ${entry.published.note}` : ''}
-                  </p>
-                ) : null}
-              </TD>
-            </TR>
-          ))}
-        </TBody>
-      </Table>
-      <form onSubmit={confirm} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-        <Field label={t('Confirmar campo', 'Confirm field')}>
-          {(id) => (
-            <Select
-              id={id}
-              data-testid={`confirm-field-${food.id}`}
-              value={field}
-              onChange={(event) => setField(event.target.value)}
-              required
-            >
-              <option value="">{t('Escolha o campo…', 'Choose the field…')}</option>
-              {confirmable.map((entry) => (
-                <option key={entry.field} value={entry.field}>{foodLabel(entry.field, t)}</option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={t('Valor escolhido', 'Chosen value')}>
-          {(id) => (
-            <Select
-              id={id}
-              data-testid={`confirm-chosen-${food.id}`}
-              value={chosen}
-              required
-              onChange={(event) => setChosen(event.target.value as '' | 'working' | 'snapshot')}
-            >
-              <option value="">{t('Escolha', 'Choose')}</option>
-              <option value="working">{t('valor de trabalho', 'working value')}</option>
-              <option value="snapshot">{t('importado', 'imported')}</option>
-            </Select>
-          )}
-        </Field>
-        <Button
-          type="submit"
-          variant="outline"
-          data-testid={`confirm-save-${food.id}`}
-          disabled={!field || chosen === ''}
-          aria-label={t(`Confirmar ${namePt}`, `Confirm ${nameEn}`)}
-        >
-          <Check /> {t('Confirmar', 'Confirm')}
-        </Button>
-      </form>
-      <form
-        onSubmit={submitEstimate}
-        className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto_auto] sm:items-end"
+        onClick={onProvenance}
       >
-        <Field label={t('Nutriente da estimativa', 'Estimate nutrient')}>
-          {(id) => (
-            <Select
-              id={id}
-              data-testid={`estimate-nutrient-${food.id}`}
-              value={nutrient}
-              required
-              onChange={(event) => setNutrient(event.target.value)}
-            >
-              <option value="">{t('Escolha', 'Choose')}</option>
-              {estimateNutrients.map((key) => (
-                <option key={key} value={key}>{foodLabel(key, t)}</option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={t('Valor', 'Value')}>
-          {(id) => (
-            <Input
-              id={id}
-              type="number"
-              required
-              data-testid={`estimate-value-${food.id}`}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t('Mínimo aceito', 'Accepted minimum')}>
-          {(id) => (
-            <Input
-              id={id}
-              type="number"
-              required
-              data-testid={`estimate-min-${food.id}`}
-              value={minimum}
-              onChange={(event) => setMinimum(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t('Máximo aceito', 'Accepted maximum')}>
-          {(id) => (
-            <Input
-              id={id}
-              type="number"
-              required
-              data-testid={`estimate-max-${food.id}`}
-              value={maximum}
-              onChange={(event) => setMaximum(event.target.value)}
-            />
-          )}
-        </Field>
+        {t('Proveniência', 'Provenance')}
+      </Button>
+      {food.retired ? null : (
         <Button
-          type="submit"
-          variant="secondary"
-          data-testid={`estimate-submit-${food.id}`}
-          disabled={nutrient === '' || value === '' || minimum === '' || maximum === ''}
-          aria-label={t(`Enviar estimativa de ${namePt}`, `Submit estimate of ${nameEn}`)}
+          size="sm"
+          variant="ghost"
+          data-testid={`retire-food-${food.id}`}
+          aria-label={t(
+            `Aposentar ${food.namePt || food.nameEn || food.id}`,
+            `Retire ${food.nameEn || food.namePt || food.id}`,
+          )}
+          onClick={() => { void retire(); }}
         >
-          <Plus /> {t('Enviar estimativa', 'Submit estimate')}
+          <Archive /> {t('Aposentar', 'Retire')}
         </Button>
-      </form>
-      {estimateError ? (
-        <p
-          role="alert"
-          data-testid={`estimate-error-${food.id}`}
-          className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger"
-        >
-          {estimateError}
-        </p>
-      ) : null}
-      {provenance.estimates.length > 0 ? (
-        <Table>
-          <THead>
-            <TR><TH>{t('Nutriente', 'Nutrient')}</TH><TH>{t('Estimativa', 'Estimate')}</TH><TH>{t('Estado', 'State')}</TH><TH>{t('Ações', 'Actions')}</TH></TR>
-          </THead>
-          <TBody>
-            {provenance.estimates.map((estimate) => (
-              <EstimateRow
-                key={estimate.nutrient}
-                estimate={estimate}
-                foodId={food.id}
-                foodNamePt={namePt}
-                foodNameEn={nameEn}
-                onChanged={() => { void load().then(onChanged); }}
-                onError={onError}
-              />
-            ))}
-          </TBody>
-        </Table>
-      ) : null}
+      )}
     </div>
   );
 }
 
-function FoodRow({ food, onChanged, onError }: {
+function nutrientText(value: number | null | undefined, gap: string, unit?: string): string {
+  if (value === null || value === undefined) return gap;
+  return unit ? measure(value, unit) : String(value);
+}
+
+function servingText(food: FoodView, gap: string): string {
+  if (food.servingSizeGrams === null) return gap;
+  return `${food.servingSizeGrams} ${food.servingUnit ?? ''}`.trim();
+}
+
+function foodWorking(food: FoodView, field: string): number | null | undefined {
+  if (field === 'glycemicIndex') return food.glycemicIndex;
+  if (field === 'servingSizeGrams') return food.servingSizeGrams;
+  return food.working[field];
+}
+
+function foodSnapshot(food: FoodView, field: string): number | null | undefined {
+  if (field === 'servingSizeGrams') return food.snapshotServingSizeGrams;
+  if (field === 'glycemicIndex') return null;
+  return food.snapshot[field];
+}
+
+function FoodDatum({
+  food, field, text, onState,
+}: {
   food: FoodView;
+  field: string;
+  text: string;
+  onState: (food: FoodView, field: string) => void;
+}) {
+  const { t } = useLanguage();
+  const state = foodDatumState(
+    field,
+    foodWorking(food, field),
+    foodSnapshot(food, field),
+    food.confirmedFields,
+  );
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5">
+      <span>{text}</span>
+      <button
+        type="button"
+        className="rounded focus-visible:outline-2 focus-visible:outline-focus"
+        onClick={() => onState(food, field)}
+      >
+        <Badge variant={foodDatumTone(state)}>{foodDatumLabel(state, t)}</Badge>
+      </button>
+    </span>
+  );
+}
+
+function FoodRow({
+  food, provenanceOpen, onProvenance, onFact, onChanged, onError,
+}: {
+  food: FoodView;
+  provenanceOpen: boolean;
+  onProvenance: () => void;
+  onFact: (field: string) => void;
   onChanged: () => void;
   onError: (message: string | null) => void;
 }) {
@@ -594,7 +193,10 @@ function FoodRow({ food, onChanged, onError }: {
   const { confirmWrite, writeDialog } = useConfirmWrite();
   const [namePt, setNamePt] = useState(food.namePt ?? '');
   const [nameEn, setNameEn] = useState(food.nameEn ?? '');
-  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'view' | 'edit' | 'proveniencia'>('view');
+  useEffect(() => {
+    if (provenanceOpen) setTab('proveniencia');
+  }, [provenanceOpen]);
 
   const run = async (label: string, action: () => Promise<unknown>, destructive = false) => {
     const target = t(food.namePt || food.nameEn || food.id, food.nameEn || food.namePt || food.id);
@@ -609,92 +211,194 @@ function FoodRow({ food, onChanged, onError }: {
   };
 
   return (
-    <>
+    <div className="space-y-3" data-testid={`food-detail-${food.id}`}>
       {writeDialog}
-      <TR data-testid={`food-row-${food.id}`}>
-        <TD>
-          <Input
-            aria-label={t('Nome em português', 'Name in Portuguese')}
-            data-testid={`food-name-pt-${food.id}`}
-            value={namePt}
-            onChange={(event) => setNamePt(event.target.value)}
-          />
-          <Input
-            aria-label={t('Nome em inglês', 'Name in English')}
-            data-testid={`food-name-en-${food.id}`}
-            className="mt-1"
-            value={nameEn}
-            onChange={(event) => setNameEn(event.target.value)}
-          />
-        </TD>
-        <TD className="text-muted">{foodLabel(food.category, t)}</TD>
-        <TD>
-          <div className="flex flex-wrap gap-1">
-            {food.flags.map((flag) => <Badge key={flag} variant="warning">{foodLabel(flag, t)}</Badge>)}
-            {food.retired ? <Badge variant="secondary">{t('aposentado', 'retired')}</Badge> : <Badge variant="success">{t('ativo', 'active')}</Badge>}
+      <FoodActions
+        food={food}
+        provenanceOpen={provenanceOpen}
+        onProvenance={onProvenance}
+        onChanged={onChanged}
+        onError={onError}
+      />
+      <Tabs
+        label={t('Linha do alimento', 'Food row')}
+        value={tab}
+        onChange={(next) => {
+          setTab(next);
+          if (next === 'proveniencia' && !provenanceOpen) onProvenance();
+          if (next !== 'proveniencia' && provenanceOpen) onProvenance();
+        }}
+        tabs={[
+          { id: 'view', label: t('Dados', 'Data') },
+          { id: 'edit', label: t('Edição', 'Edit') },
+          { id: 'proveniencia', label: t('Proveniência', 'Provenance') },
+        ]}
+      />
+      {tab === 'view' ? (
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <div><dt className="text-xs text-muted">{t('Nome em português', 'Name in Portuguese')}</dt><dd>{food.namePt || t('Sem nome em português', 'No Portuguese name')}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Nome em inglês', 'Name in English')}</dt><dd>{food.nameEn || t('Sem nome em inglês', 'No English name')}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Categoria', 'Category')}</dt><dd>{foodLabel(food.category, t)}</dd></div>
+          <div><dt className="text-xs text-muted">{t('Estado', 'State')}</dt><dd>{food.retired ? t('aposentado', 'retired') : t('ativo', 'active')}</dd></div>
+          <div>
+            <dt className="text-xs text-muted">{t('Porção', 'Serving')}</dt>
+            <dd>
+              <FoodDatum
+                food={food}
+                field="servingSizeGrams"
+                text={servingText(food, missingFact('serving', t))}
+                onState={(_food, next) => onFact(next)}
+              />
+            </dd>
           </div>
-        </TD>
-        <TD>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              data-testid={`save-food-${food.id}`}
-              disabled={food.retired || (!namePt.trim() && !nameEn.trim())}
-              aria-label={t(
-                `Salvar ${food.namePt || food.nameEn || food.id}`,
-                `Save ${food.nameEn || food.namePt || food.id}`,
-              )}
-              onClick={() => void run(t('Salvar alimento?', 'Save food?'), () => api.adminEditFood(session!.token, food.id, {
-                namePt: namePt.trim() || null,
-                nameEn: nameEn.trim() || null,
-              }))}
-            >
-              <Check /> {t('Salvar', 'Save')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              data-testid={`provenance-${food.id}`}
-              aria-label={t(
-                `Proveniência de ${food.namePt || food.nameEn || food.id}`,
-                `Provenance of ${food.nameEn || food.namePt || food.id}`,
-              )}
-              onClick={() => setOpen((current) => !current)}
-            >
-              {t('Proveniência', 'Provenance')}
-            </Button>
-            {food.retired ? null : (
-              <Button
-                size="sm"
-                variant="ghost"
-                data-testid={`retire-food-${food.id}`}
-                aria-label={t(
-                  `Aposentar ${food.namePt || food.nameEn || food.id}`,
-                  `Retire ${food.nameEn || food.namePt || food.id}`,
-                )}
-                onClick={() => void run(t('Aposentar alimento?', 'Retire food?'), () => api.adminRetireFood(session!.token, food.id), true)}
-              >
-                <Archive /> {t('Aposentar', 'Retire')}
-              </Button>
-            )}
+          <div>
+            <dt className="text-xs text-muted">{t('Calorias', 'Calories')}</dt>
+            <dd>
+              <FoodDatum
+                food={food}
+                field="calories"
+                text={nutrientText(food.working.calories, missingFact('calories', t), 'kcal')}
+                onState={(_food, next) => onFact(next)}
+              />
+            </dd>
           </div>
-        </TD>
-      </TR>
-      {open ? (
-        <TR>
-          <TD colSpan={4}>
-            <ProvenancePanel food={food} onChanged={onChanged} onError={onError} />
-          </TD>
-        </TR>
+          <div>
+            <dt className="text-xs text-muted">{t('Proteína', 'Protein')}</dt>
+            <dd>
+              <FoodDatum
+                food={food}
+                field="protein"
+                text={nutrientText(food.working.protein, missingFact('protein', t), 'g')}
+                onState={(_food, next) => onFact(next)}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t('Carboidrato', 'Carbohydrate')}</dt>
+            <dd>
+              <FoodDatum
+                food={food}
+                field="carbohydrate"
+                text={nutrientText(food.working.carbohydrate, missingFact('carbohydrate', t), 'g')}
+                onState={(_food, next) => onFact(next)}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t('Gordura', 'Fat')}</dt>
+            <dd>
+              <FoodDatum
+                food={food}
+                field="fat"
+                text={nutrientText(food.working.fat, missingFact('fat', t), 'g')}
+                onState={(_food, next) => onFact(next)}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t('Fibra', 'Fiber')}</dt>
+            <dd>
+              <FoodDatum
+                food={food}
+                field="fiber"
+                text={food.working.fiber === null || food.working.fiber === undefined
+                  ? missingFact('fiber', t)
+                  : nutrientText(food.working.fiber, missingFact('fiber', t), 'g')}
+                onState={(_food, next) => onFact(next)}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t('Índice glicêmico', 'Glycemic index')}</dt>
+            <dd>
+              <FoodDatum
+                food={food}
+                field="glycemicIndex"
+                text={nutrientText(food.glycemicIndex, missingFact('glycemicIndex', t))}
+                onState={(_food, next) => onFact(next)}
+              />
+            </dd>
+          </div>
+        </dl>
       ) : null}
-    </>
+      {tab === 'edit' ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <dl className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+            <div><dt className="text-xs text-muted">{t('Porção', 'Serving')}</dt><dd>{servingText(food, missingFact('serving', t))}</dd></div>
+            <div><dt className="text-xs text-muted">{t('Calorias', 'Calories')}</dt><dd>{nutrientText(food.working.calories, missingFact('calories', t))}</dd></div>
+            <div><dt className="text-xs text-muted">{t('Proteína', 'Protein')}</dt><dd>{nutrientText(food.working.protein, missingFact('protein', t))}</dd></div>
+            <div><dt className="text-xs text-muted">{t('Carboidrato', 'Carbohydrate')}</dt><dd>{nutrientText(food.working.carbohydrate, missingFact('carbohydrate', t))}</dd></div>
+            <div><dt className="text-xs text-muted">{t('Gordura', 'Fat')}</dt><dd>{nutrientText(food.working.fat, missingFact('fat', t))}</dd></div>
+            <div><dt className="text-xs text-muted">{t('Fibra', 'Fiber')}</dt><dd>{food.working.fiber === null || food.working.fiber === undefined ? missingFact('fiber', t) : nutrientText(food.working.fiber, missingFact('fiber', t), 'g')}</dd></div>
+            <div><dt className="text-xs text-muted">{t('Índice glicêmico', 'Glycemic index')}</dt><dd>{nutrientText(food.glycemicIndex, missingFact('glycemicIndex', t))}</dd></div>
+          </dl>
+          <p className="text-xs text-muted sm:col-span-2">
+            {t(
+              'O diário usa estes números. Um nutriente muda pela confirmação da proveniência ou pela estimativa de uma lacuna.',
+              'The diary uses these numbers. A nutrient changes by provenance confirmation or by an estimate of a gap.',
+            )}
+          </p>
+          <div className="sm:col-span-2">
+            <Button type="button" size="sm" variant="outline" onClick={onProvenance}>
+              {t('Corrigir nutriente', 'Correct a nutrient')}
+            </Button>
+          </div>
+          <label className="block min-w-0">
+            <span className="mb-1 block text-xs text-muted">{t('Nome em português', 'Name in Portuguese')}</span>
+            <Input
+              aria-label={t('Nome em português', 'Name in Portuguese')}
+              data-testid={`food-name-pt-${food.id}`}
+              value={namePt}
+              onChange={(event) => setNamePt(event.target.value)}
+            />
+          </label>
+          <label className="block min-w-0">
+            <span className="mb-1 block text-xs text-muted">{t('Nome em inglês', 'Name in English')}</span>
+            <Input
+              aria-label={t('Nome em inglês', 'Name in English')}
+              data-testid={`food-name-en-${food.id}`}
+              value={nameEn}
+              onChange={(event) => setNameEn(event.target.value)}
+            />
+          </label>
+          <Button
+            size="sm"
+            variant="outline"
+            data-testid={`save-food-${food.id}`}
+            disabled={food.retired || (!namePt.trim() && !nameEn.trim())}
+            aria-label={t(
+              `Salvar ${food.namePt || food.nameEn || food.id}`,
+              `Save ${food.nameEn || food.namePt || food.id}`,
+            )}
+            onClick={() => void run(t('Salvar alimento?', 'Save food?'), () => api.adminEditFood(session!.token, food.id, {
+              namePt: namePt.trim() || null,
+              nameEn: nameEn.trim() || null,
+            }))}
+          >
+            <Check /> {t('Salvar', 'Save')}
+          </Button>
+        </div>
+      ) : null}
+      {tab === 'proveniencia' && provenanceOpen ? (
+        <p className="text-sm text-muted">
+          {t('O painel mostra o fato escolhido.', 'The panel shows the chosen fact.')}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
 /** Folds case and accents so "acai" finds "Açaí". */
 function folded(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
+}
+
+function foodGap(food: FoodView): boolean {
+  return food.servingSizeGrams === null
+    || food.working.calories === null
+    || food.working.protein === null
+    || food.working.carbohydrate === null
+    || food.working.fat === null;
 }
 
 function CreateFoodCard({ onChanged, onError, onClose }: {
@@ -860,33 +564,76 @@ export function NutritionAdminPage() {
   const { session } = useOfficeSession();
   const { t } = useLanguage();
   const [foods, setFoods] = useState<FoodView[] | null>(null);
+  const [reading, setReading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [query, setQuery] = useState('');
+  const [params, setParams] = useSearchParams();
+  const lacuna = params.get('lacuna');
+  const leitura = params.get('leitura');
+  const uso = params.get('uso');
+  const factFoodId = params.get('alimento');
+  const factKey = params.get('fato');
+  const [query, setQuery] = useState(params.get('q') ?? '');
+  const [category, setCategory] = useState(params.get('categoria') ?? '');
+  const [diaryIds, setDiaryIds] = useState<Set<string> | null>(null);
+  const [onlyGap, setOnlyGap] = useState(lacuna === 'macros');
+  const [onlyRetired, setOnlyRetired] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(factFoodId);
+  const [factReload, setFactReload] = useState(0);
+  const openFact = (food: FoodView, field: string) => {
+    setExpanded(food.id);
+    setFactReload((count) => count + 1);
+    const copy = new URLSearchParams(params);
+    copy.set('alimento', food.id);
+    copy.set('fato', field);
+    setParams(copy, { replace: true });
+  };
+  const factFood = (foods ?? []).find((food) => food.id === factFoodId) ?? null;
   const shown = useMemo(() => {
     const wanted = folded(query.trim());
-    return (foods ?? []).filter((food) => !wanted
-      || folded(`${food.namePt ?? ''} ${food.nameEn ?? ''}`).includes(wanted));
-  }, [foods, query]);
+    return (foods ?? []).filter((food) => (
+      (category === '' || food.category === category)
+      && (!wanted || folded(`${food.namePt ?? ''} ${food.nameEn ?? ''}`).includes(wanted))
+      && (!onlyRetired || food.retired)
+      && (!onlyGap || foodGap(food))
+      && (lacuna !== 'ig' || food.glycemicIndex === null)
+      && (lacuna !== 'confirmacao' || food.confirmedFields.length === 0)
+      && (leitura !== 'sem-nome' || !(food.namePt ?? '').trim())
+      && (uso !== 'diario' || (diaryIds?.has(food.id) ?? false))
+      && (uso !== 'fora' || (diaryIds !== null && !diaryIds.has(food.id) && Boolean((food.namePt ?? '').trim())))
+    ));
+  }, [foods, query, category, onlyGap, onlyRetired, lacuna, leitura, uso, diaryIds]);
 
   const load = useCallback(async () => {
     if (!session) {
       return;
     }
+    setReading(true);
     try {
       setFoods(await api.adminNutritionFoods(session.token));
+      if (uso === 'diario' || uso === 'fora') {
+        const bi = await api.adminBiNutrition(session.token);
+        setDiaryIds(new Set(bi.foods.map((row) => row.id)));
+      }
       setError(null);
     } catch (failure) {
       setError(nutritionFailure(failure, t));
+    } finally {
+      setReading(false);
     }
-  }, [session, t]);
+  }, [session, t, uso]);
   useEffect(() => { void load(); }, [load]);
+  useOfficeTrailLabel([t('Nutrição', 'Nutrition'), t('Alimentos', 'Foods')]);
 
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow={t('Nutrição', 'Nutrition')}
         title={t('Alimentos', 'Foods')}
-        description={t('Catálogo compartilhado: nomes, proveniência, conflitos e estimativas.', 'Shared catalog: names, provenance, conflicts, and estimates.')}
+        description={t(
+          'Papel: o membro registra o prato com este alimento. O diário grava porção e macros. Zero continua zero. O operador não abre o diário do membro.',
+          'Role: the member logs the plate with this food. The diary stores serving and macros. Zero stays zero. The operator does not open the member diary.',
+        )}
         actions={creating ? null : (
           <Button type="button" onClick={() => setCreating(true)}>
             <Plus /> {t('Novo alimento', 'New food')}
@@ -902,6 +649,45 @@ export function NutritionAdminPage() {
           {error}
         </p>
       ) : null}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-2">
+        <FoodCatalogArt />
+        <p className="max-w-xl text-sm text-muted">
+          {t(
+            'A linha mostra o que o prato usa: porção, calorias e macros. Expandir abre o alimento e a proveniência.',
+            'The row shows what the plate uses: serving, calories, and macros. Expanding opens the food and the provenance.',
+          )}
+        </p>
+      </div>
+      {foods ? (
+        <DeskCounts items={[
+          { href: '/nutricao/alimentos', label: t(`${foods.length} alimentos`, `${foods.length} foods`) },
+          {
+            href: '/nutricao/alimentos?lacuna=macros',
+            label: t(
+              `${foods.filter((food) => foodGap(food)).length} sem porção ou macro`,
+              `${foods.filter((food) => foodGap(food)).length} without serving or a macro`,
+            ),
+          },
+          {
+            href: '/nutricao/alimentos?lacuna=ig',
+            label: t(
+              `${foods.filter((food) => food.glycemicIndex === null).length} sem índice glicêmico`,
+              `${foods.filter((food) => food.glycemicIndex === null).length} without a glycemic index`,
+            ),
+          },
+        ]} />
+      ) : null}
+      {lacuna || leitura || uso || params.get('q') || params.get('categoria') ? (
+        <p className="text-sm">
+          {lacuna || leitura || uso
+            ? t('Lista filtrada pelo painel do domínio.', 'List filtered by the domain dashboard.')
+            : t('Lista filtrada.', 'Filtered list.')}
+          {' '}
+          <Link to="/nutricao/alimentos" className="text-primary-text hover:underline">
+            {t('Limpar filtro', 'Clear filter')}
+          </Link>
+        </p>
+      ) : null}
       {creating ? (
         <CreateFoodCard
           onChanged={() => { void load(); }}
@@ -910,7 +696,7 @@ export function NutritionAdminPage() {
         />
       ) : null}
       <FilterBar label={t('Busca de alimentos', 'Food search')}>
-        <FilterField label={t('Buscar por nome em português ou inglês', 'Search by name in Portuguese or English')} grow>
+        <FilterField label={t('Buscar', 'Search')} grow>
           {(id) => (
             <span className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
@@ -925,33 +711,204 @@ export function NutritionAdminPage() {
             </span>
           )}
         </FilterField>
+        <FilterField label={t('Categoria', 'Category')}>
+          {(id) => (
+            <Select
+              id={id}
+              className="h-9"
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
+              <option value="">{t('Todas as categorias', 'All categories')}</option>
+              {foodCategories.map((name) => (
+                <option key={name} value={name}>{foodLabel(name, t)}</option>
+              ))}
+            </Select>
+          )}
+        </FilterField>
+        <FilterField label={t('Lacuna', 'Gap')}>
+          {(id) => (
+            <label className="flex h-9 items-center gap-2 text-sm whitespace-nowrap">
+              <input id={id} type="checkbox" checked={onlyGap} onChange={(event) => setOnlyGap(event.target.checked)} />
+              {t('Porção ou macro', 'Serving or macro')}
+            </label>
+          )}
+        </FilterField>
+        <FilterField label={t('Aposentado', 'Retired')}>
+          {(id) => (
+            <label className="flex h-9 items-center gap-2 text-sm whitespace-nowrap">
+              <input id={id} type="checkbox" checked={onlyRetired} onChange={(event) => setOnlyRetired(event.target.checked)} />
+              {t('Só aposentados', 'Retired only')}
+            </label>
+          )}
+        </FilterField>
         <p className="self-end pb-2 text-sm text-muted" data-testid="food-count" aria-live="polite">
-          {foods ? t(`${shown.length} de ${foods.length} alimentos`, `${shown.length} of ${foods.length} foods`) : t('Carregando…', 'Loading…')}
+          {foods ? t(`${shown.length} de ${foods.length} alimentos`, `${shown.length} of ${foods.length} foods`) : t('Carregando alimentos', 'Loading foods')}
         </p>
       </FilterBar>
-      <Panel title={t('Catálogo de alimentos', 'Food catalog')}>
-        <Table>
-          <THead>
-            <TR><TH>{t('Nomes', 'Names')}</TH><TH>{t('Categoria', 'Category')}</TH><TH>{t('Estado', 'State')}</TH><TH>{t('Ações', 'Actions')}</TH></TR>
-          </THead>
-          <TBody>
-            {shown.map((food) => (
-              <FoodRow
-                key={`${food.id}-${food.retired ? 'r' : 'a'}-${food.confirmedFields.filter((field) => field !== 'glycemicIndex').join()}`}
+      {!foods && reading ? <DeskSkeleton label={t('Carregando alimentos', 'Loading foods')} /> : null}
+      {foods && reading ? <LoadBar label={t('Carregando alimentos', 'Loading foods')} /> : null}
+      {foods ? <CrudGrid
+        caption={t('Catálogo de alimentos', 'Food catalog')}
+        columns={[
+          {
+            key: 'name',
+            header: t('Nome', 'Name'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.namePt || food.nameEn,
+            cell: (food) => (
+              <span className="flex flex-wrap items-center gap-1">
+                <span className="font-medium">{food.namePt || food.nameEn || t('Sem nome gravado', 'No stored name')}</span>
+                {!food.namePt && food.nameEn ? <span className="text-xs text-muted">{t('Sem nome em português', 'No Portuguese name')}</span> : null}
+                {food.flags.map((flag) => <Badge key={flag} variant="warning">{foodLabel(flag, t)}</Badge>)}
+                {food.retired ? <Badge variant="secondary">{t('aposentado', 'retired')}</Badge> : null}
+              </span>
+            ),
+          },
+          {
+            key: 'category',
+            header: t('Categoria', 'Category'),
+            sortValue: (food) => food.category,
+            cell: (food) => foodLabel(food.category, t),
+          },
+          {
+            key: 'serving',
+            header: t('Porção', 'Serving'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.servingSizeGrams,
+            cell: (food) => (
+              <FoodDatum
                 food={food}
-                onChanged={() => { void load(); }}
-                onError={setError}
+                field="servingSizeGrams"
+                text={servingText(food, listGap('serving', t))}
+                onState={openFact}
               />
-            ))}
-          </TBody>
-        </Table>
-        {foods?.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-subtle">{t('Nenhum alimento no catálogo ainda.', 'No food in the catalog yet.')}</p>
-        ) : null}
-        {foods && foods.length > 0 && shown.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-subtle">{t('Nenhum alimento com esse nome.', 'No food with that name.')}</p>
-        ) : null}
-      </Panel>
+            ),
+          },
+          {
+            key: 'calories',
+            header: t('Calorias', 'Calories'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.working.calories,
+            cell: (food) => (
+              <FoodDatum
+                food={food}
+                field="calories"
+                text={nutrientText(food.working.calories, listGap('calories', t), 'kcal')}
+                onState={openFact}
+              />
+            ),
+          },
+          {
+            key: 'protein',
+            header: t('Proteína', 'Protein'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.working.protein,
+            cell: (food) => (
+              <FoodDatum
+                food={food}
+                field="protein"
+                text={nutrientText(food.working.protein, listGap('protein', t), 'g')}
+                onState={openFact}
+              />
+            ),
+          },
+          {
+            key: 'carbohydrate',
+            header: t('Carboidrato', 'Carbohydrate'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.working.carbohydrate,
+            cell: (food) => (
+              <FoodDatum
+                food={food}
+                field="carbohydrate"
+                text={nutrientText(food.working.carbohydrate, listGap('carbohydrate', t), 'g')}
+                onState={openFact}
+              />
+            ),
+          },
+          {
+            key: 'fat',
+            header: t('Gordura', 'Fat'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.working.fat,
+            cell: (food) => (
+              <FoodDatum
+                food={food}
+                field="fat"
+                text={nutrientText(food.working.fat, listGap('fat', t), 'g')}
+                onState={openFact}
+              />
+            ),
+          },
+          {
+            key: 'fiber',
+            header: t('Fibra', 'Fiber'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.working.fiber,
+            cell: (food) => (
+              <FoodDatum
+                food={food}
+                field="fiber"
+                text={food.working.fiber === null || food.working.fiber === undefined
+                  ? listGap('fiber', t)
+                  : measure(food.working.fiber, 'g')}
+                onState={openFact}
+              />
+            ),
+          },
+          {
+            key: 'glycemic',
+            header: t('Índice', 'Index'),
+            className: 'whitespace-nowrap',
+            sortValue: (food) => food.glycemicIndex,
+            cell: (food) => (
+              <FoodDatum
+                food={food}
+                field="glycemicIndex"
+                text={nutrientText(food.glycemicIndex, listGap('glycemicIndex', t))}
+                onState={openFact}
+              />
+            ),
+          },
+        ] satisfies Column<FoodView>[]}
+        rows={shown}
+        rowKey={(food) => food.id}
+        rowTestId={(food) => `food-row-${food.id}`}
+        expandedKey={expanded}
+        onExpandedChange={(key) => {
+          setExpanded(key);
+        }}
+        pageSize={25}
+        detail={(food) => (
+          <FoodRow
+            key={`${food.id}-${food.retired ? 'r' : 'a'}-${food.confirmedFields.filter((field) => field !== 'glycemicIndex').join()}`}
+            food={food}
+            provenanceOpen={factFoodId === food.id}
+            onProvenance={() => {
+              openFact(food, defaultFoodFact(food, food.flags));
+            }}
+            onFact={(field) => openFact(food, field)}
+            onChanged={() => { void load(); }}
+            onError={setError}
+          />
+        )}
+        empty={{
+          title: foods?.length === 0
+            ? t('Nenhum alimento no catálogo ainda.', 'No food in the catalog yet.')
+            : t('Nenhum alimento com esse nome.', 'No food with that name.'),
+        }}
+      /> : null}
+      {factFood && factKey ? (
+        <FoodFactPanel
+          food={factFood}
+          fact={factKey}
+          reload={factReload}
+          onFact={(field) => openFact(factFood, field)}
+          onChanged={() => { void load(); }}
+          onError={setError}
+        />
+      ) : null}
     </div>
   );
 }

@@ -11,7 +11,7 @@ import confirmOfficeWrite from './office-write';
 import EngineeringProcess from '../tools/tooling/engineering-process.mjs';
 import {
   api, bearer, createOperator, db, foodSnapshotFile, importFoods, member, operatorToken,
-  resetAttempts, signInCatalogEditorUi, site, ptSite,
+  findFood, resetAttempts, signInCatalogEditorUi, site, ptSite,
 } from './nutrition-support';
 import { withLaunchState } from './training-support';
 
@@ -210,6 +210,7 @@ test('AC-001.2 vitamin C of 0 stays 0 after the import and a later estimate', as
 
   const email = createOperator('catalog editor');
   await signInCatalogEditorUi(page, email);
+  await findFood(page, name, foodId);
   await page.getByTestId(`provenance-${foodId}`).click();
   await expect(page.getByTestId(`estimate-submit-${foodId}`)).toBeVisible();
   await page.getByTestId(`estimate-nutrient-${foodId}`).selectOption('vitaminC');

@@ -3,7 +3,11 @@
 - **Spec:** [spec.md](spec.md) (Approved)
 - **Status:** Approved
 - **Author:** Codex
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27
+
+## FR-030 stored record on each desk
+
+The owner approved the domain redesign on 2026-12-27. Each desk shows the stored record, names a missing fact, and does not cut stored text. Contextos shows cycle, complaint, sex, and mitigation. Stacks shows the stored summary, members, phases, and doses, and the only write stays the control mark. Provenance names the open fact. The operator does not invent a mitigation. No schema change.
 
 ## 1. Constitution check
 
@@ -57,6 +61,17 @@ records in runtime paths. Keep data returned by the server separate from display
 | FR-011 | Existing model canvas controls and error panel | 004 regression tests; AC-011.1 |
 | FR-012 | Component inventory in the spec and per-slice audit | Page-to-component review and keyboard checks; AC-012.1, AC-012.2 |
 | FR-013–018 | [Approved explorer](amendment-molecular-explorer.md), source-bound inspection and camera | [Guide plan](public-guide-plan.md), AC-013.1–018.2, including unusable input and recovery |
+| FR-019 | The operator menu groups Nutrição, Farmacologia, Medicina esportiva, and Controle de danos. Each subdomain has its own desk. Lists and sheets follow the stored record the member uses. Unshown facts stay on save. Previous addresses redirect. The peptide list shows the vial use. | Domain menu, desk, sheet, and redirect checks; AC-019.1 to AC-019.20 |
+| FR-020 | Each product domain has a BI dashboard. It opens with the catalog records the household already uses, then lists the catalog outside that use. Aggregate counts only for household use. A name opens the record. A count opens the filtered desk. A gap lists the records that lack the fact. Pharmacology stock is split by the use of each type. No member identity, dose, load, or health datum. | Domain BI checks; AC-020.1 to AC-020.17 |
+| FR-021 | Error Provider keeps a screen failure on that screen. The menu and the session stay. The message names the failure and the next action. | Render-failure and message checks; AC-021.1, AC-021.2 |
+| FR-022 | A long backoffice screen shows one section at a time. The catalog desk opens on the list. Provenance groups issues under the product. Dashboards, product sheets, and harm-control contexts use the same split. | Tab and provenance-group checks; AC-022.1 to AC-022.6 |
+| FR-023 | Each domain desk shows the stored values and the fields of that use. Provenance confirms a value. Exercises, programs, and contexts use the rich grid. | Enterprise desk checks; AC-023.1 to AC-023.8 |
+| FR-024 | Each desk uses one work shell and one rich grid. A cell names the fact in plain Portuguese. The stored route and the source key stay on the open record. | Desk shell, route, gap, provenance, launch tab, and context table checks; AC-024.1 to AC-024.6 |
+| FR-025 | Each list cell shows the use fact with its unit. A list gap is a short mark. The stored key stays on the open row. A normal state stays off the list. | Food, peptide, steroid, exercise, and context cell checks; AC-025.1 to AC-025.6 |
+| FR-026 | The desk table fits the work area. Food use columns stay on the screen. The open food row opens on Dados. Class, half-life, and cycle read on one line. | Food fit, open-row, steroid line, and peptide half-life checks; AC-026.1 to AC-026.5 |
+| FR-027 | No stored text is cut. Each use cell shows the value and the state. Category and record state return to the list. A click on the state opens provenance. | Abacate state, provenance click, Oxandrolone full text, and BPC-157 half-life checks; AC-027.1 to AC-027.5 |
+| FR-028 | A click on a datum state opens the panel of that one fact, outside the scrolling table. The catalog provenance tab lists products. The product sheet shows one fact at a time. | Abacate glycemic and calorie panels, BPC-157 route and half-life panels, catalog product list, and sheet fact checks; AC-028.1 to AC-028.7 |
+| FR-029 | A data read shows the skeleton of the coming layout and a progress bar that names the read, with no invented percent. | Food, peptide, provenance, sheet, and session loading checks; AC-029.1 to AC-029.6 |
 | NFR-001 | Accessible controls, focus, semantics, and contrast | Automated and manual WCAG 2.1 AA review |
 | NFR-002 | Existing i18n package for fixed labels | Representative flows in EN and PT |
 | NFR-003 | Existing public rendering, metadata, and budgets | 005 SSR, SEO, and performance checks |

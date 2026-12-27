@@ -4,7 +4,7 @@ import {
 } from '@playwright/test';
 import confirmOfficeWrite from '../office-write';
 import { origins, ptSite } from '../origins';
-import { createOperator, operatorPassword } from '../support';
+import { createOperator, openSheetTab, operatorPassword } from '../support';
 import { api, db, jobSecret } from '../training-support';
 
 // 005/FR-019, T-026 (XNU-165): the production read path of the public site is the tagged data
@@ -47,22 +47,26 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel(/^(Senha|Password)$/u).fill(operatorPassword);
   await page.getByRole('button', { name: /^(Continuar|Continue)$/u }).click();
   await expect(page).toHaveURL(/\/painel$/u);
-  await page.getByRole('link', { name: /^(Catálogo|Catalog)$/u }).first().click();
-  await expect(page).toHaveURL(/\/catalogo$/u);
+  await page.getByRole('link', { name: 'Peptídeos' }).first().click();
+  await expect(page).toHaveURL(/\/catalogo\/peptideos$/u);
 }
 
 /** Creates the category the product needs and fills the new-product form up to the summaries. */
 async function startProduct(page: Page, suffix: string) {
-  await page.getByLabel('Nome da categoria (PT)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Nome da categoria (EN)').fill(`Cache ${suffix}`);
-  await page.getByLabel('Slug da categoria').fill(`cache-${suffix}`);
-  await page.getByRole('button', { name: /^(Criar categoria|Create category)$/u }).click();
+  await page.getByRole('link', { name: 'Categorias', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova categoria' }).click();
+  await page.getByLabel('Nome em português').fill(`Cache ${suffix}`);
+  await page.getByLabel('Nome em inglês').fill(`Cache ${suffix}`);
+  await page.getByLabel('Identificador').fill(`cache-${suffix}`);
+  await page.getByRole('button', { name: 'Salvar categoria' }).click();
   await confirmOfficeWrite(page);
-  await page.getByRole('link', { name: /^(Novo produto|New product)$/u }).first().click();
+  await page.getByRole('link', { name: 'Peptídeos', exact: true }).click();
+  await page.getByRole('link', { name: 'Novo produto' }).first().click();
   await page.getByLabel('Nome', { exact: true }).fill(`E2E Peptide ${suffix}`);
   await page.getByLabel('Slug', { exact: true }).fill(`e2e-peptide-${suffix}`);
   await page.getByLabel('Tipo', { exact: true }).selectOption('peptide');
   await page.getByLabel('Categoria').selectOption({ label: `Cache ${suffix}` });
+  await openSheetTab(page, 'Frasco, reconstituição e dose');
   await page.getByLabel('Meia-vida').fill('4 horas');
 }
 
@@ -74,6 +78,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
   await startProduct(page, suffix);
 
   // v1 published; the first visitor load caches the read under the `catalog` scope.
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Primeiro resumo publicado.');
   await page.getByLabel('Resumo (EN)').fill('First published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();
@@ -90,6 +95,7 @@ test('AC-019.1, AC-019.2 a publish revalidates the cached read and the self-reva
 
   // v2 republished through the backoffice: the publish confirms the signed refresh, the site
   // revalidates the `catalog` tag, and the next load re-fetches instead of serving cached v1.
+  await openSheetTab(page, 'Textos');
   await page.getByLabel('Resumo (PT)').fill('Segundo resumo publicado.');
   await page.getByLabel('Resumo (EN)').fill('Second published summary.');
   await page.getByRole('button', { name: 'Salvar rascunho' }).click();

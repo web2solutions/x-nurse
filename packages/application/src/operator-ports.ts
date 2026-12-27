@@ -67,8 +67,23 @@ export interface OperatorStore {
   }): Promise<boolean>;
   /** A step is valid only for the same factor that supplied the code. */
   useStep(operatorId: string, step: number, secretSealed: string): Promise<boolean>;
-  createSession(tokenHash: string, operator: OperatorRecord, now: Date): Promise<boolean>;
+  createSession(
+    tokenHash: string,
+    operator: OperatorRecord,
+    now: Date,
+    renewalHash?: string,
+  ): Promise<boolean>;
   findSession(tokenHash: string): Promise<OperatorSessionRecord | null>;
+  /** Backoffice renewal (003/FR-033). Professional store keeps no renewal hash. */
+  findRenewal?(
+    renewalHash: string,
+  ): Promise<(OperatorSessionRecord & { tokenHash: string }) | null>;
+  rotateRenewal?(
+    renewalHash: string,
+    nextTokenHash: string,
+    nextRenewalHash: string,
+    now: Date,
+  ): Promise<boolean>;
   touchSession(tokenHash: string, now: Date): Promise<void>;
   endSession(tokenHash: string, now: Date): Promise<void>;
   audit(entry: OperatorAudit): Promise<void>;

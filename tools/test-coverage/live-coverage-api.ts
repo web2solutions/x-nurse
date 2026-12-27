@@ -584,6 +584,14 @@ export default class LiveCoverageApi {
         { replacements: row },
       );
     }, Promise.resolve());
+    await this.database?.query(
+      `INSERT INTO collaterals (slug, name, label, summary, care, care_title, care_url, position)
+       VALUES ('colesterol', 'Colesterol', 'Colesterol', 'O HDL cai e o LDL sobe.',
+               'Medir HDL e LDL periodicamente.', 'Oxandrolone: FDA label (DailyMed)',
+               'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=oxandrolone', 1),
+              ('acne', 'Acne', 'Acne', 'A pele pode inflamar.', NULL, NULL, NULL, 2)
+       ON CONFLICT (slug) DO NOTHING`,
+    );
   }
 
   private async seedProgressPhotos(): Promise<void> {
@@ -723,6 +731,14 @@ export default class LiveCoverageApi {
     await this.database.query(
       `INSERT INTO harm_control_contexts (id, product_slug, collateral)
        VALUES ('00000000-0000-4000-8000-000000000846', 'cobertura-insumo', 'Contexto gravado')`,
+    );
+    await this.database.query(
+      `INSERT INTO collaterals (slug, name, label, summary, care, care_title, care_url, position)
+       VALUES ('colesterol', 'Colesterol', 'Colesterol', 'O HDL cai e o LDL sobe.',
+               'Medir HDL e LDL periodicamente.', 'Oxandrolone: FDA label (DailyMed)',
+               'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=oxandrolone', 1),
+              ('acne', 'Acne', 'Acne', 'A pele pode inflamar.', NULL, NULL, NULL, 2)
+       ON CONFLICT (slug) DO NOTHING`,
     );
     await this.database.query(
       `INSERT INTO programs (id, title, source_key, external_id, confirmed_fields)
@@ -1530,5 +1546,144 @@ export default class LiveCoverageApi {
     const digest = createHmac('sha1', key).update(counter).digest();
     const offset = digest[digest.length - 1] ?? 0;
     return String((digest.readUInt32BE(offset % 16) % 0x80000000) % 1_000_000).padStart(6, '0');
+  }
+
+  /** Named desk records the FR-030 checks read. Isolated from the review database. */
+  async seedDesk030(): Promise<void> {
+    if (!this.database) throw new Error('Coverage database is missing.');
+    const category = '00000000-0000-4000-8000-000000000817';
+    await this.database.query(
+      `INSERT INTO products (id, slug, name, type, category_id, lifecycle, published_at,
+                             visibility, content_origin, half_life, primary_route)
+       VALUES
+         ('00000000-0000-4000-8000-000000000901', 'atorvastatin', 'Atorvastatin', 'supply',
+          :category, 'published', now(), 'public', 'import', NULL, 'oral'),
+         ('00000000-0000-4000-8000-000000000902', 'coq10', 'CoQ10', 'supply',
+          :category, 'published', now(), 'public', 'import', NULL, 'oral'),
+         ('00000000-0000-4000-8000-000000000903', 'serenoa', 'Serenoa', 'supply',
+          :category, 'published', now(), 'public', 'import', NULL, 'oral'),
+         ('00000000-0000-4000-8000-000000000904', 'clascoterone', 'Clascoterone', 'supply',
+          :category, 'published', now(), 'public', 'import', NULL, 'Topical'),
+         ('00000000-0000-4000-8000-000000000905', 'acetic-acid-water', 'Acetic acid water', 'peptide',
+          '00000000-0000-4000-8000-000000000801', 'published', now(), 'public', 'import', NULL, NULL)
+       ON CONFLICT (id) DO NOTHING`,
+      { replacements: { category } },
+    );
+    await this.database.query(
+      'UPDATE products SET vial_size = \'10 mL\' WHERE slug = \'acetic-acid-water\'',
+    );
+    await this.database.query(
+      `INSERT INTO product_import_profiles (product_id, product_class)
+       VALUES ('00000000-0000-4000-8000-000000000904', 'Topical Androgen Receptor Inhibitor')
+       ON CONFLICT (product_id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO product_field_values
+         (id, product_id, field, value, class, source_key, imported_at, chosen, confirmed, fact_kind)
+       VALUES
+         ('00000000-0000-4000-8000-000000000951', '00000000-0000-4000-8000-000000000904',
+          'name', 'Clascoterone', 'import', 'desk-clascoterone', now(), true, false, 'name'),
+         ('00000000-0000-4000-8000-000000000952', '00000000-0000-4000-8000-000000000904',
+          'primaryRoute', 'Topical', 'import', 'desk-clascoterone', now(), true, false, 'primaryRoute'),
+         ('00000000-0000-4000-8000-000000000953', '00000000-0000-4000-8000-000000000904',
+          'summary.pt', 'Inibidor tópico do receptor de andrógeno.', 'import', 'desk-clascoterone',
+          now(), true, false, 'summary.pt'),
+         ('00000000-0000-4000-8000-000000000954', '00000000-0000-4000-8000-000000000904',
+          'summary.en', 'Topical androgen receptor inhibitor.', 'import', 'desk-clascoterone',
+          now(), true, false, 'summary.en'),
+         ('00000000-0000-4000-8000-000000000955', '00000000-0000-4000-8000-000000000904',
+          'description.pt', 'Uso tópico gravado.', 'import', 'desk-clascoterone',
+          now(), true, false, 'description.pt'),
+         ('00000000-0000-4000-8000-000000000956', '00000000-0000-4000-8000-000000000904',
+          'description.en', 'Stored topical use.', 'import', 'desk-clascoterone',
+          now(), true, false, 'description.en')
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO harm_control_contexts
+         (id, product_slug, collateral, cycle, complaint, sex, mitigation)
+       VALUES
+         ('00000000-0000-4000-8000-000000000911', 'atorvastatin', 'Colesterol', NULL, NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-000000000912', 'coq10', 'Colesterol', 'Durante o ciclo', NULL, NULL, NULL),
+         ('00000000-0000-4000-8000-000000000913', 'serenoa', 'DHT', NULL, 'Próstata', NULL, NULL),
+         ('00000000-0000-4000-8000-000000000914', 'serenoa', 'Virilização', NULL, NULL, 'female', NULL)`,
+    );
+    await this.database.query(
+      `INSERT INTO collaterals (slug, name, label, summary, position)
+       VALUES ('dht', 'DHT', 'DHT', 'O DHT age no folículo e na próstata.', 3),
+              ('virilizacao', 'Virilização', 'Virilização', 'Sinais de virilização.', 4)
+       ON CONFLICT (slug) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO stacks (id, slug, name, categories, risk, summary, published)
+       VALUES ('00000000-0000-4000-8000-000000000921', 'aesthetic-lean-bulk-sarm-stack',
+               'Aesthetic Lean Bulk SARM Stack', ARRAY['aesthetics'], 'Moderate',
+               'Lean bulk com SARMs.', true)
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO stack_phases (id, stack_id, position, label, week_from, week_to, span)
+       VALUES
+         ('00000000-0000-4000-8000-000000000922', '00000000-0000-4000-8000-000000000921', 0, 'Semanas 1–8', 1, 8, 'week'),
+         ('00000000-0000-4000-8000-000000000923', '00000000-0000-4000-8000-000000000921', 1, 'Semanas 1–12', 1, 12, 'week'),
+         ('00000000-0000-4000-8000-000000000924', '00000000-0000-4000-8000-000000000921', 2, 'Semanas 9–12', 9, 12, 'week')
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO stack_members
+         (id, stack_id, position, compound_slug, compound_name, week_from, week_to,
+          span, dose_min, dose_max, unit, frequency, note)
+       VALUES
+         ('00000000-0000-4000-8000-000000000925', '00000000-0000-4000-8000-000000000921', 0,
+          'rad-140', 'RAD-140', 1, 8, 'week', 15, 15, 'mg', 'AM daily',
+          'Take with food for best GI tolerance.'),
+         ('00000000-0000-4000-8000-000000000926', '00000000-0000-4000-8000-000000000921', 1,
+          'tudca', 'TUDCA', 1, 12, 'week', 500, 500, 'mg', 'AM & PM', NULL)
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO foods (id, name_pt, name_en, category, retired, serving_unit, serving_size_grams)
+       VALUES
+         ('00000000-0000-4000-8000-000000000931', 'Abacate', 'Avocado', 'Frutas', false, 'g', 100),
+         ('00000000-0000-4000-8000-000000000932', NULL, 'ADHAKI (Root)', 'Leguminosas', false, 'g', 100)
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO food_nutrients (food_id, nutrient, snapshot, working)
+       VALUES
+         ('00000000-0000-4000-8000-000000000931', 'calories', 160, 160),
+         ('00000000-0000-4000-8000-000000000931', 'protein', 2, 2),
+         ('00000000-0000-4000-8000-000000000931', 'carbohydrate', 9, 9),
+         ('00000000-0000-4000-8000-000000000931', 'fat', 15, 15),
+         ('00000000-0000-4000-8000-000000000931', 'fiber', 6.7, 6.7)
+       ON CONFLICT (food_id, nutrient) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO library_exercises
+         (id, name, normalized_name, primary_muscle, muscle_confirmed, equipment)
+       VALUES ('00000000-0000-4000-8000-000000000941', 'Agachamento', 'agachamento',
+               'legs', false, 'barbell')
+       ON CONFLICT (normalized_name) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO programs (id, title, source_key, external_id, confirmed_fields)
+       VALUES ('00000000-0000-4000-8000-000000000942', 'Força base 5×5',
+               'desk', 'forca-base', ARRAY['title'])
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO program_days (id, program_id, position, label)
+       VALUES
+         ('00000000-0000-4000-8000-000000000943', '00000000-0000-4000-8000-000000000942', 1, 'Dia A'),
+         ('00000000-0000-4000-8000-000000000944', '00000000-0000-4000-8000-000000000942', 2, 'Dia B')
+       ON CONFLICT (id) DO NOTHING`,
+    );
+    await this.database.query(
+      `INSERT INTO program_exercises
+         (id, day_id, position, exercise_name, set_count, rep_low, rep_high, rest_seconds)
+       VALUES ('00000000-0000-4000-8000-000000000945',
+               '00000000-0000-4000-8000-000000000943', 1, 'Agachamento', 5, 5, 5, 90)
+       ON CONFLICT (id) DO NOTHING`,
+    );
   }
 }

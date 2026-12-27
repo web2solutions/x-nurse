@@ -146,21 +146,64 @@ export default class PostgresOperatorStore implements OperatorStore, OperatorDir
     return rows.length === 1;
   }
 
-  async createSession(tokenHash: string, operator: OperatorRecord, now: Date): Promise<boolean> {
+  async createSession(
+    tokenHash: string,
+    operator: OperatorRecord,
+    now: Date,
+    renewalHash?: string,
+  ): Promise<boolean> {
     const rows = await this.#run(
-      `INSERT INTO operator_sessions (token_hash, operator_id, created_at, last_used_at)
-       SELECT :tokenHash, id, :now, :now FROM operators
+      `INSERT INTO operator_sessions (token_hash, renewal_hash, operator_id, created_at, last_used_at)
+       SELECT :tokenHash, :renewalHash, id, :now, :now FROM operators
        WHERE id = :id AND disabled_at IS NULL AND array_to_string(roles, ',') = :roles
          AND password_hash = :passwordHash
          AND totp_secret_sealed IS NOT DISTINCT FROM :expectedFactor
        FOR UPDATE RETURNING operator_id`,
       {
         tokenHash,
+        renewalHash: renewalHash ?? null,
         now,
         id: operator.id,
         passwordHash: operator.passwordHash,
         expectedFactor: operator.totpSecretSealed,
         roles: operator.roles.join(','),
+      },
+    );
+    return rows.length === 1;
+  }
+
+  async findRenewal(
+    renewalHash: string,
+  ): Promise<(OperatorSessionRecord & { tokenHash: string }) | null> {
+    const rows = await this.#run(
+      `SELECT token_hash, operator_id, last_used_at, ended_at
+         FROM operator_sessions WHERE renewal_hash = :renewalHash`,
+      { renewalHash },
+    ) as {
+      token_hash: string; operator_id: string; last_used_at: Date; ended_at: Date | null;
+    }[];
+    const row = rows[0];
+    return row ? {
+      tokenHash: row.token_hash,
+      operatorId: row.operator_id,
+      lastUsedAt: new Date(row.last_used_at),
+      ended: row.ended_at !== null,
+    } : null;
+  }
+
+  async rotateRenewal(
+    renewalHash: string,
+    nextTokenHash: string,
+    nextRenewalHash: string,
+    now: Date,
+  ): Promise<boolean> {
+    const rows = await this.#run(
+      `UPDATE operator_sessions
+          SET token_hash = :nextTokenHash, renewal_hash = :nextRenewalHash, last_used_at = :now
+        WHERE renewal_hash = :renewalHash AND ended_at IS NULL
+        RETURNING operator_id`,
+      {
+        renewalHash, nextTokenHash, nextRenewalHash, now,
       },
     );
     return rows.length === 1;

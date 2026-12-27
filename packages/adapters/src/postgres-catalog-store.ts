@@ -345,6 +345,7 @@ export default class PostgresCatalogStore implements CatalogStore {
           { id, ...text },
         );
       }, Promise.resolve());
+      await this.#writeMemberUse(transaction, id, draft);
       await this.#reconcileConfirmations(transaction, id);
       await this.#markChosen(transaction, id);
       return 'saved';
@@ -737,6 +738,65 @@ export default class PostgresCatalogStore implements CatalogStore {
         { canonicalLeft, canonicalRight, id: row.id },
       );
     }, Promise.resolve());
+  }
+
+  /** Writes cycle, frequency, reconstitution, and syringe only when the save sent them. */
+  async #writeMemberUse(
+    transaction: Transaction,
+    id: string,
+    draft: ProductDraft,
+  ): Promise<void> {
+    if (
+      draft.doseFrequency !== undefined
+      || draft.cycleMinWeeks !== undefined
+      || draft.cycleMaxWeeks !== undefined
+    ) {
+      await this.#query(
+        transaction,
+        `INSERT INTO product_import_profiles
+           (product_id, dose_frequency, cycle_min_weeks, cycle_max_weeks)
+         VALUES (:id, :doseFrequency, :cycleMinWeeks, :cycleMaxWeeks)
+         ON CONFLICT (product_id) DO UPDATE SET
+           dose_frequency = CASE WHEN :writeFrequency THEN :doseFrequency
+             ELSE product_import_profiles.dose_frequency END,
+           cycle_min_weeks = CASE WHEN :writeMin THEN :cycleMinWeeks
+             ELSE product_import_profiles.cycle_min_weeks END,
+           cycle_max_weeks = CASE WHEN :writeMax THEN :cycleMaxWeeks
+             ELSE product_import_profiles.cycle_max_weeks END`,
+        {
+          id,
+          doseFrequency: draft.doseFrequency ?? null,
+          cycleMinWeeks: draft.cycleMinWeeks ?? null,
+          cycleMaxWeeks: draft.cycleMaxWeeks ?? null,
+          writeFrequency: draft.doseFrequency !== undefined,
+          writeMin: draft.cycleMinWeeks !== undefined,
+          writeMax: draft.cycleMaxWeeks !== undefined,
+        },
+      );
+    }
+    if (draft.reconstitution === undefined && draft.syringe === undefined) {
+      return;
+    }
+    const rows = await this.#query(
+      transaction,
+      'SELECT guide FROM products WHERE id = :id',
+      { id },
+    ) as { guide: unknown }[];
+    const current = rows[0]?.guide;
+    const guide = typeof current === 'object' && current !== null && !Array.isArray(current)
+      ? { ...current }
+      : {};
+    if (draft.reconstitution !== undefined) {
+      Object.assign(guide, { reconstitution: draft.reconstitution });
+    }
+    if (draft.syringe !== undefined) {
+      Object.assign(guide, { syringe: draft.syringe });
+    }
+    await this.#query(
+      transaction,
+      'UPDATE products SET guide = CAST(:guide AS jsonb) WHERE id = :id',
+      { id, guide: JSON.stringify(guide) },
+    );
   }
 
   async #query(

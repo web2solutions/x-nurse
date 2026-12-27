@@ -47,6 +47,11 @@ test('the operator marks a control stack and stores a harm-control context', asy
       [stackId, stackSlug, stackName, 'Resumo.'],
     );
     await seed.query(
+      `INSERT INTO collaterals (slug, name, label, summary, position)
+       VALUES ($1, $2, $2, 'Colateral do teste.', 90)`,
+      [`colateral-e2e-${suffix}`, collateral],
+    );
+    await seed.query(
       `INSERT INTO stack_members
          (id, stack_id, position, compound_slug, compound_name, week_from, week_to, span,
           dose_min, dose_max, unit)
@@ -58,15 +63,18 @@ test('the operator marks a control stack and stores a harm-control context', asy
   }
   try {
     await signInEditor(page);
-    await page.getByRole('link', { name: 'Controle de danos' }).click();
-    await expect(page).toHaveURL(/\/controle-de-danos$/u);
+    await page.getByRole('link', { name: 'Contextos' }).click();
+    await expect(page).toHaveURL(/\/controle-de-danos\/contextos$/u);
+    await page.getByRole('tab', { name: 'Stacks', exact: true }).click();
     const row = page.locator('li').filter({ hasText: stackName });
     await row.getByRole('button', { name: 'Marcar controle' }).click();
     await confirmOfficeWrite(page);
     await expect(row.getByRole('button', { name: 'Tirar marca' })).toBeVisible();
 
-    await page.getByLabel('Item').fill(product.slug);
-    await page.getByLabel('Colateral').fill(collateral);
+    await page.getByRole('tab', { name: 'Contextos', exact: true }).click();
+    await page.getByRole('button', { name: 'Gravar contexto' }).click();
+    await page.getByLabel('Produto').selectOption(product.slug);
+    await page.getByLabel('Colateral').selectOption(collateral);
     await page.getByRole('button', { name: 'Gravar contexto' }).click();
     await confirmOfficeWrite(page);
     await expect(page.getByText(collateral)).toBeVisible();
@@ -79,6 +87,7 @@ test('the operator marks a control stack and stores a harm-control context', asy
     const cleanup = await db();
     try {
       await cleanup.query('DELETE FROM harm_control_contexts WHERE collateral = $1', [collateral]);
+      await cleanup.query('DELETE FROM collaterals WHERE name = $1', [collateral]);
       await cleanup.query('DELETE FROM stacks WHERE id = $1', [stackId]);
     } finally {
       await cleanup.end();

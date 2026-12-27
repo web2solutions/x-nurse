@@ -47,8 +47,16 @@ import {
   adminAccountSearchSchema,
   adminDashboardSchema,
   backofficePaths,
+  harmBiSchema,
+  nutritionBiSchema,
+  pharmacologyBiSchema,
+  sportsBiSchema,
   type AdminAccountSearch,
   type AdminDashboard,
+  type HarmBi,
+  type NutritionBi,
+  type PharmacologyBi,
+  type SportsBi,
   revealedContentSchema,
   revealMinutesSchema,
   revealOpenedSchema,
@@ -641,6 +649,11 @@ export default class ApiClient {
 
   async adminSignOut(token: string): Promise<void> {
     await this.#post(adminAuthPaths.signOut, {}, { authorization: `Bearer ${token}` });
+  }
+
+  /** Restores the operator session from the HttpOnly renewal cookie (003/FR-033). */
+  async adminRenew(): Promise<AdminSession> {
+    return adminSessionSchema.parse(await this.#post(adminAuthPaths.renew, {}));
   }
 
   async adminCategories(token: string): Promise<Category[]> {
@@ -1422,6 +1435,26 @@ export default class ApiClient {
   /** The aggregate home dashboard (003/FR-021); no name, e-mail, or health data. */
   async adminDashboard(token: string): Promise<AdminDashboard> {
     return adminDashboardSchema.parse(await this.#get(backofficePaths.adminDashboard, token));
+  }
+
+  /** Aggregate diary use of catalog foods (009/FR-020). No account, grams, or meal. */
+  async adminBiNutrition(token: string): Promise<NutritionBi> {
+    return nutritionBiSchema.parse(await this.#get(backofficePaths.adminBiNutrition, token));
+  }
+
+  /** Aggregate stock and dose-state counts (009/FR-020). No house, dose value, or member. */
+  async adminBiPharmacology(token: string): Promise<PharmacologyBi> {
+    return pharmacologyBiSchema.parse(await this.#get(backofficePaths.adminBiPharmacology, token));
+  }
+
+  /** Aggregate session and set counts (009/FR-020). No member and no load. */
+  async adminBiSports(token: string): Promise<SportsBi> {
+    return sportsBiSchema.parse(await this.#get(backofficePaths.adminBiSports, token));
+  }
+
+  /** Products in household stock for harm control (009/FR-020). Steroid and SARM stay out. */
+  async adminBiHarm(token: string): Promise<HarmBi> {
+    return harmBiSchema.parse(await this.#get(backofficePaths.adminBiHarm, token));
   }
 
   async publicProducts(type?: ProductType): Promise<Product[]> {

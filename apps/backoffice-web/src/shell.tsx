@@ -11,8 +11,10 @@ import { RouterLink } from './router-link';
 import { useOfficeSession } from './session';
 import { LanguageSwitch, useLanguage } from './language';
 import {
-  allowed, areaLabel, areaOf, menuFor, roleLabels, roleLabelsEn,
+  allowed, areaGroup, areaLabel, areaOf, menuFor, roleLabels, roleLabelsEn,
 } from './areas';
+import { useOfficeTrail } from './office-trail';
+import { OfficeErrorBoundary } from './error-provider';
 
 const WARN_WITHIN_MS = 5 * 60 * 1000;
 
@@ -105,6 +107,12 @@ export function OfficeShell() {
   const { language, t } = useLanguage();
   const roles = session?.roles ?? [];
   const area = areaOf(pathname);
+  const trail = useOfficeTrail();
+  const group = area ? areaGroup(area, language) : null;
+  const fallback = area
+    ? [group, areaLabel(area, language)].filter((part): part is string => Boolean(part))
+    : [];
+  const trailLabels = trail ?? (fallback.length > 0 ? fallback : null);
   return (
     <OperatorShell
       current={pathname}
@@ -115,12 +123,12 @@ export function OfficeShell() {
       topbar={(
         <div className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
           <span className="hidden text-subtle sm:inline">Backoffice</span>
-          {area ? (
-            <>
+          {trailLabels?.map((trailLabel) => (
+            <span key={trailLabel} className="contents">
               <span className="hidden text-subtle sm:inline" aria-hidden>/</span>
-              <span className="truncate font-medium">{areaLabel(area, language)}</span>
-            </>
-          ) : null}
+              <span className="truncate font-medium">{trailLabel}</span>
+            </span>
+          ))}
         </div>
       )}
       account={(
@@ -133,7 +141,11 @@ export function OfficeShell() {
     >
       {area && !allowed(roles, area) ? (
         <DeniedPanel action={<Link to="/painel" className={buttonVariants({ variant: 'outline' })}>{t('Ir para o painel', 'Go to the dashboard')}</Link>} />
-      ) : <Outlet />}
+      ) : (
+        <OfficeErrorBoundary resetKey={pathname}>
+          <Outlet />
+        </OfficeErrorBoundary>
+      )}
     </OperatorShell>
   );
 }

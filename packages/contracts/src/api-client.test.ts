@@ -234,6 +234,9 @@ describe('api client', () => {
         status: 'signed_in', token: 't', email: 'root@example.com', roles: ['super admin'],
       }],
       [200, { email: 'root@example.com', roles: ['super admin'] }],
+      [200, {
+        status: 'signed_in', token: 't2', email: 'root@example.com', roles: ['super admin'],
+      }],
       [204, null],
       [401, { code: 'session_ended', fields: [] }],
     ];
@@ -246,16 +249,18 @@ describe('api client', () => {
       .resolves.toEqual({ status: 'code_required' });
     await expect(client.adminEnroll('ticket', '123456')).resolves.toMatchObject({ token: 't' });
     await expect(client.adminMe('t')).resolves.toEqual({ email: 'root@example.com', roles: ['super admin'] });
+    await expect(client.adminRenew()).resolves.toMatchObject({ token: 't2' });
     await client.adminSignOut('t');
     await expect(client.adminMe('t')).rejects.toMatchObject({ status: 401, code: 'session_ended' });
     expect(calls.map((call) => call.url)).toEqual([
       'http://api.test/v1/admin/auth/sign-in',
       'http://api.test/v1/admin/auth/enroll',
       'http://api.test/v1/admin/me',
+      'http://api.test/v1/admin/auth/renew',
       'http://api.test/v1/admin/auth/sign-out',
       'http://api.test/v1/admin/me',
     ]);
-    expect((calls[3]!.init!.headers as Record<string, string>).authorization).toBe('Bearer t');
+    expect((calls[4]!.init!.headers as Record<string, string>).authorization).toBe('Bearer t');
   });
 });
 

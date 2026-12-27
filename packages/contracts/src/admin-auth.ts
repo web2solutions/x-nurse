@@ -51,5 +51,6 @@ export const adminAuthPaths = {
   enroll: '/v1/admin/auth/enroll',
   removeFactor: '/v1/admin/auth/remove-factor',
   signOut: '/v1/admin/auth/sign-out',
+  renew: '/v1/admin/auth/renew',
   me: '/v1/admin/me',
 } as const;

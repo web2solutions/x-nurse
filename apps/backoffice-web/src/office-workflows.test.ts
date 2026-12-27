@@ -16,7 +16,7 @@ import { EditorialPage } from './pages/editorial';
 import { NutritionAdminPage } from './pages/nutrition';
 import { OperatorsPage } from './pages/operators';
 import { ProductEditorPage } from './pages/product-editor';
-import { TrainingAdminPage } from './pages/training';
+import { TrainingExercisesPage, TrainingProgramsPage } from './pages/training';
 
 const api = new LiveCoverageApi();
 const productId = '00000000-0000-4000-8000-000000000802';
@@ -108,6 +108,9 @@ async function openSavedRow(
   started = Date.now(),
 ): Promise<void> {
   await FrontEndCoverage.waitUntilSettled(host, act);
+  const fact = host.querySelector(`[data-testid="food-fact-${field}"]`);
+  if (fact instanceof HTMLElement) await act(async () => { fact.click(); });
+  await FrontEndCoverage.waitUntilSettled(host, act);
   const row = host.querySelector(`[data-testid="prov-field-${field}"]`);
   if (saved.test(row?.textContent ?? '')) return;
   if (Date.now() - started >= 20_000) throw new Error(`Missing the saved ${field}.`);
@@ -116,7 +119,11 @@ async function openSavedRow(
     || /Carregando proveniência|Loading provenance/u.test(host.textContent ?? '');
   if (!open) {
     const id = toggle?.getAttribute('data-testid');
-    const button = host.querySelector(id ? `[data-testid="${id}"]` : 'button[data-testid^="provenance-"]');
+    let button = host.querySelector(id ? `[data-testid="${id}"]` : 'button[data-testid^="provenance-"]');
+    if (!button) {
+      await act(async () => { click(host.querySelector('button[aria-label="Abrir linha"]')); });
+      button = host.querySelector(id ? `[data-testid="${id}"]` : 'button[data-testid^="provenance-"]');
+    }
     await act(async () => { click(button); });
   }
   await openSavedRow({ host, act }, field, saved, toggle, started);
@@ -135,7 +142,7 @@ describe('024/FR-006 office workflows against the live API', () => {
   });
 
   test('024/AC-006.2 opens food provenance and the catalog editor', async () => {
-    const foods = await mount('/alimentos', '/alimentos', createElement(NutritionAdminPage));
+    const foods = await mount('/nutricao/alimentos', '/nutricao/alimentos', createElement(NutritionAdminPage));
     expect(foods.host.textContent ?? '').toMatch(/Arroz|Foods|Alimentos/u);
     const create = [...foods.host.querySelectorAll('button')].find((node) => (
       /Novo alimento|New food/u.test(node.textContent ?? '')
@@ -169,8 +176,16 @@ describe('024/FR-006 office workflows against the live API', () => {
       fill(search, 'Feijão de cobertura');
     });
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
+    await foods.act(async () => {
+      click(foods.host.querySelector('button[aria-label="Abrir linha"]'));
+    });
+    await foods.act(async () => {
+      click([...foods.host.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === 'Edição') ?? null);
+    });
     const createdName = foods.host.querySelector('[data-testid^="food-name-pt-"]');
     expect(createdName instanceof HTMLInputElement ? createdName.value : '').toBe('Feijão de cobertura');
+    expect(foods.host.textContent).toContain('Porção');
+    expect(foods.host.textContent).toContain('Calorias');
     const provenance = foods.host.querySelector('[data-testid^="provenance-"]');
     expect(provenance).not.toBeNull();
     await foods.act(async () => {
@@ -179,11 +194,11 @@ describe('024/FR-006 office workflows against the live API', () => {
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     expect(foods.host.querySelector('[data-testid^="provenance-panel-"]')).not.toBeNull();
     await foods.act(async () => {
-      choose(foods.host.querySelector('[data-testid^="confirm-field-"]'), 'protein');
-      choose(foods.host.querySelector('[data-testid^="confirm-chosen-"]'), 'working');
+      click(foods.host.querySelector('[data-testid="food-fact-protein"]'));
     });
+    await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     await foods.act(async () => {
-      click(foods.host.querySelector('[data-testid^="confirm-save-"]'));
+      click(foods.host.querySelector('[data-testid^="confirm-working-"]'));
     });
     await acceptWrite();
     const waitFor = async (selector: string) => {
@@ -193,7 +208,10 @@ describe('024/FR-006 office workflows against the live API', () => {
     expect(foods.host.querySelector('[data-testid="prov-confirmer-protein"]')).not.toBeNull();
     const estimate = async (key: string, value: string) => {
       await foods.act(async () => {
-        choose(foods.host.querySelector('[data-testid^="estimate-nutrient-"]'), key);
+        click(foods.host.querySelector(`[data-testid="food-fact-${key}"]`));
+      });
+      await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
+      await foods.act(async () => {
         fill(foods.host.querySelector('[data-testid^="estimate-value-"]'), value);
         fill(foods.host.querySelector('[data-testid^="estimate-min-"]'), '100');
         fill(foods.host.querySelector('[data-testid^="estimate-max-"]'), '300');
@@ -256,7 +274,18 @@ describe('024/FR-006 office workflows against the live API', () => {
   }, 360_000);
 
   test('024/AC-006.2 confirms a training exercise and reveals sealed health data', async () => {
-    const training = await mount('/treinos', '/treinos', createElement(TrainingAdminPage));
+    const training = await mount('/medicina-esportiva/exercicios', '/medicina-esportiva/exercicios', createElement(TrainingExercisesPage));
+    await FrontEndCoverage.waitUntilSelector(training.host, training.act, '[role="tab"]');
+    const launchTab = [...training.host.querySelectorAll('[role="tab"]')]
+      .find((node) => node.textContent?.trim() === 'Lançamento');
+    if (!(launchTab instanceof HTMLElement)) throw new Error('Missing launch tab');
+    await training.act(async () => { launchTab.click(); });
+    await FrontEndCoverage.waitUntilSelector(training.host, training.act, '[data-testid="launch-password"]');
+    await FrontEndCoverage.waitUntilSelector(
+      training.host,
+      training.act,
+      '[data-testid="launch-toggle"]:not([disabled])',
+    );
     const submitLaunch = () => {
       const form = training.host.querySelector('[data-testid="launch-panel"] form');
       if (!form) throw new Error('Missing launch form');
@@ -292,6 +321,17 @@ describe('024/FR-006 office workflows against the live API', () => {
     expect(state()).not.toBe(original);
     await toggle(live.test(original ?? '') ? live : offline);
     expect(state()).toBe(original);
+    const libraryTab = [...host.querySelectorAll('[role="tab"]')]
+      .find((node) => node.textContent?.trim() === 'Biblioteca');
+    if (!(libraryTab instanceof HTMLElement)) throw new Error('Missing library tab');
+    await act(async () => { libraryTab.click(); });
+    await FrontEndCoverage.waitUntilSelector(host, act, 'button[aria-label="Abrir linha"]');
+    await act(async () => {
+      click(host.querySelector('button[aria-label="Abrir linha"]'));
+    });
+    await act(async () => {
+      click([...host.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === 'Edição'));
+    });
     await act(async () => {
       fill(host.querySelector('[data-testid^="equipment-"]'), 'Barra');
     });
@@ -306,50 +346,70 @@ describe('024/FR-006 office workflows against the live API', () => {
     });
     await acceptWrite();
     await FrontEndCoverage.waitUntilSettled(training.host, training.act);
-    const titleToggle = () => host.querySelector<HTMLInputElement>('[data-testid^="confirm-title-"]');
+    expect(training.host.textContent ?? '').toMatch(/Exercício|Exercise|exerc/iu);
+    const retireExercise = host.querySelector<HTMLElement>('[data-testid^="retire-exercise-"]');
+    if (!retireExercise) throw new Error('Missing retirement button for exercise');
+    const exerciseRow = `[data-testid="${host.querySelector('[data-testid^="admin-exercise-"]')?.getAttribute('data-testid')}"]`;
+    await act(async () => { retireExercise.click(); });
+    await acceptWrite(true);
+    const exerciseDeadline = Date.now() + 5000;
+    const untilExerciseRemoved = async (): Promise<void> => {
+      if (!retireExercise.isConnected || Date.now() >= exerciseDeadline) return;
+      await act(async () => { await FrontEndCoverage.pause(50); });
+      await untilExerciseRemoved();
+    };
+    await untilExerciseRemoved();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBeUndefined();
+    expect(retireExercise.isConnected).toBe(false);
+    expect(host.querySelector(exerciseRow)).toBeNull();
+    await training.close();
+
+    const programs = await mount('/medicina-esportiva/programas', '/medicina-esportiva/programas', createElement(TrainingProgramsPage));
+    const programHost = programs.host;
+    const programAct = programs.act;
+    await programAct(async () => {
+      click(programHost.querySelector('button[aria-label="Abrir linha"]'));
+    });
+    await programAct(async () => {
+      click([...programHost.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === 'Edição'));
+    });
+    const titleToggle = () => programHost.querySelector<HTMLInputElement>('[data-testid^="confirm-title-"]');
     const checked = titleToggle()?.checked;
     const toggleTitle = async () => {
-      await training.act(async () => { click(titleToggle()); });
+      await programAct(async () => { click(titleToggle()); });
       await acceptWrite();
-      await FrontEndCoverage.waitUntilSettled(training.host, training.act);
+      await FrontEndCoverage.waitUntilSettled(programHost, programAct);
     };
     await toggleTitle();
     expect(titleToggle()?.checked).toBe(!checked);
     await toggleTitle();
     expect(titleToggle()?.checked).toBe(checked);
-    expect(training.host.textContent ?? '').toMatch(/Treino|Training|exerc/iu);
     const save = '[data-testid^="save-program-"]';
-    await act(async () => {
-      fill(host.querySelector('[data-testid^="program-title-"]'), 'Rotina revisada');
+    await programAct(async () => {
+      fill(programHost.querySelector('[data-testid^="program-title-"]'), 'Rotina revisada');
     });
-    expect(host.querySelector<HTMLButtonElement>(save)?.disabled).toBe(false);
-    await act(async () => { click(host.querySelector(save)); });
+    expect(programHost.querySelector<HTMLButtonElement>(save)?.disabled).toBe(false);
+    await programAct(async () => { click(programHost.querySelector(save)); });
     await acceptWrite();
     const saved = `${save}[aria-label$="Rotina revisada"]:disabled`;
-    await FrontEndCoverage.waitUntilSelector(host, act, saved, 5000);
-    expect(host.querySelector(save)?.getAttribute('aria-label')).toContain('Rotina revisada');
-    const retireEntry = async (kind: 'program' | 'exercise') => {
-      const retire = host.querySelector<HTMLElement>(`[data-testid^="retire-${kind}-"]`);
-      if (!retire) throw new Error(`Missing retirement button for ${kind}`);
-      const row = `[data-testid="${retire.closest('tr')!.dataset.testid}"]`;
-      await act(async () => { retire.click(); });
-      await acceptWrite(true);
-      const deadline = Date.now() + 5000;
-      const untilRemoved = async (): Promise<void> => {
-        if (!retire.isConnected || Date.now() >= deadline) return;
-        await act(async () => { await FrontEndCoverage.pause(50); });
-        await untilRemoved();
-      };
-      await untilRemoved();
-      expect(host.querySelector('[role="alert"]')?.textContent).toBeUndefined();
-      expect(retire.isConnected).toBe(false);
-      // The shared exercise library omits retired rows. Program history retains them.
-      if (kind === 'exercise') expect(host.querySelector(row)).toBeNull();
-      else expect(host.querySelector(row)?.textContent).toMatch(/aposentado|retired/iu);
+    await FrontEndCoverage.waitUntilSelector(programHost, programAct, saved, 5000);
+    expect(programHost.querySelector(save)?.getAttribute('aria-label')).toContain('Rotina revisada');
+    const retireProgram = programHost.querySelector<HTMLElement>('[data-testid^="retire-program-"]');
+    if (!retireProgram) throw new Error('Missing retirement button for program');
+    const programRow = `[data-testid="${programHost.querySelector('[data-testid^="admin-program-"]')?.getAttribute('data-testid')}"]`;
+    await programAct(async () => { retireProgram.click(); });
+    await acceptWrite(true);
+    const programDeadline = Date.now() + 5000;
+    const untilProgramRemoved = async (): Promise<void> => {
+      if (!retireProgram.isConnected || Date.now() >= programDeadline) return;
+      await programAct(async () => { await FrontEndCoverage.pause(50); });
+      await untilProgramRemoved();
     };
-    await retireEntry('program');
-    await retireEntry('exercise');
-    await training.close();
+    await untilProgramRemoved();
+    expect(programHost.querySelector('[role="alert"]')?.textContent).toBeUndefined();
+    expect(retireProgram.isConnected).toBe(false);
+    expect(programHost.querySelector(programRow)?.textContent).toMatch(/aposentado|retired/iu);
+    await programs.close();
 
     const accounts = await mount('/contas', '/contas', createElement(AccountsPage));
     await FrontEndCoverage.waitUntilText(accounts.host, accounts.act, /member@example\.test/u);
@@ -398,9 +458,21 @@ describe('024/FR-006 office workflows against the live API', () => {
 
   test('008/FR-012, 024/T-007 keeps the imported calories after accepting a correction', async () => {
     const id = await api.seedCalorieMismatch();
-    const foods = await mount('/alimentos', '/alimentos', createElement(NutritionAdminPage));
+    const foods = await mount('/nutricao/alimentos', '/nutricao/alimentos', createElement(NutritionAdminPage));
+    const search = foods.host.querySelector('input[type="search"]');
+    await foods.act(async () => {
+      if (search instanceof HTMLInputElement) {
+        FrontEndCoverage.writeField(search, 'Alimento importado');
+      }
+    });
+    await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     const control = (name: string) => foods.host.querySelector(`[data-testid="${name}-${id}"]`);
     const open = async () => {
+      if (!control('provenance')) {
+        await foods.act(async () => {
+          click(foods.host.querySelector('button[aria-label="Abrir linha"]'));
+        });
+      }
       await foods.act(async () => { click(control('provenance')); });
       await FrontEndCoverage.waitUntilSelector(
         foods.host,
@@ -411,14 +483,23 @@ describe('024/FR-006 office workflows against the live API', () => {
     };
     try {
       await open();
+      await foods.act(async () => {
+        click(foods.host.querySelector('[data-testid="food-fact-calories"]'));
+      });
+      await FrontEndCoverage.waitUntilSelector(
+        foods.host,
+        foods.act,
+        `[data-testid="calorie-correction-value-${id}"]`,
+        20_000,
+      );
       await foods.act(async () => { fill(control('calorie-correction-value'), '80'); });
       await foods.act(async () => { click(control('calorie-correction-save')); });
       await acceptWrite();
-      await openSavedRow(foods, 'calories', /confirmado|confirmed/iu, control('provenance'));
+      await openSavedRow(foods, 'calories', /80/u, control('provenance'));
       const data = foods.host.querySelector('[data-testid="prov-field-calories"]');
       expect(data?.textContent).toContain('80');
       expect(data?.textContent).toContain('10');
-      expect(data?.textContent).toMatch(/confirmado|confirmed/iu);
+      expect(data?.textContent).toMatch(/em conflito|in conflict/iu);
       expect(control('calorie-correction')).toBeNull();
       expect(control('provenance-flags')?.textContent).toContain('Calorias divergentes');
     } finally {
@@ -465,10 +546,14 @@ describe('024/FR-006 office workflows against the live API', () => {
     await operators.close();
 
     localStorage.setItem('x-nurse.backoffice.language', 'en');
-    const foods = await mount('/alimentos', '/alimentos', createElement(NutritionAdminPage));
+    const foods = await mount('/nutricao/alimentos', '/nutricao/alimentos', createElement(NutritionAdminPage));
     const search = foods.host.querySelector('input[type="search"]');
     await foods.act(async () => {
       fill(search, 'Arroz');
+    });
+    await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
+    await foods.act(async () => {
+      click(foods.host.querySelector('button[aria-label="Abrir linha"]'));
     });
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     await foods.act(async () => {
@@ -476,7 +561,10 @@ describe('024/FR-006 office workflows against the live API', () => {
     });
     await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
     await foods.act(async () => {
-      choose(foods.host.querySelector('[data-testid^="estimate-nutrient-"]'), 'calories');
+      click(foods.host.querySelector('[data-testid="food-fact-collagen"]'));
+    });
+    await FrontEndCoverage.waitUntilSettled(foods.host, foods.act);
+    await foods.act(async () => {
       fill(foods.host.querySelector('[data-testid^="estimate-value-"]'), '-1');
       fill(foods.host.querySelector('[data-testid^="estimate-min-"]'), '0');
       fill(foods.host.querySelector('[data-testid^="estimate-max-"]'), '4');

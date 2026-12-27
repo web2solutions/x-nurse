@@ -297,6 +297,10 @@ export {
   adminAccountSearchSchema,
   adminDashboardSchema,
   backofficePaths,
+  harmBiSchema,
+  nutritionBiSchema,
+  pharmacologyBiSchema,
+  sportsBiSchema,
   dayCountSchema,
   groupMemberListSchema,
   revealedContentSchema,
@@ -310,6 +314,7 @@ export {
 } from './backoffice';
 export type {
   AdminAccount, AdminAccountSearch, AdminDashboard, DayCount, GroupMember,
+  HarmBi, NutritionBi, PharmacologyBi, SportsBi, StockUse,
   RevealedContent, RevealKind,
   RevealOpened, RevealsListingView, SealedItemView, SupportMail,
 } from './backoffice';

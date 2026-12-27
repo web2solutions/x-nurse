@@ -526,15 +526,33 @@ describe('api composition root', () => {
       expect(enrolled.status).toBe(200);
       const session = await enrolled.json() as { token: string; email: string; roles: string[] };
       expect(session).toMatchObject({ email: 'root@example.com', roles: ['super admin'] });
+      expect(JSON.stringify(session)).not.toContain('renewal');
+      const issued = enrolled.headers.getSetCookie().find((cookie) => cookie.startsWith('__Host-xn_op_renew='));
+      expect(issued).toContain('HttpOnly');
+      const renewal = issued?.split(';')[0] ?? '';
+      const renewed = await post('/v1/admin/auth/renew', {}, { cookie: renewal });
+      expect(renewed.status).toBe(200);
+      const next = await renewed.json() as { token: string };
+      expect(next.token).not.toBe(session.token);
+      expect((await fetch(`${base}/v1/admin/me`, { headers: { authorization: `Bearer ${session.token}` } })).status)
+        .toBe(401);
+      const rotated = renewed.headers.getSetCookie().find((cookie) => cookie.startsWith('__Host-xn_op_renew='));
+      expect(rotated?.split(';')[0]).not.toBe(renewal);
 
-      const bearer = { authorization: `Bearer ${session.token}` };
+      const bearer = { authorization: `Bearer ${next.token}` };
       const me = await fetch(`${base}/v1/admin/me`, { headers: bearer });
       expect(await me.json()).toEqual({ email: 'root@example.com', roles: ['super admin'] });
       expect((await fetch(`${base}/v1/admin/me`)).status).toBe(401);
       expect((await post('/v1/admin/auth/sign-in', credentials)).status).toBe(200);
-      expect((await post('/v1/admin/auth/sign-out', {}, bearer)).status).toBe(204);
+      const signedOut = await post('/v1/admin/auth/sign-out', {}, {
+        ...bearer,
+        cookie: rotated?.split(';')[0] ?? '',
+      });
+      expect(signedOut.status).toBe(204);
+      expect(signedOut.headers.getSetCookie().some((cookie) => cookie.startsWith('__Host-xn_op_renew=;'))).toBe(true);
       expect((await post('/v1/admin/auth/sign-out', {})).status).toBe(204);
       expect((await fetch(`${base}/v1/admin/me`, { headers: bearer })).status).toBe(401);
+      expect((await post('/v1/admin/auth/renew', {}, { cookie: rotated?.split(';')[0] ?? '' })).status).toBe(401);
 
       const [audit] = await database.query(
         "SELECT origin FROM audit_events WHERE action = 'operator_second_factor_enrolled'",

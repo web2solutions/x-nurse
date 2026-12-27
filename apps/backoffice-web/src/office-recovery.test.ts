@@ -13,13 +13,14 @@ import { LanguageProvider } from './language';
 import { OfficeSessionProvider, useOfficeSession } from './session';
 import { AffiliatesPage } from './pages/affiliates';
 import { AuditPage } from './pages/audit';
-import { CatalogPage, GroupProductReview } from './pages/catalog';
+import { GroupProductReview } from './pages/catalog';
+import { CatalogDomainPage } from './pages/catalog-domain';
 import { EditorialPage } from './pages/editorial';
 import { OperatorsPage } from './pages/operators';
 import { LegalPage } from './pages/legal';
 import { ProductEditorPage } from './pages/product-editor';
 import { RecommendationForm } from './pages/recommendation-form';
-import { TrainingAdminPage } from './pages/training';
+import { TrainingExercisesPage } from './pages/training';
 import { OfficeShell } from './shell';
 import { officeToasts } from './toasts';
 
@@ -182,10 +183,9 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
   afterAll(async () => api.stop());
 
   test('003/FR-006 FR-031 an expired session exposes neither the catalog nor the review queue', async () => {
-    await visit('/catalogo', createElement(CatalogPage), async (host) => {
+    await visit('/farmacologia/blends', createElement(CatalogDomainPage), async (host) => {
       await waitText(host, /Sua sessão terminou/u);
       await FrontEndCoverage.waitUntilSettled(host, act);
-      expect(host.querySelectorAll('[role="alert"]')).toHaveLength(2);
       expect(host.querySelector(id('review-row'))).toBeNull();
       expect(host.textContent).not.toContain('TB-500');
     }, expired);
@@ -199,7 +199,7 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
   test('003/FR-006 losing the session during a review keeps the formula private and pending', async () => {
     const before = await client.adminGroupProducts(api.operatorToken);
     expect(before).toHaveLength(1);
-    await visit('/catalogo', createElement(CatalogPage), async (host) => {
+    await visit('/farmacologia/blends', createElement(CatalogDomainPage), async (host) => {
       await waitFor(host, id('review-approve'));
       // The list still loading would show the same message before the review is refused.
       await FrontEndCoverage.waitUntilSettled(host, act);
@@ -224,16 +224,18 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
     const token = api.operatorToken;
     const before = await client.adminProductProvenance(token, product);
     await visit(`/catalogo/${product}`, createElement(ProductEditorPage), async (host) => {
-      await waitText(host, /Conflito em name/u);
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Proveniência');
+      await waitText(host, /Dois valores gravados em Nome/u);
       const row = [...host.querySelectorAll<HTMLElement>(id('provenance-value'))]
         .find((one) => one.textContent?.includes('src-b'));
       if (!row) throw new Error('Missing competing imported value.');
-      await press(row, 'Confirmar este valor');
+      await press(row, 'Usar este valor');
       await staleSession(async () => {
         await press(control(host, dialog), 'Confirmar o valor');
         await waitText(host, /Sua sessão terminou/u);
       });
-      expect(row.textContent).toContain('não escolhido');
+      expect(row.textContent).toContain('outra fonte');
       expect(await client.adminProductProvenance(token, product)).toEqual(before);
       expect((await client.adminProduct(token, product)).name).toBe('TB-500');
       await press(host, 'Arquivar');
@@ -317,16 +319,18 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
   test('003/FR-031 confirmation survives a failed read and is visible after reopening', async () => {
     const path = `/catalogo/${product}`;
     await visit(path, createElement(ProductEditorPage), async (host) => {
-      await waitText(host, /Conflito em name/u);
+      await waitFor(host, '[role="tab"]');
+      await press(host, 'Proveniência');
+      await waitText(host, /Dois valores gravados em Nome/u);
       const row = [...host.querySelectorAll<HTMLElement>(id('provenance-value'))]
         .find((one) => one.textContent?.includes('src-b'));
       if (!row) throw new Error('Missing competing imported value.');
-      await press(row, 'Confirmar este valor');
+      await press(row, 'Usar este valor');
       await staleSession(async () => {
         await press(control(host, dialog), 'Confirmar o valor');
         await waitText(host, /Sua sessão terminou/u);
       }, true);
-      expect(row.textContent).toContain('escolhido · confirmado');
+      expect(row.textContent).toContain('em uso · confirmado');
       expect((await client.adminProduct(api.operatorToken, product)).name).toBe('TB-500 revisto');
     });
     await visit(path, createElement(ProductEditorPage), async (host) => {
@@ -390,25 +394,29 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
   });
 
   test('007/FR-013 a failed exercise retirement preserves the active exercise for retry', async () => {
-    const page = () => createElement(TrainingAdminPage);
+    const page = () => createElement(TrainingExercisesPage);
     const token = api.operatorToken;
     const rows = () => client.adminTrainingExercises(token);
     const exercise = (await rows()).find((item) => item.name === 'Supino reto');
     if (!exercise) throw new Error('Missing training exercise.');
     const row = id(`admin-exercise-${exercise.id}`);
-    await visit('/treinos', page(), async (host) => {
+    await visit('/medicina-esportiva/exercicios', page(), async (host) => {
       await waitText(host, /Sua sessão terminou/u);
       expect(host.querySelector(row)).toBeNull();
     }, expired);
-    await visit('/treinos', page(), async (host) => {
+    await visit('/medicina-esportiva/exercicios', page(), async (host) => {
       await waitFor(host, row);
       expect(control(host, id('training-read-only')).textContent).toContain('não os altera');
+      await click(host, `${row} button[aria-label="Abrir linha"]`);
+      await press(host, 'Edição');
       expect(field(host, id(`muscle-${exercise.id}`)).readOnly).toBe(true);
       expect(host.querySelector(id('launch-toggle'))).toBeNull();
-      expect(control(host, row).querySelector('button')).toBeNull();
+      expect(host.querySelector(id(`retire-exercise-${exercise.id}`))).toBeNull();
     }, support);
-    await visit('/treinos', page(), async (host) => {
+    await visit('/medicina-esportiva/exercicios', page(), async (host) => {
       await waitFor(host, row);
+      await click(host, `${row} button[aria-label="Abrir linha"]`);
+      await press(host, 'Edição');
       const retire = id(`retire-exercise-${exercise.id}`);
       await staleSession(async () => {
         await click(host, retire);
@@ -605,14 +613,14 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
       null,
       createElement(AffiliatesPage),
       createElement(AuditPage),
-      createElement(CatalogPage),
+      createElement(CatalogDomainPage),
       createElement(GroupProductReview, { onChanged: () => { throw new Error('Signed-out review'); } }),
       createElement(EditorialPage, { kind: 'news' }),
       createElement(LegalPage),
       createElement(OperatorsPage),
       createElement(ProductEditorPage),
       createElement(RecommendationForm, { owner: { kind: 'product', id: product, name: product } }),
-      createElement(TrainingAdminPage),
+      createElement(TrainingExercisesPage),
     );
     const send = globalThis.fetch;
     const paths: string[] = [];
@@ -630,7 +638,7 @@ describe('024/AC-006.2 catalog and office recovery on the isolated API', () => {
         expect(host.querySelector(id('legal-current'))).toBeNull();
         expect(host.querySelector(id('review-row'))).toBeNull();
         await press(host, 'Exportar');
-        expect(paths).toEqual([]);
+        expect(paths.filter((path) => path !== '/v1/admin/auth/renew')).toEqual([]);
       }, { token: null });
     } finally {
       globalThis.fetch = send;

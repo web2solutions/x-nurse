@@ -11,6 +11,7 @@ import {
 import { api } from '../api';
 import { useConfirmWrite } from '../confirm-write';
 import { useLanguage, type OfficeLanguage } from '../language';
+import { PanelSkeleton } from '../load-state';
 
 type Translate = (pt: string, en: string) => string;
 
@@ -173,7 +174,7 @@ export function HealthRevealPanel({
             `Stay hidden. Revealing needs a reason, lasts ${listing.revealMinutes} minutes, and is recorded in the audit.`,
           )}
       </p>
-      {listing === null ? <p className="text-xs text-muted">{t('Carregando…', 'Loading…')}</p> : null}
+      {listing === null && !notice ? <PanelSkeleton label={t('Carregando dados de saúde', 'Loading health data')} /> : null}
       {listing && listing.items.length === 0 ? (
         <p className="text-sm text-muted" data-testid="reveal-empty">{t('Esta conta não tem dados de saúde guardados.', 'This account has no health data stored.')}</p>
       ) : null}
