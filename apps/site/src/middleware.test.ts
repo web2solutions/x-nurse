@@ -50,4 +50,15 @@ describe('site language prefix (032/FR-004, FR-005)', () => {
     const response = await middleware(new NextRequest('https://x-coach.app/en/peptides'));
     expect(response.headers.get('x-middleware-rewrite')).toContain('/peptideos');
   });
+
+  it('032/AC-005.1 prefers Accept-Language over a referer prefix on first visit', async () => {
+    const response = await middleware(new NextRequest('https://x-coach.app/peptideos', {
+      headers: {
+        'accept-language': 'pt-BR',
+        referer: 'https://x-coach.app/en/glossary',
+      },
+    }));
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('https://x-coach.app/pt/peptides');
+  });
 });

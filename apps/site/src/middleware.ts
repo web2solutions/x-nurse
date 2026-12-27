@@ -55,17 +55,6 @@ function skipLocale(pathname: string): boolean {
     || pathname.includes('.');
 }
 
-function localeFromReferer(referer: string | null): 'en' | 'pt' | null {
-  if (!referer) {
-    return null;
-  }
-  try {
-    return SiteLocale.localeOf(new URL(referer).pathname);
-  } catch {
-    return null;
-  }
-}
-
 /** Browser calls stay on this host. The API answers without a Vercel login (decision 0034). */
 export async function middleware(request: NextRequest) {
   const url = new URL(request.url);
@@ -76,17 +65,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
   const locale = SiteLocale.localeOf(url.pathname);
-  // After a rewrite the path carries the locale; do not trust a bare client header.
-  if (locale !== null && request.headers.get(SiteLocale.header) === locale) {
-    return NextResponse.next();
-  }
   if (!locale) {
     const first = url.pathname.split('/').filter(Boolean)[0] ?? '';
     if (/^[a-z]{2}$/u.test(first) && first !== 'p') {
       return NextResponse.rewrite(new URL('/pagina-ausente-idioma', request.url));
     }
-    const chosen = localeFromReferer(request.headers.get('referer'))
-      ?? SiteLocale.firstVisit(request.headers.get('accept-language'));
+    const chosen = SiteLocale.firstVisit(request.headers.get('accept-language'));
     const target = new URL(SiteLocale.publicPath(chosen, url.pathname) + url.search, request.url);
     return NextResponse.redirect(target);
   }

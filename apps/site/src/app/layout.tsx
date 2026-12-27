@@ -1,3 +1,4 @@
+import AppearanceControl from '@x-nurse/ui/appearance';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
@@ -68,13 +69,23 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     publishedDomains(), publishedArticles(), publishedNews(),
   ]);
   const guide = domains.length > 0 || articles.length > 0;
+  const appearanceBoot = `try {
+  const palette = localStorage.getItem('x-coach.appearance.palette');
+  const mode = localStorage.getItem('x-coach.appearance.mode');
+  if (['blue', 'mint', 'violet'].includes(palette)) document.documentElement.dataset.palette = palette;
+  if (['dark', 'light'].includes(mode)) document.documentElement.dataset.mode = mode;
+} catch {
+  // Keep the CSS defaults when storage is unavailable.
+}`;
   return (
-    <html lang={LocaleChoice.documentLang(locale)}>
+    <html lang={LocaleChoice.documentLang(locale)} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: appearanceBoot }} /></head>
       <body className={`${inter.variable} ${orbitron.variable} public-site flex min-h-dvh flex-col`}>
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">{siteSay(locale, 'Pular para o conteúdo')}</a>
         <SiteHeader catalogs={catalogs} records={records} guide={guide} locale={locale} />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
         <SiteFooter catalogs={catalogs} guide={guide} news={news.length > 0} locale={locale} />
+        <AppearanceControl />
       </body>
     </html>
   );

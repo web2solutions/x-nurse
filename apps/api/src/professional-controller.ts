@@ -321,8 +321,15 @@ export default class ProfessionalController {
         grams: item.grams,
       }));
       const { localDay, mealSlot } = input.data;
-      const saved = await this.#deps.reading.savePlan(id, person, localDay, mealSlot, items);
-      return saved ? done : fail(404, 'not_found');
+      try {
+        const saved = await this.#deps.reading.savePlan(id, person, localDay, mealSlot, items);
+        return saved ? done : fail(404, 'not_found');
+      } catch (error) {
+        if (error instanceof Error && error.message === 'meal_closed') {
+          return fail(409, 'refused', ['meal-closed']);
+        }
+        throw error;
+      }
     });
   }
 

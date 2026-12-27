@@ -3281,6 +3281,24 @@ export default class ApiClient {
     await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
   }
 
+  async writeGrantedRecord(
+    token: string,
+    id: string,
+    input: import('./nutrition').DayCheckIn,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeRecord, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
+  async writeGrantedAssessment(
+    token: string,
+    id: string,
+    input: import('./nutrition').AssessmentInput,
+  ): Promise<void> {
+    const path = catalogPath(professionalPaths.writeAssessment, { id });
+    await this.#post(path, input, ApiClient.#bearer(token), 'PUT');
+  }
+
   async grantedSection(
     token: string,
     id: string,

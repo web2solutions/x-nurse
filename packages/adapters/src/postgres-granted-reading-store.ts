@@ -414,7 +414,10 @@ export default class PostgresGrantedReadingStore implements GrantedReadingStore 
         }
       });
       return true;
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message === 'meal_closed') {
+        throw error;
+      }
       return false;
     }
   }

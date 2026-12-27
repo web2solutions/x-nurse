@@ -35,6 +35,8 @@ import { vialOptionsMg } from '../lib/vial-options';
 import { ApplicationWizard } from './application-wizard';
 import { CompoundDossier } from './compound-dossier';
 import { hasWorld } from '../lib/domain-guides';
+import { HarmLinks } from './guides/harm-links';
+import { ProductFacts } from './guides/product-facts';
 import { SheetHero } from './guides/guide-frame';
 import { SheetOpening } from './guides/sheet-opening';
 import { HeroFacts } from './hero-facts';
@@ -795,6 +797,8 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
     <ShareBar title={p.name} dock />
     {sections.compound ? null : <p className="my-4 text-xs leading-relaxed text-muted">Nenhuma faixa de dose descrita no catálogo é uma dose para você.</p>}
     <GuideNav links={links} />
+    <HarmLinks product={p} />
+    <ProductFacts slug={p.slug} />
     <div className="space-y-5 py-6">
       {compoundPage ? (
         <CompoundDossier
@@ -820,7 +824,7 @@ export async function ProductPage({ slug, section }: { slug: string; section: Se
       ) : null}
       {!compoundPage && hasOverview ? <GuideSection id="visao-geral" eyebrow="Entenda primeiro" title={`O que é ${p.name}`}><PublishedProse topics={overview} /></GuideSection> : null}
       {ins && has.body ? <GuideSection id="no-organismo" eyebrow="Farmacologia" title="No organismo e perfil de efeito"><div className="guide-fill-2 items-start !gap-5"><PkRail pk={ins.pk} /><EffectProfile effects={ins.effects} /></div></GuideSection> : null}
-      {blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={hasModel && showCanvas ? 'Uma estrutura para explorar' : 'Identidade química'}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && showCanvas ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!sections.compound && !blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><SequenceBeads sequence={sequence} label="Contas da sequência" /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
+      {blendBoard || showCanvas || identity.length || (!sections.compound && sequence) ? <GuideSection id="estrutura" eyebrow="Por dentro da molécula" title={hasModel && showCanvas ? 'Uma estrutura para explorar' : 'Identidade química'}>{blendBoard ? <BlendMoleculeTabs tabs={moleculeBoard} /> : null}{!blendBoard && showCanvas ? <div className="guide-workspace rounded-xl border border-border bg-card p-3"><MolecularExplorer name={p.name} pdbId={pdb} origin={view.scalar('moleculeSource')} structure={structure} sequence={sequence} calculated={/generated|calculated|comput/iu.test(view.scalar('moleculeSource'))} /></div> : null}{!sections.compound && !blendBoard && !structure && sequence ? <div className="guide-panel mb-4"><h3 className="mb-3 text-sm font-semibold">Sequência de aminoácidos</h3><SequenceBeads sequence={sequence} label="Contas da sequência" /><p className="mt-4 break-words font-mono text-sm">{sequence}</p></div> : null}
         {identity.length ? <TechDetails rows={identity} /> : null}
       </GuideSection> : null}
       {hasEvidence || hasBoard || has.safety ? <GuideSection id="evidencia" eyebrow="Antes de qualquer decisão" title="Evidência e segurança">{ins && has.safety ? <div className="guide-fill-2 mb-5 items-start !gap-5"><IncidenceChart sideEffects={ins.sideEffects} /><RiskTiers sideEffects={ins.sideEffects} mistakes={ins.mistakes} /></div> : null}{sections.grades ? <div className="mb-3 grid items-start gap-x-6 gap-y-2 md:grid-cols-3"><GradeLadder title="Evidência" grade={p.facts.evidenceGrade} kind="evidence" /><GradeLadder title="Segurança" grade={p.facts.safetyGrade} kind="safety" /><AlignmentCard alignment={view.scalar('scienceAlignment')} consensus={view.text('consensus')} communityTiers={tiers.filter((tier) => tier.community).length} studiedTiers={tiers.filter((tier) => tier.source && !tier.community).length} /></div> : null}{!compoundPage && view.scalar('evidenceNote') ? <p className="mb-5 border-l-2 border-accent pl-4 text-sm leading-relaxed text-muted">{view.scalar('evidenceNote')}</p> : null}{hasBoard ? <div className="mb-5"><SafetyBoard contraindications={board.contraindications} risks={board.risks} interactions={board.interactions} /></div> : null}<Topics topics={safety} open /></GuideSection> : null}

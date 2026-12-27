@@ -8,25 +8,44 @@ import {
   GrantedPlan,
   GrantedRecord,
 } from './granted-instruments';
-import { GrantedBodyWrite, GrantedPlanWrite } from './granted-writes';
+import {
+  GrantedAssessmentWrite,
+  GrantedBodyWrite,
+  GrantedDiaryWrite,
+  GrantedPlanWrite,
+  GrantedRecordWrite,
+} from './granted-writes';
 
 type Content = GrantedSectionResponse['content'];
 
-function Diary({ days }: Extract<Content, { section: 'diary' }>) {
+function Diary({
+  days, personId, token, today, writable, onWritten,
+}: Extract<Content, { section: 'diary' }> & {
+  personId: string;
+  token: string;
+  today: string;
+  writable: boolean;
+  onWritten: () => void;
+}) {
   const shown = days.filter(({ entries }) => entries.length > 0).reverse();
-  if (shown.length === 0) {
-    return (
-      <div data-testid="granted-diary">
-        <Nothing>{say('No food logged this week.')}</Nothing>
-      </div>
-    );
-  }
-  const today = shown[0]!.localDay;
+  const anchor = shown[0]?.localDay ?? today;
   return (
-    <div className="space-y-3" data-testid="granted-diary">
-      {shown.map((day) => (
-        <GrantedDiaryDay key={day.localDay} localDay={day.localDay} today={today} day={day} />
-      ))}
+    <div className="space-y-4" data-testid="granted-diary">
+      {shown.length === 0 ? <Nothing>{say('No food logged this week.')}</Nothing> : (
+        <div className="space-y-3">
+          {shown.map((day) => (
+            <GrantedDiaryDay key={day.localDay} localDay={day.localDay} today={anchor} day={day} />
+          ))}
+        </div>
+      )}
+      {writable ? (
+        <GrantedDiaryWrite
+          personId={personId}
+          token={token}
+          localDay={today}
+          onSaved={onWritten}
+        />
+      ) : null}
     </div>
   );
 }
@@ -43,7 +62,16 @@ export function GrantedContent({
   onWritten: () => void;
 }) {
   switch (content.section) {
-    case 'diary': return <Diary {...content} />;
+    case 'diary': return (
+      <Diary
+        {...content}
+        personId={personId}
+        token={token}
+        today={today}
+        writable={writable}
+        onWritten={onWritten}
+      />
+    );
     case 'body': return (
       <div className="space-y-4">
         <GrantedBody {...content} />
@@ -70,7 +98,26 @@ export function GrantedContent({
         ) : null}
       </div>
     );
-    case 'record': return <GrantedRecord {...content} />;
-    default: return <GrantedAssessment {...content} />;
+    case 'record': return (
+      <div className="space-y-4">
+        <GrantedRecord {...content} />
+        {writable ? (
+          <GrantedRecordWrite
+            personId={personId}
+            token={token}
+            localDay={today}
+            onSaved={onWritten}
+          />
+        ) : null}
+      </div>
+    );
+    default: return (
+      <div className="space-y-4">
+        <GrantedAssessment {...content} />
+        {writable ? (
+          <GrantedAssessmentWrite personId={personId} token={token} onSaved={onWritten} />
+        ) : null}
+      </div>
+    );
   }
 }
