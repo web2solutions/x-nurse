@@ -4,7 +4,7 @@
 Description=X-Nurse panel agent
 
 [Service]
-User=root
+# Root, without naming it: with `User=root` systemd takes away the right to become `postgres`.
 Group=xnurse-panel
 RuntimeDirectory=xnurse-panel
 RuntimeDirectoryMode=0750
@@ -22,7 +22,10 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
-RestrictAddressFamilies=AF_UNIX
+# The network is only for the counters of nginx, on this host.
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1
 
 [Install]
 WantedBy=multi-user.target

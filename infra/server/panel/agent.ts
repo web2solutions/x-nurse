@@ -1,20 +1,32 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import {
-  readFile, readlink, stat, statfs,
+  readdir, readFile, readlink, stat, statfs,
 } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { cpus, loadavg } from 'node:os';
 import path from 'node:path';
 import { commands, isAction, type ActionName } from './actions.ts';
 import {
-  coreUse, diskUse, memoryUse, processView,
-  type HostView, type ProcessView, type ReleaseView, type Snapshot,
+  databaseView, newestBackup, query, type Reading,
+} from './database.ts';
+import {
+  coreUse, diskUse, memoryUse, processView, type HostView, type ProcessView, type Snapshot,
 } from './metrics.ts';
+import Nginx from './nginx.ts';
+import { problemOf } from './nginx-settings.ts';
+import {
+  readLines, readSteps, type ReleaseEvent, type ReleaseView,
+} from './release.ts';
+import type { DatabaseView, JobsView } from './views.ts';
 
 const services = ['api', 'site'] as const;
 const root = '/opt/xnurse';
+const state = '/var/lib/xnurse';
 const answerMs = 3000;
+/** The statistics of the database change slowly, and each reading opens a connection. */
+const databaseMs = 10_000;
+const shownEvents = 20;
 
 type Reply = { ok: boolean; message: string };
 type Rpc = {
@@ -24,17 +36,20 @@ type Socket = {
   connect(file: string): void; close(): void; on(event: string, listener: () => void): void;
 };
 
-/** Runs a program and gives its exit code and its last line. */
-function run(command: readonly string[]): Promise<{ code: number; last: string }> {
+/** Runs a program and gives its exit code, the end of what it wrote, and its last line. */
+function run(
+  command: readonly string[],
+  longest = 2000,
+): Promise<{ code: number; text: string; last: string }> {
   return new Promise((resolve) => {
     const child = spawn(command[0]!, command.slice(1), { stdio: ['ignore', 'pipe', 'pipe'] });
     let text = '';
-    const keep = (part: Buffer) => { text = `${text}${part.toString()}`.slice(-2000); };
+    const keep = (part: Buffer) => { text = `${text}${part.toString()}`.slice(-longest); };
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
-    child.on('error', () => resolve({ code: 127, last: 'the command did not start' }));
+    child.on('error', () => resolve({ code: 127, text: '', last: 'the command did not start' }));
     child.on('close', (code) => resolve({
-      code: code ?? 1, last: text.trim().split('\n').at(-1)?.slice(0, 300) ?? '',
+      code: code ?? 1, text, last: text.trim().split('\n').at(-1)?.slice(0, 300) ?? '',
     }));
   });
 }
@@ -48,17 +63,39 @@ export default class Agent {
 
   #busy = false;
 
+  readonly #nginx = new Nginx();
+
+  #database: { at: number; reading: Reading | null; view: DatabaseView | null } = {
+    at: 0, reading: null, view: null,
+  };
+
   async snapshot(): Promise<Snapshot> {
     const processes = (await Promise.all(services.map((name) => Agent.#processes(name)))).flat();
-    const [host, release, states] = await Promise.all([
-      this.#host(processes), Agent.#release(), Agent.#services(),
+    const [host, release, states, database, backup, nginx, jobs, mailWaiting] = await Promise.all([
+      this.#host(processes), Agent.#release(), Agent.#services(), this.#readDatabase(),
+      newestBackup(`${state}/backups`), this.#nginx.view(),
+      Agent.#jobs(), Agent.#mailWaiting(),
     ]);
     return {
-      at: Date.now(), host, processes, services: states, release,
+      at: Date.now(),
+      host,
+      processes,
+      services: states,
+      release,
+      database,
+      backup,
+      nginx,
+      jobs,
+      mailWaiting,
     };
   }
 
-  async act(name: ActionName): Promise<Reply> {
+  async act(name: ActionName, settings?: unknown): Promise<Reply> {
+    const problem = name === 'nginx-settings' ? problemOf(settings) : null;
+    if (problem) {
+      return { ok: false, message: problem };
+    }
+    const extra = name === 'nginx-settings' ? [JSON.stringify(settings)] : [];
     if (this.#busy) {
       return { ok: false, message: 'Outra ação está em curso.' };
     }
@@ -71,12 +108,12 @@ export default class Agent {
         // eslint-disable-next-line no-await-in-loop
         const result = await run([
           '/usr/bin/systemd-run', '--quiet', '--wait', '--collect', '--pipe',
-          '--unit=xnurse-panel-action', ...command,
+          '--unit=xnurse-panel-action', ...command, ...extra,
         ]);
         if (result.code !== 0) {
           return {
             ok: false,
-            message: result.code === 75 ? 'Um deploy está em curso. Tente de novo em instantes.'
+            message: result.code === 75 ? 'Outro trabalho está em curso no servidor. Tente de novo em instantes.'
               : result.last || `A ação terminou com o código ${result.code}.`,
           };
         }
@@ -144,14 +181,83 @@ export default class Agent {
     // `xnurse-release` touches the directory of the version that it puts in use.
     const since = current === null ? null
       : await stat(`${root}/releases/${current}`).then(({ mtimeMs }) => mtimeMs, () => null);
+    const text = (file: string) => readFile(file, 'utf8').catch(() => '');
+    const [newest, running, history, steps] = await Promise.all([
+      text(`${state}/update.json`),
+      text('/run/xnurse-release.json'),
+      text(`${state}/releases.jsonl`),
+      run([
+        '/usr/bin/journalctl', '--quiet', '--no-pager', '--identifier=xnurse-release', '--lines=30',
+        '--output=json', '--output-fields=MESSAGE',
+      ], 50_000),
+    ]);
+    const [now] = readLines<{ commit: string; at: number; pid: number }>(running);
     return {
-      current, former, since, automatic: !existsSync('/var/lib/xnurse/update-off'),
+      current,
+      former,
+      since,
+      automatic: !existsSync(`${state}/update-off`),
+      newest: readLines<NonNullable<ReleaseView['newest']>>(newest)[0] ?? null,
+      // A release that was killed leaves its file, and no process.
+      running: now && existsSync(`/proc/${now.pid}`) ? { commit: now.commit, at: now.at } : null,
+      history: readLines<ReleaseEvent>(history).slice(-shownEvents).reverse(),
+      steps: readSteps(steps.text),
     };
   }
 
+  /** By the local socket, as the administrator of the database. The connection only reads. */
+  async #readDatabase(): Promise<DatabaseView | null> {
+    if (Date.now() - this.#database.at < databaseMs) {
+      return this.#database.view;
+    }
+    const { code, text } = await run([
+      // Unlike `runuser`, it writes no session in the journal each time.
+      '/usr/bin/setpriv', '--reuid=postgres', '--regid=postgres', '--init-groups', '/usr/bin/env',
+      'PGOPTIONS=-c statement_timeout=2000 -c default_transaction_read_only=on',
+      'PGCONNECT_TIMEOUT=3', 'PGAPPNAME=xnurse-panel',
+      '/usr/bin/psql', '--no-psqlrc', '-qtAX', '-d', 'xnurse', '-c', query,
+    ], 20_000);
+    const reading = code === 0 ? readLines<Reading>(text)[0] ?? null : null;
+    this.#database = {
+      at: Date.now(),
+      reading,
+      view: reading && databaseView(reading, this.#database.reading),
+    };
+    return this.#database.view;
+  }
+
+  static async #jobs(): Promise<JobsView> {
+    const { text } = await run([
+      '/usr/bin/systemctl', 'list-units', '--all', '--plain', '--no-legend', '--no-pager', 'xnurse-job@*',
+    ], 20_000);
+    const units = text.trim().split('\n').map((line) => line.replace(/^\W+/u, '').split(/\s+/u));
+    return {
+      active: units.filter(([name = '', , active]) => (
+        name.endsWith('.timer') && active === 'active')).length,
+      failed: units.filter(([, , active]) => active === 'failed')
+        .map(([name = '']) => name.replace(/^xnurse-job@|\.\w+$/gu, '')),
+    };
+  }
+
+  static async #mailWaiting(): Promise<number> {
+    const queues = await Promise.all(['active', 'deferred', 'incoming', 'maildrop'].map((name) => (
+      readdir(`/var/spool/postfix/${name}`, { recursive: true, withFileTypes: true })
+        .then((entries) => entries.filter((entry) => entry.isFile()).length, () => 0))));
+    return queues.reduce((sum, count) => sum + count, 0);
+  }
+
   static async #services(): Promise<Record<string, string>> {
-    const states = await Promise.all(services.map(async (name) => [
-      name, (await run(['/usr/bin/systemctl', 'is-active', `xnurse-${name}`])).last || 'unknown',
+    const units = {
+      api: 'xnurse-api',
+      site: 'xnurse-site',
+      database: 'postgresql@16-main',
+      nginx: 'nginx',
+      mail: 'postfix@-',
+      guard: 'fail2ban',
+      firewall: 'nftables',
+    };
+    const states = await Promise.all(Object.entries(units).map(async ([name, unit]) => [
+      name, (await run(['/usr/bin/systemctl', 'is-active', unit])).last || 'unknown',
     ]));
     return Object.fromEntries(states) as Record<string, string>;
   }
@@ -161,14 +267,21 @@ if (import.meta.main) {
   const agent = new Agent();
   Bun.serve({
     unix: '/run/xnurse-panel/agent.sock',
+    // Bun cuts an answer after ten seconds, and a stop waits longer for the open requests. It takes
+    // this value for a socket too, although its types do not name it.
+    ...({ idleTimeout: 0 } as object),
     async fetch(request) {
       const { pathname } = new URL(request.url);
       if (request.method === 'GET' && pathname === '/snapshot') {
         return Response.json(await agent.snapshot());
       }
+      if (request.method === 'GET' && pathname === '/nginx') {
+        return Response.json(await Nginx.files());
+      }
       const name = pathname.slice('/actions/'.length);
       if (request.method === 'POST' && pathname.startsWith('/actions/') && isAction(name)) {
-        const reply = await agent.act(name);
+        const settings: unknown = await request.json().catch(() => undefined);
+        const reply = await agent.act(name, settings);
         process.stdout.write(`action ${name}: ${reply.ok ? 'done' : 'failed'} ${reply.message}\n`);
         return Response.json(reply);
       }

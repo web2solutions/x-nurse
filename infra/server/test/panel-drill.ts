@@ -77,6 +77,26 @@ try {
   await pair();
   pass('the owner creates the password and pairs the phone on the screen');
   await expect(page.locator('#stream')).toHaveText('Ao vivo');
+  const view = (name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
+  const app = (name: string) => page.locator('#overview-apps article').filter({
+    has: page.getByRole('heading', { name }),
+  });
+  await expect(page.locator('#overview-apps article')).toHaveCount(5, patient);
+  await expect(app('Site')).toContainText('No ar', patient);
+  // eslint-disable-next-line no-restricted-syntax
+  for (const [name, address] of [
+    ['Site', 'https://x-coach.app/'], ['Aplicativo', 'https://x-coach.app/app/'],
+    ['API', 'https://api.x-coach.app/v1/health'], ['Backoffice', 'https://office.x-coach.app/'],
+    ['Painel', 'https://painel.x-coach.app/'],
+  ] as const) {
+    // eslint-disable-next-line no-await-in-loop
+    await expect(app(name).locator('.address')).toHaveAttribute('href', address);
+  }
+  await expect(page.locator('#overview-services article')).toHaveCount(8);
+  await expect(page.locator('#overview-services')).not.toContainText('Parado');
+  await shot(page, 'overview');
+  pass('the overview shows every app with its address, and every service');
+  await view('Servidor');
   await expect(page.locator('#processes tr')).toHaveCount(3, patient);
   await expect(page.locator('#processes')).toContainText('No ar');
   await expect(page.locator('#release')).toContainText('second');
@@ -120,6 +140,65 @@ try {
   await expect(page.locator('#processes tr')).toHaveCount(3, patient);
   pass('the API starts again');
 
+  await view('PostgreSQL');
+  await expect(page.locator('#database-version')).toContainText('PostgreSQL 16', patient);
+  await expect(page.locator('#database-connections')).toContainText('de 40 conexões');
+  await expect(page.locator('#database-commits')).toContainText('por s', patient);
+  await expect(page.locator('#database-backup')).toHaveText('Nenhuma cópia neste servidor');
+  await shot(page, 'database');
+  pass('PostgreSQL shows its state, connections, and transactions');
+
+  const visit = (name: string) => server(
+    'bash',
+    '-c',
+    `curl -s -o /dev/null -w '%{http_code}' --cacert /etc/letsencrypt/live/${name}/fullchain.pem `
+      + `--resolve ${name}:443:127.0.0.1 https://${name}/`,
+  );
+  await view('nginx');
+  await expect(page.locator('#nginx-state')).toHaveText('No ar');
+  await expect(page.locator('#nginx-rate')).toContainText('por s', patient);
+  expect(visit('x-coach.app')).toBe('200');
+  await expect(page.locator('#nginx-traffic tr').first()).toContainText('Publicado');
+  await expect(page.locator('#nginx-traffic tr').last().locator('td').nth(2)).not.toHaveText('0');
+  await page.getByLabel('Conexão parada (s)').fill('45');
+  await page.getByRole('group', { name: 'x-coach.app', exact: true })
+    .getByLabel('Mostrar página de manutenção').check();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.keyboard.press('Enter');
+  await expect(notice).toHaveText('Valores do nginx salvos e em uso.', patient);
+  expect(visit('x-coach.app')).toBe('503');
+  expect(visit('api.x-coach.app')).toBe('404');
+  await expect(page.locator('#nginx-traffic tr').first()).toContainText('Manutenção');
+  await shot(page, 'nginx');
+  pass('one name shows the maintenance page, and the others go on');
+  // A file of the repository that nginx refuses stands for any value that it refuses.
+  server('sed', '-i.kept', 's/^send_timeout/send_timeouts/', '/usr/local/lib/xnurse/nginx/xnurse-limits.conf');
+  const files = () => server('bash', '-c', 'cat /etc/nginx/conf.d/xnurse-*.conf /etc/nginx/sites-enabled/*');
+  const inUse = files();
+  await page.getByLabel('Conexão parada (s)').fill('50');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.keyboard.press('Enter');
+  await expect(notice).toContainText('O nginx recusou os valores', patient);
+  expect(files()).toBe(inUse);
+  server('bash', '-c', 'cd /usr/local/lib/xnurse/nginx && mv xnurse-limits.conf.kept xnurse-limits.conf');
+  pass('values that nginx refuses change nothing');
+  await page.getByLabel('Conexão parada (s)').fill('45');
+  await page.getByRole('group', { name: 'x-coach.app', exact: true })
+    .getByLabel('Mostrar página de manutenção').uncheck();
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByLabel('Código novo do celular').fill(await code());
+  await page.keyboard.press('Enter');
+  await expect(notice).toHaveText('Valores do nginx salvos e em uso.', patient);
+  expect(visit('x-coach.app')).toBe('200');
+  await button('nginx-reload').click();
+  await expect(notice).toHaveText('nginx recarregado, sem derrubar conexões.', patient);
+  await page.getByText('Ver os arquivos em uso').click();
+  await expect(page.locator('#nginx-texts')).toContainText('keepalive_timeout 45s;');
+  pass('the site comes back, nginx reloads, and its files are shown');
+
+  await view('Deploy');
   // The lab starts with it off.
   await button('update-on').click();
   await expect(page.locator('#automatic')).toHaveText('Deploy automático: ligado');
@@ -132,13 +211,23 @@ try {
   await page.getByLabel('Código novo do celular').fill(await code());
   await page.locator('#confirm-go').click();
   await expect(notice).toHaveText('A versão anterior está em uso.', patient);
-  await expect(page.locator('#release')).toContainText('first');
+  await expect(page.locator('#deploy-current')).toHaveText('first');
+  await expect(page.locator('#deploy-history tr').first()).toContainText('Voltou');
+  await expect(page.locator('#deploy-steps')).toContainText('first is in use again');
+  await shot(page, 'deploy');
   pass('the former version comes back');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => (
-    document.documentElement.scrollWidth <= window.innerWidth))).toBe(true);
-  await shot(page, 'panel-390');
+  // eslint-disable-next-line no-restricted-syntax
+  for (const name of ['Visão geral', 'Deploy', 'PostgreSQL', 'nginx', 'Servidor']) {
+    /* eslint-disable no-await-in-loop */
+    await view(name);
+    expect(await page.evaluate(
+      'document.documentElement.scrollWidth <= window.innerWidth',
+    )).toBe(true);
+    await shot(page, `${name.toLowerCase().replace('visão ', '')}-390`);
+    /* eslint-enable no-await-in-loop */
+  }
   pass('390 px has no sideways scroll');
 
   await page.getByRole('link', { name: 'Minha conta' }).click();

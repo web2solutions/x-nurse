@@ -254,11 +254,7 @@ set_services() {
 set_panel() {
   local name target=/usr/local/lib/xnurse/panel units=() programs=()
   for name in panel agent client/painel client/criar; do
-    /opt/xnurse/bun/current/bun build "$here/panel/$name.ts" --minify-syntax --target \
-      "$(case "$name" in client/*) echo browser ;; *) echo bun ;; esac)" \
-      --outfile "$work/panel/${name##*/}.js" > "$work/bundle.log" 2>&1 \
-      || { cat "$work/bundle.log" >&2; fail "$name of the panel was not built"; }
-    put "$work/panel/${name##*/}.js" "$target/${name##*/}.js"
+    build_panel "$name"
     programs+=("$target/${name##*/}.js")
   done
   for name in entrar.html criar.html celular.html conta.html painel.html painel.css; do put "$here/panel/$name" "$target/$name"; done
@@ -276,20 +272,36 @@ set_panel() {
   activate panel "${units[@]}" "${programs[@]}" -- systemctl restart xnurse-panel-agent xnurse-panel
 }
 
+# build_panel NAME: Bun makes one file of a program of the panel. It writes the paths of the sources there,
+# so they are relative: another copy of the repository then makes the same file.
+build_panel() {
+  local file="${1##*/}.js"
+  (cd "$here" && /opt/xnurse/bun/current/bun build "panel/$1.ts" --minify-syntax --target \
+    "$(case "$1" in client/*) echo browser ;; *) echo bun ;; esac)" \
+    --outfile "$work/panel/$file") > "$work/bundle.log" 2>&1 \
+    || { cat "$work/bundle.log" >&2; fail "$1 of the panel was not built"; }
+  put "$work/panel/$file" "/usr/local/lib/xnurse/panel/$file"
+}
+
+# The files hold the values that the owner chose in the panel (AC-017.9), which nginx-apply puts in them.
 # A public name gets its pages once its certificate exists: nginx refuses a file that names none.
 set_nginx() {
-  local name targets=(/etc/nginx/nginx.conf)
+  local name targets=(/etc/nginx/nginx.conf) made="$work/nginx"
+  build_panel nginx-apply
+  for name in "$files"/nginx/*; do put "$name" "/usr/local/lib/xnurse/nginx/${name##*/}"; done
+  /opt/xnurse/bun/current/bun /usr/local/lib/xnurse/panel/nginx-apply.js make /usr/local/lib/xnurse/nginx "$made" \
+    || fail "the files of nginx were not made"
   for name in proxy server; do
-    put "$files/nginx/xnurse-$name.conf" "/etc/nginx/snippets/xnurse-$name.conf"
+    put "$made/xnurse-$name.conf" "/etc/nginx/snippets/xnurse-$name.conf"
     targets+=("/etc/nginx/snippets/xnurse-$name.conf")
   done
   for name in upstreams limits; do
-    put "$files/nginx/xnurse-$name.conf" "/etc/nginx/conf.d/xnurse-$name.conf"
+    put "$made/xnurse-$name.conf" "/etc/nginx/conf.d/xnurse-$name.conf"
     targets+=("/etc/nginx/conf.d/xnurse-$name.conf")
   done
   for name in x-coach.app api.x-coach.app office.x-coach.app painel.x-coach.app; do
     if [ -e "/etc/letsencrypt/live/$name/fullchain.pem" ]; then
-      put "$files/nginx/$name.conf" "/etc/nginx/sites-enabled/$name.conf"
+      put "$made/$name.conf" "/etc/nginx/sites-enabled/$name.conf"
       targets+=("/etc/nginx/sites-enabled/$name.conf")
     fi
   done

@@ -11,12 +11,35 @@
   <header class="top">
     <h1>Painel do servidor</h1>
     <span id="stream" class="chip" data-tone="warn" role="status">Conectando</span>
+    <nav aria-label="Telas">
+      <a href="#geral">Visão geral</a>
+      <a href="#servidor">Servidor</a>
+      <a href="#deploy">Deploy</a>
+      <a href="#postgresql">PostgreSQL</a>
+      <a href="#nginx">nginx</a>
+    </nav>
     <a class="end" href="/conta">Minha conta</a>
     <form method="post" action="/sair"><button type="submit">Sair</button></form>
   </header>
   <main>
     <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
 
+    <div id="tela-geral" class="view">
+      <section class="card" aria-labelledby="overview-title">
+        <h2 id="overview-title">Visão geral <span id="overview-state" class="chip">Lendo</span></h2>
+        <p id="overview-list" class="subtle"></p>
+      </section>
+      <section class="view" aria-labelledby="apps-title">
+        <h2 id="apps-title">Apps abertos ao público</h2>
+        <div id="overview-apps" class="cards"></div>
+      </section>
+      <section class="view" aria-labelledby="services-title">
+        <h2 id="services-title">Serviços</h2>
+        <div id="overview-services" class="cards"></div>
+      </section>
+    </div>
+
+    <div id="tela-servidor" class="view" hidden>
     <section class="cards" aria-label="Servidor">
       <article class="card">
         <h2>Processador</h2>
@@ -64,12 +87,11 @@
       <article class="card">
         <h2>Versão</h2>
         <p id="release">—</p>
-        <p id="former" class="subtle">—</p>
-        <p id="automatic" class="subtle">—</p>
-        <div class="buttons">
-          <button type="button" class="danger" data-action="return">Voltar à anterior</button>
-          <button type="button" id="toggle-update" data-action="update-off">Pausar deploy</button>
-        </div>
+        <p class="subtle"><a href="#deploy">Ver deploy</a></p>
+      </article>
+      <article class="card">
+        <h2>PostgreSQL <span class="chip" data-database></span></h2>
+        <p class="subtle"><a href="#postgresql">Ver banco</a></p>
       </article>
     </section>
 
@@ -86,6 +108,146 @@
       </div>
       <p id="no-process" class="subtle">Nenhum processo em execução.</p>
     </section>
+    </div>
+
+    <div id="tela-deploy" class="view" hidden>
+      <section class="cards" aria-label="Versões">
+        <article class="card">
+          <h2>Em uso</h2>
+          <p id="deploy-current" class="big">—</p>
+          <p id="deploy-since" class="subtle">—</p>
+          <p id="former" class="subtle">—</p>
+          <div class="buttons">
+            <button type="button" class="danger" data-action="return">Voltar à anterior</button>
+          </div>
+        </article>
+        <article class="card">
+          <h2>Mais nova na main <span id="deploy-state" class="chip"></span></h2>
+          <p id="deploy-newest" class="big">—</p>
+          <p id="deploy-words">—</p>
+          <p id="deploy-looked" class="subtle"></p>
+          <div class="buttons">
+            <button type="button" class="primary" data-action="release">Instalar agora</button>
+          </div>
+        </article>
+        <article class="card">
+          <h2>Automático</h2>
+          <p id="automatic">—</p>
+          <p class="subtle">Cada main verde entra sozinha, sem derrubar conexões.</p>
+          <div class="buttons">
+            <button type="button" id="toggle-update" data-action="update-off">Pausar deploy</button>
+          </div>
+        </article>
+      </section>
+      <section class="card" aria-labelledby="steps-title">
+        <h2 id="steps-title">Passos</h2>
+        <div class="scroll tall" tabindex="0" role="region" aria-labelledby="steps-title">
+          <table>
+            <thead><tr><th scope="col">Quando</th><th scope="col">O que aconteceu</th></tr></thead>
+            <tbody id="deploy-steps"></tbody>
+          </table>
+        </div>
+        <p id="no-step" class="subtle">Nenhum deploy ainda.</p>
+      </section>
+      <section class="card" aria-labelledby="history-title">
+        <h2 id="history-title">Histórico</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="history-title">
+          <table>
+            <thead><tr>
+              <th scope="col">Quando</th><th scope="col">Versão</th><th scope="col">Resultado</th>
+              <th scope="col">Duração</th><th scope="col">Detalhe</th>
+            </tr></thead>
+            <tbody id="deploy-history"></tbody>
+          </table>
+        </div>
+        <p id="no-history" class="subtle">Nenhum deploy ainda.</p>
+      </section>
+    </div>
+
+    <div id="tela-postgresql" class="view" hidden>
+      <section class="cards" aria-label="Banco de dados">
+        <article class="card">
+          <h2>PostgreSQL <span class="chip" data-database></span></h2>
+          <p id="database-version" class="subtle">—</p>
+          <div class="measure"><canvas id="database-ring" class="ring" aria-hidden="true"></canvas>
+            <canvas id="database-line" class="line" aria-hidden="true"></canvas></div>
+          <p id="database-connections">—</p>
+          <p id="database-parts" class="subtle">—</p>
+        </article>
+        <article class="card">
+          <h2>Cópia mais nova <span id="database-backup-state" class="chip"></span></h2>
+          <p id="database-backup">—</p>
+          <p class="subtle">A cópia é feita antes de cada deploy e todo dia.</p>
+        </article>
+      </section>
+      <div id="database-body" class="view" hidden>
+      <section class="card" aria-labelledby="activity-title">
+        <h2 id="activity-title">Atividade</h2>
+        <dl class="numbers">
+          <div><dt>Transações</dt><dd id="database-commits">—</dd></div>
+          <div><dt>Desfeitas</dt><dd id="database-rollbacks">—</dd></div>
+          <div><dt>Lido da memória</dt><dd id="database-cache">—</dd></div>
+          <div><dt>Consulta mais longa</dt><dd id="database-longest">—</dd></div>
+          <div><dt>Sessões bloqueadas</dt><dd id="database-blocked">—</dd></div>
+          <div><dt>Travas mútuas</dt><dd id="database-deadlocks">—</dd></div>
+          <div><dt>Tamanho do banco</dt><dd id="database-size">—</dd></div>
+          <div><dt>Registro (WAL)</dt><dd id="database-wal">—</dd></div>
+        </dl>
+      </section>
+      <section class="card" aria-labelledby="tables-title">
+        <h2 id="tables-title">Maiores tabelas</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="tables-title">
+          <table>
+            <thead><tr>
+              <th scope="col">Tabela</th><th scope="col">Tamanho</th><th scope="col">Linhas</th>
+              <th scope="col">Linhas mortas</th><th scope="col">Última limpeza</th>
+            </tr></thead>
+            <tbody id="database-tables"></tbody>
+          </table>
+        </div>
+        <p id="no-table" class="subtle">O banco ainda não tem tabelas.</p>
+      </section>
+      </div>
+    </div>
+
+    <div id="tela-nginx" class="view" hidden>
+      <section class="card" aria-labelledby="nginx-title">
+        <h2 id="nginx-title">nginx <span id="nginx-state" class="chip"></span></h2>
+        <dl class="numbers">
+          <div><dt>Conexões agora</dt><dd id="nginx-active">—</dd></div>
+          <div><dt>Fazendo</dt><dd id="nginx-parts">—</dd></div>
+          <div><dt>Pedidos</dt><dd id="nginx-rate">—</dd></div>
+        </dl>
+        <div class="buttons">
+          <button type="button" data-action="nginx-reload">Recarregar</button>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="traffic-title">
+        <h2 id="traffic-title">Endereços, nos últimos 15 minutos</h2>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="traffic-title">
+          <table>
+            <thead><tr>
+              <th scope="col">Endereço</th><th scope="col">Estado</th><th scope="col">Pedidos</th>
+              <th scope="col">Erro do pedido</th><th scope="col">Limitados</th>
+              <th scope="col">Erro do serviço</th><th scope="col">Tempo médio</th>
+              <th scope="col">Mais lento</th><th scope="col">Enviado</th><th scope="col">Certificado</th>
+            </tr></thead>
+            <tbody id="nginx-traffic"></tbody>
+          </table>
+        </div>
+      </section>
+      <form id="nginx-form" class="view" aria-label="Valores do nginx">
+        <div id="nginx-groups" class="view"></div>
+        <div class="buttons">
+          <button type="submit" class="primary" data-action="nginx-settings">Salvar</button>
+          <button type="button" id="nginx-defaults">Usar os padrões</button>
+        </div>
+      </form>
+      <details id="nginx-files" class="card">
+        <summary>Ver os arquivos em uso</summary>
+        <div id="nginx-texts"></div>
+      </details>
+    </div>
   </main>
 
   <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">

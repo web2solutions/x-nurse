@@ -1,3 +1,8 @@
+import type { ReleaseView } from './release.ts';
+import type {
+  BackupView, DatabaseView, JobsView, NginxView,
+} from './views.ts';
+
 /** What the panel shows (035/FR-017). Nothing of the environment of a process is here. */
 export type ProcessView = {
   service: string;
@@ -23,19 +28,18 @@ export type HostView = {
   disks: VolumeView[];
 };
 
-export type ReleaseView = {
-  current: string | null;
-  former: string | null;
-  since: number | null;
-  automatic: boolean;
-};
-
 export type Snapshot = {
   at: number;
   host: HostView;
   processes: ProcessView[];
   services: Record<string, string>;
   release: ReleaseView;
+  database: DatabaseView | null;
+  backup: BackupView | null;
+  nginx: NginxView;
+  jobs: JobsView;
+  /** Messages of the server that wait for the relay. */
+  mailWaiting: number;
 };
 
 const finite = (value: unknown): number => {

@@ -15,8 +15,11 @@ start_server --sysctl net.ipv4.tcp_migrate_req=1 -p 127.0.0.1::443
 started
 server bash -c 'mkdir -p -m 700 /root/.ssh && ssh-keygen -q -t ed25519 -N "" -f /tmp/key && cp /tmp/key.pub /root/.ssh/authorized_keys'
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
-server bash -c "mkdir -p $site && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 \
-  -subj /CN=painel.x-coach.app -keyout $site/privkey.pem -out $site/fullchain.pem 2>/dev/null"
+server bash -c 'for name in painel.x-coach.app x-coach.app api.x-coach.app office.x-coach.app; do
+    site="/etc/letsencrypt/live/$name"; mkdir -p "$site"
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 90 -subj "/CN=$name" \
+      -addext "subjectAltName=DNS:$name" -keyout "$site/privkey.pem" -out "$site/fullchain.pem" 2>/dev/null
+  done'
 server /repo/infra/server/setup.sh > /dev/null 2>&1 || fail "the setup with the certificate"
 expect "setup: 0 changes" "$(server /repo/infra/server/setup.sh 2>&1)" "the next setup changes nothing"
 make_settings
@@ -65,4 +68,8 @@ if server grep -rq "$password" /var/lib/xnurse-panel; then fail "the password is
 case "$log" in *"$password"* | *"${link#*#}"*) fail "the journal has a secret" ;; esac
 expect "Currently failed" "$(server fail2ban-client status xnurse-panel)" "fail2ban reads the panel"
 server systemctl restart xnurse-panel
+expect '"general.keepalive": 45' "$(server cat /etc/xnurse/nginx.json)" "the values of nginx are kept"
+server /repo/infra/server/setup.sh > /dev/null 2>&1 || fail "the setup after the panel"
+expect "keepalive_timeout 45s;" "$(server cat /etc/nginx/conf.d/xnurse-limits.conf)" "the next setup keeps them"
+expect "setup: 0 changes" "$(server /repo/infra/server/setup.sh 2>&1)" "and then it changes nothing"
 echo "panel drill: every check passed"

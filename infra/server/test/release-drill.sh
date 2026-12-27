@@ -178,4 +178,7 @@ if server bash -c 'for file in api migrate backup; do sed -nE "s/^(JOB_SECRET|MI
   journalctl | grep -qFf /tmp/secrets'; then fail "the journal holds a secret"; fi
 pass "the journal holds no secret"
 rm -f /tmp/"$name".*
+history="$(server jq -r '"\(.kind) \(.code)"' /var/lib/xnurse/releases.jsonl | sort | uniq -c)"
+for each in "release 0" "release 1" "release 3" "return 0"; do expect "$each" "$history" "the panel knows of a result: $each"; done
+if server test -e /run/xnurse-release.json; then fail "a release that ended is still announced"; fi
 echo "release drill: every check passed"

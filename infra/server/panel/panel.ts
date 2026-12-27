@@ -20,7 +20,9 @@ export type PanelPorts = {
   /** The drawing that the phone reads, as SVG. */
   drawing: (text: string) => string;
   snapshot: () => Promise<Snapshot>;
-  act: (name: string) => Promise<Reply>;
+  act: (name: string, settings?: unknown) => Promise<Reply>;
+  /** The files of nginx in use, to read. */
+  configuration: () => Promise<{ name: string; text: string }[]>;
   file: (name: string) => string;
   log: (text: string) => void;
 };
@@ -67,7 +69,7 @@ export default class Panel {
   }
 
   readonly websocket = {
-    maxPayloadLength: 1024,
+    maxPayloadLength: 4096,
     open: (socket: ServerWebSocket<Client>) => { this.#hub.join(socket); },
     close: (socket: ServerWebSocket<Client>) => { this.#hub.leave(socket); },
     message: (socket: ServerWebSocket<Client>, text: string | Buffer) => (
@@ -193,7 +195,7 @@ export default class Panel {
 
   async #message(socket: ServerWebSocket<Client>, text: string): Promise<void> {
     const { token, address } = socket.data;
-    let message: { type?: unknown; action?: unknown; code?: unknown };
+    let message: { type?: unknown; action?: unknown; code?: unknown; settings?: unknown };
     try {
       message = Object(JSON.parse(text)) as typeof message;
     } catch {
@@ -202,6 +204,11 @@ export default class Panel {
     // The page sends `alive` by itself, and `active` when the person uses it.
     if (!this.#ports.access.open(token, message.type !== 'alive')) {
       socket.close(4401);
+      return;
+    }
+    if (message.type === 'configuration') {
+      const files = await this.#ports.configuration().catch(() => []);
+      socket.send(JSON.stringify({ type: 'configuration', files }));
       return;
     }
     if (message.type !== 'action' || !isAction(message.action)) {
@@ -218,7 +225,7 @@ export default class Panel {
       return;
     }
     this.#ports.log(`action ${action} asked`);
-    answer(await this.#ports.act(action).catch(() => ({
+    answer(await this.#ports.act(action, message.settings).catch(() => ({
       ok: false, message: 'O servidor não respondeu. Veja o estado antes de repetir.',
     })));
   }
@@ -264,9 +271,12 @@ export default class Panel {
 if (import.meta.main) {
   const directory = import.meta.dir;
   const store = new FileStore(process.env.STATE_DIRECTORY ?? '/var/lib/xnurse-panel');
-  const agent = async (target: string, method: string): Promise<unknown> => {
+  const agent = async (target: string, method: string, body?: unknown): Promise<unknown> => {
     const answer = await fetch(`http://agent${target}`, {
-      method, unix: '/run/xnurse-panel/agent.sock', signal: AbortSignal.timeout(300_000),
+      method,
+      unix: '/run/xnurse-panel/agent.sock',
+      signal: AbortSignal.timeout(300_000),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (!answer.ok) {
       throw new Error(`agent: ${answer.status}`);
@@ -287,7 +297,8 @@ if (import.meta.main) {
       input: text, encoding: 'utf8',
     }).stdout.replace(/^[\s\S]*?(?=<svg)/u, ''),
     snapshot: () => agent('/snapshot', 'GET') as Promise<Snapshot>,
-    act: (name) => agent(`/actions/${name}`, 'POST') as Promise<Reply>,
+    act: (name, settings) => agent(`/actions/${name}`, 'POST', settings) as Promise<Reply>,
+    configuration: () => agent('/nginx', 'GET') as Promise<{ name: string; text: string }[]>,
     file: (name) => readFileSync(path.join(directory, name), 'utf8'),
     log: (text) => { process.stdout.write(`${text}\n`); },
   });

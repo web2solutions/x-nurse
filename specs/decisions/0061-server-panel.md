@@ -37,4 +37,5 @@ password and the code of a phone, in a file of its own.
 | Run the jumentix application on the server | It edits settings files, serves its own repository, and has no session. |
 | A page in the backoffice | It would be down together with the API, and the API would need rights over the server. |
 | PM2 Plus | A paid outside service that receives the data of the processes. |
+| A text editor for the files of nginx | One line could read any file as root, or close the panel. Values with limits cover what changes from day to day. |
 | Only a password | A password that leaks would control the product. The owner chose the code too. |

@@ -652,6 +652,19 @@ each two seconds serves every open page. Without an open page there is none.
 The account is in `/var/lib/xnurse-panel`, which only the panel reads: the e-mail, the Argon2 hash, and the key of the
 codes. The panel stays outside the database of the product, so that it works without it.
 
+| Screen | Where it reads | What it changes |
+| --- | --- | --- |
+| Visão geral | What the other screens read, the timers, and the queue of the mail | Nothing |
+| Servidor | `/proc`, the two PM2, systemd | Restart, stop, and start of the API and of the site |
+| Deploy | `update.json` (the last look at `main`), `releases.jsonl` (the last hundred results), the journal of `xnurse-release` | Install now, return, pause |
+| PostgreSQL | The statistics views, each 10 s, as `postgres` by the local socket, in a read-only transaction with a limit of 2 s | Nothing |
+| nginx | `stub_status` on the local listener, `xnurse.log`, the certificates | The values of `panel/nginx-settings.ts` |
+
+The values that the owner chose for nginx stay in `/etc/xnurse/nginx.json`. `setup.sh` and the panel make the files of
+nginx in the same way: the ones of `infra/server/files/nginx`, with these values in place of the present ones. Each value
+is a number with limits, or a yes or no. There is no field for text: nginx starts as root, and a free line could read any
+file or close the panel itself. nginx is never stopped from the panel, because the panel is behind it.
+
 `infra/server/test/panel-drill.sh` drives the real panel with a browser, behind the real nginx and PM2, with a stand-in for
 the product. `instances-drill.sh` covers the same reload with the real one.
 

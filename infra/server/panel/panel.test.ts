@@ -2,7 +2,9 @@ import {
   describe, expect, it,
 } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 // eslint-disable-next-line import/no-relative-packages
@@ -13,12 +15,21 @@ import Access, {
 import {
   actionNames, commands, guardedActions, isAction,
 } from './actions.ts';
+import { translate } from './client/deploy.ts';
+import { appsOf, servicesOf } from './client/overview.ts';
+import { databaseView, query, type Reading } from './database.ts';
 import Hub from './hub.ts';
 import {
   coreUse, diskUse, memoryUse, processView, type Snapshot,
 } from './metrics.ts';
+import { readStatus } from './nginx.ts';
+import {
+  defaultsOf, fields as values, onlyValid, problemOf, render, siteNames,
+} from './nginx-settings.ts';
 import Panel from './panel.ts';
+import { readLines, readSteps } from './release.ts';
 import FileStore from './store.ts';
+import TrafficLog from './traffic.ts';
 
 const origin = 'https://painel.x-coach.app';
 const minute = 60_000;
@@ -245,6 +256,7 @@ describe('requests to the panel (035/AC-017.1, AC-017.3)', () => {
       drawing: (text) => `<svg>${text.length}</svg>`,
       snapshot: async () => ({}) as Snapshot,
       act: async (name) => { asked.push(name); return { ok: true, message: '' }; },
+      configuration: async () => [{ name: 'nginx.conf', text: 'worker' }],
       file: (name) => `${name} {{mensagem}}|{{link}}{{email}}{{passo}}{{desenho}}`,
       log: (text) => { logs.push(text); },
     });
@@ -441,5 +453,197 @@ describe('actions and measures (035/AC-017.3 to AC-017.5)', () => {
     hub.join(page);
     await Bun.sleep(20);
     expect.assertions(1);
+  });
+});
+
+describe('releases, database, and nginx (035/AC-017.6 to AC-017.9)', () => {
+  const file = (name: string) => (
+    readFileSync(path.join(import.meta.dir, `../files/nginx/${name}.conf`), 'utf8'));
+  const names = ['xnurse-limits', 'xnurse-server', 'xnurse-proxy', 'xnurse-upstreams',
+    ...Object.values(siteNames)];
+
+  it('changes nothing in the files of nginx with the values of the repository', () => {
+    const defaults = defaultsOf(file);
+    expect(Object.keys(defaults)).toHaveLength(values.length + 3);
+    expect(problemOf(defaults)).toBeNull();
+    names.forEach((name) => {
+      expect(render(name, file(name), {})).toBe(file(name));
+      expect(render(name, file(name), defaults)).toBe(file(name));
+    });
+  });
+
+  it('puts each value in its place, and only there', () => {
+    values.forEach(({ key, file: name, most }) => {
+      const text = render(name, file(name), { [key]: most });
+      expect(defaultsOf((each) => (each === name ? text : file(each)))).toEqual({
+        ...defaultsOf(file), [key]: most,
+      });
+    });
+    expect(render(siteNames.api, file(siteNames.api), { 'api.burst': 90 }).match(/burst=90 /gu))
+      .toHaveLength(2);
+  });
+
+  it('closes one name for maintenance, and never the panel', () => {
+    const site = render(siteNames.site, file(siteNames.site), { 'site.maintenance': true });
+    expect(site.match(/return 503;/gu)).toHaveLength(1);
+    expect(render(siteNames.api, file(siteNames.api), { 'site.maintenance': true }))
+      .toBe(file(siteNames.api));
+    expect(problemOf({ 'panel.maintenance': true })).not.toBeNull();
+  });
+
+  it('refuses text, other names, and numbers outside the limits', () => {
+    const wrong: unknown[] = [
+      null, [], 'text', { 'general.size': '1m; include /etc/shadow' }, { 'general.size': 0 },
+      { 'general.size': 1.5 }, { 'general.size': 9 }, { 'general.other': 1 },
+      { 'site.maintenance': 'yes' }, { 'general.size': null }, { 'general.entry': true },
+    ];
+    wrong.forEach((settings) => expect(problemOf(settings)).not.toBeNull());
+    expect(onlyValid({ 'general.size': 2, old: 1, 'api.burst': 'x' })).toEqual({ 'general.size': 2 });
+    expect(onlyValid(null)).toEqual({});
+  });
+
+  it('adds the requests of the log by name, without the address of a visitor', () => {
+    const log = new TrafficLog('unused');
+    const at = Date.parse('2026-12-27T11:02:30Z');
+    const line = (host: string, status: number, seconds: string, time = '11:02:00') => (
+      `203.0.113.9 [27/Dec/2026:${time} +0000] ${host} "GET /a "b" c" ${status} 100 ${seconds}\n`);
+    const text = line('x-coach.app', 200, '0.100') + line('x-coach.app', 429, '0.000')
+      + line('x-coach.app', 404, '0.100') + line('x-coach.app', 502, '2.200')
+      + line('painel.x-coach.app', 101, '900.000') + line('x-coach.app', 200, '9.000', '10:40:00')
+      + line('other.example', 200, '1.000');
+    log.add(text.slice(0, 90));
+    log.add(`${text.slice(90)}not a line\n`);
+    expect(log.of('x-coach.app', at)).toEqual({
+      requests: 4, limited: 1, refused: 1, failed: 1, bytes: 400, averageMs: 600, slowestMs: 2200,
+    });
+    expect(log.of('painel.x-coach.app', at)).toMatchObject({ requests: 1, slowestMs: 0 });
+    expect(JSON.stringify([...Object.values(siteNames)].map((name) => log.of(name, at))))
+      .not.toContain('203.0');
+    log.add('203.0.113.9 [27/Dec/2026:11:02:00 +0000] x-coach.app "GET /app/index.html" 200 1 0.1\n'
+      + '203.0.113.9 [27/Dec/2026:11:02:00 +0000] x-coach.app "GET /apple" 200 1 0.1\n');
+    expect([log.of('x-coach.app', at), log.of('x-coach.app/', at), log.of('x-coach.app/app', at)]
+      .map(({ requests }) => requests)).toEqual([6, 5, 1]);
+    expect(log.of('x-coach.app', at + 16 * minute).requests).toBe(0);
+  });
+
+  it('follows the log after a rotation', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'xn-log-'));
+    const name = path.join(directory, 'log');
+    const now = Date.parse('2026-12-27T11:02:30Z');
+    const line = '203.0.113.9 [27/Dec/2026:11:02:00 +0000] x-coach.app "GET /" 200 10 0.001\n';
+    const log = new TrafficLog(name);
+    await log.read();
+    writeFileSync(name, line);
+    await log.read();
+    await log.read();
+    expect(log.of('x-coach.app', now).requests).toBe(1);
+    renameSync(name, `${name}.1`);
+    writeFileSync(name, line);
+    await log.read();
+    expect(log.of('x-coach.app', now).requests).toBe(2);
+    rmSync(directory, { recursive: true });
+  });
+
+  it('reads the counters of nginx', () => {
+    expect(readStatus('Active connections: 3 \nserver accepts handled requests\n 10 10 25 \n'
+      + 'Reading: 0 Writing: 1 Waiting: 2 \n')).toEqual({
+      active: 3, reading: 0, writing: 1, waiting: 2, requests: 25,
+    });
+    expect(readStatus('<html>404</html>')).toBeNull();
+  });
+
+  it('measures the database between two readings, and never reads a query', () => {
+    const reading: Reading = {
+      at: 1000,
+      version: '16.4',
+      startedAt: 0,
+      connections: {
+        active: 1, idle: 2, held: 0, most: 40,
+      },
+      longestSeconds: 0,
+      blocked: 0,
+      deadlocks: 0,
+      sizeBytes: 1,
+      walBytes: 1,
+      tables: [],
+      commits: 100,
+      rollbacks: 5,
+      hits: 90,
+      reads: 10,
+    };
+    expect(databaseView(reading, null)).toMatchObject({ commitsPerSecond: null, cachePercent: 90 });
+    const later = { ...reading, at: 11_000, commits: 150 };
+    expect(databaseView(later, reading)).toMatchObject({
+      commitsPerSecond: 5, rollbacksPerSecond: 0,
+    });
+    expect(databaseView({ ...later, commits: 3 }, reading).commitsPerSecond).toBeNull();
+    expect(databaseView({ ...reading, hits: 0, reads: 0 }, null).cachePercent).toBeNull();
+    expect(query).not.toMatch(/\bquery\b/u);
+  });
+
+  it('reads the results and the steps of a release, and puts them in Portuguese', () => {
+    expect(readLines<{ a: number }>('{"a":1}\n{"a":\nnull\n7\n{"a":2}')).toEqual([{ a: 1 }, { a: 2 }]);
+    expect(readSteps('{"MESSAGE":"the database is ready","__REALTIME_TIMESTAMP":"5000000"}\n{}'))
+      .toEqual([{ at: 5000, text: 'the database is ready' }]);
+    expect(translate('the database is ready')).toBe('Banco pronto');
+    expect(translate(`${'a'.repeat(40)} is in use`)).toBe('Versão aaaaaaaa em uso');
+    expect(translate('something new')).toBe('something new');
+  });
+
+  it('says of each app and service what the owner has to know', () => {
+    const quiet = {
+      requests: 0, refused: 0, limited: 0, failed: 0, bytes: 0, averageMs: 0, slowestMs: 0,
+    };
+    const now = Date.parse('2026-12-27T11:00:00Z');
+    const world = (change: object = {}, published = true) => ({
+      at: now,
+      host: {
+        cpuPercent: 3, perCore: [3], load: [0, 0, 0], memory: { totalBytes: 100, usedBytes: 20, processBytes: 1 }, disks: [{ path: '/', totalBytes: 100, usedBytes: 10 }],
+      },
+      processes: ['api', 'api', 'site'].map((service) => ({ service, status: 'online' })),
+      services: Object.fromEntries(['api', 'site', 'database', 'nginx', 'mail', 'guard', 'firewall']
+        .map((name) => [name, 'active'])),
+      release: {
+        current: 'a'.repeat(40), automatic: true, newest: { at: now, commit: null, state: 'current' }, running: null,
+      },
+      database: {
+        connections: {
+          active: 1, idle: 1, held: 0, most: 40,
+        },
+        sizeBytes: 1,
+        startedAt: now,
+      },
+      backup: { at: now, bytes: 1 },
+      nginx: {
+        status: { active: 1 },
+        requestsPerSecond: 1,
+        settings: {},
+        pages: quiet,
+        app: quiet,
+        sites: Object.entries(siteNames).map(([key, name]) => ({
+          key, name, published, certificateEnds: published ? now + minute : null, traffic: quiet,
+        })),
+      },
+      jobs: { active: 9, failed: [] },
+      mailWaiting: 0,
+      ...change,
+    }) as unknown as Snapshot;
+    const tones = (view: Snapshot) => [...appsOf(view), ...servicesOf(view)]
+      .filter(({ state }) => state[1] !== 'good').map(({ name, state }) => `${name}: ${state[0]}`);
+    expect(tones(world())).toEqual([]);
+    expect(appsOf(world()).map(({ address }) => address)).toEqual([
+      'https://x-coach.app/', 'https://x-coach.app/app/', 'https://api.x-coach.app/v1/health',
+      'https://office.x-coach.app/', 'https://painel.x-coach.app/',
+    ]);
+    const services = { ...world().services, api: 'inactive', mail: 'failed' };
+    expect(tones(world({ services }))).toEqual(['API: Parado', 'E-mail do servidor: Parado']);
+    expect(tones(world({ processes: [] }))).toEqual(['Site: Parado', 'API: Parado']);
+    expect(tones(world({}, false))).toHaveLength(4);
+    expect(appsOf(world({}, false)).slice(0, 4).every(({ open }) => !open)).toBe(true);
+    expect(tones(world({ release: { ...world().release, current: null } }))[0])
+      .toBe('Site: Sem versão instalada');
+    expect(tones(world({ database: null, backup: null, jobs: { active: 8, failed: ['device-alerts'] } })))
+      .toEqual(['PostgreSQL: Não responde', 'Cópia do banco: Sem cópia recente',
+        'Tarefas agendadas: 1 com falha']);
   });
 });

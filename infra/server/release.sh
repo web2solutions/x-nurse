@@ -37,13 +37,16 @@ former_before=""
 switching=""
 migrating=""
 copy=""
+started="$(date +%s)"
+said=""
+target_commit=""
 # A new version waits for the open requests of the former one. A return does not: it has 30 s in all
 # (NFR-002), and a request can last 35 s.
 release_grace=60
 return_grace=8
 
 # The terminal of the administrator can close in the middle, so the journal has every step too.
-say() { echo "xnurse-release: $1" 2>/dev/null || true; logger -t xnurse-release -- "$1" || true; }
+say() { said="$1"; echo "xnurse-release: $1" 2>/dev/null || true; logger -t xnurse-release -- "$1" || true; }
 fail() { say "$1" >&2; exit "${2:-1}"; }
 
 # Its own session: Ctrl-C reaches this script, and never PM2 in the middle of a change.
@@ -114,6 +117,24 @@ go_back() {
   return 4
 }
 
+# The panel shows both: what runs now, and what each release did.
+running_file=/run/xnurse-release.json
+announce() { # announce COMMIT
+  target_commit="$1"
+  printf '{"commit":"%s","at":%s000,"pid":%s}\n' "$1" "$started" "$$" > "$running_file"
+}
+record() { # record CODE
+  local history=/var/lib/xnurse/releases.jsonl
+  rm -f "$running_file"
+  # One that waits for its hour did nothing.
+  [ -n "$target_commit" ] && [ "$1" -ne 76 ] || return 0
+  { tail -n 99 "$history" 2>/dev/null
+    jq -cn --arg commit "$target_commit" --arg kind "$kind" --arg text "$said" --argjson code "$1" \
+      --argjson at "$(date +%s)000" --argjson seconds "$(($(date +%s) - started))" \
+      '{at: $at, kind: $kind, commit: $commit, code: $code, seconds: $seconds, text: $text}'
+  } > "$history.new" && mv "$history.new" "$history"
+}
+
 finish() {
   local code=$?
   trap - EXIT
@@ -125,6 +146,7 @@ finish() {
   fi
   if [ -n "$switching" ]; then go_back; code=$?; fi
   rm -rf "$work"
+  record "$code"
   exit "$code"
 }
 
@@ -247,6 +269,7 @@ prune() {
 cmd_release() {
   local commit="$1" package="xnurse-$1.tar.zst" release="$releases/$1"
   if [ "$(readlink -e "$current" || true)" = "$release" ]; then say "$commit is already in use"; return; fi
+  announce "$commit"
   [ "$(df --output=avail -B1 "$root" | tail -n 1)" -ge "$free_bytes" ] || fail "less than 5 GB are free"
   # Without it the seed writes nothing (constitution IX).
   [ -s "$name_guard" ] || fail "$name_guard is missing"
@@ -272,6 +295,7 @@ cmd_release() {
 cmd_return() {
   local target left
   target="$(readlink -e "$former")" || fail "there is no former version"
+  announce "$(basename "$target")"
   require_hour "$target"
   # The version that the administrator leaves does not come back by itself (update.sh).
   left="$(basename "$(readlink -e "$current" || true)")"
@@ -286,6 +310,8 @@ usage() { echo "usage: xnurse-release COMMIT [--stop] | return [--stop]" >&2; ex
 case "${2:-}" in '') ;; --stop) allow_stop=yes ;; *) usage ;; esac
 [[ "$1" =~ ^([a-f0-9]{40}|return)$ ]] || usage
 [ "$(id -u)" -eq 0 ] || fail "run it with sudo" 2
+kind=release
+[ "$1" != return ] || kind="return"
 exec 9>/run/xnurse-release.lock
 flock -n 9 || fail "another release is running" 75
 trap '' PIPE

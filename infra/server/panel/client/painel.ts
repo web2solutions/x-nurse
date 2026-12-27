@@ -3,10 +3,18 @@ import type { ProcessView, Snapshot } from '../metrics.ts';
 import {
   drawCores, drawLine, drawRing, formatBytes, formatTime,
 } from './charts.ts';
+import showDatabase from './database.ts';
+import { showDeploy } from './deploy.ts';
+import NginxScreen from './nginx.ts';
+import { showOverview } from './overview.ts';
+import {
+  at, newChip, newRow, setChip, setRows, type Asked,
+} from './screen.ts';
 
 type Message =
   | { type: 'snapshot'; snapshot: Snapshot }
   | { type: 'unavailable' }
+  | { type: 'configuration'; files: { name: string; text: string }[] }
   | { type: 'result'; action: ActionName; ok: boolean; message: string };
 
 const kept = 90;
@@ -29,9 +37,12 @@ const done: Readonly<Record<ActionName, string>> = {
   'stop-site': 'Site parado.',
   'start-api': 'API iniciada.',
   'start-site': 'Site iniciado.',
+  release: 'Deploy iniciado. Acompanhe os passos abaixo.',
   return: 'A versão anterior está em uso.',
   'update-on': 'Deploy automático ligado.',
   'update-off': 'Deploy automático pausado.',
+  'nginx-reload': 'nginx recarregado, sem derrubar conexões.',
+  'nginx-settings': 'Valores do nginx salvos e em uso.',
 };
 const guarded: Partial<Record<ActionName, readonly [string, string, string]>> = {
   'stop-api': [
@@ -46,6 +57,18 @@ const guarded: Partial<Record<ActionName, readonly [string, string, string]>> = 
       + 'Um deploy ou reinício do servidor também o inicia.',
     'Parar o site',
   ],
+  release: [
+    'Instalar a versão mais nova?',
+    'Ela entra agora, também se o deploy automático estiver pausado ou se ela já falhou. '
+      + 'Se usar outro Bun, o produto para por alguns segundos.',
+    'Instalar agora',
+  ],
+  'nginx-settings': [
+    'Salvar os valores do nginx?',
+    'O servidor testa antes de usar. Se o nginx recusar, os valores anteriores voltam sozinhos. '
+      + 'Um endereço em manutenção para de atender visitantes.',
+    'Salvar',
+  ],
   return: [
     'Voltar à versão anterior?',
     'A versão atual não volta sozinha. Os dados do banco não mudam. '
@@ -54,9 +77,8 @@ const guarded: Partial<Record<ActionName, readonly [string, string, string]>> = 
   ],
 };
 
-const at = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const percentOf = (used: number, total: number) => (total === 0 ? 0 : (used / total) * 100);
-const short = (commit: string | null) => (commit === null ? 'nenhuma' : commit.slice(0, 8));
+const views = ['geral', 'servidor', 'deploy', 'postgresql', 'nginx'];
 
 /** The screen of the panel (035/FR-017). It shows what arrives, and sends action names. */
 class Screen {
@@ -72,9 +94,28 @@ class Screen {
 
   #active = false;
 
+  readonly #nginx = new NginxScreen();
+
   start(): void {
+    window.addEventListener('hashchange', () => { this.#turn(); });
+    this.#turn();
+    at('nginx-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const settings = this.#nginx.values();
+      if (settings) {
+        this.#choose({ action: 'nginx-settings', settings });
+      }
+    });
+    at('nginx-defaults').addEventListener('click', () => { this.#nginx.reset(); });
+    at('nginx-files').addEventListener('toggle', () => {
+      if (at<HTMLDetailsElement>('nginx-files').open) {
+        this.#send({ type: 'configuration' });
+      }
+    });
     this.#buttons.forEach((button) => button.addEventListener('click', () => {
-      this.#choose(button.dataset.action as ActionName);
+      if (button.type === 'button') {
+        this.#choose({ action: button.dataset.action as ActionName });
+      }
     }));
     ['pointerdown', 'keydown'].forEach((name) => document.addEventListener(name, () => {
       this.#active = true;
@@ -91,13 +132,31 @@ class Screen {
     this.#connect();
   }
 
+  /** One page with five screens, so that all follow the same stream. */
+  #turn(): void {
+    const found = window.location.hash.slice(1);
+    const view = views.includes(found) ? found : views[0]!;
+    views.forEach((name) => { at(`tela-${name}`).hidden = name !== view; });
+    document.querySelectorAll('nav a').forEach((link) => {
+      if (link.getAttribute('href') === `#${view}`) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+    // A drawing has no size while its screen is hidden.
+    if (this.#snapshot) {
+      this.#show(this.#snapshot);
+    }
+  }
+
   #connect(): void {
     const socket = new WebSocket(`${window.location.origin.replace('http', 'ws')}/vivo`);
     this.#socket = socket;
-    socket.addEventListener('open', () => Screen.#chip(at('stream'), 'Ao vivo', 'good'));
+    socket.addEventListener('open', () => setChip(at('stream'), 'Ao vivo', 'good'));
     socket.addEventListener('message', ({ data }) => this.#receive(JSON.parse(String(data)) as Message));
     socket.addEventListener('close', ({ code }) => {
-      Screen.#chip(at('stream'), 'Sem conexão', 'bad');
+      setChip(at('stream'), 'Sem conexão', 'bad');
       if (this.#waiting) {
         this.#waiting = false;
         Screen.#notice('A conexão caiu antes da resposta. Confira o estado antes de repetir.', 'bad');
@@ -132,21 +191,26 @@ class Screen {
   #receive(message: Message): void {
     if (message.type === 'snapshot') {
       this.#snapshot = message.snapshot;
-      Screen.#chip(at('stream'), 'Ao vivo', 'good');
+      setChip(at('stream'), 'Ao vivo', 'good');
       this.#show(message.snapshot);
     } else if (message.type === 'unavailable') {
-      Screen.#chip(at('stream'), 'Servidor não responde', 'bad');
+      setChip(at('stream'), 'Servidor não responde', 'bad');
+    } else if (message.type === 'configuration') {
+      Screen.#files(message.files);
     } else {
       this.#waiting = false;
+      if (message.action === 'nginx-settings' && message.ok) {
+        this.#nginx.saved();
+      }
       Screen.#notice(message.ok ? done[message.action] : message.message, message.ok ? 'good' : 'bad');
     }
     this.#refresh();
   }
 
-  #choose(action: ActionName): void {
-    const words = guarded[action];
+  #choose(asked: Asked): void {
+    const words = guarded[asked.action];
     if (!words) {
-      this.#ask(action);
+      this.#ask(asked);
       return;
     }
     const dialog = at<HTMLDialogElement>('confirm');
@@ -157,15 +221,17 @@ class Screen {
     dialog.returnValue = 'cancel';
     dialog.onclose = () => {
       if (dialog.returnValue === 'go') {
-        this.#ask(action, code.value);
+        this.#ask(asked, code.value);
       }
     };
     dialog.showModal();
     code.focus();
   }
 
-  #ask(action: ActionName, code?: string): void {
-    this.#waiting = this.#send({ type: 'action', action, code });
+  #ask({ action, settings }: Asked, code?: string): void {
+    this.#waiting = this.#send({
+      type: 'action', action, code, settings,
+    });
     Screen.#notice(this.#waiting ? 'Em andamento. Pode levar um minuto.'
       : 'Sem conexão: nada foi enviado.', this.#waiting ? 'warn' : 'bad');
     this.#refresh();
@@ -179,14 +245,21 @@ class Screen {
       const up = services[name] === 'active';
       const useless = ((verb === 'reload' || verb === 'stop') && !up)
         || (verb === 'start' && (up || release?.current === null))
-        || (verb === 'return' && release?.former === null);
+        || (button.dataset.action === 'return' && release?.former === null)
+        || (button.dataset.action === 'release'
+          && (release?.running !== null || release.newest?.state === 'current'));
       Object.assign(button, { disabled: !online || this.#waiting || useless });
     });
   }
 
-  #show({
-    host, processes, services, release, at: now,
-  }: Snapshot): void {
+  #show(snapshot: Snapshot): void {
+    showOverview(snapshot);
+    showDeploy(snapshot);
+    showDatabase(snapshot);
+    this.#nginx.show(snapshot);
+    const {
+      host, processes, services, at: now,
+    } = snapshot;
     const memory = percentOf(host.memory.usedBytes, host.memory.totalBytes);
     const [volume = { path: '/', usedBytes: 0, totalBytes: 0 }] = host.disks;
     const disk = percentOf(volume.usedBytes, volume.totalBytes);
@@ -207,17 +280,10 @@ class Screen {
     at('disk-rate').textContent = `API e site: ${total('readBytes')} lidos, ${total('writeBytes')} escritos`;
     document.querySelectorAll<HTMLElement>('[data-service]').forEach((card) => {
       const [text, tone] = states[services[card.dataset.service!] ?? ''] ?? ['Desconhecido', 'warn'];
-      Screen.#chip(card.querySelector<HTMLElement>('[data-state]')!, text, tone);
+      setChip(card.querySelector<HTMLElement>('[data-state]')!, text, tone);
     });
-    at('release').textContent = release.current === null ? 'Nenhuma versão instalada'
-      : `Em uso: ${short(release.current)}, há ${formatTime(now - (release.since ?? now))}`;
-    at('former').textContent = `Anterior: ${short(release.former)}`;
-    at('automatic').textContent = `Deploy automático: ${release.automatic ? 'ligado' : 'pausado'}`;
-    const toggle = at<HTMLButtonElement>('toggle-update');
-    toggle.dataset.action = release.automatic ? 'update-off' : 'update-on';
-    toggle.textContent = release.automatic ? 'Pausar deploy' : 'Ligar deploy';
     at('no-process').hidden = processes.length > 0;
-    at('processes').replaceChildren(...processes.map((process) => Screen.#row(process, now)));
+    setRows(at('processes'), processes.map((process) => Screen.#row(process, now)));
   }
 
   #draw(name: 'cpu' | 'memory' | 'disk', value: number | null): void {
@@ -231,26 +297,20 @@ class Screen {
   }
 
   static #row(process: ProcessView, now: number): HTMLTableRowElement {
-    const row = document.createElement('tr');
     const [state, tone] = states[process.status] ?? [process.status, 'warn'];
-    [
-      `${process.name} ${process.id}`, '',
+    return newRow([
+      `${process.name} ${process.id}`, newChip(state!, tone!),
       `${process.cpuPercent.toFixed(0)}%`, formatBytes(process.memoryBytes),
       String(process.restarts), formatTime(now - process.startedAt),
-    ].forEach((text) => { row.insertCell().textContent = text; });
-    const chip = document.createElement('span');
-    chip.className = 'chip';
-    Screen.#chip(chip, state!, tone!);
-    row.cells[1]!.append(chip);
-    return row;
+    ]);
   }
 
-  static #chip(chip: HTMLElement, text: string, tone: string): void {
-    // A status that did not change is not announced again.
-    if (chip.textContent !== text) {
-      Object.assign(chip, { textContent: text });
-    }
-    chip.setAttribute('data-tone', tone);
+  static #files(files: readonly { name: string; text: string }[]): void {
+    at('nginx-texts').replaceChildren(...files.flatMap(({ name, text }) => {
+      const title = Object.assign(document.createElement('h3'), { textContent: name });
+      const body = Object.assign(document.createElement('pre'), { textContent: text, tabIndex: 0 });
+      return [title, body];
+    }));
   }
 
   static #notice(text: string, tone: string): void {

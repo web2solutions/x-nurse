@@ -173,11 +173,28 @@ mail records, and its present policy sends unsigned mail to quarantine.
   minutes without use, after 12 hours, and after any change of the account.
 - **AC-017.3** — Given an open session, when the owner restarts the API or the site, then no open request
   is cut. The owner also stops and starts each one, returns to the former version, and pauses the
-  automatic release. A stop and a return ask for a new code. Nothing else can be asked of the server.
+  automatic release. What leaves visitors without a service, changes the version, or changes nginx asks
+  for a new code. The panel asks only for a closed list of actions, and no free text reaches the server.
 - **AC-017.4** — Given the panel, when it shows a process, then no secret of its environment is shown,
   and no data of a customer.
 - **AC-017.5** — Given that the API is stopped, or that a release is running, when the panel is open, then
   it goes on.
+- **AC-017.6** — Given the screen of the releases, when the owner opens it, then it shows the version in
+  use, the newest promotion of `main` and what it waits for, the steps of a release, and the last twenty
+  releases with their result. The owner can install the newest one at once.
+- **AC-017.7** — Given the screen of PostgreSQL, when the owner opens it, then it shows whether it answers,
+  its connections, the longest query, blocked sessions, transactions, cache, sizes, the largest tables,
+  and the newest backup. It shows no query and no row, and it only reads.
+- **AC-017.8** — Given the screen of nginx, when the owner opens it, then it shows its connections, and for
+  each public name the requests, errors, limited visitors, times, and the end of the certificate. No
+  address of a visitor is shown.
+- **AC-017.9** — Given the general settings of nginx and the ones of each public name, when the owner
+  changes one, then it must be inside its limits, nginx tests it, and the former settings come back by
+  themselves if nginx refuses them or does not answer. A public name can show a maintenance page, but not
+  the one of the panel. The next setup of the server keeps what the owner chose.
+- **AC-017.10** — Given an open session, when the panel opens, then the first screen shows each app with
+  its public address, its state, and its traffic, and each service of the server with its state. An app
+  whose address is not served by this server yet says so, and what needs attention comes first.
 
 ## 7. Non-functional requirements
 
@@ -257,3 +274,4 @@ mail service, and 4 GB of memory.
 | 2026-12-26 | FR-016 and decision 0059 approved by the owner, with Elysia, one step for each pull request | Claude Code for Eduardo Almeida |
 | 2026-12-27 | The owner decided: the first release already has the demo data and an account of every user type (FR-004, AC-004.2), and each green promotion of `main` reaches the server by itself, without cutting connections (FR-005, AC-005.2) | Claude Code for Eduardo Almeida |
 | 2026-12-27 | FR-017: a public panel for the processes, from the monitoring screen of the jumentix repository, with the e-mail of the owner as the user. Plan approved by the owner | Claude Code for Eduardo Almeida |
+| 2026-12-27 | AC-017.6 to AC-017.10: the owner asked for an overview of every app and service with the public addresses, a screen of the releases, and PostgreSQL and nginx in the panel | Claude Code for Eduardo Almeida |

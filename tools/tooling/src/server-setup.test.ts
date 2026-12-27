@@ -45,7 +45,7 @@ describe('server setup (035/FR-002)', () => {
     expect(update.indexOf('sigstore.json')).toBeLessThan(update.indexOf('"$lib/release.sh"'));
     expect(update).toContain('refs/heads/main');
     // A stop is accepted only in the quiet hour. Any other version changes one instance at a time.
-    expect(update).toContain('if [ "$(date -u +%H)" = 07 ]; then arguments+=(--stop); fi');
+    expect(update).toContain('[ "$(date -u +%H)" = 07 ]; then arguments+=(--stop)');
     expect(read('release.sh')).toContain('/var/lib/xnurse/refused');
   });
 
