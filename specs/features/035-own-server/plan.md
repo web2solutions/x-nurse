@@ -3,7 +3,7 @@
 - **Spec:** [spec.md](spec.md) (must be `Approved`)
 - **Status:** Approved
 - **Author:** Claude Code for Eduardo Almeida
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 
 > The owner gave the server work to one agent. This plan is complete enough for another agent
 > to take over, but only when the owner says so. Nothing here has been executed. Names in
@@ -339,31 +339,43 @@ releases, so that a package cannot change how it is checked):
 1. Take a lock. Refuse with less than 5 GB free.
 2. Download the package, its checksum, and its attestation. Compare the checksum. The pinned `gh` accepts only an attestation
    of `release-package.yml`, on `main`, from a machine of GitHub. It needs no token, so the server holds none.
-3. Unpack in a new directory. The content, which the attestation covers, must name the commit. Install its Bun.
-4. Back up the database, with `backup.env`. Without a backup the release stops. Only the first release has no data to copy.
+3. Unpack in a new directory. The content, which the attestation covers, must name the commit.
+   The former version is the way back, so its directory is never replaced. Install the Bun of the package, with the installed `bun.sh`.
+4. Back up the database, with `backup.env`. Without a backup the release stops. Only a database
+   that no migration touched has nothing to copy: a first release that failed leaves its data, so the next one makes a copy.
 5. Migrate, then seed, with `migrate.env`, as a user that exists only during that job.
 6. Steps 1 to 5 of the release in section 2.12.
 7. Keep three releases: the one in use, the former one, and the newest of the others.
 
-A failure before the change of version leaves the product as it was (exit code 1). After it, also when the terminal
+A failure before the change of version leaves the version in use as it was (exit code 1). One in the middle of the migration can
+leave part of it in the database: the command says so, and names the copy of step 4. After it, also when the terminal
 closes or the command is interrupted, the former version comes back by itself (exit code 3). Code 4 says that it did not
-come back. `sudo xnurse-release return` goes back later, on request.
+come back. `sudo xnurse-release return` goes back later, on request. A return gives open requests 8 s when it must stop the
+services, so that it ends in 30 s (NFR-002). If its first try fails it tries again, which can pass the 30 s: that is better than
+a product that stays down.
+
+The commit of the attestation is the one of `main` when the workflow started, and not the released one, so the command does not
+compare it. The file `RELEASE`, inside the attested package, names the released commit, and `release-gate.sh` checked it.
 
 The command takes no checksum as an argument, as this plan said before. A person would copy it from the page that also gives the
 package, so it proved nothing. The attestation is the proof, and the server checks it.
 
-**Measured on 2026-12-27** with the real product in a disposable Ubuntu 24.04 (`infra/server/test/release-drill.sh`):
+**Proven on 2026-12-27** with the real product in a disposable Ubuntu 24.04 (`infra/server/test/release-drill.sh`). The numbers
+of each run are in its log, in the pull request:
 
 | Case | Result |
 | --- | --- |
-| A package without an attestation of `main`, or of another commit | Refused. Nothing is opened or kept |
+| A commit without a package, an altered package, and one that nobody attested | Refused by the download, the checksum, and the real `gh`. Nothing is opened or kept |
+| A package that holds another commit | Refused when it is opened, before anything changes |
+| A first release that fails, and the next one | Nothing is in use, and the next one does not go on without a copy of the data |
 | The first release, from the package to a loaded catalog and answers through nginx | In use |
-| A release without a configured backup | Stops before the migration |
-| A release while 20 visitors send GET and POST | 420,117 answered, none failed |
+| A release while 20 visitors send GET and POST | No request fails |
 | A version that ends when it starts | The trial refuses it, and no process in use changes |
-| A version that works in the trial and fails after it | The former version is back in 22 s, exit code 3 |
-| The command ended in the middle of the change | The former version comes back |
-| A version that needs another Bun, and the return from it | Only with `--stop`. The Bun changes with the version |
+| A version that works in the trial and fails after it | The former version is back in less than 30 s, exit code 3 |
+| The command ended during the migration | Exit code 1, no instance changes, and the message names the copy |
+| The command ended in the middle of the change | The former version comes back in less than 30 s |
+| A version that needs another Bun, and the return from it with a hung request | Only with `--stop`. The return ends in less than 30 s |
+| The former version released again, and stopped by a failure | It is still there, and the return works |
 
 No package has a real attestation before `release-package.yml` runs on `main`. So the drill proves the refusal with the real
 `gh`, and uses a stand-in for the packages that it accepts. The same options were checked apart, without a token, with a real
@@ -697,4 +709,6 @@ needs E. G needs all of them. H needs G.
 | Whether the site build needs a running API | It does not: checked on 2026-12-26 with no API |
 | Memory of the two Bun processes under load | Phase E |
 | Values of the ImprovMX records | Phase D, from its panel |
+| A real attestation of this repository, accepted by `xnurse-release` | First run of `release-package.yml`, after `dev` reaches `main`, and before T-019 |
+| The setup, instances, and release drills on x86_64 | On the new server or in the Server setup workflow, before the cutover (XNU-373) |
 | Whether the free relay accepts the domain without a manual review | Phase C |

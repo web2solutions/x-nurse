@@ -11,7 +11,8 @@
 # Exit codes: 1, nothing in use changed. 3, the new version failed and the former one is back. 4, the
 # former one did not come back: look at `journalctl -u xnurse-api -u xnurse-site`.
 #
-# A return does not undo a migration, because migrations are additive (decision 0041).
+# A return does not undo a migration, because migrations are additive (decision 0041). A failed migration
+# can leave part of it in the database, and the message then names the copy that was made before it.
 
 set -euo pipefail
 umask 022
@@ -32,6 +33,12 @@ allow_stop=""
 previous=""
 former_before=""
 switching=""
+migrating=""
+copy=""
+# A new version waits for the open requests of the former one. A return does not: it has 30 s in all
+# (NFR-002), and a request can last 35 s.
+release_grace=60
+return_grace=8
 
 # The terminal of the administrator can close in the middle, so the journal has every step too.
 say() { echo "xnurse-release: $1" 2>/dev/null || true; logger -t xnurse-release -- "$1" || true; }
@@ -49,21 +56,36 @@ running() { systemctl --quiet is-active xnurse-api && systemctl --quiet is-activ
 
 # The services take seconds to start. A check that passes proves that every instance stays up.
 check_soon() {
-  local tries=0
+  local end=$((SECONDS + 40))
   until instances check > /dev/null 2>&1; do
-    tries=$((tries + 1))
-    [ "$tries" -lt 12 ] || { instances check || true; return 1; }
-    sleep 2
+    [ "$SECONDS" -lt "$end" ] || { instances check || true; return 1; }
+    sleep 1
   done
 }
 
-# use RELEASE: puts it in use, and succeeds only when every instance runs it and answers. Callers test
-# its result, which turns `set -e` off in here: each step names its own failure.
+stopped() { ! systemctl --quiet is-active xnurse-api xnurse-site && ! systemctl show -p ActiveState xnurse-api xnurse-site | grep -q deactivating; }
+
+stop_services() { # stop_services SECONDS
+  local end=$((SECONDS + $1))
+  systemctl stop --no-block xnurse-api xnurse-site || return 1
+  until stopped; do
+    if [ "$SECONDS" -ge "$end" ]; then
+      systemctl kill --signal=KILL xnurse-api xnurse-site 2>/dev/null || true
+      break
+    fi
+    sleep 0.5
+  done
+  systemctl stop xnurse-api xnurse-site
+}
+
+# use RELEASE SECONDS: puts it in use, and succeeds only when every instance runs it and answers. When the
+# services must stop, open requests have that time. Callers test its result, which turns `set -e` off in
+# here: each step names its own failure.
 use() {
   if running && same_bun "$1"; then
     point "$1" "$current" && instances reload && instances check
   else
-    systemctl stop xnurse-api xnurse-site || return 1
+    stop_services "$2" || return 1
     point "$(bun_of "$1")" "$root/bun/current" && point "$1" "$current" || return 1
     systemctl reset-failed xnurse-api xnurse-site 2>/dev/null || true
     systemctl start xnurse-api xnurse-site && check_soon
@@ -80,8 +102,9 @@ go_back() {
     say "the first release failed, and nothing is in use"
     return 3
   fi
-  # A reload that was cut leaves PM2 busy for some seconds, so the return insists.
-  if use "$previous" || use "$previous"; then
+  # A reload that was cut leaves PM2 busy for some seconds. The second try goes past the 30 s, and it is
+  # better than a product that stays down.
+  if use "$previous" "$return_grace" || use "$previous" "$return_grace"; then
     say "the former version is back in $((SECONDS - start)) s: $(basename "$previous")"
     return 3
   fi
@@ -95,18 +118,21 @@ finish() {
   trap '' HUP INT TERM
   set +e
   systemctl stop xnurse-release-migrate xnurse-release-backup 2>/dev/null
+  if [ -n "$migrating" ]; then
+    say "THE DATABASE MAY HAVE CHANGED, and the version in use did not. ${copy:+The copy made before is $copy}"
+  fi
   if [ -n "$switching" ]; then go_back; code=$?; fi
   rm -rf "$work"
   exit "$code"
 }
 
-# switch_to RELEASE: the only place that changes what is in use.
+# switch_to RELEASE SECONDS: the only place that changes what is in use.
 switch_to() {
   previous="$(readlink -e "$current" || true)"
   former_before="$(readlink -e "$former" || true)"
   switching=yes
   if [ -n "$previous" ]; then point "$previous" "$former"; fi
-  use "$1" || fail "the new version does not work"
+  use "$1" "$2" || fail "the new version does not work"
   switching=""
   touch "$1"
 }
@@ -134,6 +160,7 @@ forget_downloads() { rm -f "$downloads/$package" "$downloads/$package".*; }
 # workflow refuses a commit without its gates (AC-005.1). No token is needed, and none is here.
 verify() {
   local home="$work/gh"
+  [ -x "$root/gh/current/gh" ] || fail "gh is missing: run setup.sh again"
   mkdir -p "$home"
   (cd "$downloads" && sha256sum --check --strict --status "$package.sha256") \
     || { forget_downloads; fail "the checksum does not match"; }
@@ -154,6 +181,8 @@ unpack() {
   for page in apps/web apps/backoffice-web; do
     [ -s "$work/$commit/$page/dist/index.html" ] || fail "the package has no $page"
   done
+  # The former version is the way back. Its files are the same, so they stay as they are.
+  if [ "$(readlink -e "$former" || true)" = "$release" ]; then rm -rf "${work:?}/$commit"; return; fi
   rm -rf "$release"
   mv "$work/$commit" "$release"
 }
@@ -168,24 +197,38 @@ job() {
   systemctl reset-failed "$name" 2>/dev/null || true
   systemd-run --quiet --wait --collect "--unit=$name" -p Type=exec -p NoNewPrivileges=yes \
     -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes -p RuntimeMaxSec=1800 "${properties[@]}" "$@" \
-    || fail "$name failed, and nothing in use changed: journalctl -u $name"
+    || fail "$name failed, and the version in use did not change: journalctl -u $name"
+}
+
+# Only a database that no migration ever touched has nothing to copy. The version in use does not answer
+# that: a first release that failed leaves none, and leaves its data.
+has_data() {
+  local database answer
+  database="$(sed -nE 's#^MIGRATION_DATABASE_URL=.*/([a-z_][a-z0-9_]*)(\?.*)?$#\1#p' /etc/xnurse/migrate.env)"
+  [ -n "$database" ] || fail "/etc/xnurse/migrate.env names no database"
+  answer="$(cd / && runuser -u postgres -- psql --no-psqlrc -qtAX -d "$database" \
+    -c "SELECT to_regclass('public.\"SequelizeMeta\"') IS NOT NULL")" || fail "the database does not answer"
+  [ "$answer" = t ]
 }
 
 back_up() {
-  if [ -z "$(readlink -e "$current" || true)" ]; then
-    say "no version was in use, so there is no data to copy"
+  if ! has_data; then
+    say "the database is empty, so there is nothing to copy"
     return
   fi
   job backup User=xnurse-backup EnvironmentFile=/etc/xnurse/backup.env \
     ReadWritePaths=/var/lib/xnurse/backups -- "$lib/backup.sh" backup
+  copy="$(find /var/lib/xnurse/backups -maxdepth 1 -name 'xnurse-*.dump.age' -printf '%f\n' | sort | tail -n 1)"
 }
 
 # The rights of the owner of the tables stay in this job, under a user that exists only while it runs.
 # The list of blocked names is readable by the group of the API, which needs it too.
 migrate() {
+  migrating=yes
   job migrate DynamicUser=yes SupplementaryGroups=xnurse-api EnvironmentFile=/etc/xnurse/migrate.env \
     "WorkingDirectory=$release" -- /usr/bin/env "PATH=$(bun_of "$release"):/usr/bin:/bin" HOME=/tmp \
     "NAME_GUARD_FILE=$name_guard" /bin/bash -c 'bun run db:migrate && bun run seed'
+  migrating=""
 }
 
 # The one in use, the former one, and the newest of the others.
@@ -212,13 +255,13 @@ cmd_release() {
   say "the package of $commit is the one that main built"
   unpack
   require_hour "$release"
-  "$release/infra/server/setup.sh" bun 9>&- || fail "its Bun was not installed"
+  "$lib/bun.sh" "$release" > /dev/null || fail "its Bun was not installed"
   back_up
   migrate
   say "the database is ready"
   # PM2 starts a trial with the Bun it runs with, so another Bun is proven only by the start.
   if running && same_bun "$release"; then instances try "$release" || fail "the trial failed, and nothing in use changed"; fi
-  switch_to "$release"
+  switch_to "$release" "$release_grace"
   forget_downloads
   prune
   say "$commit is in use"
@@ -228,7 +271,7 @@ cmd_return() {
   local target
   target="$(readlink -e "$former")" || fail "there is no former version"
   require_hour "$target"
-  switch_to "$target"
+  switch_to "$target" "$return_grace"
   say "$(basename "$target") is in use again"
 }
 

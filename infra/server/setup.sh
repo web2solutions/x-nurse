@@ -129,31 +129,10 @@ create_directories() {
   directory "$state" 700 root:root
 }
 
-# fetch URL SHA256 FILE NAME
-fetch() {
-  curl --fail --silent --show-error --location --retry 3 --proto '=https' "$1" -o "$3"
-  echo "$2  $3" | sha256sum --check --status || fail "the checksum of $4 does not match"
-}
-
 install_bun() {
-  local version machine name sum target
-  version="$(tr -d '\r\n' < "$here/../../.bun-version")"
-  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "invalid .bun-version"
-  target="/opt/xnurse/bun/$version/bun"
-  if [ "$("$target" --version 2>/dev/null)" = "$version" ]; then return; fi
-  case "$(uname -m)" in
-    x86_64) machine=x64 ;;
-    aarch64) machine=aarch64 ;;
-    *) fail "no Bun for this machine" ;;
-  esac
-  name="bun-linux-$machine"
-  sum="$(awk -v name="bun-v$version/$name.zip" '$2 == name { print $1 }' "$here/bun.sha256")"
-  [ -n "$sum" ] || fail "infra/server/bun.sha256 has no checksum of Bun $version"
-  fetch "https://github.com/oven-sh/bun/releases/download/bun-v$version/$name.zip" "$sum" "$work/bun.zip" Bun
-  unzip -q "$work/bun.zip" -d "$work"
-  directory "/opt/xnurse/bun/$version" 755 root:root
-  put "$work/$name/bun" "$target" 755
-  [ "$("$target" --version)" = "$version" ] || fail "Bun does not start"
+  local new
+  new="$(bash "$here/bun.sh" "$here/../..")" || fail "Bun was not installed"
+  if [ -n "$new" ]; then changed "$new"; fi
 }
 
 # After the first setup only a release changes the Bun in use, together with the version that needs it.
@@ -169,7 +148,9 @@ install_gh() {
   read -r sum name < <(grep "_linux_$(dpkg --print-architecture).tar.gz$" "$here/gh.sha256") || fail "no gh for this machine"
   target="/opt/xnurse/gh/${name%.tar.gz}"
   if [ ! -x "$target/gh" ]; then
-    fetch "https://github.com/cli/cli/releases/download/v$(cut -d _ -f 2 <<< "$name")/$name" "$sum" "$work/gh.tar.gz" gh
+    curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+      "https://github.com/cli/cli/releases/download/v$(cut -d _ -f 2 <<< "$name")/$name" -o "$work/gh.tar.gz"
+    echo "$sum  $work/gh.tar.gz" | sha256sum --check --status || fail "the checksum of gh does not match"
     tar -C "$work" --no-same-owner -xzf "$work/gh.tar.gz"
     put "$work/${name%.tar.gz}/bin/gh" "$target/gh" 755
   fi
@@ -180,7 +161,7 @@ install_gh() {
 # that a package cannot change how it is checked.
 install_commands() {
   local name
-  for name in release instances backup; do put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755; done
+  for name in release instances backup bun; do put "$here/$name.sh" "/usr/local/lib/xnurse/$name.sh" 755; done
   link /usr/local/lib/xnurse/release.sh /usr/local/sbin/xnurse-release
 }
 
@@ -424,7 +405,5 @@ case "${1:-apply}" in
   apply) cmd_apply ;;
   confirm) cmd_confirm ;;
   close-root) cmd_close_root ;;
-  # A release calls this one, for the Bun that it needs (T-018).
-  bun) install_bun ;;
-  *) fail "usage: setup.sh [apply | confirm | close-root | bun]" 2 ;;
+  *) fail "usage: setup.sh [apply | confirm | close-root]" 2 ;;
 esac

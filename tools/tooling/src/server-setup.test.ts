@@ -30,6 +30,16 @@ describe('server setup (035/FR-002)', () => {
     expect(amd?.[1]).toBe(arm![1]!);
   });
 
+  it('035/T-018 installs outside the releases every script that the release command calls', () => {
+    const [, names] = /for name in ([a-z ]+); do put "\$here\/\$name\.sh" "\/usr\/local\/lib\/xnurse/u.exec(read('setup.sh')) ?? [];
+    const installed = names?.split(' ') ?? [];
+    const called = [...read('release.sh').matchAll(/\$lib\/([a-z-]+)\.sh/gu)].map(([, name]) => name!);
+    expect(called).toEqual(expect.arrayContaining(['instances', 'backup', 'bun']));
+    called.forEach((name) => expect(installed).toContain(name));
+    // A package must not decide how it is checked or installed.
+    expect(read('release.sh')).not.toMatch(/"\$release\/[^"]*\.sh"/u);
+  });
+
   it('035/AC-003.1 opens 22, 80 and 443 only, and refuses the rest', () => {
     const rules = read('files/nftables.conf');
     expect(rules).toContain('hook input priority filter; policy drop;');

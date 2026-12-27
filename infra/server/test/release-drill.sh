@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 035/AC-006.1, NFR-002 (T-018): `xnurse-release` with the real product, in a disposable Ubuntu 24.04:
-# a refused package, the first release, a release under load, one that fails in the trial, one that fails
-# after it, one that is interrupted, another Bun, and the return. Needs Docker. It removes what it creates.
+# refused packages, a first release that fails and the one after it, a release under load, one that fails in
+# the trial, one that fails after it, two that are interrupted, another Bun, and the return. Needs Docker. It removes what it creates.
 # Usage: infra/server/test/release-drill.sh
 set -euo pipefail
 
@@ -13,10 +13,13 @@ first="$(sha a)" second="$(sha b)" broken="$(sha c)" late="$(sha d)" other_bun="
 other_version=1.4.4
 ids() { server bash -c 'pgrep -u xnurse-api,xnurse-site | sort | tr "\n" " "'; }
 in_use() { server bash -c 'basename "$(readlink /opt/xnurse/current)"'; }
+# offer COMMIT: puts the package where the command keeps its downloads. No package of a drill is on GitHub.
+offer() { server bash -c 'cp /opt/xnurse/packages/xnurse-$1.* /var/lib/xnurse/downloads/ 2>/dev/null || true' _ "$1"; }
 # release CODE TEXT MESSAGE ARGUMENT...: runs the command and compares its exit code and its words.
 release() {
   local code="$1" text="$2" message="$3" out got=0
   shift 3
+  offer "$1"
   out="$(server xnurse-release "$@" 2>&1)" || got=$?
   if [ "$got" -ne "$code" ]; then
     printf '%s\n' "$out" >&2
@@ -43,7 +46,7 @@ sums="$(curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$other
   | sed -nE "s#^([a-f0-9]{64})  (bun-linux-(x64|aarch64)\.zip)\$#\1  bun-v$other_version/\2#p")"
 [ "$(wc -l <<< "$sums")" -eq 2 ] || fail "no checksums of Bun $other_version"
 server bash -c 'set -e
-  store=/var/lib/xnurse/downloads; cd "$store"
+  store=/opt/xnurse/packages; mkdir "$store"; cd "$store"
   finish() { sha256sum "xnurse-$1.tar.zst" > "xnurse-$1.tar.zst.sha256"; echo "{}" > "xnurse-$1.tar.zst.sigstore.json"; }
   cp "/package/xnurse-$1.tar.zst" . && finish "$1"
   cp "xnurse-$1.tar.zst" "xnurse-$6.tar.zst" && finish "$6"
@@ -62,33 +65,37 @@ server bash -c 'set -e
   rm -rf /opt/xnurse/versions
 ' _ "$first" "$second" "$broken" "$late" "$other_bun" "$renamed" "$other_version" "$sums" "$cut_short"
 
-echo "== a package that nobody attested (AC-005.1)"
-release 1 "the attestation does not match" "GitHub's own program refuses it" "$first"
+echo "== refused packages (AC-005.1)"
+release 1 "was not downloaded: did release-package.yml run" "a commit without a package is refused" "$(sha 0)"
+offer "$first"
+server bash -c 'echo x >> "/var/lib/xnurse/downloads/xnurse-$1.tar.zst"' _ "$first"
+out="$(server xnurse-release "$first" 2>&1 || true)"
+expect "the checksum does not match" "$out" "an altered package is refused"
+[ -z "$(server ls -A /var/lib/xnurse/downloads)" ] || fail "an altered package was kept"
+# The words "bundle version" come from GitHub's own program.
+release 1 "bundle version" "GitHub's own program refuses a package that nobody attested" "$first"
 [ -z "$(server ls -A /opt/xnurse/releases)" ] || fail "a refused package was opened"
-[ -z "$(server bash -c "ls /var/lib/xnurse/downloads | grep $first || true")" ] || fail "a refused package was kept"
-pass "it is neither opened nor kept"
+[ -z "$(server ls -A /var/lib/xnurse/downloads)" ] || fail "a refused package was kept"
+pass "they are neither opened nor kept"
 # No package of this drill can have a real attestation. From here a stand-in answers for that program,
 # and it keeps what it was asked.
 server bash -c 'mkdir /opt/xnurse/gh/stand-in && printf "#!/bin/sh\necho \"\$*\" >> /var/tmp/asked\n" > /opt/xnurse/gh/stand-in/gh \
-  && chmod 755 /opt/xnurse/gh/stand-in/gh && install -m 666 /dev/null /var/tmp/asked && ln -sfn /opt/xnurse/gh/stand-in /opt/xnurse/gh/current
-  cd /var/lib/xnurse/downloads && cp "/package/xnurse-$1.tar.zst" . && sha256sum "xnurse-$1.tar.zst" > "xnurse-$1.tar.zst.sha256" && echo "{}" > "xnurse-$1.tar.zst.sigstore.json"' _ "$first"
-release 1 "holds another directory" "a package of another commit is refused" "$renamed"
+  && chmod 755 /opt/xnurse/gh/stand-in/gh && install -m 666 /dev/null /var/tmp/asked && ln -sfn /opt/xnurse/gh/stand-in /opt/xnurse/gh/current'
+release 1 "holds another directory" "a package that holds another commit is refused when it is opened" "$renamed"
 
-echo "== the first release"
-release 0 "$first is in use" "the first version is in use" "$first"
-expect "--source-ref refs/heads/main --deny-self-hosted-runners" "$(server cat /var/tmp/asked)" "the attestation of main was asked for"
-expect "true" "$(server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select (count(*) > 300)::text from products'")" "the database has its catalog"
-
-echo "== without a backup"
-before="$(ids)"
-release 1 "backup failed, and nothing in use changed" "a release that cannot copy the data stops" "$second"
-[ "$before" = "$(ids)" ] && [ "$(in_use)" = "$first" ] || fail "a refused release changed something"
+echo "== a first release that fails, and the next one"
+release 3 "nothing is in use" "a first release that does not work leaves nothing in use" "$broken"
+release 1 "backup failed, and the version in use did not change" "the next one does not go on without a copy of its data" "$first"
 server bash -c 'set -e
   password="$(openssl rand -hex 24)"
   cd / && sudo -u postgres psql -qv ON_ERROR_STOP=1 >/dev/null <<< "CREATE ROLE xnurse_backup LOGIN BYPASSRLS PASSWORD '"'"'$password'"'"'; GRANT pg_read_all_data TO xnurse_backup;"
   key="$(age-keygen 2>&1 >/dev/null | sed -n "s/^Public key: //p")"
   (umask 077; printf "%s\n" PGHOST=127.0.0.1 PGUSER=xnurse_backup "PGPASSWORD=$password" PGDATABASE=xnurse HOME=/var/lib/xnurse/backups \
     BACKUP_DIR=/var/lib/xnurse/backups "AGE_RECIPIENT=$key" RCLONE_TARGET=/var/lib/xnurse/backups/outside > /etc/xnurse/backup.env)'
+release 0 "$first is in use" "with a backup, the first version is in use" "$first"
+expect ".dump.age" "$(server ls /var/lib/xnurse/backups/outside)" "the data was copied first"
+expect "--source-ref refs/heads/main --deny-self-hosted-runners" "$(server cat /var/tmp/asked)" "the attestation of main was asked for"
+expect "true" "$(server bash -c "cd / && sudo -u postgres psql -qtA xnurse -c 'select (count(*) > 300)::text from products'")" "the database has its catalog"
 
 echo "== a release under load"
 server /opt/xnurse/bun/current/bun /repo/infra/server/test/load.mjs 75 20 > /tmp/"$name".load &
@@ -100,38 +107,72 @@ took=$((SECONDS - start))
 wait "$visitors"
 cat /tmp/"$name".load
 expect '"failures":{}' "$(cat /tmp/"$name".load)" "no request failed, in a release of $took s"
-expect ".dump.age" "$(server ls /var/lib/xnurse/backups/outside)" "the data was copied first"
 
 echo "== a version that does not work (AC-006.1)"
 before="$(ids)"
 release 1 "the trial failed, and nothing in use changed" "the trial refuses a version that ends when it starts" "$broken"
 [ "$before" = "$(ids)" ] && [ "$(in_use)" = "$second" ] || fail "the refused version changed something"
 release 3 "the former version is back in" "a version that fails after the trial is replaced by the former one" "$late"
-seconds="$(server journalctl -t xnurse-release -o cat | sed -nE 's/.*is back in ([0-9]+) s.*/\1/p' | tail -n 1)"
-[ "$seconds" -le 30 ] || fail "the return took $seconds s, and not 30 at most (NFR-002)"
-[ "$(in_use)" = "$second" ] || fail "the former version is not in use"
-pass "the return took $seconds s"
+back_in_time() {
+  local seconds
+  seconds="$(server journalctl -t xnurse-release -o cat | sed -nE 's/.*is back in ([0-9]+) s.*/\1/p' | tail -n 1)"
+  [ "$seconds" -le 30 ] || fail "the return took $seconds s, and not 30 at most (NFR-002)"
+  [ "$(in_use)" = "$second" ] || fail "the former version is not in use"
+  pass "the return took $seconds s"
+}
+back_in_time
 
-echo "== an interrupted release"
-server xnurse-release "$cut_short" > /tmp/"$name".cut 2>&1 &
-cut=$!
-until [ "$(in_use)" = "$cut_short" ]; do kill -0 "$cut" 2>/dev/null || { cat /tmp/"$name".cut; fail "the release ended early"; }; sleep 0.1; done
-server pkill -TERM -f /usr/local/sbin/xnurse-release
-code=0; wait "$cut" || code=$?
-[ "$code" -eq 3 ] || { cat /tmp/"$name".cut; fail "an interrupted release goes back (exit $code)"; }
-[ "$(in_use)" = "$second" ] || fail "the former version is not in use"
-expect "every instance runs $second" "$(server /usr/local/lib/xnurse/instances.sh check 2>&1)" "an interrupted release goes back"
+echo "== interrupted releases"
+# interrupt CODE CONDITION: ends the command when CONDITION is true in the server.
+interrupt() {
+  local pid code=0
+  offer "$cut_short"
+  server xnurse-release "$cut_short" > /tmp/"$name".cut 2>&1 &
+  pid=$!
+  until server bash -c "$2"; do kill -0 "$pid" 2>/dev/null || { cat /tmp/"$name".cut; fail "the release ended early"; }; sleep 0.1; done
+  server pkill -TERM -f /usr/local/sbin/xnurse-release
+  wait "$pid" || code=$?
+  [ "$code" -eq "$1" ] || { cat /tmp/"$name".cut; fail "an interrupted release (exit $code, expected $1)"; }
+  [ "$(in_use)" = "$second" ] || fail "the former version is not in use"
+}
+before="$(ids)"
+interrupt 1 'systemctl --quiet is-active xnurse-release-migrate'
+[ "$before" = "$(ids)" ] || fail "an interrupted migration changed an instance in use"
+expect "THE DATABASE MAY HAVE CHANGED, and the version in use did not. The copy made before is xnurse-" \
+  "$(cat /tmp/"$name".cut)" "during the migration, it changes no instance and names the copy"
+copy="$(sed -nE 's/.*made before is (xnurse-[0-9TZ]+\.dump\.age).*/\1/p' /tmp/"$name".cut)"
+server test -s "/var/lib/xnurse/backups/$copy" || fail "the copy exists"
+interrupt 3 "[ \"\$(basename \"\$(readlink /opt/xnurse/current)\")\" = $cut_short ]"
+expect "every instance runs $second" "$(server /usr/local/lib/xnurse/instances.sh check 2>&1)" "during the change, the former version comes back"
+back_in_time
 
-echo "== another Bun, and the return"
+echo "== another Bun"
 release 1 "run it again with --stop" "another Bun needs the word of the administrator" "$other_bun"
 release 0 "$other_bun is in use" "with --stop it is in use" "$other_bun" --stop
 expect "$other_version" "$(server /opt/xnurse/bun/current/bun --version)" "its Bun is in use too"
 out="$(server /repo/infra/server/setup.sh 2>&1)" || { printf '%s\n' "$out" >&2; fail "setup"; }
 expect "$other_version" "$(server /opt/xnurse/bun/current/bun --version)" "a new setup keeps the Bun of the release"
+server ln -sfn /opt/xnurse/gh/stand-in /opt/xnurse/gh/current
 [ "$(server bash -c 'ls /opt/xnurse/releases | wc -l')" -eq 3 ] || fail "three releases are kept"
 pass "three releases are kept"
+
+echo "== the former version, released again and returned to"
+tree="$(server stat -c %i "/opt/xnurse/releases/$second")"
+server mv /etc/xnurse/backup.env /etc/xnurse/backup.off
+release 1 "backup failed" "a release of the former version that stops" "$second" --stop
+server mv /etc/xnurse/backup.off /etc/xnurse/backup.env
+[ "$tree" = "$(server stat -c %i "$(server readlink -e /opt/xnurse/former)")" ] || fail "the former version was replaced"
+pass "the former version is still there"
 release 1 "run it again with --stop" "the return to another Bun needs the same word" return
+server /opt/xnurse/bun/current/bun /repo/infra/server/test/slow-post.mjs 300 > /tmp/"$name".hung &
+hung=$!
+sleep 1
+start=$SECONDS
 release 0 "$second is in use again" "the return works" return --stop
+took=$((SECONDS - start))
+[ "$took" -le 30 ] || fail "the return took $took s, and not 30 at most (NFR-002)"
+pass "it took $took s, with a stop and a hung request"
+wait "$hung"
 expect "$(cat "$root/.bun-version")" "$(server /opt/xnurse/bun/current/bun --version)" "the former Bun is back"
 if server bash -c 'for file in api migrate backup; do sed -nE "s/^(JOB_SECRET|MIGRATION_DATABASE_URL|PGPASSWORD)=//p" "/etc/xnurse/$file.env"; done > /tmp/secrets
   journalctl | grep -qFf /tmp/secrets'; then fail "the journal holds a secret"; fi

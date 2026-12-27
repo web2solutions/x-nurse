@@ -10,7 +10,7 @@ subnet6="fd35:$(printf '%x' $(($$ % 65535))):1::"
 
 cleanup() {
   [ -z "${DRILL_KEEP:-}" ] || { echo "kept: $name"; return; }
-  docker rm -f "$name-server" "$name-client" >/dev/null 2>&1 || true
+  docker rm -f "$name-server" "$name-client" "$name-build" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null 2>&1 || true
   docker volume rm "$name" >/dev/null 2>&1 || true
 }
@@ -44,7 +44,7 @@ start_server() {
 build_package() {
   docker volume create "$name" >/dev/null
   (cd "$root" && git ls-files -co --exclude-standard -z | COPYFILE_DISABLE=1 tar --no-xattrs --null -T - -cf - 2>/dev/null) \
-    | docker run --rm -i -v "$name:/package" -e VITE_API_URL=https://api.example.test \
+    | docker run --rm -i --name "$name-build" -v "$name:/package" -e VITE_API_URL=https://api.example.test \
       -e VITE_SITE_URL=https://example.test -e VITE_BASE=/app/ -e NEXT_PUBLIC_API_URL=https://api.example.test \
       -e NEXT_PUBLIC_APP_URL=https://example.test/app -e NEXT_PUBLIC_SITE_URL=https://example.test \
       oven/bun:"$(cat "$root/.bun-version")" bash -c "set -e
