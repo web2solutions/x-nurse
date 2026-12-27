@@ -192,6 +192,72 @@ describe('037 the Receitas area against the live API', () => {
     expect((await detail(first!.id)).state).toBe('reread');
   }, 60_000);
 
+  test('037/FR-009 a new decision takes the place of the notice of the earlier one', async () => {
+    const [first, second, third] = recipes;
+    page = await mount(`?estado=reread&receita=${first!.id}`);
+    await opened(first!.name);
+    await press('a');
+    await opened(second!.name);
+    const { adminUndoRecipe } = ApiClient.prototype;
+    ApiClient.prototype.adminUndoRecipe = () => Promise.reject(new Error('offline'));
+    try {
+      await click('Desfazer');
+      await until(() => named('Tentar de novo') !== undefined, 'the retry');
+    } finally {
+      ApiClient.prototype.adminUndoRecipe = adminUndoRecipe;
+    }
+    await until(() => named('Aprovar')?.disabled === false, 'the decisions');
+    await press('a');
+    await opened(third!.name);
+    expect(named('Tentar de novo')).toBeUndefined();
+    await click('Desfazer');
+    await opened(second!.name);
+    expect((await detail(first!.id)).state).toBe('approved');
+    expect((await detail(second!.id)).state).toBe('reread');
+  }, 60_000);
+
+  test('037/FR-009 what was saved or undone is never said to have failed', async () => {
+    const [first] = recipes;
+    page = await mount(`?estado=reread&receita=${first!.id}`);
+    await opened(first!.name);
+    const { adminRecipes } = ApiClient.prototype;
+    const said = () => find('[role="alert"]')?.textContent?.startsWith('Foi salvo, mas a tela') === true;
+    ApiClient.prototype.adminRecipes = () => Promise.reject(new Error('offline'));
+    try {
+      await press('a');
+      await until(said, 'the screen is old');
+      expect((await detail(first!.id)).state).toBe('approved');
+      await click('Desfazer');
+      await until(() => document.body.textContent!.includes('Decisão desfeita.'), 'the undo');
+      await until(said, 'the screen is old again');
+    } finally {
+      ApiClient.prototype.adminRecipes = adminRecipes;
+    }
+    expect(document.body.textContent).not.toContain('A decisão não foi desfeita.');
+    expect((await detail(first!.id)).state).toBe('reread');
+  }, 60_000);
+
+  test('037/FR-009 a decision that took too long to answer offers no undo', async () => {
+    const [first] = recipes;
+    page = await mount(`?estado=reread&receita=${first!.id}`);
+    await opened(first!.name);
+    const { adminDecideRecipe } = ApiClient.prototype;
+    const { now } = Date;
+    ApiClient.prototype.adminDecideRecipe = async function late(...input) {
+      const saved = await adminDecideRecipe.apply(this, input);
+      Date.now = () => now() + 14_500;
+      return saved;
+    };
+    try {
+      await press('a');
+      await until(() => document.body.textContent!.includes('Receita aprovada.'), 'the notice');
+      expect(named('Desfazer')).toBeUndefined();
+    } finally {
+      Date.now = now;
+      ApiClient.prototype.adminDecideRecipe = adminDecideRecipe;
+    }
+  }, 60_000);
+
   test('037/FR-003 coming back without an address keeps the search', async () => {
     page = await mount('?estado=todas&busca=brocolis');
     await until(() => find('[data-testid="recipe-list"]') !== null, 'the list');

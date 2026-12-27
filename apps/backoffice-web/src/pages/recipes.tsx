@@ -50,7 +50,10 @@ function store(key: string, value: string): void {
   }
 }
 
-type Undo = { id: string; revision: number; toast: number; saved: number; until: number };
+type Undo = { id: string; revision: number; toast: number; sent: number; until: number };
+
+/** How long an undo is offered, counted from before the server took the decision. */
+const undoLeft = (sent: number): number => Math.min(undoMs, sent + undoAgainMs - Date.now());
 
 /** Whether a key belongs to what has the focus, and not to the page (037/FR-024). */
 function writing(target: EventTarget | null): boolean {
@@ -205,6 +208,15 @@ export function RecipesPage() {
     setProblem(known[code] ?? t('Não foi possível concluir. Seu texto está aqui: tente de novo.', 'It did not work. Your text is still here: try again.'));
   }, [check, t]);
 
+  /** What was saved stays saved when only the reading after it fails. */
+  const outdated = useCallback((failure: unknown) => {
+    if (failure instanceof ApiFailure && failure.status === 401) {
+      void check();
+      return;
+    }
+    setProblem(t('Foi salvo, mas a tela não foi atualizada. Recarregue a página.', 'It was saved, but the screen was not updated. Reload the page.'));
+  }, [check, t]);
+
   const { state, occasion, diet } = filter;
   const q = filter.q ?? '';
   const loadList = useCallback(async () => {
@@ -291,13 +303,16 @@ export function RecipesPage() {
     try {
       await api.adminUndoRecipe(token, last.id, last.revision);
       officeToasts.push({ tone: 'info', title: t('Decisão desfeita.', 'Decision undone.') });
-      await loadList();
-      await loadRecipe(last.id);
+      try {
+        await loadList();
+        await loadRecipe(last.id);
+      } catch (failure) {
+        outdated(failure);
+      }
       visit({ filter, recipe: last.id });
     } catch (failure) {
       failed(failure);
-      const now = Date.now();
-      const left = Math.min(undoMs, last.saved + undoAgainMs - now);
+      const left = undoLeft(last.sent);
       if (failure instanceof ApiFailure && failure.code === 'changed') {
         await Promise.all([loadRecipe(last.id), loadList()]).catch(() => undefined);
       } else if (left > 0) {
@@ -307,13 +322,13 @@ export function RecipesPage() {
           ttlMs: left,
           action: { label: t('Tentar de novo', 'Try again'), run: () => { void undo(); } },
         });
-        undoing.current = { ...last, toast, until: now + left };
+        undoing.current = { ...last, toast, until: Date.now() + left };
       }
     } finally {
       sending.current = false;
       setBusy(false);
     }
-  }, [token, t, loadList, loadRecipe, visit, filter, failed]);
+  }, [token, t, loadList, loadRecipe, visit, filter, failed, outdated]);
 
   /** Saves one change, says what was saved, and opens the next recipe of the filter. */
   const save = useCallback(async (
@@ -330,33 +345,37 @@ export function RecipesPage() {
     setProblem(null);
     const next = nextAfter(list.recipes, recipe.id);
     const from = place.current;
+    const sent = Date.now();
     try {
       const saved = await send(recipe);
       RecipeDrafts.write(recipe.id, null);
       setDraft(null);
+      // One decision can be undone, the last one: the notice of an earlier one goes away.
+      if (undoing.current !== null) officeToasts.dismiss(undoing.current.toast);
+      const left = undoable ? undoLeft(sent) : 0;
       const toast = officeToasts.push({
         tone: 'success',
         title,
         description: recipe.name,
-        ttlMs: undoMs,
-        ...(undoable ? { action: { label: t('Desfazer', 'Undo'), run: () => { void undo(); } } } : {}),
+        ttlMs: left > 0 ? left : undoMs,
+        ...(left > 0 ? { action: { label: t('Desfazer', 'Undo'), run: () => { void undo(); } } } : {}),
       });
-      undoing.current = undoable ? {
-        id: recipe.id,
-        revision: saved.revision,
-        toast,
-        saved: Date.now(),
-        until: Date.now() + undoMs,
+      undoing.current = left > 0 ? {
+        id: recipe.id, revision: saved.revision, toast, sent, until: Date.now() + left,
       } : null;
-      const found = await loadList();
-      // Whoever went somewhere else while it was saved stays there.
-      if (place.current !== from) return;
-      const target = advance && next !== null ? next : recipe.id;
-      const stays = found.recipes.some(({ id }) => id === target);
-      if (target === recipe.id && stays) {
-        await loadRecipe(recipe.id);
+      try {
+        const found = await loadList();
+        // Whoever went somewhere else while it was saved stays there.
+        if (place.current !== from) return;
+        const target = advance && next !== null ? next : recipe.id;
+        const stays = found.recipes.some(({ id }) => id === target);
+        if (target === recipe.id && stays) {
+          await loadRecipe(recipe.id);
+        }
+        visit({ filter, recipe: stays ? target : null });
+      } catch (failure) {
+        outdated(failure);
       }
-      visit({ filter, recipe: stays ? target : null });
     } catch (failure) {
       failed(failure);
       if (failure instanceof ApiFailure && failure.code === 'changed') {
@@ -367,7 +386,7 @@ export function RecipesPage() {
       setBusy(false);
       done();
     }
-  }, [recipe, list, t, undo, loadList, loadRecipe, visit, filter, failed]);
+  }, [recipe, list, t, undo, loadList, loadRecipe, visit, filter, failed, outdated]);
 
   const approve = useCallback(() => {
     void save(t('Receita aprovada.', 'Recipe approved.'), (one) => (
