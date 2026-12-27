@@ -90,7 +90,7 @@ test('public display uses Orbitron while accented reading and controls use Inter
     await page.setViewportSize({ width, height: 900 });
     await ['/', '/calculadoras', '/privacidade'].reduce(async (previous, path) => {
       await previous;
-      await page.goto(`${origins.site}${path}`);
+      await page.goto(ptSite(origins.site, path));
       await page.addStyleTag({ content: ':root { font-size: 200%; }' });
       await page.evaluate(() => document.fonts.ready);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

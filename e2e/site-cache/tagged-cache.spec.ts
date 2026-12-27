@@ -141,7 +141,7 @@ test('035/AC-016.3 a published page shows on every instance of the site', async 
   };
   const visitor = await browser.newPage();
   const shownBy = async (origin: string) => {
-    await visitor.goto(`${origin}/peptideos/e2e-peptide-${suffix}`);
+    await visitor.goto(`${ptSite(origin, `/peptideos/e2e-peptide-${suffix}`)}`);
     return visitor.getByTestId('product-summary').textContent();
   };
   try {

@@ -91,7 +91,7 @@ test('the health notice lives once in the footer and never duplicates in the pag
   await publishProduct(request, { sealedShelfDays: null, reconstitutedShelfDays: null });
   await ['/', '/calculadoras', '/peptideos'].reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     await expect(page.locator('footer').getByText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.')).toHaveCount(1);
   }, Promise.resolve());
   await page.goto(`${ptSite(site, '/calculadoras')}`);

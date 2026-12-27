@@ -32,7 +32,7 @@ const card = (page: Page, name: string) => page.locator('[data-design="product-c
 
 /** Opens a page and waits until React answers on its stage; an earlier key press would be lost. */
 async function open(page: Page, path: string) {
-  await page.goto(`${site}${path}`);
+  await page.goto(ptSite(site, path));
   await expect.poll(() => stage(page).evaluate((node) => Object.keys(node)
     .some((key) => key.startsWith('__reactProps')))).toBe(true);
 }
@@ -494,7 +494,7 @@ test.describe('Controle de danos', () => {
     const paths = ['/guia/controle-de-danos', '/controle-de-danos', `/controle-de-danos?uso=${steroid.slug}`, `/controle-de-danos/${serm.slug}`];
     await paths.reduce(async (previous, path) => {
       await previous;
-      await page.goto(`${site}${path}`);
+      await page.goto(ptSite(site, path));
       expect(await page.evaluate(() => (
         document.documentElement.scrollWidth - window.innerWidth
       )), path).toBeLessThanOrEqual(0);

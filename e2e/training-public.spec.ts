@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { ptSite } from './origins';
 import confirmOfficeWrite from './office-write';
 import {
   createOperator, db, resetAttempts, seedExercise, seedProgram, signInSuperAdminUi, site,
@@ -24,7 +25,7 @@ test.beforeEach(async () => {
 /** A visitor page without any account, as a stranger's browser would load the site. */
 async function visitor(page: Page, path: string) {
   const guest = await page.context().browser()!.newPage();
-  const response = await guest.goto(`${site}${path}`);
+  const response = await guest.goto(ptSite(site, path));
   return { guest, response };
 }
 

@@ -98,7 +98,7 @@ test('public route families fit 390px and load actual display font', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await ['/', '/peptideos', '/suplementos', '/calculadoras', '/termos', '/privacidade', '/em-breve?de=guia', '/pagina-ausente'].reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     await page.evaluate(() => document.fonts.ready);
     const result = await page.locator('h1').evaluate((heading) => {
       const family = getComputedStyle(heading).fontFamily;

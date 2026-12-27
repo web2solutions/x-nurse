@@ -240,10 +240,10 @@ test('023 food list, harm control, notice, and consented recording', async ({ pa
       sealedShelfDays: null, reconstitutedShelfDays: null,
     }, 'supply');
     const redirected = await page.goto(`${ptSite(site, '/insumos')}`);
-    expect(redirected?.url()).toContain('/controle-de-danos');
+    expect(redirected?.url()).toContain('/pt/harm-control');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/controle de danos$/iu);
-    const compared = await page.goto(`${site}/insumos/comparar/a-vs-b`);
-    expect(compared?.url()).toContain('/controle-de-danos/comparar/a-vs-b');
+    const compared = await page.goto(ptSite(site, '/insumos/comparar/a-vs-b'));
+    expect(compared?.url()).toContain('/pt/harm-control/comparar/a-vs-b');
     await page.goto(`${ptSite(site, '/controle-de-danos')}`);
     await expect(page.getByRole('link', { name: 'Atendimento' })).toHaveCount(0);
 

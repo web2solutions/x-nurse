@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { ptSite } from './origins';
 import {
   api, db, seedExercise, seedProgram, site, withLaunchState,
 } from './training-support';
@@ -152,7 +153,7 @@ test('007/NFR-004 catalog cards fit mobile and desktop without horizontal overfl
     await test.step(`007/${viewport}-navigation`, async () => {
       const size = mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 };
       await target.setViewportSize(size);
-      await target.goto(`${site}/${route}`, { waitUntil: 'domcontentloaded' });
+      await target.goto(`${ptSite(site, `/${route}`)}`, { waitUntil: 'domcontentloaded' });
     });
     await test.step(`007/${viewport}-ready`, async () => {
       const name = mobile ? /Exercícios?/u : /Programas?/u;

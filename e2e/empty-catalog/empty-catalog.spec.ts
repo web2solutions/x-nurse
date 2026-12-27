@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { origins, ptSite } from '../origins';
+import { origins, ptPublicPath, ptSite } from '../origins';
 import { publishProduct, signUpCustomer } from '../support';
 
 // XNU-112: the empty-catalog states, proven on the isolated database of
@@ -23,23 +23,25 @@ async function sitemapPaths(page: Page): Promise<string[]> {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => new URL(match[1]!).pathname);
 }
 
-async function expectHidden(page: Page, path: '/peptideos' | '/suplementos' | '/controle-de-danos') {
+async function expectHidden(page: Page, legacy: '/peptideos' | '/suplementos' | '/controle-de-danos') {
+  const publicPath = ptPublicPath(legacy);
   await page.goto(ptSite(site, '/'));
-  expect(await catalogLinks(page)).not.toContain(path);
-  expect(await sitemapPaths(page)).not.toContain(path);
-  const response = await page.goto(`${site}${path}`);
+  expect(await catalogLinks(page)).not.toContain(publicPath);
+  expect(await sitemapPaths(page)).not.toContain(publicPath);
+  const response = await page.goto(ptSite(site, legacy));
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
   // The 404 page offers only catalogs that exist.
-  await expect(page.locator(`main a[href="${path}"]`)).toHaveCount(0);
+  await expect(page.locator(`main a[href="${publicPath}"]`)).toHaveCount(0);
 }
 
 /** 005/AC-028.2: no published item, no guide address, no link, and no sitemap entry. */
-async function expectNoGuide(page: Page, path: '/guia' | '/guia/peptideos') {
+async function expectNoGuide(page: Page, legacy: '/guia' | '/guia/peptideos') {
+  const publicPath = ptPublicPath(legacy);
   await page.goto(ptSite(site, '/'));
-  expect(await catalogLinks(page)).not.toContain(path);
-  expect(await sitemapPaths(page)).not.toContain(path);
-  expect((await page.goto(`${site}${path}`))?.status()).toBe(404);
+  expect(await catalogLinks(page)).not.toContain(publicPath);
+  expect(await sitemapPaths(page)).not.toContain(publicPath);
+  expect((await page.goto(ptSite(site, legacy)))?.status()).toBe(404);
 }
 
 async function expectNoCatalog(page: Page) {
@@ -64,8 +66,8 @@ test('007/AC-015.2 empty training catalogs explain the absence and stay out of t
   await page.goto(`${ptSite(site, '/programas')}`);
   await expect(page.getByTestId('empty-programs')).toContainText('Nenhum programa público disponível');
   expect(await page.content()).toContain('noindex');
-  expect(await sitemapPaths(page)).not.toContain('/exercicios');
-  expect(await sitemapPaths(page)).not.toContain('/programas');
+  expect(await sitemapPaths(page)).not.toContain(ptPublicPath('/exercicios'));
+  expect(await sitemapPaths(page)).not.toContain(ptPublicPath('/programas'));
 });
 
 test('XNU-102 add item explains that no product is published yet', async ({ page, request }) => {
@@ -98,8 +100,8 @@ test('AC-002.4 with nothing published the site lists no catalog until an item is
     await page.goto(ptSite(site, '/'));
     await page.locator('header').getByRole('button', { name: 'Catálogos' }).click();
     await expect(page.locator('header nav').getByRole('link', { name: 'Suplementos' })).toBeVisible();
-    expect(await catalogLinks(page)).toContain('/suplementos');
-    expect(await sitemapPaths(page)).toContain('/suplementos');
+    expect(await catalogLinks(page)).toContain(ptPublicPath('/suplementos'));
+    expect(await sitemapPaths(page)).toContain(ptPublicPath('/suplementos'));
     await expect(page.locator('main').getByRole('search')).toBeVisible();
     const mapLink = page.locator('svg a[data-live-section="supplement"]');
     await expect(mapLink).toBeVisible();

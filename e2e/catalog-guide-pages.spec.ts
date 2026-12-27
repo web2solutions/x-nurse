@@ -111,7 +111,7 @@ test('a published page of each catalog opens the stored guide', async ({ page })
       await previous;
       const row = rows.find((candidate) => candidate.type === item.type);
       if (!row) throw new Error(item.type);
-      await page.goto(`${site}/${item.section}/${row.slug}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${ptSite(site, `/${item.section}/${row.slug}`)}`, { waitUntil: 'domcontentloaded' });
       await expect(page.getByTestId('guide-kicker')).toContainText(item.kicker);
       const dossier = page.getByTestId('compound-dossier');
       await expect(dossier).toBeVisible();

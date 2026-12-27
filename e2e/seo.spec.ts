@@ -1,5 +1,5 @@
 import { expect, test as base } from '@playwright/test';
-import { origins } from './origins';
+import { origins, ptPublicPath, ptSite } from './origins';
 import { publishProduct } from './support';
 
 // XNU-55 (005/FR-017, FR-018; amendment 2026-12-17 — single-language product, so no language
@@ -44,10 +44,11 @@ const test = base.extend<{ product: PublicProduct }>({
 
 test('AC-017.1 a product page declares canonical, title, description, sharing preview, and structured data', async ({ page, product }) => {
   const section = sectionOf(product.type) as string;
-  await page.goto(`${site}/${section}/${product.slug}`);
+  const productPath = ptPublicPath(`/${section}/${product.slug}`);
+  await page.goto(`${ptSite(site, `/${section}/${product.slug}`)}`);
 
   const canonical = page.locator('link[rel="canonical"]');
-  await expect(canonical).toHaveAttribute('href', new RegExp(`/${section}/${product.slug}$`, 'u'));
+  await expect(canonical).toHaveAttribute('href', new RegExp(`${productPath}$`, 'u'));
 
   await expect(page).toHaveTitle(/.+/u);
   const description = page.locator('meta[name="description"]');
@@ -58,7 +59,7 @@ test('AC-017.1 a product page declares canonical, title, description, sharing pr
   const ogDescription = page.locator('meta[property="og:description"]');
   await expect(ogDescription).toHaveAttribute('content', /.+/u);
   const ogUrl = page.locator('meta[property="og:url"]');
-  await expect(ogUrl).toHaveAttribute('content', new RegExp(`/${section}/${product.slug}$`, 'u'));
+  await expect(ogUrl).toHaveAttribute('content', new RegExp(`${productPath}$`, 'u'));
 
   const jsonLd = page.locator('script[type="application/ld+json"]');
   await expect(jsonLd.first()).toBeAttached();
@@ -75,9 +76,10 @@ test('AC-017.1 the fixed pages declare a canonical and a sharing preview', async
   const paths = ['/', '/busca', '/calculadoras', '/glossario', '/termos', '/privacidade'];
   await paths.reduce(async (previous, path) => {
     await previous;
-    await page.goto(`${site}${path}`);
+    await page.goto(ptSite(site, path));
     const canonical = page.locator('link[rel="canonical"]');
-    await expect(canonical).toHaveAttribute('href', new RegExp(`${path === '/' ? '/?$' : `${path}$`}`, 'u'));
+    const publicPath = ptPublicPath(path);
+    await expect(canonical).toHaveAttribute('href', new RegExp(`${publicPath === '/pt' ? '/pt/?$' : `${publicPath}$`}`, 'u'));
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/u);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /.+/u);
   }, Promise.resolve());

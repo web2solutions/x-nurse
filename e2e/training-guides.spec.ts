@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { seedFood } from './nutrition-support';
+import { ptSite } from './origins';
 import {
   db, seedExercise, seedProgram, site, withLaunchState, type Db,
 } from './training-support';
@@ -23,7 +24,7 @@ async function withDb<T>(work: (client: Db) => Promise<T>): Promise<T> {
 
 /** Opens a page and waits until React answers on it; an earlier key press would be lost. */
 async function open(page: Page, path: string, control: string) {
-  await page.goto(`${site}${path}`);
+  await page.goto(ptSite(site, path));
   await expect.poll(() => page.locator(control).first().evaluate((node) => Object.keys(node)
     .some((key) => key.startsWith('__reactProps')))).toBe(true);
 }
@@ -270,7 +271,7 @@ test('AC-028.4, AC-030.2 the four guides show the notice and fit a narrow screen
         '/stacks', '/alimentos', '/exercicios', '/programas', `/stacks/${made.stack}`,
       ].reduce<Promise<void>>(async (chain, path) => {
         await chain;
-        await page.goto(`${site}${path}`);
+        await page.goto(ptSite(site, path));
         await expect(page.getByText('Conteúdo informativo.')).toHaveCount(0);
         if (path === '/guia/alimentos') {
           const row = page.locator(`[aria-labelledby="podio"] a[href="/alimentos/${made.food}"]`)

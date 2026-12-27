@@ -62,7 +62,7 @@ const sideways = (page: Page) => page.evaluate(() => (
 
 /** Opens a page and waits until React answers on its stage; an earlier key press would be lost. */
 async function open(page: Page, path: string) {
-  await page.goto(`${site}${path}`);
+  await page.goto(ptSite(site, path));
   await expect.poll(() => stage(page).evaluate((node) => Object.keys(node)
     .some((key) => key.startsWith('__reactProps')))).toBe(true);
 }
@@ -186,7 +186,7 @@ test('AC-028.4, AC-030.2 the pages show the notice and fit a narrow screen', asy
   const paths = ['/guia', '/guia/peptideos', '/peptideos', `/peptideos/${long.slug}`];
   for (let at = 0; at < paths.length; at += 1) {
     // eslint-disable-next-line no-await-in-loop -- one page, one address after another
-    await page.goto(`${site}${paths[at]}`);
+    await page.goto(ptSite(site, paths[at]!));
     // eslint-disable-next-line no-await-in-loop
     await expect(page.locator('footer')).toContainText('Nenhuma faixa de dose descrita no catálogo é uma dose para você.');
     // eslint-disable-next-line no-await-in-loop
