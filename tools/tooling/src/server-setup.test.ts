@@ -1,0 +1,53 @@
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'bun:test';
+
+// 035/T-004: what the repository can check without Docker. The setup itself runs twice in a
+// disposable Ubuntu by infra/server/test/setup-drill.sh (.github/workflows/server-setup.yml).
+const directory = 'infra/server';
+const read = (file: string) => readFileSync(path.join(directory, file), 'utf8');
+const files = readdirSync(directory, { recursive: true, encoding: 'utf8' })
+  .filter((file) => statSync(path.join(directory, file)).isFile());
+
+describe('server setup (035/FR-002)', () => {
+  it('has a checksum of the Bun version that the repository uses, for both machines', () => {
+    const version = readFileSync('.bun-version', 'utf8').trim();
+    const sums = read('bun.sha256').trim().split('\n').map((line) => line.split('  '));
+    expect(sums.map(([, name]) => name)).toEqual([
+      `bun-v${version}/bun-linux-aarch64.zip`, `bun-v${version}/bun-linux-x64.zip`,
+    ]);
+    sums.forEach(([sum]) => expect(sum).toMatch(/^[a-f0-9]{64}$/u));
+    // CI and the server run the same file.
+    expect(readFileSync('.circleci/bootstrap.sh', 'utf8')).toContain(sums[1]![0]!);
+  });
+
+  it('035/AC-003.1 opens 22, 80 and 443 only, and refuses the rest', () => {
+    const rules = read('files/nftables.conf');
+    expect(rules).toContain('hook input priority filter; policy drop;');
+    expect([...rules.matchAll(/dport (\{[^}]+\}|\S+)/gu)].map(([, ports]) => ports)).toEqual(['22', '{ 80, 443 }']);
+    // `flush ruleset` would also open the addresses that fail2ban closed.
+    expect(rules.replace(/^\s*#.*$/gmu, '')).not.toContain('flush ruleset');
+  });
+
+  it('035/AC-003.2 accepts a key only', () => {
+    expect(read('files/sshd.conf')).toMatch(/^PasswordAuthentication no$/mu);
+    expect(read('files/sshd.conf')).toMatch(/^KbdInteractiveAuthentication no$/mu);
+    expect(read('files/sshd-close-root.conf')).toMatch(/^PermitRootLogin no\nAllowUsers admin$/mu);
+  });
+
+  it('035/NFR-004 keeps no address, key, or account in its files', () => {
+    files.forEach((file) => {
+      const text = read(file).replaceAll('127.0.0.1', '');
+      expect(text, file).not.toMatch(/\b\d{1,3}(?:\.\d{1,3}){3}\b/u);
+      expect(text, file).not.toMatch(/PRIVATE KEY|ssh-(?:rsa|ed25519) AAAA|AGE-SECRET-KEY/u);
+      expect(text, file).not.toMatch(/[\w.]+@[\w-]+\.(?:com|app|net)\b/u);
+    });
+  });
+
+  it('has scripts that bash can read', () => {
+    files.filter((file) => file.endsWith('.sh')).forEach((file) => {
+      expect(spawnSync('bash', ['-n', path.join(directory, file)], { encoding: 'utf8' }).stderr).toBe('');
+    });
+  });
+});

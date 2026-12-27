@@ -88,7 +88,24 @@ Everything lives in `infra/server/` and is applied by `infra/server/setup.sh`, w
 again without a change. It installs from the Ubuntu archive only: `nginx`, `postgresql-16`,
 `postfix`, `nftables`, `unattended-upgrades`, `certbot`, `fail2ban`, `age`, `rclone`, and
 `jq`. Bun is downloaded at the version of
-`.bun-version` and checked against a checksum kept in the repository.
+`.bun-version` and checked against a checksum kept in the repository, `infra/server/bun.sha256`.
+
+| Command | Run by | Effect |
+| --- | --- | --- |
+| `setup.sh` | root, or `admin` with sudo | Everything of this section. The new nftables rules return to the former ones after five minutes |
+| `setup.sh confirm` | `admin`, in a new SSH session | Keeps the rules. A session older than them is refused, because they accept every open connection |
+| `setup.sh close-root` | `admin`, over SSH | Refuses root and every other user |
+
+The key of `admin` is copied once from root, where the server company puts it. The account has no password,
+so its sudo asks for none. The limits of nginx, its log format, and the refusal of unknown names are T-015; the
+relay is T-010; the roles of the database are T-016. Until then nginx answers no page, and Postfix listens
+on the machine only.
+
+**Test.** `infra/server/test/setup-drill.sh` runs the setup in a disposable Ubuntu 24.04 with systemd, from an
+SSH client in another container, in about two minutes. It compares every file, package, user, rule, and service
+before and after the second run. `.github/workflows/server-setup.yml` runs it on x86_64 for each change of
+`infra/server`. A container shares the memory and the kernel settings of its host, so the swap and the
+values of `sysctl` are not covered there: T-005 checks them on the server.
 
 **Cloud firewall, the first barrier.**
 
@@ -130,7 +147,7 @@ does not close the administration port.
 | Site | `MemoryMax` 900 MB |
 | nginx, Postfix, system | about 250 MB |
 
-`OOMScoreAdjust=-500` protects PostgreSQL, so that a leak stops the API or the site, which
+The PostgreSQL package of Ubuntu already sets `OOMScoreAdjust=-900`. It protects the database, so that a leak stops the API or the site, which
 systemd starts again.
 
 ### 2.5 Phase B: code (XNU-384)

@@ -13,7 +13,7 @@
 | T-002 | **Owner:** approve and create the Ubuntu 24.04 server | FR-002 | T-001 | XNU-369 | Gate of plan 2.3 |
 | T-003 | Cloud firewall: 22, 80, and 443 only | FR-003 / AC-003.1 | T-002 | XNU-370 | Port test from outside |
 | T-004 | `infra/server/setup.sh` and its test in a disposable Ubuntu | FR-002, NFR-004, NFR-005 / AC-002.1 | T-001 | XNU-370 | Second run changes nothing |
-| T-005 | Apply the setup, nftables, `fail2ban`, and key-only administration | FR-003 / AC-003.1, AC-003.2 | T-003, T-004 | XNU-370 | Password and root refused; ports closed |
+| T-005 | Apply the setup, nftables, `fail2ban`, and key-only administration | FR-003 / AC-003.1, AC-003.2 | T-003, T-004 | XNU-370 | Password and root refused; ports closed; swap and `sysctl` values |
 | T-006 | Tests, then code: addresses from settings only | FR-001, FR-010 | T-001 | XNU-384 | Build fails without an address |
 | T-007 | Tests, then code: `smtp` transport in place of Gmail | FR-009 | T-001 | XNU-384 | Unit tests; browser suite with Mailpit |
 | T-008 | Tests, then code: `SITE_INTERNAL_URL` | FR-003 | T-001 | XNU-384 | Signed refresh by the local address |
@@ -50,7 +50,9 @@
 ## Progress
 
 Linear holds the progress. T-001, T-006, T-007, T-008, and the script of T-009
-were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406, pull request 339 for T-035), and T-036 is in review. The proof on the server belongs to T-010, T-019, and T-022.
+were done on 2026-12-26 (XNU-368, XNU-384). T-030 to T-035 were done on the same day (XNU-406, pull request 339 for T-035), and T-036 is merged (pull request 341). T-004 is in review (XNU-370): the second half of AC-002.1 is
+proven in a container, and its first half, the product that answers, belongs to T-019. T-005 also checks the swap and the
+`sysctl` values, which a container cannot show. The proof on the server belongs to T-010, T-019, and T-022.
 
 ## Done when
 
