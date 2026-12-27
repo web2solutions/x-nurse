@@ -72,7 +72,8 @@ export default class TestCommand {
       return 0;
     }
 
-    return parts.run(inventory, (args) => this.run([...coverageArgs, ...args]));
+    // 026/FR-011: a shard ends at its first failure.
+    return parts.run(inventory, (args) => this.run([...coverageArgs, '--bail=1', ...args]));
   }
 
   execute(mode: string): number {

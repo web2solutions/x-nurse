@@ -16,6 +16,7 @@
 | T-008 | README audit | FR-008 / AC-008.1 | T-003, T-007 | `tools/readme/src/readme.test.ts` |
 | T-009 | Owner enables the mirror, then creates the variable `CI_PROVIDER` | FR-002, FR-003, FR-009 | T-010 | Manual run of `CI` is green and its cost is in the README; the variable is created last |
 | T-010 | Owner configures the credentials; turn the CircleCI decision on | FR-004, NFR-004 | Merge to `main` | The context has the `main` restriction; `provider-switch` default is `true`; a push to `main` shows the decision while the variable does not exist |
+| T-011 | Stop at the first failure: suites, slices, and the run (XNU-446) | FR-011 / AC-011.1, AC-011.2 | T-002 | `provider-parity.test.ts`, `smarter-browser.test.ts`, `cli.test.ts`; a run with a failure made on purpose |
 
 ## Progress
 

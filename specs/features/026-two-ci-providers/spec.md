@@ -69,6 +69,7 @@ its description of verification no longer matches the repository.
 | FR-008 | The README must match the code and the specs. | Must |
 | FR-009 | The README shows the task board as an image kept on the branch `readme-status`. Every new commit on `main` refreshes it. It names its generation time and commit and is legible on light and dark pages. | Must |
 | FR-010 | Refreshing the board writes nothing but the image, and never to `main` or `dev`. When the task service fails, the previous image stays and the refresh job fails. | Must |
+| FR-011 | A verification stops at the first failure. A suite ends at the first test that still fails after its retries, a failed slice stops the other slices of its job, and a failed job stops the rest of the run. The failed job stays visible as failed, and a stopped run is never green (FR-006). Exception: CircleCI stops only the suite, because its jobs hold no credential that can stop a run. | Must |
 
 ### Acceptance criteria
 
@@ -105,6 +106,10 @@ its description of verification no longer matches the repository.
   fails and no image is written.
 - **AC-010.2** — Given an existing board branch, when a new image is published, then the branch
   holds only the image and `main` and `dev` do not change.
+- **AC-011.1** — Given a verification on GitHub Actions, when a test fails after its retries, then
+  its suite runs no other test, the other jobs of the run are cancelled, and the run is not green.
+- **AC-011.2** — Given a test that fails once and passes in its retry, when the suite runs, then
+  nothing is stopped.
 
 ## 7. Non-functional requirements
 
@@ -170,3 +175,4 @@ state, never titles or people.
 | 2026-12-25 | Spec 027 reached `dev` first. Both providers run its named suites through `.circleci/test-suite.sh`, and `pipeline.yml` carries its cache and rerun steps | Claude Code for Eduardo Almeida |
 | 2026-12-25 | The owner made the repository public and asked for safety against pull requests of forks: AC-006.2 and NFR-005 | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Merge with XNU-315: the hosted deploy also waits for `hosted-catalog-seed` of the same provider (019/FR-009), so only `sync-dev` no longer stops it. Safe default chosen by the author; the owner may reverse it | Claude Code for Eduardo Almeida |
+| 2026-12-27 | The owner asked that a failure stops the verification at once: FR-011, AC-011.1, AC-011.2 (XNU-446). Default chosen by the author: retries stay, so an unstable test alone stops nothing | Claude Code for Eduardo Almeida |

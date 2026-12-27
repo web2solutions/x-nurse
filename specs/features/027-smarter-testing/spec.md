@@ -122,6 +122,9 @@ dropping a case, lowering the 99% line gate, or changing the required status nam
 - **AC-010.1** — Given a failed browser slice, when the workflow is rerun from failed,
   then the job runs the full assigned slice again and the lane receipt still matches
   discovery. A partial lane receipt fails the browser gate.
+- **AC-010.5** — Given a browser suite that fails, when the active provider is GitHub Actions, then
+  its job stops there (026/FR-011). On CircleCI the later suites still run, because a rerun of the
+  failed job needs the slice file of each one.
 - **AC-010.2** — Given the development suite, when the runner starts Playwright, then
   the command does not override retries, and a development case with more than one
   attempt fails the browser gate.
@@ -203,3 +206,4 @@ suites, on 2026-12-24, then instructed implementation of the confirmed plan.
 | 2026-12-25 | Spec 026 adds GitHub Actions as the second provider. CircleCI still uses only its test-suite runner; the mirror calls the same programs through `.circleci/test-suite.sh`. No requirement changes. | Claude Code for Eduardo Almeida |
 | 2026-12-25 | Pull request 318: a verification rerun keeps the original CircleCI workspace identity so the coverage order and shard receipts still match. Safe default recorded in decision 0048. | Grok Build for Eduardo Almeida |
 | 2026-12-25 | Review of pull request 318: decision 0047 is already claimed by pull requests 312 and 316, so the coverage-rerun record is 0048. | Grok Build for Eduardo Almeida |
+| 2026-12-27 | 026/FR-011 stops a verification at its first failure: AC-010.5 (XNU-446). | Claude Code for Eduardo Almeida |

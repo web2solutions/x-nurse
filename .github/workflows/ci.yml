@@ -5,6 +5,10 @@
 # The jobs run only while the repository variable CI_PROVIDER is "actions", or when a person
 # or the provider switch starts the workflow. Otherwise every job is skipped, and a skipped
 # gate is not a green gate (026/FR-006).
+#
+# A failed job stops the run (026/FR-011): `fail-fast` stops the slices of the same job, and the
+# jobs `stop-after-*` at the end stop all the others. They are separate jobs, so the token that
+# can cancel a run never reaches a job that runs code of the repository.
 name: CI
 
 on:
@@ -106,7 +110,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         slice: [0, 1, 2]
     env:
@@ -305,7 +309,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         slice: [0, 1, 2, 3]
     env: &browser-environment
@@ -877,3 +881,54 @@ jobs:
         env:
           XNU_DEV_SYNC_SSH_KEY: ${{ secrets.XNU_DEV_SYNC_SSH_KEY }}
         run: bash .circleci/sync-dev.sh
+
+  stop-after-checks:
+    # A failure of `coverage-order` or `verification` arrives here too: `checks` is then skipped.
+    needs: [checks]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancels this run
+    steps: &stop-the-run
+      - name: Stop the rest of the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: gh run cancel "$RUN" --repo "$GITHUB_REPOSITORY"
+
+  stop-after-e2e-main:
+    needs: [e2e-main]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancels this run
+    steps: *stop-the-run
+
+  stop-after-e2e-isolated:
+    needs: [e2e-isolated]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancels this run
+    steps: *stop-the-run
+
+  stop-after-e2e:
+    needs: [e2e]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancels this run
+    steps: *stop-the-run
+
+  stop-after-zap-baseline:
+    needs: [zap-baseline]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # cancels this run
+    steps: *stop-the-run
