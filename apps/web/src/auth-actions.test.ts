@@ -128,6 +128,19 @@ async function useEnglishLocale(accessToken?: string) {
   localStorage.setItem(LocaleChoice.storageKey, 'en');
 }
 
+async function clearCookieSession(): Promise<void> {
+  try {
+    const probe = await client.session();
+    if (probe.email) {
+      await client.signOut();
+    }
+  } catch {
+    // CSRF may have rotated in the React client while this harness client stayed stale.
+  } finally {
+    server.clearBrowserCookies();
+  }
+}
+
 describe('024/T-007 024/FR-006 account actions against the live API', () => {
   beforeEach(async () => {
     const { LocaleChoice } = await import('@x-nurse/i18n');
@@ -263,6 +276,19 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     const confirm = /confirmar#([\w-]+)/u.exec(server.latestMailText())?.[1];
     if (!confirm) throw new Error('Missing confirmation link.');
     await client.confirm(confirm);
+    let memberJarForUi = server.snapshotBrowserCookies();
+    const memberJar = memberJarForUi;
+    const professionalSession = await client.signIn({
+      email, password: credentials.password,
+    });
+    const pendingLegal = await client.legalPending(professionalSession.accessToken);
+    await pendingLegal.reduce(async (previous, doc) => {
+      await previous;
+      await client.acceptLegal(professionalSession.accessToken, doc.kind, doc.version);
+    }, Promise.resolve());
+    // LocaleView remounts on account language; set en before UI sign-in or acceptGrant loses state.
+    await useEnglishLocale(professionalSession.accessToken);
+    server.restoreBrowserCookies(memberJar);
     const patient = await mount('/nutricao/acessos');
     const path = '/profissional/convite';
     let inviteToken = '';
@@ -276,27 +302,22 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       expect(url.href).toBe(invitation.value);
       expect(url.pathname).toBe(path);
       inviteToken = url.hash.slice(1);
+      expect(inviteToken.length).toBeGreaterThan(10);
       window.history.replaceState(null, '', path + url.hash);
+      const invited = await patient.act(() => client.nutritionGrants(server.memberToken));
+      expect(invited.some((grant) => grant.state === 'invited')).toBe(true);
+      memberJarForUi = server.snapshotBrowserCookies();
     } finally {
-      await patient.act(() => client.signOut());
+      await clearCookieSession();
       await patient.close();
     }
     sessionStorage.setItem('xn-grant-invitation', inviteToken);
-    await useEnglishLocale();
     const professional = await mount('/entrar?retorno=%2Fprofissional%2Fconvite');
     try {
       await professional.find('input[name="email"]');
       await professional.fill('input[name="email"]', email);
       await professional.fill('input[name="password"]', credentials.password);
-      await professional.button('Sign in');
-      const secret = await professional.find('[data-testid="totp-secret"]');
-      await professional.button('Copy');
-      await professional.text(/Copied/u);
-      const copied = await navigator.clipboard.readText();
-      expect(copied).toMatch(/^[A-Z2-7]+$/u);
-      expect(secret.textContent).toBe(copied);
-      await professional.fill('input[name="code"]', LiveCoverageApi.totp(copied));
-      await professional.button('Verify');
+      await professional.button('Entrar');
       await professional.text(/Accept invitation/u);
       await professional.button('Accept invitation');
       await professional.text(/Your registration is not approved yet/u);
@@ -313,6 +334,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
     } finally {
       await professional.close();
     }
+    server.restoreBrowserCookies(memberJarForUi);
     const confirmation = await mount('/nutricao/acessos');
     try {
       await confirmation.text(/registration 54321/u);

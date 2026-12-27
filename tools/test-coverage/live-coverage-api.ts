@@ -179,6 +179,20 @@ export default class LiveCoverageApi {
     process.env.VITE_API_URL = this.origin;
   }
 
+  /** Drops the harness cookie jar so the next screen mount starts unsigned. */
+  clearBrowserCookies(): void {
+    this.cookies = '';
+  }
+
+  /** Keeps the member browser jar while a harness sign-in must not rotate it. */
+  snapshotBrowserCookies(): string {
+    return this.cookies;
+  }
+
+  restoreBrowserCookies(jar: string): void {
+    this.cookies = jar;
+  }
+
   /** Send requests only to this suite's loopback server, retaining the API's own cookies. */
   connectBrowser(mode: 'live' | 'refuse-reads' = 'live'): void {
     const answer = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
