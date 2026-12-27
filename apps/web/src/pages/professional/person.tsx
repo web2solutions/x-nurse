@@ -53,7 +53,7 @@ export function ProfessionalPersonPage() {
   const needsTodayFetch = section === 'record' && view.isSuccess && visibleRecord !== undefined
     && !visibleRecord.checkIns.some((one) => one.localDay === view.data!.today);
   const todayRecord = useQuery({
-    queryKey: ['professional', 'record-today', token, id, memberToday, view.data?.from],
+    queryKey: ['professional', 'record-today', token, id, memberToday],
     queryFn: async () => {
       const opened = await api.grantedSection(token, id, 'record', shiftDay(memberToday!, -6));
       if (opened.content.section !== 'record') {
