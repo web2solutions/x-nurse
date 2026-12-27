@@ -21,6 +21,9 @@ async function signIn(page: Page, email: string, password: string): Promise<void
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/hoje$/u);
+  // 018 assertions name the English security copy; 032 defaults the shell to Portuguese.
+  await page.getByTestId('language-selector').getByRole('button', { name: 'EN' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 }
 
 async function confirmEnd(page: Page, password: string): Promise<void> {
