@@ -209,7 +209,9 @@ describe('the recipe review routes (037)', () => {
 
   it('037/AC-013.1 037/AC-016.1 saves the operator of the session, on the version on screen', async () => {
     const { revision } = await read(7);
-    const forged = { revision, decision: 'approve' as const, reviewer: 'Outra Pessoa' };
+    const forged = {
+      revision, decision: 'approve' as const, note: 'a'.repeat(1000), reviewer: 'Outra Pessoa',
+    };
     const saved = await client.adminDecideRecipe(editor, idOf(7), forged);
     expect(saved).toEqual({ revision: revision + 1, state: 'approved' });
     expect((await read(7)).history[0]).toMatchObject({

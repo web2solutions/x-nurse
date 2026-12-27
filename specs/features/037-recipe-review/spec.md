@@ -1,9 +1,9 @@
 # Spec 037: Recipe review in the backoffice
 
-- **Status:** Implementing
+- **Status:** Done
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-26
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 - **Related:** Linear XNU-405. Specs 003 (backoffice), 020 (diet recipes and menus), 029
   (nutrition experience, FR-033, FR-034, FR-042), 019 (hosted catalog). Decisions 0020 and 0054.
 

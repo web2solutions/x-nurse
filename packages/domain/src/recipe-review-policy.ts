@@ -67,8 +67,14 @@ export default class RecipeReviewPolicy {
       // A food that leaves, or a rule that changes, does not hide what members already see. It
       // is a point to look at (section 10).
       const stays = now?.shownVersionId === versionId;
+      const read = RecipeReviewPolicy.#fromFile({
+        ...arrival, keepsRules: arrival.keepsRules || stays,
+      });
+      // A new version that breaks a rule waits, and members keep the one that they had.
+      const broken = arrival.review !== null && !arrival.keepsRules;
       return {
-        ...RecipeReviewPolicy.#fromFile({ ...arrival, keepsRules: arrival.keepsRules || stays }),
+        ...read,
+        shownVersionId: broken ? now?.shownVersionId ?? null : read.shownVersionId,
         versionId,
         ...file,
       };

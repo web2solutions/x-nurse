@@ -194,6 +194,7 @@ test.afterAll(async () => {
 test('037/AC-001.1 support sees access denied, and the backend refuses other accounts', async ({ page, request }) => {
   const { id } = free[0]!;
   const noReview = async () => {
+    await expect(page.getByTestId('area-denied')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Ir para o painel' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Receitas' })).toHaveCount(0);
     await expect(page.getByTestId('recipe-open')).toHaveCount(0);
@@ -378,6 +379,38 @@ test('037 section 10 a tighter diet limit hides neither the published recipe nor
   await opened(page, waiting.name);
   await expect(page.getByTestId('recipe-visible')).toHaveText('Membros não veem');
   await expect(page.getByTestId('recipe-points')).toContainText('Não cabe na dieta Vegana');
+});
+
+test('037 section 10 a new version that breaks a rule waits, and members keep the old one', async ({ page, request }) => {
+  const before = extra({
+    name: 'Prato com troca bloqueada e2e',
+    reviewedBy: 'Maria Souza',
+    reviewedOn: '2026-12-24',
+    review: 'bulk',
+  });
+  importCatalog([...recipes, before]);
+  const a = await member(request, 'review-broken-version');
+  expect(await listed(request, a.token, before)).not.toBeNull();
+
+  const after = {
+    ...before,
+    items: before.items.map((item) => ({ ...item, grams: item.grams + 10 })),
+  };
+  const strict = dietPages.map((one) => (
+    one.slug === 'vegana' ? { ...one, limits: { ...one.limits, maxCarbohydrate: 1 } } : one
+  ));
+  importCatalog([...recipes, after], menus, strict);
+  expect(await listed(request, a.token, before)).not.toBeNull();
+  await signInMemberUi(page, a.email);
+  await openNutrition(page);
+  await page.goto('/nutricao/dietas/vegana');
+  await expect(page.getByText(before.name).first()).toBeVisible();
+
+  await office(page, `?estado=blocked&receita=${before.id}`);
+  await opened(page, before.name);
+  await expect(page.getByTestId('recipe-visible')).toContainText('Membros veem');
+  await expect(page.getByTestId('recipe-points')).toContainText('Não cabe na dieta Vegana');
+  await expect(page.getByTestId('recipe-decision').getByRole('button', { name: 'Aprovar' })).toBeDisabled();
 });
 
 test('037/AC-003.1 a search without accents finds the food, and the address keeps it', async ({ page }) => {

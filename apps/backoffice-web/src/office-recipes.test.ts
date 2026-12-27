@@ -278,6 +278,18 @@ describe('037 the Receitas area against the live API', () => {
     }
   }, 60_000);
 
+  test('037/FR-009 the undo leaves the screen after six seconds', async () => {
+    const [first] = recipes;
+    page = await mount(`?estado=todas&receita=${first!.id}`);
+    await opened(first!.name);
+    await press('a');
+    await until(() => named('Desfazer') !== undefined, 'the undo');
+    const offered = Date.now();
+    await until(() => named('Desfazer') === undefined, 'the end of the undo');
+    expect(Date.now() - offered).toBeGreaterThan(4_000);
+    expect(Date.now() - offered).toBeLessThan(9_000);
+  }, 60_000);
+
   test('037/FR-003 coming back without an address keeps the search', async () => {
     page = await mount('?estado=todas&busca=brocolis');
     await until(() => find('[data-testid="recipe-list"]') !== null, 'the list');

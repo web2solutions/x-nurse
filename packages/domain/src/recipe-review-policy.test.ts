@@ -27,15 +27,28 @@ describe('RecipeReviewPolicy (037, section 8)', () => {
   it('037 section 10 keeps a published recipe when a food of it leaves or a rule changes', () => {
     const lacking = { ...arrival, keepsRules: false };
     expect(RecipeReviewPolicy.arrive(fromFile, [], lacking)).toEqual(fromFile);
-    // It was never published, it is another version, or nobody reviewed it: it waits.
+    // It was never published, or nobody reviewed it: it waits.
     expect(RecipeReviewPolicy.arrive(null, [], lacking))
-      .toMatchObject({ state: 'waiting', shownVersionId: null });
-    expect(RecipeReviewPolicy.arrive(fromFile, [], { ...lacking, versionId: 'v2' }))
       .toMatchObject({ state: 'waiting', shownVersionId: null });
     expect(RecipeReviewPolicy.arrive(fromFile, [], { ...lacking, review: null }))
       .toMatchObject({ state: 'waiting', shownVersionId: null });
     const { now, taken } = decided('approve');
     expect(RecipeReviewPolicy.arrive(now, taken, lacking)).toEqual(now);
+  });
+
+  it('037 section 10 keeps the version members see when a new one breaks a rule', () => {
+    const second = { ...arrival, versionId: 'v2', keepsRules: false };
+    const waiting = RecipeReviewPolicy.arrive(fromFile, [], second);
+    expect(waiting).toEqual({
+      state: 'waiting', versionId: 'v2', shownVersionId: 'v1', fileVersionId: 'v2', inFile: true,
+    });
+    expect(RecipeReviewPolicy.arrive(waiting, [], second)).toEqual(waiting);
+    // The rule lets it in again, the file goes back, or the file takes its review away.
+    expect(RecipeReviewPolicy.arrive(waiting, [], { ...second, keepsRules: true }))
+      .toMatchObject({ state: 'reread', versionId: 'v2', shownVersionId: 'v2' });
+    expect(RecipeReviewPolicy.arrive(waiting, [], arrival)).toEqual(fromFile);
+    expect(RecipeReviewPolicy.arrive(waiting, [], { ...second, review: null }).shownVersionId)
+      .toBeNull();
   });
 
   it('037/FR-007 publishes what is approved, keeps what is to correct, and hides a refusal', () => {

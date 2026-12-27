@@ -228,8 +228,9 @@ describe('the recipe review on Postgres (037)', () => {
     expect((await review.undo(as(other), idOf('7'), saved.revision)).status).toBe('conflict');
     later = 16_000;
     expect((await review.undo(as(), idOf('7'), saved.revision)).status).toBe('conflict');
-    later = 0;
+    later = 14_000;
     const undone = value(await review.undo(as(), idOf('7'), saved.revision));
+    later = 0;
     expect(undone.state).toBe('reread');
     expect(await listed()).toContain('prato-7');
     expect((await review.undo(as(), idOf('7'), undone.revision)).status).toBe('conflict');
@@ -358,6 +359,26 @@ describe('the recipe review on Postgres (037)', () => {
     expect(await read('9')).toMatchObject({ state: 'blocked', published: false });
     expect(await listed()).toContain('prato-7');
     expect(await listed()).not.toContain('prato-9');
+  });
+
+  it('037 section 10 shows the old version while the new one of the file breaks a rule', async () => {
+    await run();
+    const tofu = async () => (await rows<{ grams: string }>(
+      `SELECT grams FROM catalog_recipe_items WHERE recipe_id = '${idOf('7')}' AND position = 1`,
+    )).map(({ grams }) => Number(grams));
+    const strict = diets.map((one) => ({ ...one, limits: { ...free, maxCarbohydrate: 1 } }));
+    const changed = dish('7', {
+      items: [{ namePt: 'Tofu', grams: 320 }, { namePt: 'Espinafre', grams: 280 }],
+    });
+    const files = [...day, dash, changed];
+    expect(await run(files, menu, strict)).toMatchObject({ recipes: 8, menus: 6, retired: 0 });
+    expect(await read('7')).toMatchObject({ state: 'blocked', published: true });
+    expect(await listed()).toContain('prato-7');
+    expect(await tofu()).toEqual([300]);
+    // The rule lets the new version in again.
+    await run(files);
+    expect(await read('7')).toMatchObject({ state: 'reread', published: true });
+    expect(await tofu()).toEqual([320]);
   });
 
   it('037/AC-012.1 does not leave a diet without a recipe', async () => {
