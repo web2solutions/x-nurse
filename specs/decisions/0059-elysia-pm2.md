@@ -29,7 +29,7 @@ Node installed:
 | `pm2 reload` with 20 clients | 7,791 answers, no failure |
 | New version by changing the `current` link, then reload | The new version answers, no failure |
 | One instance killed by force with 20 clients | 11 requests lost, and PM2 started another instance |
-| Secrets read by Bun from a file (`--env-file`) | They do not appear in the state or in the saved list of PM2 |
+| Secrets read by each instance from a file | They do not appear in the state or in the saved list of PM2 |
 | Reload to a version that fails when it starts | **PM2 prints success and exits with 0, and every instance ends in error** |
 
 ## Decision

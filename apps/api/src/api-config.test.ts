@@ -47,6 +47,16 @@ describe('api config', () => {
     });
   });
 
+  it('035/FR-016 shares its port only when asked', () => {
+    const common = { ...auth, DATABASE_URL: 'postgres://x' };
+    expect(new ApiConfig(common).sharedPort).toBe(false);
+    expect(new ApiConfig({ ...common, API_SHARED_PORT: 'off' }).sharedPort).toBe(false);
+    expect(new ApiConfig({ ...common, API_SHARED_PORT: ' on ' }).sharedPort).toBe(true);
+    ['true', '1', 'ON'].forEach((value) => {
+      expect(() => new ApiConfig({ ...common, API_SHARED_PORT: value })).toThrow('API_SHARED_PORT');
+    });
+  });
+
   it('refuses a missing database, a bad port, and a wildcard origin', () => {
     expect(() => new ApiConfig({})).toThrow('DATABASE_URL is required');
     expect(() => new ApiConfig({ DATABASE_URL: 'x', API_PORT: 'abc' })).toThrow('API_PORT');

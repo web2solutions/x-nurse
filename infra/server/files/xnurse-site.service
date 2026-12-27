@@ -1,0 +1,37 @@
+# 035/FR-016 (plan 2.4, 2.12), written by infra/server/setup.sh: PM2 and the instances of the public site.
+[Unit]
+Description=X-Nurse public site
+After=network-online.target
+Wants=network-online.target
+# The unit is enabled before the first release exists.
+ConditionPathExists=/opt/xnurse/current
+
+[Service]
+User=xnurse-site
+Group=xnurse-site
+StateDirectory=xnurse-site
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/xnurse-site PM2_HOME=/var/lib/xnurse-site/pm2 PM2_DISCRETE_MODE=true NO_COLOR=1
+WorkingDirectory=/opt/xnurse/current
+ExecStart=/opt/xnurse/bun/current/bun /opt/xnurse/pm2/current/node_modules/pm2/bin/pm2 start /opt/xnurse/current/infra/server/pm2/site.config.cjs --no-daemon
+# A signal to PM2 cuts the open requests. This command waits for them.
+ExecStop=/opt/xnurse/bun/current/bun /opt/xnurse/pm2/current/node_modules/pm2/bin/pm2 kill
+TimeoutStopSec=60
+Restart=always
+RestartSec=2
+MemoryMax=900M
+# Out of memory ends one instance, and PM2 starts it again. The others go on.
+OOMPolicy=continue
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
