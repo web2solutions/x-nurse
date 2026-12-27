@@ -6,8 +6,8 @@ import { api } from '../support';
 import { origins } from '../origins';
 
 // XNU-148 (guide v4): the curated insights exported to seed/peptide-guide-insights.json
-// reach the public sheet through the real import on API boot (GUIDE_SEED on in this
-// suite), the public API, and the rendered product page. Every figure carries a
+// reach the public sheet through the real import of a release
+// (`bun run seed:guides`), the public API, and the rendered product page. Every figure carries a
 // reference, and no blocked name survives the projection into the rendered HTML.
 
 const scopedSlugs = [

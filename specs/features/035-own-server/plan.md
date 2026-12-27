@@ -283,10 +283,10 @@ tables that force row-level security (drill of 2026-12-26). API login `xnurse_ap
 
 | File | Names |
 | --- | --- |
-| `api.env` | `APP_ENV=production`, `API_HOST=127.0.0.1`, `API_PORT=8788`, `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY`, `HEALTH_FIELD_KEYS`, `JOB_SECRET`, `SITE_URL`, `SITE_INTERNAL_URL=http://127.0.0.1:3100`, `SITE_REFRESH_SECRET`, `APP_ORIGIN`, `BACKOFFICE_ORIGIN`, `ALLOWED_ORIGINS`, `CLIENT_ADDRESS_HEADER=x-real-ip`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `MAIL_FROM`, `SECURITY_MAIL_TO`, `GUIDE_SEED=off`, `PUBLIC_NAME_GUARD_FILE` |
-| `api.env`, optional | `GOOGLE_CLIENT_ID` and secret, the three `PUSH_VAPID_*`, `LABEL_READER_*`, `MEAL_READER_KEY`, `MEAL_READER_FREE_*`. A missing one turns that feature off |
+| `api.env` | `APP_ENV=production`, `API_HOST=127.0.0.1`, `API_PORT=8788`, `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `OPERATOR_SECRET_KEY`, `HEALTH_FIELD_KEYS`, `JOB_SECRET`, `SITE_URL`, `SITE_INTERNAL_URL=http://127.0.0.1:3100`, `SITE_REFRESH_SECRET`, `APP_ORIGIN`, `BACKOFFICE_ORIGIN`, `ALLOWED_ORIGINS`, `CLIENT_ADDRESS_HEADER=x-real-ip`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=25`, `MAIL_FROM`, `SECURITY_MAIL_TO`, `PUBLIC_NAME_GUARD_FILE` |
+| `api.env`, optional | `DATABASE_POOL_MAX`, default 5. `GOOGLE_CLIENT_ID` and secret, the three `PUSH_VAPID_*`, `LABEL_READER_*`, `MEAL_READER_KEY`, `MEAL_READER_FREE_*`. A missing one turns that feature off |
 | `site.env` | `APP_ENV=production`, `API_ORIGIN=http://127.0.0.1:8788`, `SITE_REFRESH_SECRET` |
-| `migrate.env` | `APP_ENV=production`, `MIGRATION_DATABASE_URL`, `DATABASE_URL` |
+| `migrate.env` | `APP_ENV=production`, `MIGRATION_DATABASE_URL`, `DATABASE_URL`, `NAME_GUARD_FILE`: without the blocked-name list the seed writes nothing and the release stops |
 | Build only, public | `VITE_API_URL=https://api.x-coach.app`, `VITE_SITE_URL=https://x-coach.app`, `VITE_BASE=/app/`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL=https://x-coach.app/app`, `NEXT_PUBLIC_SITE_URL` |
 
 `APP_ORIGIN` is an origin without `/app`, so the site redirects the links of the messages. It does
@@ -383,7 +383,7 @@ former host answers 402, so there is no way back to it. The return is a fix or t
 
 ### 2.11 Phase H: after (XNU-376, XNU-386)
 
-1. Remove `deploy-vercel.yml`, the hosted database job, the `vercel.json` files, the pooler client, the certificate of the former database, `HOSTED_DATABASE_REFRESH`,
+1. Remove `deploy-vercel.yml`, the hosted database job, the `vercel.json` files, the certificate of the former database, `HOSTED_DATABASE_REFRESH`,
    and `VERCEL_DEPLOY`. Amend 019 and 026. The three gates stay.
 2. The owner closes the two former accounts and deletes their secrets.
 3. After 14 days without a failure, `_dmarc` moves to `p=reject`.
@@ -401,7 +401,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 | 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method, path, and handler is the same before and after: compared once, and the result is in the pull request. A route registered twice stops the start |
 | 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal. An architecture test refuses `elysia` outside `ElysiaServer` |
 | 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
-| 5 | The import of guides leaves the start of the API and becomes a step of the release | Two instances start together and write nothing |
+| 5 | The import of guides leaves the start of the API and becomes a step of the release | `e2e/guide-seed/two-starts.spec.ts`: two instances start together and write nothing. An architecture test refuses a seed in the API |
 | 6 | The site refresh reaches every instance | AC-016.3 on two real instances |
 | 7 | `infra/server/pm2/{api,site}.config.cjs`, the systemd unit of each PM2, and the release | AC-016.1, AC-016.2, and a version that fails when it starts |
 
@@ -448,6 +448,17 @@ accepted was answered. A connection that waits in the queue of the system when t
 lost: 4 of 20 opened 2 ms before `SIGTERM` on an idle machine, and all 20 on a busy one. nginx repeats only
 `GET` and `HEAD`, so T-037 must measure a `POST` at that moment and take the instance out before it stops.
 
+**Step 5, 2026-12-26.** Two instances started together on a database with the guides, on a busy machine.
+
+| | Before | Now |
+| --- | --- | --- |
+| Time until both answer | 6 to 10 s | 0.7 to 2.4 s |
+| Rows inserted, updated, deleted | 812, 4734, 812 | 0, 0, 0 |
+
+With 100 reads of the public product list at once in each instance, 8 connections per instance answered 87 and 84 of
+100 (the others waited 60 s for a connection and got 500), and 5 answered all. The list is a heavy read, and more
+connections only compete for the processor. So the default stays 5, the number in use until now.
+
 **Step 4 and the former deploy.** `deploy-vercel.yml` stays until phase H, off, and refuses before it
 publishes: the web hosts alone would meet an older API.
 
@@ -456,8 +467,8 @@ publishes: the web hosts alone would meet an older API.
 | State | With more than one instance |
 | --- | --- |
 | Attempt limits, alert limits, refresh queue | In the database: correct |
-| Import of guides at the start | Two at the same time: step 5 |
-| Database connections | Each API instance opens at most 8, and at most 4 instances run during a reload: 32 of 40. The size becomes the setting `DATABASE_POOL_MAX` |
+| Import of guides at the start | Gone since step 5: `bun run seed`, of the release, does it once |
+| Database connections | Setting `DATABASE_POOL_MAX`, 5 by default. At most 4 instances run during a reload: 20 of 40. The API refuses more than 8 (32 of 40), and T-020 chooses the number on the server |
 | Page cache of the site, and its marks of what changed | In each process: step 6 |
 | Request log in a file | Lines of one write each. Production writes to the output, and PM2 keeps it |
 

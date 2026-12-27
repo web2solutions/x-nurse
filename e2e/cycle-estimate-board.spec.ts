@@ -6,7 +6,7 @@ import {
 } from './training-support';
 
 // 022: catalog dose, protocol and stack suggestions, preview, save, and the saved list.
-// Real browser, real API, real Postgres. GUIDE_SEED is off in this suite, so the spec
+// Real browser, real API, real Postgres. This suite imports no guide, so the spec
 // writes the committed BPC-157 phrases and the Wolverine stack into the isolated database.
 // A price is written only in that database, and only for the cases that need one.
 

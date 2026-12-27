@@ -14,18 +14,14 @@ describe('migration pipeline', () => {
     await sequelize.close();
   });
 
-  it('caps the pool and uses the unnamed client for the transaction pooler', async () => {
-    expect(() => createSequelize('postgres://pipeline:pipeline@127.0.0.1:1/x_nurse', { max: 0 }))
-      .toThrow('pool max');
-    const sequelize = createSequelize('postgres://pipeline:pipeline@127.0.0.1:1/x_nurse', { max: 1 });
-    const options = sequelize as unknown as {
-      options: {
-        pool: { max: number; min: number; idle: number };
-        dialectModule?: { Client?: { name?: string } };
-      };
-    };
-    expect(options.options.pool).toMatchObject({ max: 1, min: 0, idle: 0 });
-    expect(options.options.dialectModule?.Client?.name).toBe('PoolerClient');
+  it('caps the pool of a server that stays up (035/T-035)', async () => {
+    const url = 'postgres://pipeline:pipeline@127.0.0.1:1/x_nurse';
+    [0, -1, 1.5].forEach((max) => {
+      expect(() => createSequelize(url, { max })).toThrow('pool max');
+    });
+    const sequelize = createSequelize(url, { max: 3 });
+    const { pool } = sequelize.connectionManager as unknown as { pool: { maxSize: number } };
+    expect(pool.maxSize).toBe(3);
     await sequelize.close();
   });
 

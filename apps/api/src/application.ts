@@ -1,4 +1,4 @@
-import { ApiLogin, createSequelize } from '@x-nurse/adapters';
+import { ApiLogin, createSequelize, type SequelizePool } from '@x-nurse/adapters';
 import type { Sequelize } from 'sequelize';
 import ApiConfig, { type Env } from './api-config';
 import ClientAddress from './client-address';
@@ -24,13 +24,11 @@ import type Server from './server';
 import type { Address } from './server';
 import SharedServices, { type HttpFetch } from './shared-services';
 
-export type OpenDatabase = (url: string) => Sequelize;
+export type OpenDatabase = (url: string, pool: SequelizePool) => Sequelize;
 
 export type ApplicationOptions = {
   readonly open?: OpenDatabase;
   readonly fetch?: HttpFetch;
-  /** Work that must end before the first request, such as the seed import. */
-  readonly prepare?: () => Promise<void>;
 };
 
 /**
@@ -45,17 +43,17 @@ export default class Application {
 
   readonly #database: Sequelize;
 
-  readonly #prepare: () => Promise<void>;
-
-  /** The role check and the preparation, from the call of `start`. */
-  #preparing: Promise<void> | undefined;
+  /** The role check, from the call of `start`. */
+  #verifying: Promise<void> | undefined;
 
   #stopping: Promise<void> | undefined;
 
   constructor(env: Env, options: ApplicationOptions = {}) {
     this.config = new ApiConfig(env);
-    this.#database = (options.open ?? createSequelize)(this.config.databaseUrl);
-    this.#prepare = options.prepare ?? (async () => {});
+    this.#database = (options.open ?? createSequelize)(
+      this.config.databaseUrl,
+      { max: this.config.databasePoolMax },
+    );
     const shared = new SharedServices({
       config: this.config,
       database: this.#database,
@@ -74,15 +72,15 @@ export default class Application {
   /** The address in use, or null when `stop` arrived before the server could listen. */
   async start(): Promise<Address | null> {
     if (this.#stopping === undefined) {
-      this.#preparing = this.#makeReady();
+      this.#verifying = this.verify();
       try {
-        await this.#preparing;
+        await this.#verifying;
         if (this.#stopping === undefined) {
           const { host, port } = this.config;
           return await this.server.start({ host, port });
         }
       } catch (error) {
-        // `stop` rejects with the same failure of the preparation, so only this one is thrown.
+        // `stop` rejects with the same failure of the check, so only this one is thrown.
         await this.stop().catch(() => {});
         throw error;
       }
@@ -93,23 +91,16 @@ export default class Application {
 
   /**
    * Safe to call more than once: every caller waits for the same closing. It waits for a
-   * preparation that already began, and rejects when that preparation fails.
+   * role check that already began, and rejects when that check fails.
    */
   stop(): Promise<void> {
     this.#stopping ??= this.#close();
     return this.#stopping;
   }
 
-  async #makeReady(): Promise<void> {
-    await this.verify();
-    if (this.#stopping === undefined) {
-      await this.#prepare();
-    }
-  }
-
   async #close(): Promise<void> {
     try {
-      await this.#preparing;
+      await this.#verifying;
     } finally {
       try {
         await this.server.stop();
