@@ -98,7 +98,7 @@ export function PeptideBoard({
     },
   };
   return (
-    <div ref={root} className="scroll-mt-20" data-testid="peptide-board" data-focused={alone}>
+    <div ref={root} className="scroll-mt-20 md:flex md:min-h-0 md:flex-1 md:flex-col" data-testid="peptide-board" data-focused={alone}>
       <PeptideDesktopHero {...board} />
       <PeptidePhoneHero {...board} />
     </div>

@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { buttonVariants, cn } from '@x-nurse/ui';
 import type { Locale } from '@x-nurse/i18n';
 import { requestLocale } from '../../lib/site-request-locale';
-import { domainGuides } from '../../lib/domain-guides';
+import { accentOf, domainGuides } from '../../lib/domain-guides';
 import type { DomainKind } from '../../lib/home-domains';
 import { siteSay } from '../../lib/site-say';
 import SiteLocale from '../../lib/site-locale';
@@ -78,13 +78,16 @@ export function OpeningFrame({
   const { color, slug } = domainGuides[kind];
   return (
     <section
-      style={{ '--domain': color } as CSSProperties}
-      className="overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]"
+      style={{ '--domain': accentOf(color) } as CSSProperties}
+      className={cn(
+        'overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--domain)_35%,var(--color-border))] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--domain)_16%,var(--color-card)),var(--color-surface))]',
+        kind === 'peptide' && 'md:has-[[data-focused=false]]:flex md:has-[[data-focused=false]]:max-h-[calc(100svh-5.75rem)] md:has-[[data-focused=false]]:flex-col',
+      )}
       data-list-opening={kind}
     >
-      <header className={cn('pointer-events-none relative z-10 flex items-start justify-between gap-4 p-4 sm:p-5', !about && 'flex-wrap', children && overlap && 'sm:-mb-32')}>
+      <header className={cn('pointer-events-none relative z-10 flex shrink-0 items-start justify-between gap-4 p-4 sm:p-5', !about && 'flex-wrap', children && overlap && 'sm:-mb-32', kind === 'peptide' && 'md:p-3')}>
         <div className="min-w-0">
-          <h1 className="public-display text-3xl sm:text-5xl">{lead ? null : <><span className="text-[var(--domain)]">{total}</span>{' '}</>}{title}</h1>
+          <h1 className={cn('public-display text-3xl', kind === 'peptide' ? 'sm:text-4xl' : 'sm:text-5xl')}>{lead ? null : <><span className="text-[var(--domain)]">{total}</span>{' '}</>}{title}</h1>
           {lead ? <p className="mt-1 text-sm text-muted sm:text-base">{lead}</p> : null}
           {about ? <p className="mt-1 text-muted max-md:hidden">{about}</p> : null}
         </div>

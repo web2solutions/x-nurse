@@ -32,7 +32,7 @@ const openChip = [
 
 function Actions({ row, open }: { row: PeptideRow; open?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid justify-items-start gap-1">
       {open ? (
         <button type="button" onClick={open} className={openChip}>
           Abrir
@@ -99,7 +99,7 @@ function Pages({
           </span>
         ) : null}
       </div>
-      <ol start={first + 1} className="mt-2 flex w-full min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Peptídeos">
+      <ol start={first + 1} className="mt-1 flex w-full min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Peptídeos">
         {rows.slice(first, last).map((one) => {
           const active = one.id === row.id;
           return (
@@ -153,10 +153,10 @@ export function PeptideDesktopHero(board: PeptideHero) {
     : pageOf(board.rows, board.start, 10, board.row.id);
   const { row, focused } = { row: view.row, focused: board.focused };
   return (
-    <div data-board="desktop" className={cn('hidden min-w-0 items-start gap-x-6 gap-y-2 px-8 pb-2 md:grid', focused ? 'grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'grid-cols-1')}>
+    <div data-board="desktop" className={cn('hidden min-w-0 gap-x-6 gap-y-2 px-8 pb-2 md:grid', focused ? 'items-start grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto]')}>
       {focused ? <FocusBar {...board} row={row} /> : null}
-      <div className={cn('grid gap-4', focused ? '' : 'grid-cols-[minmax(11rem,13rem)_minmax(0,1fr)]')}>
-        <div className="min-w-0" data-packs={focused ? 1 : view.page.length}>
+      <div className={cn('grid min-h-0 gap-3', focused ? '' : 'h-full grid-cols-[minmax(11rem,13rem)_minmax(0,1fr)]')}>
+        <div className={cn('min-w-0', focused ? '' : 'min-h-0 overflow-hidden')} data-packs={focused ? 1 : view.page.length}>
           {focused ? (
             <PropStage
               prop={board.prop}
@@ -165,19 +165,23 @@ export function PeptideDesktopHero(board: PeptideHero) {
               className={cn('h-72', sideCamera)}
             />
           ) : (
-            <div className="grid gap-3">
+            <div className="grid gap-2">
               <PropStage
                 prop={packOf(row, false)}
                 close
                 label={formLabel(row)}
-                className="h-36"
+                className="h-20"
               />
               <Title row={row} />
               <Actions row={row} open={() => board.focus(row.id)} />
             </div>
           )}
         </div>
-        {focused ? null : <PeptideFront slug={row.id} color={row.goal.color} />}
+        {focused ? null : (
+          <div className="h-full min-h-0 overflow-hidden">
+            <PeptideFront slug={row.id} color={row.goal.color} />
+          </div>
+        )}
       </div>
       {focused ? (
         <div className="grid content-start gap-4" data-testid="item-panel">

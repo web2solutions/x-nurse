@@ -26,6 +26,7 @@ type Given = {
   facts?: Omit<Parameters<typeof publishProduct>[1], 'sealedShelfDays' | 'reconstitutedShelfDays'>;
   sequence?: string;
   mechanism?: string;
+  benefits?: string;
 };
 
 async function publish(request: APIRequestContext, given: Given): Promise<Peptide> {
@@ -36,7 +37,10 @@ async function publish(request: APIRequestContext, given: Given): Promise<Peptid
   try {
     await client.query('UPDATE products SET guide = $1::jsonb WHERE slug = $2', [JSON.stringify({
       scalars: given.sequence ? { aminoAcidSequence: given.sequence } : {},
-      texts: given.mechanism ? { mechanism: { pt: given.mechanism, en: given.mechanism } } : {},
+      texts: {
+        ...(given.mechanism ? { mechanism: { pt: given.mechanism, en: given.mechanism } } : {}),
+        ...(given.benefits ? { benefits: { pt: given.benefits, en: given.benefits } } : {}),
+      },
       reconstitution: null,
       syringe: null,
       protocolTiers: null,
@@ -87,6 +91,10 @@ async function together(products: Peptide[]): Promise<string> {
 /** Puts a peptide of the opening in focus. A press made before React starts is lost. */
 async function focusPeptide(page: Page, name: string, version: 'desktop' | 'phone' = 'desktop') {
   await expect(async () => {
+    if (await root(page).getAttribute('data-focused') === 'true') {
+      await expect(board(page, version)).toContainText(name, { timeout: 1_000 });
+      return;
+    }
     await places(page, version).getByRole('button', { name: new RegExp(name, 'u') }).click({ timeout: 1_000 });
     await board(page, version).getByRole('button', { name: 'Abrir', exact: true }).click({ timeout: 1_000 });
     await expect(root(page)).toHaveAttribute('data-focused', 'true', { timeout: 1_000 });
@@ -260,11 +268,24 @@ test('005/AC-029.9 a failed read of the text says so and can be tried again', as
 });
 
 test('005/AC-029.11, FR-032 the opening fits a laptop and a phone, and passes axe in both themes', async ({ page, request }) => {
-  await withPeptides(request, [{ facts: { halfLife: '2-3 hours', vialSize: '10 mg' }, sequence: 'Gly-His-Lys' }], async ([one]) => {
+  await withPeptides(request, [{
+    facts: { halfLife: '2-3 hours', vialSize: '10 mg' },
+    sequence: 'Gly-His-Lys',
+    benefits: 'A pele do rosto fica mais firme.',
+  }], async ([one]) => {
     await page.setViewportSize(wide);
-    await page.goto(`${site}/peptideos`);
+    await page.goto(`${site}/peptideos?q=${encodeURIComponent(one!.name)}`);
+    await expect(board(page).getByTestId('peptide-front')).toBeVisible();
+    await expect(board(page).getByText('A pele do rosto fica mais firme.')).toBeVisible();
     const bottom = () => page.locator('[data-list-opening]').evaluate((node) => node.getBoundingClientRect().bottom);
-    expect(await bottom()).toBeLessThanOrEqual(wide.height);
+    const measured = await bottom();
+    expect(measured, `opening bottom ${measured}`).toBeLessThanOrEqual(wide.height);
+    await page.goto(`${site}/peptideos`);
+    await expect(board(page).getByTestId('peptide-front')).toBeVisible();
+    const listed = await bottom();
+    expect(listed, `opening bottom ${listed}`).toBeLessThanOrEqual(wide.height);
+    await page.goto(`${site}/peptideos?q=${encodeURIComponent(one!.name)}`);
+    await expect(board(page).getByText('A pele do rosto fica mais firme.')).toBeVisible();
     await expectAccessible(page);
 
     await page.setViewportSize(phone);

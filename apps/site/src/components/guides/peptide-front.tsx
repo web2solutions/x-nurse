@@ -80,74 +80,94 @@ function EffectsStage({
   const view = viewOf(effects[at], at);
   const last = effects.length - 1;
   const step = compact ? 'size-11' : 'size-9';
-  return (
-    <div className={cn('grid gap-3', compact ? 'mt-1' : 'mt-2')}>
-      <DomainStage
-        spec={spec}
-        label="Efeitos esperados"
-        selected={at}
-        onPick={(index) => { if (index !== null) onPick(index); }}
-        nameOf={() => ''}
-        system={view.system}
-        framed={view.framed}
-        looks={view.looks}
-        fade={false}
-        controls="below"
-        className={compact ? 'h-[28rem]' : 'h-[36rem]'}
-        poster={(
-          <EffectsPoster color={color} effects={effects} chosen={at} />
-        )}
-      />
-      <p className="text-base leading-relaxed" aria-live="polite">{effects[at]?.text}</p>
-      {effects.length > 1 ? (
-        <div
-          className="flex flex-wrap items-center justify-center gap-1"
-          role="group"
-          tabIndex={0}
-          aria-label="Efeitos publicados"
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowLeft' && at > 0) onPick(at - 1);
-            if (event.key === 'ArrowRight' && at < last) onPick(at + 1);
-          }}
+  const stage = (
+    <DomainStage
+      spec={spec}
+      label="Efeitos esperados"
+      selected={at}
+      onPick={(index) => { if (index !== null) onPick(index); }}
+      nameOf={() => ''}
+      system={view.system}
+      framed={view.framed}
+      looks={view.looks}
+      fade={false}
+      controls="below"
+      className={compact ? 'h-[28rem]' : 'h-full min-h-0'}
+      poster={(
+        <EffectsPoster color={color} effects={effects} chosen={at} />
+      )}
+    />
+  );
+  const sentence = (
+    <p className={cn('leading-relaxed', compact ? 'text-base' : 'text-sm')} aria-live="polite">{effects[at]?.text}</p>
+  );
+  const pager = effects.length > 1 ? (
+    <div
+      className="flex flex-wrap items-center justify-center gap-1"
+      role="group"
+      tabIndex={0}
+      aria-label="Efeitos publicados"
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft' && at > 0) onPick(at - 1);
+        if (event.key === 'ArrowRight' && at < last) onPick(at + 1);
+      }}
+    >
+      <button
+        type="button"
+        className={cn('grid place-items-center rounded-full border border-border', step)}
+        aria-label="Efeito anterior"
+        disabled={at === 0}
+        onClick={() => onPick(at - 1)}
+      >
+        <ChevronLeft className="size-4" aria-hidden />
+      </button>
+      {effects.map((effect, index) => (
+        <button
+          key={effect.text}
+          type="button"
+          className={cn('grid place-items-center rounded-full', step)}
+          aria-label={`Efeito ${index + 1} de ${effects.length}`}
+          aria-current={index === at ? 'true' : undefined}
+          onClick={() => onPick(index)}
         >
-          <button
-            type="button"
-            className={cn('grid place-items-center rounded-full border border-border', step)}
-            aria-label="Efeito anterior"
-            disabled={at === 0}
-            onClick={() => onPick(at - 1)}
-          >
-            <ChevronLeft className="size-4" aria-hidden />
-          </button>
-          {effects.map((effect, index) => (
-            <button
-              key={effect.text}
-              type="button"
-              className={cn('grid place-items-center rounded-full', step)}
-              aria-label={`Efeito ${index + 1} de ${effects.length}`}
-              aria-current={index === at ? 'true' : undefined}
-              onClick={() => onPick(index)}
-            >
-              <span
-                className={cn(
-                  'size-2 rounded-full',
-                  index === at ? 'bg-[var(--domain)]' : 'bg-border',
-                )}
-              />
-            </button>
-          ))}
-          <button
-            type="button"
-            className={cn('grid place-items-center rounded-full border border-border', step)}
-            aria-label="Próximo efeito"
-            disabled={at === last}
-            onClick={() => onPick(at + 1)}
-          >
-            <ChevronRight className="size-4" aria-hidden />
-          </button>
-        </div>
-      ) : null}
-      <AtlasCredit className={compact ? 'line-clamp-2' : undefined} />
+          <span
+            className={cn(
+              'size-2 rounded-full',
+              index === at ? 'bg-[var(--domain)]' : 'bg-border',
+            )}
+          />
+        </button>
+      ))}
+      <button
+        type="button"
+        className={cn('grid place-items-center rounded-full border border-border', step)}
+        aria-label="Próximo efeito"
+        disabled={at === last}
+        onClick={() => onPick(at + 1)}
+      >
+        <ChevronRight className="size-4" aria-hidden />
+      </button>
+    </div>
+  ) : null;
+  const credit = <AtlasCredit className={compact ? 'line-clamp-2' : undefined} />;
+  if (compact) {
+    return (
+      <div className="mt-1 grid gap-2">
+        {stage}
+        {sentence}
+        {pager}
+        {credit}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-1 grid h-full min-h-0 flex-1 grid-cols-[minmax(12rem,16rem)_minmax(0,1fr)] gap-3">
+      {stage}
+      <div className="grid min-w-0 content-start gap-3">
+        {sentence}
+        {pager}
+        {credit}
+      </div>
     </div>
   );
 }
@@ -355,7 +375,7 @@ function LoadedFront({
   useEffect(() => { setEffectAt(0); setStationAt(null); }, [value]);
   const unpublished = !value.effects.length && !stations.length;
   return (
-    <div className={cn('grid min-w-0', compact ? 'gap-1' : 'gap-3')} data-testid="peptide-front">
+    <div className={cn('grid min-w-0', compact ? 'gap-1' : 'h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2')} data-testid="peptide-front">
       {unpublished ? (
         <>
           <p className="text-sm text-muted">Efeitos esperados não publicados.</p>
@@ -388,7 +408,7 @@ function LoadedFront({
             <section
               className={cn(
                 'min-w-0 rounded-2xl border border-border bg-background/40',
-                compact ? 'p-1.5' : 'p-3',
+                compact ? 'p-1.5' : 'flex min-h-0 flex-col p-2',
               )}
               data-view="efeitos"
             >

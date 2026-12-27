@@ -14,7 +14,7 @@ export function FilterTags({ filters, clear }: {
     href.startsWith('/peptideos') ? peptideStageHref(href, palco) : href
   );
   return (
-    <ul aria-label="Filtros ativos" className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
+    <ul aria-label="Filtros ativos" className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
       {filters.map(({ key, label, href }) => (
         <li key={key}>
           <Link

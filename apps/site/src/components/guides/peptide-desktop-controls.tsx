@@ -33,7 +33,7 @@ export function PeptideDesktopControls({
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }, [query.categoria]);
   return (
-    <div data-controls="desktop" className="hidden gap-2 px-8 pb-2 md:grid">
+    <div data-controls="desktop" className="hidden shrink-0 gap-2 px-8 pb-2 md:grid">
       <nav
         ref={band}
         aria-label="Objetivo"
