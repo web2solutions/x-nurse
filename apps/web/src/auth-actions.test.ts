@@ -128,17 +128,9 @@ async function useEnglishLocale(accessToken?: string) {
   localStorage.setItem(LocaleChoice.storageKey, 'en');
 }
 
-async function clearCookieSession(): Promise<void> {
-  try {
-    const probe = await client.session();
-    if (probe.email) {
-      await client.signOut();
-    }
-  } catch {
-    // CSRF may have rotated in the React client while this harness client stayed stale.
-  } finally {
-    server.clearBrowserCookies();
-  }
+/** Clears the harness jar only. Server sign-out would revoke the refresh cookie kept in a snapshot. */
+function clearBrowserCookiesOnly(): void {
+  server.clearBrowserCookies();
 }
 
 describe('024/T-007 024/FR-006 account actions against the live API', () => {
@@ -308,7 +300,7 @@ describe('024/T-007 024/FR-006 account actions against the live API', () => {
       expect(invited.some((grant) => grant.state === 'invited')).toBe(true);
       memberJarForUi = server.snapshotBrowserCookies();
     } finally {
-      await clearCookieSession();
+      clearBrowserCookiesOnly();
       await patient.close();
     }
     sessionStorage.setItem('xn-grant-invitation', inviteToken);
