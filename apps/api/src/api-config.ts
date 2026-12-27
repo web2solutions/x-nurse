@@ -8,8 +8,8 @@ export default class ApiConfig {
 
   /**
    * The most database connections this instance opens (035/FR-016). During a reload up to four
-   * instances run, and together they must stay under the limit of the server. Default 5: with
-   * more, heavy reads wait for the processor and not for a connection.
+   * instances run, and together they must stay under the 40 of the server: 8 at most each.
+   * Default 5: with more, heavy reads wait for the processor and not for a connection.
    */
   readonly databasePoolMax: number;
 
@@ -143,8 +143,8 @@ export default class ApiConfig {
       throw new Error('API_PORT must be a port number.');
     }
     const poolMax = env.DATABASE_POOL_MAX?.trim() || '5';
-    if (!/^[1-9]\d{0,2}$/u.test(poolMax)) {
-      throw new Error('DATABASE_POOL_MAX must be a whole number from 1 to 999.');
+    if (!/^[1-8]$/u.test(poolMax)) {
+      throw new Error('DATABASE_POOL_MAX must be a whole number from 1 to 8.');
     }
     const origins = (env.ALLOWED_ORIGINS ?? '').split(',').map((origin) => origin.trim());
     if (origins.includes('*')) {

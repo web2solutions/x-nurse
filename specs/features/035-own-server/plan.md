@@ -401,7 +401,7 @@ servers for long: step 3 changes the adapter and removes the former one.
 | 2 | `Container` is marked `@deprecated` and moves, one area at a time, to the modules and `SharedServices`. Each module returns its own routes, and `Application` injects them in the `Server`. The step ends when `Container` is deleted, with the tests on `Application` | The list of method, path, and handler is the same before and after: compared once, and the result is in the pull request. A route registered twice stops the start |
 | 3 | `RequestPipeline`, taken from `ApiServer`, and `ElysiaServer` over `Bun.serve`. The `node:http` adapter is removed | The same requests to both adapters give the same status, headers, and body, before the removal. An architecture test refuses `elysia` outside `ElysiaServer` |
 | 4 | The function of the former host is removed: `apps/api/api`, `PreviewServer`, `vercel.json`, and the `preview` mode of mail and second factor | Architecture test that refuses them |
-| 5 | The import of guides leaves the start of the API and becomes a step of the release | Two instances start together and write nothing. An architecture test refuses a seed in the API |
+| 5 | The import of guides leaves the start of the API and becomes a step of the release | `e2e/guide-seed/two-starts.spec.ts`: two instances start together and write nothing. An architecture test refuses a seed in the API |
 | 6 | The site refresh reaches every instance | AC-016.3 on two real instances |
 | 7 | `infra/server/pm2/{api,site}.config.cjs`, the systemd unit of each PM2, and the release | AC-016.1, AC-016.2, and a version that fails when it starts |
 
@@ -468,7 +468,7 @@ publishes: the web hosts alone would meet an older API.
 | --- | --- |
 | Attempt limits, alert limits, refresh queue | In the database: correct |
 | Import of guides at the start | Gone since step 5: `bun run seed`, of the release, does it once |
-| Database connections | Setting `DATABASE_POOL_MAX`, 5 by default. At most 4 instances run during a reload: 20 of 40. The ceiling is 8 (32 of 40), and T-020 chooses the number on the server |
+| Database connections | Setting `DATABASE_POOL_MAX`, 5 by default. At most 4 instances run during a reload: 20 of 40. The API refuses more than 8 (32 of 40), and T-020 chooses the number on the server |
 | Page cache of the site, and its marks of what changed | In each process: step 6 |
 | Request log in a file | Lines of one write each. Production writes to the output, and PM2 keeps it |
 

@@ -41,7 +41,8 @@ describe('api config', () => {
     expect(new ApiConfig(common).databasePoolMax).toBe(5);
     expect(new ApiConfig({ ...common, DATABASE_POOL_MAX: ' ' }).databasePoolMax).toBe(5);
     expect(new ApiConfig({ ...common, DATABASE_POOL_MAX: ' 3 ' }).databasePoolMax).toBe(3);
-    ['0', '-1', '2.5', 'many', '1e1', '0x8', '1000'].forEach((value) => {
+    expect(new ApiConfig({ ...common, DATABASE_POOL_MAX: '8' }).databasePoolMax).toBe(8);
+    ['0', '9', '10', '-1', '2.5', 'many', '1e1', '0x8'].forEach((value) => {
       expect(() => new ApiConfig({ ...common, DATABASE_POOL_MAX: value })).toThrow('DATABASE_POOL_MAX');
     });
   });
