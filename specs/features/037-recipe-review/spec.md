@@ -130,7 +130,7 @@ This adds one row to the role matrix of 003 section 6.1:
 
 - **AC-001.1** — Given a support operator, when they open the address of Receitas, then they see access denied, and the backend refuses the read and the write. Given a customer account, then the backend refuses both.
 - **AC-002.1** — Given one recipe in each state of section 8, when a catalog editor opens Receitas, then all of them are found, and each one says whether members see it.
-- **AC-002.2** — Given a file with a recipe below the minimum energy, when the import runs, then the recipe is in Receitas as blocked, with the rule and the value, and members do not find it.
+- **AC-002.2** — Given a file with a recipe below the minimum energy, when the import runs, then the recipe is in Receitas as blocked, with the rule and the value, and members do not find it. When members already see an earlier version of it, they keep that version (section 10).
 - **AC-003.1** — Given a recipe with Brócolis, when the operator searches for "brocolis", then it is found. When the page is reloaded, then the same search and the same recipe are open.
 - **AC-004.1** — Given a recipe that yields two portions, when it is opened, then the plate and the numbers are those of one portion, and the grams of the whole recipe are stated.
 - **AC-004.2** — Given a recipe with a food without a known fiber value, when it is opened, then the fiber names that food and is not zero.
@@ -209,6 +209,8 @@ Any state may receive a new decision, except that Bloqueada cannot be approved.
 - The connection fails while a decision is saved: the recipe keeps its previous state on the
   screen, the note is kept, and the operator can try again. Sending twice records one decision.
 - A filter has no recipe left: the screen says so and offers the next state that has one.
+- The file brings a new version of a published recipe, and it breaks a rule: the new version waits,
+  blocked, and members keep the version they had.
 - A food of a published recipe leaves the food catalog: the recipe becomes a point to look at. It
   is not hidden on its own.
 - The rules or the limits of a diet change: published recipes that break the new ones are shown as
@@ -235,7 +237,7 @@ They take effect when this spec is approved, and the first task writes them in e
 | 003/FR-022 | Every change asks for confirmation, and a destructive one asks to type the name | In this area, approve and correct are saved at once and can be undone within the times of FR-009. A refusal asks for confirmation without typing, because approving brings the recipe back |
 | 003 section 6.1 | No row for recipes | The row of section 4 |
 | 020/FR-014, 029/T-022 | The import writes the recipes of the file and retires the others | FR-017, FR-018, and FR-019 |
-| 029/AC-034.1 | A recipe below the minimum energy is not published | The same for the new version. Members keep the version they already see (section 10) |
+| 029/FR-034, AC-034.1 | A recipe below the minimum energy is not published | The same for the new version. Members keep the version they already see (section 10) |
 | 029/T-024 | Review on a standalone page and in the file | Review in the backoffice. The standalone page is no longer used |
 
 ## 11. Open questions
@@ -261,3 +263,5 @@ them.
 | 2026-12-26 | Amended by order of the owner: the preparation is edited in the backoffice (FR-025 to FR-028). Salt was considered and left out by the owner | Claude Code for Eduardo Almeida |
 | 2026-12-26 | The owner states that the reviewer has no API of its own, because it is part of the backoffice (section 3) | Claude Code for Eduardo Almeida |
 | 2026-12-26 | FR-009 states the bound of the undo on the server, which the plan already had. The six seconds on the screen do not change | Claude Code for Eduardo Almeida |
+| 2026-12-27 | A new version of a published recipe that breaks a rule waits, and members keep the one they had (AC-002.2, section 10, and 029/FR-034). The owner was asked to choose between this and hiding the recipe, with this one recommended, and answered "arrume tudo e termine" | Claude Code for Eduardo Almeida |
+| 2026-12-27 | Done, by the same answer of the owner, who was asked about closing the spec together with that rule. Pull request 340 is merged only with green CI | Claude Code for Eduardo Almeida |

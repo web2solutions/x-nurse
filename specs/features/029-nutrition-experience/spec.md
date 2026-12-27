@@ -3,7 +3,7 @@
 - **Status:** Implementing
 - **Owner:** Eduardo Almeida
 - **Created:** 2026-12-24
-- **Last updated:** 2026-12-26
+- **Last updated:** 2026-12-27
 - **Related:** 008 (nutrition), 014 (nutrition follow-up), 020 (diet recipes), 021 (professional access, barcode, photo), 025 (prescription suggestions), decision 0005 (web platform), decision 0027 (language), constitution VI, XNU-332 and its children XNU-333 to XNU-344
 - **Prototype:** [docs/layouts/nutrition-v2/index.html](../../../docs/layouts/nutrition-v2/index.html). It uses example data and is not product code.
 
@@ -124,7 +124,7 @@ menus need a member session and were not read.
 | FR-031 | Cozinha keeps the food search, the food sheet, the comparison, own foods, favorites, and own recipes. Recipes load in pages of up to 24. | Must |
 | FR-032 | A recipe opens with its plate, a size control, the grams, and one step at a time with its duration. From any step the member can log it or place it in the week. Copying it to their recipes (020/FR-010) and its diet tags stay available. A recipe or a planned meal with a food the member avoids names that food before it is eaten or planned, and stays available (014/AC-046.2). | Must |
 | FR-033 | A catalog recipe is published only when a person has reviewed it as a real dish, its steps match its foods, its portion suits its occasion, and no other recipe of the catalog has the same foods in the same proportion. The review happens in the backoffice (037). | Must |
-| FR-034 | The minimum energy of a portion is 250 kcal for a meal, 150 kcal for breakfast, and 80 kcal for the other occasions. A recipe below it is not published. | Must |
+| FR-034 | The minimum energy of a portion is 250 kcal for a meal, 150 kcal for breakfast, and 80 kcal for the other occasions. A recipe below it is not published. When it is a new version of a recipe that members already see, they keep the version they had (037, section 10). | Must |
 | FR-035 | A diet tag that fails to save says so and returns to its previous state. | Must |
 
 ### 6.5 Dietas
@@ -336,3 +336,4 @@ change the nutrition chart and the shell. `access.tsx` waits for XNU-327.
 | 2026-12-26 | The second review of pull request 324 found that the game offered foods from a list kept in memory. It now waits for a list read in the current visit (AC-047.3). | Claude Code for Eduardo Almeida |
 | 2026-12-26 | D4 written: Agora opens on the meal that comes next, with its size and its effect on the day, and Semana opens on today, takes a dish by drag, touch, or keyboard, and fills the free spaces. The defaults chosen are in `plan.md`. No requirement changed. | Claude Code for Eduardo Almeida |
 | 2026-12-26 | Amended by spec 037, approved by the owner: the review of FR-033 happens in the backoffice, and the standalone page of T-024 is no longer used. | Claude Code for Eduardo Almeida |
+| 2026-12-27 | Amended by spec 037, section 10: when a new version of a published recipe falls below the minimum energy, the new version is not published and members keep the one they had (FR-034, AC-034.1). The owner was asked to choose between this and hiding the recipe, with this one recommended, and answered "arrume tudo e termine". | Claude Code for Eduardo Almeida |
