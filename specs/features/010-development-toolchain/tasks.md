@@ -5,9 +5,9 @@
 > at the end of this document. Earlier entries describe the original toolchain migration.
 
 
-- **Spec:** [spec.md](spec.md), Approved
+- **Spec:** [spec.md](spec.md), Implementing (approved by the owner on 2026-12-12)
 - **Plan:** [plan.md](plan.md), Approved
-- **Last updated:** 2026-12-25
+- **Last updated:** 2026-12-27 (XNU-223 traceability reconciliation)
 - **Backlog/owner:** XNU-160, Codex; this table is requirement traceability, not a second backlog
 
 The owner approved the specification, plan and ADR0021 on 2026-12-12.
@@ -39,7 +39,7 @@ one PR; no intermediate cutover reaches main.
 
 - [x] T-001
 - [x] T-002
-- [ ] T-003
+- [x] T-003 (PR #126 / XNU-160, merge `24fbad31`: `bun.lock` and `bunfig.toml` present, `pnpm-workspace.yaml` and `pnpm-lock.yaml` absent; policy, lock-graph and runner-cleanup evidence files in this spec folder; two clean frozen installs with Argon2 hash/verify evidence in `verification.md`; `frozen-install.test.ts` and `toolchain-policy.test.ts` re-run green 2026-12-27 on dev head `79aa2b18`)
 - [x] T-004
 - [x] T-005
 - [x] T-006
@@ -48,13 +48,13 @@ one PR; no intermediate cutover reaches main.
 - [x] T-009
 - [x] T-010
 - [x] T-011
-- [ ] T-012
+- [x] T-012 (PR #126 / XNU-160: `.husky/pre-commit`, `.husky/commit-msg` and `.husky/pre-push` run the guard, lint, architecture and full gates through Bun; the pre-push hook consumes stdin once; `.circleci/config.yml` `checks` and `e2e` run Bun tooling with real Postgres; `circleci-parity.test.ts`, `pre-push-parity.test.ts` and `engineering-process.test.ts` re-run green 2026-12-27 on dev head `79aa2b18`)
 - [x] T-013
 - [x] T-014 (XNU-233, paired medians and inventory in verification.md)
-- [ ] T-015
-- [ ] T-016
-- [ ] T-017
-- [ ] T-018
+- [x] T-015 (PR #126 / XNU-160: rebased head `215d9bfe` preserved main's additions; independent W2 review approved with no must-fix; CircleCI and GitHub Actions checks/e2e green on the head; one implementation PR naming XNU-160 and the qualified 010 requirements)
+- [x] T-016 (PR #126 merged as `24fbad31` under AGENTS.md §8 with a merge commit after review and green gates; XNU-160 closed Done; primary checkout `core.bare` verified `false`; spec/index/Linear/ai-memory records updated)
+- [x] T-017 (XNU-161 Done: `.circleci/config.yml` validated by real CircleCI runs on the pinned Bun toolchain with service isolation and the restricted `sync-dev` context; automated parity re-verified by `circleci-parity.test.ts` green 2026-12-27)
+- [x] T-018 (XNU-224 owner decision 2026-12-19/22: CircleCI stays the required gate, auxiliary GitHub Actions remain, including the required `only-dev` guard on pull requests into `main`; XNU-355 verified `checks`, `e2e` and `zap-baseline` green from one provider on the same commit `1644fa2e` on 2026-12-26, and `bun run ci:gate` names the active provider per 026/FR-006)
 
 ## Done when
 
@@ -73,9 +73,9 @@ because a research probe or document exists.
 
 ## XNU-361 · Bun production and Actions priority
 
-- [ ] T-361a (FR-006, AC-006.1) Test and migrate Bun production start, launch guards, browser acceptance and process cleanup.
-- [ ] T-361b (FR-006, AC-006.2) Test and migrate CI bootstrap, seed, ZAP, Vercel and deployment evidence.
-- [ ] T-361c (FR-007, AC-007.3, 024/AC-011.2) Test cross-branch Actions history, priority and complete fallback.
-- [ ] T-361d (FR-008, AC-008.1) Reconcile policies and current instructions and verify production and CI gates.
+- [x] T-361a (FR-006, AC-006.1 — PR #322 / XNU-361, merge `51045508`: production API and Next start on the pinned Bun, `application-runtime.cjs` enforces the `.bun-version` pin, browser acceptance passed on the real build; `runtime-guard.test.ts` re-run green 2026-12-27 on dev head `79aa2b18`)
+- [x] T-361b (FR-006, AC-006.2 — PR #322: CI bootstrap, seed checks, ZAP service launches and Vercel deploy evidence run on Bun; production verification recorded on XNU-361 Done 2026-12-25)
+- [x] T-361c (FR-007, AC-007.3, 024/AC-011.2 — PR #322: cross-branch timing restore validated against revision, Bun build, lockfile and measured inventory; wrong branch, fork, failed run, wrong revision, expired or oversized data fail closed; frozen shared coverage order keeps every gate mandatory; `actions-timings.test.ts` and `tools/affected` suites re-run green 2026-12-27)
+- [x] T-361d (FR-008, AC-008.1 — PR #322: toolchain policy inverted to require Bun for production starts and reject Node engine declarations in app sources; `toolchain-policy.test.ts`, `provider-parity.test.ts` and `engineering-process.test.ts` re-run green 2026-12-27)
 
 - [x] T-277 · XNU-277 · FR-005 / AC-005.1. Exercise the local preflight before any migration. Preserve explicit owned offsets and the isolated CI services.
